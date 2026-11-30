@@ -34,13 +34,13 @@ export const PUBLIC_GEOJSON_FILES = [
   'public/gazetteer/airports.geojson',
 ];
 
-/** The loaded files by URL. `null` is a file that did not load. */
+/** The loaded files by URL. `null` is a file that is not a feature collection. A failed fetch has no entry. */
 const sources = new Map<string, GeoJsonFeatureCollection | null>();
 
 /** The file of `src`. `undefined` while it is not loaded, or when it did not load. */
 export const getGeoJsonSource = (src: string): GeoJsonFeatureCollection | undefined => sources.get(src) ?? undefined;
 
-/** True when the file of `src` loaded or failed. */
+/** True when the file of `src` needs no fetch. A failed fetch does not settle the file. */
 export const isGeoJsonSourceSettled = (src: string): boolean => sources.has(src);
 
 const isFeatureCollection = (data: unknown): data is GeoJsonFeatureCollection =>
@@ -51,7 +51,7 @@ const isFeatureCollection = (data: unknown): data is GeoJsonFeatureCollection =>
   'features' in data &&
   Array.isArray(data.features);
 
-/** Add a file that needs no fetch. Data that is not a feature collection gives a file that did not load. */
+/** Add a file that needs no fetch. Data that is not a feature collection gives `null`. */
 export function setGeoJsonSource(src: string, data: unknown): void {
   sources.set(src, isFeatureCollection(data) ? data : null);
 }
@@ -68,8 +68,8 @@ export function resolveGeoJsonUrl(src: string, publicPath = 'public/'): string {
 const pending = new Map<string, Promise<void>>();
 
 /**
- * Fetch the file of `src` one time. `fetchJson` gets `src` and gives the parsed JSON. A failed fetch, or a file that
- * is not a feature collection, gives `null`.
+ * Fetch the file of `src` one time. `fetchJson` gets `src` and gives the parsed JSON, or rejects when the fetch fails.
+ * A failed fetch stores nothing, so the next call fetches the file again.
  */
 export function loadGeoJsonSource(src: string, fetchJson: (src: string) => Promise<unknown>): Promise<void> {
   if (sources.has(src)) {
@@ -78,11 +78,9 @@ export function loadGeoJsonSource(src: string, fetchJson: (src: string) => Promi
   let load = pending.get(src);
   if (!load) {
     load = fetchJson(src)
-      .catch(() => null)
-      .then((data) => {
-        sources.set(src, isFeatureCollection(data) ? data : null);
-        pending.delete(src);
-      });
+      .then((data) => setGeoJsonSource(src, data))
+      .catch(() => {})
+      .finally(() => pending.delete(src));
     pending.set(src, load);
   }
   return load;

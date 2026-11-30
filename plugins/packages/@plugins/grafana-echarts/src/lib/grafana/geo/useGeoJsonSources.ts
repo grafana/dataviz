@@ -19,10 +19,11 @@ declare global {
 const publicPath = () => window.__grafana_public_path__ || 'public/';
 
 /**
- * Fetch a GeoJSON file, as the OpenLayers vector source of core. https://developer.mozilla.org/docs/Web/API/Fetch_API
+ * Fetch a GeoJSON file, as the OpenLayers vector source of core. A response that is not ok rejects.
+ * https://developer.mozilla.org/docs/Web/API/Fetch_API
  */
 const fetchGeoJson = (src: string): Promise<unknown> =>
-  fetch(resolveGeoJsonUrl(src, publicPath())).then((r) => (r.ok ? r.json() : null));
+  fetch(resolveGeoJsonUrl(src, publicPath())).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))));
 
 /** The layers with the template variables of each GeoJSON `config.src` replaced, as core `getTemplateSrv().replace`. */
 function interpolateSrcs(layers: MapLayerOptions[] | undefined, replace: PanelProps['replaceVariables']) {

@@ -25,10 +25,20 @@ describe('GeoJSON sources', () => {
     expect(getGeoJsonSource('a')).toEqual(collection);
   });
 
-  it('settles a failed fetch and a file that is not a feature collection with no data', async () => {
-    await loadGeoJsonSource('b', () => Promise.reject(new Error('404')));
-    await loadGeoJsonSource('c', () => Promise.resolve({ type: 'Topology' }));
-    expect([isGeoJsonSourceSettled('b'), getGeoJsonSource('b')]).toEqual([true, undefined]);
+  it('fetches a file again after a failed fetch', async () => {
+    const fetchJson = jest.fn().mockRejectedValueOnce(new Error('502')).mockResolvedValueOnce(collection);
+    await loadGeoJsonSource('b', fetchJson);
+    expect([isGeoJsonSourceSettled('b'), getGeoJsonSource('b')]).toEqual([false, undefined]);
+    await loadGeoJsonSource('b', fetchJson);
+    expect(fetchJson).toHaveBeenCalledTimes(2);
+    expect([isGeoJsonSourceSettled('b'), getGeoJsonSource('b')]).toEqual([true, collection]);
+  });
+
+  it('settles a file that is not a feature collection with no data', async () => {
+    const fetchJson = jest.fn(() => Promise.resolve({ type: 'Topology' }));
+    await loadGeoJsonSource('c', fetchJson);
+    await loadGeoJsonSource('c', fetchJson);
+    expect(fetchJson).toHaveBeenCalledTimes(1);
     expect([isGeoJsonSourceSettled('c'), getGeoJsonSource('c')]).toEqual([true, undefined]);
   });
 
