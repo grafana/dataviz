@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.11.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.10.0...grafana-echarts-renderer/v0.11.0) (2026-11-30)
+
+
+### 🎉 Features
+
+* **renderer:** show the toolbarStart element of the App in the toolbar ([90b903d](https://github.com/grafana/dataviz/commit/90b903d20f55bb1e66534990e0c6eb8055ae8af4))
+
+
+### 🐛 Bug Fixes
+
+* **renderer:** a wide App element does not hide the refresh message, and the sandbox checks the toolbar layout ([60cd3bd](https://github.com/grafana/dataviz/commit/60cd3bd2a7971f9c8f2480faff97fd09cb06018d))
+* **renderer:** show the time picker with each error that has a readable time range (renderer.80, delivery.31) ([32e992a](https://github.com/grafana/dataviz/commit/32e992a11089c72b1af98059507195f3b44a47e3))
+* **renderer:** type the failed parse that keeps the time range ([463340c](https://github.com/grafana/dataviz/commit/463340c97d2cfa30a747f3f49872ffec5a0ea9e4))
+
 ## [0.10.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.9.0...grafana-echarts-renderer/v0.10.0) (2026-11-30)
 
 
