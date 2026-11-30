@@ -1,5 +1,12 @@
 import { normalizeCanvasEvents } from 'test/canvas';
-import { denseCellsFrame, leRowsFrame, renderHeatmap } from 'test/heatmapCanvas';
+import {
+  denseCellsFrame,
+  leRowsFrame,
+  namedRowsFrame,
+  renderHeatmap,
+  sparseCellsFrame,
+  wideSparseCellsFrame,
+} from 'test/heatmapCanvas';
 import { height, width } from 'test/panel';
 import { type PanelOptions } from 'types';
 
@@ -45,6 +52,25 @@ describe('heatmap core parity canvas', () => {
     });
   });
 
+  describe('sparse cells (Prometheus native histogram)', () => {
+    it('log2 Y axis by default', async () => {
+      const { cells, context } = await renderCells([sparseCellsFrame()], {});
+      expect(cells).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('log2 Y axis with a zero bucket', async () => {
+      const { cells, context } = await renderCells([sparseCellsFrame(true)], {});
+      expect(cells).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('linear Y bucket scale', async () => {
+      const { cells, context } = await renderCells([sparseCellsFrame()], {
+        rowsFrame: { yBucketScale: { type: 'linear' } },
+      });
+      expect(cells).toMatchCanvasSnapshot(context, { width, height });
+    });
+  });
+
   it('cell gap with hidden empty cells', async () => {
     const { cells, context } = await renderCells([leRowsFrame], { cellGap: 3, filterValues: { le: 1e-9 } });
     expect(cells).toMatchCanvasSnapshot(context, { width, height });
@@ -57,6 +83,39 @@ describe('heatmap core parity canvas', () => {
     expect(cells).toMatchCanvasSnapshot(context, { width, height });
   });
 
+  // The axis layer: the Y labels, ticks and split lines. The cell baselines above do not cover it.
+  describe('log Y axis ticks', () => {
+    const renderAxis = async (frames: Parameters<typeof renderHeatmap>[0], options: Partial<PanelOptions>) => {
+      const { seriesEvents, defaultEvents, axisEvents } = await renderHeatmap(frames, options);
+      return { axis: normalizeCanvasEvents(axisEvents), context: [...defaultEvents, ...seriesEvents] };
+    };
+
+    it('sparse cells, log2 by default, 17 magnitudes', async () => {
+      const { axis, context } = await renderAxis([wideSparseCellsFrame()], { yAxis: { unit: 's' } });
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('sparse cells, log10 Y bucket scale', async () => {
+      const { axis, context } = await renderAxis([wideSparseCellsFrame()], {
+        yAxis: { unit: 's' },
+        rowsFrame: { yBucketScale: { type: 'log', log: 10 } },
+      });
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('dense cells, log2', async () => {
+      const { axis, context } = await renderAxis([denseCellsFrame(2)], {});
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('le rows, log2 Y bucket scale', async () => {
+      const { axis, context } = await renderAxis([leRowsFrame], {
+        rowsFrame: { yBucketScale: { type: 'log', log: 2 } },
+      });
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+  });
+
   it('long unit labels on the Y axis', async () => {
     const { seriesEvents, defaultEvents, axisEvents } = await renderHeatmap([leRowsFrame], {
       yAxis: { unit: 'kwatt', decimals: 1 },
@@ -65,6 +124,29 @@ describe('heatmap core parity canvas', () => {
     expect(normalizeCanvasEvents(axisEvents)).toMatchCanvasSnapshot([...defaultEvents, ...seriesEvents], {
       width,
       height,
+    });
+  });
+
+  // The bucket (Y) axis: the labels and ticks. The cells and grid are viewer-only context.
+  describe('bucket axis', () => {
+    const renderAxis = async (frames: Parameters<typeof renderHeatmap>[0], options: Partial<PanelOptions>) => {
+      const { seriesEvents, defaultEvents, axisEvents } = await renderHeatmap(frames, options);
+      return { axis: normalizeCanvasEvents(axisEvents), context: [...defaultEvents, ...seriesEvents] };
+    };
+
+    it('labels at the bucket bounds (le rows)', async () => {
+      const { axis, context } = await renderAxis([leRowsFrame], {});
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('labels at the bucket bounds, reversed', async () => {
+      const { axis, context } = await renderAxis([leRowsFrame], { yAxis: { reverse: true } });
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('labels at the bucket centers (named rows)', async () => {
+      const { axis, context } = await renderAxis([namedRowsFrame], {});
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
     });
   });
 });

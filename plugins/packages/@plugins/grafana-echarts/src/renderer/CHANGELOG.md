@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.9.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.8.0...grafana-echarts-renderer/v0.9.0) (2026-11-30)
+
+
+### 🎉 Features
+
+* **ECharts:** Cartesian gradient modes ([#318](https://github.com/grafana/dataviz/issues/318)) ([c4f068d](https://github.com/grafana/dataviz/commit/c4f068d124c2b179f623d3823a5993e0b10991d5))
+
+
+### 🐛 Bug Fixes
+
+* **echarts:** remove axis breaks from the binned heatmap bucket axis ([#180](https://github.com/grafana/dataviz/issues/180)) ([#312](https://github.com/grafana/dataviz/issues/312)) ([21cf47b](https://github.com/grafana/dataviz/commit/21cf47bba4527517f5345cadc0f0f6fd218a3799))
+* **geo:** guard non-string config.src in getLayerSrc ([#334](https://github.com/grafana/dataviz/issues/334)) ([987dc0c](https://github.com/grafana/dataviz/commit/987dc0c4a07ef68206d5a7ccefb7396715bbd3fb))
+* **relation:** graph moving when layout not changing, missing force layout tests ([3208b53](https://github.com/grafana/dataviz/commit/3208b53193a8b31f5344d34cb7215d8b074a9378))
+
+## [0.8.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.7.1...grafana-echarts-renderer/v0.8.0) (2026-11-24)
+
+
+### 🎉 Features
+
+* **echarts:** add Fill below to for cartesian line series ([#121](https://github.com/grafana/dataviz/issues/121)) ([#317](https://github.com/grafana/dataviz/issues/317)) ([f628dee](https://github.com/grafana/dataviz/commit/f628deeb80667f48163033255578b7406bd224d3))
+
+
+### 🐛 Bug Fixes
+
+* **echarts:** draw sparse heatmap-cells frames on a log 2 Y axis ([#304](https://github.com/grafana/dataviz/issues/304)) ([#315](https://github.com/grafana/dataviz/issues/315)) ([d27a636](https://github.com/grafana/dataviz/commit/d27a6364cd323973154baf232152e4c2678af157))
+
 ## [0.7.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.7.0...grafana-echarts-renderer/v0.7.1) (2026-11-24)
 
 

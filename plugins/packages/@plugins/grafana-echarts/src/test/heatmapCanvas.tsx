@@ -44,6 +44,20 @@ export const leRowsFrame = toDataFrame({
 });
 
 /**
+ * Rows with a name and no `le` label. The bucket axis shows each name at the
+ * center of its row.
+ */
+export const namedRowsFrame = toDataFrame({
+  meta: { type: DataFrameType.HeatmapRows },
+  fields: [
+    { name: 'time', type: FieldType.time, values: times },
+    { name: '0-10', type: FieldType.number, values: [2, 3, 5] },
+    { name: '10-20', type: FieldType.number, values: [5, 6, 9] },
+    { name: '20-30', type: FieldType.number, values: [8, 4, 6] },
+  ],
+});
+
+/**
  * `le` rows with more buckets than the labels that fit on the Y axis: bounds
  * that grow by 1.3 from 0.001, and a `+Inf` top bucket.
  */
@@ -88,6 +102,44 @@ export const denseCellsFrame = (log?: number) => {
         config: log ? { custom: { scaleDistribution: { type: 'log', log } } } : {},
       },
       { name: 'Count', type: FieldType.number, values: [0, 1, 2, 3, 4, 5, 0, 7, 8, 9, 10, 0] },
+    ],
+  });
+};
+
+/**
+ * Sparse heatmap-cells in the shape of a Prometheus native histogram: an
+ * `xMax` time and both Y bounds per cell. The buckets double from 0.5 to 8.
+ * `zeroBucket` adds a bucket from -0.5 to 0.5 (the zero bucket) and a bucket
+ * from -1 to -0.5.
+ */
+export const sparseCellsFrame = (zeroBucket = false) => {
+  const bounds = [0.5, 1, 2, 4].map((lower) => [lower, lower * 2]);
+  if (zeroBucket) {
+    bounds.unshift([-1, -0.5], [-0.5, 0.5]);
+  }
+  return sparseFrame(bounds);
+};
+
+/**
+ * Sparse heatmap-cells with a wide range, as for request durations: 17 buckets
+ * that double from 2^-15 (30.5 µs) to 4. The Y axis has more whole magnitudes
+ * than the labels that fit, so the tick step is larger than 1.
+ */
+export const wideSparseCellsFrame = () =>
+  sparseFrame(Array.from({ length: 17 }, (_, i) => [2 ** (i - 15), 2 ** (i - 14)]));
+
+const sparseFrame = (bounds: number[][]) => {
+  return toDataFrame({
+    meta: { type: DataFrameType.HeatmapCells },
+    fields: [
+      { name: 'xMax', type: FieldType.time, values: times.flatMap((t) => bounds.map(() => t)) },
+      { name: 'yMin', type: FieldType.number, values: times.flatMap(() => bounds.map(([lower]) => lower)) },
+      { name: 'yMax', type: FieldType.number, values: times.flatMap(() => bounds.map(([, upper]) => upper)) },
+      {
+        name: 'count',
+        type: FieldType.number,
+        values: times.flatMap((_, column) => bounds.map((__, row) => 1 + ((column * 3 + row * 2) % 9))),
+      },
     ],
   });
 };
