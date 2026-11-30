@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.11.0...grafana-echarts-renderer/v0.11.1) (2026-11-30)
+
+
+### 🐛 Bug Fixes
+
+* **echarts:** build the proximity hover points from the drawn data ([#349](https://github.com/grafana/dataviz/issues/349)) ([9bf305b](https://github.com/grafana/dataviz/commit/9bf305b38d0b394ac9a59e84570e3dc633ea57cd))
+
 ## [0.11.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.10.0...grafana-echarts-renderer/v0.11.0) (2026-11-30)
 
 
