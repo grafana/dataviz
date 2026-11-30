@@ -147,18 +147,18 @@ describe('the state of a draw', () => {
   });
 });
 
-/** The spec of the smoke set `set` with one frame: the fields of `fields`, each with the rows of its `values`. */
-const framesSpec = (set: string, fields: Array<{ name: string; type: FieldType; values: unknown[] }>) => {
+type SpecField = { name: string; type: FieldType; values: unknown[] };
+
+/** The spec of the smoke set `set` with one frame for each list of fields. A field has the rows of its `values`. */
+const framesSpec = (set: string, ...frames: SpecField[][]) => {
   const spec = fixtureSpec(set);
   (spec.data as { results: unknown }).results = {
     A: {
       status: 200,
-      frames: [
-        {
-          schema: { fields: fields.map(({ name, type }) => ({ name, type })) },
-          data: { values: fields.map(({ values }) => values) },
-        },
-      ],
+      frames: frames.map((fields) => ({
+        schema: { fields: fields.map(({ name, type }) => ({ name, type })) },
+        data: { values: fields.map(({ values }) => values) },
+      })),
     },
   };
   return spec;
@@ -294,5 +294,23 @@ describe('the state of a stat draw', () => {
     const { el, states } = await draw(spec);
     expect(states.at(-1)).toEqual({ state: 'ready', notices: [] });
     expect(statTexts(el)).toEqual(expect.arrayContaining(hosts));
+  });
+
+  // contract-rule: state.19
+  it('keeps the text field of a frame that loses its number field to the cut', async () => {
+    const spec = framesSpec('smoke-stat', manyNumberFields.slice(0, 50), [
+      { name: 'time', type: FieldType.time, values: [1790353477294] },
+      { name: 'load', type: FieldType.number, values: [777] },
+      { name: 'host', type: FieldType.string, values: ['host-a'] },
+    ]);
+    (spec.panel as Record<string, unknown>).options = { reduceOptions: { calcs: ['lastNotNull'], fields: '/.*/' } };
+    const { el, states } = await draw(spec);
+    expect(states.at(-1)).toEqual({
+      state: 'ready',
+      notices: [{ code: 'series-truncated', message: '1 series are not shown. The first 50 series are drawn.' }],
+    });
+    const texts = statTexts(el);
+    expect(texts).toContain('host-a');
+    expect(texts).not.toContain('777');
   });
 });
