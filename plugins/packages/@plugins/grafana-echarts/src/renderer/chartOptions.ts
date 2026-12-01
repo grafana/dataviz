@@ -70,6 +70,8 @@ const heatmapScale = object({ type: { enum: ['linear', 'log'] }, log: { enum: [2
 export const SCHEMAS: Record<string, ValueSchema> = {
   // Panel options.
   colorByField: string,
+  // The chart uses the first zone: an IANA name, `utc` or `browser` (`resolveTimeZone`).
+  timezone: { type: 'array', items: string },
   'reduceOptions.fields': string,
   'reduceOptions.calcs': { type: 'array', items: { enum: fieldReducers.list().map((reducer) => reducer.id) } },
   // One label content, or a list of them. The default is one.

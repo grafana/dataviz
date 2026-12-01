@@ -34,6 +34,7 @@ const fullPanel: Partial<CorePanel> = {
     legend: { showLegend: true, displayMode: 'list', placement: 'bottom', calcs: [] },
     tooltip: { mode: 'multi', sort: 'none' },
     annotations: { multiLane: true },
+    timezone: ['utc'],
   },
   fieldConfig: {
     defaults: {
@@ -81,6 +82,7 @@ describe('timeseriesAdapter.translate', () => {
     expect(translate(fullPanel).options).toMatchObject({
       tooltip: { mode: 'multi' },
       annotations: { multiLane: true },
+      timezone: ['utc'],
       lineWidth: 2,
       fillOpacity: 10,
       pointSize: 4,

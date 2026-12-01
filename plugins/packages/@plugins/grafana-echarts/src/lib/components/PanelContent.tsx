@@ -5,6 +5,7 @@ import { resolveSeriesType } from 'lib/echarts/charts/autoSeriesType';
 import { resolveChartModule } from 'lib/echarts/charts/registry';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { isLegendVisible, resolveLegendOptions } from 'lib/echarts/options/legend';
+import { resolveTimeZone } from 'lib/grafana/editor/cartesian/TimeZoneEditor';
 import { getRepresentativeFormatter } from 'lib/grafana/formatter';
 import React, { type RefObject, useMemo, useState } from 'react';
 import { type InteractedRelationsView } from 'lib/echarts/relations/options/view';
@@ -24,7 +25,7 @@ export const PanelContent: React.FC<Props> = ({
   width,
   height,
   fieldConfig,
-  timeZone,
+  timeZone: dashboardTimeZone,
   eventBus,
   timeRange,
   onChangeTimeRange,
@@ -36,6 +37,8 @@ export const PanelContent: React.FC<Props> = ({
   relationsViewRef,
 }) => {
   const theme = useTheme2();
+  // The "Time zone" option of the cartesian panel replaces the dashboard time zone for the axis and the tooltip.
+  const timeZone = resolveTimeZone(options.timezone, dashboardTimeZone);
   // Panel-level series type may be `'Auto'`/unset (e.g. a freshly added panel).
   // Resolve it to a concrete type once — from the data and scoped to this panel's
   // family — so both the chart module and the ChartContext below see a real

@@ -27,12 +27,8 @@
       "note": "The chart draws each annotation marker."
     },
     "timezone": {
-      "status": "cosmetic",
-      "values": {
-        "[]": "supported",
-        "[\"\"]": "supported"
-      },
-      "note": "The time axis uses the time zone of the viz spec."
+      "status": "supported",
+      "note": "The chart draws one time axis, with the first time zone."
     }
   },
   "fieldConfig": {

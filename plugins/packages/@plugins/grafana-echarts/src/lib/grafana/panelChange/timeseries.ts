@@ -210,7 +210,7 @@ const translate = (panel: CorePanel) => {
   return {
     type: TARGET,
     options: {
-      ...pick(options, ['legend', 'tooltip', 'annotations']),
+      ...pick(options, ['legend', 'tooltip', 'annotations', 'timezone']),
       seriesType: SERIES_TYPES[String(core.drawStyle)] ?? 'line',
       lineWidth: core.lineWidth,
       fillOpacity: core.fillOpacity,

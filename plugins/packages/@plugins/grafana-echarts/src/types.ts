@@ -187,6 +187,9 @@ export interface PanelOptions
   /** The core annotation options of the cartesian panel (`OptionsWithAnnotations` in @grafana/schema). */
   annotations?: VizAnnotations;
 
+  /** The core "Time zone" option of Time series. The chart uses the first zone (`resolveTimeZone`). */
+  timezone?: string[];
+
   /** The core Geomap map view. Only the geo family reads it. */
   view?: GeomapOptions['view'];
 

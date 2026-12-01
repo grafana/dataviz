@@ -291,6 +291,12 @@
         "tier": "default",
         "default": "auto",
         "schema": { "enum": ["auto", "always", "never"] }
+      },
+      {
+        "path": "timezone",
+        "description": "The time zone of the time axis and the tooltip. Default is the dashboard time zone.",
+        "tier": "default",
+        "schema": { "type": "array", "items": { "type": "string" } }
       }
     ],
     "fieldConfig": [
@@ -902,6 +908,12 @@
         "tier": "default",
         "default": "auto",
         "schema": { "enum": ["auto", "always", "never"] }
+      },
+      {
+        "path": "timezone",
+        "description": "The time zone of the time axis and the tooltip. Default is the dashboard time zone.",
+        "tier": "default",
+        "schema": { "type": "array", "items": { "type": "string" } }
       }
     ],
     "fieldConfig": [
@@ -2062,6 +2074,12 @@
         "tier": "default",
         "default": "auto",
         "schema": { "enum": ["auto", "always", "never"] }
+      },
+      {
+        "path": "timezone",
+        "description": "The time zone of the time axis and the tooltip. Default is the dashboard time zone.",
+        "tier": "default",
+        "schema": { "type": "array", "items": { "type": "string" } }
       }
     ],
     "fieldConfig": [
@@ -2673,6 +2691,12 @@
         "tier": "default",
         "default": "auto",
         "schema": { "enum": ["auto", "always", "never"] }
+      },
+      {
+        "path": "timezone",
+        "description": "The time zone of the time axis and the tooltip. Default is the dashboard time zone.",
+        "tier": "default",
+        "schema": { "type": "array", "items": { "type": "string" } }
       }
     ],
     "fieldConfig": [
