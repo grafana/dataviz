@@ -19,10 +19,7 @@
     "renderer.63",
     "renderer.66",
     "renderer.67",
-    "delivery.14",
-    "delivery.25",
-    "delivery.26",
-    "delivery.27"
+    "delivery.14"
   ],
   "renderer": [
     "spec.9",
@@ -120,7 +117,10 @@
     "delivery.21",
     "delivery.22",
     "delivery.23",
-    "delivery.24"
+    "delivery.24",
+    "delivery.25",
+    "delivery.26",
+    "delivery.27"
   ],
   "notRenderer": [
     "tool.1",

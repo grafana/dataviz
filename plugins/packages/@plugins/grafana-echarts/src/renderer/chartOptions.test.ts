@@ -34,6 +34,7 @@ describe('chartOptions.json', () => {
   // contract-rule: delivery.16. The lists are the registered options, in the builder order.
   // contract-rule: delivery.18. Each option has the schema of its editor, or a schema of `SCHEMAS`.
   // contract-rule: delivery.22. A field option is one entry, with its id as the path.
+  // contract-rule: delivery.25. An entry has the `core` of the reviewed `CORE` list, and no other entry has one.
   it('is the output of the options builder', () => {
     // As JSON: a default of `-Infinity`, for example the first step of `thresholds`, is `null` in the file.
     expect(charts).toEqual(JSON.parse(JSON.stringify(chartOptions())));

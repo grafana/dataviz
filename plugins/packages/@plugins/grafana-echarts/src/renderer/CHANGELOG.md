@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.12.0...grafana-echarts-renderer/v0.13.0) (2026-12-01)
+
+
+### 🎉 Features
+
+* **renderer:** give the core panel place of each chart option and check it ([#369](https://github.com/grafana/dataviz/issues/369)) ([1d91f2c](https://github.com/grafana/dataviz/commit/1d91f2ca304235ce797be0a7eda58f52dfc3ea39))
+
 ## [0.12.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.11.2...grafana-echarts-renderer/v0.12.0) (2026-12-01)
 
 

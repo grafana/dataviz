@@ -307,6 +307,9 @@ importers:
       '@grafana/plugin-e2e':
         specifier: 3.15.4
         version: 3.15.4(@playwright/test@1.65.1)
+      '@grafana/schema-core':
+        specifier: npm:@grafana/schema@12.3.0
+        version: '@grafana/schema@12.3.0'
       '@grafana/sign-plugin':
         specifier: 3.3.3
         version: 3.3.3(supports-color@8.1.1)
@@ -1614,6 +1617,9 @@ packages:
 
   '@grafana/schema@11.6.16':
     resolution: {integrity: sha512-YN4owKUfNOB86+2gtD4bsx2ocUwqshRIBfU2ahsHAanxvN9YB4azEVWZ4d67dONVdnO4ikgJ8JNloKrX3S6vog==}
+
+  '@grafana/schema@12.3.0':
+    resolution: {integrity: sha512-LK3IVdluYmcrbz7+ioUK3CrmuYbjBoOuenxAzKuz13Q5xhFd6WLSzWRvnDYP3TyPMnxDtm+8QhL55kaj1aPApg==}
 
   '@grafana/schema@13.3.0':
     resolution: {integrity: sha512-IkxSmRiOOnc8GXg3vPlWshtcxPd0SHv8AbPQi04PIb05v/5LjiIQCpeYXemtIAlRg6IhklzF2u7LQcDGHQElJg==}
@@ -8946,6 +8952,10 @@ snapshots:
       - typescript
 
   '@grafana/schema@11.6.16':
+    dependencies:
+      tslib: 2.8.1
+
+  '@grafana/schema@12.3.0':
     dependencies:
       tslib: 2.8.1
 

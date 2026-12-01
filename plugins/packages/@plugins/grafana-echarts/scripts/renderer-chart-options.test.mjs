@@ -2,10 +2,18 @@
 // Jest). Each test breaks the file of the build in one way. https://nodejs.org/api/test.html
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import { builtPanelVersionProblems, chartOptionsFile, chartOptionsProblems } from './renderer-chart-options.mjs';
+import {
+  builtPanelVersionProblems,
+  chartOptionsFile,
+  chartOptionsProblems,
+  coreProblems,
+} from './renderer-chart-options.mjs';
+
+const CORE_ROWS = createRequire(import.meta.url)('@grafana/viz-contract/registry/core-panels.json').charts;
 
 /** The problems of the file after `change`, which gets a copy. */
 const problemsAfter = (change) => {
@@ -93,6 +101,105 @@ describe('chart-options.json', () => {
         'charts.stat.options x: is the start of another path',
       ]
     );
+  });
+
+  describe('core', () => {
+    /** The problems of `core` after `change`, which gets a copy of the file. `rows` replaces `core-panels.json`. */
+    const coreAfter = (change, rows) => {
+      const file = structuredClone(chartOptionsFile());
+      change(file);
+      return coreProblems(file, rows);
+    };
+    const entry = (file, chart, list, path) => file.charts[chart][list].find((item) => item.path === path);
+
+    // contract-rule: delivery.25
+    test('of the build has no problem, and each chart with a core panel has a core', () => {
+      const file = chartOptionsFile();
+      assert.deepEqual(coreProblems(file), []);
+      const charts = CORE_ROWS.filter((row) => row.panel !== 'none').map((row) => row.chart);
+      const without = charts.filter(
+        (chart) => ![...file.charts[chart].options, ...file.charts[chart].fieldConfig].some((item) => item.core)
+      );
+      // The relations panel has no option of core Node graph.
+      assert.deepEqual(without, ['nodeGraph']);
+    });
+
+    // contract-rule: delivery.26
+    test('fails for each limit of delivery.26', () => {
+      const first = chartOptionsFile().charts.sankey.options[0].path;
+      assert.deepEqual(
+        coreAfter((file) => {
+          // A chart with no core panel.
+          file.charts.sankey.options[0].core = { root: 'options', path: 'x' };
+          // A field option with the root `options`, which is also the place of another entry.
+          entry(file, 'stat', 'fieldConfig', 'unit').core = { root: 'options', path: 'textMode' };
+          // A standard field option of the row from another entry.
+          entry(file, 'stat', 'options', 'graphMode').core = { root: 'fieldConfig', path: 'noValue' };
+          // The start of another path.
+          entry(file, 'stat', 'options', 'justifyMode').core = { root: 'options', path: 'text' };
+          // A path through a value of the preset that is not an object.
+          entry(file, 'piechart', 'options', 'pieType').core = { root: 'options', path: 'reduceOptions.values.limit' };
+        }).filter((problem) => !/has no option|does not accept/.test(problem)),
+        [
+          'charts.piechart.options pieType: the core options.reduceOptions.values.limit goes through a value of the preset that is not an object',
+          `charts.sankey.options ${first}: has a core, but the chart has no core panel`,
+          'charts.stat.options textMode: another entry has the core options.textMode',
+          'charts.stat.options graphMode: only the entry of noValue can have the core fieldConfig.noValue',
+          'charts.stat.options graphMode: another entry has the core fieldConfig.noValue',
+          'charts.stat.options justifyMode: the core options.text is the start of another core',
+          'charts.stat.fieldConfig unit: a field option has a core with the root options',
+          'charts.stat.fieldConfig unit: another entry has the core options.textMode',
+          'charts.stat.fieldConfig noValue: another entry has the core fieldConfig.noValue',
+        ]
+      );
+    });
+
+    // contract-rule: delivery.27
+    test('fails when the core panel has no option at the place, or the option does not accept a value', () => {
+      assert.deepEqual(
+        coreAfter((file) => {
+          entry(file, 'stat', 'options', 'textMode').core.path = 'textModes';
+          entry(file, 'stat', 'options', 'colorMode').schema = { type: 'string' };
+          entry(file, 'timeseries', 'fieldConfig', 'custom.lineWidth').core.path = 'custom.lineWidths';
+          entry(file, 'timeseries', 'fieldConfig', 'custom.seriesType').core = {
+            root: 'fieldConfig',
+            path: 'custom.a.b',
+          };
+          // A standard field option of the row has the `core` of `save.10`.
+          entry(file, 'timeseries', 'fieldConfig', 'unit').schema = { type: 'number' };
+        }),
+        [
+          'charts.timeseries.fieldConfig custom.seriesType: fieldConfig.custom.a.b is not the id of a field option of timeseries',
+          'charts.timeseries.fieldConfig custom.lineWidth: timeseries has no option at fieldConfig.custom.lineWidths',
+          'charts.timeseries.fieldConfig unit: the option of timeseries at fieldConfig.unit does not accept each value of the schema',
+          'charts.stat.options textMode: stat has no option at options.textModes',
+          'charts.stat.options colorMode: the option of stat at options.colorMode does not accept each value of the schema',
+        ]
+      );
+    });
+
+    // contract-rule: delivery.27
+    test('fails when a row of core-panels.json does not agree with Grafana of coreVersion', () => {
+      const rows = CORE_ROWS.map((row) =>
+        row.chart === 'stat'
+          ? { ...row, panel: 'no-such-panel' }
+          : row.chart === 'gauge'
+            ? { ...row, options: { reduceOptions: { limits: 1, values: 1 } } }
+            : row
+      );
+      assert.deepEqual(
+        coreAfter(() => {}, rows),
+        [
+          'core-panels.json stat: no-such-panel is not a core panel of Grafana 12.3.0',
+          'core-panels.json gauge: gauge has no option at options.reduceOptions.limits',
+          'core-panels.json gauge: the option of gauge at options.reduceOptions.values does not accept the value of the preset',
+        ]
+      );
+    });
+
+    test('fails when @grafana/schema-core is not the version of coreVersion', () => {
+      assert.match(coreProblems(chartOptionsFile(), CORE_ROWS, '99.0.0')[0], /^@grafana\/schema-core is 12\.3\.0/);
+    });
   });
 
   // contract-rule: delivery.24
