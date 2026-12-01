@@ -4,6 +4,8 @@ import { execFileSync } from 'child_process';
 import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
+// https://ajv.js.org/json-schema.html#draft-2020-12
+import Ajv2020 from 'ajv/dist/2020';
 import { type SeriesType } from 'editor/types';
 import { applyEditorModeDefaults } from 'lib/echarts/options/editorMode';
 import { type PanelOptions } from 'types';
@@ -35,13 +37,25 @@ describe('chartOptions.json', () => {
     expect(charts).toEqual(JSON.parse(JSON.stringify(chartOptions())));
   });
 
+  // contract-rule: delivery.18. Grafana draws an unknown color mode with the thresholds colors, and ignores a
+  // mapping of an unknown type, with no error. The schemas accept only the values that have an effect.
+  it('accepts only the color modes and the mapping types of Grafana', () => {
+    const ajv = new Ajv2020({ strict: false });
+    const accepts = (path: string, value: unknown) =>
+      ajv.validate(charts.timeseries.fieldConfig.find((option) => option.path === path)?.schema ?? false, value);
+    expect(accepts('color', { mode: 'palette-classic' })).toBe(true);
+    expect(accepts('color', { mode: 'palete-classic' })).toBe(false);
+    expect(accepts('mappings', [{ type: 'value', options: {} }])).toBe(true);
+    expect(accepts('mappings', [{ type: 'valu', options: {} }])).toBe(false);
+  });
+
   describe.each(chartTypes.charts)('$name', (row) => {
     const { options, fieldConfig } = charts[row.name];
     const registered = registeredPanelOptions(row);
     const rowPaths = Object.keys(row.options);
 
     // contract-rule: delivery.19. A registered option that the builder shows is in the file or has a reason.
-    // `ADVANCED_LEFT_OUT` is the reason for each option of the `advanced` tier.
+    // An option of the `advanced` tier is not in the file, because the Renderer does not apply it (`chartOptions`).
     it('has each registered panel option that the builder shows', () => {
       const missing = registered
         .filter(({ tier }) => tier === 'default')

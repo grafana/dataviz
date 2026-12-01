@@ -512,7 +512,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -535,7 +563,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -1092,7 +1123,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -1115,7 +1174,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -1610,7 +1672,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -1633,7 +1723,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -2190,7 +2283,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -2213,7 +2334,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -2770,7 +2894,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -2793,7 +2945,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -3118,7 +3273,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -3141,7 +3324,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -3492,7 +3678,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -3515,7 +3729,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -3895,7 +4112,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -3918,7 +4163,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -4059,7 +4307,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -4082,7 +4358,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -4258,7 +4537,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -4281,7 +4588,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -4436,7 +4746,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -4459,7 +4797,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -4855,7 +5196,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -4872,7 +5241,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -5261,7 +5633,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -5278,7 +5678,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -5634,7 +6037,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -5651,7 +6082,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -5923,7 +6357,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -5946,7 +6408,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -6218,7 +6683,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -6241,7 +6734,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -6383,7 +6879,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -6406,7 +6930,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -6548,7 +7075,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -6571,7 +7126,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -6857,7 +7415,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -6880,7 +7466,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -7159,7 +7748,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -7182,7 +7799,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -7440,7 +8060,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -7463,7 +8111,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }
@@ -7754,7 +8405,35 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "fixed",
+                "shades",
+                "gradient",
+                "thresholds",
+                "palette-classic",
+                "palette-classic-by-name",
+                "palette-colorblind",
+                "palette-categorical-next",
+                "palette-categorical-next-2",
+                "palette-categorical-next-3",
+                "continuous-viridis",
+                "continuous-magma",
+                "continuous-plasma",
+                "continuous-inferno",
+                "continuous-cividis",
+                "continuous-GrYlRd",
+                "continuous-RdYlGr",
+                "continuous-BlYlRd",
+                "continuous-YlRd",
+                "continuous-BlPu",
+                "continuous-YlBl",
+                "continuous-blues",
+                "continuous-reds",
+                "continuous-greens",
+                "continuous-purples"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -7777,7 +8456,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
+            "properties": {
+              "type": { "enum": ["value", "range", "regex", "special"] },
+              "options": { "type": "object" }
+            },
             "required": ["type", "options"],
             "additionalProperties": false
           }

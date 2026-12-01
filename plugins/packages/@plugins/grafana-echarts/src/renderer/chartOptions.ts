@@ -4,8 +4,10 @@
 // See docs/renderer.md, Chart options.
 // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/add-panel-options
 import {
+  fieldColorModeRegistry,
   type FieldConfigPropertyItem,
   fieldReducers,
+  MappingType,
   PanelOptionsEditorBuilder,
   type PanelOptionsEditorItem,
 } from '@grafana/data';
@@ -45,13 +47,6 @@ export const LEFT_OUT: Record<string, string> = {
     'The panel saves the pan and the zoom in its options, and the Renderer does not change the viz spec.',
   calculate: 'The calculation uses the heatmap transformation of Grafana, and the Renderer has no Grafana.',
 };
-
-/**
- * The reason that the file leaves out each option of the Advanced editor mode. The model cannot set `editorMode`,
- * and in the Default mode the panel draws each of these options with its default (`applyEditorModeDefaults`).
- * https://github.com/grafana/dataViz/issues/360 makes the Renderer apply them (`renderer.68`).
- */
-export const ADVANCED_LEFT_OUT = 'The Renderer does not apply an option of the Advanced editor mode.';
 
 const string: ValueSchema = { type: 'string' };
 const number: ValueSchema = { type: 'number' };
@@ -126,8 +121,20 @@ export const SCHEMAS: Record<string, ValueSchema> = {
   decimals: { type: 'integer', minimum: 0, maximum: 15 },
   displayName: string,
   noValue: string,
-  color: object({ mode: string, fixedColor: string, seriesBy: { enum: ['last', 'min', 'max'] } }, ['mode']),
-  mappings: { type: 'array', items: object({ type: string, options: { type: 'object' } }, ['type', 'options']) },
+  // Grafana draws an unknown mode with the thresholds colors, with no error (`getFieldColorModeForField`).
+  color: object(
+    {
+      mode: { enum: fieldColorModeRegistry.list().map((mode) => mode.id) },
+      fixedColor: string,
+      seriesBy: { enum: ['last', 'min', 'max'] },
+    },
+    ['mode']
+  ),
+  // The parts of `options` differ for each mapping type.
+  mappings: {
+    type: 'array',
+    items: object({ type: { enum: Object.values(MappingType) }, options: { type: 'object' } }, ['type', 'options']),
+  },
   thresholds: object(
     {
       mode: { enum: ['absolute', 'percentage'] },
@@ -220,8 +227,10 @@ export function chartOptions(): Record<string, ChartOptionLists> {
     chartTypes.charts.map((row) => {
       const rowPaths = Object.keys(row.options);
       const options = registeredPanelOptions(row).flatMap(({ item, tier }) =>
-        // `delivery.17`: the `type` argument sets the paths of the row, and `ADVANCED_LEFT_OUT` gives the reason
-        // for the `advanced` tier.
+        // `delivery.17`: the `type` argument sets the paths of the row. The file also leaves out each option of
+        // the Advanced editor mode, because the Renderer does not apply it: the model cannot set `editorMode`,
+        // and in the Default mode the panel draws the option with its default (`applyEditorModeDefaults`).
+        // https://github.com/grafana/dataViz/issues/360 makes the Renderer apply them (`renderer.68`).
         tier !== 'default' || item.path in LEFT_OUT || rowPaths.some((path) => isAtOrInside(item.path, path))
           ? []
           : [toOption(item.path, item, tier, problems)]
