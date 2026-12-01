@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.14.0...grafana-echarts-renderer/v0.14.1) (2026-12-01)
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update dependency semver to v7.8.6 ([#378](https://github.com/grafana/dataviz/issues/378)) ([efa0e55](https://github.com/grafana/dataviz/commit/efa0e5583fbde3daa5f670de851017744185eb31))
+
 ## [0.14.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.13.0...grafana-echarts-renderer/v0.14.0) (2026-12-01)
 
 
