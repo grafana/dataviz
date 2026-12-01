@@ -5401,12 +5401,6 @@
         "description": "Maximum tooltip width in px",
         "tier": "default",
         "schema": { "type": "integer" }
-      },
-      {
-        "path": "relationsMaxMarks",
-        "description": "Advanced. Override default safety limits. A value set here replaces the automatic node and mark limits.",
-        "tier": "advanced",
-        "schema": { "type": "integer" }
       }
     ],
     "fieldConfig": [
@@ -5899,12 +5893,6 @@
         "description": "Maximum tooltip width in px",
         "tier": "default",
         "schema": { "type": "integer" }
-      },
-      {
-        "path": "relationsMaxMarks",
-        "description": "Advanced. Override default safety limits. A value set here replaces the automatic node and mark limits.",
-        "tier": "advanced",
-        "schema": { "type": "integer" }
       }
     ],
     "fieldConfig": [
@@ -6357,12 +6345,6 @@
         "path": "tooltip.maxWidth",
         "description": "Maximum tooltip width in px",
         "tier": "default",
-        "schema": { "type": "integer" }
-      },
-      {
-        "path": "relationsMaxMarks",
-        "description": "Advanced. Override default safety limits. A value set here replaces the automatic node and mark limits.",
-        "tier": "advanced",
         "schema": { "type": "integer" }
       }
     ],

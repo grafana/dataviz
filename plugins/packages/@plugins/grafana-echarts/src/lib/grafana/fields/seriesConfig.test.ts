@@ -265,6 +265,9 @@ describe('toggleSeriesVisibilityConfig', () => {
     const { AppendToSelection } = SeriesVisibilityChangeMode;
     expect(keptOf(toggleSeriesVisibilityConfig(manual, 'mem', AppendToSelection, names))).toEqual(['cpu']);
     expect(keptOf(toggleSeriesVisibilityConfig(manual, 'disk', AppendToSelection, names))).toEqual(names);
+    // The user hides `mem` and shows it again: only the manual override stays.
+    const hidden = toggleSeriesVisibilityConfig(manual, 'mem', AppendToSelection, names);
+    expect(toggleSeriesVisibilityConfig(hidden, 'mem', AppendToSelection, names)).toEqual(manual);
   });
 
   it('preserves unrelated color overrides when toggling visibility', () => {

@@ -447,8 +447,10 @@ export function toggleSeriesVisibilityConfig(
   // AppendToSelection: flip the clicked series in/out of the kept set.
   const kept = getKeptNames(current);
   const next = kept.includes(label) ? kept.filter((name) => name !== label) : [...kept, label];
-  // Everything kept again => nothing hidden => drop the override.
-  if (next.length >= seriesNames.length) {
+  // Everything kept again => nothing hidden => drop the override. A series that a manual `byName` override hides
+  // is never in the kept names (see above), so it does not hold the override.
+  const hidesNothing = seriesNames.every((name) => next.includes(name) || isSeriesHiddenByName(fieldConfig, name));
+  if (next.length >= seriesNames.length || hidesNothing) {
     return { ...fieldConfig, overrides: overridesCopy };
   }
 

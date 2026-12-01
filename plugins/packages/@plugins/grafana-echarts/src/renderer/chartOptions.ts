@@ -45,6 +45,8 @@ export const LEFT_OUT: Record<string, string> = {
   'layers[0]': 'Only the panel editor reads it: it shows the parts of the first layer of `layers`.',
   relationsRememberView:
     'The panel saves the pan and the zoom in its options, and the Renderer does not change the viz spec.',
+  relationsMaxMarks:
+    'It replaces the automatic node and mark limits, and a large value on a large graph can freeze the browser tab.',
   calculate: 'The calculation uses the heatmap transformation of Grafana, and the Renderer has no Grafana.',
 };
 
