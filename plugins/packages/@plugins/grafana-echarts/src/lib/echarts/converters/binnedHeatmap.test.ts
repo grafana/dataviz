@@ -380,6 +380,28 @@ describe('frameToBinnedHeatmap - Prometheus native histogram (sparse heatmap-cel
   });
 });
 
+describe('frameToBinnedHeatmap - large inputs', () => {
+  it('collects 200,000 cells without spreading them into a call', () => {
+    const count = 200_000;
+    const zeros = new Array<number>(count).fill(0);
+    const ones = new Array<number>(count).fill(1);
+    const frame = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMin', type: FieldType.time, values: zeros },
+        { name: 'xMax', type: FieldType.time, values: ones },
+        { name: 'yMin', type: FieldType.number, values: zeros },
+        { name: 'yMax', type: FieldType.number, values: ones },
+        { name: 'Count', type: FieldType.number, values: ones },
+      ],
+    });
+
+    const result = frameToBinnedHeatmap([frame], undefined, { rowsScale: { type: 'linear' } });
+
+    expect(result!.cells).toHaveLength(count);
+  });
+});
+
 describe('frameToBinnedHeatmap - no usable data', () => {
   it('returns null when no cells can be derived', () => {
     const frame = toDataFrame({

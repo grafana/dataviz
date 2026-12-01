@@ -75,6 +75,15 @@ describe('toGeoView', () => {
     const view = toGeoView(resolveCoreMapView({ id: 'fit', zoom: 5 }), size, [[NaN, 1]]);
     expect(view.zoom).toBe(toGeoZoom(1, size));
   });
+
+  it('fits 200,000 points without spreading them into Math.min or Math.max', () => {
+    const points: Array<[number, number]> = Array.from({ length: 200_000 }, (_, i) => (i % 2 ? [10, 0] : [-10, 0]));
+
+    const view = toGeoView(resolveCoreMapView({ id: 'fit', zoom: 5 }), size, points);
+
+    expect(view.center).toEqual(projectLonLat([0, 0]));
+    expect(view.zoom).toBe(toGeoZoom(5, size));
+  });
 });
 
 describe('toGeoView in ECharts', () => {
