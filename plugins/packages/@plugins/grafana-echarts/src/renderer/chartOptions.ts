@@ -9,6 +9,8 @@ import {
   PanelOptionsEditorBuilder,
   type PanelOptionsEditorItem,
 } from '@grafana/data';
+// `@grafana/schema` of `coreVersion`: the values that the core panels accept.
+import { FieldColorModeId, SpecialValueMatch } from '@grafana/schema-core';
 import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
 import { PANELS } from './panels';
 
@@ -21,6 +23,8 @@ export interface ChartOption {
   tier: 'default' | 'advanced';
   default?: unknown;
   schema: ValueSchema;
+  /** The place of the option in the core panel of the chart (`delivery.25`). */
+  core?: { root: 'options' | 'fieldConfig'; path: string };
 }
 
 export interface ChartOptionLists {
@@ -64,6 +68,12 @@ const object = (properties: Record<string, ValueSchema>, required: string[] = []
 });
 /** `true` or `false`, or a time in milliseconds. */
 const booleanOrThreshold: ValueSchema = { anyOf: [boolean, { type: 'number', minimum: 0 }] };
+const numberOrNull: ValueSchema = { type: ['number', 'null'] };
+/** The result of a value mapping (core `ValueMappingResult`). */
+const mappingResult = object({ text: string, color: string, icon: string, index: { type: 'integer' } });
+/** One kind of value mapping (core `ValueMapping`). */
+const mapping = (type: string, options: ValueSchema) =>
+  object({ type: { enum: [type] }, options }, ['type', 'options']);
 /** The scale of a heatmap axis (`lib/grafana/editor/heatmap/ScaleEditor.tsx`). */
 const heatmapScale = object({ type: { enum: ['linear', 'log'] }, log: { enum: [2, 10] } }, ['type']);
 
@@ -116,8 +126,10 @@ export const SCHEMAS: Record<string, ValueSchema> = {
   'custom.insertNulls': booleanOrThreshold,
   'custom.fillBelowTo': string,
   'custom.stacking': object({ mode: { enum: ['none', 'normal', 'percent'] }, group: string }),
-  'custom.hideFrom': object({ tooltip: boolean, viz: boolean, legend: boolean }),
-  // Standard field options of Grafana.
+  // Core `HideSeriesConfig` needs the three parts.
+  'custom.hideFrom': object({ tooltip: boolean, viz: boolean, legend: boolean }, ['tooltip', 'viz', 'legend']),
+  // Standard field options of Grafana. A core panel gets them at the same place (`save.10`), so a schema accepts
+  // only the values that Grafana of `coreVersion` accepts (`delivery.25`).
   // https://grafana.com/docs/grafana/latest/panels-visualizations/configure-standard-options/
   unit: string,
   min: number,
@@ -126,16 +138,157 @@ export const SCHEMAS: Record<string, ValueSchema> = {
   decimals: { type: 'integer', minimum: 0, maximum: 15 },
   displayName: string,
   noValue: string,
-  color: object({ mode: string, fixedColor: string, seriesBy: { enum: ['last', 'min', 'max'] } }, ['mode']),
-  mappings: { type: 'array', items: object({ type: string, options: { type: 'object' } }, ['type', 'options']) },
+  color: object(
+    { mode: { enum: Object.values(FieldColorModeId) }, fixedColor: string, seriesBy: { enum: ['last', 'min', 'max'] } },
+    ['mode']
+  ),
+  // The four kinds of a value mapping. A value map has one key for each value, and a schema cannot give them.
+  mappings: {
+    type: 'array',
+    items: {
+      anyOf: [
+        mapping('value', { type: 'object' }),
+        mapping(
+          'range',
+          object({ from: numberOrNull, to: numberOrNull, result: mappingResult }, ['from', 'to', 'result'])
+        ),
+        mapping('regex', object({ pattern: string, result: mappingResult }, ['pattern', 'result'])),
+        mapping(
+          'special',
+          object({ match: { enum: Object.values(SpecialValueMatch) }, result: mappingResult }, ['match', 'result'])
+        ),
+      ],
+    },
+  },
   thresholds: object(
     {
       mode: { enum: ['absolute', 'percentage'] },
-      steps: { type: 'array', items: object({ value: { type: ['number', 'null'] }, color: string }, ['color']) },
+      steps: { type: 'array', items: object({ value: numberOrNull, color: string }, ['value', 'color']) },
     },
     ['mode', 'steps']
   ),
 };
+
+const LEGEND = ['legend.showLegend', 'legend.displayMode', 'legend.placement'];
+const TOOLTIP = ['tooltip.mode', 'tooltip.maxWidth'];
+const REDUCE = ['reduceOptions.values', 'reduceOptions.calcs', 'reduceOptions.fields'];
+/** The axis options of core `AxisConfig`, and `hideFrom`. The cartesian panel has them for each series type. */
+const AXIS = [
+  'custom.axisPlacement',
+  'custom.axisLabel',
+  'custom.axisWidth',
+  'custom.axisGridShow',
+  'custom.axisColorMode',
+  'custom.axisBorderShow',
+  'custom.scaleDistribution',
+  'custom.axisCenteredZero',
+  'custom.axisSoftMin',
+  'custom.axisSoftMax',
+  'custom.hideFrom',
+];
+
+/**
+ * The options of each chart that its core panel has too, in Grafana of `coreVersion` (`delivery.25`). An item is
+ * the path of the option, when the core panel has it at the same path. `<path> > <core path>` gives another path.
+ * An option is in a list only when each value has the same meaning in the core panel, and the core panel draws
+ * the same with no value or gets the default. The check of `delivery.27` knows the types and not the meaning:
+ * review each new item against the core panel. The entry of a standard field option needs no item (`save.10`).
+ * Core panels: https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/
+ */
+export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> = {
+  // The same lists as the adapter of core Time series (`lib/grafana/panelChange/timeseries.ts`).
+  timeseries: {
+    options: [...LEGEND, 'legend.calcs', ...TOOLTIP],
+    fieldConfig: [
+      ...AXIS,
+      'custom.transform',
+      'custom.lineStyle',
+      'custom.spanNulls',
+      'custom.fillBelowTo',
+      'custom.lineInterpolation',
+      'custom.lineWidth',
+      'custom.fillOpacity',
+      'custom.gradientMode',
+      'custom.showPoints',
+    ],
+  },
+  barchart: {
+    options: [
+      'stacking',
+      'orientation',
+      'fullHighlight',
+      'colorByField',
+      'showValues > showValue',
+      'xTickLabelSpacing',
+      ...LEGEND,
+      'legend.calcs',
+      ...TOOLTIP,
+      'text.valueSize',
+    ],
+    fieldConfig: AXIS,
+  },
+  // `lib/grafana/fields/histogramStyle.ts` reads the field options as core Histogram does.
+  histogram: {
+    options: ['bucketCount', 'bucketSize', 'bucketOffset', 'combine', ...LEGEND, 'legend.calcs', ...TOOLTIP],
+    fieldConfig: [...AXIS, 'custom.stacking', 'custom.lineWidth', 'custom.fillOpacity', 'custom.gradientMode'],
+  },
+  candlestick: { options: [...LEGEND, 'legend.calcs', ...TOOLTIP], fieldConfig: AXIS },
+  // `reduceOptions.values` has no item: the preset of the core row sets it.
+  piechart: {
+    options: ['reduceOptions.calcs', 'reduceOptions.fields', 'pieType', 'sort', ...LEGEND, 'legend.values', ...TOOLTIP],
+    fieldConfig: ['custom.hideFrom'],
+  },
+  // The same options as the adapter of core Heatmap (`lib/grafana/panelChange/heatmap.ts`).
+  heatmap: {
+    options: [
+      'yAxis.unit',
+      'yAxis.decimals',
+      'yAxis.min',
+      'yAxis.max',
+      'yAxis.reverse',
+      'color.mode',
+      'color.min',
+      'color.max',
+      'cellGap',
+      'filterValues.le',
+      'filterValues.ge',
+      ...TOOLTIP,
+    ],
+    fieldConfig: [],
+  },
+  geomap: { options: ['view', 'controls.showZoom', 'controls.mouseWheelZoom', 'tooltip.mode'], fieldConfig: [] },
+  'state-timeline': {
+    options: ['mergeValues', 'showValue', 'alignValue', 'rowHeight', ...LEGEND, ...TOOLTIP],
+    fieldConfig: ['custom.lineWidth', 'custom.fillOpacity'],
+  },
+  'status-history': {
+    options: ['showValue', 'rowHeight', 'colWidth', ...LEGEND, ...TOOLTIP],
+    fieldConfig: ['custom.lineWidth', 'custom.fillOpacity'],
+  },
+  gauge: { options: [...REDUCE, 'showThresholdMarkers'], fieldConfig: [] },
+  // The same options as the adapter of core Stat (`lib/grafana/panelChange/stat.ts`).
+  stat: {
+    options: [
+      ...REDUCE,
+      'text.titleSize',
+      'text.valueSize',
+      'text.percentSize',
+      'orientation',
+      'textMode',
+      'colorMode',
+      'graphMode',
+      'justifyMode',
+      'showPercentChange',
+    ],
+    fieldConfig: [],
+  },
+};
+
+/** The `core` of the option at `path` in a list of `CORE`, or `undefined`. */
+function coreOf(root: 'options' | 'fieldConfig', path: string, chart: string): ChartOption['core'] {
+  const item = CORE[chart]?.[root].find((entry) => entry.split(' > ')[0] === path);
+  return item === undefined ? undefined : { root, path: item.split(' > ').pop() ?? path };
+}
 
 /** The parts of an option that the file reads. `settings` has the settings of the standard editors. */
 type Item = Pick<PanelOptionsEditorItem, 'name' | 'description' | 'category'> & {
@@ -177,7 +330,13 @@ function editorSchema({ editor, settings = {} }: Item): ValueSchema | undefined 
 const describe = ({ description, category, name }: Item) =>
   (description || [...(category ?? []), name].join(': ')).replace(/\s+/g, ' ').trim();
 
-function toOption(path: string, item: Item, tier: ChartOption['tier'], problems: string[]): ChartOption {
+function toOption(
+  path: string,
+  item: Item,
+  tier: ChartOption['tier'],
+  problems: string[],
+  core: ChartOption['core']
+): ChartOption {
   const schema = SCHEMAS[path] ?? editorSchema(item);
   if (schema === undefined) {
     problems.push(`${path}: add a schema to SCHEMAS, or a reason to LEFT_OUT`);
@@ -188,6 +347,7 @@ function toOption(path: string, item: Item, tier: ChartOption['tier'], problems:
     tier,
     ...(item.defaultValue !== undefined && { default: item.defaultValue }),
     schema: schema ?? {},
+    ...(core && { core }),
   };
 }
 
@@ -224,11 +384,22 @@ export function chartOptions(): Record<string, ChartOptionLists> {
         // for the `advanced` tier.
         tier !== 'default' || item.path in LEFT_OUT || rowPaths.some((path) => isAtOrInside(item.path, path))
           ? []
-          : [toOption(item.path, item, tier, problems)]
+          : [toOption(item.path, item, tier, problems, coreOf('options', item.path, row.name))]
       );
       const fieldConfig = registeredFieldOptions(row).flatMap((item) =>
-        item.id in LEFT_OUT ? [] : [toOption(item.id, item, 'default', problems)]
+        item.id in LEFT_OUT
+          ? []
+          : [toOption(item.id, item, 'default', problems, coreOf('fieldConfig', item.id, row.name))]
       );
+      // An item of `CORE` that is not an option of the chart is a mistake.
+      for (const root of ['options', 'fieldConfig'] as const) {
+        const paths = (root === 'options' ? options : fieldConfig).map((option) => option.path);
+        for (const item of CORE[row.name]?.[root] ?? []) {
+          if (!paths.includes(item.split(' > ')[0])) {
+            problems.push(`CORE.${row.name}.${root} ${item}: the chart has no such option`);
+          }
+        }
+      }
       return [row.name, { options, fieldConfig }];
     })
   );

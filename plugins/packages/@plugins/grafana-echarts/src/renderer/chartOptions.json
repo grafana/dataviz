@@ -107,21 +107,24 @@
         "description": "Show the legend.",
         "tier": "default",
         "default": true,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "legend.showLegend" }
       },
       {
         "path": "legend.displayMode",
         "description": "List: the series names. Table: the series names and their values.",
         "tier": "default",
         "default": "list",
-        "schema": { "enum": ["list", "table"] }
+        "schema": { "enum": ["list", "table"] },
+        "core": { "root": "options", "path": "legend.displayMode" }
       },
       {
         "path": "legend.placement",
         "description": "The position of the legend.",
         "tier": "default",
         "default": "bottom",
-        "schema": { "enum": ["bottom", "right"] }
+        "schema": { "enum": ["bottom", "right"] },
+        "core": { "root": "options", "path": "legend.placement" }
       },
       {
         "path": "legend.limit",
@@ -264,20 +267,23 @@
               "p99"
             ]
           }
-        }
+        },
+        "core": { "root": "options", "path": "legend.calcs" }
       },
       {
         "path": "tooltip.mode",
         "description": "Single: the series under the pointer. All: each series. Hidden: no tooltip.",
         "tier": "default",
         "default": "single",
-        "schema": { "enum": ["single", "multi", "none"] }
+        "schema": { "enum": ["single", "multi", "none"] },
+        "core": { "root": "options", "path": "tooltip.mode" }
       },
       {
         "path": "tooltip.maxWidth",
         "description": "The maximum width of the tooltip, in pixels.",
         "tier": "default",
-        "schema": { "type": "integer" }
+        "schema": { "type": "integer" },
+        "core": { "root": "options", "path": "tooltip.maxWidth" }
       },
       {
         "path": "text.valueSize",
@@ -318,35 +324,46 @@
         "description": "Axis: Placement",
         "tier": "default",
         "default": "auto",
-        "schema": { "enum": ["auto", "left", "right", "hidden"] }
+        "schema": { "enum": ["auto", "left", "right", "hidden"] },
+        "core": { "root": "fieldConfig", "path": "custom.axisPlacement" }
       },
       {
         "path": "custom.axisLabel",
         "description": "Axis: Label",
         "tier": "default",
         "default": "",
-        "schema": { "type": "string" }
+        "schema": { "type": "string" },
+        "core": { "root": "fieldConfig", "path": "custom.axisLabel" }
       },
-      { "path": "custom.axisWidth", "description": "Axis: Width", "tier": "default", "schema": { "type": "number" } },
+      {
+        "path": "custom.axisWidth",
+        "description": "Axis: Width",
+        "tier": "default",
+        "schema": { "type": "number" },
+        "core": { "root": "fieldConfig", "path": "custom.axisWidth" }
+      },
       {
         "path": "custom.axisGridShow",
         "description": "Axis: Show grid lines",
         "tier": "default",
-        "schema": { "enum": [true, false] }
+        "schema": { "enum": [true, false] },
+        "core": { "root": "fieldConfig", "path": "custom.axisGridShow" }
       },
       {
         "path": "custom.axisColorMode",
         "description": "Axis: Color",
         "tier": "default",
         "default": "text",
-        "schema": { "enum": ["text", "series"] }
+        "schema": { "enum": ["text", "series"] },
+        "core": { "root": "fieldConfig", "path": "custom.axisColorMode" }
       },
       {
         "path": "custom.axisBorderShow",
         "description": "Axis: Show border",
         "tier": "default",
         "default": false,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "fieldConfig", "path": "custom.axisBorderShow" }
       },
       {
         "path": "custom.scaleDistribution",
@@ -358,32 +375,37 @@
           "properties": { "type": { "enum": ["linear", "log"] }, "log": { "enum": [2, 10] } },
           "required": ["type"],
           "additionalProperties": false
-        }
+        },
+        "core": { "root": "fieldConfig", "path": "custom.scaleDistribution" }
       },
       {
         "path": "custom.axisCenteredZero",
         "description": "Axis: Centered zero",
         "tier": "default",
         "default": false,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "fieldConfig", "path": "custom.axisCenteredZero" }
       },
       {
         "path": "custom.axisSoftMin",
         "description": "Axis: Soft min",
         "tier": "default",
-        "schema": { "type": "number" }
+        "schema": { "type": "number" },
+        "core": { "root": "fieldConfig", "path": "custom.axisSoftMin" }
       },
       {
         "path": "custom.axisSoftMax",
         "description": "Axis: Soft max",
         "tier": "default",
-        "schema": { "type": "number" }
+        "schema": { "type": "number" },
+        "core": { "root": "fieldConfig", "path": "custom.axisSoftMax" }
       },
       {
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] }
+        "schema": { "enum": ["negative-Y"] },
+        "core": { "root": "fieldConfig", "path": "custom.transform" }
       },
       {
         "path": "custom.lineStyle",
@@ -396,27 +418,31 @@
             "dash": { "type": "array", "items": { "type": "number" } }
           },
           "additionalProperties": false
-        }
+        },
+        "core": { "root": "fieldConfig", "path": "custom.lineStyle" }
       },
       {
         "path": "custom.spanNulls",
         "description": "Draw the line across null values. Applies to line series.",
         "tier": "default",
         "default": false,
-        "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] }
+        "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] },
+        "core": { "root": "fieldConfig", "path": "custom.spanNulls" }
       },
       {
         "path": "custom.fillBelowTo",
         "description": "Fill the area between this series and another series. Applies to line series on a time axis.",
         "tier": "default",
-        "schema": { "type": "string" }
+        "schema": { "type": "string" },
+        "core": { "root": "fieldConfig", "path": "custom.fillBelowTo" }
       },
       {
         "path": "custom.lineInterpolation",
         "description": "The shape of the line between two points: linear, smooth, step before or step after.",
         "tier": "default",
         "default": "linear",
-        "schema": { "enum": ["linear", "smooth", "stepBefore", "stepAfter"] }
+        "schema": { "enum": ["linear", "smooth", "stepBefore", "stepAfter"] },
+        "core": { "root": "fieldConfig", "path": "custom.lineInterpolation" }
       },
       {
         "path": "custom.stacking",
@@ -432,19 +458,22 @@
         "path": "custom.lineWidth",
         "description": "Empty uses the panel option.",
         "tier": "default",
-        "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
+        "schema": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "core": { "root": "fieldConfig", "path": "custom.lineWidth" }
       },
       {
         "path": "custom.fillOpacity",
         "description": "Empty uses the panel option.",
         "tier": "default",
-        "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
+        "schema": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "core": { "root": "fieldConfig", "path": "custom.fillOpacity" }
       },
       {
         "path": "custom.gradientMode",
         "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue", "scheme"] }
+        "schema": { "enum": ["none", "opacity", "hue", "scheme"] },
+        "core": { "root": "fieldConfig", "path": "custom.gradientMode" }
       },
       {
         "path": "custom.pointSize",
@@ -456,7 +485,8 @@
         "path": "custom.showPoints",
         "description": "Empty uses the panel option.",
         "tier": "default",
-        "schema": { "enum": ["auto", "always", "never"] }
+        "schema": { "enum": ["auto", "always", "never"] },
+        "core": { "root": "fieldConfig", "path": "custom.showPoints" }
       },
       {
         "path": "custom.hideFrom",
@@ -470,8 +500,10 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
-        }
+        },
+        "core": { "root": "fieldConfig", "path": "custom.hideFrom" }
       },
       { "path": "unit", "description": "Standard options: Unit", "tier": "default", "schema": { "type": "string" } },
       {
@@ -512,7 +544,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -534,10 +584,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -561,7 +694,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -586,27 +719,31 @@
         "description": "Stack the bar series, and the line and area series of a time axis. A field can opt out with its own \"Stacking\" override.",
         "tier": "default",
         "default": "none",
-        "schema": { "enum": ["none", "normal", "percent"] }
+        "schema": { "enum": ["none", "normal", "percent"] },
+        "core": { "root": "options", "path": "stacking" }
       },
       {
         "path": "orientation",
         "description": "Auto draws horizontal bars when the panel is taller than it is wide. Category x-axis only.",
         "tier": "default",
         "default": "auto",
-        "schema": { "enum": ["auto", "horizontal", "vertical"] }
+        "schema": { "enum": ["auto", "horizontal", "vertical"] },
+        "core": { "root": "options", "path": "orientation" }
       },
       {
         "path": "fullHighlight",
         "description": "On hover, highlight the full area of the category, not only the bar.",
         "tier": "default",
         "default": false,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "fullHighlight" }
       },
       {
         "path": "colorByField",
         "description": "Use the color value for a sibling field to color each bar value.",
         "tier": "default",
-        "schema": { "type": "string" }
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "colorByField" }
       },
       {
         "path": "histogram",
@@ -619,7 +756,8 @@
         "description": "Show value labels. Auto labels the bars and hides the labels that overlap; Always labels every point.",
         "tier": "default",
         "default": "auto",
-        "schema": { "enum": ["auto", "always", "never"] }
+        "schema": { "enum": ["auto", "always", "never"] },
+        "core": { "root": "options", "path": "showValue" }
       },
       {
         "path": "barWidth",
@@ -680,28 +818,32 @@
         "description": "The minimum space between the X axis labels. Labels that do not fit are hidden.",
         "tier": "default",
         "default": 0,
-        "schema": { "enum": [0, 100, 200, 300] }
+        "schema": { "enum": [0, 100, 200, 300] },
+        "core": { "root": "options", "path": "xTickLabelSpacing" }
       },
       {
         "path": "legend.showLegend",
         "description": "Show the legend.",
         "tier": "default",
         "default": true,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "legend.showLegend" }
       },
       {
         "path": "legend.displayMode",
         "description": "List: the series names. Table: the series names and their values.",
         "tier": "default",
         "default": "list",
-        "schema": { "enum": ["list", "table"] }
+        "schema": { "enum": ["list", "table"] },
+        "core": { "root": "options", "path": "legend.displayMode" }
       },
       {
         "path": "legend.placement",
         "description": "The position of the legend.",
         "tier": "default",
         "default": "bottom",
-        "schema": { "enum": ["bottom", "right"] }
+        "schema": { "enum": ["bottom", "right"] },
+        "core": { "root": "options", "path": "legend.placement" }
       },
       {
         "path": "legend.limit",
@@ -844,26 +986,30 @@
               "p99"
             ]
           }
-        }
+        },
+        "core": { "root": "options", "path": "legend.calcs" }
       },
       {
         "path": "tooltip.mode",
         "description": "Single: the series under the pointer. All: each series. Hidden: no tooltip.",
         "tier": "default",
         "default": "single",
-        "schema": { "enum": ["single", "multi", "none"] }
+        "schema": { "enum": ["single", "multi", "none"] },
+        "core": { "root": "options", "path": "tooltip.mode" }
       },
       {
         "path": "tooltip.maxWidth",
         "description": "The maximum width of the tooltip, in pixels.",
         "tier": "default",
-        "schema": { "type": "integer" }
+        "schema": { "type": "integer" },
+        "core": { "root": "options", "path": "tooltip.maxWidth" }
       },
       {
         "path": "text.valueSize",
         "description": "The font size of the value text, in pixels. Empty picks a size.",
         "tier": "default",
-        "schema": { "type": "number", "minimum": 1, "maximum": 200 }
+        "schema": { "type": "number", "minimum": 1, "maximum": 200 },
+        "core": { "root": "options", "path": "text.valueSize" }
       },
       {
         "path": "performance.showPoints",
@@ -898,35 +1044,46 @@
         "description": "Axis: Placement",
         "tier": "default",
         "default": "auto",
-        "schema": { "enum": ["auto", "left", "right", "hidden"] }
+        "schema": { "enum": ["auto", "left", "right", "hidden"] },
+        "core": { "root": "fieldConfig", "path": "custom.axisPlacement" }
       },
       {
         "path": "custom.axisLabel",
         "description": "Axis: Label",
         "tier": "default",
         "default": "",
-        "schema": { "type": "string" }
+        "schema": { "type": "string" },
+        "core": { "root": "fieldConfig", "path": "custom.axisLabel" }
       },
-      { "path": "custom.axisWidth", "description": "Axis: Width", "tier": "default", "schema": { "type": "number" } },
+      {
+        "path": "custom.axisWidth",
+        "description": "Axis: Width",
+        "tier": "default",
+        "schema": { "type": "number" },
+        "core": { "root": "fieldConfig", "path": "custom.axisWidth" }
+      },
       {
         "path": "custom.axisGridShow",
         "description": "Axis: Show grid lines",
         "tier": "default",
-        "schema": { "enum": [true, false] }
+        "schema": { "enum": [true, false] },
+        "core": { "root": "fieldConfig", "path": "custom.axisGridShow" }
       },
       {
         "path": "custom.axisColorMode",
         "description": "Axis: Color",
         "tier": "default",
         "default": "text",
-        "schema": { "enum": ["text", "series"] }
+        "schema": { "enum": ["text", "series"] },
+        "core": { "root": "fieldConfig", "path": "custom.axisColorMode" }
       },
       {
         "path": "custom.axisBorderShow",
         "description": "Axis: Show border",
         "tier": "default",
         "default": false,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "fieldConfig", "path": "custom.axisBorderShow" }
       },
       {
         "path": "custom.scaleDistribution",
@@ -938,26 +1095,30 @@
           "properties": { "type": { "enum": ["linear", "log"] }, "log": { "enum": [2, 10] } },
           "required": ["type"],
           "additionalProperties": false
-        }
+        },
+        "core": { "root": "fieldConfig", "path": "custom.scaleDistribution" }
       },
       {
         "path": "custom.axisCenteredZero",
         "description": "Axis: Centered zero",
         "tier": "default",
         "default": false,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "fieldConfig", "path": "custom.axisCenteredZero" }
       },
       {
         "path": "custom.axisSoftMin",
         "description": "Axis: Soft min",
         "tier": "default",
-        "schema": { "type": "number" }
+        "schema": { "type": "number" },
+        "core": { "root": "fieldConfig", "path": "custom.axisSoftMin" }
       },
       {
         "path": "custom.axisSoftMax",
         "description": "Axis: Soft max",
         "tier": "default",
-        "schema": { "type": "number" }
+        "schema": { "type": "number" },
+        "core": { "root": "fieldConfig", "path": "custom.axisSoftMax" }
       },
       {
         "path": "custom.transform",
@@ -1050,8 +1211,10 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
-        }
+        },
+        "core": { "root": "fieldConfig", "path": "custom.hideFrom" }
       },
       { "path": "unit", "description": "Standard options: Unit", "tier": "default", "schema": { "type": "string" } },
       {
@@ -1092,7 +1255,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -1114,10 +1295,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -1141,7 +1405,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -1179,25 +1443,29 @@
         "path": "bucketCount",
         "description": "approx bucket count",
         "tier": "default",
-        "schema": { "type": "number", "minimum": 0 }
+        "schema": { "type": "number", "minimum": 0 },
+        "core": { "root": "options", "path": "bucketCount" }
       },
       {
         "path": "bucketSize",
         "description": "The size of each bucket. Empty picks a size from the data.",
         "tier": "default",
-        "schema": { "type": "number", "minimum": 0 }
+        "schema": { "type": "number", "minimum": 0 },
+        "core": { "root": "options", "path": "bucketSize" }
       },
       {
         "path": "bucketOffset",
         "description": "for non-zero-based buckets",
         "tier": "default",
-        "schema": { "type": "number", "minimum": 0 }
+        "schema": { "type": "number", "minimum": 0 },
+        "core": { "root": "options", "path": "bucketOffset" }
       },
       {
         "path": "combine",
         "description": "combine all series into a single histogram",
         "tier": "default",
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "combine" }
       },
       {
         "path": "barFillOpacity",
@@ -1218,21 +1486,24 @@
         "description": "Show the legend.",
         "tier": "default",
         "default": true,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "legend.showLegend" }
       },
       {
         "path": "legend.displayMode",
         "description": "List: the series names. Table: the series names and their values.",
         "tier": "default",
         "default": "list",
-        "schema": { "enum": ["list", "table"] }
+        "schema": { "enum": ["list", "table"] },
+        "core": { "root": "options", "path": "legend.displayMode" }
       },
       {
         "path": "legend.placement",
         "description": "The position of the legend.",
         "tier": "default",
         "default": "bottom",
-        "schema": { "enum": ["bottom", "right"] }
+        "schema": { "enum": ["bottom", "right"] },
+        "core": { "root": "options", "path": "legend.placement" }
       },
       {
         "path": "legend.limit",
@@ -1375,20 +1646,23 @@
               "p99"
             ]
           }
-        }
+        },
+        "core": { "root": "options", "path": "legend.calcs" }
       },
       {
         "path": "tooltip.mode",
         "description": "Single: the series under the pointer. All: each series. Hidden: no tooltip.",
         "tier": "default",
         "default": "single",
-        "schema": { "enum": ["single", "multi", "none"] }
+        "schema": { "enum": ["single", "multi", "none"] },
+        "core": { "root": "options", "path": "tooltip.mode" }
       },
       {
         "path": "tooltip.maxWidth",
         "description": "The maximum width of the tooltip, in pixels.",
         "tier": "default",
-        "schema": { "type": "integer" }
+        "schema": { "type": "integer" },
+        "core": { "root": "options", "path": "tooltip.maxWidth" }
       }
     ],
     "fieldConfig": [
@@ -1416,35 +1690,46 @@
         "description": "Axis: Placement",
         "tier": "default",
         "default": "auto",
-        "schema": { "enum": ["auto", "left", "right", "hidden"] }
+        "schema": { "enum": ["auto", "left", "right", "hidden"] },
+        "core": { "root": "fieldConfig", "path": "custom.axisPlacement" }
       },
       {
         "path": "custom.axisLabel",
         "description": "Axis: Label",
         "tier": "default",
         "default": "",
-        "schema": { "type": "string" }
+        "schema": { "type": "string" },
+        "core": { "root": "fieldConfig", "path": "custom.axisLabel" }
       },
-      { "path": "custom.axisWidth", "description": "Axis: Width", "tier": "default", "schema": { "type": "number" } },
+      {
+        "path": "custom.axisWidth",
+        "description": "Axis: Width",
+        "tier": "default",
+        "schema": { "type": "number" },
+        "core": { "root": "fieldConfig", "path": "custom.axisWidth" }
+      },
       {
         "path": "custom.axisGridShow",
         "description": "Axis: Show grid lines",
         "tier": "default",
-        "schema": { "enum": [true, false] }
+        "schema": { "enum": [true, false] },
+        "core": { "root": "fieldConfig", "path": "custom.axisGridShow" }
       },
       {
         "path": "custom.axisColorMode",
         "description": "Axis: Color",
         "tier": "default",
         "default": "text",
-        "schema": { "enum": ["text", "series"] }
+        "schema": { "enum": ["text", "series"] },
+        "core": { "root": "fieldConfig", "path": "custom.axisColorMode" }
       },
       {
         "path": "custom.axisBorderShow",
         "description": "Axis: Show border",
         "tier": "default",
         "default": false,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "fieldConfig", "path": "custom.axisBorderShow" }
       },
       {
         "path": "custom.scaleDistribution",
@@ -1456,26 +1741,30 @@
           "properties": { "type": { "enum": ["linear", "log"] }, "log": { "enum": [2, 10] } },
           "required": ["type"],
           "additionalProperties": false
-        }
+        },
+        "core": { "root": "fieldConfig", "path": "custom.scaleDistribution" }
       },
       {
         "path": "custom.axisCenteredZero",
         "description": "Axis: Centered zero",
         "tier": "default",
         "default": false,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "fieldConfig", "path": "custom.axisCenteredZero" }
       },
       {
         "path": "custom.axisSoftMin",
         "description": "Axis: Soft min",
         "tier": "default",
-        "schema": { "type": "number" }
+        "schema": { "type": "number" },
+        "core": { "root": "fieldConfig", "path": "custom.axisSoftMin" }
       },
       {
         "path": "custom.axisSoftMax",
         "description": "Axis: Soft max",
         "tier": "default",
-        "schema": { "type": "number" }
+        "schema": { "type": "number" },
+        "core": { "root": "fieldConfig", "path": "custom.axisSoftMax" }
       },
       {
         "path": "custom.transform",
@@ -1524,25 +1813,29 @@
           "type": "object",
           "properties": { "mode": { "enum": ["none", "normal", "percent"] }, "group": { "type": "string" } },
           "additionalProperties": false
-        }
+        },
+        "core": { "root": "fieldConfig", "path": "custom.stacking" }
       },
       {
         "path": "custom.lineWidth",
         "description": "Empty uses the panel option.",
         "tier": "default",
-        "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
+        "schema": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "core": { "root": "fieldConfig", "path": "custom.lineWidth" }
       },
       {
         "path": "custom.fillOpacity",
         "description": "Empty uses the panel option.",
         "tier": "default",
-        "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
+        "schema": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "core": { "root": "fieldConfig", "path": "custom.fillOpacity" }
       },
       {
         "path": "custom.gradientMode",
         "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue", "scheme"] }
+        "schema": { "enum": ["none", "opacity", "hue", "scheme"] },
+        "core": { "root": "fieldConfig", "path": "custom.gradientMode" }
       },
       {
         "path": "custom.pointSize",
@@ -1568,8 +1861,10 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
-        }
+        },
+        "core": { "root": "fieldConfig", "path": "custom.hideFrom" }
       },
       { "path": "unit", "description": "Standard options: Unit", "tier": "default", "schema": { "type": "string" } },
       {
@@ -1610,7 +1905,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -1632,10 +1945,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -1659,7 +2055,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -1785,21 +2181,24 @@
         "description": "Show the legend.",
         "tier": "default",
         "default": true,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "legend.showLegend" }
       },
       {
         "path": "legend.displayMode",
         "description": "List: the series names. Table: the series names and their values.",
         "tier": "default",
         "default": "list",
-        "schema": { "enum": ["list", "table"] }
+        "schema": { "enum": ["list", "table"] },
+        "core": { "root": "options", "path": "legend.displayMode" }
       },
       {
         "path": "legend.placement",
         "description": "The position of the legend.",
         "tier": "default",
         "default": "bottom",
-        "schema": { "enum": ["bottom", "right"] }
+        "schema": { "enum": ["bottom", "right"] },
+        "core": { "root": "options", "path": "legend.placement" }
       },
       {
         "path": "legend.limit",
@@ -1942,20 +2341,23 @@
               "p99"
             ]
           }
-        }
+        },
+        "core": { "root": "options", "path": "legend.calcs" }
       },
       {
         "path": "tooltip.mode",
         "description": "Single: the series under the pointer. All: each series. Hidden: no tooltip.",
         "tier": "default",
         "default": "single",
-        "schema": { "enum": ["single", "multi", "none"] }
+        "schema": { "enum": ["single", "multi", "none"] },
+        "core": { "root": "options", "path": "tooltip.mode" }
       },
       {
         "path": "tooltip.maxWidth",
         "description": "The maximum width of the tooltip, in pixels.",
         "tier": "default",
-        "schema": { "type": "integer" }
+        "schema": { "type": "integer" },
+        "core": { "root": "options", "path": "tooltip.maxWidth" }
       },
       {
         "path": "text.valueSize",
@@ -1996,35 +2398,46 @@
         "description": "Axis: Placement",
         "tier": "default",
         "default": "auto",
-        "schema": { "enum": ["auto", "left", "right", "hidden"] }
+        "schema": { "enum": ["auto", "left", "right", "hidden"] },
+        "core": { "root": "fieldConfig", "path": "custom.axisPlacement" }
       },
       {
         "path": "custom.axisLabel",
         "description": "Axis: Label",
         "tier": "default",
         "default": "",
-        "schema": { "type": "string" }
+        "schema": { "type": "string" },
+        "core": { "root": "fieldConfig", "path": "custom.axisLabel" }
       },
-      { "path": "custom.axisWidth", "description": "Axis: Width", "tier": "default", "schema": { "type": "number" } },
+      {
+        "path": "custom.axisWidth",
+        "description": "Axis: Width",
+        "tier": "default",
+        "schema": { "type": "number" },
+        "core": { "root": "fieldConfig", "path": "custom.axisWidth" }
+      },
       {
         "path": "custom.axisGridShow",
         "description": "Axis: Show grid lines",
         "tier": "default",
-        "schema": { "enum": [true, false] }
+        "schema": { "enum": [true, false] },
+        "core": { "root": "fieldConfig", "path": "custom.axisGridShow" }
       },
       {
         "path": "custom.axisColorMode",
         "description": "Axis: Color",
         "tier": "default",
         "default": "text",
-        "schema": { "enum": ["text", "series"] }
+        "schema": { "enum": ["text", "series"] },
+        "core": { "root": "fieldConfig", "path": "custom.axisColorMode" }
       },
       {
         "path": "custom.axisBorderShow",
         "description": "Axis: Show border",
         "tier": "default",
         "default": false,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "fieldConfig", "path": "custom.axisBorderShow" }
       },
       {
         "path": "custom.scaleDistribution",
@@ -2036,26 +2449,30 @@
           "properties": { "type": { "enum": ["linear", "log"] }, "log": { "enum": [2, 10] } },
           "required": ["type"],
           "additionalProperties": false
-        }
+        },
+        "core": { "root": "fieldConfig", "path": "custom.scaleDistribution" }
       },
       {
         "path": "custom.axisCenteredZero",
         "description": "Axis: Centered zero",
         "tier": "default",
         "default": false,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "fieldConfig", "path": "custom.axisCenteredZero" }
       },
       {
         "path": "custom.axisSoftMin",
         "description": "Axis: Soft min",
         "tier": "default",
-        "schema": { "type": "number" }
+        "schema": { "type": "number" },
+        "core": { "root": "fieldConfig", "path": "custom.axisSoftMin" }
       },
       {
         "path": "custom.axisSoftMax",
         "description": "Axis: Soft max",
         "tier": "default",
-        "schema": { "type": "number" }
+        "schema": { "type": "number" },
+        "core": { "root": "fieldConfig", "path": "custom.axisSoftMax" }
       },
       {
         "path": "custom.transform",
@@ -2148,8 +2565,10 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
-        }
+        },
+        "core": { "root": "fieldConfig", "path": "custom.hideFrom" }
       },
       { "path": "unit", "description": "Standard options: Unit", "tier": "default", "schema": { "type": "string" } },
       {
@@ -2190,7 +2609,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -2212,10 +2649,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -2239,7 +2759,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -2728,6 +3248,7 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
       },
@@ -2770,7 +3291,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -2792,10 +3331,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -2819,7 +3441,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -2981,28 +3603,32 @@
               "p99"
             ]
           }
-        }
+        },
+        "core": { "root": "options", "path": "reduceOptions.calcs" }
       },
       {
         "path": "reduceOptions.fields",
         "description": "Select the fields that should be included in the panel",
         "tier": "default",
         "default": "",
-        "schema": { "type": "string" }
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "reduceOptions.fields" }
       },
       {
         "path": "pieType",
         "description": "How the slices are laid out: a full pie or a donut (a pie with a hole)",
         "tier": "default",
         "default": "pie",
-        "schema": { "enum": ["pie", "donut"] }
+        "schema": { "enum": ["pie", "donut"] },
+        "core": { "root": "options", "path": "pieType" }
       },
       {
         "path": "sort",
         "description": "Select how to sort the pie slices",
         "tier": "default",
         "default": "desc",
-        "schema": { "enum": ["desc", "asc", "none"] }
+        "schema": { "enum": ["desc", "asc", "none"] },
+        "core": { "root": "options", "path": "sort" }
       },
       {
         "path": "displayLabels",
@@ -3021,21 +3647,24 @@
         "description": "Show the legend.",
         "tier": "default",
         "default": true,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "legend.showLegend" }
       },
       {
         "path": "legend.displayMode",
         "description": "List: the series names. Table: the series names and their values.",
         "tier": "default",
         "default": "list",
-        "schema": { "enum": ["list", "table"] }
+        "schema": { "enum": ["list", "table"] },
+        "core": { "root": "options", "path": "legend.displayMode" }
       },
       {
         "path": "legend.placement",
         "description": "The position of the legend.",
         "tier": "default",
         "default": "bottom",
-        "schema": { "enum": ["bottom", "right"] }
+        "schema": { "enum": ["bottom", "right"] },
+        "core": { "root": "options", "path": "legend.placement" }
       },
       {
         "path": "legend.limit",
@@ -3048,19 +3677,22 @@
         "description": "Single: the series under the pointer. All: each series. Hidden: no tooltip.",
         "tier": "default",
         "default": "single",
-        "schema": { "enum": ["single", "multi", "none"] }
+        "schema": { "enum": ["single", "multi", "none"] },
+        "core": { "root": "options", "path": "tooltip.mode" }
       },
       {
         "path": "tooltip.maxWidth",
         "description": "The maximum width of the tooltip, in pixels.",
         "tier": "default",
-        "schema": { "type": "integer" }
+        "schema": { "type": "integer" },
+        "core": { "root": "options", "path": "tooltip.maxWidth" }
       },
       {
         "path": "legend.values",
         "description": "Values to show in the legend for each slice",
         "tier": "default",
-        "schema": { "type": "array", "items": { "enum": ["percent", "value"] } }
+        "schema": { "type": "array", "items": { "enum": ["percent", "value"] } },
+        "core": { "root": "options", "path": "legend.values" }
       }
     ],
     "fieldConfig": [
@@ -3076,8 +3708,10 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
-        }
+        },
+        "core": { "root": "fieldConfig", "path": "custom.hideFrom" }
       },
       { "path": "unit", "description": "Standard options: Unit", "tier": "default", "schema": { "type": "string" } },
       {
@@ -3118,7 +3752,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -3140,10 +3792,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -3167,7 +3902,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -3450,6 +4185,7 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
       },
@@ -3492,7 +4228,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -3514,10 +4268,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -3541,7 +4378,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -3583,71 +4420,82 @@
         "path": "yAxis.unit",
         "description": "The unit of the Y axis values.",
         "tier": "default",
-        "schema": { "type": "string" }
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "yAxis.unit" }
       },
       {
         "path": "yAxis.decimals",
         "description": "The number of decimals of the Y axis values. Empty picks a number.",
         "tier": "default",
-        "schema": { "type": "number" }
+        "schema": { "type": "number" },
+        "core": { "root": "options", "path": "yAxis.decimals" }
       },
       {
         "path": "yAxis.min",
         "description": "The lowest value of the Y axis. Empty uses the data.",
         "tier": "default",
-        "schema": { "type": "number" }
+        "schema": { "type": "number" },
+        "core": { "root": "options", "path": "yAxis.min" }
       },
       {
         "path": "yAxis.max",
         "description": "The highest value of the Y axis. Empty uses the data.",
         "tier": "default",
-        "schema": { "type": "number" }
+        "schema": { "type": "number" },
+        "core": { "root": "options", "path": "yAxis.max" }
       },
       {
         "path": "yAxis.reverse",
         "description": "Show the Y axis from top to bottom.",
         "tier": "default",
         "default": false,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "yAxis.reverse" }
       },
       {
         "path": "color.mode",
         "description": "Scheme: a color gradient. Opacity: one color with a different opacity.",
         "tier": "default",
         "default": "scheme",
-        "schema": { "enum": ["scheme", "opacity"] }
+        "schema": { "enum": ["scheme", "opacity"] },
+        "core": { "root": "options", "path": "color.mode" }
       },
       {
         "path": "color.min",
         "description": "The value that gets the first color. Empty uses the lowest value.",
         "tier": "default",
-        "schema": { "type": "number" }
+        "schema": { "type": "number" },
+        "core": { "root": "options", "path": "color.min" }
       },
       {
         "path": "color.max",
         "description": "The value that gets the last color. Empty uses the highest value.",
         "tier": "default",
-        "schema": { "type": "number" }
+        "schema": { "type": "number" },
+        "core": { "root": "options", "path": "color.max" }
       },
       {
         "path": "cellGap",
         "description": "The gap between the cells, in pixels.",
         "tier": "default",
         "default": 1,
-        "schema": { "type": "number", "minimum": 0, "maximum": 25 }
+        "schema": { "type": "number", "minimum": 0, "maximum": 25 },
+        "core": { "root": "options", "path": "cellGap" }
       },
       {
         "path": "filterValues.le",
         "description": "Do not show a cell with a value that is this value or less.",
         "tier": "default",
         "default": 1e-9,
-        "schema": { "type": "number" }
+        "schema": { "type": "number" },
+        "core": { "root": "options", "path": "filterValues.le" }
       },
       {
         "path": "filterValues.ge",
         "description": "Do not show a cell with a value that is this value or more.",
         "tier": "default",
-        "schema": { "type": "number" }
+        "schema": { "type": "number" },
+        "core": { "root": "options", "path": "filterValues.ge" }
       },
       {
         "path": "heatmapColorScale.placement",
@@ -3825,13 +4673,15 @@
         "description": "Single: the series under the pointer. All: each series. Hidden: no tooltip.",
         "tier": "default",
         "default": "single",
-        "schema": { "enum": ["single", "multi", "none"] }
+        "schema": { "enum": ["single", "multi", "none"] },
+        "core": { "root": "options", "path": "tooltip.mode" }
       },
       {
         "path": "tooltip.maxWidth",
         "description": "The maximum width of the tooltip, in pixels.",
         "tier": "default",
-        "schema": { "type": "integer" }
+        "schema": { "type": "integer" },
+        "core": { "root": "options", "path": "tooltip.maxWidth" }
       }
     ],
     "fieldConfig": [
@@ -3853,6 +4703,7 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
       },
@@ -3895,7 +4746,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -3917,10 +4786,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -3944,7 +4896,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -3975,7 +4927,8 @@
           },
           "required": ["id"],
           "additionalProperties": false
-        }
+        },
+        "core": { "root": "options", "path": "view" }
       },
       {
         "path": "layers",
@@ -4003,21 +4956,24 @@
         "description": "Show zoom control buttons in the lower right corner",
         "tier": "default",
         "default": true,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "controls.showZoom" }
       },
       {
         "path": "controls.mouseWheelZoom",
         "description": "Enable zoom control via mouse wheel",
         "tier": "default",
         "default": true,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "controls.mouseWheelZoom" }
       },
       {
         "path": "tooltip.mode",
         "description": "Show the tooltip on hover, or on click only",
         "tier": "default",
         "default": "details",
-        "schema": { "enum": ["none", "details"] }
+        "schema": { "enum": ["none", "details"] },
+        "core": { "root": "options", "path": "tooltip.mode" }
       }
     ],
     "fieldConfig": [
@@ -4059,7 +5015,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -4081,10 +5055,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -4108,7 +5165,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -4126,49 +5183,56 @@
         "description": "Show one bar for consecutive equal values.",
         "tier": "default",
         "default": true,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "mergeValues" }
       },
       {
         "path": "showValue",
         "description": "Show the value text on the bars.",
         "tier": "default",
         "default": "auto",
-        "schema": { "enum": ["auto", "always", "never"] }
+        "schema": { "enum": ["auto", "always", "never"] },
+        "core": { "root": "options", "path": "showValue" }
       },
       {
         "path": "alignValue",
         "description": "The position of the value text on the bar.",
         "tier": "default",
         "default": "left",
-        "schema": { "enum": ["left", "center", "right"] }
+        "schema": { "enum": ["left", "center", "right"] },
+        "core": { "root": "options", "path": "alignValue" }
       },
       {
         "path": "rowHeight",
         "description": "The height of each row, as a part of the space for the row.",
         "tier": "default",
         "default": 0.9,
-        "schema": { "type": "number", "minimum": 0, "maximum": 1 }
+        "schema": { "type": "number", "minimum": 0, "maximum": 1 },
+        "core": { "root": "options", "path": "rowHeight" }
       },
       {
         "path": "legend.showLegend",
         "description": "Show the legend.",
         "tier": "default",
         "default": true,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "legend.showLegend" }
       },
       {
         "path": "legend.displayMode",
         "description": "List: the series names. Table: the series names and their values.",
         "tier": "default",
         "default": "list",
-        "schema": { "enum": ["list", "table"] }
+        "schema": { "enum": ["list", "table"] },
+        "core": { "root": "options", "path": "legend.displayMode" }
       },
       {
         "path": "legend.placement",
         "description": "The position of the legend.",
         "tier": "default",
         "default": "bottom",
-        "schema": { "enum": ["bottom", "right"] }
+        "schema": { "enum": ["bottom", "right"] },
+        "core": { "root": "options", "path": "legend.placement" }
       },
       {
         "path": "legend.limit",
@@ -4181,13 +5245,15 @@
         "description": "Single: the series under the pointer. All: each series. Hidden: no tooltip.",
         "tier": "default",
         "default": "single",
-        "schema": { "enum": ["single", "multi", "none"] }
+        "schema": { "enum": ["single", "multi", "none"] },
+        "core": { "root": "options", "path": "tooltip.mode" }
       },
       {
         "path": "tooltip.maxWidth",
         "description": "The maximum width of the tooltip, in pixels.",
         "tier": "default",
-        "schema": { "type": "integer" }
+        "schema": { "type": "integer" },
+        "core": { "root": "options", "path": "tooltip.maxWidth" }
       }
     ],
     "fieldConfig": [
@@ -4196,14 +5262,16 @@
         "description": "State timeline: Line width",
         "tier": "default",
         "default": 0,
-        "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
+        "schema": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "core": { "root": "fieldConfig", "path": "custom.lineWidth" }
       },
       {
         "path": "custom.fillOpacity",
         "description": "State timeline: Fill opacity",
         "tier": "default",
         "default": 70,
-        "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
+        "schema": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "core": { "root": "fieldConfig", "path": "custom.fillOpacity" }
       },
       {
         "path": "custom.spanNulls",
@@ -4258,7 +5326,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -4280,10 +5366,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -4307,7 +5476,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -4325,42 +5494,48 @@
         "description": "Show the value text on the bars.",
         "tier": "default",
         "default": "auto",
-        "schema": { "enum": ["auto", "always", "never"] }
+        "schema": { "enum": ["auto", "always", "never"] },
+        "core": { "root": "options", "path": "showValue" }
       },
       {
         "path": "rowHeight",
         "description": "The height of each row, as a part of the space for the row.",
         "tier": "default",
         "default": 0.9,
-        "schema": { "type": "number", "minimum": 0, "maximum": 1 }
+        "schema": { "type": "number", "minimum": 0, "maximum": 1 },
+        "core": { "root": "options", "path": "rowHeight" }
       },
       {
         "path": "colWidth",
         "description": "The width of each cell, as a part of the time between the values.",
         "tier": "default",
         "default": 0.9,
-        "schema": { "type": "number", "minimum": 0, "maximum": 1 }
+        "schema": { "type": "number", "minimum": 0, "maximum": 1 },
+        "core": { "root": "options", "path": "colWidth" }
       },
       {
         "path": "legend.showLegend",
         "description": "Show the legend.",
         "tier": "default",
         "default": true,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "legend.showLegend" }
       },
       {
         "path": "legend.displayMode",
         "description": "List: the series names. Table: the series names and their values.",
         "tier": "default",
         "default": "list",
-        "schema": { "enum": ["list", "table"] }
+        "schema": { "enum": ["list", "table"] },
+        "core": { "root": "options", "path": "legend.displayMode" }
       },
       {
         "path": "legend.placement",
         "description": "The position of the legend.",
         "tier": "default",
         "default": "bottom",
-        "schema": { "enum": ["bottom", "right"] }
+        "schema": { "enum": ["bottom", "right"] },
+        "core": { "root": "options", "path": "legend.placement" }
       },
       {
         "path": "legend.limit",
@@ -4373,13 +5548,15 @@
         "description": "Single: the series under the pointer. All: each series. Hidden: no tooltip.",
         "tier": "default",
         "default": "single",
-        "schema": { "enum": ["single", "multi", "none"] }
+        "schema": { "enum": ["single", "multi", "none"] },
+        "core": { "root": "options", "path": "tooltip.mode" }
       },
       {
         "path": "tooltip.maxWidth",
         "description": "The maximum width of the tooltip, in pixels.",
         "tier": "default",
-        "schema": { "type": "integer" }
+        "schema": { "type": "integer" },
+        "core": { "root": "options", "path": "tooltip.maxWidth" }
       }
     ],
     "fieldConfig": [
@@ -4388,14 +5565,16 @@
         "description": "Status history: Line width",
         "tier": "default",
         "default": 1,
-        "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
+        "schema": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "core": { "root": "fieldConfig", "path": "custom.lineWidth" }
       },
       {
         "path": "custom.fillOpacity",
         "description": "Status history: Fill opacity",
         "tier": "default",
         "default": 70,
-        "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
+        "schema": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "core": { "root": "fieldConfig", "path": "custom.fillOpacity" }
       },
       { "path": "unit", "description": "Standard options: Unit", "tier": "default", "schema": { "type": "string" } },
       {
@@ -4436,7 +5615,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -4458,10 +5655,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -4485,7 +5765,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -4813,6 +6093,7 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
       },
@@ -4855,7 +6136,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -4871,10 +6170,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -4898,7 +6280,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -5219,6 +6601,7 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
       },
@@ -5261,7 +6644,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -5277,10 +6678,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -5304,7 +6788,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -5592,6 +7076,7 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
       },
@@ -5634,7 +7119,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -5650,10 +7153,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -5677,7 +7263,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -5881,6 +7467,7 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
       },
@@ -5923,7 +7510,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -5945,10 +7550,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -5972,7 +7660,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -6176,6 +7864,7 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
       },
@@ -6218,7 +7907,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -6240,10 +7947,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -6267,7 +8057,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -6341,6 +8131,7 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
       },
@@ -6383,7 +8174,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -6405,10 +8214,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -6432,7 +8324,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -6506,6 +8398,7 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
       },
@@ -6548,7 +8441,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -6570,10 +8481,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -6597,7 +8591,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -6815,6 +8809,7 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
       },
@@ -6857,7 +8852,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -6879,10 +8892,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -6906,7 +9002,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -7117,6 +9213,7 @@
             "viz": { "type": "boolean" },
             "legend": { "type": "boolean" }
           },
+          "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
       },
@@ -7159,7 +9256,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -7181,10 +9296,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -7208,7 +9406,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -7226,7 +9424,8 @@
         "description": "Calculate a single value per column or series or show each row",
         "tier": "default",
         "default": false,
-        "schema": { "enum": [false, true] }
+        "schema": { "enum": [false, true] },
+        "core": { "root": "options", "path": "reduceOptions.values" }
       },
       {
         "path": "reduceOptions.calcs",
@@ -7363,14 +9562,16 @@
               "p99"
             ]
           }
-        }
+        },
+        "core": { "root": "options", "path": "reduceOptions.calcs" }
       },
       {
         "path": "reduceOptions.fields",
         "description": "Select the fields that should be included in the panel",
         "tier": "default",
         "default": "",
-        "schema": { "type": "string" }
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "reduceOptions.fields" }
       },
       {
         "path": "shape",
@@ -7398,7 +9599,8 @@
         "description": "Gauge: Show thresholds",
         "tier": "default",
         "default": true,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "showThresholdMarkers" }
       }
     ],
     "fieldConfig": [
@@ -7440,7 +9642,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -7462,10 +9682,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -7489,7 +9792,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }
@@ -7507,7 +9810,8 @@
         "description": "Calculate a single value per column or series or show each row",
         "tier": "default",
         "default": false,
-        "schema": { "enum": [false, true] }
+        "schema": { "enum": [false, true] },
+        "core": { "root": "options", "path": "reduceOptions.values" }
       },
       {
         "path": "reduceOptions.calcs",
@@ -7644,74 +9948,85 @@
               "p99"
             ]
           }
-        }
+        },
+        "core": { "root": "options", "path": "reduceOptions.calcs" }
       },
       {
         "path": "reduceOptions.fields",
         "description": "Select the fields that should be included in the panel",
         "tier": "default",
         "default": "",
-        "schema": { "type": "string" }
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "reduceOptions.fields" }
       },
       {
         "path": "text.titleSize",
         "description": "Text size: Title",
         "tier": "default",
-        "schema": { "type": "number", "minimum": 1, "maximum": 200 }
+        "schema": { "type": "number", "minimum": 1, "maximum": 200 },
+        "core": { "root": "options", "path": "text.titleSize" }
       },
       {
         "path": "text.valueSize",
         "description": "Text size: Value",
         "tier": "default",
-        "schema": { "type": "number", "minimum": 1, "maximum": 200 }
+        "schema": { "type": "number", "minimum": 1, "maximum": 200 },
+        "core": { "root": "options", "path": "text.valueSize" }
       },
       {
         "path": "text.percentSize",
         "description": "Text size: Percent change",
         "tier": "default",
-        "schema": { "type": "number", "minimum": 1, "maximum": 200 }
+        "schema": { "type": "number", "minimum": 1, "maximum": 200 },
+        "core": { "root": "options", "path": "text.percentSize" }
       },
       {
         "path": "orientation",
         "description": "Layout orientation",
         "tier": "default",
         "default": "auto",
-        "schema": { "enum": ["auto", "horizontal", "vertical"] }
+        "schema": { "enum": ["auto", "horizontal", "vertical"] },
+        "core": { "root": "options", "path": "orientation" }
       },
       {
         "path": "textMode",
         "description": "Control if name and value is displayed or just name",
         "tier": "default",
         "default": "auto",
-        "schema": { "enum": ["auto", "value", "value_and_name", "name", "none"] }
+        "schema": { "enum": ["auto", "value", "value_and_name", "name", "none"] },
+        "core": { "root": "options", "path": "textMode" }
       },
       {
         "path": "colorMode",
         "description": "Stat styles: Color mode",
         "tier": "default",
         "default": "value",
-        "schema": { "enum": ["none", "value", "background", "background_solid"] }
+        "schema": { "enum": ["none", "value", "background", "background_solid"] },
+        "core": { "root": "options", "path": "colorMode" }
       },
       {
         "path": "graphMode",
         "description": "Stat panel graph / sparkline mode",
         "tier": "default",
         "default": "area",
-        "schema": { "enum": ["none", "area"] }
+        "schema": { "enum": ["none", "area"] },
+        "core": { "root": "options", "path": "graphMode" }
       },
       {
         "path": "justifyMode",
         "description": "Stat styles: Text alignment",
         "tier": "default",
         "default": "auto",
-        "schema": { "enum": ["auto", "center"] }
+        "schema": { "enum": ["auto", "center"] },
+        "core": { "root": "options", "path": "justifyMode" }
       },
       {
         "path": "showPercentChange",
         "description": "Stat styles: Show percent change",
         "tier": "default",
         "default": false,
-        "schema": { "type": "boolean" }
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "showPercentChange" }
       }
     ],
     "fieldConfig": [
@@ -7754,7 +10069,25 @@
         "schema": {
           "type": "object",
           "properties": {
-            "mode": { "type": "string" },
+            "mode": {
+              "enum": [
+                "continuous-BlPu",
+                "continuous-BlYlRd",
+                "continuous-blues",
+                "continuous-GrYlRd",
+                "continuous-greens",
+                "continuous-purples",
+                "continuous-RdYlGr",
+                "continuous-reds",
+                "continuous-YlBl",
+                "continuous-YlRd",
+                "fixed",
+                "palette-classic",
+                "palette-classic-by-name",
+                "shades",
+                "thresholds"
+              ]
+            },
             "fixedColor": { "type": "string" },
             "seriesBy": { "enum": ["last", "min", "max"] }
           },
@@ -7776,10 +10109,93 @@
         "schema": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": { "type": { "type": "string" }, "options": { "type": "object" } },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "type": { "enum": ["value"] }, "options": { "type": "object" } },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["range"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "from": { "type": ["number", "null"] },
+                      "to": { "type": ["number", "null"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["from", "to", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["regex"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "pattern": { "type": "string" },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["pattern", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "enum": ["special"] },
+                  "options": {
+                    "type": "object",
+                    "properties": {
+                      "match": { "enum": ["empty", "false", "nan", "null", "null+nan", "true"] },
+                      "result": {
+                        "type": "object",
+                        "properties": {
+                          "text": { "type": "string" },
+                          "color": { "type": "string" },
+                          "icon": { "type": "string" },
+                          "index": { "type": "integer" }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["match", "result"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["type", "options"],
+                "additionalProperties": false
+              }
+            ]
           }
         }
       },
@@ -7803,7 +10219,7 @@
               "items": {
                 "type": "object",
                 "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
-                "required": ["color"],
+                "required": ["value", "color"],
                 "additionalProperties": false
               }
             }

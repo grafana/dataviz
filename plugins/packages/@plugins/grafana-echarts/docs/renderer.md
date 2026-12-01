@@ -102,7 +102,7 @@ To add an icon:
 
 `chart-options.json` gives the options of each chart that the model can set (`delivery.16`). The Source in mcp-grafana reads it to check the options of a tool call. The file has two parts:
 
-- `charts`: one entry for each row of `registry/chart-types.json` of the contract. An entry has an `options` list (panel options) and a `fieldConfig` list (field options). Each option has a `path`, a `description`, a `tier`, a `schema` and, if the panel has one, a `default`.
+- `charts`: one entry for each row of `registry/chart-types.json` of the contract. An entry has an `options` list (panel options) and a `fieldConfig` list (field options). Each option has a `path`, a `description`, a `tier`, a `schema` and, if the panel has one, a `default`. An option that the core panel of the chart has too also has a `core` (see below).
 - `panels`: the `pluginVersion` of the panel of each chart (`delivery.23`).
 
 The `charts` come from the checked-in `src/renderer/chartOptions.json`. `src/renderer/chartOptions.ts` makes that content from the options builder of each panel:
@@ -121,6 +121,31 @@ To add an option to the file:
 2. If the option has a custom editor, or a select with no fixed values, add its schema to `SCHEMAS` in `src/renderer/chartOptions.ts`. The schema must accept only the values that the Renderer applies (`delivery.18`). If the Renderer does not apply the option, or only the panel editor reads it, add it to `LEFT_OUT` with the reason.
 3. Run `UPDATE_CHART_OPTIONS=1 pnpm exec jest src/renderer/chartOptions.test.ts`. It writes `chartOptions.json`.
 4. Read the changes of `chartOptions.json`, then run `pnpm run check:renderer`.
+
+#### The place of an option in the core panel
+
+A saved chart becomes a core Grafana panel (`save.1`). An entry can have `core`: the `root` (`options` or `fieldConfig`) and the `path` of the same option in the core panel of the chart, in Grafana of the constant `coreVersion` (`delivery.25`). An entry with no `core` is a dropped option: the core panel does not get it. The entry of a standard field option, for example `unit`, needs no `core`, because the core panel gets it at the same path (`save.10`).
+
+`CORE` in `src/renderer/chartOptions.ts` lists the options of each chart that have a `core`. An option is in the list only when each of these is true:
+
+- The core panel has the option.
+- Each value that the `schema` accepts has the same meaning in the core panel.
+- With no value, the core panel draws as the Renderer draws, or the entry has a `default`.
+
+`pnpm run check:renderer` checks the first condition, the types of the values, and the limits of `delivery.26` (`delivery.27`). It reads the core panel of each chart from `registry/core-panels.json`, and the option types from `@grafana/schema` of `coreVersion`. That version is the dev dependency `@grafana/schema-core`. When `coreVersion` changes, install the same version of `@grafana/schema-core`.
+
+The check cannot know the meaning of a value, or how the core panel draws with no value. For example, `barWidth` is a percent in the cartesian panel and a fraction in core Bar chart, and the two are numbers. Thus a person must compare each new item of `CORE` with the core panel.
+
+These options have no `core` now, and a save drops them:
+
+- The series type, the stacking and the style of the panel in a `timeseries` chart (`stacking`, `lineWidth`, `fillOpacity`, `pointSize`, `custom.seriesType`, `custom.stackSeries`, `custom.stackGroup`). Core Time series has them as field options with other values.
+- `custom.thresholdsStyle.mode`: the core option is `custom.thresholdsStyle`, an object.
+- `custom.pointSize`: with no value, the Renderer and core Time series draw points of different sizes.
+- `displayLabels` of a `piechart`: the default is one text, and core Pie chart accepts only a list.
+- `reduceOptions.values` of a `piechart`: the preset of the core row sets it.
+- `barWidth`, `barRadius` and `xTickRotate` of a `barchart`: core Bar chart has other units or another name, and nobody compared them.
+- `layers` of a `geomap`: nobody compared the `config` of each layer type with core Geomap.
+- Each option of a `nodeGraph`: core Node graph has no option of the relations panel.
 
 The version of a panel is the `info.version` that the plugin build writes to its `plugin.json`: the version of the package `package.json`, or the version of `src/modules/<panel>/package.json` for a panel that is released on its own. The Renderer build reads these two sources. `scripts/check-panel-versions.mjs` compares them with the built `plugin.json` files in `dist/` (`delivery.24`). The `Plugin CI` workflow runs it after each plugin build: the app build, and the standalone build of the relations panel.
 
@@ -204,10 +229,11 @@ These rules are in the `pending` list of `contractRules.json`:
 
 - Add annotation (`renderer.49` to `renderer.63`, `renderer.66`, `renderer.67`, `delivery.14`, [#251](https://github.com/grafana/dataViz/issues/251)): the Renderer has no Add annotation UI. It does not read `onAnnotate`, and the `setAnnotated` of its handle does nothing.
 
-- Core-panel mappings (`delivery.25` to `delivery.27`, [#359](https://github.com/grafana/dataViz/issues/359)): the entries of `chart-options.json` have no `core`.
 - Advanced chart options and legend overrides (`renderer.68` to `renderer.70`, `fixtures.20`, [#360](https://github.com/grafana/dataViz/issues/360)): the Renderer does not apply an option of the Advanced editor mode, so `chart-options.json` lists none. The legend rules have no test of their own yet.
 
 These differences are not rules of the `pending` list:
+
+- The check of the core panels (`delivery.27`) reads the types of `@grafana/schema` of `coreVersion`. The types do not give the standard field options that a core panel registers, so the check does not compare them with the `fieldOptions` of a row of `core-panels.json`. The `FieldConfig` type also has no `fieldMinMax`: the check reads that option as a boolean. The check does not read the parts of an object schema that lists no parts, for example the `options` of a value map in `mappings`.
 
 - The version of a panel (`delivery.23`): the Renderer build reads the version from the sources of the plugin build, not from a built `plugin.json`, because it does not build the plugins. The check of `delivery.24` reads the built files. For a panel that is released on its own, the version is the version of its standalone build, not of its copy in the app build. `delivery.23` does not say which build to read.
 - The `error-unsupported-panel-type` set of contract 1.19.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
