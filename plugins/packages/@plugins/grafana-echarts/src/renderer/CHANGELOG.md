@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.14.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.13.0...grafana-echarts-renderer/v0.14.0) (2026-12-01)
+
+
+### 🎉 Features
+
+* **renderer:** apply advanced chart options ([#374](https://github.com/grafana/dataviz/issues/374)) ([c1134e6](https://github.com/grafana/dataviz/commit/c1134e6ae34838224ad96f1cb8c382af609a8dca))
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update dependency @floating-ui/react to v0.27.20 ([#376](https://github.com/grafana/dataviz/issues/376)) ([6ff021b](https://github.com/grafana/dataviz/commit/6ff021b246dfe024017c1894f770bc596af3bf92))
+
 ## [0.13.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.12.0...grafana-echarts-renderer/v0.13.0) (2026-12-01)
 
 
