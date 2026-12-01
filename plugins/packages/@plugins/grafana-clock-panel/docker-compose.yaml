@@ -7,3 +7,6 @@ services:
     extends:
       file: .config/docker-compose-base.yaml
       service: grafana
+    # Override the base port so the dev server is reachable only from this host.
+    ports: !override
+      - '127.0.0.1:3000:3000/tcp'

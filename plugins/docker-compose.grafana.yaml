@@ -11,7 +11,7 @@ services:
     image: grafana/grafana:${GRAFANA_VERSION:-latest}
     container_name: ${GRAFANA_CONTAINER_NAME:-grafana-dataviz-${GRAFANA_PORT:-3001}}
     ports:
-      - '${GRAFANA_PORT:-3001}:3000'
+      - '127.0.0.1:${GRAFANA_PORT:-3001}:3000'
     # Grafana scans plugins only once at startup. If it starts before the plugin
     # build finishes, the plugin is marked "not installed" until a restart. Since
     # this stack runs in a separate Compose project it can't use `depends_on` on

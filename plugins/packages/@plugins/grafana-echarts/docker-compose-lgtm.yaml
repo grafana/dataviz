@@ -41,7 +41,7 @@ services:
     labels: *lgtm-labels
     # Default to 3010 so this never fights the e2e stack on 3020.
     ports: !override
-      - ${GRAFANA_PORT:-3010}:3000/tcp
+      - '127.0.0.1:${GRAFANA_PORT:-3010}:3000/tcp'
     # The base mounts ../provisioning; this stack needs its own datasources, so
     # it gets its own provisioning root and the repo's committed dashboards are
     # mounted alongside it (lgtm/provisioning/dashboards/default.yaml serves
@@ -71,7 +71,7 @@ services:
     labels: *lgtm-labels
     command: -config.file=/etc/loki/config.yaml
     ports:
-      - ${LOKI_PORT:-3100}:3100
+      - '127.0.0.1:${LOKI_PORT:-3100}:3100'
     volumes:
       - ./lgtm/config/loki.yaml:/etc/loki/config.yaml:ro
       - lgtm-loki-data:/loki
@@ -95,9 +95,9 @@ services:
     labels: *lgtm-labels
     command: -config.file=/etc/tempo/config.yaml
     ports:
-      - ${TEMPO_PORT:-3200}:3200 # tempo HTTP / TraceQL
-      - ${TEMPO_OTLP_GRPC_PORT:-4317}:4317 # OTLP gRPC ingest
-      - ${TEMPO_OTLP_HTTP_PORT:-4318}:4318 # OTLP HTTP ingest
+      - '127.0.0.1:${TEMPO_PORT:-3200}:3200' # tempo HTTP / TraceQL
+      - '127.0.0.1:${TEMPO_OTLP_GRPC_PORT:-4317}:4317' # OTLP gRPC ingest
+      - '127.0.0.1:${TEMPO_OTLP_HTTP_PORT:-4318}:4318' # OTLP HTTP ingest
     volumes:
       - ./lgtm/config/tempo.yaml:/etc/tempo/config.yaml:ro
       - lgtm-tempo-data:/var/tempo
@@ -130,7 +130,7 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=24h
     ports:
-      - ${PROMETHEUS_PORT:-9090}:9090
+      - '127.0.0.1:${PROMETHEUS_PORT:-9090}:9090'
     volumes:
       - ./lgtm/config/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
       - lgtm-prometheus-data:/prometheus
@@ -147,7 +147,7 @@ services:
       - --storage.path=/var/lib/alloy/data
       - /etc/alloy/config.alloy
     ports:
-      - ${ALLOY_PORT:-12345}:12345
+      - '127.0.0.1:${ALLOY_PORT:-12345}:12345'
     volumes:
       - ./lgtm/config/alloy.alloy:/etc/alloy/config.alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro

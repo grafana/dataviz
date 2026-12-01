@@ -6,7 +6,7 @@ services:
     # Keep this production artifact separate from the default development stack.
     container_name: ${GRAFANA_CONTAINER_NAME:-grafana-echarts-panel-relations-${GRAFANA_PORT:-4001}}
     ports: !override
-      - ${GRAFANA_PORT:-4001}:3000/tcp
+      - '127.0.0.1:${GRAFANA_PORT:-4001}:3000/tcp'
     environment:
       # Empty by default. server:e2e:nightly turns on the server side of system transformations.
       GF_FEATURE_TOGGLES_ENABLE: ${GF_FEATURE_TOGGLES_ENABLE:-}
