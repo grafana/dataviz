@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.11.2...grafana-echarts-renderer/v0.12.0) (2026-12-01)
+
+
+### 🎉 Features
+
+* **renderer:** write chart-options.json with its hash and panel versions ([#368](https://github.com/grafana/dataviz/issues/368)) ([2175127](https://github.com/grafana/dataviz/commit/2175127f065b43bc99c4f9a1856aa281e7f3daef))
+
 ## [0.11.2](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.11.1...grafana-echarts-renderer/v0.11.2) (2026-12-01)
 
 
