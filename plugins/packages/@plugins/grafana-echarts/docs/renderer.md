@@ -107,7 +107,7 @@ To add an icon:
 
 The `charts` come from the checked-in `src/renderer/chartOptions.json`. `src/renderer/chartOptions.ts` makes that content from the options builder of each panel:
 
-- The `options` list has each panel option that the builder shows when the panel has its default options and the `options` of the chart row. An option that shows only in the Advanced editor mode has the `tier` `advanced`. An option that shows only after a change of another option is not in the list.
+- The `options` list has each panel option that the builder shows when the panel has its default options and the `options` of the chart row. Each option has the `tier` `default`. An option that shows only in the Advanced editor mode is not in the list: the model cannot set the editor mode, and in the Default mode the panel draws that option with its default, so the Renderer does not apply it (`delivery.17`). [#360](https://github.com/grafana/dataViz/issues/360) adds these options with the `tier` `advanced`. An option that shows only after a change of another option is not in the list.
 - The `fieldConfig` list has each registered field option, with its id as the `path`.
 - The `schema` comes from the editor of the option: a switch is a `boolean`, a select or a radio is an `enum` of its values, and a number input or a slider is a number with its limits.
 - The `description` is the description of the option in the editor. An option with no description gets its category and its name.
@@ -205,7 +205,7 @@ These rules are in the `pending` list of `contractRules.json`:
 - Add annotation (`renderer.49` to `renderer.63`, `renderer.66`, `renderer.67`, `delivery.14`, [#251](https://github.com/grafana/dataViz/issues/251)): the Renderer has no Add annotation UI. It does not read `onAnnotate`, and the `setAnnotated` of its handle does nothing.
 
 - Core-panel mappings (`delivery.25` to `delivery.27`, [#359](https://github.com/grafana/dataViz/issues/359)): the entries of `chart-options.json` have no `core`.
-- Advanced chart options and legend overrides (`renderer.68` to `renderer.70`, `fixtures.20`): the new contract requirements need dedicated conformance coverage. They remain pending rather than claiming conformance from existing panel tests.
+- Advanced chart options and legend overrides (`renderer.68` to `renderer.70`, `fixtures.20`, [#360](https://github.com/grafana/dataViz/issues/360)): the Renderer does not apply an option of the Advanced editor mode, so `chart-options.json` lists none. The legend rules have no test of their own yet.
 
 These differences are not rules of the `pending` list:
 

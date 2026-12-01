@@ -4,6 +4,9 @@ import { execFileSync } from 'child_process';
 import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
+import { type SeriesType } from 'editor/types';
+import { applyEditorModeDefaults } from 'lib/echarts/options/editorMode';
+import { type PanelOptions } from 'types';
 import {
   type ChartOptionLists,
   chartOptions,
@@ -12,6 +15,7 @@ import {
   registeredFieldOptions,
   registeredPanelOptions,
 } from './chartOptions';
+import { PANELS } from './panels';
 
 const FILE = join(__dirname, 'chartOptions.json');
 
@@ -37,9 +41,10 @@ describe('chartOptions.json', () => {
     const rowPaths = Object.keys(row.options);
 
     // contract-rule: delivery.19. A registered option that the builder shows is in the file or has a reason.
+    // `ADVANCED_LEFT_OUT` is the reason for each option of the `advanced` tier.
     it('has each registered panel option that the builder shows', () => {
       const missing = registered
-        .filter(({ tier }) => tier !== undefined)
+        .filter(({ tier }) => tier === 'default')
         .map(({ item }) => item.path)
         .filter(
           (path) =>
@@ -64,6 +69,26 @@ describe('chartOptions.json', () => {
         .map((item) => item.id)
         .filter((id) => !(id in LEFT_OUT));
       expect(fieldConfig.map((option) => option.path)).toEqual(ids);
+    });
+
+    // contract-rule: delivery.17. The model cannot set `editorMode`, and in the Default editor mode the panel draws
+    // some options with their defaults. The file lists none of them, because the Renderer does not apply them.
+    it('lists no option that the Default editor mode resets', () => {
+      const seriesType =
+        'seriesType' in row.options
+          ? row.options.seriesType
+          : // The histogram row has no series type. The cartesian panel draws it as bars.
+            PANELS[row.panel].family === 'cartesian'
+            ? 'bar'
+            : undefined;
+      const reset =
+        seriesType === undefined
+          ? []
+          : Object.keys(applyEditorModeDefaults(seriesType as SeriesType, { editorMode: 'default' } as PanelOptions));
+      const listed = options
+        .map((option) => option.path.split('.')[0])
+        .filter((key) => key !== 'editorMode' && reset.includes(key));
+      expect(listed).toEqual([]);
     });
 
     // contract-rule: delivery.17. The `type` argument sets the paths of the row, and a left-out option has a reason.

@@ -33,11 +33,25 @@ export interface ChartOptionLists {
  * the path of a panel option or the id of a field option.
  */
 export const LEFT_OUT: Record<string, string> = {
-  editorMode: 'Only the panel editor reads it: it picks the options that the editor shows.',
+  editorMode: 'It is a setting of the panel editor: it picks the options that the editor shows.',
   links: 'The Renderer shows no data links (renderer.12).',
   filterable: 'The Renderer shows no ad-hoc filter buttons (renderer.12).',
+  'custom.sourceFilterLabel':
+    'It names an ad-hoc filter, and the Renderer shows no ad-hoc filter buttons (renderer.12).',
+  'custom.targetFilterLabel':
+    'It names an ad-hoc filter, and the Renderer shows no ad-hoc filter buttons (renderer.12).',
   'layers[0]': 'Only the panel editor reads it: it shows the parts of the first layer of `layers`.',
+  relationsRememberView:
+    'The panel saves the pan and the zoom in its options, and the Renderer does not change the viz spec.',
+  calculate: 'The calculation uses the heatmap transformation of Grafana, and the Renderer has no Grafana.',
 };
+
+/**
+ * The reason that the file leaves out each option of the Advanced editor mode. The model cannot set `editorMode`,
+ * and in the Default mode the panel draws each of these options with its default (`applyEditorModeDefaults`).
+ * https://github.com/grafana/dataViz/issues/360 makes the Renderer apply them (`renderer.68`).
+ */
+export const ADVANCED_LEFT_OUT = 'The Renderer does not apply an option of the Advanced editor mode.';
 
 const string: ValueSchema = { type: 'string' };
 const number: ValueSchema = { type: 'number' };
@@ -206,8 +220,9 @@ export function chartOptions(): Record<string, ChartOptionLists> {
     chartTypes.charts.map((row) => {
       const rowPaths = Object.keys(row.options);
       const options = registeredPanelOptions(row).flatMap(({ item, tier }) =>
-        // `delivery.17`: the `type` argument sets the paths of the row.
-        tier === undefined || item.path in LEFT_OUT || rowPaths.some((path) => isAtOrInside(item.path, path))
+        // `delivery.17`: the `type` argument sets the paths of the row, and `ADVANCED_LEFT_OUT` gives the reason
+        // for the `advanced` tier.
+        tier !== 'default' || item.path in LEFT_OUT || rowPaths.some((path) => isAtOrInside(item.path, path))
           ? []
           : [toOption(item.path, item, tier, problems)]
       );
