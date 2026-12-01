@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.2](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.11.1...grafana-echarts-renderer/v0.11.2) (2026-12-01)
+
+
+### 🐛 Bug Fixes
+
+* **dev-stack:** bind published ports to loopback ([#366](https://github.com/grafana/dataviz/issues/366)) ([129fa82](https://github.com/grafana/dataviz/commit/129fa82433379a14a07a7ed663b491efbd1beb3d))
+* **echarts:** avoid spreading large arrays into call arguments ([#365](https://github.com/grafana/dataviz/issues/365)) ([6788855](https://github.com/grafana/dataviz/commit/67888551a7131e9dac886fed4ce68ee9666d4321))
+
 ## [0.11.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.11.0...grafana-echarts-renderer/v0.11.1) (2026-11-30)
 
 
