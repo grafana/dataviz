@@ -113,6 +113,8 @@ export const SCHEMAS: Record<string, ValueSchema> = {
       required: ['type', 'name'],
     },
   },
+  // The Renderer reads 0 as no value (`sanitizeHistogramOptions`), and core Histogram makes one empty bucket.
+  bucketCount: { type: 'integer', minimum: 1 },
   // Custom field options.
   'custom.scaleDistribution': object({ type: { enum: ['linear', 'log'] }, log: { enum: [2, 10] } }, ['type']),
   'custom.lineStyle': object({ fill: { enum: ['solid', 'dash', 'dot'] }, dash: { type: 'array', items: number } }),

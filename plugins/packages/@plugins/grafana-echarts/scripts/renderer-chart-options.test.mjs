@@ -184,7 +184,7 @@ describe('chart-options.json', () => {
         row.chart === 'stat'
           ? { ...row, panel: 'no-such-panel' }
           : row.chart === 'gauge'
-            ? { ...row, options: { reduceOptions: { limits: 1 } } }
+            ? { ...row, options: { reduceOptions: { limits: 1, values: 1 } } }
             : row
       );
       assert.deepEqual(
@@ -192,6 +192,7 @@ describe('chart-options.json', () => {
         [
           'core-panels.json stat: no-such-panel is not a core panel of Grafana 12.3.0',
           'core-panels.json gauge: gauge has no option at options.reduceOptions.limits',
+          'core-panels.json gauge: the option of gauge at options.reduceOptions.values does not accept the value of the preset',
         ]
       );
     });

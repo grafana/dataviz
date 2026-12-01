@@ -1443,7 +1443,7 @@
         "path": "bucketCount",
         "description": "approx bucket count",
         "tier": "default",
-        "schema": { "type": "number", "minimum": 0 },
+        "schema": { "type": "integer", "minimum": 1 },
         "core": { "root": "options", "path": "bucketCount" }
       },
       {

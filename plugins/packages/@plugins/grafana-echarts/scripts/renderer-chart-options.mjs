@@ -256,9 +256,15 @@ export function coreProblems(file, rows = CORE_ROWS, coreVersion = CORE_VERSION)
     }
     lines.push(`import type * as P${index} from ${JSON.stringify(join(folder, types.replace(/\.d\.ts$/, '')))};`);
     for (const path of leafPaths(row.options)) {
+      const id = lines.length;
+      const value = path.split('.').reduce((object, key) => object[key], row.options);
       check(
-        `type R${lines.length} = ${typeAt(`P${index}.Options`, path)};`,
+        `type R${id} = ${typeAt(`P${index}.Options`, path)};`,
         `core-panels.json ${row.chart}: ${row.panel} has no option at options.${path}`
+      );
+      check(
+        `export const r${id}: Plain<R${id}> = ${JSON.stringify(value)};`,
+        `core-panels.json ${row.chart}: the option of ${row.panel} at options.${path} does not accept the value of the preset`
       );
     }
 
