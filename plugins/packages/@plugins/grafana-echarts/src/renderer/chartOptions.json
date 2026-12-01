@@ -472,7 +472,7 @@
         "path": "custom.gradientMode",
         "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue", "scheme"] },
+        "schema": { "enum": ["none", "opacity", "hue"] },
         "core": { "root": "fieldConfig", "path": "custom.gradientMode" }
       },
       {
@@ -1185,7 +1185,7 @@
         "path": "custom.gradientMode",
         "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue", "scheme"] }
+        "schema": { "enum": ["none", "opacity", "hue"] }
       },
       {
         "path": "custom.pointSize",
@@ -1834,7 +1834,7 @@
         "path": "custom.gradientMode",
         "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue", "scheme"] },
+        "schema": { "enum": ["none", "opacity", "hue"] },
         "core": { "root": "fieldConfig", "path": "custom.gradientMode" }
       },
       {
@@ -2539,7 +2539,7 @@
         "path": "custom.gradientMode",
         "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue", "scheme"] }
+        "schema": { "enum": ["none", "opacity", "hue"] }
       },
       {
         "path": "custom.pointSize",
@@ -3222,7 +3222,7 @@
         "path": "custom.gradientMode",
         "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue", "scheme"] }
+        "schema": { "enum": ["none", "opacity", "hue"] }
       },
       {
         "path": "custom.pointSize",

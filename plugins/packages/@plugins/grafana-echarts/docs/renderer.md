@@ -138,14 +138,32 @@ The check cannot know the meaning of a value, or how the core panel draws with n
 
 These options have no `core` now, and a save drops them:
 
-- The series type, the stacking and the style of the panel in a `timeseries` chart (`stacking`, `lineWidth`, `fillOpacity`, `pointSize`, `custom.seriesType`, `custom.stackSeries`, `custom.stackGroup`). Core Time series has them as field options with other values.
+Each chart:
+
+- `legend.limit`: no core panel has it.
+- A standard field option that is not in the `fieldOptions` of the core row: each one but `unit` in a `heatmap`, each one in a `nodeGraph`, and `thresholds` in a `piechart`.
+
+The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candlestick`):
+
+- The series options of the panel: `seriesType`, `histogram`, `lineWidth`, `fillOpacity`, `barFillOpacity`, `pointSize`, `barsIncludeZero` and `performance.showPoints`. A core panel has them as field options with other values, or does not have them.
+- `stacking` in a `timeseries`, a `histogram` and a `candlestick`. Core Time series and core Histogram have it as the field option `custom.stacking`, an object. Core Candlestick does not have it.
+- `custom.seriesType`, `custom.stackSeries` and `custom.stackGroup`: no core panel has them.
+- `custom.stacking` in a `timeseries`, a `barchart` and a `candlestick`: nobody compared how the panel reads it with the core panel.
 - `custom.thresholdsStyle.mode`: the core option is `custom.thresholdsStyle`, an object.
-- `custom.pointSize`: with no value, the Renderer and core Time series draw points of different sizes.
-- `displayLabels` of a `piechart`: the default is one text, and core Pie chart accepts only a list.
-- `reduceOptions.values` of a `piechart`: the preset of the core row sets it.
-- `barWidth`, `barRadius` and `xTickRotate` of a `barchart`: core Bar chart has other units or another name, and nobody compared them.
-- `layers` of a `geomap`: nobody compared the `config` of each layer type with core Geomap.
-- Each option of a `nodeGraph`: core Node graph has no option of the relations panel.
+- `custom.pointSize`: with no value, the Renderer and core Time series draw points of different sizes. The other core panels do not have it.
+- The bar options in a `timeseries` and a `candlestick`: `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.
+- `barWidth`, `barRadius` and `xTickRotate` in a `barchart`: core Bar chart has other units or another name, and nobody compared them.
+- The line options in a `barchart`, a `histogram` and a `candlestick`: `custom.transform`, `custom.lineStyle`, `custom.spanNulls`, `custom.fillBelowTo`, `custom.lineInterpolation` and `custom.showPoints`. Core Bar chart and core Histogram do not have them, and nobody compared them with core Candlestick.
+- `custom.lineWidth`, `custom.fillOpacity` and `custom.gradientMode` in a `barchart` and a `candlestick`: the cartesian panel applies them to lines, and core Bar chart applies them to bars.
+
+The other charts:
+
+- `piechart`: `displayLabels`, because the default is one text and core Pie chart accepts only a list. `reduceOptions.values`, because the preset of the core row sets it.
+- `heatmap`: `heatmapLayout`, `heatmapColorScheme`, `heatmapColorScale.placement` and `rowsFrame.yBucketScale`, because core Heatmap has other options for them or none. `legend.showLegend`, `legend.displayMode`, `legend.placement` and `legend.calcs`, because the legend of core Heatmap is the color scale. `custom.seriesType` and `custom.hideFrom`, because they are for the overlay series, which core Heatmap does not have.
+- `geomap`: `layers`, because nobody compared the `config` of each layer type with core Geomap.
+- `state-timeline`: `custom.spanNulls` and `custom.insertNulls`, because the types of core State timeline in `coreVersion` do not have them.
+- `gauge`: `shape`, `barWidthFactor` and `textMode`, because core Gauge of `coreVersion` does not have them.
+- `nodeGraph`: each option, because core Node graph has no option of the relations panel.
 
 The version of a panel is the `info.version` that the plugin build writes to its `plugin.json`: the version of the package `package.json`, or the version of `src/modules/<panel>/package.json` for a panel that is released on its own. The Renderer build reads these two sources. `scripts/check-panel-versions.mjs` compares them with the built `plugin.json` files in `dist/` (`delivery.24`). The `Plugin CI` workflow runs it after each plugin build: the app build, and the standalone build of the relations panel.
 
@@ -233,7 +251,7 @@ These rules are in the `pending` list of `contractRules.json`:
 
 These differences are not rules of the `pending` list:
 
-- The check of the core panels (`delivery.27`) reads the types of `@grafana/schema` of `coreVersion`. The types do not give the standard field options that a core panel registers, so the check does not compare them with the `fieldOptions` of a row of `core-panels.json`. The `FieldConfig` type also has no `fieldMinMax`: the check reads that option as a boolean. The check does not read the parts of an object schema that lists no parts, for example the `options` of a value map in `mappings`.
+- The check of the core panels (`delivery.27`) reads the types of `@grafana/schema` of `coreVersion`. The types do not give the standard field options that a core panel registers, so the check does not compare them with the `fieldOptions` of a row of `core-panels.json`. The `FieldConfig` type also has no `fieldMinMax`: the check reads that option as a boolean. The check does not read the parts of an object schema that lists no parts, for example the `options` of a value map in `mappings`. The check also does not fail when an object schema has a key that the core type does not have, because TypeScript accepts an object with more keys. No schema has such a key now.
 
 - The version of a panel (`delivery.23`): the Renderer build reads the version from the sources of the plugin build, not from a built `plugin.json`, because it does not build the plugins. The check of `delivery.24` reads the built files. For a panel that is released on its own, the version is the version of its standalone build, not of its copy in the app build. `delivery.23` does not say which build to read.
 - The `error-unsupported-panel-type` set of contract 1.19.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.

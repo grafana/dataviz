@@ -122,6 +122,8 @@ export const SCHEMAS: Record<string, ValueSchema> = {
   // Custom field options.
   'custom.scaleDistribution': object({ type: { enum: ['linear', 'log'] }, log: { enum: [2, 10] } }, ['type']),
   'custom.lineStyle': object({ fill: { enum: ['solid', 'dash', 'dot'] }, dash: { type: 'array', items: number } }),
+  // The editor also has `scheme`, and the Renderer draws no gradient for it (`getLineGradientColors`).
+  'custom.gradientMode': { enum: ['none', 'opacity', 'hue'] },
   'custom.spanNulls': booleanOrThreshold,
   'custom.insertNulls': booleanOrThreshold,
   'custom.fillBelowTo': string,
