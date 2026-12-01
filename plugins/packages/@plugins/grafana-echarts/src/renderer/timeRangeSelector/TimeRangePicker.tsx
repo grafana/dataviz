@@ -24,16 +24,11 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
 
   const {
     value,
-    onError,
     timeZone,
     fiscalYearStartMonth,
-    hideTimeZone,
     history,
-    onChangeTimeZone,
-    onChangeFiscalYearStartMonth,
     quickRanges,
     hideQuickRanges,
-    widthOverride,
     isOnCanvas = true,
     onToolbarTimePickerClick,
     weekStart,
@@ -154,19 +149,12 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
                 <TimeRangeSelector
                   timeZone={timeZone}
                   fiscalYearStartMonth={fiscalYearStartMonth}
-                  hideTimeZone={hideTimeZone}
                   value={value}
                   onChange={onChange}
                   quickOptions={quickRanges || getQuickOptions()}
                   history={history}
                   showHistory={!props.hideHistory}
-                  compactDesign={props.compactDesign ?? 'tabs'}
-                  hideFiscalYear={props.hideFiscalYear}
-                  widthOverride={widthOverride}
-                  onChangeTimeZone={onChangeTimeZone}
-                  onChangeFiscalYearStartMonth={onChangeFiscalYearStartMonth}
                   hideQuickRanges={hideQuickRanges}
-                  onError={onError}
                   weekStart={weekStart}
                 />
               </section>
@@ -208,21 +196,14 @@ export const getStyles = (theme: GrafanaTheme2) => {
 };
 
 export interface TimeRangePickerProps {
-  /** Compact presentation. The tabbed design is opt-in. */
-  compactDesign?: 'legacy' | 'tabs';
   /** Hide supplied history. Defaults to false; persistence remains the caller's responsibility. */
   hideHistory?: boolean;
-  hideFiscalYear?: boolean;
   hideText?: boolean;
   value: TimeRange;
   timeZone?: TimeZone;
   fiscalYearStartMonth?: number;
-  hideTimeZone?: boolean;
 
   onChange: (timeRange: TimeRange) => void;
-  onChangeTimeZone: (timeZone: TimeZone) => void;
-  onChangeFiscalYearStartMonth?: (month: number) => void;
-  onError?: (error?: string) => void;
   history?: TimeRange[];
   /**
    * Replace the default quick-range presets, preserving the supplied order and labels.
@@ -230,7 +211,6 @@ export interface TimeRangePickerProps {
    */
   quickRanges?: TimeOption[];
   hideQuickRanges?: boolean;
-  widthOverride?: number;
   isOnCanvas?: boolean;
   onToolbarTimePickerClick?: () => void;
   /** Which day of the week the calendar should start on. Possible values: "saturday", "sunday" or "monday" */

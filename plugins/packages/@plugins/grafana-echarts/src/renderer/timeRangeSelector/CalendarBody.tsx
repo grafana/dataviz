@@ -8,7 +8,16 @@ import { t } from '@grafana/i18n';
 
 import { adjustDateForReactCalendar } from './adjustDateForReactCalendar';
 
-import { type TimePickerCalendarProps } from './TimePickerCalendar';
+export interface TimePickerCalendarProps {
+  from: DateTime;
+  to: DateTime;
+  onChange: (from: DateTime, to: DateTime) => void;
+  onClose: () => void;
+  timeZone?: TimeZone;
+  weekStart?: WeekStart;
+  minDate?: Date;
+  maxDate?: Date;
+}
 
 const weekStartMap: Record<WeekStart, CalendarType> = {
   saturday: 'islamic',

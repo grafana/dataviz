@@ -231,7 +231,9 @@ check(
 // contract-rule: delivery.20. The file validates against its schema, each default validates, the file follows
 // `delivery.17`, and the charts are the rows of `chart-types.json`.
 // contract-rule: delivery.23. `panels` has the version of the panel of each chart.
-// contract-rule: delivery.24. `panels` has exactly those panels, each with the version of its panel.
+// contract-rule: delivery.24. `panels` has exactly those panels. The versions come from the sources that wrote
+// them, so this check cannot find a wrong version. `check-panel-versions.mjs` compares them with the built
+// `plugin.json` files, in the `Plugin CI` workflow.
 const chartOptions = readJson(chartOptionsPath);
 const chartOptionsIssues = chartOptionsProblems(chartOptions);
 check(

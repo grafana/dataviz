@@ -7,7 +7,7 @@ import { t } from '@grafana/i18n';
 
 import { InlineTimePickerCalendar } from './InlineTimePickerCalendar';
 import { selectors } from './selectors';
-import TimePickerCalendar, { type TimePickerCalendarProps } from './TimePickerCalendar';
+import { type TimePickerCalendarProps } from './CalendarBody';
 
 interface RangeField {
   value: string;
@@ -22,7 +22,6 @@ interface RangeField {
 }
 
 interface Props {
-  inlineCalendar?: boolean;
   fullWidth?: boolean;
   onCalendarOpenChange?: (open: boolean) => void;
   from: RangeField;
@@ -30,7 +29,7 @@ interface Props {
   inputWidth?: number;
   onSubmit?: () => void;
   fieldSuffix?: ReactNode;
-  calendar: Omit<TimePickerCalendarProps, 'isOpen' | 'onClose'>;
+  calendar: Omit<TimePickerCalendarProps, 'onClose'>;
 }
 
 /** Shared absolute-range inputs and calendar; callers own parsing, validation, and applying the range. */
@@ -41,7 +40,6 @@ export function TimeRangeFields({
   onSubmit,
   fieldSuffix,
   calendar,
-  inlineCalendar,
   fullWidth,
   onCalendarOpenChange,
 }: Props) {
@@ -58,7 +56,7 @@ export function TimeRangeFields({
     }
   }, [isOpen]);
   const closeCalendar = () => {
-    restoreInputFocus.current = !!inlineCalendar;
+    restoreInputFocus.current = true;
     setOpen(false);
     onCalendarOpenChange?.(false);
   };
@@ -79,7 +77,7 @@ export function TimeRangeFields({
     />
   );
 
-  if (inlineCalendar && isOpen && draft) {
+  if (isOpen && draft) {
     return (
       <InlineTimePickerCalendar
         {...calendar}
@@ -130,7 +128,6 @@ export function TimeRangeFields({
           {fieldSuffix}
         </Stack>
       ))}
-      <TimePickerCalendar {...calendar} isOpen={isOpen} onClose={closeCalendar} />
     </>
   );
 }

@@ -557,7 +557,10 @@ export function frameToBinnedHeatmap(
     }
 
     yScale ??= frameHeatmap.yScale;
-    cells.push(...frameHeatmap.cells);
+    // A loop, not `cells.push(...frameHeatmap.cells)`: a spread of many cells can exceed the call stack.
+    for (const cell of frameHeatmap.cells) {
+      cells.push(cell);
+    }
     valueField ??= frameHeatmap.valueField;
     xIsTime = xIsTime && frameXIsTime(frame);
     labelsAtBounds = labelsAtBounds && frameHeatmap.labelsAtBounds;

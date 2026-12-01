@@ -18,9 +18,5 @@ export const selectors = {
       timeRangeOption: (from: string, to: string) => `data-testid TimePicker time range option ${from} to ${to}`,
       toField: 'data-testid Time Range to field',
     },
-    TimeZonePicker: {
-      changeTimeSettingsButton: 'data-testid Time zone picker Change time settings button',
-      containerV2: 'data-testid Time zone picker select container',
-    },
   },
 };

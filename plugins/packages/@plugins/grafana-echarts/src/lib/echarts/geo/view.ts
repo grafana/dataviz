@@ -51,9 +51,17 @@ function fitView(view: CoreMapView, points: LonLat[], size: ViewSize): { center:
   if (!projected.length || !view.fit) {
     return undefined;
   }
-  const xs = projected.map((p) => p[0]);
-  const ys = projected.map((p) => p[1]);
-  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  // A loop, not `Math.min(...projected.map(...))`: a spread of many points can exceed the call stack.
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const [x, y] of projected) {
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
   // World units per px. One point has no extent: the fit then stops at the largest zoom.
   const resolution = Math.max((maxX - minX) / size.width, (maxY - minY) / size.height) * (1 + view.fit.padding / 100);
   const fitMax = Math.min(view.fit.maxZoom ?? view.maxZoom, view.maxZoom);

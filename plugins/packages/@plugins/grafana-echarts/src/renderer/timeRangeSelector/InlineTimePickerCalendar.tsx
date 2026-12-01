@@ -7,10 +7,9 @@ import React, { useRef } from 'react';
 import { type GrafanaTheme2 } from '@grafana/data';
 import { t, Trans } from '@grafana/i18n';
 
-import { Body } from './CalendarBody';
-import { type TimePickerCalendarProps } from './TimePickerCalendar';
+import { Body, type TimePickerCalendarProps } from './CalendarBody';
 
-interface Props extends Omit<TimePickerCalendarProps, 'isOpen' | 'onApply'> {
+interface Props extends TimePickerCalendarProps {
   onUpdateInputs: () => void;
 }
 

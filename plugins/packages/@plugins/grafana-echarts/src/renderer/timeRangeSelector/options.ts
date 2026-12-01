@@ -1,8 +1,6 @@
 import { type TimeOption } from '@grafana/data';
 import { t } from '@grafana/i18n';
 
-import { type ComboboxOption } from '@grafana/ui';
-
 export const getQuickOptions: () => TimeOption[] = () => [
   { from: 'now-5m', to: 'now', display: t('grafana-ui.date-time-pickers.quick-options.last-5-mins', 'Last 5 minutes') },
   {
@@ -116,19 +114,4 @@ export const getQuickOptions: () => TimeOption[] = () => [
     to: 'now/fy',
     display: t('grafana-ui.date-time-pickers.quick-options.this-fiscal-year', 'This fiscal year'),
   },
-];
-
-export const getMonthOptions: () => Array<ComboboxOption<number>> = () => [
-  { label: t('grafana-ui.date-time-pickers.month-options.label-january', 'January'), value: 0 },
-  { label: t('grafana-ui.date-time-pickers.month-options.label-february', 'February'), value: 1 },
-  { label: t('grafana-ui.date-time-pickers.month-options.label-march', 'March'), value: 2 },
-  { label: t('grafana-ui.date-time-pickers.month-options.label-april', 'April'), value: 3 },
-  { label: t('grafana-ui.date-time-pickers.month-options.label-may', 'May'), value: 4 },
-  { label: t('grafana-ui.date-time-pickers.month-options.label-june', 'June'), value: 5 },
-  { label: t('grafana-ui.date-time-pickers.month-options.label-july', 'July'), value: 6 },
-  { label: t('grafana-ui.date-time-pickers.month-options.label-august', 'August'), value: 7 },
-  { label: t('grafana-ui.date-time-pickers.month-options.label-september', 'September'), value: 8 },
-  { label: t('grafana-ui.date-time-pickers.month-options.label-october', 'October'), value: 9 },
-  { label: t('grafana-ui.date-time-pickers.month-options.label-november', 'November'), value: 10 },
-  { label: t('grafana-ui.date-time-pickers.month-options.label-december', 'December'), value: 11 },
 ];

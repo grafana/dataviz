@@ -19,8 +19,6 @@ const quickRanges: TimeOption[] = [
   { from: 'now-30d', to: 'now', display: '30 days' },
 ];
 
-const noop = () => {};
-
 interface Props {
   /** `data.range` of the viz spec. */
   value: TimeRange;
@@ -37,16 +35,11 @@ export const TimePicker = ({ value, timeZone, onPick }: Props) => {
   return (
     <TimeRangePicker
       quickRanges={quickRanges}
-      compactDesign="tabs"
-      widthOverride={600}
       hideText
       hideHistory
-      hideTimeZone
-      hideFiscalYear
       value={value}
       timeZone={timeZone}
       onChange={(picked) => onPick(toRefreshRequest(picked))}
-      onChangeTimeZone={noop}
     />
   );
 };

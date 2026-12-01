@@ -8,18 +8,7 @@ const value = rangeUtil.convertRawToRange({ from: '2026-11-01 10:00:00', to: '20
 
 function setup() {
   const onChange = jest.fn();
-  render(
-    <TimeRangeSelector
-      value={value}
-      timeZone="utc"
-      onChange={onChange}
-      onChangeTimeZone={jest.fn()}
-      compactDesign="tabs"
-      widthOverride={320}
-      hideTimeZone
-      hideFiscalYear
-    />
-  );
+  render(<TimeRangeSelector value={value} timeZone="utc" onChange={onChange} />);
   return { user: userEvent.setup(), onChange };
 }
 
@@ -65,4 +54,15 @@ it('keeps quick-range labels and keyboard selection without conflicting presenta
   option.focus();
   await user.keyboard('{Enter}');
   expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ raw: { from: 'now-5m', to: 'now' } }));
+});
+
+it('does not apply an empty search but still applies a typed duration', async () => {
+  const { user, onChange } = setup();
+  const search = screen.getByRole('textbox', { name: 'Search quick ranges' });
+  await user.click(search);
+  await user.keyboard('{Enter}');
+  expect(onChange).not.toHaveBeenCalled();
+  await user.type(search, '3h{Enter}');
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ raw: { from: 'now-3h', to: 'now' } }));
 });

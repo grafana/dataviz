@@ -28,4 +28,14 @@ describe('bundleImports', () => {
   test('ignores a dynamic import and import.meta', () => {
     assert.deepEqual(bundleImports('import("lodash");import.meta.url;a.import("x");'), []);
   });
+
+  test('ignores import-like text in strings and comments', () => {
+    const code = `
+    const text = 'import "not-a-package"';
+    // import "comment-package";
+    /* export * from "another-comment"; */
+    import { value } from "@grafana/data";
+  `;
+    assert.deepEqual(bundleImports(code), ['@grafana/data']);
+  });
 });

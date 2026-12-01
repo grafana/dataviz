@@ -24,7 +24,9 @@ Local changes:
 - The renderer uses compact tabs at every viewport width and hides history and timezone/fiscal-year controls.
 - The unused timezone footer and offset component are omitted. The trigger tooltip still uses timezone helpers.
 - Storage failures do not prevent range selection.
-- Clipboard input is checked before use.
+- Clipboard buttons are omitted because sandbox hosts can block clipboard access.
+- Only the compact tabbed layout and inline calendar are retained. Unused fullscreen, legacy, and modal calendar code is removed.
+- Enter applies a search result only after the user enters a nonempty search.
 - Only picker test IDs are kept locally; importing the complete selector registry adds unrelated dashboard code.
 - Imports and formatting use the renderer toolchain.
 

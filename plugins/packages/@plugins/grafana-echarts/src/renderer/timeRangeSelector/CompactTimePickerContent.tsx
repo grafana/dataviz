@@ -7,13 +7,13 @@ import { t } from '@grafana/i18n';
 
 import { TimeRangeContent } from './TimeRangeContent';
 import { TimeRangeList } from './TimeRangeList';
-import { type PropsWithScreenSize } from './selectorTypes';
+import { type TimeRangeSelectorProps } from './selectorTypes';
 import { mapOptionToTimeRange } from './mapper';
 
 type PickerTab = 'relative' | 'absolute';
 const storageKey = 'grafana.timepicker.tab';
 
-interface Props extends PropsWithScreenSize {
+interface Props extends TimeRangeSelectorProps {
   quickOptions: TimeOption[];
   timeOption?: TimeOption;
   searchTerm: string;
@@ -106,7 +106,12 @@ export function CompactTimePickerContent(props: Props) {
               placeholder={t('time-picker.tabs.search-placeholder', 'Type quick ranges e.g. 3h')}
               aria-label={t('time-picker.tabs.search-label', 'Search quick ranges')}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.nativeEvent.isComposing && props.quickOptions[0]) {
+                if (
+                  event.key === 'Enter' &&
+                  props.searchTerm.trim() &&
+                  !event.nativeEvent.isComposing &&
+                  props.quickOptions[0]
+                ) {
                   event.preventDefault();
                   props.onChange(mapOptionToTimeRange(props.quickOptions[0], props.timeZone));
                 }
@@ -125,10 +130,7 @@ export function CompactTimePickerContent(props: Props) {
               onApply={props.onChange}
               timeZone={props.timeZone}
               fiscalYearStartMonth={props.fiscalYearStartMonth}
-              onError={props.onError}
               weekStart={props.weekStart}
-              isFullscreen={false}
-              compact
             />
             {props.showHistory && props.historyOptions.length > 0 && (
               <TimeRangeList

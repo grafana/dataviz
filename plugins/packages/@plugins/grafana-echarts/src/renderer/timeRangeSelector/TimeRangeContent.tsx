@@ -1,5 +1,5 @@
 import { css } from '@emotion/css';
-import { Button, Icon, Tooltip, useStyles2, type WeekStart } from '@grafana/ui';
+import { Button, useStyles2, type WeekStart } from '@grafana/ui';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useController, useForm } from 'react-hook-form';
 
@@ -22,16 +22,10 @@ import { selectors } from './selectors';
 import { TimeRangeFields } from './TimeRangeFields';
 
 interface Props {
-  compact?: boolean;
-  calendarAnchor?: HTMLElement | null;
-  isFullscreen: boolean;
   value: TimeRange;
   onApply: (range: TimeRange) => void;
   timeZone?: TimeZone;
   fiscalYearStartMonth?: number;
-  roundup?: boolean;
-  isReversed?: boolean;
-  onError?: (error?: string) => void;
   weekStart?: WeekStart;
 }
 
@@ -55,18 +49,8 @@ const ERROR_MESSAGES = {
 };
 
 export const TimeRangeContent = (props: Props) => {
-  const {
-    value,
-    isFullscreen = false,
-    calendarAnchor,
-    timeZone,
-    onApply: onApplyFromProps,
-    isReversed,
-    fiscalYearStartMonth,
-    onError,
-    weekStart,
-  } = props;
-  const style = useStyles2(getStyles, props.compact);
+  const { value, timeZone, onApply: onApplyFromProps, fiscalYearStartMonth, weekStart } = props;
+  const style = useStyles2(getStyles);
   const [calendarOpen, setCalendarOpen] = useState(false);
 
   const {
@@ -144,63 +128,10 @@ export const TimeRangeContent = (props: Props) => {
     [setValue, timeZone]
   );
 
-  const onCopy = () => {
-    const rawSource: RawTimeRange = value.raw;
-    const clipboardPayload = rangeUtil.formatRawTimeRange(rawSource);
-    navigator.clipboard.writeText(JSON.stringify(clipboardPayload));
-  };
-
-  const onPaste = async () => {
-    const raw = await navigator.clipboard.readText();
-    let range: unknown;
-
-    try {
-      range = JSON.parse(raw);
-    } catch (error) {
-      if (onError) {
-        onError(raw);
-      }
-      return;
-    }
-
-    if (
-      !range ||
-      typeof range !== 'object' ||
-      !('from' in range) ||
-      !('to' in range) ||
-      typeof range.from !== 'string' ||
-      typeof range.to !== 'string'
-    ) {
-      onError?.(raw);
-      return;
-    }
-    setValue('from', valueAsString(range.from, timeZone));
-    setValue('to', valueAsString(range.to, timeZone));
-  };
-
-  const fiscalYear = rangeUtil.convertRawToRange({ from: 'now/fy', to: 'now/fy' }, timeZone, fiscalYearStartMonth);
-
-  const fyTooltip = (
-    <div className={style.tooltip}>
-      {rangeUtil.isFiscal(value) ? (
-        <Tooltip
-          content={t('time-picker.range-content.fiscal-year', 'Fiscal year: {{from}} - {{to}}', {
-            from: fiscalYear.from.format('MMM-DD'),
-            to: fiscalYear.to.format('MMM-DD'),
-          })}
-        >
-          <Icon name="info-circle" />
-        </Tooltip>
-      ) : null}
-    </div>
-  );
-
   return (
     <div>
       <TimeRangeFields
-        fieldSuffix={props.compact ? undefined : fyTooltip}
-        fullWidth={props.compact}
-        inlineCalendar={props.compact}
+        fullWidth
         onCalendarOpenChange={setCalendarOpen}
         onSubmit={onApply}
         from={{
@@ -220,39 +151,15 @@ export const TimeRangeContent = (props: Props) => {
           testId: selectors.components.TimePicker.toField,
         }}
         calendar={{
-          isFullscreen,
           from: dateTimeParse(fromField.value, { timeZone }),
           to: dateTimeParse(toField.value, { timeZone }),
-          onApply,
           onChange,
           timeZone,
-          isReversed,
           weekStart,
-          referenceElement: calendarAnchor,
         }}
       />
-      {!(calendarOpen && props.compact) && (
+      {!calendarOpen && (
         <div className={style.buttonsContainer}>
-          {!props.compact && (
-            <>
-              <Button
-                data-testid={selectors.components.TimePicker.copyTimeRange}
-                icon="copy"
-                variant="secondary"
-                tooltip={t('time-picker.copy-paste.tooltip-copy', 'Copy time range to clipboard')}
-                type="button"
-                onClick={onCopy}
-              />
-              <Button
-                data-testid={selectors.components.TimePicker.pasteTimeRange}
-                icon="clipboard-alt"
-                variant="secondary"
-                tooltip={t('time-picker.copy-paste.tooltip-paste', 'Paste time range')}
-                type="button"
-                onClick={onPaste}
-              />
-            </>
-          )}
           <Button data-testid={selectors.components.TimePicker.applyTimeRange} type="button" onClick={onApply}>
             <Trans i18nKey="time-picker.range-content.apply-button">Apply time range</Trans>
           </Button>
@@ -283,17 +190,13 @@ function valueAsString(value: DateTime | string, timeZone?: TimeZone): string {
   return value;
 }
 
-function getStyles(theme: GrafanaTheme2, compact?: boolean) {
+function getStyles(theme: GrafanaTheme2) {
   return {
     buttonsContainer: css({
       display: 'flex',
       gap: theme.spacing(0.5),
       marginTop: theme.spacing(1),
-      ...(compact && { '& > button:last-child': { marginLeft: 'auto' } }),
-    }),
-    tooltip: css({
-      paddingLeft: theme.spacing(1),
-      paddingTop: theme.spacing(3),
+      '& > button:last-child': { marginLeft: 'auto' },
     }),
   };
 }
