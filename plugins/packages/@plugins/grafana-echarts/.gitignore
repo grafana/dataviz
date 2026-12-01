@@ -73,6 +73,9 @@ scripts/*
 !scripts/check-contract-rules.mjs
 !scripts/renderer-manifest.mjs
 !scripts/renderer-manifest.test.mjs
+!scripts/check-panel-versions.mjs
+!scripts/renderer-chart-options.mjs
+!scripts/renderer-chart-options.test.mjs
 !scripts/renderer-icons.mjs
 !scripts/renderer-icons.test.mjs
 !scripts/check-renderer-bundle.mjs

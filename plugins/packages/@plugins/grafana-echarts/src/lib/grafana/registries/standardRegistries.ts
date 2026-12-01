@@ -39,7 +39,8 @@ const EDITOR_IDS = [
   'multi-select',
 ];
 
-const noEditor = () => null;
+/** An empty editor. `displayName` is the editor id, so `renderer/chartOptions.ts` can read the kind of an option. */
+const noEditor = (id: string) => Object.assign(() => null, { displayName: id });
 
 /**
  * Registers each item that the registry does not have. `getIfExists` runs the init function of the registry first,
@@ -58,7 +59,7 @@ function registerMissing<T extends RegistryItem>(registry: Registry<T>, items: T
 export function fillStandardRegistries(): void {
   registerMissing(
     standardEditorsRegistry,
-    EDITOR_IDS.map((id): StandardEditorsRegistryItem => ({ id, name: id, editor: noEditor }))
+    EDITOR_IDS.map((id): StandardEditorsRegistryItem => ({ id, name: id, editor: noEditor(id) }))
   );
   // `PanelPlugin.useFieldConfig` copies these items into `plugin.fieldConfigRegistry`, with the plugin's own defaults.
   registerMissing(standardFieldConfigEditorRegistry, standardFieldConfigRegistry.list());

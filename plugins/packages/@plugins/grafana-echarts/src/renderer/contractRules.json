@@ -24,17 +24,8 @@
     "renderer.69",
     "renderer.70",
     "fixtures.20",
-    "delivery.16",
-    "delivery.17",
-    "delivery.18",
-    "delivery.21",
-    "delivery.22",
-    "delivery.23",
     "delivery.25",
     "delivery.26",
-    "delivery.19",
-    "delivery.20",
-    "delivery.24",
     "delivery.27"
   ],
   "renderer": [
@@ -120,7 +111,16 @@
     "renderer.84",
     "renderer.85",
     "renderer.86",
-    "delivery.31"
+    "delivery.31",
+    "delivery.16",
+    "delivery.17",
+    "delivery.18",
+    "delivery.19",
+    "delivery.20",
+    "delivery.21",
+    "delivery.22",
+    "delivery.23",
+    "delivery.24"
   ],
   "notRenderer": [
     "tool.1",

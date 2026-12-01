@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes the manifest (`delivery.2`) and copies `src/renderer/renderer.package.json` (`renderer.9`), with the Renderer
+// Writes the manifest (`delivery.2`) and `chart-options.json` (`delivery.16`), and copies `src/renderer/renderer.package.json` (`renderer.9`), with the Renderer
 // version, next to the Renderer bundle. It also copies the license and the types of the contract, so `dist-renderer/`
 // has each file of a release.
 // Run it after the bundle build: `pnpm run build:renderer` runs both. See docs/renderer.md.
@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { CHART_OPTIONS_FILE, chartOptionsFile } from './renderer-chart-options.mjs';
 
 const PACKAGE_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -37,6 +38,7 @@ export const RELEASE_FILES = [
   MANIFEST_FILE,
   'package.json',
   ICONS_FILE,
+  CHART_OPTIONS_FILE,
   TYPES_FILE,
   LICENSE_FILE,
 ];
@@ -133,7 +135,7 @@ export function templateProblems(template = readTemplate(), expected = expectedV
 }
 
 /**
- * Writes the manifest and the `package.json`, copies the types and the license, and returns the two written objects.
+ * Writes `chart-options.json`, the manifest and the `package.json`, copies the types and the license, and returns the two written objects.
  * It throws when the template differs from its sources.
  */
 export function writeRendererPackage() {
@@ -144,7 +146,16 @@ export function writeRendererPackage() {
     throw new Error(`src/renderer/renderer.package.json:\n  ${problems.join('\n  ')}`);
   }
   const { version, contractVersion, specVersions } = expected;
-  const manifest = { version, sha256: sha256(join(DIST_DIR, BUNDLE_FILE)), contractVersion, specVersions };
+  // `delivery.16`: `chart-options.json` is next to the manifest, and the manifest has its hash (`delivery.21`).
+  const chartOptionsPath = join(DIST_DIR, CHART_OPTIONS_FILE);
+  writeFileSync(chartOptionsPath, `${JSON.stringify(chartOptionsFile(), null, 2)}\n`);
+  const manifest = {
+    version,
+    sha256: sha256(join(DIST_DIR, BUNDLE_FILE)),
+    chartOptionsSha256: sha256(chartOptionsPath),
+    contractVersion,
+    specVersions,
+  };
   // Decision 6 of the plan: not a workspace package. `private` stops a publish by mistake.
   const { name, ...rest } = template;
   const packageJson = { name, version, ...rest };

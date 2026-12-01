@@ -361,6 +361,9 @@ importers:
       '@typescript-eslint/parser':
         specifier: 8.62.1
         version: 8.62.1(eslint@9.32.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
       copy-webpack-plugin:
         specifier: 14.0.0
         version: 14.0.0(webpack@5.108.4)

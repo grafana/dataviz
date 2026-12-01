@@ -89,6 +89,13 @@ jobs:
           ID: ${{ matrix.target.id }}
         run: bash "$GITHUB_WORKSPACE/.github/scripts/build-target.sh"
 
+      # delivery.24 of the viz contract: the panel versions of the Renderer's chart-options.json are the
+      # info.version of the built plugin.json files. The Renderer workflow does not build the plugins.
+      - name: Panel versions of chart-options.json
+        if: matrix.target.pkg == '@plugins/grafana-echarts'
+        working-directory: ${{ matrix.target.dir }}
+        run: node scripts/check-panel-versions.mjs
+
       - name: Find module
         id: module
         env:

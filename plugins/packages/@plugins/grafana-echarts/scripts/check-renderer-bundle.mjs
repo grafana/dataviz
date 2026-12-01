@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// The bundle checks of the Renderer (`delivery.2`, `delivery.5`, `delivery.6`, `renderer.9`, decision 4 of the plan).
+// The bundle checks of the Renderer (`delivery.2`, `delivery.5`, `delivery.6`, `renderer.9`, decision 4 of the plan),
+// and the checks of `chart-options.json` (`delivery.20`, `delivery.24`).
 // Usage: node scripts/check-renderer-bundle.mjs [--no-build]
 // It builds the bundle with webpack stats, writes the manifest, then checks the files in `dist-renderer/`.
 // The `delivery.6` and `delivery.2` checks compare the manifest with the functions that wrote it. So they find a
@@ -33,6 +34,7 @@ import {
   writeRendererPackage,
 } from './renderer-manifest.mjs';
 import { bundleImports } from './bundle-imports.mjs';
+import { CHART_OPTIONS_FILE, chartOptionsFile, chartOptionsProblems } from './renderer-chart-options.mjs';
 import { iconProblems, writeIcons } from './renderer-icons.mjs';
 
 const PACKAGE_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -216,6 +218,33 @@ check(
   'delivery.11',
   true,
   `${ICONS_FILE} gzip size ${iconsGzipBytes} bytes (${(iconsGzipBytes / 1024).toFixed(1)} KiB), not in maxBundleGzipBytes`
+);
+
+// contract-rule: delivery.21. The manifest has the hash of `chart-options.json` (a case of `delivery.20`).
+const chartOptionsPath = join(DIST_DIR, CHART_OPTIONS_FILE);
+const chartOptionsHash = sha256(chartOptionsPath);
+check(
+  'delivery.21',
+  manifest.chartOptionsSha256 === chartOptionsHash,
+  `manifest chartOptionsSha256 ${manifest.chartOptionsSha256}, ${CHART_OPTIONS_FILE} sha256 ${chartOptionsHash}`
+);
+// contract-rule: delivery.20. The file validates against its schema, each default validates, the file follows
+// `delivery.17`, and the charts are the rows of `chart-types.json`.
+// contract-rule: delivery.23. `panels` has the version of the panel of each chart.
+// contract-rule: delivery.24. `panels` has exactly those panels, each with the version of its panel.
+const chartOptions = readJson(chartOptionsPath);
+const chartOptionsIssues = chartOptionsProblems(chartOptions);
+check(
+  'delivery.20',
+  chartOptionsIssues.length === 0,
+  `${CHART_OPTIONS_FILE} ${chartOptionsIssues.join('; ') || 'obeys the contract'}`
+);
+// The file has the checked-in `src/renderer/chartOptions.json`, which the Jest check of `delivery.19` reads.
+const sameCharts = isDeepStrictEqual(chartOptions, chartOptionsFile());
+check(
+  'delivery.16',
+  sameCharts,
+  `${CHART_OPTIONS_FILE} ${sameCharts ? 'has' : 'does not have'} the charts of src/renderer/chartOptions.json`
 );
 
 // The bundle uses no eval. The sandbox test excuses an eval report only for the peer probe of the App.

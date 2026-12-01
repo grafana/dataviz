@@ -47,10 +47,10 @@ The build writes a `package.json` next to the bundle. Its `peerDependencies` lis
 
 Run these commands in `plugins/packages/@plugins/grafana-echarts`. Install the workspace first with `pnpm install` in `plugins/`.
 
-1. Run `pnpm run build:renderer`. Webpack writes `dist-renderer/renderer.js` and `renderer.js.LICENSE.txt`. Then `scripts/renderer-manifest.mjs` writes `renderer.manifest.json` and `package.json` next to them, and copies `renderer.d.ts` and `LICENSE`. Last, `scripts/renderer-icons.mjs` writes `icons.json`.
+1. Run `pnpm run build:renderer`. Webpack writes `dist-renderer/renderer.js` and `renderer.js.LICENSE.txt`. Then `scripts/renderer-manifest.mjs` writes `chart-options.json`, `renderer.manifest.json` and `package.json` next to them, and copies `renderer.d.ts` and `LICENSE`. Last, `scripts/renderer-icons.mjs` writes `icons.json`.
 2. Run `pnpm run check:renderer`. The script builds the bundle again with webpack stats, and then makes sure that the bundle and the manifest obey the contract.
 
-`dist-renderer/` has the seven files of a release, and no other file. A consumer needs no file from another place.
+`dist-renderer/` has the eight files of a release, and no other file. A consumer needs no file from another place.
 
 | File                      | Content                                                                             |
 | ------------------------- | ----------------------------------------------------------------------------------- |
@@ -59,14 +59,16 @@ Run these commands in `plugins/packages/@plugins/grafana-echarts`. Install the w
 | `renderer.manifest.json`  | The manifest.                                                                       |
 | `package.json`            | The `peerDependencies` and the version.                                             |
 | `icons.json`              | The SVG of each icon. See Icons.                                                    |
+| `chart-options.json`      | The options of each chart that the model can set. See Chart options.                |
 | `renderer.d.ts`           | The types of the module: a copy of `renderer-api.d.ts` of the installed contract.   |
 | `LICENSE`                 | The license of this package.                                                        |
 
 The bundle is one file with no chunks, because the sandbox iframe cannot load a second file. `webpack.renderer.config.ts` is the webpack configuration. It does not extend `.config/webpack`, because that configuration makes an AMD plugin bundle.
 
-The manifest has `version`, `sha256` (the hash of `renderer.js`), `contractVersion` and `specVersions`. `check:renderer` makes sure of these facts:
+The manifest has `version`, `sha256` (the hash of `renderer.js`), `chartOptionsSha256` (the hash of `chart-options.json`), `contractVersion` and `specVersions`. `check:renderer` makes sure of these facts:
 
-- The `sha256` of the manifest is the hash of the bundle.
+- The `sha256` of the manifest is the hash of the bundle, and `chartOptionsSha256` is the hash of `chart-options.json`.
+- `chart-options.json` obeys the contract. See Chart options.
 - The fields of the manifest have the values of their sources.
 - Each bare import is a peer, and the bundle has no copy of a peer.
 - The bundle has no `eval` and no dynamic `import()`.
@@ -96,9 +98,35 @@ To add an icon:
 
 `check:renderer` makes sure that `icons.json` has the key and value shape of the contract (`delivery.9`). It also reports the gzip size of `icons.json` (`delivery.11`). The size never fails the check, and `maxBundleGzipBytes` does not include it.
 
+### Chart options
+
+`chart-options.json` gives the options of each chart that the model can set (`delivery.16`). The Source in mcp-grafana reads it to check the options of a tool call. The file has two parts:
+
+- `charts`: one entry for each row of `registry/chart-types.json` of the contract. An entry has an `options` list (panel options) and a `fieldConfig` list (field options). Each option has a `path`, a `description`, a `tier`, a `schema` and, if the panel has one, a `default`.
+- `panels`: the `pluginVersion` of the panel of each chart (`delivery.23`).
+
+The `charts` come from the checked-in `src/renderer/chartOptions.json`. `src/renderer/chartOptions.ts` makes that content from the options builder of each panel:
+
+- The `options` list has each panel option that the builder shows when the panel has its default options and the `options` of the chart row. An option that shows only in the Advanced editor mode has the `tier` `advanced`. An option that shows only after a change of another option is not in the list.
+- The `fieldConfig` list has each registered field option, with its id as the `path`.
+- The `schema` comes from the editor of the option: a switch is a `boolean`, a select or a radio is an `enum` of its values, and a number input or a slider is a number with its limits.
+- The `description` is the description of the option in the editor. An option with no description gets its category and its name.
+- `LEFT_OUT` lists each registered option that the file leaves out, with the reason (`delivery.17`). The file also leaves out the options that the chart row sets.
+
+`chartOptions.test.ts` fails if `chartOptions.json` is not equal to that content, or if a registered option is not in the file and has no reason (`delivery.19`). `pnpm run test:ci` and `pnpm run check:renderer` run it. `check:renderer` also makes sure that the built file validates against `chart-options.schema.json` of the contract, that each `default` validates against its `schema`, and that `panels` has the version of each panel (`delivery.20`, `delivery.24`).
+
+To add an option to the file:
+
+1. Register the option in the options builder of the panel.
+2. If the option has a custom editor, or a select with no fixed values, add its schema to `SCHEMAS` in `src/renderer/chartOptions.ts`. The schema must accept only the values that the Renderer applies (`delivery.18`). If the Renderer does not apply the option, or only the panel editor reads it, add it to `LEFT_OUT` with the reason.
+3. Run `UPDATE_CHART_OPTIONS=1 pnpm exec jest src/renderer/chartOptions.test.ts`. It writes `chartOptions.json`.
+4. Read the changes of `chartOptions.json`, then run `pnpm run check:renderer`.
+
+The version of a panel is the `info.version` that the plugin build writes to its `plugin.json`: the version of the package `package.json`, or the version of `src/modules/<panel>/package.json` for a panel that is released on its own. The Renderer build reads these two sources. `scripts/check-panel-versions.mjs` compares them with the built `plugin.json` files in `dist/` (`delivery.24`). The `Plugin CI` workflow runs it after each plugin build: the app build, and the standalone build of the relations panel.
+
 ## Releases
 
-The `Release Please` workflow of the repository releases the Renderer as `grafana-echarts-renderer`. A release PR changes `src/renderer/version.txt` and `src/renderer/CHANGELOG.md`. When a maintainer merges it, the workflow makes the tag `grafana-echarts-renderer/v<version>` and a draft GitHub release. Then it runs `check:renderer` at the tag, and attaches the seven files of `dist-renderer/` to the release. `.github/actions/RELEASES.md` gives the design, and tells which commits open a release.
+The `Release Please` workflow of the repository releases the Renderer as `grafana-echarts-renderer`. A release PR changes `src/renderer/version.txt` and `src/renderer/CHANGELOG.md`. When a maintainer merges it, the workflow makes the tag `grafana-echarts-renderer/v<version>` and a draft GitHub release. Then it runs `check:renderer` at the tag, and attaches the eight files of `dist-renderer/` to the release. `.github/actions/RELEASES.md` gives the design, and tells which commits open a release.
 
 Do not change `version.txt` by hand. If a release must have a specified version, add a `Release-As: x.y.z` footer to a commit.
 
@@ -176,11 +204,12 @@ These rules are in the `pending` list of `contractRules.json`:
 
 - Add annotation (`renderer.49` to `renderer.63`, `renderer.66`, `renderer.67`, `delivery.14`, [#251](https://github.com/grafana/dataViz/issues/251)): the Renderer has no Add annotation UI. It does not read `onAnnotate`, and the `setAnnotated` of its handle does nothing.
 
-- Chart option metadata and core-panel mappings (`delivery.16` to `delivery.27`, for the IDs in `pending`): the renderer does not yet export `chart-options.json` or its manifest hash and validation checks.
+- Core-panel mappings (`delivery.25` to `delivery.27`, [#359](https://github.com/grafana/dataViz/issues/359)): the entries of `chart-options.json` have no `core`.
 - Advanced chart options and legend overrides (`renderer.68` to `renderer.70`, `fixtures.20`): the new contract requirements need dedicated conformance coverage. They remain pending rather than claiming conformance from existing panel tests.
 
-This difference is not a rule of the `pending` list:
+These differences are not rules of the `pending` list:
 
+- The version of a panel (`delivery.23`): the Renderer build reads the version from the sources of the plugin build, not from a built `plugin.json`, because it does not build the plugins. The check of `delivery.24` reads the built files. For a panel that is released on its own, the version is the version of its standalone build, not of its copy in the app build. `delivery.23` does not say which build to read.
 - The `error-unsupported-panel-type` set of contract 1.19.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
 
 This difference has a test that fails when the difference is fixed:
