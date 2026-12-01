@@ -6,7 +6,7 @@ import {
   getPanelOptionsWithDefaults,
   type GrafanaTheme2,
 } from '@grafana/data';
-import { seriesTypePath } from 'editor/constants';
+import { editorModePath, seriesTypePath } from 'editor/constants';
 import { resolveSeriesType } from 'lib/echarts/charts/autoSeriesType';
 import { isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
 import { type PanelComponentProps } from 'lib/components/types';
@@ -79,7 +79,7 @@ export function preparePanel(
   legend?: LegendHook
 ): { props: SpecPanelProps; omittedSeries: number } {
   const theme = themeOf(spec.theme);
-  const { options, fieldConfig: specFieldConfig } = getPanelOptionsWithDefaults({
+  const { options: specOptions, fieldConfig: specFieldConfig } = getPanelOptionsWithDefaults({
     plugin: entry.plugin,
     currentOptions: spec.panel.options,
     currentFieldConfig: withoutCallOuts(spec.panel.fieldConfig),
@@ -87,9 +87,12 @@ export function preparePanel(
   });
   // `renderer.35`: the legend changes of the user win over the overrides of the viz spec.
   const fieldConfig = legend?.overrides ? applyLegendOverrides(specFieldConfig, legend.overrides) : specFieldConfig;
-  if (!isPanelOptions(options)) {
+  if (!isPanelOptions(specOptions)) {
     throw new Error(`The options of ${spec.panel.type} are not an object`);
   }
+  // `renderer.68`: the Renderer has no panel editor, so the editor mode of the viz spec has no effect. In the
+  // Default mode, the panel draws each `advanced` option with its default (`applyEditorModeDefaults`).
+  const options: PanelOptions = { ...specOptions, [editorModePath]: 'advanced' };
   const data = toSpecData(spec, entry);
   const multiValue = isMultiValueSeriesType(resolveSeriesType(options[seriesTypePath], data.series, entry.family));
   const cut =

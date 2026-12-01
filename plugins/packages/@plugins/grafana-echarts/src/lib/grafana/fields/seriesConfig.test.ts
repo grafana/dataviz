@@ -251,6 +251,22 @@ describe('toggleSeriesVisibilityConfig', () => {
     expect(getHiddenSeriesNames(shown, names)).toEqual(new Set());
   });
 
+  it('keeps a series of a manual hide override hidden on the first append, and shows it on its own click', () => {
+    const manual: FieldConfigSource = {
+      defaults: {},
+      overrides: [
+        {
+          matcher: { id: FieldMatcherID.byName, options: 'disk' },
+          properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } }],
+        },
+      ],
+    };
+    const keptOf = (config: FieldConfigSource) => config.overrides.at(-1)?.matcher.options.names;
+    const { AppendToSelection } = SeriesVisibilityChangeMode;
+    expect(keptOf(toggleSeriesVisibilityConfig(manual, 'mem', AppendToSelection, names))).toEqual(['cpu']);
+    expect(keptOf(toggleSeriesVisibilityConfig(manual, 'disk', AppendToSelection, names))).toEqual(names);
+  });
+
   it('preserves unrelated color overrides when toggling visibility', () => {
     const withColor = changeSeriesColorConfig(emptyConfig(), 'cpu', '#ff0000');
 

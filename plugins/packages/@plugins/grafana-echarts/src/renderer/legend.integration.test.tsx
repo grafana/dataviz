@@ -1,9 +1,10 @@
 import { type RenderHandle, type RenderOptions, type RenderState } from '@grafana/viz-contract/renderer-api';
-import { act, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getInstanceByDom } from 'lib/echarts/echarts';
 import { fixtureSpec } from 'test/rendererFixtures';
 import { render } from './index';
+import { themeOf } from './toPanelProps';
 
 // The legend of the user: hide, show and color the items (`renderer.34` to `renderer.37`). `prometheus-line` has 17
 // series, one for each route. A click on a legend label shows only that series.
@@ -164,5 +165,63 @@ describe('the legend changes of the user', () => {
     draw(spec(), {}, el);
     await waitForState(el, 'ready');
     expect(seriesNames(el)).toHaveLength(17);
+  });
+});
+
+describe('the legend overrides and the overrides of the viz spec', () => {
+  const RED = themeOf('dark').visualization.getColorByName('red');
+  const BLUE = themeOf('dark').visualization.getColorByName('blue');
+  const lineOf = (el: HTMLElement, name: string) =>
+    (chartOf(el).getOption().series as Array<{ name: string; lineStyle: { color: string; type: unknown } }>).find(
+      (series) => series.name === name
+    )?.lineStyle;
+
+  // contract-rule: fixtures.20
+  // contract-rule: renderer.69
+  it('replaces only the color of an override of the viz spec, also after an update', async () => {
+    const { el, handle } = draw(fixtureSpec('options-legend'));
+    await waitForState(el, 'ready');
+    // The override of the viz spec: a red, dashed line.
+    const dash = lineOf(el, KEPT)?.type;
+    expect(lineOf(el, KEPT)?.color).toBe(RED);
+    expect(dash).not.toBe(lineOf(el, OTHER)?.type);
+
+    const item = within(el).getByTestId(`data-testid VizLegend series ${KEPT}`);
+    await userEvent.click(within(item).getByTestId('series-icon'));
+    await userEvent.click(await screen.findByRole('button', { name: 'blue color' }));
+    await waitFor(() => expect(lineOf(el, KEPT)).toEqual(expect.objectContaining({ color: BLUE, type: dash })));
+
+    act(() => handle.update(fixtureSpec('options-legend')));
+    await waitForState(el, 'ready');
+    expect(lineOf(el, KEPT)).toEqual(expect.objectContaining({ color: BLUE, type: dash }));
+  });
+
+  // contract-rule: renderer.69
+  it('draws a series that the user shows with the legend, when an override of the viz spec hides it', async () => {
+    const hidden: any = spec();
+    hidden.panel.fieldConfig.overrides = [
+      {
+        matcher: { id: 'byName', options: KEPT },
+        properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } }],
+      },
+    ];
+    const { el } = draw(hidden);
+    await waitForState(el, 'ready');
+    expect(seriesNames(el)).not.toContain(KEPT);
+    await userEvent.click(within(el).getByText(KEPT));
+    await waitFor(() => expect(seriesNames(el)).toEqual([KEPT]));
+  });
+
+  // contract-rule: renderer.70
+  it('shows no legend when an option hides it, and keeps the legend overrides', async () => {
+    const { el, handle } = draw(spec());
+    await showOnlyKept(el);
+    const next: any = spec();
+    next.panel.options = { ...next.panel.options, legend: { showLegend: false } };
+    act(() => handle.update(next));
+    await waitForState(el, 'ready');
+    // No legend item, so the user cannot make a legend override.
+    expect(within(el).queryByTestId(/VizLegend series/)).toBeNull();
+    expect(seriesNames(el)).toEqual([KEPT]);
   });
 });

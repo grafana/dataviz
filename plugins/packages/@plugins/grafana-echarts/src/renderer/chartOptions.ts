@@ -227,11 +227,9 @@ export function chartOptions(): Record<string, ChartOptionLists> {
     chartTypes.charts.map((row) => {
       const rowPaths = Object.keys(row.options);
       const options = registeredPanelOptions(row).flatMap(({ item, tier }) =>
-        // `delivery.17`: the `type` argument sets the paths of the row. The file also leaves out each option of
-        // the Advanced editor mode, because the Renderer does not apply it: the model cannot set `editorMode`,
-        // and in the Default mode the panel draws the option with its default (`applyEditorModeDefaults`).
-        // https://github.com/grafana/dataViz/issues/360 makes the Renderer apply them (`renderer.68`).
-        tier !== 'default' || item.path in LEFT_OUT || rowPaths.some((path) => isAtOrInside(item.path, path))
+        // `delivery.17`: the `type` argument sets the paths of the row. The Renderer applies the options of each
+        // tier (`renderer.68`, `preparePanel`).
+        tier === undefined || item.path in LEFT_OUT || rowPaths.some((path) => isAtOrInside(item.path, path))
           ? []
           : [toOption(item.path, item, tier, problems)]
       );

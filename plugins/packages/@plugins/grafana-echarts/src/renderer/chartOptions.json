@@ -42,6 +42,13 @@
         "schema": { "enum": ["auto", "always", "never"] }
       },
       {
+        "path": "valueLabelPosition",
+        "description": "Advanced. Where value labels render relative to the point/bar",
+        "tier": "advanced",
+        "default": "top",
+        "schema": { "enum": ["top", "inside", "bottom", "left", "right"] }
+      },
+      {
         "path": "barWidth",
         "description": "Bar width as a percentage of the category band (bar series). Empty uses auto width.",
         "tier": "default",
@@ -291,6 +298,20 @@
         "tier": "default",
         "default": "auto",
         "schema": { "enum": ["auto", "always", "never"] }
+      },
+      {
+        "path": "performance.downsampling",
+        "description": "Advanced. Sample dense line series toward pixel resolution (LTTB) to cut drawn points",
+        "tier": "advanced",
+        "default": true,
+        "schema": { "type": "boolean" }
+      },
+      {
+        "path": "animation.enabled",
+        "description": "Advanced. Animate on load and update. Off by default; costly on large datasets",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
       }
     ],
     "fieldConfig": [
@@ -653,6 +674,13 @@
         "schema": { "enum": ["auto", "always", "never"] }
       },
       {
+        "path": "valueLabelPosition",
+        "description": "Advanced. Where value labels render relative to the point/bar",
+        "tier": "advanced",
+        "default": "top",
+        "schema": { "enum": ["top", "inside", "bottom", "left", "right"] }
+      },
+      {
         "path": "barWidth",
         "description": "Bar width as a percentage of the category band (bar series). Empty uses auto width.",
         "tier": "default",
@@ -902,6 +930,20 @@
         "tier": "default",
         "default": "auto",
         "schema": { "enum": ["auto", "always", "never"] }
+      },
+      {
+        "path": "performance.downsampling",
+        "description": "Advanced. Sample dense line series toward pixel resolution (LTTB) to cut drawn points",
+        "tier": "advanced",
+        "default": true,
+        "schema": { "type": "boolean" }
+      },
+      {
+        "path": "animation.enabled",
+        "description": "Advanced. Animate on load and update. Off by default; costly on large datasets",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
       }
     ],
     "fieldConfig": [
@@ -1451,6 +1493,13 @@
         "description": "The maximum width of the tooltip, in pixels.",
         "tier": "default",
         "schema": { "type": "integer" }
+      },
+      {
+        "path": "animation.enabled",
+        "description": "Advanced. Animate on load and update. Off by default; costly on large datasets",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
       }
     ],
     "fieldConfig": [
@@ -1813,6 +1862,13 @@
         "schema": { "enum": ["auto", "always", "never"] }
       },
       {
+        "path": "valueLabelPosition",
+        "description": "Advanced. Where value labels render relative to the point/bar",
+        "tier": "advanced",
+        "default": "top",
+        "schema": { "enum": ["top", "inside", "bottom", "left", "right"] }
+      },
+      {
         "path": "barWidth",
         "description": "Bar width as a percentage of the category band (bar series). Empty uses auto width.",
         "tier": "default",
@@ -2062,6 +2118,20 @@
         "tier": "default",
         "default": "auto",
         "schema": { "enum": ["auto", "always", "never"] }
+      },
+      {
+        "path": "performance.downsampling",
+        "description": "Advanced. Sample dense line series toward pixel resolution (LTTB) to cut drawn points",
+        "tier": "advanced",
+        "default": true,
+        "schema": { "type": "boolean" }
+      },
+      {
+        "path": "animation.enabled",
+        "description": "Advanced. Animate on load and update. Off by default; costly on large datasets",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
       }
     ],
     "fieldConfig": [
@@ -2424,6 +2494,13 @@
         "schema": { "enum": ["auto", "always", "never"] }
       },
       {
+        "path": "valueLabelPosition",
+        "description": "Advanced. Where value labels render relative to the point/bar",
+        "tier": "advanced",
+        "default": "top",
+        "schema": { "enum": ["top", "inside", "bottom", "left", "right"] }
+      },
+      {
         "path": "barWidth",
         "description": "Bar width as a percentage of the category band (bar series). Empty uses auto width.",
         "tier": "default",
@@ -2673,6 +2750,20 @@
         "tier": "default",
         "default": "auto",
         "schema": { "enum": ["auto", "always", "never"] }
+      },
+      {
+        "path": "performance.downsampling",
+        "description": "Advanced. Sample dense line series toward pixel resolution (LTTB) to cut drawn points",
+        "tier": "advanced",
+        "default": true,
+        "schema": { "type": "boolean" }
+      },
+      {
+        "path": "animation.enabled",
+        "description": "Advanced. Animate on load and update. Off by default; costly on large datasets",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
       }
     ],
     "fieldConfig": [
@@ -3172,6 +3263,174 @@
         }
       },
       {
+        "path": "roseType",
+        "description": "Advanced. Encode slice value as radius or area (Nightingale/rose chart)",
+        "tier": "advanced",
+        "default": "none",
+        "schema": { "enum": ["none", "radius", "area"] }
+      },
+      {
+        "path": "minAngle",
+        "description": "Advanced. Minimum angle (degrees) for a slice, so small slices stay visible",
+        "tier": "advanced",
+        "default": 0,
+        "schema": { "type": "number", "minimum": 0, "maximum": 45 }
+      },
+      {
+        "path": "startAngle",
+        "description": "Advanced. Angle (degrees) where the arc begins. 90 = top; e.g. start 180 / end 360 = half-pie",
+        "tier": "advanced",
+        "default": 90,
+        "schema": { "type": "number", "minimum": 0, "maximum": 360 }
+      },
+      {
+        "path": "endAngle",
+        "description": "Advanced. Angle (degrees) where the arc ends. Unset sweeps a full 360°; e.g. start 180 / end 360 = half-pie",
+        "tier": "advanced",
+        "schema": { "type": "number", "minimum": 0, "maximum": 360 }
+      },
+      {
+        "path": "labelPosition",
+        "description": "Advanced. Where slice labels render: outside, inside the slice, or the donut center",
+        "tier": "advanced",
+        "default": "outside",
+        "schema": { "enum": ["outside", "inside", "center"] }
+      },
+      {
+        "path": "labelFontSize",
+        "description": "Advanced. Font size (px) for the slice labels. Leave empty to use the theme default.",
+        "tier": "advanced",
+        "schema": { "type": "integer", "minimum": 6, "maximum": 48 }
+      },
+      {
+        "path": "labelOverflow",
+        "description": "Advanced. How long slice labels are handled: none, truncate (ellipsis), or wrap at the label width.",
+        "tier": "advanced",
+        "default": "none",
+        "schema": { "enum": ["none", "truncate", "break", "breakAll"] }
+      },
+      {
+        "path": "minShowLabelAngle",
+        "description": "Advanced. Hide labels on slices smaller than this angle (degrees). 0 shows all labels.",
+        "tier": "advanced",
+        "default": 0,
+        "schema": { "type": "number", "minimum": 0, "maximum": 45 }
+      },
+      {
+        "path": "sliceBorderWidth",
+        "description": "Advanced. Width (px) of the border drawn between slices. 0 draws no border.",
+        "tier": "advanced",
+        "default": 0,
+        "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
+      },
+      {
+        "path": "outerRadius",
+        "description": "Advanced. Outer radius as a percentage of the panel. Leave empty for the default.",
+        "tier": "advanced",
+        "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
+      },
+      {
+        "path": "innerRadius",
+        "description": "Advanced. Inner (hole) radius as a percentage of the panel. Leave empty for the default.",
+        "tier": "advanced",
+        "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
+      },
+      {
+        "path": "centerX",
+        "description": "Advanced. Horizontal center as a percentage of the panel width. Leave empty to keep centered.",
+        "tier": "advanced",
+        "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
+      },
+      {
+        "path": "centerY",
+        "description": "Advanced. Vertical center as a percentage of the panel height. Leave empty to keep centered.",
+        "tier": "advanced",
+        "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
+      },
+      {
+        "path": "selectedMode",
+        "description": "Advanced. Allow selecting slices; a selected slice explodes outward by the offset below",
+        "tier": "advanced",
+        "default": "off",
+        "schema": { "enum": ["off", "single", "multiple"] }
+      },
+      {
+        "path": "sliceBorderRadius",
+        "description": "Advanced. Round the corners of each slice (px)",
+        "tier": "advanced",
+        "default": 0,
+        "schema": { "type": "number", "minimum": 0, "maximum": 50 }
+      },
+      {
+        "path": "emphasisFocus",
+        "description": "Advanced. On hover, fade the other slices (Self) or highlight the whole series",
+        "tier": "advanced",
+        "default": "none",
+        "schema": { "enum": ["none", "self", "series"] }
+      },
+      {
+        "path": "emphasisScale",
+        "description": "Advanced. Enlarge the hovered slice",
+        "tier": "advanced",
+        "default": true,
+        "schema": { "type": "boolean" }
+      },
+      {
+        "path": "stillShowZeroSum",
+        "description": "Advanced. When every slice is zero, still draw an even pie instead of nothing",
+        "tier": "advanced",
+        "default": true,
+        "schema": { "type": "boolean" }
+      },
+      {
+        "path": "showEmptyCircle",
+        "description": "Advanced. Draw a placeholder circle when there is no data",
+        "tier": "advanced",
+        "default": true,
+        "schema": { "type": "boolean" }
+      },
+      {
+        "path": "clockwise",
+        "description": "Advanced. Lay slices out clockwise (off = counter-clockwise)",
+        "tier": "advanced",
+        "default": true,
+        "schema": { "type": "boolean" }
+      },
+      {
+        "path": "avoidLabelOverlap",
+        "description": "Advanced. Adjust label positions to keep them from overlapping",
+        "tier": "advanced",
+        "default": true,
+        "schema": { "type": "boolean" }
+      },
+      {
+        "path": "labelColor",
+        "description": "Advanced. Override the slice-label text color (defaults to the theme text color)",
+        "tier": "advanced",
+        "schema": { "type": "string" }
+      },
+      {
+        "path": "animation.enabled",
+        "description": "Advanced. Animate on load and update. Off by default; costly on large datasets",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
+      },
+      {
+        "path": "labelTextShadow",
+        "description": "Advanced. Draw a drop shadow behind slice labels",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
+      },
+      {
+        "path": "labelTextStroke",
+        "description": "Advanced. Draw a contrast stroke around slice-label text",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "legend.showLegend",
         "description": "Show the legend.",
         "tier": "default",
@@ -3535,6 +3794,13 @@
             { "type": "array", "items": { "enum": ["percent", "name", "value"] } }
           ]
         }
+      },
+      {
+        "path": "animation.enabled",
+        "description": "Advanced. Animate on load and update. Off by default; costly on large datasets",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
       },
       {
         "path": "funnelOrient",
@@ -5005,6 +5271,13 @@
         "schema": { "enum": ["none", "truncate", "break"] }
       },
       {
+        "path": "relationsLabelWidth",
+        "description": "Advanced. Width in px at which label overflow handling applies",
+        "tier": "advanced",
+        "default": 120,
+        "schema": { "type": "integer", "minimum": 10, "maximum": 400 }
+      },
+      {
         "path": "relationsLayout",
         "description": "How nodes are positioned. Defaults to Fixed when every node supplies fixedx/fixedy",
         "tier": "default",
@@ -5017,6 +5290,31 @@
         "tier": "default",
         "default": 20,
         "schema": { "type": "integer", "minimum": 4, "maximum": 80 }
+      },
+      {
+        "path": "relationsRepulsion",
+        "description": "Advanced. How strongly nodes push each other apart. Higher spreads the graph out",
+        "tier": "advanced",
+        "schema": { "type": "integer", "minimum": 0 }
+      },
+      {
+        "path": "relationsEdgeLength",
+        "description": "Advanced. Target link length in px",
+        "tier": "advanced",
+        "schema": { "type": "integer", "minimum": 0 }
+      },
+      {
+        "path": "relationsGravity",
+        "description": "Advanced. Pull toward the centre. Higher keeps the graph compact",
+        "tier": "advanced",
+        "schema": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      {
+        "path": "relationsLayoutAnimation",
+        "description": "Advanced. Draw the force simulation settling. Off draws only the final layout",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
       },
       {
         "path": "relationsZoom",
@@ -5050,6 +5348,12 @@
         "tier": "default",
         "default": true,
         "schema": { "type": "boolean" }
+      },
+      {
+        "path": "relationsCurveness",
+        "description": "Advanced. Curve links (0-1). Separates the two directions of a bidirectional pair",
+        "tier": "advanced",
+        "schema": { "type": "number", "minimum": 0, "maximum": 1 }
       },
       {
         "path": "relationsShowEdgeValues",
@@ -5096,6 +5400,12 @@
         "path": "tooltip.maxWidth",
         "description": "Maximum tooltip width in px",
         "tier": "default",
+        "schema": { "type": "integer" }
+      },
+      {
+        "path": "relationsMaxMarks",
+        "description": "Advanced. Override default safety limits. A value set here replaces the automatic node and mark limits.",
+        "tier": "advanced",
         "schema": { "type": "integer" }
       }
     ],
@@ -5449,6 +5759,20 @@
         "schema": { "enum": ["none", "truncate", "break"] }
       },
       {
+        "path": "relationsLabelWidth",
+        "description": "Advanced. Width in px at which label overflow handling applies",
+        "tier": "advanced",
+        "default": 120,
+        "schema": { "type": "integer", "minimum": 10, "maximum": 400 }
+      },
+      {
+        "path": "animation.enabled",
+        "description": "Advanced. Animate on load and update. Off by default; costly on large datasets",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "relationsZoom",
         "description": "Show zoom in / out / reset buttons in the panel corner",
         "tier": "default",
@@ -5458,6 +5782,12 @@
         "path": "relationsPan",
         "description": "Allow drag-to-pan within the panel",
         "tier": "default",
+        "schema": { "type": "boolean" }
+      },
+      {
+        "path": "relationsDraggable",
+        "description": "Advanced. Let nodes be dragged. The new position is saved as a field override",
+        "tier": "advanced",
         "schema": { "type": "boolean" }
       },
       {
@@ -5494,6 +5824,41 @@
         "tier": "default",
         "default": "horizontal",
         "schema": { "enum": ["horizontal", "vertical"] }
+      },
+      {
+        "path": "relationsSankeyNodeWidth",
+        "description": "Advanced. Thickness of each node bar in px",
+        "tier": "advanced",
+        "default": 20,
+        "schema": { "type": "integer", "minimum": 1 }
+      },
+      {
+        "path": "relationsSankeyNodeGap",
+        "description": "Advanced. Space in px between adjacent nodes in the same column",
+        "tier": "advanced",
+        "default": 8,
+        "schema": { "type": "integer", "minimum": 0 }
+      },
+      {
+        "path": "relationsSankeyCurveness",
+        "description": "Advanced. How much each flow ribbon bows between its endpoints (0-1)",
+        "tier": "advanced",
+        "default": 0.5,
+        "schema": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      {
+        "path": "relationsSankeyLinkOpacity",
+        "description": "Advanced. Translucency of the flow ribbons (0-1). Raise it when few ribbons overlap",
+        "tier": "advanced",
+        "default": 0.2,
+        "schema": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      {
+        "path": "relationsSankeyLayoutIterations",
+        "description": "Advanced. Passes spent refining node positions to reduce ribbon crossings",
+        "tier": "advanced",
+        "default": 32,
+        "schema": { "type": "integer", "minimum": 0 }
       },
       {
         "path": "legend.showLegend",
@@ -5533,6 +5898,12 @@
         "path": "tooltip.maxWidth",
         "description": "Maximum tooltip width in px",
         "tier": "default",
+        "schema": { "type": "integer" }
+      },
+      {
+        "path": "relationsMaxMarks",
+        "description": "Advanced. Override default safety limits. A value set here replaces the automatic node and mark limits.",
+        "tier": "advanced",
         "schema": { "type": "integer" }
       }
     ],
@@ -5886,6 +6257,20 @@
         "schema": { "enum": ["none", "truncate", "break"] }
       },
       {
+        "path": "relationsLabelWidth",
+        "description": "Advanced. Width in px at which label overflow handling applies",
+        "tier": "advanced",
+        "default": 120,
+        "schema": { "type": "integer", "minimum": 10, "maximum": 400 }
+      },
+      {
+        "path": "animation.enabled",
+        "description": "Advanced. Animate on load and update. Off by default; costly on large datasets",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "relationsFocusAdjacency",
         "description": "On hover, fade everything except the node and its neighbours",
         "tier": "default",
@@ -5898,6 +6283,41 @@
         "tier": "default",
         "default": "gradient",
         "schema": { "enum": ["source", "target", "gradient"] }
+      },
+      {
+        "path": "relationsChordStartAngle",
+        "description": "Advanced. Where the first arc begins, in degrees (90 = twelve o’clock)",
+        "tier": "advanced",
+        "default": 90,
+        "schema": { "type": "integer", "minimum": 0, "maximum": 360 }
+      },
+      {
+        "path": "relationsChordClockwise",
+        "description": "Advanced. Lay arcs out clockwise (off = counter-clockwise)",
+        "tier": "advanced",
+        "default": true,
+        "schema": { "type": "boolean" }
+      },
+      {
+        "path": "relationsChordPadAngle",
+        "description": "Advanced. Angular gap between adjacent node arcs, in degrees",
+        "tier": "advanced",
+        "default": 3,
+        "schema": { "type": "number", "minimum": 0, "maximum": 30 }
+      },
+      {
+        "path": "relationsChordMinAngle",
+        "description": "Advanced. Smallest arc a node may occupy, so a low-flow node stays visible",
+        "tier": "advanced",
+        "default": 0,
+        "schema": { "type": "number", "minimum": 0, "maximum": 30 }
+      },
+      {
+        "path": "relationsChordLinkOpacity",
+        "description": "Advanced. Translucency of the flow ribbons (0-1). Raise it on a sparse chord",
+        "tier": "advanced",
+        "default": 0.2,
+        "schema": { "type": "number", "minimum": 0, "maximum": 1 }
       },
       {
         "path": "legend.showLegend",
@@ -5937,6 +6357,12 @@
         "path": "tooltip.maxWidth",
         "description": "Maximum tooltip width in px",
         "tier": "default",
+        "schema": { "type": "integer" }
+      },
+      {
+        "path": "relationsMaxMarks",
+        "description": "Advanced. Override default safety limits. A value set here replaces the automatic node and mark limits.",
+        "tier": "advanced",
         "schema": { "type": "integer" }
       }
     ],
@@ -6784,6 +7210,38 @@
         "schema": { "type": "boolean" }
       },
       {
+        "path": "radarShape",
+        "description": "Advanced. Radar grid shape: polygon (straight edges) or circle",
+        "tier": "advanced",
+        "default": "polygon",
+        "schema": { "enum": ["polygon", "circle"] }
+      },
+      {
+        "path": "radarLineWidth",
+        "description": "Advanced. Stroke width of the polygon outlines (px). Empty uses the default.",
+        "tier": "advanced",
+        "schema": { "type": "integer", "minimum": 0, "maximum": 20 }
+      },
+      {
+        "path": "radarSymbolSize",
+        "description": "Advanced. Marker size at each polygon vertex (px). 0 hides the markers.",
+        "tier": "advanced",
+        "schema": { "type": "integer", "minimum": 0, "maximum": 40 }
+      },
+      {
+        "path": "radarSplitNumber",
+        "description": "Advanced. Number of concentric grid rings. Empty uses the default.",
+        "tier": "advanced",
+        "schema": { "type": "integer", "minimum": 1, "maximum": 20 }
+      },
+      {
+        "path": "animation.enabled",
+        "description": "Advanced. Animate on load and update. Off by default; costly on large datasets",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "legend.showLegend",
         "description": "Show the legend.",
         "tier": "default",
@@ -6976,6 +7434,33 @@
         "path": "parallelSmooth",
         "description": "Curve each polyline through its axis crossings",
         "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" }
+      },
+      {
+        "path": "parallelLayout",
+        "description": "Advanced. Axis orientation: horizontal (left-to-right) or vertical (top-to-bottom)",
+        "tier": "advanced",
+        "default": "horizontal",
+        "schema": { "enum": ["horizontal", "vertical"] }
+      },
+      {
+        "path": "parallelLineWidth",
+        "description": "Advanced. Stroke width of the polylines (px). Empty uses the default.",
+        "tier": "advanced",
+        "schema": { "type": "integer", "minimum": 0, "maximum": 20 }
+      },
+      {
+        "path": "parallelLineOpacity",
+        "description": "Advanced. Opacity of the polylines (0–100). Empty is fully opaque.",
+        "tier": "advanced",
+        "default": 100,
+        "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
+      },
+      {
+        "path": "animation.enabled",
+        "description": "Advanced. Animate on load and update. Off by default; costly on large datasets",
+        "tier": "advanced",
         "default": false,
         "schema": { "type": "boolean" }
       },
@@ -7179,6 +7664,40 @@
         "path": "streamShowLabels",
         "description": "Draw each ribbon’s name on the band. Off by default — the legend already names them.",
         "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" }
+      },
+      {
+        "path": "streamBoundaryGap",
+        "description": "Advanced. Padding above and below the ribbons, as a percentage of the plot height",
+        "tier": "advanced",
+        "default": 10,
+        "schema": { "type": "integer", "minimum": 0, "maximum": 40 }
+      },
+      {
+        "path": "streamFillOpacity",
+        "description": "Advanced. Opacity of the ribbon fill (0–100). Empty is fully opaque.",
+        "tier": "advanced",
+        "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
+      },
+      {
+        "path": "streamBorderWidth",
+        "description": "Advanced. Width (px) of the border drawn around each ribbon. 0 draws no border.",
+        "tier": "advanced",
+        "default": 0,
+        "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
+      },
+      {
+        "path": "streamEmphasisFocus",
+        "description": "Advanced. On hover, fade the other ribbons (Self) or highlight the whole river (Series)",
+        "tier": "advanced",
+        "default": "none",
+        "schema": { "enum": ["none", "self", "series"] }
+      },
+      {
+        "path": "animation.enabled",
+        "description": "Advanced. Animate on load and update. Off by default; costly on large datasets",
+        "tier": "advanced",
         "default": false,
         "schema": { "type": "boolean" }
       },
@@ -7514,6 +8033,27 @@
         "tier": "default",
         "default": "auto",
         "schema": { "enum": ["auto", "fields", "labels"] }
+      },
+      {
+        "path": "streamBubbleMaxSize",
+        "description": "Advanced. Diameter (px) of the largest value. Smaller values scale down by area.",
+        "tier": "advanced",
+        "default": 20,
+        "schema": { "type": "integer", "minimum": 2, "maximum": 60 }
+      },
+      {
+        "path": "streamEmphasisFocus",
+        "description": "Advanced. On hover, fade the other ribbons (Self) or highlight the whole river (Series)",
+        "tier": "advanced",
+        "default": "none",
+        "schema": { "enum": ["none", "self", "series"] }
+      },
+      {
+        "path": "animation.enabled",
+        "description": "Advanced. Animate on load and update. Off by default; costly on large datasets",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
       },
       {
         "path": "legend.showLegend",
