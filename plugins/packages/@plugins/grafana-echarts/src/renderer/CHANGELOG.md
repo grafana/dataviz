@@ -5,6 +5,7 @@
 
 ### 🎉 Features
 
+* **renderer:** refresh themes and style the chat action ([#299](https://github.com/grafana/dataviz/issues/299)) ([e318625](https://github.com/grafana/dataviz/commit/e3186259475affe98ad0b4a0a87b58339bf11456))
 * **renderer:** apply advanced chart options ([#374](https://github.com/grafana/dataviz/issues/374)) ([c1134e6](https://github.com/grafana/dataviz/commit/c1134e6ae34838224ad96f1cb8c382af609a8dca))
 
 
