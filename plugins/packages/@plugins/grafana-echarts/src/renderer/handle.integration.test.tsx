@@ -255,6 +255,28 @@ describe('the handle', () => {
     expect(axis()).toEqual(expect.objectContaining({ min: from, max: to }));
   });
 
+  // The busy state and its end are in one render, so the chart never sees the busy state.
+  it.each<[string, (handle: RenderHandle, id: string) => void]>([
+    [
+      'throws',
+      () => {
+        throw new Error('no network');
+      },
+    ],
+    ['calls setRefreshed with a failure', (handle, id) => handle.setRefreshed(id, false, 'bad_data')],
+  ])('puts the x axis back after a pan when onRefresh %s before it returns', async (_name, fail) => {
+    const spec = fixtureSpec('prometheus-line');
+    const { from, to } = (spec.data as { range: { from: number; to: number } }).range;
+    const onRefresh = jest.fn((request: { id: string }) => fail(drawn.handle, request.id));
+    const drawn = draw(spec, { onRefresh });
+    await waitForState(drawn.el, 'ready');
+    const chart = chartOf(drawn.el);
+
+    dragXAxis(chart, 120, chart.getHeight());
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(chart.getOption().xAxis).toEqual([expect.objectContaining({ min: from, max: to })]);
+  });
+
   it('zooms within the supplied data without an App refresh callback', async () => {
     const spec = fixtureSpec('prometheus-line');
     const { from, to } = (spec.data as { range: { from: number; to: number } }).range;

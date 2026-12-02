@@ -6,6 +6,19 @@ import { useEffect, useRef } from 'react';
 import { type TimeDrag } from '../TimeDragContext';
 
 /**
+ * Moves the x axis only. `setOption` merges, so the series and the other axes do not change.
+ * The ticks are a fixed list for one range (`getTimeXTicks`), so the moved range gets its own list.
+ * https://echarts.apache.org/en/option.html#xAxis.min
+ */
+function showAxisRange(chart: EChartsType, { from, to }: AbsoluteTimeRange, timeZone: string, plotWidth: number) {
+  const timeRange = { from: dateTime(from), to: dateTime(to), raw: { from: dateTime(from), to: dateTime(to) } };
+  const ticks = getTimeXTicks(timeRange, timeZone, plotWidth);
+  // The edge labels of the last range do not stay hidden.
+  const axisLabel = { showMinLabel: undefined, showMaxLabel: undefined, ...ticks.axisLabel };
+  chart.setOption({ xAxis: [{ min: from, max: to, ...ticks, axisLabel }] });
+}
+
+/**
  * Pan with a drag of the x-axis labels, as core time panels (viz contract 26.1).
  * The x axis shows the moved range during the drag. For a `host`, the range stops at the ends of `host.bounds`.
  * On release, a drag of `MIN_PAN_DISTANCE` px or more gives the new range to `onChangeTimeRange`.
@@ -29,6 +42,14 @@ export function useTimeAxisPan(
   }, [range, onChangeTimeRange, timeZone, plotWidth, host]);
   // True when the x axis shows a pan that the host has to answer. The host passes a null `chart` until then.
   const awaitsHost = useRef(false);
+  // The host gave its answer. If it drew no new range, the x axis goes back. The effect runs after each render:
+  // the host can give its answer in the render of the request, and then `chart` is never null.
+  useEffect(() => {
+    if (chart && awaitsHost.current) {
+      awaitsHost.current = false;
+      showAxisRange(chart, range, timeZone, plotWidth);
+    }
+  });
 
   useEffect(() => {
     if (!chart) {
@@ -37,23 +58,8 @@ export function useTimeAxisPan(
     const zr = chart.getZr();
     let endDrag: (() => void) | undefined;
 
-    // Moves the x axis only. `setOption` merges, so the series and the other axes do not change.
-    // The ticks are a fixed list for one range (`getTimeXTicks`), so the moved range gets its own list.
-    // https://echarts.apache.org/en/option.html#xAxis.min
-    const showRange = ({ from, to }: AbsoluteTimeRange) => {
-      const { timeZone, plotWidth } = latest.current;
-      const timeRange = { from: dateTime(from), to: dateTime(to), raw: { from: dateTime(from), to: dateTime(to) } };
-      const ticks = getTimeXTicks(timeRange, timeZone, plotWidth);
-      // The edge labels of the last range do not stay hidden.
-      const axisLabel = { showMinLabel: undefined, showMaxLabel: undefined, ...ticks.axisLabel };
-      chart.setOption({ xAxis: [{ min: from, max: to, ...ticks, axisLabel }] });
-    };
-
-    // The host gave its answer. If it drew no new range, the x axis goes back.
-    if (awaitsHost.current) {
-      awaitsHost.current = false;
-      showRange(latest.current.range);
-    }
+    const showRange = (shown: AbsoluteTimeRange) =>
+      showAxisRange(chart, shown, latest.current.timeZone, latest.current.plotWidth);
 
     const onHover = (event: { offsetX: number; offsetY: number }) => {
       if (endDrag === undefined && isOnXAxisLabels(chart, event.offsetX, event.offsetY)) {
