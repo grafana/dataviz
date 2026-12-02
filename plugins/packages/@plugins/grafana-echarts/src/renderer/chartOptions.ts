@@ -95,6 +95,8 @@ export const SCHEMAS: Record<string, ValueSchema> = {
   'yAxis.unit': string,
   relationsLayout: { enum: ['force', 'circular', 'none'] },
   relationsLinkColor: { enum: ['source', 'target', 'gradient'] },
+  // The picker does not offer `break`, but a chart saved with it stays valid. The Renderer draws it as `truncate`.
+  relationsLabelOverflow: { enum: ['none', 'truncate', 'break'] },
   // `MapViewConfig` of core Geomap, with the parts that `lib/grafana/editor/geo/view.ts` has.
   view: object(
     { id: string, lat: number, lon: number, zoom: number, minZoom: number, maxZoom: number, padding: number },

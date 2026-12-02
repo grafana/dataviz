@@ -2,15 +2,24 @@ import { LoadingState } from '@grafana/data';
 import { debug, LOG_LEVELS } from 'development';
 import { drawsWhileStreaming } from 'lib/echarts/charts/streaming';
 import { type InteractedRelationsView } from 'lib/echarts/relations/options/view';
-import React, { useContext, useRef } from 'react';
+import { takeChangedFieldConfig } from 'lib/grafana/panelChange/fieldConfigWrite';
+import React, { useContext, useEffect, useRef } from 'react';
 import { PanelContent } from './PanelContent';
 import { PanelDataErrorViewContext } from './panelDataErrorViewContext';
 import { type PanelComponentProps } from './types';
 
 const PanelComponent: React.FC<PanelComponentProps> = (props) => {
-  const { data, fieldConfig, id, family } = props;
+  const { data, fieldConfig, id, family, onFieldConfigChange } = props;
   const relationsViewRef = useRef<InteractedRelationsView>(undefined);
   const renderErrorView = useContext(PanelDataErrorViewContext);
+
+  // A panel change handler changed the field config in place. Grafana applies it to the data only after this call.
+  // No dependency list: the handler keeps the object identity, so the write is visible only as a new render.
+  useEffect(() => {
+    if (takeChangedFieldConfig(fieldConfig)) {
+      onFieldConfigChange(fieldConfig);
+    }
+  });
 
   // Most families draw nothing while a query streams (`drawsWhileStreaming`).
   if (data.state === LoadingState.Streaming && !drawsWhileStreaming(family)) {

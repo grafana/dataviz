@@ -63,7 +63,7 @@ export interface RelationsLabelStyle {
   color: string;
   fontFamily: string;
   /** Never `'none'`: that is ECharts' own default, so it is written as no key at all. */
-  overflow?: 'truncate' | 'break' | 'breakAll';
+  overflow?: 'truncate';
   width?: number;
 }
 
@@ -76,9 +76,10 @@ export function getRelationsLabelStyle(ctx: RelationsSeriesContext): RelationsLa
   return {
     color: ctx.theme.colors.text.primary,
     fontFamily: ctx.theme.typography.fontFamily,
-    // ECharts ignores `overflow` without a width.
+    // ECharts ignores `overflow` without a width. A saved `break` or `breakAll` draws as `truncate`:
+    // the wrap modes cut the label with no ellipsis (https://github.com/grafana/dataViz/issues/66).
     ...(overflow !== 'none'
-      ? { overflow, width: ctx.options.relationsLabelWidth ?? RELATIONS_LABEL_WIDTH_DEFAULT }
+      ? { overflow: 'truncate', width: ctx.options.relationsLabelWidth ?? RELATIONS_LABEL_WIDTH_DEFAULT }
       : {}),
   };
 }

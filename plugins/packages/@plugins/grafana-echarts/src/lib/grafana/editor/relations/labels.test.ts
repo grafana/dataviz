@@ -63,12 +63,12 @@ describe('addRelationsLabelOptions', () => {
     expect(builder.getItems().map((item) => item.category?.[0])).toEqual(Array(5).fill('Labels'));
   });
 
-  it('offers no break-anywhere overflow mode', () => {
+  it('offers no wrap overflow mode', () => {
     const settings = optionAt('relationsLabelOverflow').settings as {
       options: Array<{ value: string }>;
     };
 
-    expect(settings.options.map(({ value }) => value)).toEqual(['none', 'truncate', 'break']);
+    expect(settings.options.map(({ value }) => value)).toEqual(['none', 'truncate']);
   });
 
   describe('"Show node values" visibility', () => {

@@ -159,15 +159,6 @@ describe('relations graph', () => {
 
       expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
     });
-
-    it('break overflow (each name wrapped over several lines, none cut)', async () => {
-      const { defaultEvents, seriesEvents } = await renderRelations({
-        frames: [longNodes, edgesFrame],
-        options: { relationsLabelOverflow: 'break' },
-      });
-
-      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
-    });
   });
 
   describe('links', () => {

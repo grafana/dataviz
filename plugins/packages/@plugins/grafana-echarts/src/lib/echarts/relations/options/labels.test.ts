@@ -46,11 +46,9 @@ describe('getRelationsLabelStyle', () => {
     expect(style).not.toHaveProperty('width');
   });
 
-  it('honours an explicit overflow mode and width', () => {
-    const style = getRelationsLabelStyle(
-      ctx(baseOptions({ relationsLabelOverflow: 'break', relationsLabelWidth: 60 }))
-    );
-    expect(style).toMatchObject({ overflow: 'break', width: 60 });
+  it.each(['break', 'breakAll'] as const)('draws a saved %s as truncate, at the saved width', (saved) => {
+    const style = getRelationsLabelStyle(ctx(baseOptions({ relationsLabelOverflow: saved, relationsLabelWidth: 60 })));
+    expect(style).toMatchObject({ overflow: 'truncate', width: 60 });
   });
 });
 

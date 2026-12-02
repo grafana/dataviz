@@ -31,3 +31,5 @@ export const IMAGE_SCALE: number = constants.imageScale.value;
 export const MAX_IMAGE_SIDE_PX: number = constants.maxImageSidePx.value;
 /** Time before a refresh with no result fails (`refresh.5`). */
 export const REFRESH_TIMEOUT_MS: number = constants.refreshTimeoutMs.value;
+/** Time before an annotation save with no result stops being busy (`renderer.56`). */
+export const ANNOTATE_TIMEOUT_MS: number = constants.annotateTimeoutMs.value;

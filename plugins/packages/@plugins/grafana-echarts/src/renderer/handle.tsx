@@ -14,6 +14,7 @@ import { type LegendOverrides, mergeLegendOverrides } from 'lib/grafana/fields/s
 import { zoomOutTimeRange } from 'lib/grafana/time/zoomOut';
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { AnnotateController } from './annotate';
 import { computeState } from './computeState';
 import { LOG_PREFIX } from './log';
 import { errorMessage } from './messages';
@@ -43,6 +44,8 @@ class Renderer {
   private readonly root: Root;
   private readonly reporter: StateReporter;
   private readonly refresh: RefreshController | undefined;
+  /** The Add annotation saves and the saved annotations (`renderer.49`, `renderer.63`). They live until `destroy`. */
+  private readonly annotate: AnnotateController | undefined;
   private readonly resizeObserver: ResizeObserver | undefined;
   /** The inline height before `renderer.10` set one, so `destroy` can put it back if the App did not change it. */
   private heightBefore: string | undefined;
@@ -76,6 +79,7 @@ class Renderer {
     this.size = this.measure();
     this.root = createRoot(el);
     this.refresh = options?.onRefresh ? new RefreshController(options.onRefresh, () => this.draw()) : undefined;
+    this.annotate = options?.onAnnotate ? new AnnotateController(options.onAnnotate, () => this.draw()) : undefined;
     this.toolbarStart = toolbarElement(el, options?.toolbarStart);
     // `renderer.10`: the chart fills `el`, also after a size change.
     // https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver
@@ -134,6 +138,13 @@ class Renderer {
       });
   }
 
+  /** `renderer.62`: after `destroy`, a call does nothing. */
+  setAnnotated(id: string, ok: boolean, error?: string): void {
+    if (!this.destroyed) {
+      this.annotate?.setAnnotated(id, ok, error);
+    }
+  }
+
   /** `renderer.5`: removes the chart, the listeners, the timer and the attributes. */
   destroy(): void {
     if (this.destroyed) {
@@ -142,6 +153,7 @@ class Renderer {
     this.destroyed = true;
     this.resizeObserver?.disconnect();
     this.refresh?.dispose();
+    this.annotate?.dispose();
     // First, so that a signal from the unmount does not report a state again.
     this.reporter.stop();
     this.root.unmount();
@@ -319,6 +331,8 @@ class Renderer {
         prepared={this.prepared}
         onMessage={this.options?.onMessage}
         toolbarStart={this.toolbarStart}
+        annotate={this.annotate}
+        savedAnnotations={this.annotate?.frames}
         width={this.size.width}
         height={this.size.height}
         onViewShown={this.onViewShown}
@@ -378,9 +392,7 @@ export function createRenderer(el: HTMLElement, spec: unknown, options?: RenderO
   return {
     update: (next) => renderer.update(next),
     setRefreshed: (id, ok, error) => renderer.setRefreshed(id, ok, error),
-    // The Renderer has no Add annotation UI yet (`renderer.49` is pending), so it never calls `onAnnotate` and no
-    // annotation id exists. A call does nothing.
-    setAnnotated: () => {},
+    setAnnotated: (id, ok, error) => renderer.setAnnotated(id, ok, error),
     toImage: () => renderer.toImage(),
     destroy: () => renderer.destroy(),
   };
