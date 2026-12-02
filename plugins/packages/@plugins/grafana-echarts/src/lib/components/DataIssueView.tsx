@@ -15,12 +15,11 @@ export const DataIssueView = (props: PanelDataErrorViewProps & { message: string
   // A new message gives only the new message. A new signal or the unmount gives `null` first.
   useEffect(() => () => signal(null), [signal]);
   useEffect(() => signal(message), [signal, message]);
-  // With a `needs*` flag, Grafana gives its own text for the missing field type.
-  const needsField = props.needsTimeField === true || props.needsNumberField === true;
+  // The view shows the message that the signal gives, also with a `needs*` flag (#252).
   // Each error view sets `data-viz-state` to `error` (AGENTS.md).
   return (
     <div data-viz-state="error" style={{ width: '100%', height: '100%' }}>
-      {renderErrorView({ ...props, message: needsField ? undefined : message })}
+      {renderErrorView(props)}
     </div>
   );
 };

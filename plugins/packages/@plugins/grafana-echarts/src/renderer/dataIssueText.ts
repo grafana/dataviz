@@ -2,8 +2,8 @@ import { t } from '@grafana/i18n';
 import { type PanelDataErrorViewProps } from '@grafana/runtime';
 
 /**
- * The text of the error view that a panel shows for a data issue. With a `needs*` flag, the panel gives no message,
- * and Grafana gives its own text for the missing field type.
+ * The text of the error view that a panel shows for a data issue. A data issue of a chart module gives a message.
+ * Without a message, Grafana gives its own text for the missing field type of a `needs*` flag.
  * https://github.com/grafana/grafana/blob/main/public/app/features/panel/components/PanelDataErrorView.tsx
  */
 export function dataIssueText(props: PanelDataErrorViewProps): string {

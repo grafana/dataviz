@@ -173,8 +173,8 @@ Singlestat and Graph panels, which Grafana does not have now. This panel does no
   mixes the colors of a CSS gradient in Oklab when a color is not in a legacy format, and `hsl(from …)` is not.
   [Interpolation](https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/linear-gradient#interpolation_in_rectangular_color_space)
 - **No value.** When the data has no value, core Stat draws the "No value" text (or "No data") as a large
-  value. This panel shows the data issue view: the "No value" text if the option is set, else the Grafana text
-  "Data is missing a number field".
+  value. This panel shows the data issue view: the "No value" text if the option is set, else the fix steps
+  ("Cannot visualize data. Add a number field. ...").
 - **Sparkline gaps.** A null value makes a gap, as in core. Core also makes a gap where rows are missing for
   longer than the interval of the series. This panel does not.
 - **Sparkline order.** Core sorts the rows by time. This panel draws the rows in frame order, which is the

@@ -372,9 +372,9 @@ export interface ChartDataIssue {
   reason: string;
   /** Message that tells the user how to fix the problem in the panel no-data view. */
   message: string;
-  /** Show the "needs a time field" view of Grafana (`PanelDataErrorView` prop `needsTimeField`). */
+  /** The `needsTimeField` prop of `PanelDataErrorView`. The view shows `message`, not the Grafana text. */
   needsTimeField?: boolean;
-  /** Show the "needs a number field" view of Grafana (`PanelDataErrorView` prop `needsNumberField`). */
+  /** The `needsNumberField` prop of `PanelDataErrorView`. The view shows `message`, not the Grafana text. */
   needsNumberField?: boolean;
 }
 
