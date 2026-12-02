@@ -76,6 +76,20 @@ addEventListener('message', (event) => {
     applyGlobalStyles(event.data.spec);
     handle.update(event.data.spec);
   }
+  // `toImage`, and then `update` or `destroy` in the same task if the test asks for it (`renderer.94`).
+  if (event.data?.type === 'toImage') {
+    const { id, then } = event.data;
+    handle.toImage().then(
+      (image) => post({ type: 'image', id, image }),
+      (error) => post({ type: 'image', id, error: String(error) })
+    );
+    if (then === 'update') {
+      handle.update(spec);
+    }
+    if (then === 'destroy') {
+      handle.destroy();
+    }
+  }
   if (event.data?.type === 'ping') {
     requestIdleCallback(() => post({ type: 'pong', id: event.data.id }));
   }

@@ -3,7 +3,12 @@
 // `refresh.1` to `refresh.7`, `refresh.13`, `refresh.15`).
 // https://react.dev/reference/react-dom/client/createRoot
 import { type AbsoluteTimeRange, type TimeRange } from '@grafana/data';
-import { type RenderError, type RenderHandle, type RenderOptions } from '@grafana/viz-contract/renderer-api';
+import {
+  type ChartImage,
+  type RenderError,
+  type RenderHandle,
+  type RenderOptions,
+} from '@grafana/viz-contract/renderer-api';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { type LegendOverrides, mergeLegendOverrides } from 'lib/grafana/fields/seriesConfig';
 import { zoomOutTimeRange } from 'lib/grafana/time/zoomOut';
@@ -18,6 +23,7 @@ import { DEFAULT_HEIGHT_PX } from './registry';
 import { RendererView } from './RendererView';
 import { StateReporter } from './stateReporter';
 import { toAbsoluteTimeRange, toTimeRangeRequest } from './timeRangeRequest';
+import { toImage } from './toImage';
 import { toTimeRange } from './toPanelData';
 import { type LegendHook } from './toPanelProps';
 
@@ -55,6 +61,8 @@ class Renderer {
   private signals = newSignals();
   private size: { width: number; height: number };
   private destroyed = false;
+  /** The count of `update` calls, so `toImage` can see an `update` that came before its promise settles. */
+  private updates = 0;
   /** `toolbarStart`, if it is an element (`renderer.85`). */
   private readonly toolbarStart: HTMLElement | undefined;
   private localRange: TimeRange | undefined;
@@ -81,6 +89,7 @@ class Renderer {
       return;
     }
     this.reporter.rendering();
+    this.updates++;
     this.signals = newSignals();
     this.spec = spec;
     this.localRange = undefined;
@@ -97,6 +106,32 @@ class Renderer {
     if (!this.destroyed) {
       this.refresh?.setRefreshed(id, ok, error);
     }
+  }
+
+  /**
+   * `renderer.94`: the image of the chart in the state `ready`. The promise rejects in each other state, after
+   * `destroy`, and when `update` or `destroy` comes before it settles. The checks are in the promise, so `toImage`
+   * does not throw, and an `update` in the same task as `toImage` rejects.
+   */
+  toImage(): Promise<ChartImage> {
+    const updates = this.updates;
+    const view = this.el.firstElementChild;
+    const check = () => {
+      const ready = this.el.getAttribute('data-viz-state') === 'ready';
+      if (this.destroyed || updates !== this.updates || !ready || !this.prepared || !(view instanceof HTMLElement)) {
+        throw new Error('toImage: the chart is not in the state ready, or update or destroy came first');
+      }
+      return { view, theme: this.prepared.theme };
+    };
+    return Promise.resolve()
+      .then(() => {
+        const { view, theme } = check();
+        return toImage(view, theme, this.refresh?.current.message);
+      })
+      .then((image) => {
+        check();
+        return image;
+      });
   }
 
   /** `renderer.5`: removes the chart, the listeners, the timer and the attributes. */
@@ -346,6 +381,7 @@ export function createRenderer(el: HTMLElement, spec: unknown, options?: RenderO
     // The Renderer has no Add annotation UI yet (`renderer.49` is pending), so it never calls `onAnnotate` and no
     // annotation id exists. A call does nothing.
     setAnnotated: () => {},
+    toImage: () => renderer.toImage(),
     destroy: () => renderer.destroy(),
   };
 }

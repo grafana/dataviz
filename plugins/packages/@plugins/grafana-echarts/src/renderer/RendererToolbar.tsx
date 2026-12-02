@@ -8,6 +8,7 @@ import { RefreshButton } from './RefreshButton';
 import { type RefreshCause, type RefreshStatus } from './refresh';
 import { TimePicker } from './TimePicker';
 import { type TimeRangeCause } from './timeRangeRequest';
+import { TOOLBAR_ATTRIBUTE } from './toImage';
 import { ToolbarSlot } from './ToolbarSlot';
 
 export interface RefreshOptions {
@@ -37,7 +38,7 @@ interface Props {
 export const RendererToolbar = ({ refresh, start, barRef, timeRange, timeZone }: Props) => {
   const styles = useStyles2(getStyles);
   return (
-    <div className={styles.bar} ref={barRef}>
+    <div className={styles.bar} ref={barRef} {...{ [TOOLBAR_ATTRIBUTE]: '' }}>
       {start && <ToolbarSlot element={start} />}
       <span className={styles.message} role="status" title={refresh?.status.message}>
         {refresh?.status.message}
