@@ -50,7 +50,7 @@ describe.each(cases)('%s', (path, types) => {
   });
 
   it('hides in histogram mode', () => {
-    expect(shown(path, { seriesType: 'line', histogram: true } as Partial<PanelOptions>)).toBe(false);
+    expect(shown(path, { seriesType: 'histogram' })).toBe(false);
   });
 
   it('shows when a field override sets a line series', () => {

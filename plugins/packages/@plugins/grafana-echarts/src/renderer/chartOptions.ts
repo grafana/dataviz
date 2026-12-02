@@ -13,6 +13,7 @@ import {
 // `@grafana/schema` of `coreVersion`: the values that the core panels accept.
 import { FieldColorModeId, SpecialValueMatch } from '@grafana/schema-core';
 import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
+import { migrateHistogramOption } from 'modules/cartesian/migration';
 import { PANELS } from './panels';
 
 /** The JSON Schema of an option value, with the keywords of `valueSchema` in `chart-options.schema.json` only. */
@@ -364,12 +365,19 @@ function toOption(
 /** True when `path` is `start`, or is inside the object at `start`. */
 export const isAtOrInside = (path: string, start: string) => path === start || path.startsWith(`${start}.`);
 
+/**
+ * The options of a chart row, as the panel reads them. The `histogram` row of the contract 1.23.0 has the
+ * `histogram` switch, and the Renderer draws it as the `histogram` series type (`preparePanel`).
+ */
+export const rowOptions = (row: (typeof chartTypes.charts)[number]): Record<string, unknown> =>
+  migrateHistogramOption(row.options);
+
 /** The registered panel options of a chart row, each with its tier, or `undefined` when the builder hides it. */
 export function registeredPanelOptions(row: (typeof chartTypes.charts)[number]) {
   const { plugin } = PANELS[row.panel];
   const builder = new PanelOptionsEditorBuilder<Record<string, unknown>>();
-  plugin.getPanelOptionsSupplier()(builder, { data: [], options: row.options });
-  const options = { ...plugin.defaults, ...row.options };
+  plugin.getPanelOptionsSupplier()(builder, { data: [], options: rowOptions(row) });
+  const options = { ...plugin.defaults, ...rowOptions(row) };
   const shows = (item: PanelOptionsEditorItem, editorMode: string) =>
     item.showIf === undefined || item.showIf({ ...options, editorMode }, []) === true;
   return builder.getItems().map((item) => ({
@@ -388,7 +396,7 @@ export function chartOptions(): Record<string, ChartOptionLists> {
   const problems: string[] = [];
   const charts = Object.fromEntries(
     chartTypes.charts.map((row) => {
-      const rowPaths = Object.keys(row.options);
+      const rowPaths = Object.keys(rowOptions(row));
       const options = registeredPanelOptions(row).flatMap(({ item, tier }) =>
         // `delivery.17`: the `type` argument sets the paths of the row. The Renderer applies the options of each
         // tier (`renderer.68`, `preparePanel`).

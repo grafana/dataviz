@@ -38,7 +38,7 @@ const values = (name: string, data: number[], config = {}): DataFrame =>
 const heights = values('Height', [152, 158, 160, 161, 165, 168, 170, 171, 175, 180, 181, 199, 201]);
 
 const renderHistogram = (frames: DataFrame[], options: Partial<PanelOptions> = {}) =>
-  renderBars(frames, { histogram: true, ...options });
+  renderBars(frames, { seriesType: 'histogram', ...options });
 
 /** The drawn bars, from left to right, then from bottom to top. */
 const sortedBars = (rects: DrawnRect[]) => [...rects].sort((a, b) => a.x - b.x || b.y - a.y);
@@ -157,8 +157,8 @@ describe('histogram mode against the core buckets', () => {
         },
       ],
     };
-    const shown = barRects((await renderBars(frames, { histogram: true, bucketSize: 10 })).series);
-    const hidden = barRects((await renderBars(frames, { histogram: true, bucketSize: 10 }, {}, hideB)).series);
+    const shown = barRects((await renderBars(frames, { seriesType: 'histogram', bucketSize: 10 })).series);
+    const hidden = barRects((await renderBars(frames, { seriesType: 'histogram', bucketSize: 10 }, {}, hideB)).series);
     expect(shown).toHaveLength(4);
     expect(hidden).toHaveLength(2);
   });
@@ -300,7 +300,7 @@ describe('histogram tooltip of overlapping bars, as the core cursor focus', () =
       frames: data,
       seriesType: 'bar',
       family: 'cartesian',
-      options: { histogram: true, bucketSize: 10, animation: { enabled: false } } as Partial<PanelOptions>,
+      options: { seriesType: 'histogram', bucketSize: 10, animation: { enabled: false } } as Partial<PanelOptions>,
     });
     const [x, y] = chart.convertToPixel({ seriesIndex: 0 }, [5, count]) as number[];
     await dispatch(chart, 'mousemove', x, y);

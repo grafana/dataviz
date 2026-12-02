@@ -87,7 +87,7 @@ export function buildPanelChartOption(
     isRelationsSeriesType(rawCtx.seriesType) ||
     isHierarchySeriesType(rawCtx.seriesType) ||
     isMultivariateSeriesType(rawCtx.seriesType) ||
-    isHistogramPanel(rawCtx.options);
+    isHistogramPanel(rawCtx);
   const ctx: ChartContext = hidesItsOwnMarks
     ? { ...rawCtx, tooltipSink: sink, options }
     : { ...rawCtx, tooltipSink: sink, options, frames: stripHiddenValueFields(rawCtx.frames, rawCtx.fieldConfig) };

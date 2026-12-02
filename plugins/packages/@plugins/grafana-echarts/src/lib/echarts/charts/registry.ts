@@ -39,6 +39,7 @@ const partToWholeModule = partToWholeChartModule;
 export const supportedChartSeriesTypes: SeriesType[] = [
   ...cartesianTimeSeriesTypes,
   ...multiValueSeriesTypes,
+  'histogram',
   ...heatmapSeriesTypes,
   ...multivariateSeriesTypes,
   ...partToWholeSeriesTypes,
@@ -66,8 +67,12 @@ export function resolveChartModule(seriesType: SeriesType): ChartModule {
   if (seriesType === 'heatmap') {
     return heatmapChartModule;
   }
-  // Single-value and multi-value cartesian render types share the cartesian panel; the module picks the build path from the type.
-  if (isCartesianSingleValueSeriesType(seriesType) || isMultiValueSeriesType(seriesType)) {
+  // The single-value types, the multi-value types and `histogram` share the cartesian panel; the module picks the build path from the type.
+  if (
+    isCartesianSingleValueSeriesType(seriesType) ||
+    isMultiValueSeriesType(seriesType) ||
+    seriesType === 'histogram'
+  ) {
     return cartesianChartModule;
   }
   if (isMultivariateSeriesType(seriesType)) {

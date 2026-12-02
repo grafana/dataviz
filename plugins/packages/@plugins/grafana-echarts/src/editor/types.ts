@@ -32,6 +32,8 @@ export type SeriesType =
   | 'themeRiver'
   | 'chord'
   | 'custom'
+  // Not an ECharts series type: the cartesian panel draws the bucket counts of the number fields. See `isHistogramPanel`.
+  | 'histogram'
   // Not an ECharts series type: the routing token of the stat family. See `StatSeriesType`.
   | 'stat';
 

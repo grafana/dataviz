@@ -136,6 +136,7 @@ The `charts` come from the checked-in `src/renderer/chartOptions.json`. `src/ren
 - The `schema` comes from the editor of the option: a switch is a `boolean`, a select or a radio is an `enum` of its values, and a number input or a slider is a number with its limits.
 - The `description` is the description of the option in the editor. An option with no description gets its category and its name.
 - `LEFT_OUT` lists each registered option that the file leaves out, with the reason (`delivery.17`). The file also leaves out the options that the chart row sets.
+- The file has no `histogram` option. The Renderer draws a saved viz spec with `histogram: true` as `seriesType: "histogram"` (`migrateHistogramOption`), and reads a chart row with `histogram: true` the same way.
 
 `chartOptions.test.ts` fails if `chartOptions.json` is not equal to that content, or if a registered option is not in the file and has no reason (`delivery.19`). `pnpm run test:ci` and `pnpm run check:renderer` run it. `check:renderer` also makes sure that the built file validates against `chart-options.schema.json` of the contract, that each `default` validates against its `schema`, and that `panels` has the version of each panel (`delivery.20`, `delivery.24`).
 
@@ -169,7 +170,7 @@ Each chart:
 
 The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candlestick`):
 
-- The series options of the panel: `seriesType`, `histogram`, `lineWidth`, `fillOpacity`, `barFillOpacity`, `pointSize`, `barsIncludeZero` and `performance.showPoints`. A core panel has them as field options with other values, or does not have them.
+- The series options of the panel: `seriesType`, `lineWidth`, `fillOpacity`, `barFillOpacity`, `pointSize`, `barsIncludeZero` and `performance.showPoints`. A core panel has them as field options with other values, or does not have them.
 - `stacking` in a `timeseries`, a `histogram` and a `candlestick`. Core Time series and core Histogram have it as the field option `custom.stacking`, an object. Core Candlestick does not have it.
 - `custom.seriesType`, `custom.stackSeries` and `custom.stackGroup`: no core panel has them.
 - `custom.stacking` in a `timeseries`, a `barchart` and a `candlestick`: nobody compared how the panel reads it with the core panel.

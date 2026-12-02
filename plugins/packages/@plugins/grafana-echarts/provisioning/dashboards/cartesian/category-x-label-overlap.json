@@ -299,7 +299,7 @@
           "mode": "single",
           "sort": "none"
         },
-        "histogram": true
+        "seriesType": "histogram"
       },
       "targets": [
         {

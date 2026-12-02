@@ -255,11 +255,9 @@ export interface PanelOptions
   fullHighlight?: boolean;
 
   /**
-   * Cartesian: draw the bucket counts of the numeric fields, as the core Histogram panel. The other
-   * histogram keys have the paths of core `Options`.
+   * Cartesian, series type `histogram`: the bucket options, with the paths of core `Options`.
    * https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/histogram/
    */
-  histogram?: boolean;
   bucketCount?: CoreHistogramOptions['bucketCount'];
   bucketSize?: CoreHistogramOptions['bucketSize'];
   bucketOffset?: CoreHistogramOptions['bucketOffset'];

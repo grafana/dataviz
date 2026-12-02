@@ -16,7 +16,8 @@ const frameOf = (values: number[]): DataFrame =>
 const contextOf = (values: number[], options: Record<string, unknown>): ChartContext =>
   ({
     frames: [frameOf(values)],
-    options: { histogram: true, ...options },
+    seriesType: 'histogram',
+    options,
     fieldConfig: { defaults: {}, overrides: [] },
     theme,
   }) as unknown as ChartContext;

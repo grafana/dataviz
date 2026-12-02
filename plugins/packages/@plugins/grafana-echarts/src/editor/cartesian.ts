@@ -52,15 +52,20 @@ export const cartesianTimeSeriesTypes: CartesianSingleValueSeriesType[] = ['line
  */
 export const multiValueSeriesTypes: MultiValueSeriesType[] = ['candlestick', 'boxplot'];
 /**
+ * The types that use all the fields of the panel, so they are not a per-field override: the multi-value types
+ * and `histogram`. The data of each panel permits `histogram`: it needs only number fields.
+ */
+const panelOnlySeriesTypes: SeriesType[] = [...multiValueSeriesTypes, 'histogram'];
+/**
  * Cartesian render types offered by the cartesian family panel. These are the
  * in-family render variants selected per panel: the single-value time/category
- * types (line/bar/scatter/...) plus the multi-value types (candlestick/boxplot).
+ * types (line/bar/scatter/...) plus the panel-only types (candlestick/boxplot/histogram).
  * The cross-family "flat" picker that mixed unrelated families is retired in
  * favor of per-panel Visualization Suggestions (see each module's suggestions.ts).
  */
 export const cartesianSeriesTypeOptions: Array<SelectableValue<SeriesType>> = [
   ...cartesianTimeSeriesTypes,
-  ...multiValueSeriesTypes,
+  ...panelOnlySeriesTypes,
 ].map((type) => ({
   value: type,
   label: type,
@@ -88,8 +93,8 @@ export const cartesianOverrideOptionsWithAuto: Array<SelectableValue<SeriesTypeO
   { value: 'Auto', label: 'Auto' },
   ...cartesianOverrideOptions,
 ];
-/** Multi-value cartesian render types (candlestick/boxplot) as select options. */
-export const multiValueSeriesTypeOptions: Array<SelectableValue<SeriesType>> = multiValueSeriesTypes.map((type) => ({
+/** The panel-only render types (candlestick/boxplot/histogram) as select options. */
+export const multiValueSeriesTypeOptions: Array<SelectableValue<SeriesType>> = panelOnlySeriesTypes.map((type) => ({
   value: type,
   label: type,
 }));
@@ -103,7 +108,7 @@ export const cartesianSeriesTypeOptionsWithAuto: Array<SelectableValue<SeriesTyp
   { value: 'Auto', label: 'Auto' },
   ...cartesianSeriesTypeOptions,
 ];
-/** Multi-value cartesian options (candlestick/boxplot) with the `'Auto'` default. */
+/** The options for multi-value frames (candlestick/boxplot/histogram) with the `'Auto'` default. */
 export const multiValueSeriesTypeOptionsWithAuto: Array<SelectableValue<SeriesTypeOption>> = [
   { value: 'Auto', label: 'Auto' },
   ...multiValueSeriesTypeOptions,
@@ -287,9 +292,8 @@ export const xTickLabelSpacingOptions: Array<SelectableValue<number>> = [
 export const CARTESIAN_ANIMATION_ENABLED_DEFAULT = ANIMATION_ENABLED_DEFAULT;
 
 /**
- * Histogram mode of the cartesian panel. The bucket options have the paths of the core Histogram panel, so
- * `cartesianPanelChangeHandler` copies them with no change on a switch from a core panel.
+ * The `histogram` series type of the cartesian panel. The bucket options have the paths of the core Histogram
+ * panel, so `cartesianPanelChangeHandler` copies them with no change on a switch from a core panel.
  * https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/histogram/
  */
-export const histogramPath = 'histogram';
 export const histogramCategoryName = 'Histogram';

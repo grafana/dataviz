@@ -44,7 +44,7 @@ describe.each(['showValues', 'valueLabelPosition'])('%s', (path) => {
     for (const seriesType of seriesTypes) {
       expect(shown(path, { seriesType })).toBe(!['candlestick', 'boxplot'].includes(seriesType));
     }
-    expect(shown(path, { seriesType: 'bar', histogram: true })).toBe(false);
+    expect(shown(path, { seriesType: 'histogram' })).toBe(false);
     expect(shown(path, { seriesType: 'boxplot' }, 'bar')).toBe(true);
   });
 });
@@ -58,7 +58,7 @@ describe.each(['xTickRotate', 'xTickLabelMaxLength', 'xTickLabelSpacing'])('%s',
     for (const seriesType of seriesTypes) {
       expect(shown(path, { seriesType })).toBe(true);
     }
-    expect(shown(path, { seriesType: 'bar', histogram: true })).toBe(false);
+    expect(shown(path, { seriesType: 'histogram' })).toBe(false);
   });
 });
 

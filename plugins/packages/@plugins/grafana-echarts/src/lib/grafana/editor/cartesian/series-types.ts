@@ -11,30 +11,25 @@ export interface ShowIfContext {
   fieldConfig?: FieldConfigSource;
 }
 
-/** When the option shows in histogram mode. Histogram mode ignores the series type (`charts/cartesian.ts`). */
-export interface SeriesTypesShowIf {
-  histogram?: boolean;
-}
-
 /** The id of the per-field Series type property in an override. */
 const seriesTypeOverrideId = `custom.${seriesTypePath}`;
 
 /**
- * True when an option for a set of series types applies. With Histogram on, `histogram` gives the result. Else the
- * panel series type is in `types` (unset and `Auto` count as `line`), a field override sets a type in `types`, or the
- * host gives no field config. With no field config, the host cannot see the overrides, so the option shows.
+ * True when an option for a set of series types applies: the panel series type is in `types` (unset and `Auto`
+ * count as `line`), a field override sets a type in `types`, or the host gives no field config. With no field
+ * config, the host cannot see the overrides, so the option shows. The panel type `histogram` reads only `types`:
+ * a histogram ignores the series type of a field override (`charts/cartesian.ts`).
  */
 export function isSeriesTypesOptionShown(
   options: PanelOptions,
   types: readonly string[],
-  { histogram = false }: SeriesTypesShowIf = {},
   context?: ShowIfContext
 ): boolean {
-  if (options.histogram === true) {
-    return histogram;
-  }
   const seriesType = options[seriesTypePath];
   const panelType = seriesType === undefined || seriesType === 'Auto' ? 'line' : seriesType;
+  if (panelType === 'histogram') {
+    return types.includes(panelType);
+  }
   if (types.includes(panelType) || context?.fieldConfig === undefined) {
     return true;
   }
@@ -52,17 +47,17 @@ export function isSeriesTypesOptionShown(
  * https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/add-support-for-panel-options
  */
 export const showIfSeriesTypes =
-  (types: readonly string[], mode?: SeriesTypesShowIf) =>
+  (types: readonly string[]) =>
   (options: PanelOptions, ...rest: [data?: DataFrame[], annotations?: DataFrame[], context?: ShowIfContext]): boolean =>
-    isSeriesTypesOptionShown(options, types, mode, rest[2]);
+    isSeriesTypesOptionShown(options, types, rest[2]);
 
-/** The `showIf` of a bar option that histogram mode ignores. */
+/** The `showIf` of a bar option that a histogram ignores. */
 export const showIfBarOption = showIfSeriesTypes(['bar']);
 
-/** The `showIf` of a value label option. Candlestick, boxplot and histogram mode draw no value labels. */
+/** The `showIf` of a value label option. Candlestick, boxplot and histogram draw no value labels. */
 export const showIfValueLabelOption = showIfSeriesTypes(['line', 'bar', 'scatter', 'effectScatter']);
 
-/** The `showIf` of an x tick option. Histogram mode does not read the x tick options. */
+/** The `showIf` of an x tick option. A histogram does not read the x tick options. */
 export const showIfXTickOption = showIfSeriesTypes([
   'line',
   'bar',
@@ -72,7 +67,7 @@ export const showIfXTickOption = showIfSeriesTypes([
   'boxplot',
 ]);
 
-/** The `showIf` of an annotation option. Boxplot and histogram mode have no time axis, so they draw no annotations. */
+/** The `showIf` of an annotation option. Boxplot and histogram have no time axis, so they draw no annotations. */
 export const showIfAnnotationOption = showIfSeriesTypes(['line', 'bar', 'scatter', 'effectScatter', 'candlestick']);
 
 /** The `showIf` of an option that only line series read. */

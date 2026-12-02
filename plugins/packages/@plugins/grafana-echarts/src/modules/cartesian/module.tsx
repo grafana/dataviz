@@ -41,6 +41,7 @@ import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
 import { addPerformanceOptions } from 'lib/grafana/editor/common/performance-options';
 import { type PanelOptions } from 'types';
+import { migrateHistogramOption } from './migration';
 import { cartesianSuggestionsSupplier } from './suggestions';
 import { cartesianPanelChangeHandler } from './panelChange';
 
@@ -194,8 +195,8 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
     // per-field override above can still switch individual single-value fields).
     // 'Auto' resolves the best type from the data (see `resolveAutoSeriesType`).
     // Options are data-aware: when the frames are shaped for a multi-value type
-    // (candlestick OHLC / boxplot five-number summary) only candlestick/boxplot
-    // are offered; otherwise every render type. This is the only
+    // (candlestick OHLC / boxplot five-number summary) only candlestick/boxplot/histogram
+    // are offered; otherwise every render type. The two lists have `histogram`: it needs only number fields. This is the only
     // control that writes the panel-level `options.seriesType`, so it also lets a
     // provisioned candlestick/boxplot panel switch to another cartesian type.
     builder.addSelect<SeriesTypeOption, SelectFieldConfigSettings<SeriesTypeOption>>({
@@ -220,7 +221,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
     // and "Color by field".
     addCartesianBarChartOptions(builder);
 
-    // Core Histogram options: the Histogram switch and the bucket options.
+    // Core Histogram options: the bucket options of the `histogram` series type.
     addCartesianHistogramOptions(builder);
 
     // Value labels — Default-tier "Show values" (Bar-chart parity) + Advanced
@@ -266,6 +267,9 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
 
     return builder;
   })
+  // A saved panel with the `histogram` switch gets the `histogram` series type.
+  // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/migration-handler-for-panels
+  .setMigrationHandler((panel) => migrateHistogramOption(panel.options))
   // Advertise fitness for the current data shape (opts in via
   // `"suggestions": true` in plugin.json).
   .setSuggestionsSupplier(cartesianSuggestionsSupplier)
