@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.14.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.13.0...grafana-echarts-renderer/v0.14.0) (2026-12-01)
+
+
+### 🎉 Features
+
+* **renderer:** refresh themes and style the chat action ([#299](https://github.com/grafana/dataviz/issues/299)) ([e318625](https://github.com/grafana/dataviz/commit/e3186259475affe98ad0b4a0a87b58339bf11456))
+* **renderer:** apply advanced chart options ([#374](https://github.com/grafana/dataviz/issues/374)) ([c1134e6](https://github.com/grafana/dataviz/commit/c1134e6ae34838224ad96f1cb8c382af609a8dca))
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update dependency @floating-ui/react to v0.27.20 ([#376](https://github.com/grafana/dataviz/issues/376)) ([6ff021b](https://github.com/grafana/dataviz/commit/6ff021b246dfe024017c1894f770bc596af3bf92))
+
+## [0.13.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.12.0...grafana-echarts-renderer/v0.13.0) (2026-12-01)
+
+
+### 🎉 Features
+
+* **renderer:** give the core panel place of each chart option and check it ([#369](https://github.com/grafana/dataviz/issues/369)) ([1d91f2c](https://github.com/grafana/dataviz/commit/1d91f2ca304235ce797be0a7eda58f52dfc3ea39))
+
 ## [0.12.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.11.2...grafana-echarts-renderer/v0.12.0) (2026-12-01)
 
 

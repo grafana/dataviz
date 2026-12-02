@@ -8,7 +8,7 @@ import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
 import Ajv2020 from 'ajv/dist/2020';
 import { type SeriesType } from 'editor/types';
 import { applyEditorModeDefaults } from 'lib/echarts/options/editorMode';
-import { type PanelOptions } from 'types';
+import { fixtureSpec } from 'test/rendererFixtures';
 import {
   type ChartOptionLists,
   chartOptions,
@@ -18,6 +18,8 @@ import {
   registeredPanelOptions,
 } from './chartOptions';
 import { PANELS } from './panels';
+import { parseSpec } from './parseSpec';
+import { preparePanel } from './toPanelProps';
 
 const FILE = join(__dirname, 'chartOptions.json');
 
@@ -32,6 +34,7 @@ describe('chartOptions.json', () => {
   // contract-rule: delivery.16. The lists are the registered options, in the builder order.
   // contract-rule: delivery.18. Each option has the schema of its editor, or a schema of `SCHEMAS`.
   // contract-rule: delivery.22. A field option is one entry, with its id as the path.
+  // contract-rule: delivery.25. An entry has the `core` of the reviewed `CORE` list, and no other entry has one.
   it('is the output of the options builder', () => {
     // As JSON: a default of `-Infinity`, for example the first step of `thresholds`, is `null` in the file.
     expect(charts).toEqual(JSON.parse(JSON.stringify(chartOptions())));
@@ -55,10 +58,10 @@ describe('chartOptions.json', () => {
     const rowPaths = Object.keys(row.options);
 
     // contract-rule: delivery.19. A registered option that the builder shows is in the file or has a reason.
-    // An option of the `advanced` tier is not in the file, because the Renderer does not apply it (`chartOptions`).
+    // contract-rule: renderer.68. The file has the options of each tier.
     it('has each registered panel option that the builder shows', () => {
       const missing = registered
-        .filter(({ tier }) => tier === 'default')
+        .filter(({ tier }) => tier !== undefined)
         .map(({ item }) => item.path)
         .filter(
           (path) =>
@@ -85,9 +88,17 @@ describe('chartOptions.json', () => {
       expect(fieldConfig.map((option) => option.path)).toEqual(ids);
     });
 
-    // contract-rule: delivery.17. The model cannot set `editorMode`, and in the Default editor mode the panel draws
-    // some options with their defaults. The file lists none of them, because the Renderer does not apply them.
-    it('lists no option that the Default editor mode resets', () => {
+    // contract-rule: renderer.68. In the Default editor mode the panel draws each `advanced` option with its
+    // default. The Renderer draws in the Advanced mode, also when the viz spec sets the Default mode.
+    it('gives the panel options that the editor mode does not reset', () => {
+      const spec = fixtureSpec(`smoke-${row.name}`) as { panel: { options?: object } };
+      spec.panel.options = { ...spec.panel.options, editorMode: 'default' };
+      const parsed = parseSpec(spec);
+      if (!parsed.ok) {
+        throw new Error(parsed.error.message);
+      }
+      const drawn = preparePanel(parsed.spec, PANELS[row.panel]).props.options;
+      expect(drawn.editorMode).toBe('advanced');
       const seriesType =
         'seriesType' in row.options
           ? row.options.seriesType
@@ -95,14 +106,10 @@ describe('chartOptions.json', () => {
             PANELS[row.panel].family === 'cartesian'
             ? 'bar'
             : undefined;
-      const reset =
-        seriesType === undefined
-          ? []
-          : Object.keys(applyEditorModeDefaults(seriesType as SeriesType, { editorMode: 'default' } as PanelOptions));
-      const listed = options
-        .map((option) => option.path.split('.')[0])
-        .filter((key) => key !== 'editorMode' && reset.includes(key));
-      expect(listed).toEqual([]);
+      if (seriesType !== undefined) {
+        // The same object: `applyEditorModeDefaults` resets nothing.
+        expect(applyEditorModeDefaults(seriesType as SeriesType, drawn)).toBe(drawn);
+      }
     });
 
     // contract-rule: delivery.17. The `type` argument sets the paths of the row, and a left-out option has a reason.

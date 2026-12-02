@@ -34,7 +34,7 @@ import {
   writeRendererPackage,
 } from './renderer-manifest.mjs';
 import { bundleImports } from './bundle-imports.mjs';
-import { CHART_OPTIONS_FILE, chartOptionsFile, chartOptionsProblems } from './renderer-chart-options.mjs';
+import { CHART_OPTIONS_FILE, chartOptionsFile, chartOptionsProblems, coreProblems } from './renderer-chart-options.mjs';
 import { iconProblems, writeIcons } from './renderer-icons.mjs';
 
 const PACKAGE_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -240,6 +240,15 @@ check(
   'delivery.20',
   chartOptionsIssues.length === 0,
   `${CHART_OPTIONS_FILE} ${chartOptionsIssues.join('; ') || 'obeys the contract'}`
+);
+// contract-rule: delivery.26. Each `core` follows the limits.
+// contract-rule: delivery.27. The core panel of the chart has an option at each `core`, and the option accepts each
+// value of the `schema`. The check does not know the meaning of a value (`delivery.25`).
+const coreIssues = coreProblems(chartOptions);
+check(
+  'delivery.27',
+  coreIssues.length === 0,
+  `${CHART_OPTIONS_FILE} core ${coreIssues.join('; ') || 'agrees with the core panels'}`
 );
 // The file has the checked-in `src/renderer/chartOptions.json`, which the Jest check of `delivery.19` reads.
 const sameCharts = isDeepStrictEqual(chartOptions, chartOptionsFile());

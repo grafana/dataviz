@@ -281,7 +281,18 @@ export function mergeLegendOverrides(previous: LegendOverrides | undefined, chan
 export function applyLegendOverrides(fieldConfig: FieldConfigSource, legend: LegendOverrides): FieldConfigSource {
   let overrides = fieldConfig.overrides;
   if (legend.hide !== undefined) {
-    overrides = overrides.filter((rule) => !isHideSeriesOverride(rule));
+    // `renderer.69`: after a visibility action, only the legend hides a series from the chart. The other parts of
+    // a `custom.hideFrom` override of the viz spec stay.
+    overrides = overrides
+      .filter((rule) => !isHideSeriesOverride(rule))
+      .map((rule) => ({
+        ...rule,
+        properties: rule.properties.map((property) =>
+          property.id === HIDE_FROM_PROP_ID && isHideSeriesConfig(property.value)
+            ? { ...property, value: { ...property.value, viz: false } }
+            : property
+        ),
+      }));
     if (legend.hide) {
       overrides = [...overrides, legend.hide];
     }
@@ -410,10 +421,13 @@ export function toggleSeriesVisibilityConfig(
   const currentIndex = overrides.findIndex(isHideSeriesOverride);
 
   if (currentIndex < 0) {
-    // Toggle isolates the clicked series; append hides only the clicked one
-    // (keep everything else).
+    // Toggle isolates the clicked series; append flips only the clicked one. A series that a manual `byName`
+    // override hides stays out of the kept names, so a click on another series does not show it.
+    const hidden = getHiddenSeriesNames(fieldConfig, seriesNames);
     const kept =
-      mode === SeriesVisibilityChangeMode.ToggleSelection ? [label] : seriesNames.filter((name) => name !== label);
+      mode === SeriesVisibilityChangeMode.ToggleSelection
+        ? [label]
+        : seriesNames.filter((name) => (name === label) === hidden.has(name));
     return { ...fieldConfig, overrides: [...overrides, createHideOverride(kept)] };
   }
 
@@ -433,8 +447,10 @@ export function toggleSeriesVisibilityConfig(
   // AppendToSelection: flip the clicked series in/out of the kept set.
   const kept = getKeptNames(current);
   const next = kept.includes(label) ? kept.filter((name) => name !== label) : [...kept, label];
-  // Everything kept again => nothing hidden => drop the override.
-  if (next.length >= seriesNames.length) {
+  // Everything kept again => nothing hidden => drop the override. A series that a manual `byName` override hides
+  // is never in the kept names (see above), so it does not hold the override.
+  const hidesNothing = seriesNames.every((name) => next.includes(name) || isSeriesHiddenByName(fieldConfig, name));
+  if (next.length >= seriesNames.length || hidesNothing) {
     return { ...fieldConfig, overrides: overridesCopy };
   }
 
