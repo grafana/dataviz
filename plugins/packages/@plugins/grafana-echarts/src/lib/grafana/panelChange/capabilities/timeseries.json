@@ -27,8 +27,12 @@
       "note": "The chart draws each annotation marker."
     },
     "timezone": {
-      "status": "supported",
-      "note": "The chart draws one time axis, with the first time zone."
+      "status": "cosmetic",
+      "values": {
+        "[]": "supported",
+        "[\"\"]": "supported"
+      },
+      "note": "The chart draws one time axis, with the first time zone. A panel with one time zone loses nothing."
     }
   },
   "fieldConfig": {

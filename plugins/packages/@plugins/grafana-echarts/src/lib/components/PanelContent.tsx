@@ -38,7 +38,8 @@ export const PanelContent: React.FC<Props> = ({
 }) => {
   const theme = useTheme2();
   // The "Time zone" option of the cartesian panel replaces the dashboard time zone for the axis and the tooltip.
-  const timeZone = resolveTimeZone(options.timezone, dashboardTimeZone);
+  // Only that panel has the editor of the option, so each other panel keeps the dashboard time zone.
+  const timeZone = resolveTimeZone(family, options.timezone, dashboardTimeZone);
   // Panel-level series type may be `'Auto'`/unset (e.g. a freshly added panel).
   // Resolve it to a concrete type once — from the data and scoped to this panel's
   // family — so both the chart module and the ChartContext below see a real

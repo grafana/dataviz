@@ -27,7 +27,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Tooltip: hover sort, hide zeros, max width         | `tooltip.sort`, `tooltip.hideZeros`, `tooltip.maxWidth` (React `VizTooltip`)                           | Supported     |
 | Legend: visibility, mode, placement, width, values | Grafana legend via `addLegendOptions`                                                                  | Supported     |
 | Legend: series show/hide + color (interactive)     | `VizLegend` writes `hideFrom`/color field-config overrides                                             | Supported     |
-| Axis: time zone editor                             | `timezone`: the first zone sets the axis, tooltip and legend. Core draws one axis row for each zone    | Partial       |
+| Axis: time zone editor                             | `timezone`: the first zone sets the time axis and the tooltip time. See "Notes / gaps"                 | Partial       |
 | Annotations: points and regions                    | `data.annotations` drawn as a dashed `markLine` (points, region edges) and a `markArea` band (regions) | Partial       |
 | Annotations: markers and tooltip                   | A `custom` series draws the markers under the plot; its item tooltip shows the annotation              | Partial       |
 | Annotations: add from the chart                    | Tooltip "Add annotation" button, ctrl/cmd + click (point), ctrl/cmd + drag (region), editor form       | Partial       |
@@ -129,6 +129,12 @@ byValue + bySeries).
   the symlog scale, Show values on points, annotation clustering and annotation edit/delete.
   The source of truth for a switch from core Time series is
   [capabilities/timeseries.json](../../../lib/grafana/panelChange/capabilities/timeseries.json).
+- **Time zone** differs from core in three ways:
+  - Core draws one time axis row for each zone of the list. This chart draws one time axis, with the first zone.
+    The editor names the zones that the chart does not draw.
+  - The tooltip time uses the zone of the option. In core, the tooltip time stays in the dashboard zone.
+  - A field with a date unit (for example `dateTimeAsIso`) does not use the option. Grafana formats the values of
+    the Y axis and the legend with the dashboard zone before the panel reads them. Core shows the browser zone there.
 - **Hide in area** registers all three toggles (viz/legend/tooltip), but only
   `viz` is honored: viz-hidden fields are stripped from the render, while the
   series stays greyed in the legend. The `legend`/`tooltip` sub-toggles have no
