@@ -6,10 +6,18 @@
 // https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/drawImage
 import { type GrafanaTheme2 } from '@grafana/data';
 import { type ChartImage } from '@grafana/viz-contract/renderer-api';
+import { getInstanceByDom } from 'lib/echarts/echarts';
 import { IMAGE_SCALE, MAX_IMAGE_SIDE_PX } from './registry';
 
 /** The attribute of the toolbar, which the image does not show (`renderer.91`). */
 export const TOOLBAR_ATTRIBUTE = 'data-viz-toolbar';
+
+/** The characters that XML 1.0 does not allow. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the control characters are what the expression removes.
+const XML_ILLEGAL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g;
+
+/** https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-width */
+const NO_SCROLLBARS = '\n* { scrollbar-width: none !important; }';
 
 /** The rules of the document, so the copy has the styles of the chart on screen. */
 function documentCss(): string {
@@ -31,24 +39,47 @@ export async function toImage(view: HTMLElement, theme: GrafanaTheme2, message?:
   // `renderer.93`: the size on screen of the title and the chart, in CSS pixels.
   const width = view.clientWidth;
   const height = view.clientHeight - (view.querySelector<HTMLElement>(`[${TOOLBAR_ATTRIBUTE}]`)?.offsetHeight ?? 0);
+  // `renderer.90`: an element with no size has no PNG.
+  if (width <= 0 || height <= 0) {
+    throw new Error('toImage: the chart has no size');
+  }
   const scale = Math.min(IMAGE_SCALE, MAX_IMAGE_SIDE_PX / Math.max(width, height));
 
   const copy = view.cloneNode(true);
   if (!(copy instanceof HTMLElement)) {
     throw new Error('toImage: no copy of the chart');
   }
-  copy.querySelector(`[${TOOLBAR_ATTRIBUTE}]`)?.remove();
-  copy.style.height = `${height}px`;
-  // A copy of a canvas is empty, so an image of the canvas replaces it.
-  // shortcut: the chart is as sharp as its canvas on screen (the pixel ratio of the device), upgrade to the
-  // `getDataURL` of ECharts with `pixelRatio` when a screen with a ratio below `imageScale` must give a sharp chart.
+  // A scrollbar in an image can have a width that it does not have on screen, and then the text wraps at another
+  // place. Thus the copy has no scrollbars (`NO_SCROLLBARS`), and gets the space that a scrollbar has on screen.
+  const originals = view.querySelectorAll('*');
+  copy.querySelectorAll('*').forEach((element, index) => {
+    const original = originals[index];
+    if (!(original instanceof HTMLElement && element instanceof HTMLElement) || original.clientWidth === 0) {
+      return;
+    }
+    const { borderLeftWidth, borderRightWidth, paddingRight } = getComputedStyle(original);
+    const scrollbar =
+      original.offsetWidth - original.clientWidth - parseFloat(borderLeftWidth) - parseFloat(borderRightWidth);
+    if (scrollbar > 0) {
+      element.style.paddingRight = `${parseFloat(paddingRight) + scrollbar}px`;
+    }
+  });
+  // A copy of a canvas is empty, so an image of the canvas replaces it. ECharts draws its chart again at `scale`,
+  // so the chart is sharp on a screen with a lower pixel ratio. A chart with more than one canvas gets the full
+  // image for each one, which shows the same.
+  // https://echarts.apache.org/en/api.html#echartsInstance.getDataURL
   const canvases = view.querySelectorAll('canvas');
   copy.querySelectorAll('canvas').forEach((canvas, index) => {
+    const host = canvases[index].closest<HTMLElement>('[_echarts_instance_]');
+    const chart = host ? getInstanceByDom(host) : undefined;
     const img = document.createElement('img');
-    img.src = canvases[index].toDataURL();
+    img.src = chart ? chart.getDataURL({ type: 'png', pixelRatio: scale }) : canvases[index].toDataURL();
     img.style.cssText = canvas.style.cssText;
     canvas.replaceWith(img);
   });
+  // After the canvas loop, so a canvas of the App in the toolbar does not shift the pairs.
+  copy.querySelector(`[${TOOLBAR_ATTRIBUTE}]`)?.remove();
+  copy.style.height = `${height}px`;
   if (message) {
     const line = document.createElement('div');
     line.textContent = message;
@@ -56,12 +87,27 @@ export async function toImage(view: HTMLElement, theme: GrafanaTheme2, message?:
     copy.lastElementChild?.append(line);
   }
   const style = document.createElement('style');
-  style.textContent = documentCss();
+  style.textContent = documentCss() + NO_SCROLLBARS;
   copy.prepend(style);
+  // The rules of the document for `html` and `body` apply only to elements with these names, so the copy goes into
+  // an empty copy of each. They get no space of their own.
+  const body = document.body.cloneNode(false);
+  const html = document.documentElement.cloneNode(false);
+  body.appendChild(copy);
+  html.appendChild(body);
+  for (const wrapper of [html, body]) {
+    if (wrapper instanceof HTMLElement) {
+      wrapper.style.cssText += ';display:block;margin:0;padding:0;border:0;width:auto;height:auto;overflow:visible';
+    }
+  }
+  // The root of the image is the `svg` element, so a `rem` length reads its font size.
+  const rootFontSize = getComputedStyle(document.documentElement).fontSize;
 
-  // `XMLSerializer` gives the XHTML that a `foreignObject` needs.
-  // https://developer.mozilla.org/en-US/docs/Web/API/XMLSerializer
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(copy)}</foreignObject></svg>`;
+  // `XMLSerializer` gives the XHTML that a `foreignObject` needs. It keeps the control characters that XML does not
+  // allow, for example in a label of a data source, and the image does not decode with one.
+  // https://developer.mozilla.org/en-US/docs/Web/API/XMLSerializer https://www.w3.org/TR/xml/#charsets
+  const xhtml = new XMLSerializer().serializeToString(html).replace(XML_ILLEGAL, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" style="font-size:${rootFontSize}"><foreignObject width="100%" height="100%">${xhtml}</foreignObject></svg>`;
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   await image.decode();

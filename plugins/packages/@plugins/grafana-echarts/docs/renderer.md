@@ -34,7 +34,8 @@ The user can hide, show and color the items of the legend. The Renderer keeps th
 
 `toImage()` gives a promise of a PNG image of the title, the chart, the legend and the notices, as the user sees them (`renderer.90` to `renderer.95`). The image does not show the toolbar. After a refresh that fails, it shows the message of the toolbar at the top of the chart. The size is the size on screen times `imageScale`, and no side is longer than `maxImageSidePx`. The promise rejects when the state is not `ready`, after `destroy`, and when `update` or `destroy` comes before it settles. `src/renderer/toImage.ts` puts a copy of the DOM into an SVG `foreignObject` and draws it on a canvas, so it needs no network and no library. These are its limits:
 
-- The chart in the image is as sharp as its canvas on screen. On a screen with a pixel ratio below `imageScale`, the chart is less sharp than the text.
+- The image has no scrollbars. A part that has a scrollbar on screen, for example a long legend, keeps the space of the scrollbar, and the image shows that part from its start.
+- If the pointer is on the chart, the image does not show the tooltip, but it shows the crosshair and the highlighted point.
 - An SVG image cannot load a font from a URL. If the font of the App is not a `data:` URL and is not installed, the text of the image has the fallback font.
 - If the browser does not let a page read a canvas that has an SVG `foreignObject`, the promise rejects.
 

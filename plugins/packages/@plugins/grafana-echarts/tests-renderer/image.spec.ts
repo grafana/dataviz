@@ -17,7 +17,7 @@ interface ImageMessage extends Message {
 let calls = 0;
 
 /** Calls `toImage` in the iframe, then `update` or `destroy` in the same task, and waits for the promise to settle. */
-async function toImage(page: Page, then?: 'update' | 'destroy'): Promise<ImageMessage> {
+async function toImage(page: Page, then?: 'update' | 'update-late' | 'destroy'): Promise<ImageMessage> {
   const id = ++calls;
   await page.evaluate(
     (message) => document.querySelector<HTMLIFrameElement>('#app')!.contentWindow!.postMessage(message, '*'),
@@ -116,6 +116,9 @@ test('toImage rejects with update or destroy in the same task, and after destroy
   // contract-rule: renderer.94
   await draw(page, fixtureSpec('prometheus-line'), NO_TOOLBAR);
   expect((await toImage(page, 'update')).error).toEqual(expect.any(String));
+  await expect.poll(async () => (await toImage(page)).image).toBeDefined();
+  // An `update` in a later task, while `toImage` makes the image.
+  expect((await toImage(page, 'update-late')).error).toEqual(expect.any(String));
   // After the chart of the `update` is ready, `toImage` works again.
   await expect.poll(async () => (await toImage(page)).image).toBeDefined();
   expect((await toImage(page, 'destroy')).error).toEqual(expect.any(String));
@@ -156,6 +159,64 @@ for (const theme of ['dark', 'light']) {
     );
   });
 }
+
+test('each legend item of the image is where it is on screen', async ({ page }, testInfo) => {
+  // contract-rule: renderer.91
+  // A narrow chart: the legend has more than one row and a scrollbar, so a different text size moves its items.
+  await draw(page, fixtureSpec('prometheus-line'), { onRefresh: false, size: { width: 420, height: 300 } });
+  // The center and the color of the icon of each legend item that the user sees.
+  const icons = await page
+    .frameLocator('#app')
+    .locator('[data-testid="series-icon"]')
+    .evaluateAll((elements) =>
+      elements.flatMap((element) => {
+        const box = element.getBoundingClientRect();
+        const x = Math.round(box.x + box.width / 2);
+        const y = Math.round(box.y + box.height / 2);
+        const top = document.elementFromPoint(x, y);
+        const color = getComputedStyle(top ?? element).backgroundColor;
+        return top && element.contains(top) ? [{ x, y, color }] : [];
+      })
+    );
+  expect(icons.length).toBeGreaterThan(8);
+  const { image } = await toImage(page);
+  await testInfo.attach('image.png', { body: Buffer.from(image!.data, 'base64'), contentType: 'image/png' });
+  const colors = await page.evaluate(
+    async ({ data, points, scale }) => {
+      const picture = new Image();
+      picture.src = `data:image/png;base64,${data}`;
+      await picture.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = picture.width;
+      canvas.height = picture.height;
+      const context = canvas.getContext('2d')!;
+      context.drawImage(picture, 0, 0);
+      return points.map(({ x, y }) => {
+        const [r, g, b] = context.getImageData(x * scale, y * scale, 1, 1).data;
+        return `rgb(${r}, ${g}, ${b})`;
+      });
+    },
+    { data: image!.data, points: icons, scale: SCALE }
+  );
+  expect(colors).toEqual(icons.map((icon) => icon.color));
+});
+
+test('a control character in the title does not stop the image', async ({ page }) => {
+  // contract-rule: renderer.90
+  // XML does not allow U+000B. A label of a data source can have one.
+  const spec = fixtureSpec('prometheus-line');
+  (spec.panel as Record<string, unknown>).title = 'Req\u000buests';
+  await draw(page, spec, NO_TOOLBAR);
+  const { image, error } = await toImage(page);
+  expect(error).toBeUndefined();
+  expect(pngSize(image!.data)).toEqual({ width: image!.width, height: image!.height });
+});
+
+test('toImage rejects for an el with no size', async ({ page }) => {
+  // contract-rule: renderer.90
+  await draw(page, fixtureSpec('prometheus-line'), { onRefresh: false, size: { width: 0, height: 0 } });
+  expect((await toImage(page)).error).toEqual(expect.any(String));
+});
 
 test('after a refresh that fails, the image shows the message of the toolbar', async ({ page }) => {
   // contract-rule: renderer.91

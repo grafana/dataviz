@@ -86,6 +86,15 @@ addEventListener('message', (event) => {
     if (then === 'update') {
       handle.update(spec);
     }
+    // `update` in a later task, before the promise settles: when `toImage` waits for its image to decode.
+    if (then === 'update-late') {
+      const decode = Image.prototype.decode;
+      Image.prototype.decode = function () {
+        Image.prototype.decode = decode;
+        handle.update(spec);
+        return decode.call(this);
+      };
+    }
     if (then === 'destroy') {
       handle.destroy();
     }
