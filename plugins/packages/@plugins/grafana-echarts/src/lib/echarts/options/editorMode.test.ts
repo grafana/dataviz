@@ -65,7 +65,7 @@ const FAMILIES: FamilyCase[] = [
   { name: 'part-to-whole', types: partToWholeSeriesTypes, defaults: ADVANCED_PIE_DEFAULTS },
   {
     name: 'cartesian',
-    types: ['line', 'bar', 'scatter', 'effectScatter', 'candlestick', 'boxplot'],
+    types: ['line', 'bar', 'scatter', 'effectScatter', 'candlestick', 'boxplot', 'histogram'],
     defaults: ADVANCED_CARTESIAN_DEFAULTS,
   },
   { name: 'parallel', types: ['parallel'], defaults: ADVANCED_PARALLEL_DEFAULTS },

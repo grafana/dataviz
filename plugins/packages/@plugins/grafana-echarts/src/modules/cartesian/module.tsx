@@ -267,9 +267,13 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
 
     return builder;
   })
-  // A saved panel with the `histogram` switch gets the `histogram` series type.
+  // A saved panel with the `histogram` switch gets the `histogram` series type. Without the second argument,
+  // Grafana calls the handler only when the saved plugin version of the panel is not the version of the plugin.
   // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/migration-handler-for-panels
-  .setMigrationHandler((panel) => migrateHistogramOption(panel.options))
+  .setMigrationHandler(
+    (panel) => migrateHistogramOption(panel.options),
+    (panel) => 'histogram' in (panel.options ?? {})
+  )
   // Advertise fitness for the current data shape (opts in via
   // `"suggestions": true` in plugin.json).
   .setSuggestionsSupplier(cartesianSuggestionsSupplier)

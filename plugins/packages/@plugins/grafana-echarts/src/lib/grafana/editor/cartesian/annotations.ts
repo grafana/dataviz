@@ -15,7 +15,7 @@ const category = ['Annotations'];
 const annotationFrames = (annotations: DataFrame[] | undefined) =>
   (annotations ?? []).filter((frame) => frame.meta?.dataTopic === DataTopic.Annotations);
 
-/** Register the core "Time zone" option of Time series. Boxplot and histogram mode have no time axis. */
+/** Register the core "Time zone" option of Time series. Boxplot and histogram have no time axis. */
 export function addCartesianTimeZoneOption(builder: PanelOptionsEditorBuilder<PanelOptions>) {
   builder.addCustomEditor({
     id: 'timezone',
@@ -29,7 +29,7 @@ export function addCartesianTimeZoneOption(builder: PanelOptionsEditorBuilder<Pa
   });
 }
 
-/** Register the core annotation options. Boxplot and histogram mode hide them. Rendered by `readAnnotationDisplay`. */
+/** Register the core annotation options. Boxplot and histogram hide them. Rendered by `readAnnotationDisplay`. */
 export function addCartesianAnnotationOptions(builder: PanelOptionsEditorBuilder<PanelOptions>) {
   builder.addBooleanSwitch({
     path: 'annotations.multiLane',

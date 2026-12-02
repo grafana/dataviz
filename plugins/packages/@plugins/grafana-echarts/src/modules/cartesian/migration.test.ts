@@ -32,4 +32,14 @@ describe('the migration handler of the cartesian module', () => {
     const panel = { options: { histogram: true, bucketCount: 12 } } as unknown as PanelModel<PanelOptions>;
     expect(plugin.onPanelMigration?.(panel)).toEqual({ seriesType: 'histogram', bucketCount: 12 });
   });
+
+  it('asks for the migration of a panel with the switch, also when the plugin version did not change', async () => {
+    (globalThis as typeof globalThis & { __PLUGIN_ID__?: string }).__PLUGIN_ID__ = 'grafana-echarts-app';
+    const { plugin } = await import('./module');
+    const withSwitch = { options: { histogram: true }, pluginVersion: '0.0.1' } as unknown as PanelModel;
+    const noSwitch = { options: { seriesType: 'histogram' }, pluginVersion: '0.0.1' } as unknown as PanelModel;
+    expect(plugin.shouldMigrate?.(withSwitch)).toBe(true);
+    expect(plugin.shouldMigrate?.(noSwitch)).toBe(false);
+    expect(plugin.shouldMigrate?.({} as PanelModel)).toBe(false);
+  });
 });
