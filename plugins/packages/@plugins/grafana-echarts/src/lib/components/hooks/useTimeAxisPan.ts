@@ -6,7 +6,7 @@ import { type TimeDrag } from '../TimeDragContext';
 
 /**
  * Pan with a drag of the x-axis labels, as core time panels (viz contract 26.1).
- * The x axis shows the moved range during the drag, but not for a `host` with no `bounds`.
+ * The x axis shows the moved range during the drag. For a `host`, the range stops at the ends of `host.bounds`.
  * On release, a drag of `MIN_PAN_DISTANCE` px or more gives the new range to `onChangeTimeRange`.
  * A shorter drag restores the original axis. The brush zoom stays in the plot area.
  *
@@ -24,6 +24,8 @@ export function useTimeAxisPan(
   useEffect(() => {
     latest.current = { range, onChangeTimeRange, host };
   }, [range, onChangeTimeRange, host]);
+  // True when the x axis shows a pan that the host has to answer. The host passes a null `chart` until then.
+  const awaitsHost = useRef(false);
 
   useEffect(() => {
     if (!chart) {
@@ -35,6 +37,12 @@ export function useTimeAxisPan(
     // Moves the x axis only. `setOption` merges, so the series and the other axes do not change.
     // https://echarts.apache.org/en/option.html#xAxis.min
     const showRange = ({ from, to }: AbsoluteTimeRange) => chart.setOption({ xAxis: [{ min: from, max: to }] });
+
+    // The host gave its answer. If it drew no new range, the x axis goes back.
+    if (awaitsHost.current) {
+      awaitsHost.current = false;
+      showRange(latest.current.range);
+    }
 
     const onHover = (event: { offsetX: number; offsetY: number }) => {
       if (endDrag === undefined && isOnXAxisLabels(chart, event.offsetX, event.offsetY)) {
@@ -55,7 +63,6 @@ export function useTimeAxisPan(
         event.event.preventDefault();
       }
       const { range: start, host } = latest.current;
-      const preview = host === undefined || host.bounds !== undefined;
       const rangeAt = (dragPixels: number) => panTimeRange(start, dragPixels, perPixel, host?.bounds);
       // The drag goes on outside the chart, as core, so the listeners are on the document and use `clientX`.
       const downClientX = event.event instanceof MouseEvent ? event.event.clientX : event.offsetX;
@@ -70,20 +77,15 @@ export function useTimeAxisPan(
         const current = latest.current.range;
         // A host that drew a new range during the drag keeps that range.
         if (host && current !== start) {
-          if (preview) {
-            showRange(current);
-          }
-          return;
-        }
-        if (Math.abs(dragPixels) >= MIN_PAN_DISTANCE) {
+          showRange(current);
+        } else if (Math.abs(dragPixels) >= MIN_PAN_DISTANCE) {
+          awaitsHost.current = host !== undefined && host.bounds === undefined;
           latest.current.onChangeTimeRange(rangeAt(dragPixels));
-        } else if (preview) {
+        } else {
           showRange(start);
         }
       };
-      if (preview) {
-        document.addEventListener('mousemove', onMove);
-      }
+      document.addEventListener('mousemove', onMove);
       document.addEventListener('mouseup', onUp);
       endDrag = () => {
         document.removeEventListener('mousemove', onMove);

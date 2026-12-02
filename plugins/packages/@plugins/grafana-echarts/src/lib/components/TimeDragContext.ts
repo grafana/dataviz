@@ -4,8 +4,8 @@ import { createContext } from 'react';
 /** The pan of a host that is not the Grafana panel. */
 export interface TimeDrag {
   /**
-   * The pan stops at the ends of this range, and the x axis shows the moved range during the drag.
-   * Without it, the x axis does not move until the host draws the new range.
+   * The pan stops at the ends of this range. Without it, the pan has no ends, and the host disables the pan
+   * (a `null` context) until it has the data of the new range.
    */
   bounds?: AbsoluteTimeRange;
 }

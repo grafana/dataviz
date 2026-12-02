@@ -236,15 +236,23 @@ describe('the handle', () => {
   });
 
   // contract-rule: renderer.46
-  it('does not move the x axis during a pan with onRefresh, and asks the App one time', async () => {
+  it('moves the x axis during a pan with onRefresh, asks the App one time, and puts the axis back on a failure', async () => {
+    const spec = fixtureSpec('prometheus-line');
+    const { from, to } = (spec.data as { range: { from: number; to: number } }).range;
     const onRefresh = jest.fn();
-    const { el } = draw(fixtureSpec('prometheus-line'), { onRefresh });
+    const { el, handle } = draw(spec, { onRefresh });
     await waitForState(el, 'ready');
     const chart = chartOf(el);
-    const setOption = jest.spyOn(chart, 'setOption');
+    const axis = () => (chart.getOption().xAxis as Array<{ min: number; max: number }>)[0];
+
     dragXAxis(chart, 120, chart.getHeight());
-    expect(setOption).not.toHaveBeenCalledWith({ xAxis: expect.anything() });
     expect(onRefresh).toHaveBeenCalledTimes(1);
+    // Past the start of the data: the pan has no ends.
+    expect(axis().min).toBeLessThan(from);
+    expect(axis().max - axis().min).toBeCloseTo(to - from, -1);
+
+    act(() => handle.setRefreshed(onRefresh.mock.calls[0][0].id, false, 'bad_data: parse error'));
+    expect(axis()).toEqual(expect.objectContaining({ min: from, max: to }));
   });
 
   it('zooms within the supplied data without an App refresh callback', async () => {

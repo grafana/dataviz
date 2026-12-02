@@ -94,8 +94,8 @@ export const RendererView = ({
     () => (prepared.kind === 'chart' && onMessage ? askInChat(prepared.props.data.series, onMessage) : undefined),
     [prepared, onMessage]
   );
-  // Without `onRefresh`, the pan shows the moved range during the drag and stops at the ends of `data.range`
-  // (`renderer.42`). With `onRefresh`, the x axis moves when the App gives the new data (`renderer.46`).
+  // The pan shows the moved range during the drag. Without `onRefresh`, it stops at the ends of `data.range`
+  // (`renderer.42`). With `onRefresh`, it has no ends, and the App gets one request on release (`renderer.46`).
   const hasRefresh = refresh !== undefined;
   const timeDrag = useMemo(
     () => ({ bounds: hasRefresh || !prepared.timeRange ? undefined : toAbsoluteTimeRange(prepared.timeRange) }),
