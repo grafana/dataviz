@@ -1,4 +1,5 @@
-import { type AbsoluteTimeRange } from '@grafana/data';
+import { type AbsoluteTimeRange, dateTime } from '@grafana/data';
+import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { isOnXAxisLabels, MIN_PAN_DISTANCE, msPerPixel, panTimeRange } from 'lib/echarts/timePan';
 import { useEffect, useRef } from 'react';
@@ -18,12 +19,14 @@ export function useTimeAxisPan(
   chart: EChartsType | null,
   range: AbsoluteTimeRange,
   onChangeTimeRange: (timeRange: AbsoluteTimeRange) => void,
+  timeZone: string,
+  plotWidth: number,
   host?: TimeDrag
 ): void {
-  const latest = useRef({ range, onChangeTimeRange, host });
+  const latest = useRef({ range, onChangeTimeRange, timeZone, plotWidth, host });
   useEffect(() => {
-    latest.current = { range, onChangeTimeRange, host };
-  }, [range, onChangeTimeRange, host]);
+    latest.current = { range, onChangeTimeRange, timeZone, plotWidth, host };
+  }, [range, onChangeTimeRange, timeZone, plotWidth, host]);
   // True when the x axis shows a pan that the host has to answer. The host passes a null `chart` until then.
   const awaitsHost = useRef(false);
 
@@ -35,8 +38,16 @@ export function useTimeAxisPan(
     let endDrag: (() => void) | undefined;
 
     // Moves the x axis only. `setOption` merges, so the series and the other axes do not change.
+    // The ticks are a fixed list for one range (`getTimeXTicks`), so the moved range gets its own list.
     // https://echarts.apache.org/en/option.html#xAxis.min
-    const showRange = ({ from, to }: AbsoluteTimeRange) => chart.setOption({ xAxis: [{ min: from, max: to }] });
+    const showRange = ({ from, to }: AbsoluteTimeRange) => {
+      const { timeZone, plotWidth } = latest.current;
+      const timeRange = { from: dateTime(from), to: dateTime(to), raw: { from: dateTime(from), to: dateTime(to) } };
+      const ticks = getTimeXTicks(timeRange, timeZone, plotWidth);
+      // The edge labels of the last range do not stay hidden.
+      const axisLabel = { showMinLabel: undefined, showMaxLabel: undefined, ...ticks.axisLabel };
+      chart.setOption({ xAxis: [{ min: from, max: to, ...ticks, axisLabel }] });
+    };
 
     // The host gave its answer. If it drew no new range, the x axis goes back.
     if (awaitsHost.current) {

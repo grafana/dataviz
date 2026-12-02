@@ -101,7 +101,6 @@ export const cartesianTimeDefaultOptions: ECBasicOption & { xAxis: XAXisOption; 
   ...createBaseOptions(),
   xAxis: {
     type: 'time',
-    tooltip: { show: true },
     alignTicks: true,
   },
   yAxis: {
