@@ -47,7 +47,7 @@
     "@grafana/plugin-e2e": "3.15.4",
     "@grafana/schema-core": "npm:@grafana/schema@12.3.0",
     "@grafana/sign-plugin": "3.3.3",
-    "@grafana/tsconfig": "2.0.1",
+    "@grafana/tsconfig": "2.2.0",
     "@grafana/viz-contract": "1.23.0",
     "@playwright/test": "1.65.1",
     "@stylistic/eslint-plugin-ts": "4.4.1",
