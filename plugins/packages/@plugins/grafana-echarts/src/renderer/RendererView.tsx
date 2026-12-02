@@ -1,7 +1,8 @@
-import { type TimeRange } from '@grafana/data';
+import { type DataFrame, type TimeRange } from '@grafana/data';
 import { type PanelDataErrorViewProps } from '@grafana/runtime';
-import { ThemeContext } from '@grafana/ui';
+import { PanelContextProvider, ThemeContext, usePanelContext } from '@grafana/ui';
 import { type RenderOptions } from '@grafana/viz-contract/renderer-api';
+import { AnnotationFormHostContext } from 'lib/components/annotations/annotationFormHostContext';
 import { ChartErrorBoundary } from 'lib/components/ChartErrorBoundary';
 import { ChartInitContext, type ChartInitListener } from 'lib/components/chartInitContext';
 import { ChartNotices } from 'lib/components/ChartNotices';
@@ -12,6 +13,7 @@ import { TimeDragContext } from 'lib/components/TimeDragContext';
 import { TimeZoomOutContext } from 'lib/components/TimeZoomOutContext';
 import { TooltipActionContext } from 'lib/components/tooltip/tooltipActionContext';
 import React, { useEffect, useMemo } from 'react';
+import { type AnnotateController } from './annotate';
 import { CommitSignal } from './CommitSignal';
 import { dataIssueText } from './dataIssueText';
 import { chartPadding, TITLE_HEIGHT_PX, TOOLBAR_HEIGHT_PX } from './layout';
@@ -31,6 +33,10 @@ import { rootClassName } from './rootStyles';
 interface Props {
   prepared: Prepared;
   onMessage?: RenderOptions['onMessage'];
+  /** The Add annotation saves. Only when the App gives `onAnnotate` (`renderer.49`). */
+  annotate?: AnnotateController;
+  /** The saved annotations, which the chart draws with the annotations of the viz spec (`renderer.63`). */
+  savedAnnotations?: DataFrame[];
   width: number;
   height: number;
   /** Called after a view with no chart (an error, no data) is on screen. */
@@ -68,6 +74,8 @@ const renderDataIssue = (props: PanelDataErrorViewProps) => <RendererErrorView m
 export const RendererView = ({
   prepared,
   onMessage,
+  annotate,
+  savedAnnotations,
   width,
   height,
   onViewShown,
@@ -94,6 +102,26 @@ export const RendererView = ({
     () => (prepared.kind === 'chart' && onMessage ? askInChat(prepared.props.data.series, onMessage) : undefined),
     [prepared, onMessage]
   );
+  // `renderer.49`: the panel shows the Add annotation UI when the panel context lets the user add annotations, as in
+  // Grafana. The save goes to the App.
+  // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/PanelChrome/PanelContext.ts
+  const basePanelContext = usePanelContext();
+  const panelContext = useMemo(
+    () =>
+      annotate
+        ? { ...basePanelContext, canAddAnnotations: () => true, onAnnotationCreate: annotate.save }
+        : basePanelContext,
+    [basePanelContext, annotate]
+  );
+  const data = useMemo(() => {
+    if (prepared.kind !== 'chart') {
+      return undefined;
+    }
+    const specData = prepared.props.data;
+    return savedAnnotations?.length
+      ? { ...specData, annotations: [...(specData.annotations ?? []), ...savedAnnotations] }
+      : specData;
+  }, [prepared, savedAnnotations]);
   useEffect(() => {
     if (prepared.kind !== 'chart') {
       onViewShown();
@@ -137,15 +165,22 @@ export const RendererView = ({
                     >
                       <TimeDragContext.Provider value={refresh?.status.busy ? null : timeNavigation?.onPan}>
                         <TooltipActionContext.Provider value={pointAction}>
-                          <div style={{ padding }}>
-                            <Panel
-                              {...prepared.props}
-                              width={Math.max(0, width - 2 * padding)}
-                              height={Math.max(0, chartHeight - 2 * padding)}
-                              timeRange={timeNavigation?.localRange ?? prepared.props.timeRange}
-                              onChangeTimeRange={timeNavigation?.onChangeTimeRange ?? prepared.props.onChangeTimeRange}
-                            />
-                          </div>
+                          <PanelContextProvider value={panelContext}>
+                            <AnnotationFormHostContext.Provider value={annotate}>
+                              <div style={{ padding }}>
+                                <Panel
+                                  {...prepared.props}
+                                  data={data ?? prepared.props.data}
+                                  width={Math.max(0, width - 2 * padding)}
+                                  height={Math.max(0, chartHeight - 2 * padding)}
+                                  timeRange={timeNavigation?.localRange ?? prepared.props.timeRange}
+                                  onChangeTimeRange={
+                                    timeNavigation?.onChangeTimeRange ?? prepared.props.onChangeTimeRange
+                                  }
+                                />
+                              </div>
+                            </AnnotationFormHostContext.Provider>
+                          </PanelContextProvider>
                         </TooltipActionContext.Provider>
                       </TimeDragContext.Provider>
                       <ChartNotices notices={toChartNotices(prepared.notices)} corner="top-left" />

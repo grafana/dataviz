@@ -1,4 +1,5 @@
 import { type PanelModel } from '@grafana/data';
+import { takeChangedFieldConfig } from 'lib/grafana/panelChange/fieldConfigWrite';
 import { statPanelChangeHandler } from './panelChange';
 
 const panel = (): PanelModel => ({
@@ -27,6 +28,8 @@ describe('statPanelChangeHandler', () => {
     expect(options).toEqual(prevOptions);
     // Scenes keeps its own field config object, so the handler changes it in place.
     expect(target.fieldConfig).toBe(state);
+    // The panel component applies only a write that the handler recorded.
+    expect(takeChangedFieldConfig(target.fieldConfig)).toBe(true);
     expect(target.fieldConfig.defaults).toEqual({ unit: 'short' });
     expect(target.fieldConfig.overrides).toEqual(overrides);
   });

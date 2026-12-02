@@ -36,7 +36,7 @@ Canvas tests set these values for stable output:
 | `relationsSankeyNodeAlign`       | `left`        | ■ sankey base                  | ▫ left and justify differ                |
 | `relationsTimeSlider`            | `false`       | ■ all base renders             | ■ timeline                               |
 | `reduceOptions.calcs`            | `median`      | ▫ values integration           | ▫ max and extra calculations             |
-| `relationsLabelOverflow`         | `truncate`    | ■ all base renders             | ■ break, ▫ truncate                      |
+| `relationsLabelOverflow`         | `truncate`    | ■ all base renders             | ▫ none and truncate                      |
 | `relationsEdgeArrows`            | `true`        | ■ graph base                   | ■ arrows off                             |
 | `relationsLinkColor`             | `gradient`    | ■ graph base, ▫ chord gradient | ■ source and target                      |
 | `relationsShowEdgeValues`        | `false`       | ■ all base renders             | ■ graph, sankey, and timeline            |

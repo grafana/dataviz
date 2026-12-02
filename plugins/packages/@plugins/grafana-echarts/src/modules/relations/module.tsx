@@ -118,6 +118,13 @@ const relationsPlugin = new PanelPlugin<PanelOptions, EChartsRelationsFieldConfi
     addRelationsPerformanceOptions(builder);
     return builder;
   })
+  // A saved wrap mode draws as `truncate`. Save it as `truncate`, so the picker does not show a raw value.
+  // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/migration-handler-for-panels
+  .setMigrationHandler(({ options }) =>
+    options.relationsLabelOverflow === 'break' || options.relationsLabelOverflow === 'breakAll'
+      ? { ...options, relationsLabelOverflow: 'truncate' }
+      : options
+  )
   .setSuggestionsSupplier(relationsSuggestionsSupplier)
   // Grafana shows panel presets in the panel editor.
   // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/stat/presets.ts

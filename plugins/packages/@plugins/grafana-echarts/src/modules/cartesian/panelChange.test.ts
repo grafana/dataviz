@@ -1,4 +1,5 @@
 import { type PanelModel } from '@grafana/data';
+import { takeChangedFieldConfig } from 'lib/grafana/panelChange/fieldConfigWrite';
 import { cartesianPanelChangeHandler } from './panelChange';
 
 const panel = (): PanelModel => ({
@@ -32,6 +33,8 @@ describe('cartesianPanelChangeHandler', () => {
     });
     // Scenes keeps its own field config object, so the handler changes it in place.
     expect(target.fieldConfig).toBe(state);
+    // The panel component applies only a write that the handler recorded.
+    expect(takeChangedFieldConfig(target.fieldConfig)).toBe(true);
     expect(target.fieldConfig.defaults).toMatchObject({ unit: 'percent', custom: { axisLabel: 'Y' } });
     expect(target.fieldConfig.overrides).toEqual([
       { matcher: { id: 'byName', options: 'b' }, properties: [{ id: 'custom.seriesType', value: 'line' }] },
@@ -67,6 +70,7 @@ describe('cartesianPanelChangeHandler', () => {
       tooltip,
     });
     expect(target.fieldConfig).toBe(state);
+    expect(takeChangedFieldConfig(target.fieldConfig)).toBe(true);
     expect(target.fieldConfig).toEqual(fieldConfig);
   });
 

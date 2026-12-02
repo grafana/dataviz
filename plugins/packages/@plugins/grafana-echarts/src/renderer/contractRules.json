@@ -1,7 +1,8 @@
 {
   "description": "The rules of the viz contract, by owner. A Renderer test or check names a rule in a comment `contract-rule: <id>`. contractCoverage.test.ts fails when a rule of `renderer` has none. The rules of `notRenderer` belong to the Source or the App, or do not apply to the Renderer. The rules of `pending` belong to the Renderer, but the Renderer does not obey them yet (docs/renderer.md, Differences from the contract). When a pending rule gets a test, move it to `renderer`. `contractVersion` must equal the version of the `@grafana/viz-contract` package, and the three lists together must equal the rule ids of its contract chapters (`pnpm run check:contract-rules`).",
   "contractVersion": "1.19.0",
-  "pending": [
+  "pending": [],
+  "renderer": [
     "renderer.49",
     "renderer.50",
     "renderer.51",
@@ -19,9 +20,7 @@
     "renderer.63",
     "renderer.66",
     "renderer.67",
-    "delivery.14"
-  ],
-  "renderer": [
+    "delivery.14",
     "spec.9",
     "spec.10",
     "spec.11",

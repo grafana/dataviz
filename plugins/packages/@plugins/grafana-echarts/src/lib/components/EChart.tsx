@@ -20,6 +20,7 @@ import React, {
 import { type PanelOptions } from 'types';
 import { type InteractedRelationsView } from 'lib/echarts/relations/options/view';
 import { AnnotationEditor } from './annotations/AnnotationEditor';
+import { AnnotationFormHostContext } from './annotations/annotationFormHostContext';
 import { DataLinksMenu } from './DataLinksMenu';
 import { useDataLinkClicks } from './hooks/useDataLinkClicks';
 import { type PlacedAnnotationDraft, useAnnotationGestures } from './hooks/useAnnotationGestures';
@@ -35,6 +36,8 @@ import { useChartResize } from './hooks/useChartResize';
 import { useRelationsPersistence } from './hooks/useRelationsPersistence';
 import { EChartsTooltip } from './tooltip/EChartsTooltip';
 import { useEChartsTooltip } from './tooltip/useEChartsTooltip';
+
+const ignoreTimeRange = () => {};
 
 interface Props {
   chartContext: ChartContext;
@@ -154,8 +157,19 @@ export const EChart: React.FC<Props> = ({
 
   const treemapRootRef = useTreemapDrillDown(isPreview ? null : chart);
   const pan = useContext(TimeDragContext);
+  // Add an annotation from the chart, as core Time series: ctrl/cmd + click or drag, or the
+  // tooltip's "Add annotation" button. Only when the dashboard lets the user add annotations
+  // and the x-axis is a time axis (candlestick and boxplot use a category axis).
+  // https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/annotate-visualizations/#add-annotations
+  const { canAddAnnotations } = usePanelContext();
+  const timeAxis = useMemo(
+    () => !isPreview && hasTimeBrush(chartContext, chartModule) && !isMultiValueSeriesType(chartContext.seriesType),
+    [chartContext, chartModule, isPreview]
+  );
+  const canAnnotate = timeAxis && canAddAnnotations?.() === true;
   useChartOption(chart, chartContext, {
-    brushEnabled: pan !== null,
+    // With no pan (a busy host), the brush stays for the ctrl/cmd drag of an annotation.
+    brushEnabled: pan !== null || canAnnotate,
     isGrafanaLegend,
     plotWidth: width,
     plotHeight: height,
@@ -170,23 +184,23 @@ export const EChart: React.FC<Props> = ({
     strategy: resizeStrategy,
     getSettledOption: getSettledResizeOption,
   });
-  // Add an annotation from the chart, as core Time series: ctrl/cmd + click or drag, or the
-  // tooltip's "Add annotation" button. Only when the dashboard lets the user add annotations
-  // and the x-axis is a time axis (candlestick and boxplot use a category axis).
-  // https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/annotate-visualizations/#add-annotations
-  const { canAddAnnotations } = usePanelContext();
   const [annotationDraft, setAnnotationDraft] = useState<PlacedAnnotationDraft | null>(null);
-  const timeAxis = useMemo(
-    () => !isPreview && hasTimeBrush(chartContext, chartModule) && !isMultiValueSeriesType(chartContext.seriesType),
-    [chartContext, chartModule, isPreview]
-  );
-  const canAnnotate = timeAxis && canAddAnnotations?.() === true;
+  // A chart that cannot add an annotation closes the form, for example a new chart with no time axis.
+  // https://react.dev/reference/react/useState#storing-information-from-previous-renders
+  if (!canAnnotate && annotationDraft != null) {
+    setAnnotationDraft(null);
+  }
+  const annotationHost = useContext(AnnotationFormHostContext);
   const openAnnotationEditor = useCallback(
     (draft: PlacedAnnotationDraft) => {
+      // A form that is busy with a save does not move.
+      if (annotationHost?.busy() === true) {
+        return;
+      }
       dismissTooltip();
       setAnnotationDraft(draft);
     },
-    [dismissTooltip]
+    [annotationHost, dismissTooltip]
   );
   const closeAnnotationEditor = useCallback(() => setAnnotationDraft(null), []);
   const annotationGestureRef = useAnnotationGestures(
@@ -212,7 +226,12 @@ export const EChart: React.FC<Props> = ({
     }
   }, [chart, openAnnotationEditor]);
 
-  useBrushTimeZoom(isPreview || pan === null ? null : chart, onChangeTimeRange, annotationGestureRef);
+  // With no pan, the brush is only for an annotation drag: the handler clears the selection and does not zoom.
+  useBrushTimeZoom(
+    isPreview || (pan === null && !canAnnotate) ? null : chart,
+    pan === null ? ignoreTimeRange : onChangeTimeRange,
+    annotationGestureRef
+  );
   // Pan with a drag of the x-axis labels, on the same time axes as the annotations (viz contract 26.2, rule 1).
   const axisRange = useMemo(
     () => ({ from: chartContext.timeRange.from.valueOf(), to: chartContext.timeRange.to.valueOf() }),

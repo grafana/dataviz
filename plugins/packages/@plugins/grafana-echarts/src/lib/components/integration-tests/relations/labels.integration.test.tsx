@@ -75,46 +75,6 @@ describe('relations labels', () => {
         ]
       `);
     });
-
-    it('break mode wraps a long name over several lines instead of cutting it', async () => {
-      const { seriesEvents } = await renderCrowdedGraph({
-        relationsLabelOverflow: 'break',
-        relationsHideOverlappingLabels: false,
-      });
-
-      const drawn = uniqueLabelTexts(seriesEvents);
-      expect(drawn.some((text) => text.endsWith('...'))).toBe(false);
-      // Every node's name survives in pieces, so there are more draws than nodes.
-      expect(drawn.length).toBeGreaterThan(crowdedIds.length);
-      expect(drawn).toMatchInlineSnapshot(`
-        [
-          "-eu-west-1-with-a-na",
-          "-that-keeps-going",
-          "-west-1-with-a-name-t",
-          "api-service-primary-eu",
-          "ary-eu-west-1-with-a-",
-          "audit-service-primary-",
-          "auth-service-primary-",
-          "billing-service-primary",
-          "cache-service-primary",
-          "db-service-primary-eu",
-          "e-that-keeps-going",
-          "eu-west-1-with-a-nam",
-          "g",
-          "gateway-service-prim",
-          "hat-keeps-going",
-          "me-that-keeps-going",
-          "name-that-keeps-goin",
-          "notify-service-primary-",
-          "queue-service-primary",
-          "report-service-primary",
-          "search-service-primar",
-          "u-west-1-with-a-name",
-          "web-service-primary-e",
-          "y-eu-west-1-with-a-na",
-        ]
-      `);
-    });
   });
 
   describe('overlap', () => {

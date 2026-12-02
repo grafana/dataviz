@@ -9,7 +9,7 @@ export type RelationsGraphLayout = 'force' | 'circular' | 'none';
 /** Values for ECharts link color inheritance. */
 export type RelationsLinkColor = 'source' | 'target' | 'gradient';
 
-/** Values for ECharts label overflow. */
+/** Values for ECharts label overflow. The editor offers `none` and `truncate`. A saved panel can hold the wrap modes. */
 export type RelationsLabelOverflow = 'none' | 'truncate' | 'break' | 'breakAll';
 
 /** Values for ECharts `series.sankey.orient`. */

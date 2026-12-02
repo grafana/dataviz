@@ -1,0 +1,76 @@
+{
+  "title": "Cartesian time zone option",
+  "uid": "cartesian-time-zone",
+  "schemaVersion": 39,
+  "timezone": "utc",
+  "description": "#131: the Axis > Time zone option on a UTC dashboard. The Tokyo panels show the time axis 9 hours after the UTC panel.",
+  "time": { "from": "now-6h", "to": "now" },
+  "tags": ["cartesian"],
+  "editable": true,
+  "panels": [
+    {
+      "id": 1,
+      "type": "grafana-echartscartesian-panel",
+      "title": "ECharts line, default time zone (UTC)",
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 2
+        }
+      ],
+      "gridPos": { "h": 9, "w": 8, "x": 0, "y": 0 },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] },
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "seriesType": "line"
+      }
+    },
+    {
+      "id": 2,
+      "type": "grafana-echartscartesian-panel",
+      "title": "ECharts line, Time zone Asia/Tokyo",
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 2
+        }
+      ],
+      "gridPos": { "h": 9, "w": 8, "x": 8, "y": 0 },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] },
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "seriesType": "line",
+        "timezone": ["Asia/Tokyo"]
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Core time series, Time zone Asia/Tokyo",
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 2
+        }
+      ],
+      "gridPos": { "h": 9, "w": 8, "x": 16, "y": 0 },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] },
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "timezone": ["Asia/Tokyo"]
+      }
+    }
+  ]
+}

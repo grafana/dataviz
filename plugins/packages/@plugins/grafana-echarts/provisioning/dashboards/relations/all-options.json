@@ -2467,8 +2467,8 @@
     {
       "id": 38,
       "type": "grafana-relations-panel",
-      "title": "Label overflow — Wrap",
-      "description": "Controls how a node name uses the label width. This panel wraps long service names at word boundaries, so the full names use more than one line.\n\nDefault: `truncate`.",
+      "title": "Label overflow — Truncate",
+      "description": "Controls how a node name uses the label width. This panel cuts long service names at the label width, and each cut name ends in an ellipsis. Compare it with panel 7.\n\nDefault: `truncate`.",
       "datasource": {
         "type": "grafana-testdata-datasource"
       },
@@ -2498,7 +2498,7 @@
         },
         "seriesType": "graph",
         "relationsLayout": "circular",
-        "relationsLabelOverflow": "break"
+        "relationsLabelOverflow": "truncate"
       },
       "targets": [
         {

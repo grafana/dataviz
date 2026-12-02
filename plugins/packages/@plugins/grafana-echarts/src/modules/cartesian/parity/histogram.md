@@ -17,6 +17,10 @@ The user transformations of the panel run before the buckets, because Grafana gi
 panel. Each bucket is one bar from its lower bound to its upper bound, on a linear x axis. The bars are an ECharts
 `custom` series (`lib/echarts/options/histogram.ts`). When the switch is on, the Series type is ignored.
 
+When the first two buckets have different sizes, the x axis is a log axis with base 2, as core `useLogScale`. The
+exponential buckets of a Prometheus native histogram (a sparse heatmap-cells frame) are such buckets. The range is
+the range of core `uPlot.rangeLog`: the min rounds down and the max rounds up to a power of 2.
+
 Buckets with names (heatmap-rows `le` buckets, from `getHistogramFields`) go on an ordinal x axis, as core
 `isOrdinalX`. Bucket `i` is from position `i` to `i + 1`. Each position has a tick with the name of the lower bound
 of its bucket. The axis ends at the lower bound of the last bucket, the empty `+Inf` bucket that core adds.
@@ -49,6 +53,7 @@ gdev Histogram dashboard next to a core Histogram twin. The tests are
 | Gradient mode               | `custom.gradientMode`: None, Opacity and Hue. Scheme draws a solid fill         | Partial   |
 | Hide in area                | The legend toggle hides the bars. The hidden field still counts for the buckets | Supported |
 | Min, max (x range)          | The x range, rounded to the bucket size, as core                                | Supported |
+| X scale (not an option)     | Linear. Log 2 when the first two buckets have different sizes, as core          | Supported |
 
 The field settings Stacking, Fill opacity, Line width and Gradient mode have no default value in the cartesian
 panel. A field with no setting uses the panel options `stacking`, `barFillOpacity` and `lineWidth`, and then the
@@ -67,5 +72,10 @@ Opacity and Hue go from the top to the bottom of the plot, as core `gradientFill
   gap between two values. An offset that is not a finite number is removed. Core gives `NaN` buckets for it.
 - The panel shows an error view for more than 10000 buckets (`MAX_HISTOGRAM_BUCKETS`). Core has no limit.
 - The x axis has 50 ticks or fewer before the plot width is known.
+- Buckets of different sizes with a lower bound of 0 or less stay on a linear x axis, because a log axis cannot
+  draw them. Core sets the log axis for them.
+- A native histogram (a heatmap-cells frame) with a bucket that starts below 0 does not draw correctly. For such a
+  frame, `getHistogramFields` of `@grafana/data` gives 1000 buckets that go between the two bounds of the first
+  bucket, and no other bucket. The panel draws them as one bar across the plot. Core draws an empty plot.
 - Gradient mode Scheme draws the color at the fill opacity. Core draws a gradient of the color scheme on the
   count axis.

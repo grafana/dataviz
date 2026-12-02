@@ -81,6 +81,8 @@ const heatmapScale = object({ type: { enum: ['linear', 'log'] }, log: { enum: [2
 export const SCHEMAS: Record<string, ValueSchema> = {
   // Panel options.
   colorByField: string,
+  // The chart uses the first zone: an IANA name, `utc` or `browser` (`resolveTimeZone`).
+  timezone: { type: 'array', items: string },
   'reduceOptions.fields': string,
   'reduceOptions.calcs': { type: 'array', items: { enum: fieldReducers.list().map((reducer) => reducer.id) } },
   // One label content, or a list of them. The default is one.
@@ -93,6 +95,8 @@ export const SCHEMAS: Record<string, ValueSchema> = {
   'yAxis.unit': string,
   relationsLayout: { enum: ['force', 'circular', 'none'] },
   relationsLinkColor: { enum: ['source', 'target', 'gradient'] },
+  // The picker does not offer `break`, but a chart saved with it stays valid. The Renderer draws it as `truncate`.
+  relationsLabelOverflow: { enum: ['none', 'truncate', 'break'] },
   // `MapViewConfig` of core Geomap, with the parts that `lib/grafana/editor/geo/view.ts` has.
   view: object(
     { id: string, lat: number, lon: number, zoom: number, minZoom: number, maxZoom: number, padding: number },

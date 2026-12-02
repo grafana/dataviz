@@ -1,4 +1,4 @@
-import { PanelOptionsEditorBuilder, standardEditorsRegistry } from '@grafana/data';
+import { type PanelModel, PanelOptionsEditorBuilder, standardEditorsRegistry } from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 
 import { type PanelOptions } from 'types';
@@ -28,6 +28,23 @@ describe('Relations plugin module', () => {
     await loadPlugin();
 
     expect(initPluginTranslations).toHaveBeenCalledWith('grafana-relations-panel');
+  });
+
+  it.each(['break', 'breakAll'] as const)('migrates a saved %s label overflow to truncate', async (saved) => {
+    const plugin = await loadPlugin();
+    const options = { relationsLabelOverflow: saved, relationsLabelWidth: 60 } as PanelOptions;
+
+    expect(plugin.onPanelMigration?.({ options } as PanelModel<PanelOptions>)).toEqual({
+      relationsLabelOverflow: 'truncate',
+      relationsLabelWidth: 60,
+    });
+  });
+
+  it('migrates no other label overflow', async () => {
+    const plugin = await loadPlugin();
+    const options = { relationsLabelOverflow: 'none' } as PanelOptions;
+
+    expect(plugin.onPanelMigration?.({ options } as PanelModel<PanelOptions>)).toBe(options);
   });
 
   /** Grafana Assistant documents the panel by running these suppliers with no data; it sees only these strings. */

@@ -1,5 +1,6 @@
 import { type DataFrame, DataTopic, type PanelOptionsEditorBuilder } from '@grafana/data';
 import { AnnotationLinesSwitchEditor } from 'lib/grafana/editor/cartesian/AnnotationLinesSwitchEditor';
+import { TimeZoneEditor } from 'lib/grafana/editor/cartesian/TimeZoneEditor';
 import { type PanelOptions } from 'types';
 import { type ShowIfContext, showIfAnnotationOption } from './series-types';
 
@@ -13,6 +14,20 @@ const category = ['Annotations'];
 
 const annotationFrames = (annotations: DataFrame[] | undefined) =>
   (annotations ?? []).filter((frame) => frame.meta?.dataTopic === DataTopic.Annotations);
+
+/** Register the core "Time zone" option of Time series. Boxplot and histogram mode have no time axis. */
+export function addCartesianTimeZoneOption(builder: PanelOptionsEditorBuilder<PanelOptions>) {
+  builder.addCustomEditor({
+    id: 'timezone',
+    path: 'timezone',
+    category: ['Axis'],
+    name: 'Time zone',
+    description: 'The time zone of the time axis and the tooltip. Default is the dashboard time zone.',
+    editor: TimeZoneEditor,
+    defaultValue: undefined,
+    showIf: showIfAnnotationOption,
+  });
+}
 
 /** Register the core annotation options. Boxplot and histogram mode hide them. Rendered by `readAnnotationDisplay`. */
 export function addCartesianAnnotationOptions(builder: PanelOptionsEditorBuilder<PanelOptions>) {
