@@ -325,6 +325,24 @@ function denseBucketBounds(values: number[], edge: 'min' | 'max', logBase?: numb
   return bounds;
 }
 
+/** The Y bound field of a dense frame: `yMin` or `yMax`, when the frame has only one. */
+function denseYEdge(frame: NumericFrame): Field<number> | undefined {
+  const yMin = fieldByName(frame, 'yMin');
+  const yMax = fieldByName(frame, 'yMax');
+  return yMin && !yMax ? yMin : yMax && !yMin ? yMax : undefined;
+}
+
+/**
+ * Whether a log `rowsScale` can show the dense heatmap-cells frames. A log
+ * scale has no 0, so a bound of 0 or less in one frame keeps the field config
+ * scale for all the dense frames. The cells of all the frames draw on one axis.
+ */
+function denseLogFits(frames: DataFrame[]): boolean {
+  return frames
+    .filter((frame) => frame.meta?.type === 'heatmap-cells')
+    .every((frame) => denseYEdge(frame)?.values.every((value) => !Number.isFinite(value) || value > 0) ?? true);
+}
+
 /**
  * Heatmap-cells: one row per cell.
  *
@@ -345,7 +363,8 @@ function cellsToCells(
   frame: NumericFrame,
   keep: (value: number | null) => boolean,
   rowsScale: BinnedHeatmapRowsScale,
-  sparseLogOfFrames: SparseLogScale | undefined
+  sparseLogOfFrames: SparseLogScale | undefined,
+  denseLogFits: boolean
 ): FrameHeatmap {
   const xMin = fieldByName(frame, 'xMin');
   const xMax = fieldByName(frame, 'xMax');
@@ -371,14 +390,12 @@ function cellsToCells(
   const yStep = yCenter ? minPositiveStep(yCenter.values) : 1;
 
   // Dense Y: exactly one of yMin / yMax.
-  const yEdgeField = yMin && !yMax ? yMin : yMax && !yMin ? yMax : undefined;
-  // As in core, `rowsScale` replaces the scale of the field config. A log scale
-  // has no 0, so a frame with a bound of 0 or less keeps the field config scale.
-  const logFits = yEdgeField?.values.every((value) => !Number.isFinite(value) || value > 0);
+  const yEdgeField = denseYEdge(frame);
+  // As in core, `rowsScale` replaces the scale of the field config. See `denseLogFits`.
   const yLog =
     rowsScale.type === 'linear'
       ? undefined
-      : rowsScale.type === 'log' && logFits
+      : rowsScale.type === 'log' && denseLogFits
         ? rowsScale.log
         : fieldLogBase(yEdgeField);
   const denseY = yEdgeField
@@ -542,6 +559,7 @@ export function frameToBinnedHeatmap(
 ): BinnedHeatmapData | null {
   const keep = cellFilterPredicate(filter);
   const sparseLog = sparseLogScale(frames, rowsScale);
+  const denseFits = denseLogFits(frames);
   const cells: BinnedHeatmapCell[] = [];
   const bucketByKey = new Map<string, BinnedHeatmapBucket>();
   // X axis is time only when every frame that actually contributes cells uses a
@@ -558,7 +576,7 @@ export function frameToBinnedHeatmap(
   for (const frame of frames) {
     const frameHeatmap =
       frame.meta?.type === 'heatmap-cells'
-        ? cellsToCells(frame, keep, rowsScale, sparseLog)
+        ? cellsToCells(frame, keep, rowsScale, sparseLog, denseFits)
         : // heatmap-rows (and timeseries-wide reused as rows).
           rowsToCells(frame, series, keep, rowsScale);
 
