@@ -235,7 +235,7 @@ class Renderer {
     this.refresh.request(cause);
   };
 
-  private readonly onChangeTimeRange = (range: AbsoluteTimeRange, action?: 'pan' | 'zoomOut') => {
+  private readonly onChangeTimeRange = (range: AbsoluteTimeRange, action?: 'zoomOut') => {
     const dataRange = this.prepared?.timeRange;
     if (this.destroyed || !dataRange || this.committed !== this.prepared) {
       return;
@@ -247,12 +247,8 @@ class Renderer {
 
     const bounds = toAbsoluteTimeRange(dataRange);
     let { from, to } = range;
-    if (action === 'pan') {
-      // Stop at the end of the data and keep the width of the range.
-      const shift = Math.max(0, bounds.from - from) + Math.min(0, bounds.to - to);
-      from += shift;
-      to += shift;
-    } else if (action === 'zoomOut') {
+    // A pan is in the bounds already (`RendererView`).
+    if (action === 'zoomOut') {
       // Trim the same amount from each side to keep the center of the range.
       const excess = Math.max(0, bounds.from - from, to - bounds.to);
       from += excess;
@@ -265,8 +261,6 @@ class Renderer {
       this.draw();
     }
   };
-
-  private readonly onPan = (range: AbsoluteTimeRange) => this.onChangeTimeRange(range, 'pan');
 
   private readonly onZoomOut = () => {
     const range = this.localRange ?? this.prepared?.timeRange;
@@ -294,7 +288,6 @@ class Renderer {
         timeNavigation={{
           localRange: this.localRange,
           onChangeTimeRange: this.onChangeTimeRange,
-          onPan: this.onPan,
           onZoomOut: this.onZoomOut,
         }}
         refresh={

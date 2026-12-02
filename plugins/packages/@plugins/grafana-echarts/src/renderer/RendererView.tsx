@@ -20,6 +20,7 @@ import { NoDataView } from './NoDataView';
 import { toChartNotices } from './notices';
 import { askInChat } from './pointMessage';
 import { type Prepared } from './prepare';
+import { toAbsoluteTimeRange } from './timeRangeRequest';
 import { type SpecPanelProps } from './toPanelProps';
 import { RendererErrorView } from './RendererErrorView';
 import { RendererTitle } from './RendererTitle';
@@ -46,7 +47,6 @@ interface Props {
   timeNavigation?: {
     localRange?: TimeRange;
     onChangeTimeRange: SpecPanelProps['onChangeTimeRange'];
-    onPan: SpecPanelProps['onChangeTimeRange'];
     onZoomOut: () => void;
   };
   /** `toolbarStart` of the App, at the start of the toolbar (`renderer.81`). */
@@ -94,6 +94,13 @@ export const RendererView = ({
     () => (prepared.kind === 'chart' && onMessage ? askInChat(prepared.props.data.series, onMessage) : undefined),
     [prepared, onMessage]
   );
+  // Without `onRefresh`, the pan shows the moved range during the drag and stops at the ends of `data.range`
+  // (`renderer.42`). With `onRefresh`, the x axis moves when the App gives the new data (`renderer.46`).
+  const hasRefresh = refresh !== undefined;
+  const timeDrag = useMemo(
+    () => ({ bounds: hasRefresh || !prepared.timeRange ? undefined : toAbsoluteTimeRange(prepared.timeRange) }),
+    [hasRefresh, prepared.timeRange]
+  );
   useEffect(() => {
     if (prepared.kind !== 'chart') {
       onViewShown();
@@ -135,7 +142,7 @@ export const RendererView = ({
                         <RendererErrorView message={errorMessage('render-error', { panelName: prepared.panelName })} />
                       )}
                     >
-                      <TimeDragContext.Provider value={refresh?.status.busy ? null : timeNavigation?.onPan}>
+                      <TimeDragContext.Provider value={refresh?.status.busy ? null : timeDrag}>
                         <TooltipActionContext.Provider value={pointAction}>
                           <div style={{ padding }}>
                             <Panel

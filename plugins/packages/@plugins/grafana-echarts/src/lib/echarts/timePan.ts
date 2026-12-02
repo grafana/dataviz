@@ -13,10 +13,19 @@ export const X_AXIS_LABEL_BAND = 24;
 
 /**
  * The range after a drag of `dragPixels`, as core `calculatePanRange`: the same width, moved by the time
- * of the dragged pixels. A drag to the right shows earlier time.
+ * of the dragged pixels. A drag to the right shows earlier time. With `bounds`, the range stops at the ends
+ * of `bounds` and keeps its width.
  */
-export function panTimeRange(range: AbsoluteTimeRange, dragPixels: number, msPerPixel: number): AbsoluteTimeRange {
-  const shift = dragPixels * msPerPixel;
+export function panTimeRange(
+  range: AbsoluteTimeRange,
+  dragPixels: number,
+  msPerPixel: number,
+  bounds?: AbsoluteTimeRange
+): AbsoluteTimeRange {
+  let shift = dragPixels * msPerPixel;
+  if (bounds) {
+    shift = Math.min(range.from - bounds.from, Math.max(range.to - bounds.to, shift));
+  }
   return { from: range.from - shift, to: range.to - shift };
 }
 
