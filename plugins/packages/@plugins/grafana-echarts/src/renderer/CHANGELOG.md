@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.15.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.14.0...grafana-echarts-renderer/v0.15.0) (2026-12-02)
+
+
+### 🎉 Features
+
+* **cartesian:** add the Time zone option of core Time series ([#131](https://github.com/grafana/dataviz/issues/131)) ([#377](https://github.com/grafana/dataviz/issues/377)) ([f408144](https://github.com/grafana/dataviz/commit/f40814499e39ec5ce04a5387800edef264410d26))
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update dependency semver to v7.8.6 ([#378](https://github.com/grafana/dataviz/issues/378)) ([efa0e55](https://github.com/grafana/dataviz/commit/efa0e5583fbde3daa5f670de851017744185eb31))
+
+## [0.14.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.13.0...grafana-echarts-renderer/v0.14.0) (2026-12-01)
+
+
+### 🎉 Features
+
+* **renderer:** refresh themes and style the chat action ([#299](https://github.com/grafana/dataviz/issues/299)) ([e318625](https://github.com/grafana/dataviz/commit/e3186259475affe98ad0b4a0a87b58339bf11456))
+* **renderer:** apply advanced chart options ([#374](https://github.com/grafana/dataviz/issues/374)) ([c1134e6](https://github.com/grafana/dataviz/commit/c1134e6ae34838224ad96f1cb8c382af609a8dca))
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update dependency @floating-ui/react to v0.27.20 ([#376](https://github.com/grafana/dataviz/issues/376)) ([6ff021b](https://github.com/grafana/dataviz/commit/6ff021b246dfe024017c1894f770bc596af3bf92))
+
 ## [0.13.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.12.0...grafana-echarts-renderer/v0.13.0) (2026-12-01)
 
 

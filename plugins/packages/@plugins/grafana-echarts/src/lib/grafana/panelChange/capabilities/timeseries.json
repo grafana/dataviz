@@ -32,7 +32,7 @@
         "[]": "supported",
         "[\"\"]": "supported"
       },
-      "note": "The time axis uses the time zone of the viz spec."
+      "note": "The chart draws one time axis, with the first time zone. A panel with one time zone loses nothing."
     }
   },
   "fieldConfig": {
