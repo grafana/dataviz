@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.17.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.16.0...grafana-echarts-renderer/v0.17.0) (2026-12-02)
+
+
+### 🎉 Features
+
+* **renderer:** toImage support (contract 1.23.0) ([#399](https://github.com/grafana/dataviz/issues/399)) ([8437b93](https://github.com/grafana/dataviz/commit/8437b930d7b158b2b965681680e7797fd11bb5ef))
+
+
+### 🐛 Bug Fixes
+
+* **cartesian:** clip the Fill below to band ([#402](https://github.com/grafana/dataviz/issues/402)) ([4a11a73](https://github.com/grafana/dataviz/commit/4a11a735dc21623dc7be231bb2bd6e9b693a7b5b))
+* **cartesian:** keep core Histogram options on a panel type change ([#309](https://github.com/grafana/dataviz/issues/309)) ([#386](https://github.com/grafana/dataviz/issues/386)) ([2ee2333](https://github.com/grafana/dataviz/commit/2ee2333ef23fcc146b144292824e125383b20d77))
+* **heatmap:** apply rowsFrame.yBucketScale to dense heatmap-cells frame ([#401](https://github.com/grafana/dataviz/issues/401)) ([71757c9](https://github.com/grafana/dataviz/commit/71757c9954fc59607cbc1e8f0893e64c83752541))
+
 ## [0.16.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.15.0...grafana-echarts-renderer/v0.16.0) (2026-12-02)
 
 
