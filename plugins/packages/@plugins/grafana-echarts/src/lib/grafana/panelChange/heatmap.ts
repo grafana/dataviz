@@ -1,6 +1,7 @@
 // The adapter of the core Heatmap panel: it changes Heatmap settings into the settings of the ECharts heatmap panel.
 // Core panel: https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/heatmap/
 // Core options: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/heatmap/panelcfg.cue
+import { heatmapColorSchemeDefault } from 'lib/echarts/options/constants';
 import capabilityFile from './capabilities/heatmap.json';
 import { toCapability } from './capabilityFile';
 import { isObject, pick } from './objects';
@@ -48,11 +49,15 @@ const translateSamePathOptions = (options: Record<string, unknown>) =>
     })
   );
 
-/** The `heatmapColorScheme` for the core `color`. A scheme with no gradient gives none: the panel default applies. */
-const translateColorScheme = (color: unknown) => {
-  const scheme = isObject(color) && typeof color.scheme === 'string' ? COLOR_SCHEMES[color.scheme] : undefined;
-  return scheme === undefined ? {} : { heatmapColorScheme: scheme };
-};
+/**
+ * The `heatmapColorScheme` for the core `color`. A scheme with no gradient gives the panel default, and not
+ * none: the panel change handler puts the result on the cached options, and a cached scheme must not stay.
+ * A `color` with no scheme gives none, as for each other option that the core panel does not have.
+ */
+const translateColorScheme = (color: unknown) =>
+  isObject(color) && typeof color.scheme === 'string'
+    ? { heatmapColorScheme: COLOR_SCHEMES[color.scheme] ?? heatmapColorSchemeDefault }
+    : {};
 
 /**
  * The `heatmapColorScale` for the core `legend`. The legend of core Heatmap is the color scale, and core draws

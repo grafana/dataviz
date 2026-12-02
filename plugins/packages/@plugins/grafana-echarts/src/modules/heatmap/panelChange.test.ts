@@ -35,6 +35,18 @@ describe('heatmapPanelChangeHandler', () => {
     expect(options).toEqual({ heatmapLayout: 'matrix', cellGap: 4, animation: { enabled: true } });
   });
 
+  it('replaces a cached color scheme with the default for a core scheme with no gradient', () => {
+    const target = panel({ heatmapColorScheme: 'turbo' });
+    const options = heatmapPanelChangeHandler(target, 'heatmap', { color: { mode: 'scheme', scheme: 'Oranges' } });
+    expect(options).toEqual({ color: { mode: 'scheme' }, heatmapColorScheme: 'spectral' });
+  });
+
+  it('keeps a cached color scheme for a core panel with no color scheme', () => {
+    const target = panel({ heatmapColorScheme: 'turbo' });
+    const options = heatmapPanelChangeHandler(target, 'heatmap', { cellGap: 4 });
+    expect(options).toEqual({ heatmapColorScheme: 'turbo', cellGap: 4 });
+  });
+
   it('changes nothing for another panel type', () => {
     const target = panel({ heatmapLayout: 'matrix' });
     const options = heatmapPanelChangeHandler(target, 'timeseries', { tooltip: { mode: 'multi' }, cellGap: 3 });

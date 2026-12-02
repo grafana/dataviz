@@ -89,10 +89,15 @@ describe('heatmapAdapter.translate', () => {
     expect(translate({ legend }).options).toEqual({ heatmapColorScale: { placement } });
   });
 
-  it('gives no color scheme for a core scheme with no gradient, so the panel default applies', () => {
+  it('gives the default color scheme for a core scheme with no gradient', () => {
     expect(translate({ color: { mode: 'scheme', scheme: 'Oranges' } }).options).toEqual({
       color: { mode: 'scheme' },
+      heatmapColorScheme: 'spectral',
     });
+  });
+
+  it('gives no color scheme for a core color with no scheme', () => {
+    expect(translate({ color: { mode: 'scheme' } }).options).toEqual({ color: { mode: 'scheme' } });
   });
 
   it.each(['Spectral', 'Turbo', 'Blues', 'Magma'])('gives a color scheme of the heatmap panel for %s', (scheme) => {

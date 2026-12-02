@@ -63,7 +63,7 @@
       "ignoredWhen": {
         "options.color.mode": ["opacity"]
       },
-      "note": "Each other scheme has no gradient. The chart uses the Spectral gradient."
+      "note": "Each other scheme has no gradient. The adapter sets the Spectral gradient. A panel with no scheme keeps the scheme that it has."
     },
     "color.steps": {
       "status": "cosmetic",
