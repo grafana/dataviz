@@ -99,8 +99,9 @@ export interface BinnedHeatmapCellFilter {
  * height, which keeps exponential Prometheus buckets readable. `linear` and
  * `log` place buckets at their numeric bounds.
  *
- * As in core, the scale also applies to a sparse heatmap-cells frame. There,
- * `auto` is a log 2 scale.
+ * As in core, the scale also applies to a heatmap-cells frame. There, `auto`
+ * is a log 2 scale for a sparse frame and the field config scale for a dense
+ * frame.
  */
 export type BinnedHeatmapRowsScale = { type: 'auto' } | { type: 'linear' } | { type: 'log'; log: number };
 
@@ -333,7 +334,8 @@ function denseBucketBounds(values: number[], edge: 'min' | 'max', logBase?: numb
  *   inferred from the bucket size. A center `x`/`y` spans +/- half a step.
  *
  * A dense `yMin`/`yMax` frame (for example the output of core's heatmap
- * calculation) gets a numeric Y scale, log when the field config says so.
+ * calculation) gets a numeric Y scale, log when the field config says so,
+ * unless `rowsScale` sets a different scale.
  * A sparse frame (for example a Prometheus native histogram) gets a log 2
  * scale, unless `rowsScale` sets a different scale. See `sparseLogScale`.
  * The first value field that isn't an axis-bound field is the displayed value.
@@ -370,7 +372,15 @@ function cellsToCells(
 
   // Dense Y: exactly one of yMin / yMax.
   const yEdgeField = yMin && !yMax ? yMin : yMax && !yMin ? yMax : undefined;
-  const yLog = fieldLogBase(yEdgeField);
+  // As in core, `rowsScale` replaces the scale of the field config. A log scale
+  // has no 0, so a frame with a bound of 0 or less keeps the field config scale.
+  const logFits = yEdgeField?.values.every((value) => !Number.isFinite(value) || value > 0);
+  const yLog =
+    rowsScale.type === 'linear'
+      ? undefined
+      : rowsScale.type === 'log' && logFits
+        ? rowsScale.log
+        : fieldLogBase(yEdgeField);
   const denseY = yEdgeField
     ? denseBucketBounds(yEdgeField.values, yEdgeField === yMin ? 'min' : 'max', yLog)
     : undefined;
@@ -519,8 +529,8 @@ function cellFilterPredicate(filter?: BinnedHeatmapCellFilter): (value: number |
  * frames are merged into a single cell set.
  *
  * `filter` leaves out cells by value; the value range comes from the kept
- * cells only. `rowsScale` places `le` buckets and sets the scale of a sparse
- * frame (see `BinnedHeatmapRowsScale`).
+ * cells only. `rowsScale` places `le` buckets and sets the scale of a
+ * heatmap-cells frame (see `BinnedHeatmapRowsScale`).
  *
  * Returns `null` when no usable cells can be derived, so the caller can skip the
  * heatmap layer.

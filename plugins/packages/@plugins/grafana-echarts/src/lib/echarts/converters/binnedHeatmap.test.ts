@@ -253,6 +253,17 @@ describe('frameToBinnedHeatmap - dense heatmap-cells (core calculation output)',
     expect(result!.yBuckets.at(-1)).toMatchObject({ start: 4, end: 8 });
   });
 
+  it('replaces the field config scale with the rows scale', () => {
+    const log = frameToBinnedHeatmap([dense()], undefined, { rowsScale: { type: 'log', log: 2 } });
+    expect(log!.yScale).toEqual({ type: 'log', log: 2 });
+    expect(log!.yBuckets.at(-1)).toMatchObject({ start: 4, end: 8 });
+
+    const logField = dense({ custom: { scaleDistribution: { type: 'log', log: 2 } } });
+    const linear = frameToBinnedHeatmap([logField], undefined, { rowsScale: { type: 'linear' } });
+    expect(linear!.yScale).toEqual({ type: 'linear' });
+    expect(linear!.yBuckets.at(-1)).toMatchObject({ start: 4, end: 6 });
+  });
+
   it("hides empty cells with core's default filter (le 1e-9)", () => {
     const result = frameToBinnedHeatmap([dense()], undefined, { filter: { le: 1e-9 } });
     expect(result!.cells.map((cell) => cell.value)).toEqual([3, 1, 2, 5]);
