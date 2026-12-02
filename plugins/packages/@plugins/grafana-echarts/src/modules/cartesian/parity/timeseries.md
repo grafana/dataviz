@@ -95,8 +95,8 @@ The edge of the band can be a small distance from its line in these cases:
   cross, on the straight segment between two points, not on the curve. Thus two queries with different times, or
   lines that cross, show the distance also with no null. A null in one of the two series starts a new piece of the
   band, and ECharts makes the curve of that piece from the points of the piece only.
-- A smooth source with a stepped target. The band has straight segments, so its top does not follow the curve of the
-  source.
+- A smooth line with a stepped line. The band has straight segments, so its edge does not follow the curve of the
+  smooth line.
 - A dense line that the chart samples (LTTB). The band keeps each point.
 
 The option shows for a field that has no `seriesType` override, also in a bar or point panel, where it has no effect:

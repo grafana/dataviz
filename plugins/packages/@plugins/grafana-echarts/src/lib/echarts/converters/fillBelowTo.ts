@@ -122,8 +122,12 @@ function valuesAt(points: Point[], x: number): [number, number] | null {
   }
   const [nextX, next] = points[low];
   if (nextX === x) {
-    // A step has a second point at `x`.
-    const right = points[low + 1]?.[0] === x ? points[low + 1][1] : next;
+    // A step has more points at `x`: the last one is the value on the right side.
+    let last = low;
+    while (points[last + 1]?.[0] === x) {
+      last++;
+    }
+    const right = points[last][1];
     return next == null || right == null ? null : [next, right];
   }
   if (low === 0) {

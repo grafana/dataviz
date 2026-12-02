@@ -232,6 +232,27 @@ describe('applyFillBelowTo', () => {
     ]);
   });
 
+  it('reads the last value of a stepped series with two points at one time', () => {
+    const source: LineSeriesOption = {
+      type: 'line',
+      step: 'end',
+      data: [
+        [0, 1],
+        [1, 3],
+        [1, 9],
+        [2, 9],
+      ],
+    };
+    const [, , , band] = applyFillBelowTo([source, line([5, 5, 5])], [1, undefined]) as LineSeriesOption[];
+    // The source is 1 on the left side of x 1 and 9 on the right side.
+    expect(band.data).toEqual([
+      [0, 0],
+      [1, 0],
+      [1, 4],
+      [2, 4],
+    ]);
+  });
+
   it('gives the band of a curved source no curve when the target is stepped', () => {
     const series = [line([5, 6], { smooth: true }), line([2, 4], { step: 'end' })];
     expect((applyFillBelowTo(series, [1, undefined])[3] as LineSeriesOption).smooth).toBeUndefined();
