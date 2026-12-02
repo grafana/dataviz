@@ -187,7 +187,57 @@ describe('applyFillBelowTo', () => {
     ]);
   });
 
-  it('holds the value of a stepped line between its points, with no crossing point', () => {
+  // #325: core clips the band to the two lines, so the band has no fill where the target is above.
+  it('stops the band where a stepped source and a straight target cross', () => {
+    // The source is 4 until x 2, then 0. The target goes from 0 to 8 and back to 0.
+    const source = line([4, 4, 0], { step: 'end' });
+    const [, , base, band] = applyFillBelowTo([source, line([0, 8, 0])], [1, undefined]) as LineSeriesOption[];
+    expect(base.data).toEqual([
+      [0, 0],
+      [0.5, 4],
+      [1, 8],
+      [1.5, 4],
+      [2, 0],
+      [2, 0],
+    ]);
+    // The second fill, from x 1.5, ends at the step of the source: two points at x 2.
+    expect(band.data).toEqual([
+      [0, 4],
+      [0.5, 0],
+      [1, 0],
+      [1.5, 0],
+      [2, 4],
+      [2, 0],
+    ]);
+    expect(band.step).toBeUndefined();
+  });
+
+  it('has a point at each corner of two different step modes', () => {
+    const source = line([1, 9], { step: 'middle' });
+    const [, , base, band] = applyFillBelowTo(
+      [source, line([5, 5], { step: 'start' })],
+      [1, undefined]
+    ) as LineSeriesOption[];
+    expect(base.data).toEqual([
+      [0, 5],
+      [0.5, 5],
+      [0.5, 5],
+      [1, 5],
+    ]);
+    expect(band.data).toEqual([
+      [0, 0],
+      [0.5, 0],
+      [0.5, 4],
+      [1, 4],
+    ]);
+  });
+
+  it('gives the band of a curved source no curve when the target is stepped', () => {
+    const series = [line([5, 6], { smooth: true }), line([2, 4], { step: 'end' })];
+    expect((applyFillBelowTo(series, [1, undefined])[3] as LineSeriesOption).smooth).toBeUndefined();
+  });
+
+  it('holds the value of a stepped line between its points, and steps at the point', () => {
     // The source steps at the end of a segment: 1 until x 2, then 9. The target is 5 at x 1.
     const source = line([1, null, 9], { step: 'end', connectNulls: true });
     const target: LineSeriesOption = {
@@ -204,13 +254,15 @@ describe('applyFillBelowTo', () => {
       [0, 5],
       [1, 5],
       [2, 5],
+      [2, 5],
     ]);
     expect(band.data).toEqual([
       [0, 0],
       [1, 0],
+      [2, 0],
       [2, 4],
     ]);
-    expect(band.step).toBe('end');
+    expect(band.step).toBeUndefined();
   });
 
   it('removes the fill of a source whose target is not in the data, as core', () => {

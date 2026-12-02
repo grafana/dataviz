@@ -397,6 +397,73 @@
       ],
       "title": "Core: target not in the data",
       "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "A step after source and a straight target that cross. Override on a: Step after, Fill below to b, Fill opacity 60. No fill where b is above a.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "custom": {} },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "a" },
+            "properties": [
+              { "id": "custom.lineInterpolation", "value": "stepAfter" },
+              { "id": "custom.fillBelowTo", "value": "b" },
+              { "id": "custom.fillOpacity", "value": 60 }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 48 },
+      "id": 13,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" },
+        "seriesType": "line"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\": [{\"name\": \"time\", \"type\": \"time\", \"values\": [1767225600000, 1767226500000, 1767227400000, 1767228300000, 1767229200000, 1767230100000, 1767231000000, 1767231900000, 1767232800000, 1767233700000, 1767234600000, 1767235500000, 1767236400000, 1767237300000]}, {\"name\": \"a\", \"type\": \"number\", \"values\": [10, 18, 26, 34, 40, 44, 40, 32, 24, 16, 12, 20, 30, 38]}, {\"name\": \"b\", \"type\": \"number\", \"values\": [30, 30, 28, 26, 24, 22, 24, 26, 28, 30, 32, 30, 28, 26]}]}]"
+        }
+      ],
+      "title": "ECharts: step after source, straight target",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "A step after source and a straight target that cross. Override on a: Step after, Fill below to b, Fill opacity 60. No fill where b is above a.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "drawStyle": "line" } },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "a" },
+            "properties": [
+              { "id": "custom.lineInterpolation", "value": "stepAfter" },
+              { "id": "custom.fillBelowTo", "value": "b" },
+              { "id": "custom.fillOpacity", "value": 60 }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 48 },
+      "id": 14,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\": [{\"name\": \"time\", \"type\": \"time\", \"values\": [1767225600000, 1767226500000, 1767227400000, 1767228300000, 1767229200000, 1767230100000, 1767231000000, 1767231900000, 1767232800000, 1767233700000, 1767234600000, 1767235500000, 1767236400000, 1767237300000]}, {\"name\": \"a\", \"type\": \"number\", \"values\": [10, 18, 26, 34, 40, 44, 40, 32, 24, 16, 12, 20, 30, 38]}, {\"name\": \"b\", \"type\": \"number\", \"values\": [30, 30, 28, 26, 24, 22, 24, 26, 28, 30, 32, 30, 28, 26]}]}]"
+        }
+      ],
+      "title": "Core: step after source, straight target",
+      "type": "timeseries"
     }
   ],
   "refresh": "",
