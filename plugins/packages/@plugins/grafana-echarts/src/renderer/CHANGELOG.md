@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.16.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.15.0...grafana-echarts-renderer/v0.16.0) (2026-12-02)
+
+
+### 🎉 Features
+
+* **renderer:** add the Add annotation UI ([#251](https://github.com/grafana/dataviz/issues/251)) ([#382](https://github.com/grafana/dataviz/issues/382)) ([9e2b3d3](https://github.com/grafana/dataviz/commit/9e2b3d38d0682866c8f1ac63661550f6d82b6e6d))
+
+
+### 🐛 Bug Fixes
+
+* **cartesian:** draw histogram buckets of different sizes on log2 axis ([#384](https://github.com/grafana/dataviz/issues/384)) ([f9b2bb6](https://github.com/grafana/dataviz/commit/f9b2bb64bc60f4014e419e88e450463fd4f88ebd))
+* **echarts:** apply the field config of a panel change handler on the first render ([#389](https://github.com/grafana/dataviz/issues/389)) ([d4d0c16](https://github.com/grafana/dataviz/commit/d4d0c1696d102c4d785416b4477ca5d955ee4bc7))
+* **relations:** remove Wrap from Label overflow until it wraps ([#183](https://github.com/grafana/dataviz/issues/183)) ([#383](https://github.com/grafana/dataviz/issues/383)) ([2132970](https://github.com/grafana/dataviz/commit/21329702b2829e70bedfe68557567ae867648852))
+
 ## [0.15.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.14.0...grafana-echarts-renderer/v0.15.0) (2026-12-02)
 
 
