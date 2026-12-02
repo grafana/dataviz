@@ -1764,6 +1764,103 @@
       ],
       "title": "ECharts: Gradient mode Hue, stacked",
       "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "A native histogram (sparse heatmap-cells): each bucket is 2 times the bucket below it. The x axis is a log axis with base 2.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 128
+      },
+      "id": 33,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"schema\":{\"refId\":\"A\",\"meta\":{\"type\":\"heatmap-cells\"},\"fields\":[{\"name\":\"xMax\",\"type\":\"time\"},{\"name\":\"yMin\",\"type\":\"number\"},{\"name\":\"yMax\",\"type\":\"number\"},{\"name\":\"count\",\"type\":\"number\"}]},\"data\":{\"values\":[[1704067230000,1704067230000,1704067230000,1704067230000,1704067230000,1704067230000,1704067230000,1704067230000,1704067230000,1704067230000],[0.001,0.002,0.004,0.008,0.016,0.032,0.064,0.128,0.256,1.024],[0.002,0.004,0.008,0.016,0.032,0.064,0.128,0.256,0.512,2.048],[2,8,30,120,260,180,60,20,6,1]]}}]",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A"
+        }
+      ],
+      "title": "Core: Native histogram, exponential buckets",
+      "type": "histogram"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "A native histogram (sparse heatmap-cells): each bucket is 2 times the bucket below it. The x axis is a log axis with base 2.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 128
+      },
+      "id": 34,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "histogram": true
+      },
+      "targets": [
+        {
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"schema\":{\"refId\":\"A\",\"meta\":{\"type\":\"heatmap-cells\"},\"fields\":[{\"name\":\"xMax\",\"type\":\"time\"},{\"name\":\"yMin\",\"type\":\"number\"},{\"name\":\"yMax\",\"type\":\"number\"},{\"name\":\"count\",\"type\":\"number\"}]},\"data\":{\"values\":[[1704067230000,1704067230000,1704067230000,1704067230000,1704067230000,1704067230000,1704067230000,1704067230000,1704067230000,1704067230000],[0.001,0.002,0.004,0.008,0.016,0.032,0.064,0.128,0.256,1.024],[0.002,0.004,0.008,0.016,0.032,0.064,0.128,0.256,0.512,2.048],[2,8,30,120,260,180,60,20,6,1]]}}]",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A"
+        }
+      ],
+      "title": "ECharts: Native histogram, exponential buckets",
+      "type": "grafana-echartscartesian-panel"
     }
   ],
   "refresh": "",

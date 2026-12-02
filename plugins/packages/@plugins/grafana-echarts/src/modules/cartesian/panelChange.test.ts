@@ -1,4 +1,5 @@
 import { type PanelModel } from '@grafana/data';
+import { takeChangedFieldConfig } from 'lib/grafana/panelChange/fieldConfigWrite';
 import { cartesianPanelChangeHandler } from './panelChange';
 
 const panel = (): PanelModel => ({
@@ -32,10 +33,57 @@ describe('cartesianPanelChangeHandler', () => {
     });
     // Scenes keeps its own field config object, so the handler changes it in place.
     expect(target.fieldConfig).toBe(state);
+    // The panel component applies only a write that the handler recorded.
+    expect(takeChangedFieldConfig(target.fieldConfig)).toBe(true);
     expect(target.fieldConfig.defaults).toMatchObject({ unit: 'percent', custom: { axisLabel: 'Y' } });
     expect(target.fieldConfig.overrides).toEqual([
       { matcher: { id: 'byName', options: 'b' }, properties: [{ id: 'custom.seriesType', value: 'line' }] },
     ]);
+  });
+
+  it('turns on Histogram mode and keeps the core Histogram options and field settings', () => {
+    const target = panel();
+    const state = target.fieldConfig;
+    const legend = { displayMode: 'table', placement: 'right', showLegend: true, calcs: [] };
+    const tooltip = { mode: 'multi', sort: 'desc' };
+    const fieldConfig = {
+      defaults: {
+        unit: 'ms',
+        custom: { stacking: { mode: 'normal', group: 'A' }, fillOpacity: 40, lineWidth: 3, gradientMode: 'hue' },
+      },
+      overrides: [{ matcher: { id: 'byName', options: 'b' }, properties: [{ id: 'custom.fillOpacity', value: 10 }] }],
+    };
+    const options = cartesianPanelChangeHandler(
+      target,
+      'histogram',
+      { bucketCount: 12, bucketSize: 5, bucketOffset: 2, combine: true, legend, tooltip, other: 1 },
+      fieldConfig
+    );
+    expect(options).toEqual({
+      keep: true,
+      histogram: true,
+      bucketCount: 12,
+      bucketSize: 5,
+      bucketOffset: 2,
+      combine: true,
+      legend,
+      tooltip,
+    });
+    expect(target.fieldConfig).toBe(state);
+    expect(takeChangedFieldConfig(target.fieldConfig)).toBe(true);
+    expect(target.fieldConfig).toEqual(fieldConfig);
+  });
+
+  it('keeps the options that Grafana cached for the cartesian panel on a change back from core Histogram', () => {
+    const target = panel();
+    target.options = { bucketSize: 5, barFillOpacity: 25, lineWidth: 6 };
+    const options = cartesianPanelChangeHandler(
+      target,
+      'histogram',
+      { bucketCount: 12 },
+      { defaults: {}, overrides: [] }
+    );
+    expect(options).toEqual({ bucketSize: 5, barFillOpacity: 25, lineWidth: 6, bucketCount: 12, histogram: true });
   });
 
   it('changes nothing for another panel type', () => {

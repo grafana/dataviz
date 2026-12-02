@@ -19,6 +19,8 @@ export interface HarnessOptions {
   /** Skip host styles to test the renderer reset alone. */
   globalStyles?: boolean;
   onMessage?: boolean;
+  /** The App gives `onAnnotate` to `render`. */
+  onAnnotate?: boolean;
   /** The App gives `toolbarStart`, an element with one button. */
   toolbarStart?: boolean;
 }
@@ -26,9 +28,16 @@ export interface HarnessOptions {
 /** The outer page: it records the messages of the iframe in `window.messages`. */
 export function harnessPage(
   spec: unknown,
-  { size = { width: 640, height: 400 }, onRefresh, onMessage, toolbarStart, globalStyles }: HarnessOptions = {}
+  {
+    size = { width: 640, height: 400 },
+    onRefresh,
+    onMessage,
+    onAnnotate,
+    toolbarStart,
+    globalStyles,
+  }: HarnessOptions = {}
 ) {
-  const inner = sandboxDocument(spec, app(), { size, onRefresh, onMessage, toolbarStart, globalStyles });
+  const inner = sandboxDocument(spec, app(), { size, onRefresh, onMessage, onAnnotate, toolbarStart, globalStyles });
   const srcdoc = inner.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   return `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
 <script>window.messages = []; addEventListener('message', (e) => window.messages.push(e.data));</script>

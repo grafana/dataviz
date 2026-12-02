@@ -44,18 +44,18 @@ The rendered tests of each option are in
 
 ## Graph styles (core custom field config)
 
-| Core Grafana option                     | ECharts equivalent                                                                        | Status        |
-| --------------------------------------- | ----------------------------------------------------------------------------------------- | ------------- |
-| Fill opacity                            | `barFillOpacity` (default 80): fill color alpha; the border stays solid                   | Supported     |
-| Line width                              | `lineWidth`: bar border width, default 1 px                                               | Supported     |
-| Gradient mode                           | none                                                                                      | Not supported |
-| Transform: negative Y                   | `custom.transform`: the bar draws below zero; labels and tooltip show the field value     | Supported     |
-| Transform: constant                     | none                                                                                      | Not supported |
-| Show thresholds (thresholds style)      | per-field `thresholdsStyle.mode` (vertical marks on horizontal bars)                      | Supported     |
-| Axis placement                          | per-field `axisPlacement`                                                                 | Partial       |
-| Axis: label, width, grid, color, border | `addAxisConfig`: axis `name`, label `width`, `splitLine`, series color, `axisLine`        | Supported     |
-| Axis: scale, centered zero, soft limits | log axis (symlog draws linear), symmetric range, `min`/`max` functions                    | Partial       |
-| Hide in area                            | `custom.hideFrom`: only `viz` is honored (the legend and tooltip switches have no effect) | Partial       |
+| Core Grafana option                     | ECharts equivalent                                                                    | Status        |
+| --------------------------------------- | ------------------------------------------------------------------------------------- | ------------- |
+| Fill opacity                            | `barFillOpacity` (default 80): fill color alpha; the border stays solid               | Supported     |
+| Line width                              | `lineWidth`: bar border width, default 1 px                                           | Supported     |
+| Gradient mode                           | none                                                                                  | Not supported |
+| Transform: negative Y                   | `custom.transform`: the bar draws below zero; labels and tooltip show the field value | Supported     |
+| Transform: constant                     | none                                                                                  | Not supported |
+| Show thresholds (thresholds style)      | per-field `thresholdsStyle.mode` (vertical marks on horizontal bars)                  | Supported     |
+| Axis placement                          | per-field `axisPlacement`                                                             | Partial       |
+| Axis: label, width, grid, color, border | `addAxisConfig`: axis `name`, label `width`, `splitLine`, series color, `axisLine`    | Supported     |
+| Axis: scale, centered zero, soft limits | log axis (symlog draws linear), symmetric range, `min`/`max` functions                | Partial       |
+| Hide in area                            | `custom.hideFrom`: `viz`, `legend` and `tooltip` each hide the series from that area  | Supported     |
 
 ## Standard (field-config) options
 

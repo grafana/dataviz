@@ -40,9 +40,9 @@ Build and package the standalone Relations panel:
 pnpm run package:relations
 ```
 
-This command creates `grafana-relations-panel-0.0.1.zip` and its SHA-256 file.
-The local archive is unsigned. The release workflow signs `dist` before it runs
-the shared `archive:relations` command.
+This command runs `archive:relations` to create an unsigned ZIP and a `.sha256` file for local use.
+The release workflow uses [the plugin packaging script](../../../../.github/actions/plugin-package/package.sh)
+to sign a copy of the built plugin and create a release ZIP with `.sha1` and `.md5` files.
 
 Run the test suite:
 

@@ -81,4 +81,16 @@ describe('cartesian Fill below to', () => {
     ]);
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
+
+  it('stops the band where a step after source and a straight target cross', async () => {
+    const { defaultEvents, seriesEvents } = await renderEvents([
+      {
+        name: 'a',
+        values: [10, 18, 26, 34, 40, 44, 32, 16, 12, 30],
+        custom: { lineInterpolation: 'stepAfter', fillBelowTo: 'b', fillOpacity: 60 },
+      },
+      { name: 'b', values: [30, 30, 28, 26, 24, 22, 26, 30, 32, 28] },
+    ]);
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
 });

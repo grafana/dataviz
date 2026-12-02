@@ -3,6 +3,7 @@
 // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/migration-handler-for-panels
 // The mapping is the Stat adapter in lib/grafana/panelChange.
 import { type FieldConfigSource, type PanelModel } from '@grafana/data';
+import { writeFieldConfig } from 'lib/grafana/panelChange/fieldConfigWrite';
 import { keepSingleStatOptions } from 'lib/grafana/panelChange/singleStat';
 import { statAdapter } from 'lib/grafana/panelChange/stat';
 
@@ -35,6 +36,6 @@ export function statPanelChangeHandler(
     options: prevOptions,
     fieldConfig: { defaults: { ...prevFieldConfig.defaults }, overrides: prevFieldConfig.overrides },
   });
-  Object.assign(panel.fieldConfig, imported.fieldConfig);
+  writeFieldConfig(panel, imported.fieldConfig);
   return imported.options;
 }

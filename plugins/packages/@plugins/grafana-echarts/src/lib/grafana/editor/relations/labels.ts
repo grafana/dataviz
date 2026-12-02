@@ -23,7 +23,6 @@ const labelsCategory = [relationsLabelsCategoryName];
 const labelOverflowOptions: Array<SelectableValue<RelationsLabelOverflow>> = [
   { value: 'none', label: 'None', description: 'Draw the whole name, however wide' },
   { value: 'truncate', label: 'Truncate', description: 'Ellipsis at the label width' },
-  { value: 'break', label: 'Wrap', description: 'Wrap at word boundaries' },
 ];
 
 /** Check whether node labels are visible. */

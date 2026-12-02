@@ -14,12 +14,13 @@ The module has three exports. Their types are in `renderer-api.d.ts` of the cont
 | `specVersions`              | The viz spec versions that the Renderer supports, from `src/renderer/specVersions.json`. |
 | `render(el, spec, options)` | Draws `spec` into `el` and returns a handle at once.                                     |
 
-`render` throws only if `el` is not an `HTMLElement`. A spec that is not correct gives the `error` state. The handle has `update(spec)`, `setRefreshed(id, ok, error)`, `setAnnotated(id, ok, error)` and `destroy()`. The App can give these callbacks in `options`:
+`render` throws only if `el` is not an `HTMLElement`. A spec that is not correct gives the `error` state. The handle has `update(spec)`, `setRefreshed(id, ok, error)`, `setAnnotated(id, ok, error)`, `toImage()` and `destroy()`. The App can give these callbacks in `options`:
 
 - `onState` receives each new final state: `ready`, `no-data` or `error`, with the notices. The same state is in the `data-viz-state` and `data-viz-error` attributes of `el`.
 - `onRefresh` receives a request when the user clicks Refresh, picks a time range, zooms, zooms out or pans. Each request has a new `id`. Two handles of the same Renderer module never give the same `id`. `setRefreshed` gives the result of the request with that `id`, and does nothing for the `id` of an older request. The Renderer shows Refresh and the time picker only when the App gives `onRefresh`. In an error state, the time picker shows only when the Renderer can read the time range of the viz spec: not with `invalid-spec` or `unsupported-spec-version`.
 - If the App gives `toolbarStart`, an element, the Renderer shows it at the start of the toolbar, above the title and the chart, in each state. The App owns the element and changes its children when it needs to. With no `onRefresh`, an element with no child nodes gives no toolbar. The toolbar is one row as high as its content, and the chart takes the height that is left. When the row is too narrow, the element gets less width first. The element stays in the toolbar after `update`. `null` is the same as no element. The Renderer does not change the element, does not use a value that is not an element or that contains `el`, and on `destroy` takes the element out of its own toolbar only.
 - If the App gives `onMessage`, the pinned tooltip shows Ask in chat for the selected field. A click sends the series name, labels, query ID and point to the App. A message holds one field. For a point with more than one field, for example a candlestick, the message holds the first field of the tooltip. A state timeline tooltip that shows all the lanes has no Ask in chat. A point that has no value in the tooltip has none also, for example a node that shows only its edges.
+- If the App gives `onAnnotate`, a chart with a time axis shows the Add annotation UI: the Add annotation button of the pinned tooltip, and a click or a drag with Ctrl or Cmd held down. Each save sends a request with a new `id`, the `time`, the `timeEnd` of a range, the `text` and the `tags`. The form is busy until `setAnnotated` gives the result of that `id`, or until `annotateTimeoutMs` passes. After `setAnnotated(id, true)`, the chart shows the annotation until `destroy`, also after an `update`. After a failed save or a timeout, the form stays open with its text and shows the message of `states.json`. Cancel or the Escape key closes the form. A click out of the form does not close it. Thus the form is 300 px wide (`HOSTED_FORM_WIDTH_PX`), not the 460 px of the Grafana panel: it leaves a part of the plot area free for the Ctrl or Cmd click that moves it.
 
 Drag across the plot to zoom in. Double-click the plot to zoom out. Drag the time axis labels to pan. The time axis moves during the drag. Pan sends one request when the drag ends. If the request fails, the time axis goes back. The Renderer ignores time range actions while a request runs.
 
@@ -31,6 +32,13 @@ Reset-only rules (`renderer.76`, `renderer.77`) and the reset use of `spec.17` d
 The delivery checks verify that no optional control is shown, and exercise the required chart gestures.
 
 The user can hide, show and color the items of the legend. The Renderer keeps these legend overrides in memory until `destroy`, and draws each new viz spec with them (`renderer.34` to `renderer.37`). A legend override finds an item by its name, so it stays for a name that is not in the new data. The Renderer keeps what the user chose, not the difference to the viz spec, and it draws the legend overrides after the overrides of the viz spec, so they win whatever the order of those. It does not change the viz spec, and the App does not get it. A new `render` starts with none.
+
+`toImage()` gives a promise of a PNG image of the title, the chart, the legend and the notices, as the user sees them (`renderer.90` to `renderer.95`). The image does not show the toolbar. After a refresh that fails, it shows the message of the toolbar at the top of the chart. The size is the size on screen times `imageScale`, and no side is longer than `maxImageSidePx`. The promise rejects when the state is not `ready`, after `destroy`, and when `update` or `destroy` comes before it settles. `src/renderer/toImage.ts` puts a copy of the DOM into an SVG `foreignObject` and draws it on a canvas, so it needs no network and no library. These are its limits:
+
+- The image has no scrollbars. A part that has a scrollbar on screen, for example a long legend, keeps the space of the scrollbar, and the image shows that part from its start.
+- If the pointer is on the chart, the image does not show the tooltip, but it shows the crosshair and the highlighted point.
+- An SVG image cannot load a font from a URL. If the font of the App is not a `data:` URL and is not installed, the text of the image has the fallback font.
+- If the browser does not let a page read a canvas that has an SVG `foreignObject`, the promise rejects.
 
 ## Peers
 
@@ -259,16 +267,16 @@ The contract package has no contract chapters, so it does not give the rule ids.
 
 The Renderer does not obey all of the contract yet.
 
-These rules are in the `pending` list of `contractRules.json`:
+The `pending` list of `contractRules.json` is empty. These differences are not rules of the `pending` list:
 
-- Add annotation (`renderer.49` to `renderer.63`, `renderer.66`, `renderer.67`, `delivery.14`, [#251](https://github.com/grafana/dataViz/issues/251)): the Renderer has no Add annotation UI. It does not read `onAnnotate`, and the `setAnnotated` of its handle does nothing.
+- The Add annotation form (`renderer.61`): the form opens at the cursor, as the tooltip does, and not at its time on the plot area. After an `update`, it stays at that position. It does not move to the nearest edge of the plot area when its point or range is not in the new time range.
 
-These differences are not rules of the `pending` list:
+- Add annotation on a streamgraph (`renderer.49`): the stream panel has a time axis, but it has no Add annotation UI. The Ctrl and Cmd gestures use the time brush of the chart, and the stream chart has none (`disableTimeBrush` in `src/lib/echarts/charts/stream.ts`). `annotate.integration.test.tsx` has the test.
 
 - The check of the core panels (`delivery.27`) reads the types of `@grafana/schema` of `coreVersion`. The types do not give the standard field options that a core panel registers, so the check does not compare them with the `fieldOptions` of a row of `core-panels.json` ([grafana/viz-contract#139](https://github.com/grafana/viz-contract/issues/139)). The `FieldConfig` type also has no `fieldMinMax`: the check reads that option as a boolean. The check does not read the parts of an object schema that lists no parts, for example the `options` of a value map in `mappings`. The check also does not fail when an object schema has a key that the core type does not have, because TypeScript accepts an object with more keys. No schema has such a key now.
 
 - The version of a panel (`delivery.23`): the Renderer build reads the version from the sources of the plugin build, not from a built `plugin.json`, because it does not build the plugins. The check of `delivery.24` reads the built files. For a panel that is released on its own, the version is the version of its standalone build, not of its copy in the app build. `delivery.23` does not say which build to read.
-- The `error-unsupported-panel-type` set of contract 1.19.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
+- The `error-unsupported-panel-type` set of contract 1.23.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
 
 This difference has a test that fails when the difference is fixed:
 

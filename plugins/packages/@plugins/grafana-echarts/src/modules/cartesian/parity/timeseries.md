@@ -56,7 +56,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Axis: label, width, soft min/max, centered zero, color, border, grid lines | `commonOptionsBuilder.addAxisConfig`, read in `buildCartesianYAxes`                                                   | Supported     |
 | Axis: scale (linear, log)                                                  | per-field `scaleDistribution`; symlog draws as linear                                                                 | Partial       |
 | Show thresholds (thresholds style)                                         | per-field `thresholdsStyle.mode`; the `series` mode does not color the series                                         | Partial       |
-| Hide in area (viz/legend/tooltip)                                          | `custom.hideFrom` (via `addHideFrom`)                                                                                 | Partial       |
+| Hide in area (viz/legend/tooltip)                                          | `custom.hideFrom` (via `addHideFrom`)                                                                                 | Supported     |
 
 Connect null values follows core `nullToUndefThreshold`. A threshold leaves the connected null rows out of the
 ECharts series data, and the tooltip maps each point back to its frame row. The frame values do not change. On a
@@ -95,9 +95,8 @@ The edge of the band can be a small distance from its line in these cases:
   cross, on the straight segment between two points, not on the curve. Thus two queries with different times, or
   lines that cross, show the distance also with no null. A null in one of the two series starts a new piece of the
   band, and ECharts makes the curve of that piece from the points of the piece only.
-- Different line interpolations. The band has the line shape of the source. With a stepped source and a straight
-  target, or with two different step modes, the band has no point where the lines cross. It holds the full gap until
-  the next point, so the fill can show below the target, where the target is above the source.
+- A smooth line with a stepped line. The band has straight segments, so its edge does not follow the curve of the
+  smooth line.
 - A dense line that the chart samples (LTTB). The band keeps each point.
 
 The option shows for a field that has no `seriesType` override, also in a bar or point panel, where it has no effect:
@@ -135,10 +134,10 @@ byValue + bySeries).
   - The tooltip time uses the zone of the option. In core, the tooltip time stays in the dashboard zone.
   - A field with a date unit (for example `dateTimeAsIso`) does not use the option. Grafana formats the values of
     the Y axis and the legend with the dashboard zone before the panel reads them. Core shows the browser zone there.
-- **Hide in area** registers all three toggles (viz/legend/tooltip), but only
-  `viz` is honored: viz-hidden fields are stripped from the render, while the
-  series stays greyed in the legend. The `legend`/`tooltip` sub-toggles have no
-  effect. Clicking a legend item toggles the same `viz` state.
+- **Hide in area** has three toggles, as core. `viz` removes the series from the
+  chart, and the series stays grey in the legend. `legend` removes the legend
+  item. `tooltip` removes the tooltip row. A click on a legend item sets the
+  same `viz` state.
 - **Annotations** draw on the time axis (line, bar and scatter) and on the candlestick
   axis ([candlestick.md](./candlestick.md)). A point is a
   dashed vertical line. A region is a band with a dashed line at each edge. The dash is

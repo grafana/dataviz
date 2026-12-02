@@ -80,11 +80,25 @@ function page(url) {
 <p id="status">${escape(error || (building ? 'Building…' : 'Ready'))}</p>
 <p>Refresh requests are acknowledged with fixture data unchanged. This preview does not query a datasource.</p>
 <iframe id="app" title="Renderer preview" sandbox="allow-scripts" width="${width}" height="${height}" srcdoc="${escape(inner)}"></iframe>
+<p><button id="to-image" type="button">Image</button> Calls <code>toImage</code> of the handle and shows the PNG.</p>
+<img id="image" alt="The image of toImage" hidden>
 <pre id="messages"></pre><script>
 const frame = document.getElementById('app');
+let images = 0;
+document.getElementById('to-image').onclick = () =>
+  frame.contentWindow.postMessage({type:'toImage',id:++images}, '*');
 addEventListener('message', event => {
   if (event.source !== frame.contentWindow) return;
-  document.getElementById('messages').textContent += JSON.stringify(event.data, null, 2) + '\\n';
+  let message = event.data;
+  if (message?.type === 'image' && message.image) {
+    // The PNG at its size on screen. The messages show its size, not its base64 text.
+    const image = document.getElementById('image');
+    image.src = 'data:image/png;base64,' + message.image.data;
+    image.width = frame.width;
+    image.hidden = false;
+    message = {...message, image: {...message.image, data: message.image.data.length + ' characters'}};
+  }
+  document.getElementById('messages').textContent += JSON.stringify(message, null, 2) + '\\n';
   if (event.data?.type === 'refresh') frame.contentWindow.postMessage({type:'setRefreshed',id:event.data.request.id,ok:true}, '*');
 });
 setInterval(async () => {

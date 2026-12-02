@@ -99,8 +99,9 @@ export interface BinnedHeatmapCellFilter {
  * height, which keeps exponential Prometheus buckets readable. `linear` and
  * `log` place buckets at their numeric bounds.
  *
- * As in core, the scale also applies to a sparse heatmap-cells frame. There,
- * `auto` is a log 2 scale.
+ * As in core, the scale also applies to a heatmap-cells frame. There, `auto`
+ * is a log 2 scale for a sparse frame and the field config scale for a dense
+ * frame.
  */
 export type BinnedHeatmapRowsScale = { type: 'auto' } | { type: 'linear' } | { type: 'log'; log: number };
 
@@ -324,6 +325,24 @@ function denseBucketBounds(values: number[], edge: 'min' | 'max', logBase?: numb
   return bounds;
 }
 
+/** The Y bound field of a dense frame: `yMin` or `yMax`, when the frame has only one. */
+function denseYEdge(frame: NumericFrame): Field<number> | undefined {
+  const yMin = fieldByName(frame, 'yMin');
+  const yMax = fieldByName(frame, 'yMax');
+  return yMin && !yMax ? yMin : yMax && !yMin ? yMax : undefined;
+}
+
+/**
+ * Whether a log `rowsScale` can show the dense heatmap-cells frames. A log
+ * scale has no 0, so a bound of 0 or less in one frame keeps the field config
+ * scale for all the dense frames. The cells of all the frames draw on one axis.
+ */
+function denseLogFits(frames: DataFrame[]): boolean {
+  return frames
+    .filter((frame) => frame.meta?.type === 'heatmap-cells')
+    .every((frame) => denseYEdge(frame)?.values.every((value) => !Number.isFinite(value) || value > 0) ?? true);
+}
+
 /**
  * Heatmap-cells: one row per cell.
  *
@@ -333,7 +352,8 @@ function denseBucketBounds(values: number[], edge: 'min' | 'max', logBase?: numb
  *   inferred from the bucket size. A center `x`/`y` spans +/- half a step.
  *
  * A dense `yMin`/`yMax` frame (for example the output of core's heatmap
- * calculation) gets a numeric Y scale, log when the field config says so.
+ * calculation) gets a numeric Y scale, log when the field config says so,
+ * unless `rowsScale` sets a different scale.
  * A sparse frame (for example a Prometheus native histogram) gets a log 2
  * scale, unless `rowsScale` sets a different scale. See `sparseLogScale`.
  * The first value field that isn't an axis-bound field is the displayed value.
@@ -343,7 +363,8 @@ function cellsToCells(
   frame: NumericFrame,
   keep: (value: number | null) => boolean,
   rowsScale: BinnedHeatmapRowsScale,
-  sparseLogOfFrames: SparseLogScale | undefined
+  sparseLogOfFrames: SparseLogScale | undefined,
+  denseLogFits: boolean
 ): FrameHeatmap {
   const xMin = fieldByName(frame, 'xMin');
   const xMax = fieldByName(frame, 'xMax');
@@ -369,8 +390,14 @@ function cellsToCells(
   const yStep = yCenter ? minPositiveStep(yCenter.values) : 1;
 
   // Dense Y: exactly one of yMin / yMax.
-  const yEdgeField = yMin && !yMax ? yMin : yMax && !yMin ? yMax : undefined;
-  const yLog = fieldLogBase(yEdgeField);
+  const yEdgeField = denseYEdge(frame);
+  // As in core, `rowsScale` replaces the scale of the field config. See `denseLogFits`.
+  const yLog =
+    rowsScale.type === 'linear'
+      ? undefined
+      : rowsScale.type === 'log' && denseLogFits
+        ? rowsScale.log
+        : fieldLogBase(yEdgeField);
   const denseY = yEdgeField
     ? denseBucketBounds(yEdgeField.values, yEdgeField === yMin ? 'min' : 'max', yLog)
     : undefined;
@@ -519,8 +546,8 @@ function cellFilterPredicate(filter?: BinnedHeatmapCellFilter): (value: number |
  * frames are merged into a single cell set.
  *
  * `filter` leaves out cells by value; the value range comes from the kept
- * cells only. `rowsScale` places `le` buckets and sets the scale of a sparse
- * frame (see `BinnedHeatmapRowsScale`).
+ * cells only. `rowsScale` places `le` buckets and sets the scale of a
+ * heatmap-cells frame (see `BinnedHeatmapRowsScale`).
  *
  * Returns `null` when no usable cells can be derived, so the caller can skip the
  * heatmap layer.
@@ -532,6 +559,7 @@ export function frameToBinnedHeatmap(
 ): BinnedHeatmapData | null {
   const keep = cellFilterPredicate(filter);
   const sparseLog = sparseLogScale(frames, rowsScale);
+  const denseFits = denseLogFits(frames);
   const cells: BinnedHeatmapCell[] = [];
   const bucketByKey = new Map<string, BinnedHeatmapBucket>();
   // X axis is time only when every frame that actually contributes cells uses a
@@ -548,7 +576,7 @@ export function frameToBinnedHeatmap(
   for (const frame of frames) {
     const frameHeatmap =
       frame.meta?.type === 'heatmap-cells'
-        ? cellsToCells(frame, keep, rowsScale, sparseLog)
+        ? cellsToCells(frame, keep, rowsScale, sparseLog, denseFits)
         : // heatmap-rows (and timeseries-wide reused as rows).
           rowsToCells(frame, series, keep, rowsScale);
 

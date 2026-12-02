@@ -3,12 +3,18 @@
 // `refresh.1` to `refresh.7`, `refresh.13`, `refresh.15`).
 // https://react.dev/reference/react-dom/client/createRoot
 import { type AbsoluteTimeRange, type TimeRange } from '@grafana/data';
-import { type RenderError, type RenderHandle, type RenderOptions } from '@grafana/viz-contract/renderer-api';
+import {
+  type ChartImage,
+  type RenderError,
+  type RenderHandle,
+  type RenderOptions,
+} from '@grafana/viz-contract/renderer-api';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { type LegendOverrides, mergeLegendOverrides } from 'lib/grafana/fields/seriesConfig';
 import { zoomOutTimeRange } from 'lib/grafana/time/zoomOut';
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { AnnotateController } from './annotate';
 import { computeState } from './computeState';
 import { LOG_PREFIX } from './log';
 import { errorMessage } from './messages';
@@ -18,6 +24,7 @@ import { DEFAULT_HEIGHT_PX } from './registry';
 import { RendererView } from './RendererView';
 import { StateReporter } from './stateReporter';
 import { toAbsoluteTimeRange, toTimeRangeRequest } from './timeRangeRequest';
+import { toImage } from './toImage';
 import { toTimeRange } from './toPanelData';
 import { type LegendHook } from './toPanelProps';
 
@@ -37,6 +44,8 @@ class Renderer {
   private readonly root: Root;
   private readonly reporter: StateReporter;
   private readonly refresh: RefreshController | undefined;
+  /** The Add annotation saves and the saved annotations (`renderer.49`, `renderer.63`). They live until `destroy`. */
+  private readonly annotate: AnnotateController | undefined;
   private readonly resizeObserver: ResizeObserver | undefined;
   /** The inline height before `renderer.10` set one, so `destroy` can put it back if the App did not change it. */
   private heightBefore: string | undefined;
@@ -55,6 +64,8 @@ class Renderer {
   private signals = newSignals();
   private size: { width: number; height: number };
   private destroyed = false;
+  /** The count of `update` calls, so `toImage` can see an `update` that came before its promise settles. */
+  private updates = 0;
   /** `toolbarStart`, if it is an element (`renderer.85`). */
   private readonly toolbarStart: HTMLElement | undefined;
   private localRange: TimeRange | undefined;
@@ -68,6 +79,7 @@ class Renderer {
     this.size = this.measure();
     this.root = createRoot(el);
     this.refresh = options?.onRefresh ? new RefreshController(options.onRefresh, () => this.draw()) : undefined;
+    this.annotate = options?.onAnnotate ? new AnnotateController(options.onAnnotate, () => this.draw()) : undefined;
     this.toolbarStart = toolbarElement(el, options?.toolbarStart);
     // `renderer.10`: the chart fills `el`, also after a size change.
     // https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver
@@ -81,6 +93,7 @@ class Renderer {
       return;
     }
     this.reporter.rendering();
+    this.updates++;
     this.signals = newSignals();
     this.spec = spec;
     this.localRange = undefined;
@@ -99,6 +112,39 @@ class Renderer {
     }
   }
 
+  /**
+   * `renderer.94`: the image of the chart in the state `ready`. The promise rejects in each other state, after
+   * `destroy`, and when `update` or `destroy` comes before it settles. The checks are in the promise, so `toImage`
+   * does not throw, and an `update` in the same task as `toImage` rejects.
+   */
+  toImage(): Promise<ChartImage> {
+    const updates = this.updates;
+    const view = this.el.firstElementChild;
+    const check = () => {
+      const ready = this.el.getAttribute('data-viz-state') === 'ready';
+      if (this.destroyed || updates !== this.updates || !ready || !this.prepared || !(view instanceof HTMLElement)) {
+        throw new Error('toImage: the chart is not in the state ready, or update or destroy came first');
+      }
+      return { view, theme: this.prepared.theme };
+    };
+    return Promise.resolve()
+      .then(() => {
+        const { view, theme } = check();
+        return toImage(view, theme, this.refresh?.current.message);
+      })
+      .then((image) => {
+        check();
+        return image;
+      });
+  }
+
+  /** `renderer.62`: after `destroy`, a call does nothing. */
+  setAnnotated(id: string, ok: boolean, error?: string): void {
+    if (!this.destroyed) {
+      this.annotate?.setAnnotated(id, ok, error);
+    }
+  }
+
   /** `renderer.5`: removes the chart, the listeners, the timer and the attributes. */
   destroy(): void {
     if (this.destroyed) {
@@ -107,6 +153,7 @@ class Renderer {
     this.destroyed = true;
     this.resizeObserver?.disconnect();
     this.refresh?.dispose();
+    this.annotate?.dispose();
     // First, so that a signal from the unmount does not report a state again.
     this.reporter.stop();
     this.root.unmount();
@@ -278,6 +325,8 @@ class Renderer {
         prepared={this.prepared}
         onMessage={this.options?.onMessage}
         toolbarStart={this.toolbarStart}
+        annotate={this.annotate}
+        savedAnnotations={this.annotate?.frames}
         width={this.size.width}
         height={this.size.height}
         onViewShown={this.onViewShown}
@@ -336,9 +385,8 @@ export function createRenderer(el: HTMLElement, spec: unknown, options?: RenderO
   return {
     update: (next) => renderer.update(next),
     setRefreshed: (id, ok, error) => renderer.setRefreshed(id, ok, error),
-    // The Renderer has no Add annotation UI yet (`renderer.49` is pending), so it never calls `onAnnotate` and no
-    // annotation id exists. A call does nothing.
-    setAnnotated: () => {},
+    setAnnotated: (id, ok, error) => renderer.setAnnotated(id, ok, error),
+    toImage: () => renderer.toImage(),
     destroy: () => renderer.destroy(),
   };
 }

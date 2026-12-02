@@ -25,5 +25,11 @@ export const panelType = (id: string) => panelTypes.panels.find((panel) => panel
 export const DEFAULT_HEIGHT_PX: number = constants.defaultHeightPx.value;
 /** Most series that the Renderer draws (`state.19`). */
 export const MAX_SERIES: number = constants.maxSeries.value;
+/** Pixels of the image of `toImage` for each CSS pixel of the chart (`renderer.93`). */
+export const IMAGE_SCALE: number = constants.imageScale.value;
+/** Longest side of the image of `toImage`, in px (`renderer.93`). */
+export const MAX_IMAGE_SIDE_PX: number = constants.maxImageSidePx.value;
 /** Time before a refresh with no result fails (`refresh.5`). */
 export const REFRESH_TIMEOUT_MS: number = constants.refreshTimeoutMs.value;
+/** Time before an annotation save with no result stops being busy (`renderer.56`). */
+export const ANNOTATE_TIMEOUT_MS: number = constants.annotateTimeoutMs.value;

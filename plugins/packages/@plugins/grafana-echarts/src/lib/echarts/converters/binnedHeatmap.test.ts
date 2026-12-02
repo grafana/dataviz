@@ -225,12 +225,12 @@ describe('frameToBinnedHeatmap - heatmap-cells', () => {
 
 describe('frameToBinnedHeatmap - dense heatmap-cells (core calculation output)', () => {
   // Two x columns by three y buckets, as core's "Calculate from data" emits them.
-  const dense = (yConfig = {}) =>
+  const dense = (yConfig = {}, yMin = [1, 2, 4]) =>
     toDataFrame({
       meta: { type: DataFrameType.HeatmapCells },
       fields: [
         { name: 'xMin', type: FieldType.time, values: [1000, 1000, 1000, 2000, 2000, 2000] },
-        { name: 'yMin', type: FieldType.number, values: [1, 2, 4, 1, 2, 4], config: yConfig },
+        { name: 'yMin', type: FieldType.number, values: [...yMin, ...yMin], config: yConfig },
         { name: 'Count', type: FieldType.number, values: [0, 3, 1, 2, 0, 5] },
       ],
     });
@@ -251,6 +251,34 @@ describe('frameToBinnedHeatmap - dense heatmap-cells (core calculation output)',
     const result = frameToBinnedHeatmap([dense({ custom: { scaleDistribution: { type: 'log', log: 2 } } })]);
     expect(result!.yScale).toEqual({ type: 'log', log: 2 });
     expect(result!.yBuckets.at(-1)).toMatchObject({ start: 4, end: 8 });
+  });
+
+  it('replaces the field config scale with the rows scale', () => {
+    const log = frameToBinnedHeatmap([dense()], undefined, { rowsScale: { type: 'log', log: 2 } });
+    expect(log!.yScale).toEqual({ type: 'log', log: 2 });
+    expect(log!.yBuckets.at(-1)).toMatchObject({ start: 4, end: 8 });
+
+    const logField = dense({ custom: { scaleDistribution: { type: 'log', log: 2 } } });
+    const linear = frameToBinnedHeatmap([logField], undefined, { rowsScale: { type: 'linear' } });
+    expect(linear!.yScale).toEqual({ type: 'linear' });
+    expect(linear!.yBuckets.at(-1)).toMatchObject({ start: 4, end: 6 });
+  });
+
+  it('keeps the field config scale for a log rows scale when a bound is 0 or less', () => {
+    const rowsScale = { type: 'log', log: 2 } as const;
+    const zero = dense({}, [0, 1, 2]);
+    expect(frameToBinnedHeatmap([zero], undefined, { rowsScale })!.yScale).toEqual({ type: 'linear' });
+
+    // One frame with a 0 bound keeps all the dense frames linear: they draw on one axis.
+    const both = frameToBinnedHeatmap([dense(), zero], undefined, { rowsScale });
+    expect(both!.yScale).toEqual({ type: 'linear' });
+    expect(both!.yBuckets.map(({ start, end }) => [start, end])).toEqual([
+      [0, 1],
+      [1, 2],
+      [2, 4],
+      [2, 3],
+      [4, 6],
+    ]);
   });
 
   it("hides empty cells with core's default filter (le 1e-9)", () => {

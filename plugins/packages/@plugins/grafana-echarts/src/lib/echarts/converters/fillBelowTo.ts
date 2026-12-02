@@ -77,20 +77,35 @@ function readPoint(item: unknown): Point | undefined {
 
 /**
  * The points of the line of a series, in x order. A series with `connectNulls` draws its line over the
- * nulls, so they are left out.
+ * nulls, so they are left out. A stepped line has a point at each corner, so each segment is straight
+ * and a step is two points at one x.
+ * https://echarts.apache.org/en/option.html#series-line.step
  */
-function linePoints({ data, connectNulls }: BandSource): Point[] {
-  const points = Array.isArray(data) ? data.map(readPoint).filter((point) => point !== undefined) : [];
-  return (connectNulls ? points.filter(([, value]) => value != null) : points).sort((a, b) => a[0] - b[0]);
+function linePoints({ data, connectNulls, step }: BandSource): Point[] {
+  const all = Array.isArray(data) ? data.map(readPoint).filter((point) => point !== undefined) : [];
+  const points = (connectNulls ? all.filter(([, value]) => value != null) : all).sort((a, b) => a[0] - b[0]);
+  if (!step) {
+    return points;
+  }
+  return points.flatMap((point, i): Point[] => {
+    const next = points[i + 1];
+    if (!next || point[1] == null || next[1] == null) {
+      return [point];
+    }
+    if (step === 'middle') {
+      const middle = (point[0] + next[0]) / 2;
+      return [point, [middle, point[1]], [middle, next[1]]];
+    }
+    return [point, step === 'end' ? [next[0], point[1]] : [point[0], next[1]]];
+  });
 }
 
 /**
- * The value of a line at `x`: the value of the point at `x`, or the value on the segment between the
- * two points around `x`. A stepped line has the value of one end of the segment. `null` where the
- * line has no segment: before the first point, after the last point and next to a null.
- * https://echarts.apache.org/en/option.html#series-line.step
+ * The values of a line of straight segments at `x`, on the left side and on the right side of `x`.
+ * The two are different at a step. `null` where the line has no segment: before the first point,
+ * after the last point and next to a null.
  */
-function valueAt(points: Point[], x: number, step: LineSeriesOption['step']): number | null {
+function valuesAt(points: Point[], x: number): [number, number] | null {
   // The first point at or after `x`.
   let low = 0;
   let high = points.length;
@@ -107,7 +122,13 @@ function valueAt(points: Point[], x: number, step: LineSeriesOption['step']): nu
   }
   const [nextX, next] = points[low];
   if (nextX === x) {
-    return next;
+    // A step has more points at `x`: the last one is the value on the right side.
+    let last = low;
+    while (points[last + 1]?.[0] === x) {
+      last++;
+    }
+    const right = points[last][1];
+    return next == null || right == null ? null : [next, right];
   }
   if (low === 0) {
     return null;
@@ -116,16 +137,8 @@ function valueAt(points: Point[], x: number, step: LineSeriesOption['step']): nu
   if (previous == null || next == null) {
     return null;
   }
-  if (step === 'end') {
-    return previous;
-  }
-  if (step === 'start') {
-    return next;
-  }
-  if (step === 'middle') {
-    return x < (previousX + nextX) / 2 ? previous : next;
-  }
-  return previous + ((next - previous) * (x - previousX)) / (nextX - previousX);
+  const value = previous + ((next - previous) * (x - previousX)) / (nextX - previousX);
+  return [value, value];
 }
 
 /**
@@ -139,28 +152,35 @@ function bandData(source: BandSource, target: BandSource): { base: Point[]; diff
   const xs = [...new Set([...sourcePoints, ...targetPoints].map(([x]) => x))].sort((a, b) => a - b);
   const base: Point[] = [];
   const difference: Point[] = [];
-  // The last x where the two lines have a value, to find where straight lines cross.
+  // The last x where the two lines have a value, to find where the lines cross.
   let previous: { x: number; target: number; gap: number } | undefined;
   for (const x of xs) {
-    const value = valueAt(sourcePoints, x, source.step);
-    const targetValue = valueAt(targetPoints, x, target.step);
-    if (value == null || targetValue == null) {
+    const values = valuesAt(sourcePoints, x);
+    const targetValues = valuesAt(targetPoints, x);
+    if (values == null || targetValues == null) {
       base.push([x, null]);
       difference.push([x, null]);
       previous = undefined;
       continue;
     }
-    const gap = value - targetValue;
-    // Straight lines cross between two points: the band stops at the crossing. Stepped lines cross
-    // at a point, where the band steps to 0.
-    if (previous && !source.step && !target.step && previous.gap * gap < 0) {
-      const ratio = previous.gap / (previous.gap - gap);
-      base.push([previous.x + (x - previous.x) * ratio, previous.target + (targetValue - previous.target) * ratio]);
+    const [left, right] = [0, 1].map((side) => ({
+      x,
+      target: targetValues[side],
+      gap: values[side] - targetValues[side],
+    }));
+    // The lines are straight between two x values. Where they cross, the band stops at the crossing.
+    if (previous && previous.gap * left.gap < 0) {
+      const ratio = previous.gap / (previous.gap - left.gap);
+      base.push([previous.x + (x - previous.x) * ratio, previous.target + (left.target - previous.target) * ratio]);
       difference.push([previous.x + (x - previous.x) * ratio, 0]);
     }
-    base.push([x, targetValue]);
-    difference.push([x, Math.max(gap, 0)]);
-    previous = { x, target: targetValue, gap };
+    // A step of one of the lines is a second point at the same x.
+    const isStep = left.target !== right.target || left.gap !== right.gap;
+    for (const side of isStep ? [left, right] : [left]) {
+      base.push([x, side.target]);
+      difference.push([x, Math.max(side.gap, 0)]);
+    }
+    previous = right;
   }
   return { base, difference };
 }
@@ -194,7 +214,8 @@ export function applyFillBelowTo<T extends BandSource>(
     }
 
     const id = `${FILL_BELOW_TO_SERIES_ID}:${i}`;
-    // The two series have the line shape of the source. No name: the series are not in the legend.
+    // The two series have the curve of the source, and no `step`: the data has the corners of the
+    // stepped lines. No name: the series are not in the legend.
     // `z: 1` draws the band below the lines (the default `z` of a series is 2). No `sampling`: the
     // band keeps each point, because a sample of the difference is not a sample of the two lines.
     const hidden: LineSeriesOption = {
@@ -212,8 +233,8 @@ export function applyFillBelowTo<T extends BandSource>(
       legendHoverLink: false,
       tooltip: { show: false },
       emphasis: { disabled: true },
-      ...(source.smooth ? { smooth: source.smooth, smoothMonotone: source.smoothMonotone } : {}),
-      ...(source.step ? { step: source.step } : {}),
+      // No curve with a stepped target: a curve does not go through the corners.
+      ...(source.smooth && !target.step ? { smooth: source.smooth, smoothMonotone: source.smoothMonotone } : {}),
     };
     const { base, difference } = bandData(source, target);
     bands.push(
