@@ -239,6 +239,68 @@ test('after a refresh that fails, the image shows the message of the toolbar', a
   expect(await inkAtTop()).toBeGreaterThan(before);
 });
 
+test('the image shows a saved annotation, and not the Add annotation form', async ({ page }) => {
+  // contract-rule: renderer.91
+  await draw(page, fixtureSpec('prometheus-line'), { onRefresh: false, onAnnotate: true, size: SIZE });
+  const app = page.frameLocator('#app');
+  const form = app.locator('[data-echarts-annotation-editor]');
+  const chart = (await app.locator('[_echarts_instance_]').boundingBox())!;
+  const y = chart.y + chart.height / 2;
+  /** The count of pixels of the image that are not as in `first`. */
+  const changed = (first: string, second: string) =>
+    page.evaluate(
+      async ([a, b]) => {
+        const pixels = async (data: string) => {
+          const picture = new Image();
+          picture.src = `data:image/png;base64,${data}`;
+          await picture.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = picture.width;
+          canvas.height = picture.height;
+          const context = canvas.getContext('2d')!;
+          context.drawImage(picture, 0, 0);
+          return context.getImageData(0, 0, canvas.width, canvas.height).data;
+        };
+        const [one, two] = [await pixels(a), await pixels(b)];
+        let count = 0;
+        for (let i = 0; i < one.length; i += 4) {
+          if (one[i] !== two[i] || one[i + 1] !== two[i + 1] || one[i + 2] !== two[i + 2]) {
+            count++;
+          }
+        }
+        return count;
+      },
+      [first, second]
+    );
+  const before = (await toImage(page)).image!.data;
+
+  // A Ctrl drag opens the form for a range.
+  await page.keyboard.down('Control');
+  await page.mouse.move(chart.x + chart.width * 0.3, y);
+  await page.mouse.down();
+  await page.mouse.move(chart.x + chart.width * 0.5, y, { steps: 4 });
+  await page.mouse.up();
+  await page.keyboard.up('Control');
+  await expect(form).toBeVisible();
+  await page.keyboard.type('Incident');
+  // The pointer goes off the chart, as on a control of the App, so the chart has no crosshair.
+  await page.mouse.move(chart.x + 2, chart.y + chart.height + 40);
+  // With the form open, the image is the image of the chart with no form.
+  expect(await changed(before, (await toImage(page)).image!.data)).toBe(0);
+
+  await form.getByRole('button', { name: 'Save' }).click();
+  const request = async () => (await readMessages(page)).find((m) => m.type === 'annotate');
+  await expect.poll(request).toBeDefined();
+  const { id } = (await request())!.request as { id: string };
+  await page.evaluate(
+    (message) => document.querySelector<HTMLIFrameElement>('#app')!.contentWindow!.postMessage(message, '*'),
+    { type: 'setAnnotated', id, ok: true }
+  );
+  await expect(form).toHaveCount(0);
+  await page.mouse.move(chart.x + 2, chart.y + chart.height + 40);
+  await expect.poll(async () => changed(before, (await toImage(page)).image!.data)).toBeGreaterThan(0);
+});
+
 test('toImage does not change the chart on screen, and makes no request', async ({ page }) => {
   // contract-rule: renderer.95
   const { requests } = await draw(page, fixtureSpec('prometheus-line'), NO_TOOLBAR);
