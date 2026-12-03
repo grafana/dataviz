@@ -233,10 +233,19 @@ describe('frameToHierarchy (several flat frames)', () => {
     });
   });
 
-  it('keeps the row index names of one frame with no string field', () => {
-    const frame = toDataFrame({ fields: [{ name: 'Value', type: FieldType.number, values: [4, 6] }] });
+  it('gives the same name to a series when it is the only frame', () => {
+    // A dashboard variable can narrow a query to one series. The node must keep its name.
+    const frame = toDataFrame({
+      fields: [{ name: 'Value', type: FieldType.number, values: [4], labels: { service: 'api' } }],
+    });
 
-    expect(frameToHierarchy([frame], theme)?.roots.map((root) => root.name)).toEqual(['0', '1']);
+    expect(frameToHierarchy([frame], theme)).toEqual({ roots: [{ name: 'api', value: 4, sourceRowIndex: 0 }] });
+  });
+
+  it('names each row of a frame with no string field by its value field, as core Pie chart does', () => {
+    const frame = toDataFrame({ fields: [{ name: 'cpu', type: FieldType.number, values: [4, 6] }] });
+
+    expect(frameToHierarchy([frame], theme)?.roots.map((root) => root.name)).toEqual(['cpu', 'cpu']);
   });
 });
 

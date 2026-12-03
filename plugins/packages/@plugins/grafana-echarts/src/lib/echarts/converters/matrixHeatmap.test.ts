@@ -125,6 +125,40 @@ describe('frameToMatrixHeatmap (several frames)', () => {
     expect(data!.sources[2][1]).toBeUndefined();
   });
 
+  it('does not join when the other frame has no rows', () => {
+    // A query that returns no rows must not change how the other query draws.
+    const duplicates = toDataFrame({
+      fields: [
+        { name: 'row', type: FieldType.string, values: ['a', 'a'] },
+        { name: 'c1', type: FieldType.number, values: [1, 2] },
+      ],
+    });
+    const empty = toDataFrame({
+      fields: [
+        { name: 'row', type: FieldType.string, values: [] },
+        { name: 'c7', type: FieldType.number, values: [] },
+      ],
+    });
+    const alone = frameToMatrixHeatmap([duplicates], theme);
+    for (const frames of [
+      [duplicates, empty],
+      [empty, duplicates],
+    ]) {
+      const data = frameToMatrixHeatmap(frames, theme);
+      expect(data!.xCategories).toEqual(alone!.xCategories);
+      expect(data!.yCategories).toEqual(['a', 'a']);
+      expect(data!.cells).toEqual(alone!.cells);
+    }
+  });
+
+  it('keeps the columns of frames with different names apart', () => {
+    // Grafana adds the frame name to the display name when the frame names are different.
+    const first = { ...wideFrame(), name: 'A' };
+    const second = { ...secondFrame(), name: 'B' };
+    const data = frameToMatrixHeatmap([first, second], theme);
+    expect(data!.xCategories).toEqual(['A c1', 'A c2', 'B c2', 'B c3']);
+  });
+
   it('ignores a frame that has no string field', () => {
     const numbersOnly = toDataFrame({ fields: [{ name: 'c9', type: FieldType.number, values: [8, 8] }] });
     const data = frameToMatrixHeatmap([numbersOnly, wideFrame()], theme);

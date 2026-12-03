@@ -77,7 +77,7 @@ part-to-whole's slice bounds **plus a snapshot-shape requirement part-to-whole d
 not have.** The asymmetry is real and worth knowing: this family has no
 `reduceOptions`. The flat path emits one node per _row_ (see the table below), so
 where a pie reduces a five-series time series to five slices, a treemap over the same
-frames would draw one node per timestamp named `"0"`, `"1"`, …. A time dimension is
+frames would draw one node per timestamp, each with the name of its series. A time dimension is
 therefore disqualifying here and is not for part-to-whole — see
 [part-to-whole.md](./part-to-whole.md#detection).
 
@@ -125,20 +125,22 @@ than one top-level node. Nothing is logged.
 When no frame is a flame graph, the converter reads each frame that has a
 numeric field. Each row of each frame is one root, in frame order:
 
-| Grafana field         | Used as                                                                            |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| First `string` field  | Node names (one root per row). With no string field, row indices `"0"`, `"1"`, ... |
-| First `number` field  | Node values                                                                        |
-| Other `number` fields | **Dropped**                                                                        |
-| `time` fields         | Ignored                                                                            |
+| Grafana field         | Used as                                                                                      |
+| --------------------- | -------------------------------------------------------------------------------------------- |
+| First `string` field  | Node names (one root per row). With no string field, the display name of the `number` field. |
+| First `number` field  | Node values                                                                                  |
+| Other `number` fields | **Dropped**                                                                                  |
+| `time` fields         | Ignored                                                                                      |
 
 Every node is a root; `children` is never populated on this path.
 
-With several frames, the row indices are the same in each frame. Thus a frame
-with no string field names its nodes by the display name of its number field.
-This is the `NumericMulti` shape (one frame for each series, for example a
-Prometheus instant query with the Time series format): each series is one node
-with the name of the series. One frame keeps the row indices.
+A frame with no string field is one series, so each of its nodes has the display
+name of its number field. Core Pie chart names a row the same way
+(`getSmartDisplayNameForRow` in `@grafana/data`). This is the `NumericMulti`
+shape (one frame for each series, for example a Prometheus instant query with
+the Time series format): each series is one node with the name of the series.
+The name does not change with the number of frames, so a dashboard variable
+that narrows the query to one series keeps the name of the node.
 
 Nodes with the same name stay as separate nodes. The legend toggle and a color
 override work by name, so they apply to all nodes with that name.

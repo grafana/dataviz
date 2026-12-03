@@ -67,7 +67,8 @@ defaulting to `0..0` when there are no finite values.
 ### Several frames
 
 The number of frames that have a string field and a number field selects the
-rule:
+rule. A frame with no rows does not count when another frame has rows, so a
+query that returns no rows does not change how the other queries draw:
 
 - **One frame.** The rows and the columns keep their position. Duplicate row
   labels stay, and ECharts draws repeated categories.
@@ -80,7 +81,10 @@ rule:
     warning.
   - Grafana adds the frame name to a display name when the frame names are
     different. Thus two frames with different names add columns, and two
-    frames with no name (or the same name) share columns.
+    frames with no name (or the same name) share columns. For example, the
+    frames `A` and `B` that each have the field `Wed` draw the columns `A Wed`
+    and `B Wed`. To share a column, give the two fields the same display name
+    with a Display name override.
 
 A hovered cell keeps the field and the frame row that it came from
 (`MatrixHeatmapData.sources`), so its data links resolve on its own frame.

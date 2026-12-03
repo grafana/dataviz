@@ -13,6 +13,7 @@ import { toggleSeriesVisibilityConfig } from 'lib/grafana/fields/seriesConfig';
 import { seriesTypePath } from 'editor/constants';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { getPaletteColorByIndex } from 'lib/echarts/style';
+import { type TooltipModel } from 'lib/echarts/tooltip/types';
 import { type PanelOptions } from 'types';
 import { hierarchyChartModule } from './hierarchy';
 
@@ -75,6 +76,38 @@ describe('hierarchyChartModule.buildLegendItems colors', () => {
     expect(items.find((item) => item.label === 'Admin')?.color).toBe('#123456');
     expect(items.find((item) => item.label === 'Sales')?.color).toBe(getPaletteColorByIndex(0, theme));
     expect(items.find((item) => item.label === 'IT')?.color).toBe(getPaletteColorByIndex(2, theme));
+  });
+});
+
+describe('hierarchyChartModule.buildOption data links', () => {
+  it('resolves a node of the second frame on the value field of that frame', () => {
+    const second = toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: ['Ops'] },
+        { name: 'value', type: FieldType.number, values: [7] },
+      ],
+    });
+    let model: TooltipModel | undefined;
+    const option = hierarchyChartModule.buildOption(
+      {
+        ...ctx({ defaults: {}, overrides: [] }),
+        frames: [categoricalFrame(), second],
+        tooltipSink: (emitted) => {
+          model = emitted;
+        },
+      },
+      { isGrafanaLegend: true }
+    );
+
+    // The tooltip formatter of the series reads only `name` and `data` of the hovered node.
+    const [series] = (option?.series ?? []) as Array<{
+      data: Array<{ name: string }>;
+      tooltip: { formatter: (param: unknown) => unknown };
+    }>;
+    const node = series.data.find(({ name }) => name === 'Ops');
+    series.tooltip.formatter({ name: 'Ops', data: node });
+
+    expect(model?.source).toEqual({ field: second.fields[1], rowIndex: 0 });
   });
 });
 

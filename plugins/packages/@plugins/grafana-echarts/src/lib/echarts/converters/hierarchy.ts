@@ -148,8 +148,7 @@ function flameGraphToRoots(frame: DataFrame, theme: GrafanaTheme2): HierarchyNod
  * - Flat categorical frames: each row of each frame that has a numeric field
  *   becomes one top-level node. The first string field of the frame names the
  *   node, and the first numeric field gives its value. With no string field,
- *   the name is the row index. With several frames, the row indices are the
- *   same in each frame, so the name is the display name of the numeric field.
+ *   the name is the display name of the numeric field.
  *   https://grafana.com/developers/dataplane/numeric
  *
  * Returns `null` when no usable data can be derived, so callers can render a
@@ -170,12 +169,12 @@ export function frameToHierarchy(frames: DataFrame[], theme: GrafanaTheme2): Hie
   // The frame order is the order of `getHierarchyValueFields`, so `frameIndex` is the field index.
   const roots = valueFrames.flatMap((frame, frameIndex) => {
     const field = frame.fields.find(isNumberField);
-    const fieldName =
-      valueFrames.length > 1 && field && !findCategoryField(frame)
-        ? getFieldDisplayName(field, frame, frames)
-        : undefined;
+    // A frame with no string field is one series, so its nodes get the name of the series, as in
+    // core Pie chart (`getSmartDisplayNameForRow` in @grafana/data). The name is thus the same for
+    // one frame and for several frames.
+    const seriesName = field && !findCategoryField(frame) ? getFieldDisplayName(field, frame, frames) : undefined;
     return resolveCategoriesFromFrame(frame).map<HierarchyNode>((name, row) => ({
-      name: fieldName ?? name,
+      name: seriesName ?? name,
       value: field?.values[row] ?? null,
       sourceRowIndex: row,
       ...(frameIndex > 0 && { sourceFieldIndex: frameIndex }),

@@ -23,7 +23,8 @@ const data: MatrixHeatmapData = {
   valueMin: 1,
   valueMax: 4,
   xField,
-  sources: [xField, xField2].map((field) => [0, 1].map((rowIndex) => ({ field, rowIndex }))),
+  // The frame rows are in the opposite order to the Y categories, as after a join of several frames.
+  sources: [xField, xField2].map((field) => [1, 0].map((rowIndex) => ({ field, rowIndex }))),
   yField,
 };
 
@@ -45,8 +46,8 @@ describe('buildMatrixHeatmapTooltipModel', () => {
 
   it('resolves the hovered cell back to its own column field and row, for footer links', () => {
     const formatter = buildMatrixHeatmapTooltipModel(data, ctx);
-    // Cell [xIndex 1, yIndex 0] is column `c2` at row 0.
-    expect(formatter(asParams([1, 0, 3])).source).toEqual({ field: xField2, rowIndex: 0 });
+    // Cell [xIndex 1, yIndex 0] is column `c2` at frame row 1, not at the Y index.
+    expect(formatter(asParams([1, 0, 3])).source).toEqual({ field: xField2, rowIndex: 1 });
   });
 
   it('routes null cells through the field formatter for its No value text', () => {

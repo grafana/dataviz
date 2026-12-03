@@ -41,7 +41,8 @@ export interface MatrixHeatmapData {
  * numeric field is an X (column) category labelled by its display name. A cell
  * holds the value of that numeric field at that row.
  *
- * Each frame that has a string field and a numeric field supplies cells:
+ * Each frame that has a string field and a numeric field supplies cells. A
+ * frame with no rows does not count when another frame has rows:
  *
  * - One such frame: the rows and the columns keep their position, so duplicate
  *   row labels stay as repeated categories.
@@ -57,16 +58,19 @@ export interface MatrixHeatmapData {
  * See https://grafana.com/developers/dataplane/numeric
  */
 export function frameToMatrixHeatmap(frames: DataFrame[], theme: GrafanaTheme2): MatrixHeatmapData | null {
-  const parts = frames.flatMap((frame) => {
+  const matrixFrames = frames.flatMap((frame) => {
     const yField = findCategoryField(frame);
     const xField = frame.fields.find(isNumberField);
     return yField && xField ? [{ frame, yField, xField }] : [];
   });
-  if (parts.length === 0) {
+  if (matrixFrames.length === 0) {
     debug('matrix heatmap has no frame with a category field and a numeric field', LOG_LEVELS.info);
     return null;
   }
 
+  // A frame with no rows supplies no cells, so it must not change how the other frames draw.
+  const withRows = matrixFrames.filter(({ yField }) => yField.values.length > 0);
+  const parts = withRows.length > 0 ? withRows : matrixFrames;
   const joined = parts.length > 1;
   const xCategories: string[] = [];
   const yCategories: string[] = [];
