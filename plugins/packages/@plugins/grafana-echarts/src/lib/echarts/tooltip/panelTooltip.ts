@@ -16,14 +16,13 @@ import { timeHeader } from './timeHeader';
  * axis-trigger `axisValueLabel` uses ECharts' own time format — both are
  * replaced so the header honors the dashboard time zone (core tooltip parity).
  */
-export function makeHeaderValueFormatter(timeZone: TimeZone | undefined, multiValueDimensions: string[] | undefined) {
+function makeHeaderValueFormatter(timeZone: TimeZone | undefined, multiValueDimensions: string[] | undefined) {
   return (item: { value?: unknown; name?: string }) => {
     // A multi-value item's `value` starts with its *data index*, not the x value,
     // so reading `value[0]` would format index 1 as 1970-01-01. Those items carry
     // the x in `name`.
     const xValue: unknown = Array.isArray(item.value) ? item.value[0] : undefined;
-    // A bar that "Bar alignment" moves has its time in `name` too: its x value is not its time.
-    const raw: unknown = multiValueDimensions != null ? item.name : item.name || xValue;
+    const raw: unknown = multiValueDimensions != null ? item.name : xValue;
     const time = typeof raw === 'string' ? Date.parse(raw) : raw;
     return typeof time === 'number' && Number.isFinite(time) ? timeHeader(time, timeZone) : undefined;
   };

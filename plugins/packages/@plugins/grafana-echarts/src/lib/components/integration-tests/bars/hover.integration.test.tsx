@@ -2,7 +2,7 @@ import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import { screen } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
 import { readLayeredCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
-import { type BarCanvasEvent, categoryFrame, fills } from 'test/barCanvas';
+import { type BarCanvasEvent, categoryFrame, fills, timeFrame } from 'test/barCanvas';
 import { dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
 
@@ -50,6 +50,37 @@ describe('bar hover and legend', () => {
     await hoverFirstBar(chart);
     expect(tooltipText()).toContain('Alpha');
     expect(tooltipText()).toContain('Bravo');
+  });
+
+  // Core "Bar alignment" (#122): a bar that is not at the center of its time keeps its row in the All tooltip.
+  it.each([
+    ['a Before bar and an After bar', [-1, 1], {}],
+    ['a Before bar and a line', [-1, 0], { custom: { seriesType: 'line' } }],
+  ])('lists %s at the hovered time in the All tooltip', async (_, alignments, second) => {
+    const frame = timeFrame('First', [1, 2, 3], [10, 20, 30]);
+    frame.fields[1].config = { custom: { barAlignment: alignments[0] } };
+    frame.fields.push({
+      ...frame.fields[1],
+      name: 'Second',
+      values: [12, 18, 22],
+      config: { custom: { barAlignment: alignments[1] }, ...second },
+    });
+    const chart = await renderTooltipPanel({
+      frames: [frame],
+      seriesType: 'bar',
+      family: 'cartesian',
+      options: {
+        zLevel: { series: SERIES_ZLEVEL },
+        animation: { enabled: false },
+        editorMode: 'advanced',
+        showValues: 'never',
+        barWidth: 40,
+        tooltip: { mode: TooltipDisplayMode.Multi, sort: SortOrder.None },
+      },
+    });
+    await hoverFirstBar(chart);
+    expect(tooltipText()).toContain('First');
+    expect(tooltipText()).toContain('Second');
   });
 
   it('lists only the hovered bar in the Single tooltip', async () => {

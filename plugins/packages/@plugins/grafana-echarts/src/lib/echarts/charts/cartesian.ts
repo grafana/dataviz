@@ -37,6 +37,7 @@ import {
 } from 'lib/echarts/converters/multiValueCartesian';
 import { applyFillBelowTo, resolveFillBelowTo } from 'lib/echarts/converters/fillBelowTo';
 import {
+  getBarAlignmentAxes,
   getDrawnSeries,
   isTimeSeriesStacked,
   timeSeriesHoverPoints,
@@ -130,7 +131,16 @@ function buildTimeOption(
       ? { coreTicks: { axisLength: plotHeight - TIME_X_AXIS_SPACE, fieldExtents: getSeriesExtents(cartSeries) } }
       : {}),
   });
-  const indexedSeries = cartSeries.map((cartesian, i) => ({ ...cartesian, yAxisIndex: axes.seriesYAxisIndex[i] ?? 0 }));
+  // Core "Bar alignment": the bar series of Before, and of After, are on a hidden x axis (`getBarAlignmentAxes`).
+  const alignmentAxes = getBarAlignmentAxes(timeCtx);
+  const indexedSeries = cartSeries.map((cartesian, i) => {
+    const alignmentAxis = alignmentAxes.findIndex(({ seriesIndexes }) => seriesIndexes.includes(i));
+    return {
+      ...cartesian,
+      yAxisIndex: axes.seriesYAxisIndex[i] ?? 0,
+      ...(alignmentAxis >= 0 ? { xAxisIndex: alignmentAxis + 1 } : {}),
+    };
+  });
   const thresholdSeries = attachThresholdMarks(indexedSeries, cartesianThresholdMarks(ctx, false));
   // The annotation series go last, so the index of each data series stays its field index
   // (see `cartesianSeriesFields`): the lines and bands, then the markers under the plot.
@@ -154,8 +164,18 @@ function buildTimeOption(
   // Grafana's timezone-aware formatter (ECharts' built-in date labels would
   // render in browser-local time, ignoring the dashboard timezone).
   const xTicks = getTimeXTicks(ctx.timeRange, ctx.timeZone, plotWidth);
+  const bounds = getTimeAxisBounds(ctx.timeRange);
+  // The hidden x axes of "Bar alignment": the time range, moved by the offset of the axis.
+  // https://echarts.apache.org/en/option.html#xAxis.show
+  const hiddenXAxes = alignmentAxes.map(({ offset }): XAXisOption => ({
+    type: 'time',
+    show: false,
+    containShape: false,
+    min: bounds.min + offset,
+    max: bounds.max + offset,
+  }));
   const xAxis = mergeAxisStyle<XAXisOption>(cartesianTimeDefaultOptions.xAxis, axisStyle, {
-    ...getTimeAxisBounds(ctx.timeRange),
+    ...bounds,
     // The axis is the time range also for bars, as core: edge bars are half cut (#1086).
     // https://echarts.apache.org/en/option.html#xAxis.containShape
     containShape: false,
@@ -174,7 +194,7 @@ function buildTimeOption(
     ...(isUtcTimeZone(timeZone) ? { useUTC: true } : {}),
     legend: resolveEChartsLegend(isGrafanaLegend, options.legend, theme),
     grid: getTimeCartesianGrid(isGrafanaLegend ? undefined : options.legend, getBarLabelSpace(cartSeries)),
-    xAxis,
+    xAxis: hiddenXAxes.length > 0 ? [xAxis, ...hiddenXAxes] : xAxis,
     yAxis: axes.yAxis,
     series,
   };

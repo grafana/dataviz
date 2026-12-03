@@ -46,7 +46,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Line style (solid, dash, dots)                                             | per-field `lineStyle` (`LineStyleEditor`)                                                                             | Supported     |
 | Gradient mode                                                              | per-field `gradientMode`: None, Opacity and Hue on line series. Scheme draws as None; bars draw no gradient           | Partial       |
 | Fill below to                                                              | per-field `fillBelowTo` (override only): a band of two hidden stacked line series; not for stacked series or two axes | Partial       |
-| Bar alignment                                                              | per-field `barAlignment`: Before and After move each bar by half of its width on the time axis                        | Supported     |
+| Bar alignment                                                              | per-field `barAlignment`: the bars of Before and of After are on a hidden x axis, moved by half of the bar width      | Supported     |
 | Transform (Negative Y)                                                     | per-field `transform`; Constant is not supported                                                                      | Partial       |
 | Connect null values                                                        | per-field `spanNulls` (Default tier): `true` -> `connectNulls`; a threshold (ms) spans shorter gaps                   | Supported     |
 | Disconnect values                                                          | none                                                                                                                  | Not supported |
@@ -124,6 +124,9 @@ byValue + bySeries).
 
 - ECharts-only: a single panel can mix cartesian render types per field (e.g. one
   field as `bar` over others as `line`) via the `seriesType` override.
+- Bar alignment: in the All tooltip mode, a panel with Before or After bars shows one cursor line for each
+  x axis (the time axis, and the hidden axis of each alignment). Core shows one line. ECharts has no option to
+  hide the cursor line of one axis and keep its rows in the tooltip.
 - The remaining gaps are the gradient mode Scheme, Disconnect values,
   the symlog scale, Show values on points, annotation clustering and annotation edit/delete.
   The source of truth for a switch from core Time series is

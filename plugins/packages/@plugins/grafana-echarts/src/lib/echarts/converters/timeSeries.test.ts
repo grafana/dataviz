@@ -10,7 +10,7 @@ import { type LineSeriesOption } from 'echarts';
 import { seriesTypePath } from 'editor/constants';
 import { type CartesianSingleValueSeriesType } from 'editor/types';
 import { type ChartContext } from 'lib/echarts/charts/types';
-import { timeSeriesToEChartsOption } from 'lib/echarts/converters/timeSeries';
+import { getBarAlignmentAxes, timeSeriesToEChartsOption } from 'lib/echarts/converters/timeSeries';
 import { LARGE_MODE_THRESHOLD, SYMBOL_VISIBLE_MAX_TOTAL_POINTS } from 'lib/echarts/performance/constants';
 import { type PanelOptions } from 'types';
 
@@ -80,29 +80,40 @@ const densityFrame = (points: number): DataFrame =>
     ],
   });
 
-// Core "Bar alignment" (#122): the points are 1000 ms apart, and a bar is 50% of that gap.
-describe('bar alignment', () => {
-  const bars = (barAlignment?: number) => {
-    const frame = multiFrame('a', [1000, 2000], [10, 20]);
-    frame.fields[1].config = { custom: { barAlignment } };
-    return runSeries([frame], 'bar', { barWidth: 50 })[0].data;
+// Core "Bar alignment" (#122): the x axes of the bar series that are not at the center of their time.
+describe('getBarAlignmentAxes', () => {
+  const span = 6 * 60 * 60 * 1000;
+  const axes = (
+    alignments: Array<number | undefined>,
+    times = [1000, 2000],
+    seriesType: CartesianSingleValueSeriesType = 'bar'
+  ) => {
+    const frames = alignments.map((barAlignment, i) => {
+      const frame = multiFrame(`s${i}`, times, times);
+      frame.fields[1].config = { custom: { barAlignment } };
+      return frame;
+    });
+    return getBarAlignmentAxes(makeContext(frames, seriesType, { barWidth: 50 }));
   };
 
-  it('draws each bar at its time by default', () => {
-    expect(bars()).toEqual([
-      [1000, 10],
-      [2000, 20],
+  it('gives no axis when each bar is at the center of its time', () => {
+    expect(axes([undefined, 0])).toEqual([]);
+  });
+
+  it('moves the axis of Before and of After by half of the bar width: 50% of the 1000 ms gap', () => {
+    expect(axes([1, undefined, -1])).toEqual([
+      { seriesIndexes: [2], offset: 250 },
+      { seriesIndexes: [0], offset: -250 },
     ]);
   });
 
-  it.each([
-    ['before', -1, [750, 1750]],
-    ['after', 1, [1250, 2250]],
-  ])('moves each bar by half of its width for %s, and keeps the time as the name', (_, alignment, xs) => {
-    expect(bars(alignment)).toEqual([
-      { name: '1970-01-01T00:00:01.000Z', value: [xs[0], 10] },
-      { name: '1970-01-01T00:00:02.000Z', value: [xs[1], 20] },
-    ]);
+  // ECharts sizes the bar of one point from 80% of the range of the axis, not from a gap.
+  it('uses 80% of the time range as the band of a series with one point', () => {
+    expect(axes([1], [1000])).toEqual([{ seriesIndexes: [0], offset: (-span * 0.8) / 4 }]);
+  });
+
+  it('gives no axis to a series that is not a bar', () => {
+    expect(axes([1], [1000, 2000], 'line')).toEqual([]);
   });
 });
 

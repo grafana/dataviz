@@ -1394,7 +1394,7 @@
     {
       "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
       "title": "Bar alignment: Before and After",
-      "description": "Core \"Bar alignment\" on a time axis, as a field override: the bars of Before end at their time, and the bars of After start at their time. Bar width 40.",
+      "description": "Core \"Bar alignment\" on a time axis, as a field override: the bars of Before end at their time, and the bars of After start at their time. Bar width 40. The All tooltip shows the two series of the time.",
       "type": "grafana-echartscartesian-panel",
       "id": 49,
       "gridPos": { "h": 8, "w": 8, "x": 16, "y": 64 },
@@ -1413,7 +1413,7 @@
       },
       "options": {
         "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
-        "tooltip": { "mode": "single", "sort": "none" },
+        "tooltip": { "mode": "multi", "sort": "none" },
         "seriesType": "bar",
         "editorMode": "advanced",
         "barWidth": 40

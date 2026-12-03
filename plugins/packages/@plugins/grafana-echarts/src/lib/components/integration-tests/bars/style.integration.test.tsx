@@ -88,11 +88,13 @@ describe('bar style', () => {
 
   // Core "Bar alignment" (#122), on a time axis.
   it.each([
-    ['ends each bar at its time for Before', -1, (bar: DrawnRect) => bar.x + bar.width],
-    ['starts each bar at its time for After', 1, (bar: DrawnRect) => bar.x],
-  ])('%s', async (_, barAlignment, edge) => {
+    ['ends each bar at its time for Before', -1, [1, 2, 3], (bar: DrawnRect) => bar.x + bar.width],
+    ['starts each bar at its time for After', 1, [1, 2, 3], (bar: DrawnRect) => bar.x],
+    // One point has no gap: ECharts sizes its bar from the time range.
+    ['starts the bar of a series with one point at its time for After', 1, [2], (bar: DrawnRect) => bar.x],
+  ])('%s', async (_, barAlignment, hours, edge) => {
     const first = async (alignment?: number) => {
-      const frame = timeFrame('A', [1, 2, 3], [10, 20, 30]);
+      const frame = timeFrame('A', hours, [10, 20, 30].slice(0, hours.length));
       frame.fields[1].config = { custom: { barAlignment: alignment } };
       return barRects((await renderBars([frame], { barWidth: 50 })).series)[0];
     };

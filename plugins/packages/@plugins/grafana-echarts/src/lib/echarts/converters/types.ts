@@ -68,8 +68,6 @@ export interface CartesianValueSource {
   connected?: number[];
   /** X value of each point on a time axis; omitted on a category axis. */
   xs?: ArrayLike<OptionDataValue>;
-  /** The move of each bar on a time axis, in ms (core "Bar alignment"). See `buildCartesianData`. */
-  xOffset?: number;
   /** True for a series in a stack: a bar, or a line on a time axis. */
   stacked: boolean;
   /** The ECharts `stack` id of a stacked series, if it is not the one stack of its draw style (bar or line). */
@@ -81,8 +79,6 @@ export interface CartesianValueSource {
 export interface CartesianDataInput {
   /** X value of each point on a time axis; omitted on a category axis, where the index is the x. */
   xs?: ArrayLike<OptionDataValue>;
-  /** The move of each x value, in ms (core "Bar alignment"). Each item keeps its time as its `name`. */
-  xOffset?: number;
   drawn: Array<number | null>;
   values: Array<number | null>;
   horizontal: boolean;

@@ -177,15 +177,14 @@ export function findColorByField(
  * https://echarts.apache.org/en/option.html#series-bar.data
  */
 export function buildCartesianData(input: CartesianDataInput): LineSeriesOption['data'] {
-  const { xs, xOffset, drawn, values, horizontal, colors, radius = 0, barFillOpacity } = input;
+  const { xs, drawn, values, horizontal, colors, radius = 0, barFillOpacity } = input;
   const connected = new Set(input.connected);
   return drawn.map((value, i) => {
     const raw = values[i] ?? null;
     const transformed = value !== raw;
     let point: OptionDataValue | OptionDataValue[];
     if (xs) {
-      const x = xOffset ? Number(xs[i]) + xOffset : xs[i];
-      point = transformed ? [x, value, raw] : [x, value];
+      point = transformed ? [xs[i], value, raw] : [xs[i], value];
     } else if (transformed) {
       point = horizontal ? [value, i, raw] : [i, value, raw];
     } else {
@@ -200,13 +199,7 @@ export function buildCartesianData(input: CartesianDataInput): LineSeriesOption[
     if (connected.has(i)) {
       return { value: point, symbol: 'none' };
     }
-    // A moved bar keeps its time as the item name, for the tooltip header (`makeHeaderValueFormatter`).
-    // https://echarts.apache.org/en/option.html#series-bar.data.name
-    const item = {
-      ...(xs && xOffset ? { name: new Date(Number(xs[i])).toISOString() } : {}),
-      ...(Object.keys(itemStyle).length > 0 ? { itemStyle } : {}),
-    };
-    return Object.keys(item).length > 0 ? { value: point, ...item } : point;
+    return Object.keys(itemStyle).length > 0 ? { value: point, itemStyle } : point;
   });
 }
 
@@ -248,7 +241,6 @@ export function resolveSeriesValues(
   return sources.map((source, i) => {
     const data = buildCartesianData({
       xs: source.xs,
-      xOffset: source.xOffset,
       drawn: drawn[i],
       values: source.values,
       horizontal: layout.horizontal,

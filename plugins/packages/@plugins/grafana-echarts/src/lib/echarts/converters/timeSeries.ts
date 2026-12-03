@@ -1,5 +1,5 @@
 import { type Field, getFieldDisplayName } from '@grafana/data';
-import { StackingMode } from '@grafana/schema';
+import { BarAlignment, StackingMode } from '@grafana/schema';
 import { type CartesianSingleValueSeriesType, type HeatmapSeriesType, type SeriesType } from 'editor/types';
 import { type CartesianContextWithOverlay, type EChartSingleValueCartesianSeries } from 'lib/echarts/charts/types';
 import {
@@ -55,35 +55,12 @@ export function timeSeriesToEChartsOption(
     return null;
   }
   const cartesian = sources.filter((_, i) => refs[i].type !== 'heatmap');
-  const span = timeRange.to.valueOf() - timeRange.from.valueOf();
   const bandCount = getTimeBandCount(
     cartesian.filter((source) => source.isBar).map((source) => source.xs),
-    span
+    timeRange.to.valueOf() - timeRange.from.valueOf()
   );
-  // Core "Bar alignment": ECharts draws a bar at the center of its x value and has no option to move it. Thus
-  // Before and After move each bar by half of the bar width: its edge is then at its time, as uPlot `bars` `align`.
-  // The bar width is a percent of the band: the smallest gap between two x values of all the bar series.
-  // uPlot: https://github.com/leeoniya/uPlot/blob/master/src/paths/bars.js
-  const bars = cartesian.filter((source) => source.isBar);
-  const alignments = bars.map((source) => resolveFieldBarAlignment(source.field));
-  const xOffsets = new Map<unknown, number>();
-  let movedBarWidth: number | undefined;
-  if (alignments.some((alignment) => alignment !== 0)) {
-    const bandOf = (offsets: number[]) => {
-      const xs = bars.flatMap((source, i) => source.xs.map((x) => Number(x) + offsets[i])).sort((a, b) => a - b);
-      const count = getTimeBandCount([xs], span);
-      return count > 0 ? span / count : 0;
-    };
-    const band = bandOf(alignments.map(() => 0));
-    const percent = getBarWidthPercent(options.barWidth);
-    const offsets = alignments.map((alignment) => (alignment * band * percent) / 200);
-    bars.forEach((source, i) => xOffsets.set(source, offsets[i]));
-    // Series with different alignments make the band of ECharts smaller. The percent keeps the width of the bar.
-    const movedBand = bandOf(offsets);
-    movedBarWidth = movedBand > 0 && movedBand !== band ? (percent * band) / movedBand : undefined;
-  }
   const resolved = resolveSeriesValues(
-    cartesian.map((source) => (xOffsets.get(source) ? { ...source, xOffset: xOffsets.get(source) } : source)),
+    cartesian,
     { horizontal: false, bandCount, plotLength: layout.plotLength, overlapBars: true },
     options,
     theme
@@ -143,9 +120,49 @@ export function timeSeriesToEChartsOption(
         gradientMode: resolveFieldGradientMode(field),
       },
       type,
-      movedBarWidth !== undefined && type === 'bar' ? { ...seriesOptions, barWidth: movedBarWidth } : seriesOptions,
+      seriesOptions,
       theme
     );
+  });
+}
+
+/** The series of one "Bar alignment" (Before or After), and the move of their x axis range, in ms. */
+export interface BarAlignmentAxis {
+  seriesIndexes: number[];
+  offset: number;
+}
+
+/** The band of an axis whose bar series have no gap, as a part of the axis range: ECharts `FALLBACK_BAND_WIDTH_RATIO`. */
+const SINGLE_POINT_BAND_RATIO = 0.8;
+
+/**
+ * Core "Bar alignment": the x axes for the bar series that are not at the center of their time. ECharts draws a
+ * bar at the center of its x value and has no option to move it. Thus the series of Before, and the series of
+ * After, get a hidden x axis whose range is moved by half of the bar width. The edge of each bar is then at its
+ * time, as uPlot `bars` `align`, and each bar keeps its time as its x value for the tooltip.
+ * The bar width is a percent of the band of the axis: the smallest gap between two x values of its bar series,
+ * or 80% of the range when there is no gap (`calcBandWidth` in echarts/lib/coord/axisBand.js).
+ * uPlot: https://github.com/leeoniya/uPlot/blob/master/src/paths/bars.js
+ * ECharts: https://echarts.apache.org/en/option.html#series-bar.xAxisIndex
+ */
+export function getBarAlignmentAxes(ctx: CartesianContextWithOverlay): BarAlignmentAxis[] {
+  // Most panels have no alignment: do not make the sources for them.
+  if (!ctx.frames.some((frame) => frame.fields.some((field) => resolveFieldBarAlignment(field) !== 0))) {
+    return [];
+  }
+  const { sources } = getTimeSeriesSources(ctx);
+  const span = ctx.timeRange.to.valueOf() - ctx.timeRange.from.valueOf();
+  return [BarAlignment.Before, BarAlignment.After].flatMap((alignment) => {
+    const seriesIndexes = sources.flatMap((source, i) =>
+      source.isBar && resolveFieldBarAlignment(source.field) === alignment ? [i] : []
+    );
+    if (seriesIndexes.length === 0) {
+      return [];
+    }
+    const xs = seriesIndexes.flatMap((i) => sources[i].xs.map(Number)).sort((a, b) => a - b);
+    const bandCount = getTimeBandCount([xs], span);
+    const band = bandCount > 0 ? span / bandCount : span * SINGLE_POINT_BAND_RATIO;
+    return [{ seriesIndexes, offset: (-alignment * band * getBarWidthPercent(ctx.options.barWidth)) / 200 }];
   });
 }
 

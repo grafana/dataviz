@@ -1,4 +1,6 @@
 import { type AbsoluteTimeRange, dateTime } from '@grafana/data';
+import { type ComposeOption } from 'echarts';
+import type { XAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { isOnXAxisLabels, MIN_PAN_DISTANCE, msPerPixel, panTimeRange } from 'lib/echarts/timePan';
@@ -6,7 +8,7 @@ import { useEffect, useRef } from 'react';
 import { type TimeDrag } from '../TimeDragContext';
 
 /**
- * Moves the x axis only. `setOption` merges, so the series and the other axes do not change.
+ * Moves the x axes only. `setOption` merges, so the series and the y axes do not change.
  * The ticks are a fixed list for one range (`getTimeXTicks`), so the moved range gets its own list.
  * https://echarts.apache.org/en/option.html#xAxis.min
  */
@@ -15,7 +17,14 @@ function showAxisRange(chart: EChartsType, { from, to }: AbsoluteTimeRange, time
   const ticks = getTimeXTicks(timeRange, timeZone, plotWidth);
   // The edge labels of the last range do not stay hidden.
   const axisLabel = { showMinLabel: undefined, showMaxLabel: undefined, ...ticks.axisLabel };
-  chart.setOption({ xAxis: [{ min: from, max: to, ...ticks, axisLabel }] });
+  // The hidden x axes of "Bar alignment" (`getBarAlignmentAxes`) keep their distance from the first x axis.
+  const option: ComposeOption<XAXisOption> = chart.getOption();
+  const axes = Array.isArray(option.xAxis) ? option.xAxis : [];
+  const hidden = axes.slice(1).map((axis) => {
+    const offset = Number(axis.min) - Number(axes[0].min);
+    return { min: from + offset, max: to + offset };
+  });
+  chart.setOption({ xAxis: [{ min: from, max: to, ...ticks, axisLabel }, ...hidden] });
 }
 
 /**
