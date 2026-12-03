@@ -82,7 +82,7 @@
     "jest-canvas-mock-compare": "0.1.1",
     "jest-environment-jsdom": "30.5.2",
     "prettier": "3.10.1",
-    "pretty-format": "30.4.1",
+    "pretty-format": "30.5.1",
     "replace-in-file-webpack-plugin": "1.0.6",
     "sass": "1.108.2",
     "sass-loader": "17.1.1",
