@@ -48,14 +48,19 @@ export interface MultivariateModel {
  * frame with a number field is read. The legend toggle and the color overrides name rows, not fields, so
  * the item reads them by name, as pie slices do.
  *
- * Returns `null` when no frame has a number field.
+ * Returns `null` when no frame has a number field, or when the series shape is too large (the data issue
+ * `too-many-series` then shows in place of the chart).
  */
 export function frameToMultivariate(
   frames: DataFrame[],
   theme: GrafanaTheme2,
   fieldConfig: FieldConfigSource | undefined
 ): MultivariateModel | null {
-  const frame = seriesToWideFrame(frames) ?? findCategoricalFrame(frames);
+  const wide = seriesToWideFrame(frames);
+  if (wide === 'too-large') {
+    return null;
+  }
+  const frame = wide ?? findCategoricalFrame(frames);
   if (!frame) {
     return null;
   }
@@ -81,6 +86,13 @@ export function frameToMultivariate(
 }
 
 /**
+ * Most cells (axes x rows) of the wide frame that `seriesToWideFrame` builds. Series with different metric
+ * names and different label sets give one axis and one row each, so the cell count is the square of the
+ * series count. This is a render bound, and it is not one of the suggestion limits.
+ */
+export const MULTIVARIATE_MAX_CELLS = 10_000;
+
+/**
  * The series shape as one wide frame, else `undefined` when the frames are not the series shape.
  *
  * The series shape has one number field for each series, with the labels on the field, and no row for each
@@ -94,10 +106,13 @@ export function frameToMultivariate(
  * - A label set with no series on an axis has a `null` value there.
  *
  * One frame is not the series shape when it has no labels, or when no label set has a value on two axes,
- * because each field is then one axis of the wide shape. A frame with no rows is ignored. The work is linear in the number of series, because the suggestion gate
+ * because each field is then one axis of the wide shape. A frame with no rows is ignored.
+ *
+ * Returns `'too-large'`, and builds no frame, when the wide frame has more than `MULTIVARIATE_MAX_CELLS`
+ * cells. `undefined` there would let the caller read only the first frame, with no message. The work is linear in the number of series, because the suggestion gate
  * calls this function before its size bounds apply.
  */
-export function seriesToWideFrame(frames: DataFrame[]): DataFrame | undefined {
+export function seriesToWideFrame(frames: DataFrame[]): DataFrame | 'too-large' | undefined {
   // A frame with no rows has no series.
   const numeric = frames.filter((frame) => frame.length > 0 && frame.fields.some(isNumberField));
   if (numeric.length === 0 || numeric.some((frame) => frame.length > 1 || frame.fields.some(isStringField))) {
@@ -136,6 +151,9 @@ export function seriesToWideFrame(frames: DataFrame[]): DataFrame | undefined {
   // transformation, has more axes and no gaps as the wide shape: one axis for each field.
   if (numeric.length === 1 && series.length === items.size) {
     return undefined;
+  }
+  if (axes.size * items.size > MULTIVARIATE_MAX_CELLS) {
+    return 'too-large';
   }
 
   const distinct = (key: 'metric' | 'refId') => new Set(series.map((entry) => entry[key])).size === axes.size;

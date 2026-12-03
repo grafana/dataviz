@@ -41,6 +41,8 @@ field is one axis. The Reduce transformation gives that frame. `seriesToWideFram
   different between the series.
 - A label set with no series on an axis has a gap on that axis.
 - The unit and the decimals of an axis come from the first series of the axis.
+- More than 10,000 cells (axes × rows, `MULTIVARIATE_MAX_CELLS`) are not drawn. The
+  panel shows a data issue that tells you to filter the query.
 
 Because both render types draw the same rows over the same axes, the legend
 (`buildRadarLegendItems`, one item for each row) and the tooltip (`dataIndex` → row,

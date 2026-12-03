@@ -197,6 +197,26 @@ describe('frameToMultivariate series shape', () => {
     expect(model.items.map((item) => item.values)).toEqual([[1, 2, 3]]);
   });
 
+  // Sparse data: each series has its own metric name and label set, so the wide frame is axes x items cells.
+  it('does not build the wide frame when it has too many cells', () => {
+    const sparse = Array.from({ length: 3000 }, (_, index) =>
+      toDataFrame({
+        refId: 'A',
+        fields: [
+          {
+            name: 'Value',
+            type: FieldType.number,
+            values: [index],
+            labels: { __name__: `metric_${index}`, service: `s${index}` },
+          },
+        ],
+      })
+    );
+
+    expect(seriesToWideFrame(sparse)).toBe('too-large');
+    expect(frameToMultivariate(sparse, theme, undefined)).toBeNull();
+  });
+
   it('does not read frames as the series shape when two series have the same axis and labels', () => {
     expect(
       seriesToWideFrame([seriesFrame('A', 'api', 1), seriesFrame('A', 'api', 2), seriesFrame('B', 'api', 3)])

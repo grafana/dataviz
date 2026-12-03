@@ -27,6 +27,7 @@ const TOO_FEW_AXES_FIX: Record<TooFewAxesFix, string> = {
 export const MULTIVARIATE_ISSUE_MESSAGES = {
   'too-few-axes': (chart: 'radar' | 'parallel', min: number, fix: TooFewAxesFix = 'add') =>
     `${chart === 'radar' ? 'Radar' : 'Parallel coordinates'} needs ${min} or more number fields. Each number field is one axis. ${TOO_FEW_AXES_FIX[fix]}`,
+  'too-many-series': 'The data has too many axes and series to draw. Filter the query.',
   'all-values-empty': 'All values are empty. Check the query, or the time range.',
 };
 
@@ -48,6 +49,9 @@ export function getMultivariateIssue(
   if (shape) {
     return getTextNumberIssue(frames) ?? shape;
   }
+  if (seriesToWideFrame(frames) === 'too-large') {
+    return { reason: 'too-many-series', message: MULTIVARIATE_ISSUE_MESSAGES['too-many-series'] };
+  }
   const model = frameToMultivariate(frames, theme, undefined);
   if (!model) {
     return undefined;
@@ -67,6 +71,7 @@ export function getMultivariateIssue(
 
 /** The fix for too few axes; see `TooFewAxesFix`. */
 function fixFor(frames: DataFrame[], rows: number, min: number): TooFewAxesFix {
+  // `too-large` does not reach this function: `getMultivariateIssue` returns before it.
   if (seriesToWideFrame(frames)) {
     return 'series';
   }

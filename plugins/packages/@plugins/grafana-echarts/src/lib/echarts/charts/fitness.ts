@@ -459,6 +459,9 @@ export const scoreMultivariate = (summary: PanelDataSummary): VisualizationSugge
     return undefined;
   }
   const wide = seriesToWideFrame(framesOf(summary));
+  if (wide === 'too-large') {
+    return undefined;
+  }
   const numericFrames = wide ? [wide] : framesOf(summary).filter((frame) => frame.fields.some(isNumberField));
   if (numericFrames.length !== 1) {
     return undefined;

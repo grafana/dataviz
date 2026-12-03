@@ -74,6 +74,20 @@ describe('getMultivariateIssue', () => {
     expect(getMultivariateIssue(frames, theme, 'parallel')).toBeUndefined();
   });
 
+  // 200 series, each with its own metric name and label set: 200 axes x 200 rows.
+  it('tells to filter the query when the series give too many axes and rows', () => {
+    const sparse = Array.from({ length: 200 }, (_, index) =>
+      toDataFrame({
+        fields: [{ name: `m${index}`, type: FieldType.number, values: [1], labels: { service: `s${index}` } }],
+      })
+    );
+
+    expect(getMultivariateIssue(sparse, theme, 'radar')).toEqual({
+      reason: 'too-many-series',
+      message: MULTIVARIATE_ISSUE_MESSAGES['too-many-series'],
+    });
+  });
+
   it('tells to add number fields for one row with no labels', () => {
     const oneRow = toDataFrame({
       fields: [
