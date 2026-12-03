@@ -247,7 +247,8 @@ dependencies. It covers `discover-plugins` (targets, e2e, every validation error
 temp git repos), the scripts in `.github/scripts/` (with a fake `pnpm` on `PATH`, so no real builds), and
 security invariants over every **tracked** workflow and composite action: SHA-pinned third-party
 `uses:`, no `${{ }}` inside `run:`, top-level `permissions: {}`, per-job `permissions:`, and no job holding
-`pull-requests: write` checks out this repo or runs package or repo code. It also fails if a cached task
+`pull-requests: write` checks out this repo or runs package or repo code. It fails if a glob in
+`.github/labeler.yml` (the PR label rules) matches no tracked file. It also fails if a cached task
 in `plugins/turbo.json` narrows its `inputs` without `$TURBO_DEFAULT$`, or if `test`/`test:ci` stop
 depending on `^transit` (Jest reads workspace packages such as `@shared/core` from source, so their files
 must be in the test hash), or if `build-types` stops declaring its `.cache/tsbuild/**` outputs (a cache hit

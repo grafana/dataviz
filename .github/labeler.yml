@@ -16,44 +16,49 @@ plugin/echarts:
   - changed-files:
       - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**
 
-# One label per src/modules/ directory that has a label. hierarchy,
-# status-history and stream have none. plugin/echarts/histogram has no
-# directory (histogram is a mode of cartesian), so it is set by hand.
+# One label per panel family that has a label. A family's folder has the same
+# name in src/modules, src/lib and provisioning/dashboards, so one glob finds
+# all of them. Family code in a shared folder (src/lib/echarts/charts, for
+# example) is not found: set that label by hand. hierarchy, status-history and
+# stream have no label. plugin/echarts/histogram has no folder (histogram is a
+# mode of cartesian), so it is set by hand.
 plugin/echarts/cartesian:
   - changed-files:
-      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/src/modules/cartesian/**
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/cartesian/**
 
 plugin/echarts/gauge:
   - changed-files:
-      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/src/modules/gauge/**
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/gauge/**
 
 plugin/echarts/geo:
   - changed-files:
-      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/src/modules/geo/**
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/geo/**
 
 plugin/echarts/heatmap:
   - changed-files:
-      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/src/modules/heatmap/**
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/heatmap/**
 
 plugin/echarts/multivariate:
   - changed-files:
-      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/src/modules/multivariate/**
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/multivariate/**
 
 plugin/echarts/piechart:
   - changed-files:
-      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/src/modules/part-to-whole/**
+      - any-glob-to-any-file:
+          - plugins/packages/@plugins/grafana-echarts/**/part-to-whole/**
+          - plugins/packages/@plugins/grafana-echarts/**/pie/**
 
 plugin/echarts/relations:
   - changed-files:
-      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/src/modules/relations/**
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/relations/**
 
 plugin/echarts/stat:
   - changed-files:
-      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/src/modules/stat/**
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/stat/**
 
 plugin/echarts/statetimeline:
   - changed-files:
-      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/src/modules/state-timeline/**
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/state-timeline/**
 
 shared/core:
   - changed-files:
@@ -71,6 +76,9 @@ area/renderer:
           - plugins/packages/@plugins/grafana-echarts/src/renderer/**
           - plugins/packages/@plugins/grafana-echarts/tests-renderer/**
           - plugins/packages/@plugins/grafana-echarts/*renderer*
+          - plugins/packages/@plugins/grafana-echarts/scripts/*renderer*
+          - plugins/packages/@plugins/grafana-echarts/scripts/renderer-harness/**
+          - plugins/packages/@plugins/grafana-echarts/docs/renderer.md
           - .github/workflows/renderer.yml
 
 area/release:
