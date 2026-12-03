@@ -25,8 +25,14 @@ comes from the previous geometry.
 
 After a resize, the axis can be outside the ribbon. The full ribbon then shows one end color.
 
-The `source` and `target` colors do not have this problem. `ChordEdge` reads them from the final node color when it
-draws.
+The chord panel has this defect today. `gradient` is the default link color, and `getChordLinkStyle` sends it to
+ECharts. The ribbons show gradients on load and one flat color after a resize of the panel. There is no correction in
+the plugin.
+
+- If chord ribbons show one flat color after a resize, your change is not the cause.
+- Do not record a canvas baseline of a chord `gradient` after a resize.
+- If a dashboard must show stable colors, set the link color to `source` or `target`. `ChordEdge` reads these from the
+  final node color when it draws.
 
 Source: `node_modules/echarts/lib/chart/chord/ChordEdge.js`.
 
@@ -86,5 +92,5 @@ These rules add to [relations-data-sources.md](relations-data-sources.md). They 
   and `Value #B` as different fields, and half of the marks have no value.
 - Prometheus calculates `topk` in a range query at each step. `topk(6, …[$__rate_interval])` returned 20 series.
   `topk(6, …[$__range])` returned 7. Use `$__range` to keep the number of edges constant.
-- A multi-value variable becomes a regular expression group, for example `(a|b)`, also when one value is selected. Use
-  the `=~` matcher.
+- Grafana escapes the value of a multi-value variable as a regular expression. Two or more selected values become a
+  group, for example `(a|b)`. One selected value has no parentheses. Use the `=~` matcher in the two cases.
