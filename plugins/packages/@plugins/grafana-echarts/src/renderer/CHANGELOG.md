@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.19.1...grafana-echarts-renderer/v0.20.0) (2026-12-03)
+
+
+### 🎉 Features
+
+* **cartesian:** make Histogram a Series type ([#407](https://github.com/grafana/dataviz/issues/407)) ([5dc9311](https://github.com/grafana/dataviz/commit/5dc9311dde80e63949c6ceee853b32382ef2850d))
+
 ## [0.19.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.19.0...grafana-echarts-renderer/v0.19.1) (2026-12-03)
 
 
