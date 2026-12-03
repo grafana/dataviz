@@ -17,8 +17,9 @@ The user transformations of the panel run before the buckets, because Grafana gi
 panel. Each bucket is one bar from its lower bound to its upper bound, on a linear x axis. The bars are an ECharts
 `custom` series (`lib/echarts/options/histogram.ts`). A field override of the Series type has no effect.
 
-A panel saved with the older `histogram` switch gets the Series type `histogram` from the migration handler of the
-module (`../migration.ts`). The Renderer applies the same conversion to a saved viz spec.
+The panel has no migration from the older `histogram` switch, because the panel plugin is not released. The
+Renderer reads `histogram: true` of a viz spec as the Series type `histogram` (`src/renderer/histogramOption.ts`),
+because the `histogram` chart row of the contract sets it.
 
 When the first two buckets have different sizes, the x axis is a log axis with base 2, as core `useLogScale`. The
 exponential buckets of a Prometheus native histogram (a sparse heatmap-cells frame) are such buckets. The range is

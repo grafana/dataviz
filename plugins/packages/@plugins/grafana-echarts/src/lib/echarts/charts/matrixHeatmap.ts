@@ -14,10 +14,11 @@ import { type BaseOptionParts, type ChartContext, type EChartMatrixHeatmapOption
  * drawn by the native ECharts `heatmap` series on two category axes.
  * https://echarts.apache.org/en/option.html#series-heatmap
  *
- * Consumes the wide/pivot shape (see `frameToMatrixHeatmap`): the first frame's
- * string field supplies the Y (row) categories and each numeric field is an X
- * (column) category. Cells-only: unlike the binned layout there is no cartesian
- * overlay. Returns null when no numeric data is present (empty panel).
+ * Consumes the wide/pivot shape (see `frameToMatrixHeatmap`): the string field
+ * of a frame supplies the Y (row) categories and each numeric field is an X
+ * (column) category. Several frames join by row label and column name.
+ * Cells-only: unlike the binned layout there is no cartesian overlay. Returns
+ * null when no numeric data is present (empty panel).
  */
 export function buildMatrixHeatmapOption(
   ctx: ChartContext<HeatmapSeriesType>,

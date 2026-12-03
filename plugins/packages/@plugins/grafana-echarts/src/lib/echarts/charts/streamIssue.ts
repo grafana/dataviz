@@ -22,7 +22,6 @@ export function getStreamIssue(
 ): ChartDataIssue | undefined {
   const shape = getFieldShapeIssue(frames, { time: true, number: true });
   if (shape?.reason === 'time-field-missing') {
-    // No `needsTimeField` flag: with the flag, the Grafana view shows its own text and not the fix step.
     return { reason: shape.reason, message: STREAM_ISSUE_MESSAGES['time-field-missing'] };
   }
   if (shape) {

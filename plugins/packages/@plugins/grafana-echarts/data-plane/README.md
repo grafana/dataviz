@@ -77,15 +77,24 @@ currently [../docs/relations-data-sources.md](../docs/relations-data-sources.md)
 
 ## Known limitations
 
-The biggest cross-cutting gap is **single-frame handling**: the categorical,
-multi-value, matrix-heatmap, and hierarchy models read a single source frame and
-drop the rest, so multi-frame responses (`*Multi`, one-frame-per-series
-datasources like Prometheus) are not merged. They pick it with
-`findCategoricalFrame` (`src/lib/echarts/converters/frames.ts`), the first frame
-with a numeric field; hierarchy's flame-graph path likewise takes the first
-flame-graph frame. See [#73](https://github.com/grafana/dataViz/issues/73).
+The biggest cross-cutting gap is **single-frame handling**: the multi-value and
+multivariate models read a single source frame and drop the rest, so multi-frame
+responses (`*Multi`, one-frame-per-series datasources like Prometheus) are not
+merged. They pick it with `findCategoricalFrame`
+(`src/lib/echarts/converters/frames.ts`), the first frame with a numeric field;
+hierarchy's flame-graph path likewise takes the first flame-graph frame. See
+[#172](https://github.com/grafana/dataViz/issues/172) for the multivariate model.
 
-Four models are genuine exceptions and do read every frame:
+Seven models do read every frame:
+
+- **Category-axis cartesian** joins the series of every frame by category label
+  (`framesToCategoryCartesian`,
+  `src/lib/echarts/converters/categoryCartesianModel.ts`).
+- **Matrix heatmap** joins every frame that has a string field and a number
+  field by row label and column name (`frameToMatrixHeatmap`,
+  `src/lib/echarts/converters/matrixHeatmap.ts`).
+- **Hierarchy** (flat path) makes one node for each row of every frame that has
+  a number field (`frameToHierarchy`, `src/lib/echarts/converters/hierarchy.ts`).
 
 - **Part-to-whole** (pie, funnel) delegates to Grafana's own
   `getFieldDisplayValues` (`resolvePieSlices` in

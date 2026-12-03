@@ -307,6 +307,33 @@ describe('Panel canvas renders', () => {
           height,
         });
       });
+
+      // The second frame adds the row `d` and the column `c4`, so the tiles that
+      // no frame supplies are empty. The first frame wins the tile (`c3`, `a`).
+      it('renders two frames joined by row label and column name', async () => {
+        const second = toDataFrame({
+          fields: [
+            { name: 'row', type: FieldType.string, values: ['d', 'a'] },
+            { name: 'c3', type: FieldType.number, values: [2, 9] },
+            { name: 'c4', type: FieldType.number, values: [7, 5] },
+          ],
+        });
+        const { container } = render(
+          getComponent([frame, second], 'heatmap', {
+            heatmapLayout: 'matrix',
+            zLevel: { series: SERIES_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+          width,
+          height,
+        });
+      });
     });
 
     // heatmap-rows without `le` labels: each numeric field is an ordinal bucket
@@ -558,6 +585,31 @@ describe('Panel canvas renders', () => {
         const { container } = render(
           getComponent(
             [categoricalFrame],
+            'treemap',
+            { zLevel: { series: SERIES_ZLEVEL }, animation: { enabled: false } },
+            undefined,
+            undefined,
+            'hierarchy'
+          )
+        );
+
+        const { defaultEvents, seriesEvents } = await getSeriesCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+          width,
+          height,
+        });
+      });
+
+      // Each row of each frame is one top-level node. The second frame has no
+      // string field, so its node has the name of its series.
+      it('renders a treemap from two flat frames', async () => {
+        const series = toDataFrame({
+          fields: [{ name: 'Value', type: FieldType.number, values: [25], labels: { service: 'Ops' } }],
+        });
+        const { container } = render(
+          getComponent(
+            [categoricalFrame, series],
             'treemap',
             { zLevel: { series: SERIES_ZLEVEL }, animation: { enabled: false } },
             undefined,

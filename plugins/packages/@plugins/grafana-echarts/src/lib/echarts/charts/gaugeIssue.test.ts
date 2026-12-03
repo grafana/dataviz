@@ -12,7 +12,6 @@ describe('getGaugeIssue', () => {
     expect(getGaugeIssue([frame(FieldType.string, ['12.5', '7'])])).toEqual({
       reason: 'number-as-text',
       message: GAUGE_ISSUE_MESSAGES['number-as-text']('load'),
-      needsNumberField: true,
     });
   });
 
@@ -24,7 +23,6 @@ describe('getGaugeIssue', () => {
     expect(getGaugeIssue(frames)).toEqual({
       reason: 'number-field-missing',
       message: GAUGE_ISSUE_MESSAGES['number-field-missing'],
-      needsNumberField: true,
     });
   });
 });

@@ -346,6 +346,74 @@
       ],
       "title": "Matrix heatmap (color scale hidden)",
       "type": "grafana-echartsheatmap-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Two queries. Query A has the rows API and Web and the columns Mon, Tue and Wed. Query B has the rows DB and API and the columns Wed, Thu and Fri. The panel joins the frames by row label and column name. A cell that no frame has is empty. The cell (Wed, API) is in the two frames, and the value of query A (3) wins.",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "id": 6,
+      "options": {
+        "seriesType": "heatmap",
+        "heatmapLayout": "matrix",
+        "heatmapColorScheme": "spectral",
+        "heatmapColorScale": {
+          "placement": "right"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "Service,Mon,Tue,Wed\nAPI,12,19,3\nWeb,8,11,14"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "B",
+          "scenarioId": "csv_content",
+          "csvContent": "Service,Wed,Thu,Fri\nDB,9,4,15\nAPI,99,5,2"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "Mon", "destinationType": "number" },
+              { "targetField": "Tue", "destinationType": "number" },
+              { "targetField": "Wed", "destinationType": "number" },
+              { "targetField": "Thu", "destinationType": "number" },
+              { "targetField": "Fri", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "Matrix heatmap (two queries)",
+      "type": "grafana-echartsheatmap-panel"
     }
   ],
   "refresh": "",

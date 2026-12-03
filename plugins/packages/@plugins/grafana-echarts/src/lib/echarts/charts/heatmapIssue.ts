@@ -23,14 +23,15 @@ export function getHeatmapIssue(frames: DataFrame[], layout: HeatmapLayout): Cha
   if (shape) {
     return shape;
   }
-  // The frame that each layout reads: the first frame with a number field.
+  // The first frame with a number field shows if the data is for the binned layout.
   const frame = frames.find((f) => f.fields.some(isNumberField));
   if (!frame || frame.meta?.type === 'heatmap-cells') {
     return undefined;
   }
   const hasTime = hasField(frame, isTimeField);
-  const hasString = hasField(frame, isStringField);
-  if (layout === 'matrix' && !hasString) {
+  // The matrix layout reads each frame that has a string field and a number field.
+  const hasMatrixFrame = frames.some((f) => hasField(f, isNumberField) && hasField(f, isStringField));
+  if (layout === 'matrix' && !hasMatrixFrame) {
     return hasTime
       ? { reason: 'layout-mismatch', message: HEATMAP_ISSUE_MESSAGES['layout-mismatch'] }
       : { reason: 'matrix-axis-missing', message: HEATMAP_ISSUE_MESSAGES['matrix-axis-missing'] };

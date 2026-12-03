@@ -19,6 +19,11 @@ overrides:
   # bundle; scoped to that package so it doesn't affect other workspace
   # members that may depend on moment independently.
   '@plugins/grafana-clock-panel>moment': 2.30.1
+  # Security fixes for transitive dependencies. Dependabot cannot make these
+  # updates: it only tries the newest major, which the parents do not accept.
+  # Remove an override when no parent resolves to a vulnerable version.
+  cross-spawn@>=7.0.0 <7.1.0: ^7.1.0 # GHSA-ghv9-86vm-4v8m, via eslint, execa, webpack-cli
+  websocket-driver@<0.8.0: ^0.8.0 # GHSA-v36f-rjg3-3v46, via webpack-livereload-plugin
 patchedDependencies:
   # Imported with grafana-echarts; its canvas snapshot tests depend on this
   # patch. pnpm only reads patchedDependencies from the workspace root, so the
