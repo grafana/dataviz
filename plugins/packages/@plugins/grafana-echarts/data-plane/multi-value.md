@@ -42,7 +42,8 @@ Fields are resolved by a case-insensitive name convention:
   back to `"OHLC"`), colored from the `close` field.
 - Each boxplot frame with the five fields is **one series**, colored from the
   `median` field. The name is `frame.name`, then the refId, then `"Boxplot"`. If
-  a name repeats, the labels of the frame are added to it. If no frame has the
+  a name repeats, the labels of the frame are added to it. A name that still
+  repeats gets a number, from 2, so each name is unique. If no frame has the
   five fields, the frames are joined on their time or category field and drawn
   as one series.
 - Before mapping, fields that are not string, numeric, or time are stripped

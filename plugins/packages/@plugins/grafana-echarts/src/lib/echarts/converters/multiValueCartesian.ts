@@ -199,8 +199,26 @@ function resolveBoxplotFrames(frames: DataFrame[]): DataFrame[] {
   return joined && frameHasNumericFieldsNamed(joined, BOXPLOT_FIELDS) ? [joined] : [];
 }
 
-/** The name of a boxplot series: the frame name, then the refId. */
-const boxplotSeriesName = (frame: DataFrame) => seriesName(frame, frame.refId ?? 'Boxplot');
+/**
+ * The name of each boxplot series: the frame name, then the refId. A legend item and a color override act on a
+ * name, so each name is unique. One query can return several frames with the same name (for example, one for each
+ * host), so a name that repeats gets the labels of the frame. A name that still repeats gets a number, from 2.
+ */
+function boxplotSeriesNames(frames: DataFrame[]): string[] {
+  const base = frames.map((frame) => seriesName(frame, frame.refId ?? 'Boxplot'));
+  const used = new Set<string>();
+  return frames.map((frame, index) => {
+    const repeats = base.indexOf(base[index]) !== base.lastIndexOf(base[index]);
+    const labels = repeats ? resolveMultiValueFields(frame, 'boxplot')?.[2].labels : undefined;
+    const name = labels ? `${base[index]} ${formatLabels(labels)}` : base[index];
+    let unique = name;
+    for (let count = 2; used.has(unique); count++) {
+      unique = `${name} ${count}`;
+    }
+    used.add(unique);
+    return unique;
+  });
+}
 
 /** One boxplot series: its legend name and how its items map back to the frame. */
 interface BoxplotSeriesSource extends MultiValueSourceMapping {
@@ -216,17 +234,13 @@ function resolveBoxplotSeries(
   timeRange?: TimeRange
 ): { categories: string[]; series: BoxplotSeriesSource[] } {
   const drawn = resolveBoxplotFrames(frames);
-  const names = drawn.map(boxplotSeriesName);
+  const names = boxplotSeriesNames(drawn);
   const parts = drawn.map((frame, index) => {
     const rows = resolveRowIndices(frame, timeRange);
-    // `resolveBoxplotFrames` returns only frames with a full field set.
-    const fields = resolveMultiValueFields(frame, 'boxplot')!;
-    // One query can return several frames with the same name (for example, one for each host). A legend
-    // item acts on a name, so a name that repeats gets the labels of the frame.
-    const labels = names.indexOf(names[index]) !== names.lastIndexOf(names[index]) ? fields[2].labels : undefined;
     return {
-      name: labels ? `${names[index]} ${formatLabels(labels)}` : names[index],
-      fields,
+      name: names[index],
+      // `resolveBoxplotFrames` returns only frames with a full field set.
+      fields: resolveMultiValueFields(frame, 'boxplot')!,
       rows,
       labels: resolveMultiValueCategories(frame, rows),
       hasTime: frame.fields.some(isTimeField),
@@ -335,7 +349,7 @@ export function getBoxplotDataIssue(ctx: ChartContext): ChartDataIssue | undefin
               row + 1,
               BOXPLOT_FIELDS[i],
               BOXPLOT_FIELDS[i + 1],
-              drawn.length > 1 ? boxplotSeriesName(frame) : undefined
+              drawn.length > 1 ? boxplotSeriesNames(drawn)[drawn.indexOf(frame)] : undefined
             ),
           };
         }

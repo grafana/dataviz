@@ -314,6 +314,39 @@ describe('multiValueCartesianToEChartsOption', () => {
       expect(result!.series.map((series) => series.name)).toEqual(['A {host="h1"}', 'A {host="h2"}', 'B']);
     });
 
+    it('gives each series a unique name when frames have the same name and no labels, or the same labels', () => {
+      const same = () => {
+        const frame = queryFrame(['a'], { refId: 'B' });
+        frame.fields.forEach((field) => (field.labels = { host: 'h1' }));
+        return frame;
+      };
+      const frames = [
+        queryFrame(['a'], { refId: 'A' }),
+        queryFrame(['a'], { refId: 'A' }),
+        queryFrame(['a'], { refId: 'A' }),
+        same(),
+        same(),
+      ];
+      const ctx = makeContext(frames, 'boxplot');
+      const names = () =>
+        (multiValueCartesianToEChartsOption(ctx)!.series as Array<{ name: string }>).map((series) => series.name);
+
+      expect(names()).toEqual(['A', 'A 2', 'A 3', 'B {host="h1"}', 'B {host="h1"} 2']);
+
+      // A color override on one name colors only that series.
+      ctx.fieldConfig.overrides = [
+        {
+          matcher: { id: 'byName', options: 'A 2' },
+          properties: [{ id: 'color', value: { mode: 'fixed', fixedColor: '#123456' } }],
+        },
+      ];
+      const colors = (
+        multiValueCartesianToEChartsOption(ctx)!.series as Array<{ itemStyle?: { color?: unknown } }>
+      ).map((series) => series.itemStyle?.color);
+      expect(colors.filter((color) => color === '#123456')).toHaveLength(1);
+      expect(colors[1]).toBe('#123456');
+    });
+
     it('puts the time categories of several frames in time order', () => {
       const timed = (times: number[]): DataFrame =>
         toDataFrame({
