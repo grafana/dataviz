@@ -100,7 +100,8 @@ bundle stats do not. See [RELEASES.md](RELEASES.md#the-renderer).
 - **Compatibility** doesn't fail. levitate flags any type change in an export the plugin uses, and most of
   those don't break anything at run time. A hit shows as a warning. When the PR changes files in the
   plugin's own directory, it also shows as a PR comment with the details: a lockfile or CI change selects
-  every package, but cannot add a hit the author can act on. The
+  every package, and the hit is then usually one the plugin already had. This cuts comment noise and is
+  not a proof: a `@shared` change can add a hit, and it shows as the warning only. The
   e2e jobs show whether it really breaks. A later clean run for that plugin removes the comment, and so does
   a run where the PR no longer changes the plugin's files; if a later
   push takes the package out of the PR's changes, that plugin isn't checked again and its comment stays. If levitate

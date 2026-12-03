@@ -165,9 +165,9 @@ jobs:
           name: levitate-${{ matrix.target.id }}
           path: levitate-report
 
-      # A lockfile or CI change selects every package, but only a change to the
-      # plugin's own files can add an incompatibility its author can act on.
-      # Elsewhere the warning annotation on the run is enough.
+      # Cuts comment noise: a lockfile or CI change selects every package, and
+      # the hit is then usually one the plugin already had. Not a proof: a
+      # @shared change can add a hit and gets only the warning annotation.
       # Inline, not a .github/scripts file: this job checks out nothing.
       - name: Check whether the PR touches the plugin
         id: touched
