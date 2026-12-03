@@ -105,6 +105,12 @@ for (const set of fixtureSets()) {
     const timePicker = app.getByTestId('data-testid TimePicker Open Button');
     if ((await timePicker.count()) > 0) {
       await timePicker.click();
+      // The calendar of the Absolute tab has its own icons.
+      await app.getByRole('tab', { name: 'Absolute', exact: true }).click();
+      await app.getByRole('button', { name: 'Open calendar' }).first().click();
+      await expect(app.getByRole('dialog', { name: 'Calendar' })).toBeVisible();
+      // After this click, the iframe has no idle period until the next input, so `settle` gets no `pong`.
+      await page.mouse.move(box.x, box.y);
       await settle(page);
     }
     expect(await iconRequests(page)).toEqual([]);
@@ -138,6 +144,8 @@ test('the delivery.8 interactions reach their states', async ({ page }) => {
   await app.getByTestId('data-testid TimePicker Open Button').click();
   await app.getByRole('tab', { name: 'Absolute', exact: true }).click();
   await expect(app.getByRole('button', { name: 'Apply time range', exact: true })).toBeVisible();
+  await app.getByRole('button', { name: 'Open calendar' }).first().click();
+  await expect(app.getByRole('dialog', { name: 'Calendar' })).toBeVisible();
 });
 
 test('the manifest gives the version and the specVersions of the built bundle', async ({ page }) => {
