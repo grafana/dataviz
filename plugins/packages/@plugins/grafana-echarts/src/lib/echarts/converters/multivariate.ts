@@ -92,6 +92,10 @@ export function frameToMultivariate(
  *   takes the metric name when each axis has its own, else the query name.
  * - Each label set is one row. Its name is the values of the labels that are different between the series.
  * - A label set with no series on an axis has a `null` value there.
+ *
+ * One frame is not the series shape when it has no labels or one metric name, because each field is then
+ * one axis of the wide shape. The work is linear in the number of series, because the suggestion gate
+ * calls this function before its size bounds apply.
  */
 export function seriesToWideFrame(frames: DataFrame[]): DataFrame | undefined {
   const numeric = frames.filter((frame) => frame.fields.some(isNumberField));
@@ -107,15 +111,31 @@ export function seriesToWideFrame(frames: DataFrame[]): DataFrame | undefined {
       return { field, refId, metric, labels, axis: `${refId}\0${metric}`, item: formatLabels(labels) };
     })
   );
-  const groupBy = (key: 'axis' | 'item') => {
-    const groups = new Map<string, typeof series>();
-    for (const entry of series) {
-      groups.set(entry[key], [...(groups.get(entry[key]) ?? []), entry]);
+  // One frame with one row and no labels is the wide shape with one item.
+  if (numeric.length === 1 && series.every(({ labels }) => Object.keys(labels).length === 0)) {
+    return undefined;
+  }
+
+  // The first series of each axis and of each item, and the series of each axis by item.
+  const axes = new Map<string, { first: (typeof series)[number]; byItem: Map<string, Field<number>> }>();
+  const items = new Map<string, (typeof series)[number]>();
+  for (const entry of series) {
+    const axis = axes.get(entry.axis) ?? { first: entry, byItem: new Map() };
+    // Two series with the same axis and labels: one value has no place, so this is not the series shape.
+    if (axis.byItem.has(entry.item)) {
+      return undefined;
     }
-    return groups;
-  };
-  const axes = groupBy('axis');
-  const items = groupBy('item');
+    axes.set(entry.axis, axis);
+    axis.byItem.set(entry.item, entry.field);
+    if (!items.has(entry.item)) {
+      items.set(entry.item, entry);
+    }
+  }
+  // One frame with one metric name, for example the output of the Reduce transformation, has more axes as
+  // the wide shape: one for each field.
+  if (numeric.length === 1 && axes.size === 1) {
+    return undefined;
+  }
 
   const distinct = (key: 'metric' | 'refId') => new Set(series.map((entry) => entry[key])).size === axes.size;
   const axisName = distinct('metric')
@@ -133,16 +153,18 @@ export function seriesToWideFrame(frames: DataFrame[]): DataFrame | undefined {
       name: 'series',
       type: FieldType.string,
       config: {},
-      values: [...items.values()].map(([{ labels }]) =>
+      values: [...items.values()].map(({ labels }) =>
         nameKeys
           .map((key) => labels[key] ?? '')
           .join(' ')
           .trim()
       ),
     },
-    ...[...axes.values()].map((group): Field => {
-      const sources = [...items.keys()].map((item) => group.find((entry) => entry.item === item)?.field);
-      const [first] = group;
+    ...[...axes.values()].map(({ first, byItem }): Field => {
+      const sources = [...items.keys()].map((item) => byItem.get(item));
+      // A row with no series on this axis reads the links of its first series, because the tooltip reads
+      // the links of a row from the first axis.
+      const linkSources = [...items.values()].map(({ field }, row) => sources[row] ?? field);
       return {
         // The config of the first series gives the unit and the decimals of the axis. Its `displayNameFromDS`
         // names one series, not the axis.
@@ -153,7 +175,7 @@ export function seriesToWideFrame(frames: DataFrame[]): DataFrame | undefined {
         config: { ...first.field.config, displayNameFromDS: undefined },
         values: sources.map((source) => source?.values[0] ?? null),
         // Each row reads the data links of its own series, which is row 0 of the source field.
-        getLinks: (config) => sources[config.valueRowIndex ?? 0]?.getLinks?.({ ...config, valueRowIndex: 0 }) ?? [],
+        getLinks: (config) => linkSources[config.valueRowIndex ?? 0]?.getLinks?.({ ...config, valueRowIndex: 0 }) ?? [],
       };
     }),
   ];

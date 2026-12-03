@@ -74,6 +74,19 @@ describe('getMultivariateIssue', () => {
     expect(getMultivariateIssue(frames, theme, 'parallel')).toBeUndefined();
   });
 
+  it('tells to add number fields for one row with no labels', () => {
+    const oneRow = toDataFrame({
+      fields: [
+        { name: 'cpu', type: FieldType.number, values: [1] },
+        { name: 'mem', type: FieldType.number, values: [2] },
+      ],
+    });
+
+    expect(getMultivariateIssue([oneRow], theme, 'radar')?.message).toBe(
+      'Radar needs 3 or more number fields. Each number field is one axis. Add number fields to the query.'
+    );
+  });
+
   // Transpose would make each timestamp an axis.
   it('does not name Transpose for a time series', () => {
     const series = toDataFrame({

@@ -30,8 +30,9 @@ frame with a number field is read.
 
 The panel also reads the series shape: one number field for each series, with the
 labels on the field (numeric multi and numeric wide). The data is this shape when
-each frame with a number field has at most one row and no string field.
-`seriesToWideFrame` changes it to the wide shape:
+each frame with a number field has at most one row and no string field. One frame
+with no labels, or with one metric name, stays the wide shape with one row: each
+field is one axis. The Reduce transformation gives that frame. `seriesToWideFrame` changes it to the wide shape:
 
 - Each **query** and **metric name** (the `__name__` label, else the field name) is
   one **axis**. The axis takes the metric name when each axis has its own, else the

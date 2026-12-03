@@ -1,5 +1,5 @@
 import { createTheme, type FieldConfigSource, FieldType, toDataFrame } from '@grafana/data';
-import { frameToMultivariate } from 'lib/echarts/converters/multivariate';
+import { frameToMultivariate, seriesToWideFrame } from 'lib/echarts/converters/multivariate';
 
 const theme = createTheme();
 
@@ -132,5 +132,48 @@ describe('frameToMultivariate series shape', () => {
     const [axis] = frameToMultivariate(frames, theme, undefined)!.axes;
 
     expect(axis.field.getLinks!({ valueRowIndex: 1 })[0].href).toBe('/1/0');
+  });
+
+  // The tooltip reads the links of a row from the first axis, where `web` has no series.
+  it('gives an item with no series on an axis the data links of its first series', () => {
+    const frames = [seriesFrame('A', 'api', 1), seriesFrame('B', 'api', 2), seriesFrame('B', 'web', 3)];
+    frames[2].fields[1].getLinks = () => [{ href: '/web', title: '', target: '_self', origin: frames[2].fields[1] }];
+    const [axis] = frameToMultivariate(frames, theme, undefined)!.axes;
+
+    expect(axis.field.getLinks!({ valueRowIndex: 1 })[0].href).toBe('/web');
+  });
+
+  // One frame with one row is also the output of the Reduce transformation: each field is one axis.
+  const oneRow = (fields: Array<{ name: string; service?: string }>) =>
+    toDataFrame({
+      refId: 'A',
+      fields: fields.map(({ name, service }, index) => ({
+        name,
+        type: FieldType.number,
+        values: [index],
+        ...(service ? { labels: { service } } : {}),
+      })),
+    });
+
+  it('keeps one axis for each field when one frame has one metric name', () => {
+    const frame = oneRow(['api', 'web', 'db', 'cache'].map((service) => ({ name: 'Value', service })));
+    const model = frameToMultivariate([frame], theme, undefined)!;
+
+    expect(model.axes.map((axis) => axis.name)).toEqual(['api', 'web', 'db', 'cache']);
+    expect(model.items.map((item) => item.values)).toEqual([[0, 1, 2, 3]]);
+  });
+
+  it('keeps one axis for each field when one frame has no labels', () => {
+    const frame = oneRow([{ name: 'value' }, { name: 'value' }, { name: 'value' }]);
+    const model = frameToMultivariate([frame], theme, undefined)!;
+
+    expect(model.axes).toHaveLength(3);
+    expect(model.items.map((item) => item.values)).toEqual([[0, 1, 2]]);
+  });
+
+  it('does not read frames as the series shape when two series have the same axis and labels', () => {
+    expect(
+      seriesToWideFrame([seriesFrame('A', 'api', 1), seriesFrame('A', 'api', 2), seriesFrame('B', 'api', 3)])
+    ).toBe(undefined);
   });
 });
