@@ -77,7 +77,7 @@ part-to-whole's slice bounds **plus a snapshot-shape requirement part-to-whole d
 not have.** The asymmetry is real and worth knowing: this family has no
 `reduceOptions`. The flat path emits one node per _row_ (see the table below), so
 where a pie reduces a five-series time series to five slices, a treemap over the same
-frames would draw one node per timestamp named `"0"`, `"1"`, …. A time dimension is
+frames would draw one node per timestamp, each with the name of its series. A time dimension is
 therefore disqualifying here and is not for part-to-whole — see
 [part-to-whole.md](./part-to-whole.md#detection).
 
@@ -122,24 +122,42 @@ than one top-level node. Nothing is logged.
 
 ### Flat categorical path
 
-When no frame is a flame graph, the converter delegates to `frameToCategorical`
-and flattens the result:
+When no frame is a flame graph, the converter reads each frame that has a
+numeric field. Each row of each frame is one root, in frame order:
 
-| Grafana field         | Used as                                                                            |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| First `string` field  | Node names (one root per row). With no string field, row indices `"0"`, `"1"`, ... |
-| First `number` field  | Node values (`categorical.series[0].values[row]`)                                  |
-| Other `number` fields | **Dropped**                                                                        |
-| `time` fields         | Ignored                                                                            |
+| Grafana field         | Used as                                                                                      |
+| --------------------- | -------------------------------------------------------------------------------------------- |
+| First `string` field  | Node names (one root per row). With no string field, the display name of the `number` field. |
+| First `number` field  | Node values                                                                                  |
+| Other `number` fields | **Dropped**                                                                                  |
+| `time` fields         | Ignored                                                                                      |
 
 Every node is a root; `children` is never populated on this path.
 
+A frame with no string field is one series, so each of its nodes has the display
+name of its number field. Core Pie chart names a row the same way
+(`getSmartDisplayNameForRow` in `@grafana/data`). This is the `NumericMulti`
+shape (one frame for each series, for example a Prometheus instant query with
+the Time series format): each series is one node with the name of the series.
+The name does not change with the number of frames, so a dashboard variable
+that narrows the query to one series keeps the name of the node.
+
+Nodes with the same name stay as separate nodes. The legend toggle and a color
+override work by name, so they apply to all nodes with that name.
+
+Each node keeps its row (`sourceRowIndex`) and, for a frame after the first, the
+index of its value field (`sourceFieldIndex`), so the tooltip resolves the data
+links on the frame of the node.
+
+The "Treemap: two queries" panel in `provisioning/dashboards/hierarchy.json`
+shows this path.
+
 ### Node colors
 
-`getHierarchyValueField` re-derives the numeric field that sized the nodes — the
-flame-graph `value` field, or the first numeric field of the categorical frame —
-so `makeHierarchyColorResolver` (`src/lib/echarts/options/hierarchy.ts`) can
-color nodes from that field's Color scheme. A legend color-picker override wins
+`getHierarchyValueFields` re-derives the numeric fields that sized the nodes — the
+flame-graph `value` field, or the first numeric field of each flat frame — so
+`makeHierarchyColorResolver` (`src/lib/echarts/options/hierarchy.ts`) can
+color nodes from the Color scheme of the first of those fields. A legend color-picker override wins
 by node name; an explicitly-configured by-value scheme colors every node from
 its value; otherwise the classic palette colors top-level nodes by position and
 deeper nodes inherit ECharts' derived shades.
@@ -226,10 +244,11 @@ degenerates to the single-level forest described above. See
 
 ## Divergences from the data plane spec
 
-- **Single frame only.** The first flame-graph frame wins; otherwise
-  `findCategoricalFrame` returns the first frame with a numeric field and the
-  rest are dropped. Multi-frame responses are not merged — see
-  [#73](https://github.com/grafana/dataViz/issues/73).
+- **One flame-graph frame only.** The first flame-graph frame wins and the
+  other frames are dropped. The flat path reads each frame that has a numeric
+  field.
+- **One Color scheme on the flat path.** A by-value Color scheme comes from the
+  value field of the first frame, for the nodes of all frames.
 - **No fallback after a positive detection.** A frame tagged
   `preferredVisualisationType: 'flamegraph'` that lacks `level`, `value`, or
   `label` yields an empty root list, and `frameToHierarchy` returns `null`

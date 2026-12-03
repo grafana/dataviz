@@ -2,7 +2,7 @@
   "annotations": {
     "list": []
   },
-  "description": "Core Histogram (left) beside the ECharts cartesian panel in Histogram mode (right), with the same fixed data and options. Cases from the gdev Histogram dashboard (devenv/dev-dashboards/panel-histogram/histogram_tests.json).",
+  "description": "Core Histogram (left) beside the ECharts cartesian panel with the histogram series type (right), with the same fixed data and options. Cases from the gdev Histogram dashboard (devenv/dev-dashboards/panel-histogram/histogram_tests.json).",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -92,7 +92,7 @@
           "mode": "single",
           "sort": "none"
         },
-        "histogram": true,
+        "seriesType": "histogram",
         "bucketSize": 1
       },
       "targets": [
@@ -192,7 +192,7 @@
           "mode": "single",
           "sort": "none"
         },
-        "histogram": true
+        "seriesType": "histogram"
       },
       "targets": [
         {
@@ -291,7 +291,7 @@
           "mode": "single",
           "sort": "none"
         },
-        "histogram": true
+        "seriesType": "histogram"
       },
       "targets": [
         {
@@ -402,7 +402,7 @@
           "mode": "single",
           "sort": "none"
         },
-        "histogram": true,
+        "seriesType": "histogram",
         "bucketSize": 1
       },
       "targets": [
@@ -513,7 +513,7 @@
           "mode": "single",
           "sort": "none"
         },
-        "histogram": true,
+        "seriesType": "histogram",
         "bucketSize": 5,
         "bucketOffset": 2
       },
@@ -616,7 +616,7 @@
           "mode": "single",
           "sort": "none"
         },
-        "histogram": true,
+        "seriesType": "histogram",
         "bucketSize": 5,
         "combine": true
       },
@@ -723,7 +723,7 @@
           "mode": "single",
           "sort": "none"
         },
-        "histogram": true,
+        "seriesType": "histogram",
         "bucketSize": 1,
         "stacking": "normal"
       },
@@ -825,7 +825,7 @@
           "mode": "single",
           "sort": "none"
         },
-        "histogram": true,
+        "seriesType": "histogram",
         "bucketSize": -1
       },
       "targets": [
@@ -926,7 +926,7 @@
           "mode": "single",
           "sort": "none"
         },
-        "histogram": true,
+        "seriesType": "histogram",
         "bucketCount": -1
       },
       "targets": [
@@ -1026,7 +1026,7 @@
           "mode": "single",
           "sort": "none"
         },
-        "histogram": true
+        "seriesType": "histogram"
       },
       "targets": [
         {
@@ -1142,7 +1142,7 @@
           "sort": "none"
         },
         "bucketSize": 1,
-        "histogram": true
+        "seriesType": "histogram"
       },
       "targets": [
         {
@@ -1251,7 +1251,7 @@
           "sort": "none"
         },
         "bucketSize": 5,
-        "histogram": true
+        "seriesType": "histogram"
       },
       "targets": [
         {
@@ -1352,7 +1352,7 @@
         },
         "bucketSize": 5,
         "combine": true,
-        "histogram": true
+        "seriesType": "histogram"
       },
       "targets": [
         {
@@ -1493,7 +1493,7 @@
           "sort": "none"
         },
         "bucketSize": 1,
-        "histogram": true
+        "seriesType": "histogram"
       },
       "targets": [
         {
@@ -1634,7 +1634,7 @@
           "sort": "none"
         },
         "bucketSize": 1,
-        "histogram": true
+        "seriesType": "histogram"
       },
       "targets": [
         {
@@ -1749,7 +1749,7 @@
           "sort": "none"
         },
         "bucketSize": 1,
-        "histogram": true
+        "seriesType": "histogram"
       },
       "targets": [
         {
@@ -1846,7 +1846,7 @@
           "mode": "single",
           "sort": "none"
         },
-        "histogram": true
+        "seriesType": "histogram"
       },
       "targets": [
         {

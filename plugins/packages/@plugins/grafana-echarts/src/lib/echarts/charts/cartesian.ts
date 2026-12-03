@@ -484,7 +484,7 @@ function cartesianDrawnRows(ctx: CartesianContext): Array<number[] | undefined> 
  * x distance between two values, so on a category axis the line breaks at each null.
  */
 function getSpanNullsNotices(ctx: CartesianContext): ChartNotice[] {
-  if (isHistogramPanel(ctx.options) || isMultiValueSeriesType(ctx.seriesType) || framesHaveTimeField(ctx.frames)) {
+  if (isHistogramPanel(ctx) || isMultiValueSeriesType(ctx.seriesType) || framesHaveTimeField(ctx.frames)) {
     return [];
   }
   const count = categoryCartesianFields(ctx.frames, ctx.theme).filter(
@@ -539,10 +539,10 @@ export const cartesianChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
   sharedCategoryAxis: true,
   // A histogram bar has its own tooltip with the counts of its bucket (see `buildHistogramOption`).
-  singleTooltipOnly: (ctx) => isHistogramPanel(ctx.options),
+  singleTooltipOnly: (ctx) => isHistogramPanel(ctx),
 
   getDataIssue(ctx) {
-    if (isHistogramPanel(ctx.options)) {
+    if (isHistogramPanel(ctx)) {
       return getHistogramDataIssue(ctx);
     }
     return (
@@ -601,11 +601,7 @@ export const cartesianChartModule: ChartModule = {
   getHoverPoints(ctx: CartesianContext) {
     const seriesType = ctx.seriesType;
     // The same path as `buildOption`: only the time option draws `[time, value]` series.
-    if (
-      isHistogramPanel(ctx.options) ||
-      !isCartesianSingleValueSeriesType(seriesType) ||
-      !framesHaveTimeField(ctx.frames)
-    ) {
+    if (isHistogramPanel(ctx) || !isCartesianSingleValueSeriesType(seriesType) || !framesHaveTimeField(ctx.frames)) {
       return undefined;
     }
     return timeSeriesHoverPoints({ ...ctx, seriesType, frames: cartesianTimeFrames(ctx) });
@@ -633,7 +629,7 @@ export const cartesianChartModule: ChartModule = {
 
     const seriesType = ctx.seriesType;
 
-    if (isHistogramPanel(ctx.options)) {
+    if (isHistogramPanel(ctx)) {
       return buildHistogramChartOption(ctx, parts);
     }
 
@@ -652,7 +648,7 @@ export const cartesianChartModule: ChartModule = {
   },
 
   buildLegendItems(ctx, calcs) {
-    if (isHistogramPanel(ctx.options)) {
+    if (isHistogramPanel(ctx)) {
       return buildHistogramLegendItems(ctx, calcs);
     }
     const seriesType = ctx.seriesType;

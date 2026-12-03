@@ -12,6 +12,7 @@ import {
   type HistogramTransformerOptions,
   joinHistograms,
 } from '@grafana/data';
+import { type SeriesType } from 'editor/types';
 
 /**
  * The buckets of a histogram, as the core Histogram panel makes them. The raw frames do not change:
@@ -133,9 +134,9 @@ export function isOrdinalHistogram(model: HistogramModel): boolean {
   return model.xMin.type === FieldType.string || model.xMax.type === FieldType.string;
 }
 
-/** True when the cartesian panel draws a histogram of its frames (`PanelOptions.histogram`). */
-export function isHistogramPanel(options: { histogram?: boolean }): boolean {
-  return options.histogram === true;
+/** True when the cartesian panel draws a histogram of its frames: the panel series type is `histogram`. */
+export function isHistogramPanel(ctx: { seriesType: SeriesType }): boolean {
+  return ctx.seriesType === 'histogram';
 }
 
 /** The core histogram options of a panel. */

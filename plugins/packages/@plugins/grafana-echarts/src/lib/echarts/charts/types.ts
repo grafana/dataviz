@@ -529,7 +529,7 @@ export interface ChartModule {
    * alone deliberately: setting it would change what those saved dashboards
    * render.
    *
-   * A function decides for each render: the cartesian histogram mode draws its own
+   * A function decides for each render: the cartesian `histogram` series type draws its own
    * "All" rows in the tooltip of each bar.
    */
   singleTooltipOnly?: boolean | ((ctx: ChartContext) => boolean);

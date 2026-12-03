@@ -16,8 +16,8 @@ import {
   type EChartCartesianSeriesOption,
 } from './types';
 
-// The histogram mode of the cartesian panel (`PanelOptions.histogram`). The cartesian chart module calls
-// these functions when the mode is on.
+// The `histogram` series type of the cartesian panel. The cartesian chart module calls these functions
+// for that type (`isHistogramPanel`).
 
 // `getDataIssue`, `buildOption` and `buildLegendItems` run on the same render. The last model of each
 // frames array is kept, so the frames are bucketed once. The theme is part of the key, because the field

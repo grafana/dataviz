@@ -20,6 +20,6 @@ export function addCartesianBarFillOpacityOptions(builder: PanelOptionsEditorBui
     description: 'Fill opacity of bars (0–100). The border stays solid.',
     defaultValue: CARTESIAN_BAR_FILL_OPACITY_DEFAULT,
     settings: { min: 0, max: 100, integer: true },
-    showIf: showIfSeriesTypes(['bar'], { histogram: true }),
+    showIf: showIfSeriesTypes(['bar', 'histogram']),
   });
 }

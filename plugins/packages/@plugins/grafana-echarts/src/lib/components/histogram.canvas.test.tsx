@@ -41,7 +41,7 @@ const renderHistogram = async (frames: DataFrame[], options: Partial<PanelOption
       zLevel: { series: SERIES_ZLEVEL, axis: AXIS_ZLEVEL },
       animation: { enabled: false },
       editorMode: 'advanced',
-      histogram: true,
+      seriesType: 'histogram',
       ...options,
     })
   );

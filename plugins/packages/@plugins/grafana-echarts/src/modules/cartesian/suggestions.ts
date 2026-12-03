@@ -13,7 +13,7 @@ import { PREVIEW_MAX_ROWS } from 'lib/echarts/charts/suggestionLimits';
 import { type PanelOptions } from 'types';
 
 // Visualization Suggestions for the cartesian family (Groups 1-3): line, bar,
-// scatter, candlestick and box plot on a shared x/value grid. The data gates live
+// scatter, candlestick, box plot and histogram on a shared x/value grid. The data gates live
 // in charts/fitness.ts.
 //
 // The branches below are **mutually exclusive, and each emits every card at one
@@ -42,11 +42,15 @@ export const cartesianSuggestionsSupplier: VisualizationSuggestionsSupplier<Pane
     return [card({ name, score, options: { [seriesTypePath]: seriesType } })];
   }
 
+  // A histogram needs only number fields, so each branch below has the card, at the score of the branch.
+  const histogram = (score: number) => card({ name: 'Histogram', score, options: { [seriesTypePath]: 'histogram' } });
+
   const timeScore = scoreCartesian(dataSummary);
   if (timeScore != null) {
     return [
       card({ name: 'Line', score: timeScore, options: { [seriesTypePath]: 'line' } }),
       card({ name: 'Bar', score: timeScore, options: { [seriesTypePath]: 'bar' } }),
+      histogram(timeScore),
     ];
   }
 
@@ -61,6 +65,7 @@ export const cartesianSuggestionsSupplier: VisualizationSuggestionsSupplier<Pane
         options: { [seriesTypePath]: 'bar', stacking: StackingMode.Normal },
       }),
       card({ name: 'Scatter', score: categoryScore, options: { [seriesTypePath]: 'scatter' } }),
+      histogram(categoryScore),
     ];
   }
 
@@ -68,7 +73,10 @@ export const cartesianSuggestionsSupplier: VisualizationSuggestionsSupplier<Pane
   // `resolveTimeField`'s numeric fallback.
   const scatterScore = scoreScatter(dataSummary);
   if (scatterScore != null) {
-    return [card({ name: 'Scatter', score: scatterScore, options: { [seriesTypePath]: 'scatter' } })];
+    return [
+      card({ name: 'Scatter', score: scatterScore, options: { [seriesTypePath]: 'scatter' } }),
+      histogram(scatterScore),
+    ];
   }
 
   return;

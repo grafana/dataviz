@@ -13,6 +13,7 @@ import { type PanelComponentProps } from 'lib/components/types';
 import { applyLegendOverrides, type LegendOverrides, readLegendChange } from 'lib/grafana/fields/seriesConfig';
 import { type PanelOptions } from 'types';
 import { withoutCallOuts } from './callOuts';
+import { migrateHistogramOption } from './histogramOption';
 import { isObject } from './parseSpec';
 import { type PanelEntry } from './panels';
 import { MAX_SERIES } from './registry';
@@ -82,7 +83,8 @@ export function preparePanel(
   const theme = themeOf(spec.theme);
   const { options: specOptions, fieldConfig: specFieldConfig } = getPanelOptionsWithDefaults({
     plugin: entry.plugin,
-    currentOptions: spec.panel.options,
+    // The `histogram` chart row of the contract has the `histogram` switch. It becomes the series type here.
+    currentOptions: migrateHistogramOption(spec.panel.options),
     currentFieldConfig: withoutCallOuts(spec.panel.fieldConfig),
     isAfterPluginChange: false,
   });

@@ -194,8 +194,8 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
     // per-field override above can still switch individual single-value fields).
     // 'Auto' resolves the best type from the data (see `resolveAutoSeriesType`).
     // Options are data-aware: when the frames are shaped for a multi-value type
-    // (candlestick OHLC / boxplot five-number summary) only candlestick/boxplot
-    // are offered; otherwise every render type. This is the only
+    // (candlestick OHLC / boxplot five-number summary) only candlestick/boxplot/histogram
+    // are offered; otherwise every render type. The two lists have `histogram`: it needs only number fields. This is the only
     // control that writes the panel-level `options.seriesType`, so it also lets a
     // provisioned candlestick/boxplot panel switch to another cartesian type.
     builder.addSelect<SeriesTypeOption, SelectFieldConfigSettings<SeriesTypeOption>>({
@@ -220,7 +220,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
     // and "Color by field".
     addCartesianBarChartOptions(builder);
 
-    // Core Histogram options: the Histogram switch and the bucket options.
+    // Core Histogram options: the bucket options of the `histogram` series type.
     addCartesianHistogramOptions(builder);
 
     // Value labels — Default-tier "Show values" (Bar-chart parity) + Advanced

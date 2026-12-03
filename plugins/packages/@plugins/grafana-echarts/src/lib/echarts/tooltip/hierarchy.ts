@@ -27,12 +27,11 @@ export function buildHierarchyTooltipModel(
     const param = Array.isArray(params) ? params[0] : params;
     const hovered = isHierarchyTreeItem(param?.data) ? param.data : undefined;
     // A node built from a single source row resolves that row's data links
-    // against the value field (see `EChartsTooltip`). Nodes with no backing row
+    // against its value field (see `EChartsTooltip`). Nodes with no backing row
     // (aggregated flame-graph parents) render no footer.
+    const field = ctx.valueFields?.[hovered?.sourceFieldIndex ?? 0];
     const source =
-      ctx.valueField != null && hovered?.sourceRowIndex != null
-        ? { field: ctx.valueField, rowIndex: hovered.sourceRowIndex }
-        : undefined;
+      field != null && hovered?.sourceRowIndex != null ? { field, rowIndex: hovered.sourceRowIndex } : undefined;
     const rows: TooltipRow[] = [
       {
         color: typeof param?.color === 'string' ? param.color : undefined,

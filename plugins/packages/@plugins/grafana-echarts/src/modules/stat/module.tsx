@@ -9,6 +9,7 @@ import { addStatStyleOptions } from 'lib/grafana/editor/stat/styles';
 import { type PanelOptions } from 'types';
 import { hasOldStatJson, statMigrationHandler } from './migration';
 import { statPanelChangeHandler } from './panelChange';
+import { statPresetsSupplier } from './presets';
 import { statSuggestionsSupplier } from './suggestions';
 
 // Initialize i18n before the option builders below call `t()`. Every module is
@@ -44,4 +45,6 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
   // A switch from core Stat keeps its options and field overrides (`panelChange.ts`).
   .setPanelChangeHandler(statPanelChangeHandler)
   // Stat JSON from before Grafana 7.1 gets the migration of core Stat (`migration.ts`).
-  .setMigrationHandler(statMigrationHandler, hasOldStatJson);
+  .setMigrationHandler(statMigrationHandler, hasOldStatJson)
+  // The presets of core Stat, in the panel editor (`presets.ts`).
+  .setPresetsSupplier(statPresetsSupplier);

@@ -1,26 +1,21 @@
 import { type FieldConfigEditorBuilder, histogramFieldInfo, type PanelOptionsEditorBuilder } from '@grafana/data';
 import { commonOptionsBuilder } from '@grafana/ui';
-import { histogramCategoryName, histogramPath } from 'editor/cartesian';
+import { histogramCategoryName } from 'editor/cartesian';
+import { seriesTypePath } from 'editor/constants';
 import { type EChartsGraphFieldConfig } from 'editor/types';
 import { type PanelOptions } from 'types';
 
-const isHistogram = (options: PanelOptions) => options.histogram === true;
+const isHistogram = (options: PanelOptions) => options[seriesTypePath] === 'histogram';
 
 /**
- * Register the "Histogram" switch and the bucket options of the core Histogram panel: Bucket count, Bucket size,
- * Bucket offset and Combine series. The names and descriptions are the core texts of `histogramFieldInfo`. Rendered
- * by `buildHistogramOption`.
+ * Register the bucket options of the core Histogram panel: Bucket count, Bucket size, Bucket offset and Combine
+ * series. They show when the series type is `histogram`. The names and descriptions are the core texts of
+ * `histogramFieldInfo`. Rendered by `buildHistogramOption`.
  * https://grafana.com/developers/plugin-tools/reference/panel-options
  */
 export function addCartesianHistogramOptions(builder: PanelOptionsEditorBuilder<PanelOptions>) {
   const category = [histogramCategoryName];
   builder
-    .addBooleanSwitch({
-      path: histogramPath,
-      name: 'Histogram',
-      category,
-      description: 'Draw the bucket counts of the numeric fields, as the core Histogram panel. Series type is ignored.',
-    })
     .addNumberInput({
       path: 'bucketCount',
       name: histogramFieldInfo.bucketCount.name,
@@ -58,7 +53,7 @@ export function addCartesianHistogramOptions(builder: PanelOptionsEditorBuilder<
 
 /**
  * Register the field settings of the core Histogram panel: Stacking (with a group in an override), Line width
- * and Fill opacity. The histogram mode reads them from each field (`getHistogramFieldStyles`). The
+ * and Fill opacity. The `histogram` series type reads them from each field (`getHistogramFieldStyles`). The
  * time series and category modes read Line width and Fill opacity per field (`resolveFieldStyleOptions`).
  * They have no default value. Thus a panel with no field setting keeps its panel options (`stacking`,
  * `barFillOpacity` and `lineWidth`). Gradient mode is registered by `addCartesianSeriesStyleFieldConfig`.

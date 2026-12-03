@@ -88,9 +88,8 @@ other two are the [binned heatmap](./heatmap-binned.md) (which merges every
 heatmap frame into one cell set) and [part-to-whole](./part-to-whole.md) (which
 delegates frame handling to Grafana's `getFieldDisplayValues`). Everything in
 the [categorical model](./categorical.md) — pie's category path, radar, category
-cartesian, [multi-value.md](./multi-value.md), and the matrix heatmap — reads
-only the first frame with a numeric field (`findCategoricalFrame`) and silently
-drops the rest; see [#73](https://github.com/grafana/dataViz/issues/73).
+cartesian, [multi-value.md](./multi-value.md), and the matrix heatmap — has its
+own rule for several frames; see [README.md](./README.md#known-limitations).
 
 Here, frames are iterated in order and each frame resolves **its own** X field,
 so `TimeSeriesMulti` (one frame per series, non-aligned timestamps — the

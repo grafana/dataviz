@@ -1,9 +1,17 @@
 # Part-to-whole (pie) editor option parity
 
+## Audit status
+
+The [2026-12-03 core parity audit](https://github.com/grafana/dataviz/issues/433#issuecomment-7389780214)
+pins the comparison source and assigns each gap a follow-up issue and validation
+requirement. The tables below inventory existing options and test citations;
+“Supported” does not mean complete core parity. The audit takes precedence for
+defaults, gradients, visibility, migrations, suggestions, and unresolved behavior.
+
 Compares the ECharts **Part-to-whole** module ([module.tsx](./module.tsx)),
 rendering `seriesType: pie`, against core Grafana's **Pie chart** panel
 ([
-`public/app/plugins/panel/piechart/module.tsx`](https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/piechart/module.tsx)).
+`public/app/plugins/panel/piechart/module.tsx`](https://github.com/grafana/grafana/blob/a3d7e7dbb7d6c0a9330e50b4de7c4a88c1e842aa/public/app/plugins/panel/piechart/module.tsx)).
 
 ## Design difference
 
@@ -14,8 +22,7 @@ options** (`addStandardDataReduceOptions`) and resolves slices through Grafana's
 `getFieldDisplayValues` (see `resolvePieSlices`), so reduction, multi-frame
 handling, display name, color, and unit/decimals formatting are all owned by
 Grafana. Multiple series/frames (e.g. one frame per Prometheus series) each become
-a slice. Pie-specific _display_ options (type, sorting, labels, legend values) are
-all supported.
+a slice. Pie-specific _display_ options (type, sorting, labels, legend values) have implementations. Defaults and interaction parity still need the checks in the audit.
 
 Long-shaped data is reshaped to wide upstream with a Grafana transform (**Rows to fields** or **Group
 by**) — see the `provisioning/dashboards/part-to-whole/` demos.
@@ -64,7 +71,9 @@ that the option is broken.
 | Legend: slice show/hide + color (interactive)     | Per-slice toggle; converter reads the `hideSeriesFrom` (visibility) and `byName` (color) overrides by name                             | Supported       | [canvas: byName fixed-color override][canvas], [unit: byName parity][pie-conv], [unit: hides just the clicked item][use-legend]; the click path needs e2e                                               | [legend-visibility-color.json][db-legvis] · [#2 live][live-legvis-2] |
 | Legend values (Percent / Value)                   | `legend.values` multi-select in the "Legend" category; rendered by `buildPieLegendItems`                                               | Supported       | [unit: buildPieLegendItems][legend-items]; the rendered columns need e2e                                                                                                                                | —                                                                    |
 
-\* Tooltip sort in eCharts uses existing slice sorting instead of having two separate options.
+\* Tooltip sort currently follows slice sorting. Independent tooltip ordering is required by
+[#438](https://github.com/grafana/dataviz/issues/438); the pinned core implementation also omits it.
+This is a known behavior gap, not an accepted parity exception.
 
 ## Advanced pie options (ECharts-only)
 

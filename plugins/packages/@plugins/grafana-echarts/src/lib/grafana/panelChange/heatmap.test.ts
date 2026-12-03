@@ -89,11 +89,20 @@ describe('heatmapAdapter.translate', () => {
     expect(translate({ legend }).options).toEqual({ heatmapColorScale: { placement } });
   });
 
-  it('gives no color scheme for a core scheme with no gradient, so the panel default applies', () => {
-    expect(translate({ color: { mode: 'scheme', scheme: 'Oranges' } }).options).toEqual({
+  it('gives the default color scheme for a core scheme with no gradient', () => {
+    expect(translate({ color: { mode: 'scheme', scheme: 'Greens' } }).options).toEqual({
       color: { mode: 'scheme' },
+      heatmapColorScheme: 'spectral',
     });
   });
+
+  // Grafana sets `Oranges` on each core Heatmap. A panel with no scheme is only in JSON that Grafana did not save.
+  it.each([{ mode: 'scheme', scheme: 'Oranges' }, { mode: 'scheme' }])(
+    'gives no color scheme for the core default or no scheme %j',
+    (color) => {
+      expect(translate({ color }).options).toEqual({ color: { mode: 'scheme' } });
+    }
+  );
 
   it.each(['Spectral', 'Turbo', 'Blues', 'Magma'])('gives a color scheme of the heatmap panel for %s', (scheme) => {
     const { heatmapColorScheme } = translate({ color: { scheme } }).options;

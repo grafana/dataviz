@@ -29,12 +29,6 @@
         "schema": { "type": "string" }
       },
       {
-        "path": "histogram",
-        "description": "Draw the bucket counts of the numeric fields, as the core Histogram panel. Series type is ignored.",
-        "tier": "default",
-        "schema": { "type": "boolean" }
-      },
-      {
         "path": "showValues",
         "description": "Show value labels. Auto labels the bars and hides the labels that overlap; Always labels every point.",
         "tier": "default",
@@ -773,12 +767,6 @@
         "core": { "root": "options", "path": "colorByField" }
       },
       {
-        "path": "histogram",
-        "description": "Draw the bucket counts of the numeric fields, as the core Histogram panel. Series type is ignored.",
-        "tier": "default",
-        "schema": { "type": "boolean" }
-      },
-      {
         "path": "showValues",
         "description": "Show value labels. Auto labels the bars and hides the labels that overlap; Always labels every point.",
         "tier": "default",
@@ -1480,13 +1468,6 @@
   "histogram": {
     "options": [
       {
-        "path": "seriesType",
-        "description": "Base render type for the panel. Auto picks the best fit from the data.",
-        "tier": "default",
-        "default": "Auto",
-        "schema": { "enum": ["Auto", "line", "bar", "scatter", "effectScatter", "candlestick", "boxplot"] }
-      },
-      {
         "path": "stacking",
         "description": "Stack the bar series, and the line and area series of a time axis. A field can opt out with its own \"Stacking\" override.",
         "tier": "default",
@@ -2162,12 +2143,6 @@
         "description": "Use the color value for a sibling field to color each bar value.",
         "tier": "default",
         "schema": { "type": "string" }
-      },
-      {
-        "path": "histogram",
-        "description": "Draw the bucket counts of the numeric fields, as the core Histogram panel. Series type is ignored.",
-        "tier": "default",
-        "schema": { "type": "boolean" }
       },
       {
         "path": "showValues",
@@ -2893,12 +2868,6 @@
         "description": "Use the color value for a sibling field to color each bar value.",
         "tier": "default",
         "schema": { "type": "string" }
-      },
-      {
-        "path": "histogram",
-        "description": "Draw the bucket counts of the numeric fields, as the core Histogram panel. Series type is ignored.",
-        "tier": "default",
-        "schema": { "type": "boolean" }
       },
       {
         "path": "showValues",

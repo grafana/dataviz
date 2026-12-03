@@ -11,7 +11,7 @@ import { showIfXTickOption } from './series-types';
 /**
  * Register the core Bar chart x tick label options: the "X-axis tick
  * label max length" (only with rotated labels, as core) and the "X-axis labels
- * minimum spacing". Category x-axis only. Both hide in histogram mode. Rendered by `getCategoryTickLabel`.
+ * minimum spacing". Category x-axis only. Both hide for the `histogram` series type. Rendered by `getCategoryTickLabel`.
  */
 export function addCartesianXTickLabelOptions(builder: PanelOptionsEditorBuilder<PanelOptions>) {
   builder.addNumberInput({

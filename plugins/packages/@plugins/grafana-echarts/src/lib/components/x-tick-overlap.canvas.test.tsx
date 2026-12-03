@@ -62,7 +62,7 @@ describe('x labels at a narrow width', () => {
   });
 
   it('draws a histogram', async () => {
-    const { defaultEvents, axisEvents, seriesEvents } = await renderNarrow(requests(), { histogram: true });
+    const { defaultEvents, axisEvents, seriesEvents } = await renderNarrow(requests(), { seriesType: 'histogram' });
     expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
       width: NARROW,
       height,
