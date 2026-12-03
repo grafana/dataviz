@@ -13,8 +13,8 @@ Two stacks, deliberately independent:
 
 Both can run at the same time.
 
-`pnpm e2e:10x` and `pnpm e2e:debug` do not select a stack. Add `--project=relations` or `--project=full`, as in
-`GRAFANA_PORT=3020 pnpm e2e:10x --project=full`. Without it, the specs of the other stack fail.
+`pnpm e2e:10x` and `pnpm e2e:debug` run the relations specs, as `pnpm e2e`. `pnpm e2e:full:10x` runs the other specs
+10 times. To debug them, run `pnpm e2e:full --debug`.
 
 ## Default stack
 
