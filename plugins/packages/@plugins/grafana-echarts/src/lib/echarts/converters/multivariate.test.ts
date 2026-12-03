@@ -68,3 +68,69 @@ describe('frameToMultivariate row names', () => {
     expect(items[0].color).not.toBe(items[2].color);
   });
 });
+
+// Prometheus instant queries with Format: Time series: one frame for each series, labels on the number field.
+describe('frameToMultivariate series shape', () => {
+  const seriesFrame = (refId: string, service: string, value: number) =>
+    toDataFrame({
+      refId,
+      fields: [
+        { name: 'Time', type: FieldType.time, values: [1] },
+        { name: 'Value', type: FieldType.number, values: [value], labels: { job: 'app', service } },
+      ],
+    });
+
+  it('reads one axis for each query and one item for each label set', () => {
+    const model = frameToMultivariate(
+      [
+        seriesFrame('CPU', 'api', 1),
+        seriesFrame('CPU', 'web', 2),
+        seriesFrame('Memory', 'api', 3),
+        seriesFrame('Memory', 'web', 4),
+        seriesFrame('Errors', 'web', 6),
+      ],
+      theme,
+      undefined
+    )!;
+
+    expect(model.axes.map((axis) => axis.name)).toEqual(['CPU', 'Memory', 'Errors']);
+    // `job` is the same on all series, so only `service` names an item. `api` has no Errors series.
+    expect(model.items.map(({ name, values }) => ({ name, values }))).toEqual([
+      { name: 'api', values: [1, 3, null] },
+      { name: 'web', values: [2, 4, 6] },
+    ]);
+  });
+
+  it('reads one axis for each metric name of a numeric wide frame', () => {
+    const wide = toDataFrame({
+      refId: 'A',
+      fields: ['cpu', 'mem'].flatMap((name, metric) =>
+        ['api', 'web'].map((service, row) => ({
+          name,
+          type: FieldType.number,
+          values: [metric * 2 + row],
+          labels: { service },
+        }))
+      ),
+    });
+    const model = frameToMultivariate([wide], theme, undefined)!;
+
+    expect(model.axes.map((axis) => axis.name)).toEqual(['cpu', 'mem']);
+    expect(model.items.map(({ name, values }) => ({ name, values }))).toEqual([
+      { name: 'api', values: [0, 2] },
+      { name: 'web', values: [1, 3] },
+    ]);
+  });
+
+  it('gives each item the data links of its own series', () => {
+    const frames = [seriesFrame('A', 'api', 1), seriesFrame('A', 'web', 2)];
+    frames.forEach((frame, index) => {
+      frame.fields[1].getLinks = ({ valueRowIndex }) => [
+        { href: `/${index}/${valueRowIndex}`, title: '', target: '_self', origin: frame.fields[1] },
+      ];
+    });
+    const [axis] = frameToMultivariate(frames, theme, undefined)!.axes;
+
+    expect(axis.field.getLinks!({ valueRowIndex: 1 })[0].href).toBe('/1/0');
+  });
+});

@@ -28,6 +28,19 @@ and so does the viz contract (`registry/chart-types.json`). The data plane calls
 [numeric long](https://grafana.com/developers/dataplane/numeric). Only the first
 frame with a number field is read.
 
+The panel also reads the series shape: one number field for each series, with the
+labels on the field (numeric multi and numeric wide). The data is this shape when
+each frame with a number field has at most one row and no string field.
+`seriesToWideFrame` changes it to the wide shape:
+
+- Each **query** and **metric name** (the `__name__` label, else the field name) is
+  one **axis**. The axis takes the metric name when each axis has its own, else the
+  name of the query. To name an axis, rename the query.
+- Each **label set** is one **row**. Its name is the values of the labels that are
+  different between the series.
+- A label set with no series on an axis has a gap on that axis.
+- The unit and the decimals of an axis come from the first series of the axis.
+
 Because both render types draw the same rows over the same axes, the legend
 (`buildRadarLegendItems`, one item for each row) and the tooltip (`dataIndex` → row,
 `dimensionIndex` → axis) are shared, and toggling radar↔parallel on a panel draws the
@@ -42,6 +55,7 @@ value axis).
 | Query                                                                  | Route                                                                                                            |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | SQL `GROUP BY service`, Elasticsearch terms + metrics, a JSON array    | Works as returned                                                                                                |
+| Prometheus instant queries, Format: Time series, one query per metric  | Works as returned. Each query is one axis, with the name of the query. Each label set is one polygon or line     |
 | Prometheus / Loki instant queries, Format: Table, one query per metric | Add the **Merge** (or **Join by field**) transformation, so the queries share one frame. The data issue names it |
 | Key/value data (`metric,value`) for one item                           | Add the **Transpose** transformation. The data issue names it                                                    |
 

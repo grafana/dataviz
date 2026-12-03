@@ -2,6 +2,8 @@ import {
   type DataFrame,
   type Field,
   type FieldConfigSource,
+  FieldType,
+  formatLabels,
   getFieldDisplayName,
   type GrafanaTheme2,
 } from '@grafana/data';
@@ -42,8 +44,9 @@ export interface MultivariateModel {
  * This is the wide shape: one row for each item, one number field for each metric, for example SQL with
  * `GROUP BY service`. The data plane calls it numeric long: https://grafana.com/developers/dataplane/numeric
  *
- * Only the first frame with a number field is read. The legend toggle and the color overrides name rows,
- * not fields, so the item reads them by name, as pie slices do.
+ * The series shape (see `seriesToWideFrame`) is changed to the wide shape first. Otherwise, only the first
+ * frame with a number field is read. The legend toggle and the color overrides name rows, not fields, so
+ * the item reads them by name, as pie slices do.
  *
  * Returns `null` when no frame has a number field.
  */
@@ -52,7 +55,7 @@ export function frameToMultivariate(
   theme: GrafanaTheme2,
   fieldConfig: FieldConfigSource | undefined
 ): MultivariateModel | null {
-  const frame = findCategoricalFrame(frames);
+  const frame = seriesToWideFrame(frames) ?? findCategoricalFrame(frames);
   if (!frame) {
     return null;
   }
@@ -75,6 +78,87 @@ export function frameToMultivariate(
   }));
 
   return { axes, items };
+}
+
+/**
+ * The series shape as one wide frame, else `undefined` when the frames are not the series shape.
+ *
+ * The series shape has one number field for each series, with the labels on the field, and no row for each
+ * item: each frame with a number field has at most one row and no string field. A Prometheus or Loki instant
+ * query with Format: Time series returns it, as one frame for each series (numeric multi), and numeric wide
+ * is the same in one frame: https://grafana.com/developers/dataplane/numeric
+ *
+ * - Each query (`refId`) and metric name (the `__name__` label, else the field name) is one axis. The axis
+ *   takes the metric name when each axis has its own, else the query name.
+ * - Each label set is one row. Its name is the values of the labels that are different between the series.
+ * - A label set with no series on an axis has a `null` value there.
+ */
+export function seriesToWideFrame(frames: DataFrame[]): DataFrame | undefined {
+  const numeric = frames.filter((frame) => frame.fields.some(isNumberField));
+  if (numeric.length === 0 || numeric.some((frame) => frame.length > 1 || frame.fields.some(isStringField))) {
+    return undefined;
+  }
+
+  const series = numeric.flatMap((frame) =>
+    frame.fields.filter(isNumberField).map((field) => {
+      const { __name__, ...labels } = field.labels ?? {};
+      const metric = __name__ ?? field.name;
+      const refId = frame.refId ?? '';
+      return { field, refId, metric, labels, axis: `${refId}\0${metric}`, item: formatLabels(labels) };
+    })
+  );
+  const groupBy = (key: 'axis' | 'item') => {
+    const groups = new Map<string, typeof series>();
+    for (const entry of series) {
+      groups.set(entry[key], [...(groups.get(entry[key]) ?? []), entry]);
+    }
+    return groups;
+  };
+  const axes = groupBy('axis');
+  const items = groupBy('item');
+
+  const distinct = (key: 'metric' | 'refId') => new Set(series.map((entry) => entry[key])).size === axes.size;
+  const axisName = distinct('metric')
+    ? ({ metric }: (typeof series)[number]) => metric
+    : distinct('refId')
+      ? ({ refId }: (typeof series)[number]) => refId
+      : ({ refId, metric }: (typeof series)[number]) => `${refId} ${metric}`;
+
+  const labelKeys = [...new Set(series.flatMap(({ labels }) => Object.keys(labels)))].sort();
+  const differentKeys = labelKeys.filter((key) => new Set(series.map(({ labels }) => labels[key])).size > 1);
+  const nameKeys = differentKeys.length > 0 ? differentKeys : labelKeys;
+
+  const fields: Field[] = [
+    {
+      name: 'series',
+      type: FieldType.string,
+      config: {},
+      values: [...items.values()].map(([{ labels }]) =>
+        nameKeys
+          .map((key) => labels[key] ?? '')
+          .join(' ')
+          .trim()
+      ),
+    },
+    ...[...axes.values()].map((group): Field => {
+      const sources = [...items.keys()].map((item) => group.find((entry) => entry.item === item)?.field);
+      const [first] = group;
+      return {
+        // The config of the first series gives the unit and the decimals of the axis. Its `displayNameFromDS`
+        // names one series, not the axis.
+        ...first.field,
+        name: axisName(first),
+        labels: undefined,
+        state: undefined,
+        config: { ...first.field.config, displayNameFromDS: undefined },
+        values: sources.map((source) => source?.values[0] ?? null),
+        // Each row reads the data links of its own series, which is row 0 of the source field.
+        getLinks: (config) => sources[config.valueRowIndex ?? 0]?.getLinks?.({ ...config, valueRowIndex: 0 }) ?? [],
+      };
+    }),
+  ];
+
+  return { fields, length: items.size };
 }
 
 /**

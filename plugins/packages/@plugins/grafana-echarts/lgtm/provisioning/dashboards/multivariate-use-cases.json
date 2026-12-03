@@ -415,6 +415,117 @@
         }
       ],
       "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lgtm-prometheus"
+      },
+      "description": "Use case: compare services on CPU, memory, goroutines and open files.\n\nRoute: four Prometheus instant queries with Format: Time series, one for each metric, and no transformation. Each query is one axis, and the name of the query is the name of the axis. Each `service_name` is one polygon.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "CPU"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "Memory"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 20
+      },
+      "id": 6,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "seriesType": "radar",
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lgtm-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (rate(process_cpu_seconds_total[$__rate_interval]))",
+          "format": "time_series",
+          "instant": true,
+          "range": false,
+          "refId": "CPU"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lgtm-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (process_resident_memory_bytes)",
+          "format": "time_series",
+          "instant": true,
+          "range": false,
+          "refId": "Memory"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lgtm-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (go_goroutines)",
+          "format": "time_series",
+          "instant": true,
+          "range": false,
+          "refId": "Goroutines"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lgtm-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (process_open_fds)",
+          "format": "time_series",
+          "instant": true,
+          "range": false,
+          "refId": "Files"
+        }
+      ],
+      "title": "Prometheus: one time series query for each metric, as returned",
+      "type": "grafana-echartsmultivariate-panel"
     }
   ],
   "refresh": "30s",

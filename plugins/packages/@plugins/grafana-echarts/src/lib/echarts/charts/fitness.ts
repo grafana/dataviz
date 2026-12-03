@@ -26,6 +26,7 @@ import {
 } from 'lib/echarts/charts/suggestionLimits';
 import { isFlameGraphFrame } from 'lib/echarts/converters/hierarchy';
 import { resolveMultiValueSeriesType } from 'lib/echarts/converters/multiValueCartesian';
+import { seriesToWideFrame } from 'lib/echarts/converters/multivariate';
 import { isNumberField, isTimeField } from 'lib/grafana/narrowing';
 
 /**
@@ -437,7 +438,9 @@ export const scoreHierarchy = (summary: PanelDataSummary): VisualizationSuggesti
  * `frameToMultivariate` reads one frame: each number field is one axis and each
  * row is one polygon/polyline. So the gate reads that frame only, and needs it to
  * be the only frame with a number field — a response of several frames would
- * score on fields the chart never draws. Requiring a snapshot shape keeps dense
+ * score on fields the chart never draws. The exception is the series shape (one
+ * frame for each series, see `seriesToWideFrame`), which the chart reads as one
+ * wide frame. Requiring a snapshot shape keeps dense
  * time series out on shape alone. The axis ceiling matters: a 500-series
  * Prometheus instant response as one wide frame is 500 number fields, which
  * `MULTIVARIATE_MAX_AXES` withholds.
@@ -449,7 +452,10 @@ export const scoreMultivariate = (summary: PanelDataSummary): VisualizationSugge
   if (!isSnapshotShape(summary)) {
     return undefined;
   }
-  const numericFrames = framesOf(summary).filter((frame) => frame.fields.some(isNumberField));
+  // The series shape counts as its one wide frame, so the bounds below also hold for it: a response of
+  // hundreds of series has hundreds of rows.
+  const wide = seriesToWideFrame(framesOf(summary));
+  const numericFrames = wide ? [wide] : framesOf(summary).filter((frame) => frame.fields.some(isNumberField));
   if (numericFrames.length !== 1) {
     return undefined;
   }
