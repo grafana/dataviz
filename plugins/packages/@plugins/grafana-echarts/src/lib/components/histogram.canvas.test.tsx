@@ -159,4 +159,18 @@ describe('cartesian histogram', () => {
       height,
     });
   });
+
+  it('rotates long bucket labels with X tick rotation -45', async () => {
+    // Start times in ms, one bucket for each hour. The date unit gives long x labels.
+    const hours = [0, 0.5, 1, 1.2, 2, 2.2, 2.4, 3, 4, 4.2, 5, 6, 6.2, 7, 8, 9];
+    const started = hours.map((hour) => 1783137600000 + hour * 3_600_000);
+    const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram(
+      [values({ Started: started }, 'dateTimeAsIso')],
+      { bucketSize: 3_600_000, xTickRotate: -45 }
+    );
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
 });

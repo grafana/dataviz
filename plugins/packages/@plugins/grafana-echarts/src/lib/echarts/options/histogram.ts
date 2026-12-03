@@ -11,7 +11,7 @@ import { type CustomSeriesOption, type CustomSeriesRenderItem, type LinearGradie
 import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { type XAXisOption, type YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { type HistogramModel, isOrdinalHistogram } from 'lib/echarts/converters/histogram';
-import { getCartesianGrid } from 'lib/echarts/grid/grid';
+import { getCartesianGrid, getTimeCartesianGrid } from 'lib/echarts/grid/grid';
 import { clipRectByRect } from 'lib/echarts/options/binnedHeatmap';
 import { getBarFillColor } from 'lib/echarts/options/bars';
 import { type GradientStop, getHueGradientStops, getOpacityGradientStops } from 'lib/grafana/fields/gradientColors';
@@ -117,7 +117,10 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
     ...cartesianCategoryDefaultOptions,
     legend: resolveEChartsLegend(isGrafanaLegend, options.legend, theme),
     // The last x label is on the right edge of the plot. `containLabel` does not keep space for its right half.
-    grid: getCartesianGrid(isGrafanaLegend ? undefined : options.legend, { right: X_LABEL_OVERHANG }),
+    // A rotated label is longer than that space, so the grid then holds each label in full (`outerBounds`).
+    grid: options.xTickRotate
+      ? getTimeCartesianGrid(isGrafanaLegend ? undefined : options.legend, 0)
+      : getCartesianGrid(isGrafanaLegend ? undefined : options.legend, { right: X_LABEL_OVERHANG }),
     xAxis: mergeAxisStyle<XAXisOption>(
       {
         // https://echarts.apache.org/en/option.html#xAxis.logBase
