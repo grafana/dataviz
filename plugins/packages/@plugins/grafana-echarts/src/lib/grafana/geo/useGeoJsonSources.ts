@@ -19,11 +19,17 @@ declare global {
 const publicPath = () => window.__grafana_public_path__ || 'public/';
 
 /**
- * Fetch a GeoJSON file, as the OpenLayers vector source of core. A response that is not ok rejects.
+ * Fetch a GeoJSON file, as the OpenLayers vector source of core. A server error (5xx) rejects, so the file is fetched
+ * again later. Another response that is not ok gives `null`, a file that does not load until the page loads again.
  * https://developer.mozilla.org/docs/Web/API/Fetch_API
  */
 const fetchGeoJson = (src: string): Promise<unknown> =>
-  fetch(resolveGeoJsonUrl(src, publicPath())).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))));
+  fetch(resolveGeoJsonUrl(src, publicPath())).then((r) => {
+    if (r.ok) {
+      return r.json();
+    }
+    return r.status >= 500 ? Promise.reject(new Error(`${r.status}`)) : null;
+  });
 
 /** The layers with the template variables of each GeoJSON `config.src` replaced, as core `getTemplateSrv().replace`. */
 function interpolateSrcs(layers: MapLayerOptions[] | undefined, replace: PanelProps['replaceVariables']) {
@@ -37,11 +43,13 @@ function interpolateSrcs(layers: MapLayerOptions[] | undefined, replace: PanelPr
 /**
  * The panel options for the geo render, and a fetch of each GeoJSON file of the layers. The options have the
  * interpolated `src` of each GeoJSON layer. When a file settles, the options are a new object, so the panel draws
- * again. https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/add-support-for-variables
+ * again. `refreshKey` changes on each refresh of the panel (the request id), so a file that failed is fetched again.
+ * https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/add-support-for-variables
  */
 export function useGeoJsonSources(
   options: PanelOptions,
-  replaceVariables: PanelProps['replaceVariables']
+  replaceVariables: PanelProps['replaceVariables'],
+  refreshKey?: string
 ): PanelOptions {
   const [loaded, setLoaded] = useState(0);
   const layers = useMemo(() => interpolateSrcs(options.layers, replaceVariables), [options.layers, replaceVariables]);
@@ -55,7 +63,7 @@ export function useGeoJsonSources(
     return () => {
       active = false;
     };
-  }, [key]);
+  }, [key, refreshKey]);
   // `loaded` gives a new object after each load.
   return useMemo(() => ({ ...options, layers }), [options, layers, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 }

@@ -7,15 +7,16 @@ const collection = { type: 'FeatureCollection', features: [] };
 const okResponse = { ok: true, json: () => Promise.resolve(collection) };
 const replaceVariables = (value: string) => value;
 
-/** Panel options with one GeoJSON layer. */
-const getOptions = (src: string) =>
-  ({ layers: [{ type: 'geojson', name: src, config: { src } }] }) as unknown as PanelOptions;
+/** Panel options with one GeoJSON layer for each `src`. */
+const getOptions = (...srcs: string[]) =>
+  ({ layers: srcs.map((src) => ({ type: 'geojson', name: src, config: { src } })) }) as unknown as PanelOptions;
 
 const mount = (options: PanelOptions) => renderHook(() => useGeoJsonSources(options, replaceVariables));
 
 describe('useGeoJsonSources', () => {
   const originalFetch = global.fetch;
   const fetchMock = jest.fn();
+  const fetchesOf = (src: string) => fetchMock.mock.calls.filter(([url]) => String(url).endsWith(src)).length;
 
   beforeEach(() => {
     fetchMock.mockReset();
@@ -27,7 +28,7 @@ describe('useGeoJsonSources', () => {
   });
 
   it.each([
-    ['a response that is not ok', 'not-ok', () => Promise.resolve({ ok: false, status: 502 })],
+    ['a server error', 'server-error', () => Promise.resolve({ ok: false, status: 502 })],
     ['a rejected fetch', 'rejected', () => Promise.reject(new TypeError('Failed to fetch'))],
   ])('fetches a file again on the next mount after %s', async (_, src, failedFetch) => {
     const options = getOptions(src);
@@ -44,5 +45,58 @@ describe('useGeoJsonSources', () => {
     mount(options);
     await waitFor(() => expect(getGeoJsonSource(src)).toEqual(collection));
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('fetches a failed file again on a refresh', async () => {
+    const options = getOptions('refresh');
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(okResponse);
+
+    const { result, rerender } = renderHook(
+      ({ requestId }) => useGeoJsonSources(options, replaceVariables, requestId),
+      { initialProps: { requestId: 'A' } }
+    );
+    const initial = result.current;
+    await waitFor(() => expect(result.current).not.toBe(initial));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    rerender({ requestId: 'B' });
+    await waitFor(() => expect(getGeoJsonSource('refresh')).toEqual(collection));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not fetch a file again after a response that is not found', async () => {
+    const options = getOptions('not-found');
+    fetchMock.mockResolvedValue({ ok: false, status: 404 });
+
+    const first = mount(options);
+    await waitFor(() => expect(isGeoJsonSourceSettled('not-found')).toBe(true));
+    first.unmount();
+
+    mount(options);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(getGeoJsonSource('not-found')).toBeUndefined();
+  });
+
+  it('fetches a file that always fails 2 times when another file loads', async () => {
+    let loadGood = () => {};
+    const good = new Promise<typeof okResponse>((resolve) => {
+      loadGood = () => resolve(okResponse);
+    });
+    fetchMock.mockImplementation((url: string) =>
+      url.endsWith('pair-bad') ? Promise.reject(new TypeError('Failed to fetch')) : good
+    );
+
+    const { result } = mount(getOptions('pair-bad', 'pair-good'));
+    const initial = result.current;
+    await waitFor(() => expect(result.current).not.toBe(initial));
+    expect(fetchesOf('pair-bad')).toBe(1);
+
+    loadGood();
+    await waitFor(() => expect(getGeoJsonSource('pair-good')).toEqual(collection));
+    await waitFor(() => expect(fetchesOf('pair-bad')).toBe(2));
+    // Wait for each pending fetch to settle, so a loop would show here.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fetchesOf('pair-bad')).toBe(2);
+    expect(fetchesOf('pair-good')).toBe(1);
   });
 });
