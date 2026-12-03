@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.19.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.18.0...grafana-echarts-renderer/v0.19.0) (2026-12-03)
+
+
+### 🎉 Features
+
+* **echarts:** read every frame in the matrix heatmap and the hierarchy flat path ([#422](https://github.com/grafana/dataviz/issues/422)) ([104bf50](https://github.com/grafana/dataviz/commit/104bf506d444aa07bf16847283c39cf8e52eb907))
+* **stat:** presets supplier ([#283](https://github.com/grafana/dataviz/issues/283)) ([#431](https://github.com/grafana/dataviz/issues/431)) ([a8df15d](https://github.com/grafana/dataviz/commit/a8df15d2f3e3fd167b226cf712010854403869fe))
+
+
+### 🐛 Bug Fixes
+
+* **heatmap:** use the default color scheme ([#409](https://github.com/grafana/dataviz/issues/409)) ([538f24e](https://github.com/grafana/dataviz/commit/538f24eef5c869c56fb2b96d7a81d93f7a99b6e6))
+
 ## [0.18.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.17.0...grafana-echarts-renderer/v0.18.0) (2026-12-03)
 
 
