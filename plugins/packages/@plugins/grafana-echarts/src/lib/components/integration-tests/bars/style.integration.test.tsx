@@ -1,5 +1,16 @@
 import { StackingMode } from '@grafana/schema';
-import { barRects, categoryFrame, countOf, fills, lineWidths, renderBars, rgbOf, strokes } from 'test/barCanvas';
+import {
+  barRects,
+  categoryFrame,
+  countOf,
+  type DrawnRect,
+  fills,
+  lineWidths,
+  renderBars,
+  rgbOf,
+  strokes,
+  timeFrame,
+} from 'test/barCanvas';
 import { theme } from 'test/panel';
 
 // Bar style (core Bar chart "Fill opacity", "Line width", "Bar radius", group and
@@ -72,5 +83,20 @@ describe('bar style', () => {
     const [bar] = barRects((await renderBars([oneSeries()], { barWidth: 30 })).series);
     const [wide] = barRects((await renderBars([oneSeries()])).series);
     expect(bar.width).toBeLessThan(wide.width / 2);
+  });
+
+  // Core "Bar alignment" (#122), on a time axis.
+  it.each([
+    ['ends each bar at its time for Before', -1, (bar: DrawnRect) => bar.x + bar.width],
+    ['starts each bar at its time for After', 1, (bar: DrawnRect) => bar.x],
+  ])('%s', async (_, barAlignment, edge) => {
+    const first = async (alignment?: number) => {
+      const frame = timeFrame('A', [1, 2, 3], [10, 20, 30]);
+      frame.fields[1].config = { custom: { barAlignment: alignment } };
+      return barRects((await renderBars([frame], { barWidth: 50 })).series)[0];
+    };
+    const center = await first();
+    // The time of a bar is at the middle of the bar that has no alignment. ECharts moves a bar edge to a pixel.
+    expect(Math.abs(edge(await first(barAlignment)) - (center.x + center.width / 2))).toBeLessThan(1);
   });
 });

@@ -4,6 +4,7 @@ import { type CartesianSingleValueSeriesType, type HeatmapSeriesType, type Serie
 import { type CartesianContextWithOverlay, type EChartSingleValueCartesianSeries } from 'lib/echarts/charts/types';
 import {
   getFieldStackId,
+  resolveFieldBarAlignment,
   resolveFieldSeriesType,
   resolveFieldGradientMode,
   resolveFieldLineInterpolation,
@@ -23,7 +24,7 @@ import { isSpanNullsThreshold, spannedRows } from 'lib/echarts/converters/spanNu
 import { type DrawnSeries, stackedLineSeries, stackTop } from 'lib/echarts/converters/stackedLines';
 import { type CartesianLayout } from 'lib/echarts/converters/types';
 import { resolvePanelStacking } from 'lib/echarts/options/bars';
-import { buildCartesianSeries } from 'lib/echarts/options/cartesian';
+import { buildCartesianSeries, getBarWidthPercent } from 'lib/echarts/options/cartesian';
 import { getSeriesDensity, getSeriesPerfOptions } from 'lib/echarts/performance/resolvers';
 import { getCartesianSeriesColor, getValueFormatter } from 'lib/echarts/style';
 import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
@@ -54,12 +55,20 @@ export function timeSeriesToEChartsOption(
     return null;
   }
   const cartesian = sources.filter((_, i) => refs[i].type !== 'heatmap');
+  const span = timeRange.to.valueOf() - timeRange.from.valueOf();
   const bandCount = getTimeBandCount(
     cartesian.filter((source) => source.isBar).map((source) => source.xs),
-    timeRange.to.valueOf() - timeRange.from.valueOf()
+    span
   );
+  // Core "Bar alignment": ECharts draws a bar at the center of its x value and has no option to move it. Thus
+  // Before and After move each bar by half of the bar width: its edge is then at its time, as uPlot `bars` `align`.
+  // The bar width is a part of the smallest gap between two points (`getTimeBandCount`).
+  // uPlot: https://github.com/leeoniya/uPlot/blob/master/src/paths/bars.js
+  const halfBar = bandCount > 0 ? ((span / bandCount) * (getBarWidthPercent(options.barWidth) / 100)) / 2 : 0;
   const resolved = resolveSeriesValues(
-    cartesian,
+    cartesian.map((source) =>
+      source.isBar ? { ...source, xOffset: resolveFieldBarAlignment(source.field) * halfBar } : source
+    ),
     { horizontal: false, bandCount, plotLength: layout.plotLength, overlapBars: true },
     options,
     theme

@@ -80,6 +80,32 @@ const densityFrame = (points: number): DataFrame =>
     ],
   });
 
+// Core "Bar alignment" (#122): the points are 1000 ms apart, and a bar is 50% of that gap.
+describe('bar alignment', () => {
+  const bars = (barAlignment?: number) => {
+    const frame = multiFrame('a', [1000, 2000], [10, 20]);
+    frame.fields[1].config = { custom: { barAlignment } };
+    return runSeries([frame], 'bar', { barWidth: 50 })[0].data;
+  };
+
+  it('draws each bar at its time by default', () => {
+    expect(bars()).toEqual([
+      [1000, 10],
+      [2000, 20],
+    ]);
+  });
+
+  it.each([
+    ['before', -1, [750, 1750]],
+    ['after', 1, [1250, 2250]],
+  ])('moves each bar by half of its width for %s, and keeps the time as the name', (_, alignment, xs) => {
+    expect(bars(alignment)).toEqual([
+      { name: '1970-01-01T00:00:01.000Z', value: [xs[0], 10] },
+      { name: '1970-01-01T00:00:02.000Z', value: [xs[1], 20] },
+    ]);
+  });
+});
+
 describe('timeSeriesToEChartsOption', () => {
   describe('Wide format (one frame, shared time field, many value fields)', () => {
     it('returns one series per numeric field sharing the time field', () => {

@@ -22,7 +22,8 @@ function makeHeaderValueFormatter(timeZone: TimeZone | undefined, multiValueDime
     // so reading `value[0]` would format index 1 as 1970-01-01. Those items carry
     // the x in `name`.
     const xValue: unknown = Array.isArray(item.value) ? item.value[0] : undefined;
-    const raw: unknown = multiValueDimensions != null ? item.name : xValue;
+    // A bar that "Bar alignment" moves has its time in `name` too: its x value is not its time.
+    const raw: unknown = multiValueDimensions != null ? item.name : item.name || xValue;
     const time = typeof raw === 'string' ? Date.parse(raw) : raw;
     return typeof time === 'number' && Number.isFinite(time) ? timeHeader(time, timeZone) : undefined;
   };
