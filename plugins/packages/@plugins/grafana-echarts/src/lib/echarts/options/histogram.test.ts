@@ -282,8 +282,12 @@ describe('histogram field settings', () => {
 
   // The Axis options of the first count field set the count axis (#411).
   describe('the Axis options', () => {
-    const yAxisOf = (custom: Record<string, unknown>, config: FieldConfig = {}) => {
-      const frames = [customFrame([['A', [1, 2, 11], custom]])];
+    const yAxisOf = (custom: Record<string, unknown>, config: FieldConfig = {}, second?: Record<string, unknown>) => {
+      const fields: Parameters<typeof customFrame>[0] = [['A', [1, 2, 11], custom]];
+      if (second) {
+        fields.push(['B', [3, 4, 12], second]);
+      }
+      const frames = [customFrame(fields)];
       frames[0].fields[1].config = { ...frames[0].fields[1].config, ...config };
       const option = buildHistogramOption({
         model: buildHistogramModel(frames, { bucketSize: 10 }, theme)!,
@@ -322,7 +326,8 @@ describe('histogram field settings', () => {
       expect(yAxis).toEqual(expect.objectContaining({ position: 'right', name: 'Requests' }));
       expect(yAxis.axisLabel).toEqual(expect.objectContaining({ width: 80, color }));
       expect(yAxis.splitLine?.show).toBe(false);
-      expect(yAxis.axisLine).toEqual({ show: true, lineStyle: { color } });
+      // The line is on the axis side, not where x is 0.
+      expect(yAxis.axisLine).toEqual({ show: true, onZero: false, lineStyle: { color } });
       // The grid keeps space for the axis name.
       expect(grid.right).toBeGreaterThan(yAxisOf({ axisPlacement: AxisPlacement.Right }).grid.right as number);
     });
@@ -333,15 +338,26 @@ describe('histogram field settings', () => {
       );
     });
 
-    it('extends the count axis to Soft min and Soft max', () => {
-      expect(range(yAxisOf({ axisSoftMin: -5, axisSoftMax: 50 }).yAxis)).toEqual([-5, 50]);
-      // A soft limit in the range of the counts does not change the axis.
-      expect(range(yAxisOf({ axisSoftMin: 1, axisSoftMax: 1 }).yAxis)).toEqual([0, 2]);
+    it('keeps space in the grid for the labels and the name of the axis, also on the left', () => {
+      const named = { containLabel: false, outerBoundsMode: 'same', outerBoundsContain: 'all' };
+      expect(yAxisOf({ axisLabel: 'Requests' }).grid).toEqual(expect.objectContaining(named));
+      expect(yAxisOf({}).grid).toEqual(expect.objectContaining({ containLabel: true }));
     });
 
-    it('does not read Scale, Centered zero, and the field min and max, which are the x range', () => {
+    it('uses the Placement of any count field, and the other options of the first count field', () => {
+      const { yAxis } = yAxisOf({ axisLabel: 'First' }, {}, { axisPlacement: AxisPlacement.Right, axisLabel: 'B' });
+      expect(yAxis).toEqual(expect.objectContaining({ position: 'right', name: 'First' }));
+    });
+
+    it('extends the count axis to Soft max', () => {
+      expect(range(yAxisOf({ axisSoftMax: 50 }).yAxis)).toEqual([undefined, 50]);
+      // A soft limit in the range of the counts does not change the axis.
+      expect(range(yAxisOf({ axisSoftMax: 1 }).yAxis)).toEqual([undefined, 2]);
+    });
+
+    it('does not read Scale, Centered zero, Soft min, and the field min and max, which are the x range', () => {
       const { yAxis } = yAxisOf(
-        { scaleDistribution: { type: ScaleDistribution.Log, log: 10 }, axisCenteredZero: true },
+        { scaleDistribution: { type: ScaleDistribution.Log, log: 10 }, axisCenteredZero: true, axisSoftMin: -5 },
         { min: 0, max: 10 }
       );
       expect(yAxis.type).toBe('value');

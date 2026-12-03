@@ -51,8 +51,8 @@ export function addCartesianHistogramOptions(builder: PanelOptionsEditorBuilder<
     });
 }
 
-/** The Axis options that the histogram mode does not use: Scale (with Log base and Linear threshold) and Centered zero. */
-const AXIS_PATHS_HIDDEN_IN_HISTOGRAM = ['scaleDistribution', 'axisCenteredZero'];
+/** The Axis options that the histogram mode does not use: Scale (with Log base and Linear threshold), Centered zero and Soft min. */
+const AXIS_PATHS_HIDDEN_IN_HISTOGRAM = ['scaleDistribution', 'axisCenteredZero', 'axisSoftMin'];
 
 /** True for the panel options of the histogram mode. The editor context gives the options as `unknown`. */
 const isHistogramContext = (options: unknown) =>

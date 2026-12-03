@@ -122,7 +122,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       // onto one y-axis per distinct unit, so the first field of a unit sets it.
       // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/custom-panel-option-editors
       commonOptionsBuilder.addAxisConfig(builder, {});
-      // The histogram mode draws no log axis and no centered zero. See `getCountAxisField`.
+      // The histogram mode draws no log axis, no centered zero and no soft min. See `getCountAxisField`.
       hideAxisConfigInHistogram(builder);
 
       // Core "Transform: Negative Y": the series draws below zero, and its

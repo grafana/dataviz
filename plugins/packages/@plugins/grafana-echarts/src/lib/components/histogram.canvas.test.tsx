@@ -1,5 +1,5 @@
 import { type DataFrame, DataFrameType, FieldType, toDataFrame } from '@grafana/data';
-import { GraphGradientMode, StackingMode } from '@grafana/schema';
+import { AxisPlacement, GraphGradientMode, StackingMode } from '@grafana/schema';
 import { render } from '@testing-library/react';
 import { AXIS_ZLEVEL, normalizeCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
 import { getAxisCanvasEvents, getComponent, height, width } from 'test/panel';
@@ -133,6 +133,25 @@ describe('cartesian histogram', () => {
       const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram(
         [values({ Height: heights }, undefined, { custom: { gradientMode, fillOpacity: 60, lineWidth: 2 } })],
         { bucketSize: 5 }
+      );
+      expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+        width,
+        height,
+      });
+    }
+  );
+
+  // The x range includes 0, so a border that ECharts puts where x is 0 would be in the middle of the plot (#411).
+  it.each([AxisPlacement.Left, AxisPlacement.Right])(
+    'draws the Label and the border of the count axis with Placement %s',
+    async (axisPlacement) => {
+      const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram(
+        [
+          values({ Requests: [-2, -1, 0, 0, 1, 1, 1, 2, 3] }, undefined, {
+            custom: { axisPlacement, axisLabel: 'Requests', axisBorderShow: true },
+          }),
+        ],
+        { bucketSize: 1 }
       );
       expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
         width,
