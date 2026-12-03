@@ -239,7 +239,7 @@
         "type": "prometheus",
         "uid": "lgtm-prometheus"
       },
-      "description": "Use case: compare services on throughput, breadth and errors.\n\nRoute: SQL with `GROUP BY service`. The result has one row for each service and one number field for each aggregate, so the panel reads it as returned. `ORDER BY` and `LIMIT` keep the five services with the most spans. No stack has a SQL database, so the SQL is a Grafana SQL expression on the span metrics that Tempo writes to Prometheus (hidden query A). A Postgres or MySQL query with the same `GROUP BY` returns the same shape.",
+      "description": "Use case: compare services on throughput (spans for each second), the number of operations, and errors for each second.\n\nRoute: SQL with `GROUP BY service`. The result has one row for each service and one number field for each aggregate, so the panel reads it as returned. `ORDER BY` and `LIMIT` keep the five services with the most throughput. No stack has a SQL database, so the SQL is a Grafana SQL expression on the span metrics that Tempo writes to Prometheus (hidden query A, a `rate`). A Postgres or MySQL query with the same `GROUP BY` returns the same shape.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -274,7 +274,7 @@
             "uid": "lgtm-prometheus"
           },
           "editorMode": "code",
-          "expr": "traces_spanmetrics_calls_total",
+          "expr": "rate(traces_spanmetrics_calls_total[$__rate_interval])",
           "hide": true,
           "instant": true,
           "range": false,
@@ -285,7 +285,7 @@
             "type": "__expr__",
             "uid": "__expr__"
           },
-          "expression": "SELECT service,\n  SUM(__value__) AS Spans,\n  COUNT(DISTINCT span_name) AS Operations,\n  SUM(CASE WHEN status_code = 'STATUS_CODE_ERROR' THEN __value__ ELSE 0 END) AS Errors\nFROM A\nGROUP BY service\nORDER BY Spans DESC\nLIMIT 5",
+          "expression": "SELECT service,\n  SUM(__value__) AS `Spans/s`,\n  COUNT(DISTINCT span_name) AS Operations,\n  SUM(CASE WHEN status_code = 'STATUS_CODE_ERROR' THEN __value__ ELSE 0 END) AS `Errors/s`\nFROM A\nGROUP BY service\nORDER BY `Spans/s` DESC\nLIMIT 5",
           "refId": "B",
           "type": "sql"
         }

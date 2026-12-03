@@ -90,7 +90,7 @@ database or a JSON API with the necessary shape:
 - The SQL panel is a Grafana SQL expression on Prometheus span metrics.
 - The JSON panel uses the Infinity datasource (uid `lgtm-infinity`) with the JSON
   inline in the query. Grafana downloads the Infinity plugin at startup
-  (`GF_PLUGINS_PREINSTALL` in `docker-compose-lgtm.yaml`). With no network, the
+  (`GF_PLUGINS_PREINSTALL` in `docker-compose-lgtm.yaml`, which pins the version). With no network, the
   stack starts, and only this panel has no data.
 
 ### `dashboards/lgtm-relations/` — real frames into the relations charts

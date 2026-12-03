@@ -59,7 +59,8 @@ services:
       GF_LOG_LEVEL: info
       # The Infinity datasource in lgtm/provisioning/datasources. Grafana installs
       # it in the background, so a start with no network does not fail.
-      GF_PLUGINS_PREINSTALL: yesoreyeram-infinity-datasource
+      # The version is pinned: with no version, each fresh start gets the newest release.
+      GF_PLUGINS_PREINSTALL: yesoreyeram-infinity-datasource@4.1.8
       GF_TRACING_OPENTELEMETRY_OTLP_ADDRESS: tempo:4317
       GF_TRACING_OPENTELEMETRY_OTLP_PROPAGATION: w3c
       GF_TRACING_OPENTELEMETRY_SAMPLER_TYPE: const
