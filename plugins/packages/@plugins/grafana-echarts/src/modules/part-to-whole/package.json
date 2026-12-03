@@ -1,0 +1,6 @@
+{
+  "name": "grafana-echartsparttowhole-panel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Independent version metadata for the standalone Pie panel."
+}

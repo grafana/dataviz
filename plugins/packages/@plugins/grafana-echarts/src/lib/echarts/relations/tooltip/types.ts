@@ -35,7 +35,10 @@ export interface RelationsLinkItem {
   target: string;
   /** Edge field lookup key. This is not the ECharts link id. */
   markId?: string;
+  /** The layout weight. */
   value?: number;
+  /** The value to show. Null means that the edge has no value. If absent, show `value`. */
+  rawValue?: number | null;
   secondaries?: MarkStat[];
   lineStyle?: {
     color?: string | LinearGradientObject;

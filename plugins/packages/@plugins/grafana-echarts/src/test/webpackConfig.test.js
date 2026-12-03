@@ -19,6 +19,14 @@ const withRelationsVersion = (version) => {
 };
 
 describe('webpack configuration', () => {
+  it('builds Pie independently with its own identity and version', async () => {
+    const standalone = await config({ production: true, standalone: 'pie' });
+    expect(standalone.entry).toEqual({ module: path.resolve(process.cwd(), 'src/modules/part-to-whole/module.tsx') });
+    expect(standalone.output.publicPath).toBe('public/plugins/grafana-echartsparttowhole-panel/');
+    const [banner] = pluginsNamed(standalone.plugins, 'BannerPlugin');
+    expect(banner.options.banner).toBe('/* [create-plugin] plugin: grafana-echartsparttowhole-panel@0.1.0 */');
+  });
+
   it('builds the Relations panel as the only standalone entry', async () => {
     const standalone = await config({ production: true, standalone: 'relations' });
 
@@ -36,7 +44,7 @@ describe('webpack configuration', () => {
 
   it('rejects unsupported standalone targets', async () => {
     await expect(config({ production: true, standalone: 'unknown' })).rejects.toThrow(
-      'Unsupported standalone target "unknown". Supported targets: relations.'
+      'Unsupported standalone target "unknown". Supported targets: relations, pie.'
     );
   });
 
@@ -126,7 +134,11 @@ describe('webpack configuration', () => {
 
     expect(Object.values(defaultConfig.entry)).not.toContain(relationsDistModule);
     expect(Object.keys(defaultConfig.entry)).toContain('modules/relations/module');
-    expect(jsonPattern.globOptions.ignore).toEqual(['modules/relations/package.json', 'modules/relations/dist/**']);
+    expect(jsonPattern.globOptions.ignore).toEqual([
+      'modules/relations/package.json',
+      'modules/relations/dist/**',
+      'modules/part-to-whole/package.json',
+    ]);
   });
 
   // The echarts chunk is loaded by each panel. An ECharts module that only the geo basemap chunk uses stays out.

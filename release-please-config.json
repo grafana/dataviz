@@ -46,6 +46,11 @@
         "plugins/packages/@plugins/grafana-echarts/data-plane"
       ]
     },
+    "plugins/packages/@plugins/grafana-echarts/src/modules/part-to-whole": {
+      "release-type": "node",
+      "component": "grafana-echartsparttowhole-panel",
+      "package-name": "grafana-echartsparttowhole-panel"
+    },
     "plugins/packages/@plugins/grafana-echarts/src/modules/relations": {
       "release-type": "node",
       "component": "grafana-relations-panel",

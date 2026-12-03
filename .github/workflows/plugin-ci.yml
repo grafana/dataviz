@@ -183,7 +183,8 @@ jobs:
           delete: true
 
   e2e:
-    name: e2e (${{ matrix.package.pkg }})
+    # The script name tells the runs of one package apart. The default run is `e2e (<package>)`.
+    name: ${{ matrix.package.run }} (${{ matrix.package.pkg }})
     needs: discover
     if: needs.discover.outputs.e2e != '[]'
     permissions:
@@ -202,3 +203,4 @@ jobs:
       plugin-id: ${{ matrix.package.id }}
       script: ${{ matrix.package.script }}
       compose: ${{ matrix.package.compose }}
+      e2e-script: ${{ matrix.package.run }}

@@ -169,6 +169,13 @@ describe('getChordSeries', () => {
     expect(linkItems(getChordSeries(styled, ctx()))[0].lineStyle).toEqual({ color: 'red' });
   });
 
+  // The tooltip reads `rawValue`. Without it, the tooltip shows the layout weight.
+  it('keeps the null value of an edge next to its layout weight', () => {
+    const empty = data({ links: [{ id: 'e1', source: 'a', target: 'b', value: 1, rawValue: null }] });
+
+    expect(linkItems(getChordSeries(empty, ctx()))[0]).toMatchObject({ value: 1, rawValue: null });
+  });
+
   it('drops noderadius and fixed coordinates', () => {
     const pinned = data({ nodes: [{ id: 'a', name: 'A', value: 1, radius: 40, fixedX: 10, fixedY: 20 }] });
     const series = getChordSeries(pinned, ctx());

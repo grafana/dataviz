@@ -1,6 +1,6 @@
 import { type ChordSeriesOption } from 'echarts';
 
-import { type NodeGraphData, type RelationLink, type RelationNode } from 'lib/echarts/relations/converters/model';
+import { type NodeGraphData, type RelationNode } from 'lib/echarts/relations/converters/model';
 
 import { seriesTooltip } from 'lib/echarts/tooltip/option';
 
@@ -22,7 +22,8 @@ import {
   getRelationsNodeLabelFormatter,
 } from 'lib/echarts/relations/options/labels';
 import { buildRelationsTooltipModel } from 'lib/echarts/relations/tooltip/model';
-import { type RelationsLinkItem, type RelationsNodeItem } from 'lib/echarts/relations/tooltip/types';
+import { toFlowLinkItems } from 'lib/echarts/relations/options/items';
+import { type RelationsNodeItem } from 'lib/echarts/relations/tooltip/types';
 
 /**
  * Node label config.
@@ -88,24 +89,6 @@ function toChordNodeItems(nodes: RelationNode[]): RelationsNodeItem[] {
   });
 }
 
-/** Map the model's links to ECharts chord link items. */
-function toChordLinkItems(links: RelationLink[]): RelationsLinkItem[] {
-  return links.map((link) => {
-    // `markKey` distinguishes edges that share a field name.
-    const item: RelationsLinkItem = { source: link.source, target: link.target, markId: link.markKey ?? link.id };
-    if (link.value != null) {
-      item.value = link.value;
-    }
-    if (link.secondaries != null) {
-      item.secondaries = link.secondaries;
-    }
-    if (link.color != null) {
-      item.lineStyle = { color: link.color };
-    }
-    return item;
-  });
-}
-
 /**
  * Chord series: a ring of node arcs joined by weighted ribbons.
  * https://echarts.apache.org/en/option.html#series-chord
@@ -139,7 +122,7 @@ export function getChordSeries(data: NodeGraphData, ctx: RelationsSeriesContext)
     label: getChordLabel(ctx),
     zlevel: ctx.options.zLevel?.series,
     data: toChordNodeItems(data.nodes),
-    links: toChordLinkItems(data.links),
+    links: toFlowLinkItems(data.links),
     tooltip: seriesTooltip(buildRelationsTooltipModel(ctx.marks, ctx.options), ctx.tooltipSink),
   };
 }

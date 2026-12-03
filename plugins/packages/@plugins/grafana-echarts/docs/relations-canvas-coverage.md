@@ -130,6 +130,8 @@ Drag and remembered view describe gestures. A static render cannot prove them.
 
 Graph pins the shared node value formatter. Sankey and chord use the same formatter.
 
+An edge with a null value keeps the layout weight 1, so its geometry has no canvas baseline of its own. `labels.integration` makes sure that the edge label does not show that weight. Unit tests pin the tooltip row and the sankey merge.
+
 The `not.toEqual` cross-render guard is not a valid geometry test for sankey. Each ribbon gets a new gradient object, so two renders differ when their geometry is equal. The same guard is still present in `chord.canvas.test.tsx`, `graph.canvas.test.tsx`, and `overrides.canvas.test.tsx`. Move these comparisons to integration tests when you change them.
 
 ## Coverage rule

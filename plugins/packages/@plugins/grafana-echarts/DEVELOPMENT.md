@@ -6,12 +6,15 @@ Two stacks, deliberately independent:
 
 | Command                       | Port | What you get                                                                                                        |
 | ----------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------- |
-| `pnpm run server`             | 3020 | One Grafana container, TestData only.                                                                               |
-| `pnpm run server:e2e`         | 4001 | Standalone relations panel. What the Playwright e2e suite (and CI) runs against.                                    |
+| `pnpm run server`             | 3020 | One Grafana container, TestData only. Run `pnpm e2e:full` against it for the specs of the other panels (CI also).   |
+| `pnpm run server:e2e`         | 4001 | Standalone relations panel. `pnpm e2e` (and CI) runs the relations specs against it.                                |
 | `pnpm run server:e2e:nightly` | 4002 | Same, on OSS `grafana:nightly` with system transformations on. Run `pnpm e2e:nightly` against it: no skipped tests. |
 | `pnpm run server:lgtm`        | 3010 | Grafana + Loki + Tempo + Prometheus + Alloy, instrumenting themselves. See [lgtm/README.md](./lgtm/README.md).      |
 
 Both can run at the same time.
+
+`pnpm e2e:10x` and `pnpm e2e:debug` run the relations specs, as `pnpm e2e`. `pnpm e2e:full:10x` runs the other specs
+10 times. To debug them, run `pnpm e2e:full --debug`.
 
 ## Default stack
 

@@ -52,26 +52,37 @@ describe('renderer.package.json', () => {
     assert.deepEqual(templateProblems(), []);
   });
 
-  test('names each peer range that is not the installed version, and the range to set', () => {
-    // A Renovate bump changes package.json only, so the message must say what to edit.
-    const template = readTemplate();
-    const peerDependencies = { ...template.peerDependencies, react: '^18.0.0', 'react-dom': '^18.0.0' };
-    const installed = expectedValues().peerDependencies;
-    assert.deepEqual(templateProblems({ ...template, peerDependencies }), [
-      `peerDependencies.react: "^18.0.0", but package.json has ${installed.react.slice(1)}. Set it to "${installed.react}".`,
-      `peerDependencies.react-dom: "^18.0.0", but package.json has ${installed['react-dom'].slice(1)}. Set it to "${installed['react-dom']}".`,
+  // Fixed versions, so a Renovate bump of package.json does not change the result.
+  const expected = { ...expectedValues(), installedPeers: { react: '19.3.1', '@emotion/css': '11.13.5' } };
+  const withPeers = (peerDependencies) => templateProblems({ ...readTemplate(), peerDependencies }, expected);
+
+  test('accepts an installed version that is in the peer range', () => {
+    assert.deepEqual(withPeers({ react: '^19.3.1', '@emotion/css': '^11.10.6' }), []);
+    assert.deepEqual(withPeers({ react: '^19.0.0', '@emotion/css': '^11.13.0' }), []);
+  });
+
+  test('names each peer range that does not accept the installed version', () => {
+    assert.deepEqual(withPeers({ react: '^18.0.0', '@emotion/css': '^11.14.0' }), [
+      'peerDependencies.react: "^18.0.0" does not accept 19.3.1 of package.json. Set a caret range that accepts it, for example "^19.3.1".',
+      'peerDependencies.@emotion/css: "^11.14.0" does not accept 11.13.5 of package.json. Set a caret range that accepts it, for example "^11.13.5".',
     ]);
+    // The same minor with a higher patch: the range is above the installed version.
+    const fields = withPeers({ react: '^19.3.2', '@emotion/css': '^11.13.5' }).map((problem) => problem.split(':')[0]);
+    assert.deepEqual(fields, ['peerDependencies.react']);
+  });
+
+  test('rejects a missing peer and a range that is not a caret range', () => {
+    const fields = withPeers({ react: '>=18' }).map((problem) => problem.split(':')[0]);
+    assert.deepEqual(fields, ['peerDependencies.react', 'peerDependencies.@emotion/css']);
   });
 
   test('reports a version, a public package, a license and exports that differ', () => {
-    const { peerDependencies } = expectedValues();
     const template = {
       ...readTemplate(),
       version: '1.0.0',
       private: false,
       license: 'MIT',
       exports: { '.': './x.js' },
-      peerDependencies,
     };
     const fields = templateProblems(template).map((problem) => problem.split(':')[0]);
     assert.deepEqual(fields, ['version', 'private', 'license', 'exports']);

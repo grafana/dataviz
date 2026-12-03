@@ -79,8 +79,13 @@ Opacity and Hue go from the top to the bottom of the plot, as core `gradientFill
 - The x axis has 50 ticks or fewer before the plot width is known.
 - Buckets of different sizes with a lower bound of 0 or less stay on a linear x axis, because a log axis cannot
   draw them. Core sets the log axis for them.
-- A native histogram (a heatmap-cells frame) with a bucket that starts below 0 does not draw correctly. For such a
-  frame, `getHistogramFields` of `@grafana/data` gives 1000 buckets that go between the two bounds of the first
-  bucket, and no other bucket. The panel draws them as one bar across the plot. Core draws an empty plot.
+- For a native histogram (a heatmap-cells frame) with a bucket that starts below 0, the panel draws each bucket of
+  the data on a linear x axis. Core draws an empty plot, because `getHistogramFields` of `@grafana/data` gives 1000
+  buckets that go between the two bounds of the first bucket, and no other bucket. Prometheus gives such a frame:
+  the zero bucket is from the negative zero threshold to the positive zero threshold, and negative values have
+  negative buckets. The Prometheus data source copies each bucket to `yMin` and `yMax`. On the linear x axis, the
+  small exponential buckets are too thin to read: with buckets from 0.001 to 64, one zero bucket puts 8 of 16
+  buckets in about 2 px at the left edge. A bar is 1 px wide or more, so the zero bucket shows with the default
+  zero threshold (2^-128) also.
 - Gradient mode Scheme draws the color at the fill opacity. Core draws a gradient of the color scheme on the
   count axis.
