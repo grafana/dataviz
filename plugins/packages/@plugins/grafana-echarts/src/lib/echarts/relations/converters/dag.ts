@@ -42,7 +42,8 @@ function mergeParallelLinks(links: RelationLink[]): { links: RelationLink[]; sel
       // The shown value is null only when no merged link has a value.
       const shown = [linkDisplayValue(existing), linkDisplayValue(link)];
       existing.rawValue = shown.every((v) => v == null) ? null : (shown[0] ?? 0) + (shown[1] ?? 0);
-      existing.value = (existing.value ?? 0) + (link.value ?? 0);
+      // The ribbon is as thick as the value that its label shows.
+      existing.value = existing.rawValue ?? (existing.value ?? 0) + (link.value ?? 0);
       continue;
     }
     // Copied so the caller's links (shared with the `graph` variant) are untouched.

@@ -160,7 +160,7 @@ describe('toSankeyLinks', () => {
         rawValue,
       });
 
-      expect(toSankeyLinks([edge(null), edge(5)]).links[0]).toMatchObject({ value: 6, rawValue: 5 });
+      expect(toSankeyLinks([edge(null), edge(5)]).links[0]).toMatchObject({ value: 5, rawValue: 5 });
       expect(toSankeyLinks([edge(null), edge(null)]).links[0]).toMatchObject({ value: 2, rawValue: null });
     });
   });

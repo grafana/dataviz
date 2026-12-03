@@ -43,6 +43,33 @@ export function toNodeItems(
   });
 }
 
+/** The link item keys that graph, sankey, and chord share. */
+function toBaseLinkItem(link: RelationLink): RelationsLinkItem {
+  // `markKey` distinguishes parallel edges with the same id.
+  const item: RelationsLinkItem = { source: link.source, target: link.target, markId: link.markKey ?? link.id };
+  if (link.value != null) {
+    item.value = link.value;
+  }
+  if (link.rawValue !== undefined) {
+    item.rawValue = link.rawValue;
+  }
+  if (link.secondaries != null) {
+    item.secondaries = link.secondaries;
+  }
+  return item;
+}
+
+/** Map the model's links to ECharts sankey or chord link items. */
+export function toFlowLinkItems(links: RelationLink[]): RelationsLinkItem[] {
+  return links.map((link) => {
+    const item = toBaseLinkItem(link);
+    if (link.color != null) {
+      item.lineStyle = { color: link.color };
+    }
+    return item;
+  });
+}
+
 /** Map the model's links to ECharts graph link items. */
 export function toLinkItems(
   links: RelationLink[],
@@ -51,17 +78,7 @@ export function toLinkItems(
   resolveGradient?: EdgeGradientResolver
 ): RelationsLinkItem[] {
   return links.map((link) => {
-    // `markKey` distinguishes parallel edges with the same id.
-    const item: RelationsLinkItem = { source: link.source, target: link.target, markId: link.markKey ?? link.id };
-    if (link.value != null) {
-      item.value = link.value;
-    }
-    if (link.rawValue !== undefined) {
-      item.rawValue = link.rawValue;
-    }
-    if (link.secondaries != null) {
-      item.secondaries = link.secondaries;
-    }
+    const item = toBaseLinkItem(link);
     const lineStyle: NonNullable<RelationsLinkItem['lineStyle']> = {};
     // Graph series cannot resolve endpoint color keywords.
     const color = resolveLinkColor(link, nodeColors, mode, resolveGradient);
