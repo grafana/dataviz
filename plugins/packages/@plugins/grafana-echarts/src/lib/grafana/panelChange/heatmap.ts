@@ -1,6 +1,7 @@
 // The adapter of the core Heatmap panel: it changes Heatmap settings into the settings of the ECharts heatmap panel.
 // Core panel: https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/heatmap/
 // Core options: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/heatmap/panelcfg.cue
+import { heatmapColorSchemeDefault } from 'lib/echarts/options/constants';
 import capabilityFile from './capabilities/heatmap.json';
 import { toCapability } from './capabilityFile';
 import { isObject, pick } from './objects';
@@ -32,6 +33,9 @@ const COLOR_SCHEMES: Record<string, string> = {
   Magma: 'magma',
 };
 
+/** The default of core `color.scheme` (`defaultOptions` in the core options file above). It has no ECharts gradient. */
+const CORE_DEFAULT_SCHEME = 'Oranges';
+
 /** The status of each Heatmap setting, from capabilities/heatmap.json. */
 export const heatmapCapability = toCapability(capabilityFile);
 
@@ -48,11 +52,16 @@ const translateSamePathOptions = (options: Record<string, unknown>) =>
     })
   );
 
-/** The `heatmapColorScheme` for the core `color`. A scheme with no gradient gives none: the panel default applies. */
-const translateColorScheme = (color: unknown) => {
-  const scheme = isObject(color) && typeof color.scheme === 'string' ? COLOR_SCHEMES[color.scheme] : undefined;
-  return scheme === undefined ? {} : { heatmapColorScheme: scheme };
-};
+/**
+ * The `heatmapColorScheme` for the core `color`. A scheme with no gradient gives the panel default, and not
+ * none: the panel change handler puts the result on the cached options, and a cached scheme must not stay.
+ * The core default gives none: Grafana sets it on each core Heatmap, so it is not a selection of the user, and
+ * a cached scheme stays. A `color` with no scheme also gives none.
+ */
+const translateColorScheme = (color: unknown) =>
+  isObject(color) && typeof color.scheme === 'string' && color.scheme !== CORE_DEFAULT_SCHEME
+    ? { heatmapColorScheme: COLOR_SCHEMES[color.scheme] ?? heatmapColorSchemeDefault }
+    : {};
 
 /**
  * The `heatmapColorScale` for the core `legend`. The legend of core Heatmap is the color scale, and core draws

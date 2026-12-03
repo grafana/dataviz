@@ -24,4 +24,12 @@ describe('panTimeRange', () => {
     expect(next.to - next.from).toBe(range.to - range.from);
     expect(next.from).toBeLessThan(range.from);
   });
+
+  it.each([
+    [100, { from: 950_000, to: 1_550_000 }],
+    [-100, { from: 1_050_000, to: 1_650_000 }],
+    [20, { from: 980_000, to: 1_580_000 }],
+  ])('stops a drag of %d px at the ends of the bounds, with the same width', (dragPixels, expected) => {
+    expect(panTimeRange(range, dragPixels, perPixel, { from: 950_000, to: 1_650_000 })).toEqual(expected);
+  });
 });

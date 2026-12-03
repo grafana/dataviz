@@ -1,6 +1,13 @@
-import { type DataFrame, type Field, FieldType, getDisplayProcessor, type GrafanaTheme2 } from '@grafana/data';
-import { frameToCategorical } from 'lib/echarts/converters/categorical';
-import { findCategoricalFrame } from 'lib/echarts/converters/frames';
+import {
+  type DataFrame,
+  type Field,
+  FieldType,
+  getDisplayProcessor,
+  getFieldDisplayName,
+  type GrafanaTheme2,
+} from '@grafana/data';
+import { findCategoryField, resolveCategoriesFromFrame } from 'lib/echarts/converters/frames';
+import { isNumberField } from 'lib/grafana/narrowing';
 
 /**
  * A single node in the chart-agnostic hierarchy model. `value` is the cumulative
@@ -19,6 +26,11 @@ export interface HierarchyNode {
    * nodes with no single backing row.
    */
   sourceRowIndex?: number;
+  /**
+   * Index in `getHierarchyValueFields` of the field that `sourceRowIndex` is a
+   * row of. Not set for the first field.
+   */
+  sourceFieldIndex?: number;
 }
 
 /** Chart-agnostic tree, ready for a treemap or sunburst series. */
@@ -51,19 +63,20 @@ export function isFlameGraphFrame(frame: DataFrame): boolean {
 }
 
 /**
- * The numeric field that sizes the hierarchy's nodes: the flame-graph `value`
- * field, or (flat path) the first numeric field of the categorical frame — the
- * same selection `frameToHierarchy` uses. Exposed so the chart can color nodes by
- * that field's configured color scheme. Returns `undefined` when there is no
- * usable numeric field (matching `frameToHierarchy` returning `null`).
+ * The numeric fields that size the nodes of the hierarchy: the flame-graph
+ * `value` field, or (flat path) the first numeric field of each frame that has
+ * one, in frame order. This is the same selection that `frameToHierarchy` uses.
+ * The chart colors the nodes by the color scheme of the first field, and the
+ * tooltip resolves the data links of a node on its own field (see
+ * `HierarchyNode.sourceFieldIndex`). Empty when there is no usable numeric
+ * field (`frameToHierarchy` then returns `null`).
  */
-export function getHierarchyValueField(frames: DataFrame[]): Field | undefined {
+export function getHierarchyValueFields(frames: DataFrame[]): Field[] {
   const flameFrame = frames.find(isFlameGraphFrame);
   if (flameFrame) {
-    return flameFrame.fields.find((field) => field.name === VALUE_FIELD && field.type === FieldType.number);
+    return flameFrame.fields.filter((field) => field.name === VALUE_FIELD && isNumberField(field)).slice(0, 1);
   }
-  const frame = findCategoricalFrame(frames);
-  return frame?.fields.find((field) => field.type === FieldType.number);
+  return frames.flatMap((frame) => frame.fields.find(isNumberField) ?? []);
 }
 
 /**
@@ -132,9 +145,11 @@ function flameGraphToRoots(frame: DataFrame, theme: GrafanaTheme2): HierarchyNod
  * Two input shapes are supported:
  * - Flame-graph nested-set frame: rebuilt into a multi-level tree (see
  *   `flameGraphToRoots`).
- * - Flat categorical frame: each category becomes a single top-level node valued
- *   by the first numeric field, reusing the shared categorical model (see
- *   echarts/converters/categorical.ts).
+ * - Flat categorical frames: each row of each frame that has a numeric field
+ *   becomes one top-level node. The first string field of the frame names the
+ *   node, and the first numeric field gives its value. With no string field,
+ *   the name is the display name of the numeric field.
+ *   https://grafana.com/developers/dataplane/numeric
  *
  * Returns `null` when no usable data can be derived, so callers can render a
  * no-data view.
@@ -146,16 +161,24 @@ export function frameToHierarchy(frames: DataFrame[], theme: GrafanaTheme2): Hie
     return roots.length > 0 ? { roots } : null;
   }
 
-  const categorical = frameToCategorical(frames, theme);
-  if (!categorical) {
+  const valueFrames = frames.filter((frame) => frame.fields.some(isNumberField));
+  if (valueFrames.length === 0) {
     return null;
   }
 
-  const [firstSeries] = categorical.series;
-  const roots = categorical.categories.map<HierarchyNode>((name, row) => ({
-    name,
-    value: firstSeries?.values[row] ?? null,
-    sourceRowIndex: row,
-  }));
+  // The frame order is the order of `getHierarchyValueFields`, so `frameIndex` is the field index.
+  const roots = valueFrames.flatMap((frame, frameIndex) => {
+    const field = frame.fields.find(isNumberField);
+    // A frame with no string field is one series, so its nodes get the name of the series, as in
+    // core Pie chart (`getSmartDisplayNameForRow` in @grafana/data). The name is thus the same for
+    // one frame and for several frames.
+    const seriesName = field && !findCategoryField(frame) ? getFieldDisplayName(field, frame, frames) : undefined;
+    return resolveCategoriesFromFrame(frame).map<HierarchyNode>((name, row) => ({
+      name: seriesName ?? name,
+      value: field?.values[row] ?? null,
+      sourceRowIndex: row,
+      ...(frameIndex > 0 && { sourceFieldIndex: frameIndex }),
+    }));
+  });
   return { roots };
 }

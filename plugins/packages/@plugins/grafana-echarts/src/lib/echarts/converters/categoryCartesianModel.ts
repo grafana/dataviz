@@ -16,8 +16,8 @@ import { type EChartsFrame } from 'lib/grafana/types';
  * all read this model rather than re-deriving from frames, so the order cannot
  * drift between them.
  *
- * Unlike the shared `frameToCategorical` (radar / parallel / hierarchy), this
- * model spans **every** frame. See `framesToCategoryCartesian` for the contract.
+ * Unlike the single-frame converters (multivariate, multi-value), this model
+ * spans **every** frame. See `framesToCategoryCartesian` for the contract.
  */
 export interface CategoryCartesianSeries {
   /** Source field, so callers can read per-field config (overrides, unit, links). */

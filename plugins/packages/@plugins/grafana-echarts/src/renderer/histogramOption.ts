@@ -1,10 +1,11 @@
 import { seriesTypePath } from 'editor/constants';
 
 /**
- * Change the `histogram` switch of an older panel to the series type: `histogram: true` becomes
+ * Change the `histogram` switch of a viz spec to the series type: `histogram: true` becomes
  * `seriesType: "histogram"`, and the `histogram` key is removed. Options with no `histogram` key do not change.
- * The migration handler of the cartesian module calls it, and the Renderer calls it for a saved viz spec.
- * https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/migration-handler-for-panels
+ * The `histogram` row of the contract 1.23.0 has the switch, and the Source writes the options of the row into
+ * each `histogram` chart (`tool.41`). The cartesian panel has no migration: the panel plugin is not released,
+ * and a save writes the core panel (`save.59`).
  */
 export function migrateHistogramOption<T extends object>(options: T): T {
   if (!('histogram' in options)) {

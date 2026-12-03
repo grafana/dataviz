@@ -236,6 +236,48 @@ describe('the handle', () => {
     expect(within(el).getByRole('button', { name: 'Refresh' })).toBeDisabled();
   });
 
+  // contract-rule: renderer.46
+  it('moves the x axis during a pan with onRefresh, asks the App one time, and puts the axis back on a failure', async () => {
+    const spec = fixtureSpec('prometheus-line');
+    const { from, to } = (spec.data as { range: { from: number; to: number } }).range;
+    const onRefresh = jest.fn();
+    const { el, handle } = draw(spec, { onRefresh });
+    await waitForState(el, 'ready');
+    const chart = chartOf(el);
+    const axis = () => (chart.getOption().xAxis as Array<{ min: number; max: number }>)[0];
+
+    dragXAxis(chart, 120, chart.getHeight());
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    // Past the start of the data: the pan has no ends.
+    expect(axis().min).toBeLessThan(from);
+    expect(axis().max - axis().min).toBeCloseTo(to - from, -1);
+
+    act(() => handle.setRefreshed(onRefresh.mock.calls[0][0].id, false, 'bad_data: parse error'));
+    expect(axis()).toEqual(expect.objectContaining({ min: from, max: to }));
+  });
+
+  // The busy state and its end are in one render, so the chart never sees the busy state.
+  it.each<[string, (handle: RenderHandle, id: string) => void]>([
+    [
+      'throws',
+      () => {
+        throw new Error('no network');
+      },
+    ],
+    ['calls setRefreshed with a failure', (handle, id) => handle.setRefreshed(id, false, 'bad_data')],
+  ])('puts the x axis back after a pan when onRefresh %s before it returns', async (_name, fail) => {
+    const spec = fixtureSpec('prometheus-line');
+    const { from, to } = (spec.data as { range: { from: number; to: number } }).range;
+    const onRefresh = jest.fn((request: { id: string }) => fail(drawn.handle, request.id));
+    const drawn = draw(spec, { onRefresh });
+    await waitForState(drawn.el, 'ready');
+    const chart = chartOf(drawn.el);
+
+    dragXAxis(chart, 120, chart.getHeight());
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(chart.getOption().xAxis).toEqual([expect.objectContaining({ min: from, max: to })]);
+  });
+
   it('zooms within the supplied data without an App refresh callback', async () => {
     const spec = fixtureSpec('prometheus-line');
     const { from, to } = (spec.data as { range: { from: number; to: number } }).range;
@@ -262,7 +304,14 @@ describe('the handle', () => {
     expect(doubleClickPlot(chart)).toBe(true);
     expect(chart.getOption().xAxis).toEqual([expect.objectContaining({ min: from, max: to - 180_000 })]);
 
+    // The x axis moves during the drag, and stops at the end of the data also.
+    const setOption = jest.spyOn(chart, 'setOption');
     dragXAxis(chart, -600, chart.getHeight());
+    const xAxisOf = (call: number) =>
+      (setOption.mock.calls[call][0] as { xAxis: Array<Record<string, unknown>> }).xAxis;
+    expect(xAxisOf(0)).toEqual([expect.objectContaining({ min: expect.any(Number), max: expect.any(Number) })]);
+    expect(xAxisOf(1)).toEqual([expect.objectContaining({ min: from + 180_000, max: to })]);
+    setOption.mockRestore();
     expect(chart.getOption().xAxis).toEqual([expect.objectContaining({ min: from + 180_000, max: to })]);
     dragXAxis(chart, 600, chart.getHeight());
     expect(chart.getOption().xAxis).toEqual([expect.objectContaining({ min: from, max: to - 180_000 })]);
