@@ -33,6 +33,9 @@ const COLOR_SCHEMES: Record<string, string> = {
   Magma: 'magma',
 };
 
+/** The default of core `color.scheme` (`defaultOptions` in the core options file above). It has no ECharts gradient. */
+const CORE_DEFAULT_SCHEME = 'Oranges';
+
 /** The status of each Heatmap setting, from capabilities/heatmap.json. */
 export const heatmapCapability = toCapability(capabilityFile);
 
@@ -52,10 +55,11 @@ const translateSamePathOptions = (options: Record<string, unknown>) =>
 /**
  * The `heatmapColorScheme` for the core `color`. A scheme with no gradient gives the panel default, and not
  * none: the panel change handler puts the result on the cached options, and a cached scheme must not stay.
- * A `color` with no scheme gives none, as for each other option that the core panel does not have.
+ * The core default gives none: Grafana sets it on each core Heatmap, so it is not a selection of the user, and
+ * a cached scheme stays. A `color` with no scheme also gives none.
  */
 const translateColorScheme = (color: unknown) =>
-  isObject(color) && typeof color.scheme === 'string'
+  isObject(color) && typeof color.scheme === 'string' && color.scheme !== CORE_DEFAULT_SCHEME
     ? { heatmapColorScheme: COLOR_SCHEMES[color.scheme] ?? heatmapColorSchemeDefault }
     : {};
 

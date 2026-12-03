@@ -37,14 +37,15 @@ describe('heatmapPanelChangeHandler', () => {
 
   it('replaces a cached color scheme with the default for a core scheme with no gradient', () => {
     const target = panel({ heatmapColorScheme: 'turbo' });
-    const options = heatmapPanelChangeHandler(target, 'heatmap', { color: { mode: 'scheme', scheme: 'Oranges' } });
+    const options = heatmapPanelChangeHandler(target, 'heatmap', { color: { mode: 'scheme', scheme: 'Greens' } });
     expect(options).toEqual({ color: { mode: 'scheme' }, heatmapColorScheme: 'spectral' });
   });
 
-  it('keeps a cached color scheme for a core panel with no color scheme', () => {
+  // A change to core Heatmap and back, with no selection: Grafana sets the core default scheme.
+  it('keeps a cached color scheme for the default scheme of core Heatmap', () => {
     const target = panel({ heatmapColorScheme: 'turbo' });
-    const options = heatmapPanelChangeHandler(target, 'heatmap', { cellGap: 4 });
-    expect(options).toEqual({ heatmapColorScheme: 'turbo', cellGap: 4 });
+    const options = heatmapPanelChangeHandler(target, 'heatmap', { color: { mode: 'scheme', scheme: 'Oranges' } });
+    expect(options).toEqual({ heatmapColorScheme: 'turbo', color: { mode: 'scheme' } });
   });
 
   it('changes nothing for another panel type', () => {
