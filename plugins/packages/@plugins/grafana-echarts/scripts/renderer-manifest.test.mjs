@@ -66,6 +66,9 @@ describe('renderer.package.json', () => {
       'peerDependencies.react: "^18.0.0" does not accept 19.3.1 of package.json. Set a caret range that accepts it, for example "^19.3.1".',
       'peerDependencies.@emotion/css: "^11.14.0" does not accept 11.13.5 of package.json. Set a caret range that accepts it, for example "^11.13.5".',
     ]);
+    // The same minor with a higher patch: the range is above the installed version.
+    const fields = withPeers({ react: '^19.3.2', '@emotion/css': '^11.13.5' }).map((problem) => problem.split(':')[0]);
+    assert.deepEqual(fields, ['peerDependencies.react']);
   });
 
   test('rejects a missing peer and a range that is not a caret range', () => {
