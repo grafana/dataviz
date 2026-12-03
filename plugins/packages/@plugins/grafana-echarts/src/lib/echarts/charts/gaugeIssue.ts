@@ -27,10 +27,6 @@ export function getGaugeIssue(frames: DataFrame[]): ChartDataIssue | undefined {
   }
   const textField = findNumericTextField(frames);
   return textField
-    ? {
-        reason: 'number-as-text',
-        message: GAUGE_ISSUE_MESSAGES['number-as-text'](textField.name),
-        needsNumberField: true,
-      }
-    : { reason: 'number-field-missing', message: GAUGE_ISSUE_MESSAGES['number-field-missing'], needsNumberField: true };
+    ? { reason: 'number-as-text', message: GAUGE_ISSUE_MESSAGES['number-as-text'](textField.name) }
+    : { reason: 'number-field-missing', message: GAUGE_ISSUE_MESSAGES['number-field-missing'] };
 }

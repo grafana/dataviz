@@ -10,7 +10,6 @@ describe('getStatIssue', () => {
     expect(getStatIssue(0, undefined)).toEqual({
       reason: 'no-values',
       message: STAT_ISSUE_MESSAGES['no-values'],
-      needsNumberField: true,
     });
   });
 

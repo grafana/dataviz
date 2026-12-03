@@ -15,7 +15,7 @@ export const DataIssueView = (props: PanelDataErrorViewProps & { message: string
   // A new message gives only the new message. A new signal or the unmount gives `null` first.
   useEffect(() => () => signal(null), [signal]);
   useEffect(() => signal(message), [signal, message]);
-  // The view shows the message that the signal gives, also with a `needs*` flag (#252).
+  // The view shows the message that the signal gives (#252).
   // Each error view sets `data-viz-state` to `error` (AGENTS.md).
   return (
     <div data-viz-state="error" style={{ width: '100%', height: '100%' }}>

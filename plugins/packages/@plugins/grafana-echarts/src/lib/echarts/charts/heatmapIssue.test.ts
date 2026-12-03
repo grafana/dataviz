@@ -26,6 +26,8 @@ describe('getHeatmapIssue', () => {
   });
 
   it('keeps the number field issue first', () => {
-    expect(getHeatmapIssue([toDataFrame({ fields: [row] })], 'matrix')).toMatchObject({ needsNumberField: true });
+    expect(getHeatmapIssue([toDataFrame({ fields: [row] })], 'matrix')).toMatchObject({
+      reason: 'number-field-missing',
+    });
   });
 });

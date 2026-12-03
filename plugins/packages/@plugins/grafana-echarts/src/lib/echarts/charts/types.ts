@@ -372,10 +372,6 @@ export interface ChartDataIssue {
   reason: string;
   /** Message that tells the user how to fix the problem in the panel no-data view. */
   message: string;
-  /** The `needsTimeField` prop of `PanelDataErrorView`. The view shows `message`, not the Grafana text. */
-  needsTimeField?: boolean;
-  /** The `needsNumberField` prop of `PanelDataErrorView`. The view shows `message`, not the Grafana text. */
-  needsNumberField?: boolean;
 }
 
 /** How the panel coordinates ECharts resize and option rebuild work. */

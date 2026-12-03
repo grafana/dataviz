@@ -8,7 +8,7 @@ export interface ChartFieldNeeds {
   number?: boolean;
 }
 
-// The texts of the Grafana error view for `needsTimeField` and `needsNumberField`.
+// The texts of the Grafana error view for a missing time field and a missing number field.
 // https://github.com/grafana/grafana/blob/main/public/app/features/panel/components/PanelDataErrorView.tsx
 const NO_TIME_FIELD = 'Data is missing a time field';
 const NO_NUMBER_FIELD = 'Data is missing a number field';
@@ -69,10 +69,10 @@ export function getDuplicateFieldIssue(frames: DataFrame[]): ChartDataIssue | un
  */
 export function getFieldShapeIssue(frames: DataFrame[], needs: ChartFieldNeeds): ChartDataIssue | undefined {
   if (needs.time && !hasField(frames, isTimeField)) {
-    return { reason: 'time-field-missing', message: NO_TIME_FIELD, needsTimeField: true };
+    return { reason: 'time-field-missing', message: NO_TIME_FIELD };
   }
   if (needs.number && !hasField(frames, isNumberField)) {
-    return { reason: 'number-field-missing', message: NO_NUMBER_FIELD, needsNumberField: true };
+    return { reason: 'number-field-missing', message: NO_NUMBER_FIELD };
   }
   return undefined;
 }
