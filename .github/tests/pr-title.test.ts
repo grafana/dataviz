@@ -1,8 +1,9 @@
 // scripts/pr-title.sh: which PR titles release-please can read.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import { SCRIPTS, bash } from './helpers.ts';
+import { REPO, SCRIPTS, bash } from './helpers.ts';
 
 const SCRIPT = join(SCRIPTS, 'pr-title.sh');
 
@@ -36,6 +37,16 @@ describe('scripts/pr-title.sh', () => {
 			assert.ok(!script.stdout.includes(title), 'the title must not be printed');
 		});
 	}
+
+	// The script has its own copy of the type list.
+	test('passes every type in release-please-config.json', () => {
+		const config = JSON.parse(readFileSync(join(REPO, 'release-please-config.json'), 'utf8'));
+		const types: string[] = config['changelog-sections'].map((section: { type: string }) => section.type);
+		assert.ok(types.length > 0);
+		for (const type of types) {
+			assert.equal(check(`${type}: a change`).status, 0, type);
+		}
+	});
 
 	test('passes any title with the bypass, and says so', () => {
 		const script = check('Fix the legend order', 'true');
