@@ -50,9 +50,9 @@ Verified against ECharts 6.1.0, `HeatmapView.ts` (see References).
 
 ## How a frame is read
 
-`frameToMatrixHeatmap` uses the same `findCategoricalFrame` /
-`resolveCategoriesFromFrame` / `mapNumericFields` helpers as the categorical
-model:
+`frameToMatrixHeatmap` reads each frame that has a string field and a number
+field. It uses the `findCategoryField` and `mapNumericFields` helpers of the
+categorical model:
 
 | Grafana field        | Used as                                           |
 | -------------------- | ------------------------------------------------- |
@@ -64,14 +64,38 @@ Non-finite values become `null` so the tile renders empty rather than as `0`.
 `valueMin`/`valueMax` (finite values only) size the ECharts `visualMap`,
 defaulting to `0..0` when there are no finite values.
 
+### Several frames
+
+The number of frames that have a string field and a number field selects the
+rule:
+
+- **One frame.** The rows and the columns keep their position. Duplicate row
+  labels stay, and ECharts draws repeated categories.
+- **Several frames.** The rows are the union of the row labels of all frames.
+  The columns are the union of the display names of the number fields. Both are
+  in first-appearance order, with the frames in response order. A cell joins by
+  row label and column name, so a frame can add rows, add columns, or do both:
+  - A cell that no frame supplies is `null`, and its tile is empty.
+  - When two rows supply the same cell, the first one wins, with a `debug()`
+    warning.
+  - Grafana adds the frame name to a display name when the frame names are
+    different. Thus two frames with different names add columns, and two
+    frames with no name (or the same name) share columns.
+
+A hovered cell keeps the field and the frame row that it came from
+(`MatrixHeatmapData.sources`), so its data links resolve on its own frame.
+
+The "Matrix heatmap (two queries)" panel in
+`provisioning/dashboards/heatmap-matrix.json` shows the join.
+
 ## Divergences from the data plane spec
 
 Because it is built on the categorical model, it inherits the same limitations
 (see [categorical.md](./categorical.md)):
 
-- **Single frame only.** Only the first frame with a numeric field is used;
-  additional frames (`NumericMulti`, one-frame-per-series responses) are not
-  merged. Tracked in [#73](https://github.com/grafana/dataViz/issues/73).
+- **A frame needs a string field.** A frame with no string field supplies no
+  cells. Thus a `NumericMulti` response (one frame for each series, with labels
+  and no string field) is not pivoted into a matrix.
 - **No long-format pivot.** A `NumericLong` frame with several string dimension
   columns is not pivoted into a matrix; only the first string field is treated as
   the Y axis and each numeric field is a column.
@@ -79,8 +103,8 @@ Because it is built on the categorical model, it inherits the same limitations
 - **Positional alignment** — `field.values[row]` is assumed to line up with the
   row's category.
 
-`frameToMatrixHeatmap` returns `null` when no frame has a numeric field, so the
-caller can render an empty panel.
+`frameToMatrixHeatmap` returns `null` when no frame has a string field and a
+numeric field, so the caller can render an empty panel.
 
 ## References
 

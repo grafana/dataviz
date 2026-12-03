@@ -69,4 +69,66 @@ describe('frameToMatrixHeatmap', () => {
     });
     expect(frameToMatrixHeatmap([frame], theme)).toBeNull();
   });
+
+  it('keeps the duplicate row labels of one frame', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'row', type: FieldType.string, values: ['a', 'a'] },
+        { name: 'c1', type: FieldType.number, values: [1, 2] },
+      ],
+    });
+    const data = frameToMatrixHeatmap([frame], theme);
+    expect(data!.yCategories).toEqual(['a', 'a']);
+    expect(data!.cells).toEqual([
+      [0, 0, 1],
+      [0, 1, 2],
+    ]);
+  });
+});
+
+describe('frameToMatrixHeatmap (several frames)', () => {
+  // The second frame adds the row `c` and the column `c3`. It also has the cell
+  // (`c2`, `a`), which the first frame has too.
+  const secondFrame = (): DataFrame =>
+    toDataFrame({
+      fields: [
+        { name: 'row', type: FieldType.string, values: ['c', 'a'] },
+        { name: 'c2', type: FieldType.number, values: [5, 9] },
+        { name: 'c3', type: FieldType.number, values: [6, 7] },
+      ],
+    });
+
+  it('joins the frames by row label and column name', () => {
+    const data = frameToMatrixHeatmap([wideFrame(), secondFrame()], theme);
+    expect(data!.xCategories).toEqual(['c1', 'c2', 'c3']);
+    expect(data!.yCategories).toEqual(['a', 'b', 'c']);
+    expect(data!.cells).toEqual([
+      [0, 0, 1],
+      [0, 1, 2],
+      [0, 2, null],
+      // The first frame wins the cell (`c2`, `a`).
+      [1, 0, 3],
+      [1, 1, 4],
+      [1, 2, 5],
+      [2, 0, 7],
+      [2, 1, null],
+      [2, 2, 6],
+    ]);
+    expect(data!.valueMax).toBe(7);
+  });
+
+  it('keeps the field and the frame row of each cell, for the data links', () => {
+    const second = secondFrame();
+    const data = frameToMatrixHeatmap([wideFrame(), second], theme);
+    // The cell (`c3`, `a`) is row 1 of the second frame.
+    expect(data!.sources[2][0]).toEqual({ field: second.fields[2], rowIndex: 1 });
+    expect(data!.sources[2][1]).toBeUndefined();
+  });
+
+  it('ignores a frame that has no string field', () => {
+    const numbersOnly = toDataFrame({ fields: [{ name: 'c9', type: FieldType.number, values: [8, 8] }] });
+    const data = frameToMatrixHeatmap([numbersOnly, wideFrame()], theme);
+    expect(data!.xCategories).toEqual(['c1', 'c2']);
+    expect(data!.yCategories).toEqual(['a', 'b']);
+  });
 });

@@ -1,5 +1,5 @@
 import { createTheme, type DataFrame, FieldType, toDataFrame } from '@grafana/data';
-import { frameToHierarchy, isFlameGraphFrame } from 'lib/echarts/converters/hierarchy';
+import { frameToHierarchy, getHierarchyValueFields, isFlameGraphFrame } from 'lib/echarts/converters/hierarchy';
 
 const theme = createTheme();
 
@@ -191,6 +191,52 @@ describe('frameToHierarchy (flat categorical)', () => {
         { name: 'B', value: null, sourceRowIndex: 1 },
       ],
     });
+  });
+});
+
+describe('frameToHierarchy (several flat frames)', () => {
+  it('makes one node for each row of each frame', () => {
+    const first = toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: ['A', 'B'] },
+        { name: 'v', type: FieldType.number, values: [5, 3] },
+      ],
+    });
+    const second = toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: ['C'] },
+        { name: 'v', type: FieldType.number, values: [2] },
+      ],
+    });
+
+    expect(frameToHierarchy([first, second], theme)).toEqual({
+      roots: [
+        { name: 'A', value: 5, sourceRowIndex: 0 },
+        { name: 'B', value: 3, sourceRowIndex: 1 },
+        // Row 0 of the second value field, so the tooltip resolves the data links on that field.
+        { name: 'C', value: 2, sourceRowIndex: 0, sourceFieldIndex: 1 },
+      ],
+    });
+    expect(getHierarchyValueFields([first, second])).toEqual([first.fields[1], second.fields[1]]);
+  });
+
+  it('names the nodes of a frame with no string field by its value field', () => {
+    // One frame for each series: https://grafana.com/developers/dataplane/numeric#numericmulti
+    const series = (service: string, value: number) =>
+      toDataFrame({ fields: [{ name: 'Value', type: FieldType.number, values: [value], labels: { service } }] });
+
+    expect(frameToHierarchy([series('api', 4), series('db', 6)], theme)).toEqual({
+      roots: [
+        { name: 'api', value: 4, sourceRowIndex: 0 },
+        { name: 'db', value: 6, sourceRowIndex: 0, sourceFieldIndex: 1 },
+      ],
+    });
+  });
+
+  it('keeps the row index names of one frame with no string field', () => {
+    const frame = toDataFrame({ fields: [{ name: 'Value', type: FieldType.number, values: [4, 6] }] });
+
+    expect(frameToHierarchy([frame], theme)?.roots.map((root) => root.name)).toEqual(['0', '1']);
   });
 });
 

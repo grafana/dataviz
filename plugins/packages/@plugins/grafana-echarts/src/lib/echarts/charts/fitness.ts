@@ -409,8 +409,8 @@ export const scorePartToWhole = (summary: PanelDataSummary): VisualizationSugges
  * supplier used to do, in a copy that had already drifted).
  *
  * **It cannot share part-to-whole's shape tolerance, though.** This family has no
- * `reduceOptions`: `frameToHierarchy`'s flat path calls `frameToCategorical` and
- * emits one node per *row*, labelled by the string field or the row index. So where
+ * `reduceOptions`: the flat path of `frameToHierarchy` emits one node per *row* of
+ * each frame, labelled by the string field or the row index. So where
  * a pie reduces a five-series time series to five slices, a treemap over the same
  * data would draw one node per timestamp named `"0"`, `"1"`, … — hence the explicit
  * `isSnapshotShape` gate here, which keeps a time dimension out.

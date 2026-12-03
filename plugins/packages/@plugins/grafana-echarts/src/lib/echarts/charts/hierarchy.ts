@@ -1,7 +1,7 @@
 import { getHierarchyIssue } from './hierarchyIssue';
 import { type VizLegendItem } from '@grafana/ui';
 import { type FieldConfigSource } from '@grafana/data';
-import { frameToHierarchy, getHierarchyValueField, type HierarchyData } from 'lib/echarts/converters/hierarchy';
+import { frameToHierarchy, getHierarchyValueFields, type HierarchyData } from 'lib/echarts/converters/hierarchy';
 import {
   getSunburstSeries,
   getTreemapSeries,
@@ -52,7 +52,7 @@ export const hierarchyChartModule: ChartModule = {
 
     const seriesCtx: HierarchySeriesContext = {
       ...ctx,
-      valueField: getHierarchyValueField(ctx.frames),
+      valueFields: getHierarchyValueFields(ctx.frames),
       // A legend click hides a top-level node, as a core pie hides a slice.
       hiddenRoots: getHiddenRootNames(data, ctx.fieldConfig),
     };
@@ -74,7 +74,7 @@ export const hierarchyChartModule: ChartModule = {
     // resolver: a fixed-color override wins, then the field's by-value color
     // scheme, then the classic palette by position.
     const hidden = getHiddenRootNames(data, ctx.fieldConfig);
-    const resolveColor = makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, getHierarchyValueField(ctx.frames));
+    const resolveColor = makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, getHierarchyValueFields(ctx.frames)[0]);
     return data.roots.map((root, index) => ({
       label: root.name,
       fieldName: root.name,
