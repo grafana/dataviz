@@ -303,6 +303,40 @@ describe('multiValueCartesianToEChartsOption', () => {
       expect(resolve()({ seriesIndex: 0, dataIndex: 0, dimensionIndex: 2 })?.field).toBe(frames[1].fields[3]);
     });
 
+    it('adds the labels of a frame to a series name that repeats', () => {
+      const host = (name: string) => {
+        const frame = queryFrame(['a'], { refId: 'A' });
+        frame.fields.forEach((field) => (field.labels = { host: name }));
+        return frame;
+      };
+      const result = run([host('h1'), host('h2'), queryFrame(['a'], { refId: 'B' })], 'boxplot');
+
+      expect(result!.series.map((series) => series.name)).toEqual(['A {host="h1"}', 'A {host="h2"}', 'B']);
+    });
+
+    it('puts the time categories of several frames in time order', () => {
+      const timed = (times: number[]): DataFrame =>
+        toDataFrame({
+          fields: [
+            { name: 'time', type: FieldType.time, values: times },
+            ...['min', 'q1', 'median', 'q3', 'max'].map((name) => ({ name, type: FieldType.number, values: times })),
+          ],
+        });
+      const result = run([timed([60_000]), timed([0, 30_000])], 'boxplot');
+
+      expect(result!.categories).toEqual([0, 30_000, 60_000].map((time) => new Date(time).toISOString()));
+    });
+
+    it('reports a row that is out of order in a frame after the first, with the series name', () => {
+      const bad = queryFrame(['a', 'b'], { refId: 'B' });
+      bad.fields[2].values = [0, 5];
+      const ctx = makeContext([queryFrame(['a'], { refId: 'A' }), bad], 'boxplot');
+
+      expect(getBoxplotDataIssue(ctx)?.message).toBe(
+        BOXPLOT_ISSUE_MESSAGES['boxplot-out-of-order'](2, 'q1', 'median', 'B')
+      );
+    });
+
     it('joins the frames into one series when no frame has the full field set', () => {
       const part = (names: string[], base: number): DataFrame =>
         toDataFrame({

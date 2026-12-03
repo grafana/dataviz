@@ -349,9 +349,9 @@ function buildMultiValueOption(
   isGrafanaLegend: boolean
 ): EChartMultiValueCartesianSeriesOption | null {
   const { theme, options, formatValue, timeRange, timeZone } = ctx;
-  // Hiding every series via the legend strips the value fields the candlestick/
-  // boxplot series is built from, so the converter yields no data. Keep the axes
-  // and render an empty plot (matches core Grafana) instead of dropping the panel.
+  // Hiding the candlestick via the legend strips the value fields the series is
+  // built from, so the converter yields no data. Keep the axes and render an
+  // empty plot (matches core Grafana) instead of dropping the panel.
   const multiValueData = multiValueCartesianToEChartsOption(ctx);
 
   const axisStyle = getCartesianAxisStyle(theme);

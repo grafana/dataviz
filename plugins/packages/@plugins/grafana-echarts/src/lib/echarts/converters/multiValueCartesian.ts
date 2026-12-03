@@ -1,4 +1,11 @@
-import { type DataFrame, type Field, type GrafanaTheme2, outerJoinDataFrames, type TimeRange } from '@grafana/data';
+import {
+  type DataFrame,
+  type Field,
+  formatLabels,
+  type GrafanaTheme2,
+  outerJoinDataFrames,
+  type TimeRange,
+} from '@grafana/data';
 import { type BoxplotSeriesOption, type CandlestickSeriesOption } from 'echarts';
 import { type EChartsFieldConfig, type MultiValueSeriesType } from 'editor/types';
 import { type ChartContext, type ChartDataIssue, type MultiValueCartesianOption } from 'lib/echarts/charts/types';
@@ -192,6 +199,9 @@ function resolveBoxplotFrames(frames: DataFrame[]): DataFrame[] {
   return joined && frameHasNumericFieldsNamed(joined, BOXPLOT_FIELDS) ? [joined] : [];
 }
 
+/** The name of a boxplot series: the frame name, then the refId. */
+const boxplotSeriesName = (frame: DataFrame) => seriesName(frame, frame.refId ?? 'Boxplot');
+
 /** One boxplot series: its legend name and how its items map back to the frame. */
 interface BoxplotSeriesSource extends MultiValueSourceMapping {
   name: string;
@@ -205,12 +215,18 @@ function resolveBoxplotSeries(
   frames: DataFrame[],
   timeRange?: TimeRange
 ): { categories: string[]; series: BoxplotSeriesSource[] } {
-  const parts = resolveBoxplotFrames(frames).map((frame) => {
+  const drawn = resolveBoxplotFrames(frames);
+  const names = drawn.map(boxplotSeriesName);
+  const parts = drawn.map((frame, index) => {
     const rows = resolveRowIndices(frame, timeRange);
+    // `resolveBoxplotFrames` returns only frames with a full field set.
+    const fields = resolveMultiValueFields(frame, 'boxplot')!;
+    // One query can return several frames with the same name (for example, one for each host). A legend
+    // item acts on a name, so a name that repeats gets the labels of the frame.
+    const labels = names.indexOf(names[index]) !== names.lastIndexOf(names[index]) ? fields[2].labels : undefined;
     return {
-      name: seriesName(frame, frame.refId ?? 'Boxplot'),
-      // `resolveBoxplotFrames` returns only frames with a full field set.
-      fields: resolveMultiValueFields(frame, 'boxplot')!,
+      name: labels ? `${names[index]} ${formatLabels(labels)}` : names[index],
+      fields,
       rows,
       labels: resolveMultiValueCategories(frame, rows),
       hasTime: frame.fields.some(isTimeField),
@@ -281,8 +297,9 @@ export function getCandlestickDataIssue(ctx: ChartContext): ChartDataIssue | und
 export const BOXPLOT_ISSUE_MESSAGES = {
   'boxplot-fields-missing': (name: string) =>
     `Field ${name} is missing. A boxplot needs the number fields min, q1, median, q3 and max. Rename a field with Organize fields, or select another series type.`,
-  'boxplot-out-of-order': (row: number, lower: string, upper: string) =>
-    `Row ${row} has ${lower} above ${upper}. Each row needs min, q1, median, q3 and max in this order.`,
+  /** `series` names the series of the row when the boxplot has more than one. */
+  'boxplot-out-of-order': (row: number, lower: string, upper: string, series?: string) =>
+    `Row ${row}${series ? ` of ${series}` : ''} has ${lower} above ${upper}. Each row needs min, q1, median, q3 and max in this order.`,
 };
 
 /**
@@ -314,7 +331,12 @@ export function getBoxplotDataIssue(ctx: ChartContext): ChartDataIssue | undefin
         if (lower != null && upper != null && lower > upper) {
           return {
             reason: 'boxplot-out-of-order',
-            message: BOXPLOT_ISSUE_MESSAGES['boxplot-out-of-order'](row + 1, BOXPLOT_FIELDS[i], BOXPLOT_FIELDS[i + 1]),
+            message: BOXPLOT_ISSUE_MESSAGES['boxplot-out-of-order'](
+              row + 1,
+              BOXPLOT_FIELDS[i],
+              BOXPLOT_FIELDS[i + 1],
+              drawn.length > 1 ? boxplotSeriesName(frame) : undefined
+            ),
           };
         }
       }
