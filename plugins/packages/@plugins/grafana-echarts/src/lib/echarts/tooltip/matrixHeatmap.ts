@@ -25,7 +25,7 @@ export function buildMatrixHeatmapTooltipModel(
 
     // A cell maps to one field at one frame row, so the footer can surface the
     // data links of that field (see `EChartsTooltip`).
-    const source = data.sources[xIndex]?.[yIndex];
+    const source = data.sources[xIndex]?.get(yIndex);
 
     // Header is the X (column) category; then a Value row and the Y (row) label,
     // mirroring the binned heatmap tooltip layout.

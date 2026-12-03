@@ -27,11 +27,11 @@ export interface MatrixHeatmapData {
   valueMax: number;
   xField: Field<number>;
   /**
-   * The field and the frame row behind each cell, as `sources[xIndex][yIndex]`,
-   * so a hovered cell resolves the data links of its own field and row. A cell
-   * that no frame supplies has no entry.
+   * The field and the frame row behind each cell, as
+   * `sources[xIndex].get(yIndex)`, so a hovered cell resolves the data links of
+   * its own field and row. A cell that no frame supplies has no entry.
    */
-  sources: Array<Array<{ field: Field<number>; rowIndex: number } | undefined>>;
+  sources: Array<Map<number, { field: Field<number>; rowIndex: number }>>;
   yField: Field<string>;
 }
 
@@ -49,7 +49,7 @@ export interface MatrixHeatmapData {
  * - Several frames: the rows are the union of the row labels, and the columns
  *   are the union of the display names, both in first-appearance order. A cell
  *   joins by row label and column name, so a frame can add rows, columns, or
- *   both. A cell that no frame supplies is `null`. When two rows supply the
+ *   both. A cell that no frame supplies has no tuple. When two rows supply the
  *   same cell, the first one wins.
  *
  * Returns `null` when no frame has both field types, so the caller can render
@@ -91,12 +91,13 @@ export function frameToMatrixHeatmap(frames: DataFrame[], theme: GrafanaTheme2):
   for (const { frame, yField } of parts) {
     const rows = yField.values.map((label) => indexOf(yCategories, yIndexes, label));
     for (const { field, name } of mapNumericFields(frame, frames, theme)) {
-      const column = (sources[indexOf(xCategories, xIndexes, name)] ??= []);
+      const column = (sources[indexOf(xCategories, xIndexes, name)] ??= new Map());
       rows.forEach((y, rowIndex) => {
-        if (column[y]) {
+        // The first row wins, also when its value is null.
+        if (column.has(y)) {
           duplicates++;
         } else {
-          column[y] = { field, rowIndex };
+          column.set(y, { field, rowIndex });
         }
       });
     }
@@ -110,9 +111,11 @@ export function frameToMatrixHeatmap(frames: DataFrame[], theme: GrafanaTheme2):
   let valueMax = -Infinity;
 
   for (let c = 0; c < xCategories.length; c++) {
-    for (let r = 0; r < yCategories.length; r++) {
-      const source = sources[c][r];
-      const raw = source ? source.field.values[source.rowIndex] : null;
+    // Only the supplied cells get a tuple: ECharts draws no tile for an absent cell, and a join of
+    // many frames is sparse. The sort keeps the rows of a column in axis order.
+    // https://echarts.apache.org/en/option.html#series-heatmap.data
+    for (const [r, source] of [...sources[c]].sort(([a], [b]) => a - b)) {
+      const raw = source.field.values[source.rowIndex];
       const value = Number.isFinite(raw) ? raw : null;
       if (value != null) {
         valueMin = Math.min(valueMin, value);

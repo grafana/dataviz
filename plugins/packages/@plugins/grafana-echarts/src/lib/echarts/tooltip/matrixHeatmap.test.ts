@@ -24,7 +24,9 @@ const data: MatrixHeatmapData = {
   valueMax: 4,
   xField,
   // The frame rows are in the opposite order to the Y categories, as after a join of several frames.
-  sources: [xField, xField2].map((field) => [1, 0].map((rowIndex) => ({ field, rowIndex }))),
+  sources: [xField, xField2].map(
+    (field) => new Map([1, 0].map((rowIndex, yIndex) => [yIndex, { field, rowIndex }] as const))
+  ),
   yField,
 };
 

@@ -76,7 +76,9 @@ query that returns no rows does not change how the other queries draw:
   The columns are the union of the display names of the number fields. Both are
   in first-appearance order, with the frames in response order. A cell joins by
   row label and column name, so a frame can add rows, add columns, or do both:
-  - A cell that no frame supplies is `null`, and its tile is empty.
+  - A cell that no frame supplies has no tuple in the series data, and its
+    tile is empty. Thus the series data grows with the number of supplied
+    cells, not with the number of rows times the number of columns.
   - When two rows supply the same cell, the first one wins, with a `debug()`
     warning.
   - Grafana adds the frame name to a display name when the frame names are

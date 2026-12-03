@@ -23,7 +23,9 @@ const data: MatrixHeatmapData = {
   valueMin: 1,
   valueMax: 4,
   xField,
-  sources: [xField, xField2].map((field) => [0, 1].map((rowIndex) => ({ field, rowIndex }))),
+  sources: [xField, xField2].map(
+    (field) => new Map([0, 1].map((rowIndex) => [rowIndex, { field, rowIndex }] as const))
+  ),
   yField,
 };
 

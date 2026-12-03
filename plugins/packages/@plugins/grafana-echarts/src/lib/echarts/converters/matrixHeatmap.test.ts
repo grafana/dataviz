@@ -102,27 +102,63 @@ describe('frameToMatrixHeatmap (several frames)', () => {
     const data = frameToMatrixHeatmap([wideFrame(), secondFrame()], theme);
     expect(data!.xCategories).toEqual(['c1', 'c2', 'c3']);
     expect(data!.yCategories).toEqual(['a', 'b', 'c']);
+    // A cell that no frame supplies has no tuple: (`c1`, `c`) and (`c3`, `b`).
     expect(data!.cells).toEqual([
       [0, 0, 1],
       [0, 1, 2],
-      [0, 2, null],
       // The first frame wins the cell (`c2`, `a`).
       [1, 0, 3],
       [1, 1, 4],
       [1, 2, 5],
       [2, 0, 7],
-      [2, 1, null],
       [2, 2, 6],
     ]);
     expect(data!.valueMax).toBe(7);
+  });
+
+  it('emits one tuple for each supplied cell, not for each row and column pair', () => {
+    // Each frame supplies one cell with its own row and column.
+    const frames = Array.from({ length: 20 }, (_, index) =>
+      toDataFrame({
+        fields: [
+          { name: 'row', type: FieldType.string, values: [`row-${index}`] },
+          { name: `column-${index}`, type: FieldType.number, values: [index + 1] },
+        ],
+      })
+    );
+    const data = frameToMatrixHeatmap(frames, theme);
+    expect(data!.xCategories).toHaveLength(20);
+    expect(data!.yCategories).toHaveLength(20);
+    expect(data!.cells).toHaveLength(20);
+  });
+
+  it('keeps a null value of the first frame when a later frame has the same cell', () => {
+    const first = toDataFrame({
+      fields: [
+        { name: 'row', type: FieldType.string, values: ['a'] },
+        { name: 'c1', type: FieldType.number, values: [null] },
+      ],
+    });
+    const second = toDataFrame({
+      fields: [
+        { name: 'row', type: FieldType.string, values: ['a', 'b'] },
+        { name: 'c1', type: FieldType.number, values: [5, 6] },
+      ],
+    });
+    const data = frameToMatrixHeatmap([first, second], theme);
+    expect(data!.cells).toEqual([
+      [0, 0, null],
+      [0, 1, 6],
+    ]);
+    expect(data!.sources[0].get(0)).toEqual({ field: first.fields[1], rowIndex: 0 });
   });
 
   it('keeps the field and the frame row of each cell, for the data links', () => {
     const second = secondFrame();
     const data = frameToMatrixHeatmap([wideFrame(), second], theme);
     // The cell (`c3`, `a`) is row 1 of the second frame.
-    expect(data!.sources[2][0]).toEqual({ field: second.fields[2], rowIndex: 1 });
-    expect(data!.sources[2][1]).toBeUndefined();
+    expect(data!.sources[2].get(0)).toEqual({ field: second.fields[2], rowIndex: 1 });
+    expect(data!.sources[2].has(1)).toBe(false);
   });
 
   it('does not join when the other frame has no rows', () => {
