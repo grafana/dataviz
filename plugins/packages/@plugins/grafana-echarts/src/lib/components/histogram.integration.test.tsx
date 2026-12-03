@@ -118,6 +118,25 @@ describe('histogram mode against the core buckets', () => {
     expect(bars[1].x - bars[0].x).toBeCloseTo(3 * bars[0].width, 0);
   });
 
+  it('draws a bar of 1 px for a bucket that is thinner than 1 px', async () => {
+    // The zero bucket of a native histogram with the default zero threshold of Prometheus (2^-128).
+    const threshold = 2 ** -128;
+    const cells = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMax', type: FieldType.time, values: [1783137600000, 1783137600000, 1783137600000] },
+        { name: 'yMin', type: FieldType.number, values: [-threshold, 0.5, 1] },
+        { name: 'yMax', type: FieldType.number, values: [threshold, 1, 2] },
+        { name: 'count', type: FieldType.number, values: [500, 60, 120] },
+      ],
+    });
+    const bars = sortedBars(barRects((await renderHistogram([cells])).series));
+    expect(bars).toHaveLength(3);
+    expect(bars[0].width).toBeCloseTo(1, 5);
+    // The zero bucket has the highest count, so its bar is the highest.
+    expect(bars[0].height).toBeGreaterThan(bars[2].height);
+  });
+
   it('labels the x axis with the unit of the bucketed field', async () => {
     const frame = values('Latency', [120, 180, 250, 420], { unit: 'ms' });
     const { axis } = await renderHistogram([frame], { bucketSize: 100 });

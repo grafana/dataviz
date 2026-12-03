@@ -139,14 +139,15 @@ describe('buildHistogramModel', () => {
 
   it('gives each bucket of a heatmap-cells frame that has a bucket below 0', () => {
     // A native histogram with a zero bucket (-0.001 to 0.001) at two times. Core gives 1000 buckets inside the
-    // zero bucket and drops the other counts.
+    // zero bucket and drops the other counts. The bucket 0.002 to 0.004 first shows at time 2, so its row is
+    // last, and the model must sort it into the middle.
     const cells = toDataFrame({
       meta: { type: DataFrameType.HeatmapCells },
       fields: [
-        { name: 'xMax', type: FieldType.time, values: [1, 1, 1, 1, 2] },
-        { name: 'yMin', type: FieldType.number, values: [-0.001, 0.001, 0.002, 0.004, -0.001] },
-        { name: 'yMax', type: FieldType.number, values: [0.001, 0.002, 0.004, 0.008, 0.001] },
-        { name: 'count', type: FieldType.number, values: [40, 2, 8, 30, 1] },
+        { name: 'xMax', type: FieldType.time, values: [1, 1, 1, 2, 2] },
+        { name: 'yMin', type: FieldType.number, values: [-0.001, 0.001, 0.004, -0.001, 0.002] },
+        { name: 'yMax', type: FieldType.number, values: [0.001, 0.002, 0.008, 0.001, 0.004] },
+        { name: 'count', type: FieldType.number, values: [40, 2, 30, 1, 8] },
       ],
     });
     expect(getHistogramFields(cells)?.xMin.values).toHaveLength(1000);
