@@ -45,6 +45,9 @@ This repository contains a **Grafana plugin**. You must Read @./.config/AGENTS/i
   The relations plugin converts that frame before the dashboard transformations run, and the panel shows "No data"
   with no error. Name the columns `src` and `dst` in the query, and rename them in an `organize` transformation.
 
+More traps, and where the code records the others: [docs/gotchas.md](docs/gotchas.md). Read it before you change
+relations hover focus, chord link color, an option editor, or a Prometheus relations dashboard.
+
 ## Development environment
 
 The [Docker Ports table in the monorepo README](../../../../README.md#docker-ports) is the single source of truth for
