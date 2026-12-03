@@ -75,31 +75,13 @@ Do not delete the `dist` directory while a container uses it. On macOS, the cont
 every plugin file returns 404. If you deleted it, run `docker compose up -d --force-recreate --no-deps grafana` with the
 same `GRAFANA_PORT` and `GRAFANA_CONTAINER_NAME`.
 
-## Live dashboard debugging
+## Read only when needed
 
-- Treat a local Grafana URL from the user as an already running instance. Do not start, stop, or restart it unless the
-  user asks.
-- Local Grafana stacks enable anonymous access by default. Open the dashboard directly. Add a login step only if Grafana
-  redirects to `/login`. admin:admin is default user:pass
-- Use a real browser to inspect dashboards. `curl` won't work.
-- Use the available browser tool first. Otherwise, use the installed Playwright Chromium. A macOS sandbox can fail with
-  `MachPortRendezvousServer ... Permission denied`; rerun the browser command with elevated permission.
-- A sandboxed command can return `ECONNREFUSED` for a live loopback port. Check the port with `lsof`. If it listens,
-  rerun the network or browser command with elevated permission. Use `127.0.0.1` if `localhost` resolves to IPv6.
-- Do not wait for `networkidle`; Grafana can keep requests open. Wait for the panel DOM, allow five seconds for queries,
-  and scroll each panel into view because Grafana renders panels lazily.
-- Capture the dashboard or panel as a PNG and inspect the PNG with an image tool. Also collect browser console errors,
-  page errors, and HTTP responses with status 400 or higher.
-
-## Canvas test coverage
-
-    Which relations options a rendered test pins, where the suites live, and what a
-    baseline costs: [docs/relations-canvas-coverage.md](docs/relations-canvas-coverage.md)
-
-## Reviewing canvas snapshot changes
-
-    Verify canvas output as images, and show them to the user when reviewing the task — never by reading draw-call JSON.
-    1. `npx jest-canvas-mock-compare-viewer`, from this package directory (viewer on :5173, any port-5173 instance works — it takes an absolute `--root`, so one instance serves every worktree)
-    2. `node scripts/canvas-shots.mjs --failing` writes one PNG per changed snapshot to `.jest-canvas-mock-compare/shots/` (gitignored). Omit `--failing` for all of them; drop `--root <dir>` in if the payloads are in another worktree. For a light-theme case, add `--background '#ffffff'`: the viewer has a dark background, and dark text is not legible on it.
-    3. Read each PNG — a changed snapshot renders Expected | Actual | Diff in one image, so it is the before/after to hand the user. Include the paths in the summary.
-    Run it from a checkout with node_modules installed (needs `@playwright/test` + `npx playwright install chromium`).
+- Before you inspect a live dashboard in a browser:
+  [docs/agent-debugging.md](docs/agent-debugging.md#live-dashboard-debugging). Treat a local Grafana URL from the user
+  as an already running instance. Do not start, stop, or restart it unless the user asks.
+- Before you review a canvas snapshot change:
+  [docs/agent-debugging.md](docs/agent-debugging.md#reviewing-canvas-snapshot-changes). Verify canvas output as images,
+  and show them to the user. Do not read the draw-call JSON.
+- Which relations options a rendered test pins, where the suites live, and what a baseline costs:
+  [docs/relations-canvas-coverage.md](docs/relations-canvas-coverage.md)
