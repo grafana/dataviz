@@ -109,8 +109,6 @@ for (const set of fixtureSets()) {
       await app.getByRole('tab', { name: 'Absolute', exact: true }).click();
       await app.getByRole('button', { name: 'Open calendar' }).first().click();
       await expect(app.getByRole('dialog', { name: 'Calendar' })).toBeVisible();
-      // After this click, the iframe has no idle period until the next input, so `settle` gets no `pong`.
-      await page.mouse.move(box.x, box.y);
       await settle(page);
     }
     expect(await iconRequests(page)).toEqual([]);
