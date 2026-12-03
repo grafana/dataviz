@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.18.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.17.0...grafana-echarts-renderer/v0.18.0) (2026-12-03)
+
+
+### 🎉 Features
+
+* **multivariate:** add a use-case dashboard with real datasource queries ([#424](https://github.com/grafana/dataviz/issues/424)) ([ea5e93a](https://github.com/grafana/dataviz/commit/ea5e93a8f71fac9725b1620e6ad2b823a43c4f72))
+* **renderer:** show the moved time range during a pan ([#403](https://github.com/grafana/dataviz/issues/403)) ([d64d6db](https://github.com/grafana/dataviz/commit/d64d6db0951ead5e412e1e631d0f9afac4048d92))
+
+
+### 🐛 Bug Fixes
+
+* **deps:** patch cross-spawn and websocket-driver, update react and pin test deps ([#421](https://github.com/grafana/dataviz/issues/421)) ([99abd4d](https://github.com/grafana/dataviz/commit/99abd4d2534d858d68cab30f6573c539209f81a4))
+* **renderer:** show the panel message in the data issue view ([#252](https://github.com/grafana/dataviz/issues/252)) ([#408](https://github.com/grafana/dataviz/issues/408)) ([e6ce274](https://github.com/grafana/dataviz/commit/e6ce27484b5b8024f90a91f15a23af39b84c263a))
+
 ## [0.17.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.16.0...grafana-echarts-renderer/v0.17.0) (2026-12-02)
 
 
