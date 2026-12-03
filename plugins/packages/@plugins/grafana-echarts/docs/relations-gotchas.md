@@ -1,14 +1,13 @@
-# Known traps
+# Relations traps
 
-Each item here cost time to find, fails with no error, and is not written in the code. Read the applicable section
-before you change that area.
+Each item here applies to the relations family (graph, sankey, chord). Each one cost time to find, fails with no error,
+and is not written in the code. Read the applicable section before you change that area.
 
 Other traps are written where they apply. Read these first:
 
 | Area                                                  | Where                                              |
 | ----------------------------------------------------- | -------------------------------------------------- |
 | Canvas snapshots, Advanced options, `source`/`target` | [AGENTS.md](../AGENTS.md), "Silent failures"       |
-| `showSymbol` and LTTB sampling                        | [performance.md](performance.md)                   |
 | `series.labelLayout` needs the `LabelLayout` feature  | `src/lib/echarts/echarts.ts`                       |
 | Graph edge labels: pan, zoom, and overlap             | `src/lib/echarts/relations/edgeLabels/register.ts` |
 | Graph link color keywords                             | `src/lib/echarts/relations/options/linkColor.ts`   |
@@ -57,30 +56,6 @@ the panel repaints.
 option has a registered default of `force`, so a panel from the editor always has a value.
 
 If a panel JSON sets `fixedX` and `fixedY` on each node, set `"relationsLayout": "none"` in the same JSON.
-
-### `convertFieldType` to `string` adds quotes to a string field
-
-The `convertFieldType` transformation with `destinationType: "string"` puts literal double quotes around each value of
-a field that is already a string. `Sales` becomes `"Sales"`.
-
-Legend visibility (`hideSeriesFrom`) and `byName` color overrides compare the name. The name with quotes does not
-match, so all pie slices are hidden and the color overrides have no effect.
-
-Do not add this transformation to a string field in a provisioned dashboard.
-
-### `addMultiSelect` needs the two generic arguments
-
-`PanelOptionsEditorBuilder.addMultiSelect<TOption, TSettings>` uses the same `TOption` for `settings.options` and for
-`defaultValue`. The option value is one element, but the panel option is an array. If `defaultValue` is an array,
-TypeScript sets `TOption` to the array type, and `settings.options` fails with TS2322.
-
-Write the two generic arguments. If you omit the second argument, TypeScript reports TS2558.
-
-```ts
-builder.addMultiSelect<PieLabel, SelectFieldConfigSettings<PieLabel>>({ ... });
-```
-
-See `src/lib/grafana/editor/pie/label-select.ts`.
 
 ### Read the system transformations toggle with its full name
 

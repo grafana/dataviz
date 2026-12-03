@@ -44,9 +44,12 @@ This repository contains a **Grafana plugin**. You must Read @./.config/AGENTS/i
 - Do not let a query return columns named both `source` and `target` when the dashboard has its own transformations.
   The relations plugin converts that frame before the dashboard transformations run, and the panel shows "No data"
   with no error. Name the columns `src` and `dst` in the query, and rename them in an `organize` transformation.
+- Do not add a `convertFieldType` transformation with `destinationType: "string"` to a field that is already a string.
+  Grafana puts literal double quotes around each value (`Sales` becomes `"Sales"`). Legend visibility and `byName`
+  color overrides then match no name, so the pie shows no slices and no error.
 
-More traps, and where the code records the others: [docs/gotchas.md](docs/gotchas.md). Read it before you change
-relations hover focus, chord link color, an option editor, or a Prometheus relations dashboard.
+More relations traps, and where the code records the others: [docs/relations-gotchas.md](docs/relations-gotchas.md).
+Read it before you change relations hover focus, chord link color, a fixed layout, or a Prometheus relations dashboard.
 
 ## Development environment
 
