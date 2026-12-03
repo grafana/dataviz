@@ -56,7 +56,10 @@ const AXIS_PATHS_HIDDEN_IN_HISTOGRAM = ['scaleDistribution', 'axisCenteredZero']
 
 /** True for the panel options of the histogram mode. The editor context gives the options as `unknown`. */
 const isHistogramContext = (options: unknown) =>
-  typeof options === 'object' && options !== null && 'histogram' in options && options.histogram === true;
+  typeof options === 'object' &&
+  options !== null &&
+  seriesTypePath in options &&
+  options[seriesTypePath] === 'histogram';
 
 /**
  * Hide the Axis options that the histogram mode does not use. Call it after `addAxisConfig`.

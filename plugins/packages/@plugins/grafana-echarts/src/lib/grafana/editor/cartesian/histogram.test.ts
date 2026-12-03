@@ -19,27 +19,27 @@ const shown = (id: string, options?: object, config: EChartsGraphFieldConfig = {
 
 describe('hideAxisConfigInHistogram', () => {
   it.each(['scaleDistribution', 'axisCenteredZero'])('hides %s in the histogram mode', (id) => {
-    expect(shown(id, { histogram: true })).toBe(false);
-    expect(item(id).showIfOverride?.(context({ histogram: true }))).toBe(false);
+    expect(shown(id, { seriesType: 'histogram' })).toBe(false);
+    expect(item(id).showIfOverride?.(context({ seriesType: 'histogram' }))).toBe(false);
   });
 
   it.each(['scaleDistribution', 'axisCenteredZero'])('shows %s in the other modes, and with no context', (id) => {
-    expect(shown(id, { histogram: false })).toBe(true);
+    expect(shown(id, { seriesType: 'bar' })).toBe(true);
     expect(shown(id)).toBe(true);
     expect(item(id).showIfOverride?.(context({}))).toBe(true);
   });
 
   it('keeps the core condition of Centered zero: hidden on a log scale', () => {
     const log = { scaleDistribution: { type: ScaleDistribution.Log } };
-    expect(shown('axisCenteredZero', { histogram: false }, log)).toBe(false);
+    expect(shown('axisCenteredZero', { seriesType: 'bar' }, log)).toBe(false);
   });
 
   it.each(['axisPlacement', 'axisLabel', 'axisWidth', 'axisGridShow', 'axisColorMode', 'axisBorderShow'])(
     'shows %s in the histogram mode',
-    (id) => expect(shown(id, { histogram: true })).toBe(true)
+    (id) => expect(shown(id, { seriesType: 'histogram' })).toBe(true)
   );
 
   it.each(['axisSoftMin', 'axisSoftMax'])('shows %s in the histogram mode', (id) =>
-    expect(shown(id, { histogram: true })).toBe(true)
+    expect(shown(id, { seriesType: 'histogram' })).toBe(true)
   );
 });

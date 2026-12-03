@@ -1890,7 +1890,7 @@
         "x": 12,
         "y": 136
       },
-      "id": 35,
+      "id": 36,
       "options": {
         "legend": {
           "showLegend": true,
@@ -1902,7 +1902,7 @@
           "mode": "single",
           "sort": "none"
         },
-        "histogram": true,
+        "seriesType": "histogram",
         "bucketSize": 1
       },
       "targets": [
