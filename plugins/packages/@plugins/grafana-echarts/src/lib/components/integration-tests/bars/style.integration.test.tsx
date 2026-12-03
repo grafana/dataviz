@@ -1,3 +1,4 @@
+import { FieldType, toDataFrame } from '@grafana/data';
 import { StackingMode } from '@grafana/schema';
 import {
   barRects,
@@ -98,5 +99,27 @@ describe('bar style', () => {
     const center = await first();
     // The time of a bar is at the middle of the bar that has no alignment. ECharts moves a bar edge to a pixel.
     expect(Math.abs(edge(await first(barAlignment)) - (center.x + center.width / 2))).toBeLessThan(1);
+  });
+
+  it('keeps the bar width and the bar edges when series have different alignments', async () => {
+    const frame = (alignments: number[]) =>
+      toDataFrame({
+        fields: [
+          { name: 'time', type: FieldType.time, values: timeFrame('A', [1, 2, 3], []).fields[0].values },
+          ...alignments.map((barAlignment, i) => ({
+            name: `s${i}`,
+            type: FieldType.number,
+            values: [10 + i, 20 + i, 30 + i],
+            config: { custom: { barAlignment } },
+          })),
+        ],
+      });
+    const [center] = barRects((await renderBars([frame([0])], { barWidth: 40 })).series);
+    const time = center.x + center.width / 2;
+    const rects = barRects((await renderBars([frame([-1, 1])], { barWidth: 40 })).series);
+    const [before, after] = [rects[0], rects[3]];
+    expect(Math.abs(before.width - center.width)).toBeLessThan(1);
+    expect(Math.abs(before.x + before.width - time)).toBeLessThan(1);
+    expect(Math.abs(after.x - time)).toBeLessThan(1);
   });
 });
