@@ -1,0 +1,436 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "Common uses of the multivariate panel (radar, parallel coordinates) with queries on real datasources. The panel reads one row for each item and one number field for each metric. Each panel description names the use case and the query route.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lgtm-prometheus"
+      },
+      "description": "Use case: compare services on CPU, memory, goroutines and open files.\n\nRoute: four Prometheus instant queries with Format: Table, one for each metric. The **Merge** transformation joins them into one frame with one row for each service. **Organize fields** gives each value field the name of its metric.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "seriesType": "radar",
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lgtm-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (rate(process_cpu_seconds_total[$__rate_interval]))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lgtm-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (process_resident_memory_bytes)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lgtm-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (go_goroutines)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lgtm-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (process_open_fds)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "D"
+        }
+      ],
+      "title": "Prometheus: one table query for each metric + Merge",
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "Value #A": "CPU",
+              "Value #B": "Memory",
+              "Value #C": "Goroutines",
+              "Value #D": "Open files"
+            }
+          }
+        }
+      ],
+      "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "lgtm-loki"
+      },
+      "description": "Use case: compare apps on log volume, error ratio and warn ratio.\n\nRoute: three Loki instant metric queries, one for each metric. Grafana returns each as a table, as Prometheus does with Format: Table. The **Merge** transformation joins them into one frame with one row for each service. **Organize fields** gives each value field the name of its metric. `or (… * 0)` gives 0 to a service that has no line at that level.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/ratio$/"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "seriesType": "radar",
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (count_over_time({job=\"lgtm/docker\"} [$__range]))",
+          "queryType": "instant",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "(sum by (service_name) (count_over_time({job=\"lgtm/docker\"} | detected_level=\"error\" [$__range])) / sum by (service_name) (count_over_time({job=\"lgtm/docker\"} [$__range]))) or (sum by (service_name) (count_over_time({job=\"lgtm/docker\"} [$__range])) * 0)",
+          "queryType": "instant",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "(sum by (service_name) (count_over_time({job=\"lgtm/docker\"} | detected_level=\"warn\" [$__range])) / sum by (service_name) (count_over_time({job=\"lgtm/docker\"} [$__range]))) or (sum by (service_name) (count_over_time({job=\"lgtm/docker\"} [$__range])) * 0)",
+          "queryType": "instant",
+          "refId": "C"
+        }
+      ],
+      "title": "Loki: one metric query for each metric + Merge",
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "Value #A": "Log lines",
+              "Value #B": "Error ratio",
+              "Value #C": "Warn ratio"
+            }
+          }
+        }
+      ],
+      "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lgtm-prometheus"
+      },
+      "description": "Use case: compare services on throughput, breadth and errors.\n\nRoute: SQL with `GROUP BY service`. The result has one row for each service and one number field for each aggregate, so the panel reads it as returned. `ORDER BY` and `LIMIT` keep the five services with the most spans. No stack has a SQL database, so the SQL is a Grafana SQL expression on the span metrics that Tempo writes to Prometheus (hidden query A). A Postgres or MySQL query with the same `GROUP BY` returns the same shape.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 10
+      },
+      "id": 3,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "seriesType": "parallel",
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lgtm-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "traces_spanmetrics_calls_total",
+          "hide": true,
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "expression": "SELECT service,\n  SUM(__value__) AS Spans,\n  COUNT(DISTINCT span_name) AS Operations,\n  SUM(CASE WHEN status_code = 'STATUS_CODE_ERROR' THEN __value__ ELSE 0 END) AS Errors\nFROM A\nGROUP BY service\nORDER BY Spans DESC\nLIMIT 5",
+          "refId": "B",
+          "type": "sql"
+        }
+      ],
+      "title": "SQL: GROUP BY service, as returned",
+      "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "lgtm-infinity"
+      },
+      "description": "Use case: compare products on review scores.\n\nRoute: an Infinity JSON query. A JSON array of objects has one row for each object and one number field for each number property, so the panel reads it as returned. The JSON is inline in the query, because no service in the stack has an API with this shape. A URL that returns the same array gives the same frame.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 10
+      },
+      "id": 4,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "seriesType": "radar",
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "columns": [],
+          "data": "[\n  { \"product\": \"Laptop A\", \"Battery\": 8.1, \"Display\": 7.4, \"Performance\": 9.0, \"Portability\": 6.5, \"Price\": 5.8 },\n  { \"product\": \"Laptop B\", \"Battery\": 6.2, \"Display\": 9.1, \"Performance\": 7.3, \"Portability\": 8.4, \"Price\": 7.0 },\n  { \"product\": \"Laptop C\", \"Battery\": 7.5, \"Display\": 6.8, \"Performance\": 6.1, \"Portability\": 9.2, \"Price\": 8.9 }\n]",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "lgtm-infinity"
+          },
+          "filters": [],
+          "format": "table",
+          "parser": "backend",
+          "refId": "A",
+          "root_selector": "",
+          "source": "inline",
+          "type": "json"
+        }
+      ],
+      "title": "Infinity: JSON array, as returned",
+      "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lgtm-prometheus"
+      },
+      "description": "Use case: the profile of one item, here the Grafana process.\n\nRoute: key/value data. One Prometheus instant query with Format: Table returns one row for each metric name. **Organize fields** keeps the name and the value, and gives the value field the name of the item. The **Transpose** transformation then makes one number field for each key.\n\nThe chart is parallel coordinates, because a radar with one polygon scales each axis to that polygon ([#173](https://github.com/grafana/dataViz/issues/173)).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 20
+      },
+      "id": 5,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "seriesType": "parallel",
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lgtm-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "{__name__=~\"go_goroutines|go_threads|process_open_fds\", service_name=\"grafana\"}",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Prometheus: key/value rows + Transpose",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "instance": true,
+              "job": true,
+              "service_name": true
+            },
+            "renameByName": {
+              "Value": "grafana"
+            }
+          }
+        },
+        {
+          "id": "transpose",
+          "options": {}
+        }
+      ],
+      "type": "grafana-echartsmultivariate-panel"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["echarts", "lgtm", "multivariate"],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "utc",
+  "title": "ECharts Multivariate — use cases on real datasources (LGTM)",
+  "uid": "echarts-lgtm-multivariate-use-cases",
+  "version": 1,
+  "weekStart": ""
+}

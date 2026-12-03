@@ -76,6 +76,23 @@ its service's logs and metrics, and the Tempo service map → Prometheus.
 **`dashboards/lgtm-stack.json`** is the smoke test — if its five panels have
 data, all four signals are wired.
 
+**`dashboards/multivariate-use-cases.json`** shows the multivariate panel (radar,
+parallel coordinates) on the queries that users write. It has one panel for each
+route in
+[multivariate/parity.md](../src/modules/multivariate/parity.md#shaping-your-query):
+Prometheus and Loki instant queries with Merge, SQL `GROUP BY`, a JSON array, and
+key/value rows with Transpose. Each panel description names the use case and the
+route.
+
+Two panels do not read a service of the stack, because no service has a SQL
+database or a JSON API with the necessary shape:
+
+- The SQL panel is a Grafana SQL expression on Prometheus span metrics.
+- The JSON panel uses the Infinity datasource (uid `lgtm-infinity`) with the JSON
+  inline in the query. Grafana downloads the Infinity plugin at startup
+  (`GF_PLUGINS_PREINSTALL` in `docker-compose-lgtm.yaml`). With no network, the
+  stack starts, and only this panel has no data.
+
 ### `dashboards/lgtm-relations/` — real frames into the relations charts
 
 Six dashboards showing how each datasource's **real** response reaches the
