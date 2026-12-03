@@ -1,6 +1,7 @@
 import { FieldType, type FieldConfigEditorBuilder, identityOverrideProcessor } from '@grafana/data';
 import { type EChartsGraphFieldConfig } from 'editor/types';
 import { SpanNullsEditor } from 'lib/grafana/editor/cartesian/SpanNullsEditor';
+import { showIfLineFieldConfig } from './series-types';
 
 /**
  * Register the core Time series "Connect null values" field config (`custom.spanNulls`, default
@@ -20,9 +21,9 @@ export function addCartesianSpanNullsFieldConfig(builder: FieldConfigEditorBuild
     editor: SpanNullsEditor,
     override: SpanNullsEditor,
     shouldApply: (field) => field.type !== FieldType.time,
-    // Only line series read it. A field-config `showIf` sees only the config of this field, so a panel-level
-    // series type does not hide it.
-    showIf: (config) => config.seriesType === undefined || config.seriesType === 'Auto' || config.seriesType === 'line',
+    // Only line series read it. The `showIf` reads the series type of this field, so a panel-level series type
+    // does not hide it.
+    showIf: showIfLineFieldConfig,
     process: identityOverrideProcessor,
   });
 }

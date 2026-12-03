@@ -52,7 +52,8 @@ gdev Histogram dashboard next to a core Histogram twin. The tests are
 | Unit, decimals of the field | The x axis labels and the tooltip header                                        | Supported |
 | Color scheme                | Classic palette over the count fields, as core `prepConfig`                     | Supported |
 | Stacking (field)            | `custom.stacking`: Off, Normal and 100%, with the stacking groups of core       | Supported |
-| Fill opacity, line width    | `custom.fillOpacity` and `custom.lineWidth` of each field                       | Supported |
+| Fill opacity                | `custom.fillOpacity` of each field                                              | Supported |
+| Line width                  | `custom.lineWidth` of each field: the width of the border of the bars           | Supported |
 | Gradient mode               | `custom.gradientMode`: None, Opacity and Hue. Scheme draws a solid fill         | Partial   |
 | Hide in area                | The legend toggle hides the bars. The hidden field still counts for the buckets | Supported |
 | Min, max (x range)          | The x range, rounded to the bucket size, as core                                | Supported |
@@ -63,6 +64,15 @@ panel. A field with no setting uses the panel options `stacking`, `barFillOpacit
 core defaults (Off, 80 and 1). The fields of one stacking group have the same mode, group name and scale, as core
 `getStackingGroups`. The count axis is 0 to 100% only when each shown field stacks with 100%. The gradients of
 Opacity and Hue go from the top to the bottom of the plot, as core `gradientFills.ts`.
+
+For the `histogram` Series type, the editor hides the options that the bars do not read:
+
+- The panel option Line width of Graph styles. A panel that comes from core Histogram has a field Line width, and
+  the field setting wins, so the panel option has no effect on it. The field setting Line width of the Histogram
+  category sets the border.
+- The field settings Line style (with its dash pattern), Connect null values and Line interpolation. Core
+  Histogram does not have them. Grafana 13.2 and older do not give the panel options to a field setting, so
+  they stay in view there. An override can still add them, and the bars ignore them.
 
 ## Known differences
 

@@ -1510,13 +1510,6 @@
         "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
       },
       {
-        "path": "lineWidth",
-        "description": "Stroke width of line series (px). Empty uses the default.",
-        "tier": "default",
-        "default": 1,
-        "schema": { "type": "integer", "minimum": 0, "maximum": 20 }
-      },
-      {
         "path": "legend.showLegend",
         "description": "Show the legend.",
         "tier": "default",
