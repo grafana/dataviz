@@ -9,7 +9,7 @@ import { type PanelOptions } from 'types';
  */
 export const makeGeoPanel = (Panel: ComponentType<PanelProps<PanelOptions>>) => {
   const GeoPanel = (props: PanelProps<PanelOptions>) => {
-    const options = useGeoJsonSources(props.options, props.replaceVariables);
+    const options = useGeoJsonSources(props.options, props.replaceVariables, props.data.request?.requestId);
     return <Panel {...props} options={options} />;
   };
   return GeoPanel;
