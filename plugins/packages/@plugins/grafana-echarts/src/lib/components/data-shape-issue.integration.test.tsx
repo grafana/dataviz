@@ -32,16 +32,16 @@ const numberOnly = toDataFrame({
 const pieMessage = { message: expect.stringContaining('Cannot visualize data.') };
 
 const cases: Array<[ChartFamily, SeriesType, typeof stringOnly, Record<string, unknown>]> = [
-  ['cartesian', 'line', stringOnly, { needsNumberField: true }],
-  ['cartesian', 'bar', stringOnly, { needsNumberField: true }],
-  ['cartesian', 'scatter', stringOnly, { needsNumberField: true }],
-  ['heatmap', 'heatmap', stringOnly, { needsNumberField: true }],
+  ['cartesian', 'line', stringOnly, { message: 'Data is missing a number field' }],
+  ['cartesian', 'bar', stringOnly, { message: 'Data is missing a number field' }],
+  ['cartesian', 'scatter', stringOnly, { message: 'Data is missing a number field' }],
+  ['heatmap', 'heatmap', stringOnly, { message: 'Data is missing a number field' }],
   ['part-to-whole', 'pie', stringOnly, pieMessage],
   ['part-to-whole', 'funnel', stringOnly, pieMessage],
-  ['multivariate', 'radar', stringOnly, { needsNumberField: true }],
-  ['multivariate', 'parallel', stringOnly, { needsNumberField: true }],
-  ['hierarchy', 'treemap', stringOnly, { needsNumberField: true }],
-  ['hierarchy', 'sunburst', stringOnly, { needsNumberField: true }],
+  ['multivariate', 'radar', stringOnly, { message: 'Data is missing a number field' }],
+  ['multivariate', 'parallel', stringOnly, { message: 'Data is missing a number field' }],
+  ['hierarchy', 'treemap', stringOnly, { message: 'Data is missing a number field' }],
+  ['hierarchy', 'sunburst', stringOnly, { message: 'Data is missing a number field' }],
   ['stream', 'themeRiver', numberOnly, { message: STREAM_ISSUE_MESSAGES['time-field-missing'] }],
   ['cartesian', 'boxplot', numberOnly, {}],
 ];

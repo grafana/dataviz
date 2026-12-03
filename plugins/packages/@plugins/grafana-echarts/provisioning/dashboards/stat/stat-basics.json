@@ -4105,6 +4105,766 @@
         "wideLayout": true,
         "showPercentChange": false
       }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 57,
+      "type": "grafana-echartsstat-panel",
+      "title": "ECharts: Preset Threshold value",
+      "description": "The options of the preset \"Threshold value\": the value has the color of its threshold, and the cell has no sparkline.",
+      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 190 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds", "fixedColor": "#ad46ff" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "stat",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 58,
+      "type": "stat",
+      "pluginVersion": "13.3.0",
+      "title": "Core: Preset Threshold value",
+      "description": "The core Stat panel with the same data and options, for comparison.",
+      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 190 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds", "fixedColor": "#ad46ff" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 59,
+      "type": "grafana-echartsstat-panel",
+      "title": "ECharts: Preset Threshold value with sparkline",
+      "description": "The options of the preset \"Threshold value with sparkline\": the value has the color of its threshold, and the cell has an area sparkline.",
+      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 195 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds", "fixedColor": "#ad46ff" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "stat",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 60,
+      "type": "stat",
+      "pluginVersion": "13.3.0",
+      "title": "Core: Preset Threshold value with sparkline",
+      "description": "The core Stat panel with the same data and options, for comparison.",
+      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 195 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds", "fixedColor": "#ad46ff" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 61,
+      "type": "grafana-echartsstat-panel",
+      "title": "ECharts: Preset Threshold background",
+      "description": "The options of the preset \"Threshold background\": the background of the cell has the color of the threshold, and the cell has no sparkline.",
+      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 200 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds", "fixedColor": "#ad46ff" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "stat",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 62,
+      "type": "stat",
+      "pluginVersion": "13.3.0",
+      "title": "Core: Preset Threshold background",
+      "description": "The core Stat panel with the same data and options, for comparison.",
+      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 200 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds", "fixedColor": "#ad46ff" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 63,
+      "type": "grafana-echartsstat-panel",
+      "title": "ECharts: Preset Threshold background with sparkline",
+      "description": "The options of the preset \"Threshold background with sparkline\": the background of the cell has the color of the threshold, and the cell has an area sparkline.",
+      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 205 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds", "fixedColor": "#ad46ff" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "stat",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 64,
+      "type": "stat",
+      "pluginVersion": "13.3.0",
+      "title": "Core: Preset Threshold background with sparkline",
+      "description": "The core Stat panel with the same data and options, for comparison.",
+      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 205 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds", "fixedColor": "#ad46ff" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 65,
+      "type": "grafana-echartsstat-panel",
+      "title": "ECharts: Preset Wide list",
+      "description": "The options of the preset \"Wide list\": the horizontal orientation, the name and the value, an area sparkline and one fixed color.",
+      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 210 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "fixed", "fixedColor": "blue" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "stat",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 66,
+      "type": "stat",
+      "pluginVersion": "13.3.0",
+      "title": "Core: Preset Wide list",
+      "description": "The core Stat panel with the same data and options, for comparison.",
+      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 210 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "fixed", "fixedColor": "blue" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 67,
+      "type": "grafana-echartsstat-panel",
+      "title": "ECharts: Preset List",
+      "description": "The options of the preset \"List\": the horizontal orientation, the name above the value at the center, an area sparkline and one fixed color.",
+      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 215 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "fixed", "fixedColor": "blue" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "stat",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "wideLayout": false,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 68,
+      "type": "stat",
+      "pluginVersion": "13.3.0",
+      "title": "Core: Preset List",
+      "description": "The core Stat panel with the same data and options, for comparison.",
+      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 215 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "fixed", "fixedColor": "blue" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "wideLayout": false,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        },
+        {
+          "refId": "B",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "61,60,64,63,66,65",
+          "alias": "memory",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        },
+        {
+          "refId": "C",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "20,22,25,31,38,44",
+          "alias": "disk",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 69,
+      "type": "grafana-echartsstat-panel",
+      "title": "ECharts: Preset Horizontal threshold value",
+      "description": "The options of the preset \"Horizontal threshold value\", which the panel gives for two to four series: the horizontal orientation, each value in the color of its threshold, and no sparkline.",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 220 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds", "fixedColor": "#ad46ff" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "stat",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "horizontal",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        },
+        {
+          "refId": "B",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "61,60,64,63,66,65",
+          "alias": "memory",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        },
+        {
+          "refId": "C",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "20,22,25,31,38,44",
+          "alias": "disk",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 70,
+      "type": "stat",
+      "pluginVersion": "13.3.0",
+      "title": "Core: Preset Horizontal threshold value",
+      "description": "The core Stat panel with the same data and options, for comparison.",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 220 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds", "fixedColor": "#ad46ff" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "horizontal",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        },
+        {
+          "refId": "B",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "61,60,64,63,66,65",
+          "alias": "memory",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        },
+        {
+          "refId": "C",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "20,22,25,31,38,44",
+          "alias": "disk",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 71,
+      "type": "grafana-echartsstat-panel",
+      "title": "ECharts: Preset Horizontal threshold value with sparkline",
+      "description": "The options of the preset \"Horizontal threshold value with sparkline\", which the panel gives for two to four series: the horizontal orientation, each value in the color of its threshold, and an area sparkline.",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 229 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds", "fixedColor": "#ad46ff" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "stat",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "horizontal",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        },
+        {
+          "refId": "B",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "61,60,64,63,66,65",
+          "alias": "memory",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        },
+        {
+          "refId": "C",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "20,22,25,31,38,44",
+          "alias": "disk",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" }
+        }
+      ],
+      "id": 72,
+      "type": "stat",
+      "pluginVersion": "13.3.0",
+      "title": "Core: Preset Horizontal threshold value with sparkline",
+      "description": "The core Stat panel with the same data and options, for comparison.",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 229 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds", "fixedColor": "#ad46ff" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 70 }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "horizontal",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard"
+      }
     }
   ],
   "refresh": "",

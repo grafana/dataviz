@@ -23,10 +23,9 @@ export function buildMatrixHeatmapTooltipModel(
     const yIndex = Number(tuple[1]);
     const value = tuple[MATRIX_VALUE_DIM] ?? null;
 
-    // A cell maps cleanly to one column field at one row, so the footer can
-    // surface that field's data links (see `EChartsTooltip`).
-    const field = data.xFields[xIndex];
-    const source = field ? { field, rowIndex: yIndex } : undefined;
+    // A cell maps to one field at one frame row, so the footer can surface the
+    // data links of that field (see `EChartsTooltip`).
+    const source = data.sources[xIndex]?.get(yIndex);
 
     // Header is the X (column) category; then a Value row and the Y (row) label,
     // mirroring the binned heatmap tooltip layout.

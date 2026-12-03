@@ -44,7 +44,7 @@ const ctx = (
     options: panelOptions(tooltipMode),
     formatValue: (value) => ({ text: String(value) }),
     fieldConfig,
-    valueField,
+    valueFields: valueField && [valueField],
     tooltipSink,
   }) as HierarchySeriesContext;
 
@@ -268,6 +268,20 @@ describe('hierarchy tooltip footer source', () => {
 
     expect(capture('Sales', 0).source).toEqual({ field, rowIndex: 0 });
     expect(capture('Admin', 1).source).toEqual({ field, rowIndex: 1 });
+  });
+
+  it('resolves a node of a later frame against the value field of that frame', () => {
+    const [first, second] = [valueField(), valueField()];
+    const model = captureTooltip(
+      (sink) =>
+        getTreemapSeries(rowData, {
+          ...ctx(noOverrides, TooltipDisplayMode.Single, first, sink),
+          valueFields: [first, second],
+        }),
+      { name: 'IT', data: { name: 'IT', value: 1, sourceRowIndex: 0, sourceFieldIndex: 1 } }
+    );
+
+    expect(model.source?.field).toBe(second);
   });
 
   it('omits the source for a node with no backing row', () => {

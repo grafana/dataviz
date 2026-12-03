@@ -19,7 +19,5 @@ export function getStatIssue(valueCount: number, noValue: string | undefined): C
   if (valueCount > 0) {
     return undefined;
   }
-  return noValue
-    ? { reason: 'no-values', message: noValue }
-    : { reason: 'no-values', message: STAT_ISSUE_MESSAGES['no-values'], needsNumberField: true };
+  return { reason: 'no-values', message: noValue || STAT_ISSUE_MESSAGES['no-values'] };
 }

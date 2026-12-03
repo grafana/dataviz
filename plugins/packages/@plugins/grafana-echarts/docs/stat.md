@@ -89,7 +89,6 @@ change when the panel shows one, for example "cpu: 72%, change 106%; memory: 65%
 
 ## Differences from the Stat panel
 
-- The panel has no presets.
 - A value has no browser tooltip. The Stat panel shows the title of a link, or the name that the text mode
   hides, as a tooltip.
 - You cannot move to a value with the keyboard, and a screen reader reads all values as one text.

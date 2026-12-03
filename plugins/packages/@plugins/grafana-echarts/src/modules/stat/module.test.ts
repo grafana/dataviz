@@ -1,3 +1,4 @@
+import { createDataFrame, FieldType, getPanelDataSummary } from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 
 jest.mock('@grafana/i18n', () => ({
@@ -18,5 +19,12 @@ describe('Stat plugin module', () => {
     const { plugin } = await import('./module');
 
     expect(plugin.noPadding).toBe(true);
+  });
+
+  it('gives the presets of the supplier: six for one series', async () => {
+    const { plugin } = await import('./module');
+    const frame = createDataFrame({ fields: [{ name: 'value', type: FieldType.number, values: [1, 2] }] });
+
+    expect(plugin.getPresets({ dataSummary: getPanelDataSummary([frame]) })).toHaveLength(6);
   });
 });
