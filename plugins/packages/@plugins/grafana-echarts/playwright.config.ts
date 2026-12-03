@@ -5,7 +5,8 @@ import { dirname } from 'node:path';
 const pluginE2eAuth = `${dirname(require.resolve('@grafana/plugin-e2e'))}/auth`;
 
 // Specs of panels that only the app has. The other specs test the standalone relations panel.
-const FULL_STACK_SPECS = /cartesian-.*\.spec\.ts$/;
+// Playwright tests the full path, so the pattern reads only the file name.
+const FULL_STACK_SPECS = /[\\/]cartesian-[^\\/]*\.spec\.ts$/;
 
 /**
  * Read environment variables from file.

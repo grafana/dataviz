@@ -13,6 +13,9 @@ Two stacks, deliberately independent:
 
 Both can run at the same time.
 
+`pnpm e2e:10x` and `pnpm e2e:debug` do not select a stack. Add `--project=relations` or `--project=full`, as in
+`GRAFANA_PORT=3020 pnpm e2e:10x --project=full`. Without it, the specs of the other stack fail.
+
 ## Default stack
 
 `pnpm run server` will spin up a docker image with default settings on port 3020.

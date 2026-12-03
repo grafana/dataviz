@@ -10,6 +10,8 @@ const STEP_PX = 12;
 // With unequal timestamps, a field has a point near the cursor (15 px) only in some columns, and the plot width
 // changes with the Grafana version. The column moves right until the scan sees each series.
 // shortcut: no column has the two fields when the points are more than 30 px apart, then use a smaller viewport.
+// shortcut: with unequal timestamps, a build that reads the raw frames also has a column that passes. The cases
+// with one time field find that regression. Use one known column when the test can read the plot geometry.
 const COLUMN_STEP_PX = 5;
 const COLUMNS = 5;
 
@@ -58,8 +60,12 @@ for (const { id, title, order } of cases) {
           const text = (await tooltip.count()) > 0 ? await tooltip.first().innerText() : '';
           // The last two lines of the tooltip are the series label and the value.
           const [name, value] = text.split('\n').slice(-2);
-          // A field with no value at the timestamp shows `-`. The test does not count that tooltip.
-          if (name in FIELD_VALUES && value !== '-' && seen.at(-1) !== name) {
+          // `-` is the tooltip of a point with no field value. The column is then not valid, and the next one runs.
+          if (value === '-') {
+            seen = [];
+            break;
+          }
+          if (name in FIELD_VALUES && seen.at(-1) !== name) {
             // The tooltip shows the field value, not the drawn value.
             expect(FIELD_VALUES[name]).toContain(Number(value));
             seen.push(name);

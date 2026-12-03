@@ -65,7 +65,7 @@ that ships, served by its own compose file on 4001.
   The default is `docker-compose.yaml`.
 - `e2e.run` is the `package.json` script that runs Playwright. The default is `e2e`.
 - `e2e` can also be an array of such objects. CI then does one e2e run for each object, each against its own
-  build and compose file. echarts does this: its `e2e` script runs the relations specs against the relations
+  build and compose file. Each object must have a different `target`. echarts does this: its `e2e` script runs the relations specs against the relations
   stack, and its `e2e:full` script runs the other specs against the app (`docker-compose.yaml`, port 3020).
 
 A package can also declare `releases`: what it releases that is not a plugin. echarts declares the Renderer:

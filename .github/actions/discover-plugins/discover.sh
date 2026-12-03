@@ -114,8 +114,7 @@ for pkg_json in "$root"/*/package.json; do
 			if ! jq -e '[.e2e] | flatten(1) | all((has("run") | not) or (.run | type == "string" and test("^[A-Za-z0-9:_-]+$")))' <<<"$config" >/dev/null; then
 				error "$manifest" "e2e.run must be the name of a package.json script, like e2e"
 				continue
-			fi
-		fi
+			fi		fi
 	fi
 
 	if jq -e 'has("targets")' <<<"$config" >/dev/null; then
@@ -263,6 +262,11 @@ for pkg_json in "$root"/*/package.json; do
 			fi
 			if ! jq -e --arg s "$run" '(.scripts // {}) | has($s)' "$pkg_json" >/dev/null; then
 				error "$manifest" "e2e.run '$run' is not in $pkg_json scripts"
+				continue
+			fi
+			# Each run uploads its build as the artifact e2e-<id>-<version>, and a workflow run takes each name once.
+			if jq -e --arg dir "$dir" --arg script "$e2e_script" 'any(.[]; .dir == $dir and .script == $script)' <<<"$e2e" >/dev/null; then
+				error "$manifest" "two e2e runs build with '$e2e_script': each run must have a different e2e.target"
 				continue
 			fi
 			range="$(jq -r '.dependencies.grafanaDependency // ""' "$dir/$e2e_plugin_json" 2>/dev/null || true)"
