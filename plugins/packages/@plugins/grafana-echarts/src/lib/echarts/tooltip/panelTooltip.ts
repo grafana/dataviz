@@ -16,7 +16,7 @@ import { timeHeader } from './timeHeader';
  * axis-trigger `axisValueLabel` uses ECharts' own time format — both are
  * replaced so the header honors the dashboard time zone (core tooltip parity).
  */
-function makeHeaderValueFormatter(timeZone: TimeZone | undefined, multiValueDimensions: string[] | undefined) {
+export function makeHeaderValueFormatter(timeZone: TimeZone | undefined, multiValueDimensions: string[] | undefined) {
   return (item: { value?: unknown; name?: string }) => {
     // A multi-value item's `value` starts with its *data index*, not the x value,
     // so reading `value[0]` would format index 1 as 1970-01-01. Those items carry
