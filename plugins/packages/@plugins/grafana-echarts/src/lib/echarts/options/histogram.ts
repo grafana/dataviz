@@ -22,7 +22,12 @@ import {
   type HistogramStackingGroup,
 } from 'lib/grafana/fields/histogramStyle';
 import { getXTickSpacing } from 'lib/echarts/axes/xTickSpacing';
-import { cartesianCategoryDefaultOptions, getCartesianAxisStyle, mergeAxisStyle } from 'lib/echarts/options/cartesian';
+import {
+  cartesianCategoryDefaultOptions,
+  getCartesianAxisStyle,
+  getXTickRotate,
+  mergeAxisStyle,
+} from 'lib/echarts/options/cartesian';
 import { resolveEChartsLegend } from 'lib/echarts/options/legend';
 import { isRect } from 'lib/echarts/options/narrowing';
 import { type EChartCartesianSeriesOption } from 'lib/echarts/charts/types';
@@ -127,6 +132,7 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
         // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/histogram/Histogram.tsx
         axisLabel: {
           ...getXTickSpacing({ plotWidth: undefined, labelWidth: undefined }).axisLabel,
+          ...getXTickRotate(options.xTickRotate),
           formatter: getXLabelFormatter(model, bounds, theme),
         },
       }
