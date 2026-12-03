@@ -52,7 +52,8 @@ The module has each option of core Stat. `Planned` rows are not written. The use
 | Data links and actions                                            | Partial   | [integration: opens the link of a value with one link on a click][data-links], [integration: opens a menu with each link of a value with two links on a click][data-links], [integration: shows the menu cursor on a value with two links][data-links], [dataLinks.test.ts][data-links-unit]                                                                                                                                                                                         | [Data links, one link, Data links, two links][db-basics]                                                                  |
 | Change of the panel type from core Stat                           | Supported | [panelChange.test.ts][panel-change], [panelChange/stat.test.ts][import]                                                                                                                                                                                                                                                                                                                                                                                                              | each core panel of the [dashboard][db-basics]                                                                             |
 | Change of the panel type from other panel types                   | Supported | [panelChange.test.ts][panel-change], [panelChange/singleStat.test.ts][single-stat]                                                                                                                                                                                                                                                                                                                                                                                                   |                                                                                                                           |
-| Presets, Stat JSON before 7.0                                     | Planned   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |                                                                                                                           |
+| Stat JSON before 7.1                                              | Supported | [migration.test.ts][migration], [panelChange/stat.test.ts][import]                                                                                                                                                                                                                                                                                                                                                                                                                   |                                                                                                                           |
+| Presets                                                           | Planned   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |                                                                                                                           |
 
 The default color scheme is `thresholds`, as in core Stat, and not `palette-classic` as in the other ECharts
 panels ([standardOptions.ts](../../lib/grafana/editor/stat/standardOptions.ts)). A new panel thus draws each
@@ -75,6 +76,7 @@ value to its menu, and does not handle actions.
 [flow]: ../../lib/grafana/stat/flow.test.ts
 [field-displays]: ../../lib/grafana/fieldDisplays.test.ts
 [panel-change]: ./panelChange.test.ts
+[migration]: ./migration.test.ts
 [single-stat]: ../../lib/grafana/panelChange/singleStat.test.ts
 [import]: ../../lib/grafana/panelChange/stat.test.ts
 [issue]: ../../lib/echarts/charts/statIssue.test.ts
@@ -116,15 +118,31 @@ adapter ([panelChange/stat.ts](../../lib/grafana/panelChange/stat.ts)) copies th
 status of each setting is in
 [capabilities/stat.json](../../lib/grafana/panelChange/capabilities/stat.json).
 
-The adapter also reads core Stat JSON that Grafana did not load. For a panel with a `pluginVersion` before
-8.0, or with none, it applies the last rule of the migration of core: a field with the unit `percent` or
-`percentunit` gets the range of its unit. It does not apply the older rules, for JSON with `fieldOptions` from
-before Grafana 7.0.
+The adapter also reads core Stat JSON that Grafana did not load. It applies the migration of core Stat
+(`sharedSingleStatMigrationHandler` of `@grafana/ui`) for the `pluginVersion` of the panel, and reads a panel
+with none as 6.1:
+
+- Before 6.2: `valueOptions`, `minValue`, `maxValue`, `valueMappings` and `thresholds` go to `fieldOptions`.
+- Before 6.3: the mappings and the thresholds go to the field settings.
+- Before 6.6: the thresholds become steps, a color name becomes a fixed color, and `override` is removed.
+- Before 7.0: `fieldOptions` goes to `reduceOptions` and to the field config.
+- Before 7.1: the field setting `title` becomes `displayName`.
+- Before 8.0: a field with the unit `percent` or `percentunit` gets the range of its unit.
 
 A change from another panel type keeps `reduceOptions` and `orientation` when the previous panel has them, as
 core Stat ([panelChange/singleStat.ts](../../lib/grafana/panelChange/singleStat.ts)). Core Gauge and core Bar
-gauge have the two options. Grafana keeps the standard field options. Core Stat also has rules for the Angular
-Singlestat and Graph panels, which Grafana does not have now. This panel does not have those rules.
+gauge have the two options. Grafana keeps the standard field options. Core Stat has no other rule for a panel
+of Grafana 13. Its other rules are for the Angular Singlestat and Graph panels. Grafana 13.3.0 does not have
+those panels: it changes them to core Stat and core Time series when it loads the dashboard
+(`autoMigrateAngular`), so this panel never gets them as the previous type. This panel does not have those rules.
+
+## Migration of the panel JSON
+
+The panel has a migration of its own JSON ([migration.ts](./migration.ts)). JSON with `options.valueOptions`,
+`options.fieldOptions` or the field setting `title` is core Stat JSON from before Grafana 7.1 with the type of
+this panel. It gets the migration of core Stat, with the rules above. Other JSON does not change: the
+`pluginVersion` of a panel that this plugin saved is not a Grafana version, so the percent rule of core does
+not apply to it.
 
 ## Design decisions
 
@@ -187,8 +205,8 @@ Singlestat and Graph panels, which Grafana does not have now. This panel does no
   in core. Parity means the same layout (wide or stacked, with or without a sparkline) and a font size within
   1px.
 - **Core panels with no `pluginVersion`.** Core Stat runs its migration for a panel saved before Grafana 8.0,
-  which sets `min` 0 and `max` 100 for the `percent` unit. The sparkline then has that range. This panel has no
-  migration of its own JSON. The core panels of the demo dashboard have a `pluginVersion`, so the two columns
+  which sets `min` 0 and `max` 100 for the `percent` unit. The sparkline then has that range. The migration of
+  this panel does not apply that rule to its own JSON (see "Migration of the panel JSON"). The core panels of the demo dashboard have a `pluginVersion`, so the two columns
   compare. The import from core Stat applies the rule (see "Change from core Stat").
 - **A name that is wider than its cell.** Core does not cut a name: a name with a set size that is wider than
   its cell goes out of the cell, or wraps at a space. This panel cuts that name at the width of its box, with

@@ -1,11 +1,12 @@
 // The adapter of the core Stat panel: it changes Stat settings into the settings of the ECharts stat panel.
 // Core panel: https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/stat/
 // Core options: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/stat/panelcfg.cue
-import type { FieldConfigSource, MatcherConfig } from '@grafana/data';
+import type { FieldConfigSource, MatcherConfig, PanelModel } from '@grafana/data';
 
 import capabilityFile from './capabilities/stat.json';
 import { toCapability } from './capabilityFile';
 import { isObject, pick } from './objects';
+import { migrateSingleStat } from './singleStat';
 import type { CoreOverride, CorePanel, ImportAdapter } from './types';
 
 const TARGET = 'grafana-echartsstat-panel';
@@ -57,43 +58,35 @@ const translateOverrides = (overrides: CoreOverride[]): FieldConfigSource['overr
       : [];
   });
 
-/** The range that core gave to a field with a percent unit before Grafana 8.0. */
-const PERCENT_UNIT_MAX: Record<string, number> = { percent: 100, percentunit: 1 };
-
-/** The plugin version of a panel with no `pluginVersion`, as the migration of core. */
-const OLDEST_PLUGIN_VERSION = '6.1';
-
 /**
- * The `min` and `max` of a panel that Grafana saved before 8.0, as the migration of core Stat: a field with the
- * unit `percent` or `percentunit` gets the range of its unit, for each of the two that is not a number. Grafana
- * 8.0 removed this range from the panel, so the migration writes it to panels that had it.
- * Core: `sharedSingleStatMigrationHandler` in
- * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/SingleStatShared/SingleStatBaseOptions.ts
+ * Makes the stat panel from a core Stat panel. It does not change `panel`.
+ *
+ * It applies the migration of core Stat first, for JSON that Grafana did not load. The migration reads the
+ * `pluginVersion` of the panel, and reads a panel with none as 6.1. It moves `valueOptions` and `fieldOptions`
+ * (before Grafana 7.0) to `reduceOptions` and the field config, moves `title` (before 7.1) to `displayName`, and
+ * gives a field with a percent unit the range of its unit (before 8.0).
+ * The migration is `migrateSingleStat` (`singleStat.ts`).
  */
-const translatePercentRange = (panel: CorePanel, defaults: Record<string, unknown>) => {
-  const version = typeof panel.pluginVersion === 'string' ? panel.pluginVersion : '';
-  const unitMax = PERCENT_UNIT_MAX[String(defaults.unit)];
-  if (parseFloat(version || OLDEST_PLUGIN_VERSION) >= 8 || unitMax === undefined) {
-    return {};
-  }
-  return {
-    ...(typeof defaults.min === 'number' ? {} : { min: 0 }),
-    ...(typeof defaults.max === 'number' ? {} : { max: unitMax }),
-  };
-};
-
-/** Makes the stat panel from a core Stat panel. It does not change `panel`. */
 const translate = (panel: CorePanel) => {
   const defaults = isObject(panel.fieldConfig?.defaults) ? panel.fieldConfig.defaults : {};
-  const options = isObject(panel.options) ? panel.options : {};
   const overrides = Array.isArray(panel.fieldConfig?.overrides) ? panel.fieldConfig.overrides : [];
+  // The migration of core changes its panel, so it gets a copy.
+  const model: PanelModel<unknown> = {
+    id: 0,
+    type: panel.type,
+    pluginVersion: typeof panel.pluginVersion === 'string' ? panel.pluginVersion : undefined,
+    options: structuredClone(isObject(panel.options) ? panel.options : {}),
+    fieldConfig: { defaults: structuredClone(defaults), overrides: translateOverrides(overrides) },
+  };
+  const options = migrateSingleStat(model);
 
   return {
     type: TARGET,
     options: pick(options, OPTION_KEYS),
     fieldConfig: {
-      defaults: { ...pick(defaults, STANDARD_KEYS), ...translatePercentRange(panel, defaults) },
-      overrides: translateOverrides(overrides),
+      defaults: pick({ ...model.fieldConfig.defaults }, STANDARD_KEYS),
+      // The migration adds the overrides of `fieldOptions`.
+      overrides: translateOverrides(model.fieldConfig.overrides),
     },
   };
 };

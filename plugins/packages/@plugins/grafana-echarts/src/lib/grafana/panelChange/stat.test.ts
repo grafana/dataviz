@@ -152,6 +152,108 @@ describe('the Stat change of a panel that Grafana saved before 8.0', () => {
   });
 });
 
+// Each rule of `sharedSingleStatMigrationHandler` of core for JSON from before Grafana 7.1.
+describe('the Stat change of a panel that Grafana saved before 7.1', () => {
+  const override = { matcher: { id: 'byName', options: 'cpu' }, properties: [{ id: 'decimals', value: 2 }] };
+
+  it('moves the `valueOptions` of 6.1 to the reduction of the data and to the field settings', () => {
+    const target = translate({
+      pluginVersion: '6.1',
+      options: {
+        orientation: 'vertical',
+        valueOptions: { unit: 'short', decimals: 1, stat: 'avg' },
+        minValue: 5,
+        maxValue: 50,
+        valueMappings: [],
+        thresholds: [
+          { index: 0, value: null, color: 'green' },
+          { index: 1, value: 80, color: 'red' },
+        ],
+      },
+    });
+    expect(target.options).toEqual({ orientation: 'vertical', reduceOptions: { calcs: ['mean'] } });
+    expect(target.fieldConfig.defaults).toMatchObject({ unit: 'short', decimals: 1, min: 5, max: 50, mappings: [] });
+    expect(target.fieldConfig.defaults.thresholds).toMatchObject({
+      mode: 'absolute',
+      steps: [{ color: 'green' }, { value: 80, color: 'red' }],
+    });
+  });
+
+  it('moves the mappings of 6.2 to the field settings', () => {
+    const mappings = [{ type: 'value', options: { '1': { text: 'Up' } } }];
+    const target = translate({
+      pluginVersion: '6.2',
+      options: { fieldOptions: { calcs: ['last'], mappings, defaults: { unit: 'short' } } },
+    });
+    expect(target.fieldConfig.defaults).toEqual({ unit: 'short', mappings });
+  });
+
+  it('makes threshold steps and a fixed color from the field settings of 6.3 to 6.5, and removes `override`', () => {
+    const target = translate({
+      pluginVersion: '6.5',
+      options: {
+        fieldOptions: {
+          calcs: ['last'],
+          override: { decimals: 4 },
+          defaults: {
+            color: 'blue',
+            thresholds: [
+              { value: -Infinity, color: 'green' },
+              { value: 80, color: 'red' },
+            ],
+          },
+        },
+      },
+    });
+    expect(target.fieldConfig).toEqual({
+      defaults: {
+        color: { mode: 'fixed', fixedColor: 'blue' },
+        thresholds: {
+          mode: 'absolute',
+          steps: [
+            { value: -Infinity, color: 'green' },
+            { value: 80, color: 'red' },
+          ],
+        },
+      },
+      overrides: [],
+    });
+  });
+
+  it('moves the `fieldOptions` of 6.6 and 6.7 to the reduction of the data and to the field config', () => {
+    const target = translate({
+      pluginVersion: '6.7.0',
+      options: {
+        colorMode: 'background',
+        fieldOptions: { values: true, limit: 5, calcs: ['max'], defaults: { unit: 'short' }, overrides: [override] },
+      },
+      fieldConfig: { defaults: { decimals: 1 }, overrides: [] },
+    });
+    expect(target.options).toEqual({
+      colorMode: 'background',
+      reduceOptions: { values: true, limit: 5, calcs: ['max'] },
+    });
+    expect(target.fieldConfig).toEqual({ defaults: { decimals: 1, unit: 'short' }, overrides: [override] });
+  });
+
+  it('moves the `title` of the field settings of 7.0 to `displayName`', () => {
+    const defaultsOf = (pluginVersion: string) =>
+      translate({ pluginVersion, fieldConfig: { defaults: { title: 'Load' }, overrides: [] } }).fieldConfig.defaults;
+    expect(defaultsOf('7.0.0')).toEqual({ displayName: 'Load' });
+    expect(defaultsOf('7.1.0')).toEqual({});
+  });
+
+  it('does not change the core panel', () => {
+    const panel = {
+      options: { fieldOptions: { calcs: ['max'], defaults: { title: 'Load', unit: 'percent' } } },
+      fieldConfig: { defaults: {}, overrides: [] },
+    };
+    const copy = structuredClone(panel);
+    translate(panel);
+    expect(panel).toEqual(copy);
+  });
+});
+
 describe('statCapability', () => {
   it('names core Stat and the stat panel', () => {
     expect(statCapability).toMatchObject({ source: 'stat', target: 'grafana-echartsstat-panel' });
