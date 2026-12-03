@@ -234,6 +234,94 @@ describe('multiValueCartesianToEChartsOption', () => {
 
       expect(run([frame], 'boxplot')).toBeNull();
     });
+
+    /** A full boxplot frame with one row for each category. Row `i` has the values `[i, i, i, i, i]`. */
+    const queryFrame = (categories: string[], id: { name?: string; refId?: string }): DataFrame =>
+      toDataFrame({
+        ...id,
+        fields: [
+          { name: 'category', type: FieldType.string, values: categories },
+          ...['min', 'q1', 'median', 'q3', 'max'].map((name) => ({
+            name,
+            type: FieldType.number,
+            values: categories.map((_, i) => i),
+          })),
+        ],
+      });
+
+    it('draws one series for each frame, with a gap for a category that a frame does not have', () => {
+      const result = run([queryFrame(['a', 'b'], { name: 'api' }), queryFrame(['c', 'a'], { refId: 'B' })], 'boxplot');
+
+      expect(result!.categories).toEqual(['a', 'b', 'c']);
+      expect(result!.series.map((series) => series.name)).toEqual(['api', 'B']);
+      expect(result!.series[0].data).toEqual([
+        [0, 0, 0, 0, 0],
+        [1, 1, 1, 1, 1],
+        [null, null, null, null, null],
+      ]);
+      expect(result!.series[1].data).toEqual([
+        [1, 1, 1, 1, 1],
+        [null, null, null, null, null],
+        [0, 0, 0, 0, 0],
+      ]);
+    });
+
+    it('reads a color override for each series by name', () => {
+      const ctx = makeContext([queryFrame(['a'], { name: 'api' }), queryFrame(['a'], { name: 'db' })], 'boxplot');
+      ctx.fieldConfig.overrides = [
+        {
+          matcher: { id: 'byName', options: 'db' },
+          properties: [{ id: 'color', value: { mode: 'fixed', fixedColor: '#123456' } }],
+        },
+      ];
+      const series = multiValueCartesianToEChartsOption(ctx)!.series as Array<{ itemStyle?: { color?: unknown } }>;
+
+      expect(series[0].itemStyle?.color).not.toBe('#123456');
+      expect(series[1].itemStyle?.color).toBe('#123456');
+    });
+
+    it('maps a tooltip item to the row of its series, and skips a series hidden with the legend', () => {
+      const frames = [queryFrame(['a', 'b'], { name: 'api' }), queryFrame(['c', 'a'], { name: 'db' })];
+      const ctx = makeContext(frames, 'boxplot');
+      const resolve = () => cartesianChartModule.getTooltipFieldResolver!(ctx);
+
+      // Category `a` (data index 0) is row 1 of the second frame.
+      expect(resolve()({ seriesIndex: 1, dataIndex: 0, dimensionIndex: 2 })).toEqual({
+        field: frames[1].fields[3],
+        rowIndex: 1,
+      });
+      // The first series has no row for category `c`.
+      expect(resolve()({ seriesIndex: 0, dataIndex: 2, dimensionIndex: 2 })).toBeUndefined();
+
+      // With `api` hidden, `db` is the only drawn series.
+      const hideApi = {
+        __systemRef: 'hideSeriesFrom',
+        matcher: { id: 'byNames', options: { mode: 'exclude', names: ['db'], prefix: 'All except:', readOnly: true } },
+        properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } }],
+      };
+      ctx.fieldConfig.overrides = [hideApi];
+      expect(resolve()({ seriesIndex: 0, dataIndex: 0, dimensionIndex: 2 })?.field).toBe(frames[1].fields[3]);
+    });
+
+    it('joins the frames into one series when no frame has the full field set', () => {
+      const part = (names: string[], base: number): DataFrame =>
+        toDataFrame({
+          fields: [
+            { name: 'category', type: FieldType.string, values: ['a', 'b'] },
+            ...names.map((name, i) => ({ name, type: FieldType.number, values: [base + i, base + i + 10] })),
+          ],
+        });
+      const frames = [part(['min', 'q1'], 1), part(['median', 'q3', 'max'], 3)];
+      const result = run(frames, 'boxplot');
+
+      expect(result!.categories).toEqual(['a', 'b']);
+      expect(result!.series).toHaveLength(1);
+      expect(result!.series[0].data).toEqual([
+        [1, 2, 3, 4, 5],
+        [11, 12, 13, 14, 15],
+      ]);
+      expect(getBoxplotDataIssue(makeContext(frames, 'boxplot'))).toBeUndefined();
+    });
   });
 
   it('returns null when no frame has a numeric field', () => {

@@ -21,6 +21,13 @@ The panel-level Series type option selects it. When the frames have the five-num
 shape, the option offers only candlestick and boxplot (`framesLookMultiValue`). The
 per-field `seriesType` override does not offer it.
 
+Each frame (query) with the five fields is one series. ECharts puts the series
+side by side in each category. The series name is the frame name, then the refId.
+The x-axis has the categories of all frames, in the order they are first seen
+(time categories are in time order). A frame with no row for a category leaves a
+gap. If no frame has the five fields, the frames are joined on their time or
+category field and drawn as one series.
+
 Unlike candlestick's OHLC convention, box plot has **no Grafana-native field
 convention**; the five-number mapping is defined entirely by this plugin's
 converter.

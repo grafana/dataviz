@@ -569,13 +569,15 @@ export const cartesianChartModule: ChartModule = {
       // Candlestick/boxplot draw one item from several fields at once, so the
       // hovered *dimension* picks the field while `dataIndex` picks the frame
       // row the item was rendered from (time-filtered rows shift the two apart).
+      // Several boxplot series have one source each, by `seriesIndex`.
       const sources = resolveMultiValueSources({ ...ctx, seriesType });
       return (item) => {
-        if (sources == null || item.dimensionIndex == null || item.dataIndex == null) {
+        const source = sources[item.seriesIndex ?? 0];
+        if (source == null || item.dimensionIndex == null || item.dataIndex == null) {
           return undefined;
         }
-        const field = sources.fields[item.dimensionIndex];
-        const rowIndex = sources.rows[item.dataIndex];
+        const field = source.fields[item.dimensionIndex];
+        const rowIndex = source.rows[item.dataIndex];
         return field != null && rowIndex != null ? { field, rowIndex } : undefined;
       };
     }
