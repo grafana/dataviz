@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.21.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.20.0...grafana-echarts-renderer/v0.21.0) (2026-12-03)
+
+
+### 🎉 Features
+
+* **pie:** add standalone build, packaging, and release configuration ([5ddfba1](https://github.com/grafana/dataviz/commit/5ddfba11782138fa614688918bc2f42840b17d6a))
+
+
+### 🐛 Bug Fixes
+
+* **cartesian:** draw the buckets of a native histogram with a bucket below 0 ([#391](https://github.com/grafana/dataviz/issues/391)) ([#469](https://github.com/grafana/dataviz/issues/469)) ([395a9a5](https://github.com/grafana/dataviz/commit/395a9a52be078d9a22db8603f96a3cce42cd907d))
+* **deps:** update dependency @react-aria/focus to v3.22.1 ([#498](https://github.com/grafana/dataviz/issues/498)) ([4f0f966](https://github.com/grafana/dataviz/commit/4f0f9662e7d03bbe0a67af23b7712b634a1e58f0))
+* **echarts:** fetch a GeoJSON file again after a failed fetch ([#355](https://github.com/grafana/dataviz/issues/355)) ([d6485c3](https://github.com/grafana/dataviz/commit/d6485c3f400c64418348132843d165b9ae277ebd))
+* **pie:** allow release version bumps in webpack config test ([9c928e8](https://github.com/grafana/dataviz/commit/9c928e801858917071d0c989ef233838ee51288b))
+* **relations:** do not show the layout weight 1 for a null edge value ([#479](https://github.com/grafana/dataviz/issues/479)) ([32102e5](https://github.com/grafana/dataviz/commit/32102e5da2e28da8451b55d85863d57024d49323))
+* **renderer:** accept an installed peer version inside the peer range ([#504](https://github.com/grafana/dataviz/issues/504)) ([5d6a275](https://github.com/grafana/dataviz/commit/5d6a27550f0d879471a0f48c193df5566c1b3ae3))
+
 ## [0.20.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.19.1...grafana-echarts-renderer/v0.20.0) (2026-12-03)
 
 
