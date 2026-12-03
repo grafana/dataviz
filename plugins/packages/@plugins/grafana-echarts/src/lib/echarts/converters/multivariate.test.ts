@@ -171,6 +171,32 @@ describe('frameToMultivariate series shape', () => {
     expect(model.items.map((item) => item.values)).toEqual([[0, 1, 2]]);
   });
 
+  it('keeps one axis for each field when no label set of one frame has a value on two axes', () => {
+    const frame = toDataFrame({
+      refId: 'A',
+      fields: [
+        { name: 'cpu', type: FieldType.number, values: [1], labels: { host: 'a' } },
+        { name: 'mem', type: FieldType.number, values: [2], labels: { host: 'b' } },
+        { name: 'err', type: FieldType.number, values: [3], labels: { host: 'c' } },
+      ],
+    });
+
+    expect(frameToMultivariate([frame], theme, undefined)!.items.map((item) => item.values)).toEqual([[1, 2, 3]]);
+  });
+
+  // A frame with no rows has no series, so it adds no axis and no item.
+  it('ignores a frame with no rows', () => {
+    const empty = toDataFrame({ refId: 'D', fields: [{ name: 'Value', type: FieldType.number, values: [] }] });
+    const model = frameToMultivariate(
+      [seriesFrame('A', 'api', 1), seriesFrame('B', 'api', 2), seriesFrame('C', 'api', 3), empty],
+      theme,
+      undefined
+    )!;
+
+    expect(model.axes.map((axis) => axis.name)).toEqual(['A', 'B', 'C']);
+    expect(model.items.map((item) => item.values)).toEqual([[1, 2, 3]]);
+  });
+
   it('does not read frames as the series shape when two series have the same axis and labels', () => {
     expect(
       seriesToWideFrame([seriesFrame('A', 'api', 1), seriesFrame('A', 'api', 2), seriesFrame('B', 'api', 3)])

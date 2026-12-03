@@ -93,12 +93,13 @@ export function frameToMultivariate(
  * - Each label set is one row. Its name is the values of the labels that are different between the series.
  * - A label set with no series on an axis has a `null` value there.
  *
- * One frame is not the series shape when it has no labels or one metric name, because each field is then
- * one axis of the wide shape. The work is linear in the number of series, because the suggestion gate
+ * One frame is not the series shape when it has no labels, or when no label set has a value on two axes,
+ * because each field is then one axis of the wide shape. A frame with no rows is ignored. The work is linear in the number of series, because the suggestion gate
  * calls this function before its size bounds apply.
  */
 export function seriesToWideFrame(frames: DataFrame[]): DataFrame | undefined {
-  const numeric = frames.filter((frame) => frame.fields.some(isNumberField));
+  // A frame with no rows has no series.
+  const numeric = frames.filter((frame) => frame.length > 0 && frame.fields.some(isNumberField));
   if (numeric.length === 0 || numeric.some((frame) => frame.length > 1 || frame.fields.some(isStringField))) {
     return undefined;
   }
@@ -131,9 +132,9 @@ export function seriesToWideFrame(frames: DataFrame[]): DataFrame | undefined {
       items.set(entry.item, entry);
     }
   }
-  // One frame with one metric name, for example the output of the Reduce transformation, has more axes as
-  // the wide shape: one for each field.
-  if (numeric.length === 1 && axes.size === 1) {
+  // One frame where no label set has a value on two axes, for example the output of the Reduce
+  // transformation, has more axes and no gaps as the wide shape: one axis for each field.
+  if (numeric.length === 1 && series.length === items.size) {
     return undefined;
   }
 

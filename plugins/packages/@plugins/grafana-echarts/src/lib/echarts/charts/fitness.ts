@@ -454,6 +454,10 @@ export const scoreMultivariate = (summary: PanelDataSummary): VisualizationSugge
   }
   // The series shape counts as its one wide frame, so the bounds below also hold for it: a response of
   // hundreds of series has hundreds of rows.
+  // More number fields than the two bounds multiplied cannot fit in either shape, so no frame is built.
+  if ((summary.fieldCountByType(FieldType.number) ?? 0) > MULTIVARIATE_MAX_AXES * MULTIVARIATE_MAX_SERIES) {
+    return undefined;
+  }
   const wide = seriesToWideFrame(framesOf(summary));
   const numericFrames = wide ? [wide] : framesOf(summary).filter((frame) => frame.fields.some(isNumberField));
   if (numericFrames.length !== 1) {
