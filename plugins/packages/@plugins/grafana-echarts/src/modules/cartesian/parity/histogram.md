@@ -61,16 +61,15 @@ gdev Histogram dashboard next to a core Histogram twin. The tests are
 | X scale (not an option)     | Linear. Log 2 when the first two buckets have different sizes, as core          | Supported |
 
 The field settings Stacking, Fill opacity, Line width and Gradient mode have no default value in the cartesian
-panel. A field with no setting uses the panel options `stacking`, `barFillOpacity` and `lineWidth`, and then the
-core defaults (Off, 80 and 1). The fields of one stacking group have the same mode, group name and scale, as core
+panel. A field with no setting uses the panel options `stacking` and `barFillOpacity`, and then the core defaults
+(Off and 80). A field with no Line width uses the core default 1: a histogram does not read the panel `lineWidth`. The fields of one stacking group have the same mode, group name and scale, as core
 `getStackingGroups`. The count axis is 0 to 100% only when each shown field stacks with 100%. The gradients of
 Opacity and Hue go from the top to the bottom of the plot, as core `gradientFills.ts`.
 
 For the `histogram` Series type, the editor hides the options that the bars do not read:
 
-- The panel option Line width of Graph styles. A panel that comes from core Histogram has a field Line width, and
-  the field setting wins, so the panel option has no effect on it. The field setting Line width of the Histogram
-  category sets the border.
+- The panel option Line width of Graph styles. The bars do not read it. The field setting Line width of the
+  Histogram category sets the border, as in core Histogram.
 - The field settings Line style (with its dash pattern), Connect null values and Line interpolation. Core
   Histogram does not have them. Grafana 13.2 and older do not give the panel options to a field setting, so
   they stay in view there. An override can still add them, and the bars ignore them.

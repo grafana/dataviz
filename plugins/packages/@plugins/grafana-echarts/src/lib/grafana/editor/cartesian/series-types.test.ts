@@ -1,4 +1,7 @@
 import { type FieldConfigSource, type PanelOptionsEditorBuilder } from '@grafana/data';
+// Fills the registries that Grafana fills before it loads a plugin. It must load before the cartesian module.
+import 'test/standardRegistries';
+import { plugin } from 'modules/cartesian/module';
 import { type PanelOptions } from 'types';
 import { addCartesianLineWidthOptions } from './line-width';
 import { isSeriesTypesOptionShown, showIfBarOption, showIfLineFieldConfig, showIfSeriesTypes } from './series-types';
@@ -82,5 +85,14 @@ describe('addCartesianLineWidthOptions', () => {
     } as unknown as PanelOptionsEditorBuilder<PanelOptions>);
     expect(showIf(options('bar'))).toBe(true);
     expect(showIf(options('histogram'))).toBe(false);
+  });
+});
+
+// The registered settings of the plugin, so a setting that does not use `showIfLineFieldConfig` fails here.
+describe.each(['custom.lineStyle', 'custom.spanNulls', 'custom.lineInterpolation'])('%s', (id) => {
+  it('hides in the defaults of a histogram panel, and shows for a line panel', () => {
+    const showIf = plugin.fieldConfigRegistry.get(id).showIf!;
+    expect(showIf({}, [], [], { data: [], options: options('histogram') })).toBe(false);
+    expect(showIf({}, [], [], { data: [], options: options('line') })).toBe(true);
   });
 });

@@ -56,7 +56,7 @@ export function addCartesianHistogramOptions(builder: PanelOptionsEditorBuilder<
  * and Fill opacity. The `histogram` series type reads them from each field (`getHistogramFieldStyles`). The
  * time series and category modes read Line width and Fill opacity per field (`resolveFieldStyleOptions`).
  * They have no default value. Thus a panel with no field setting keeps its panel options (`stacking`,
- * `barFillOpacity` and `lineWidth`). Gradient mode is registered by `addCartesianSeriesStyleFieldConfig`.
+ * `barFillOpacity` and `lineWidth`). A histogram does not read the panel `lineWidth`. Gradient mode is registered by `addCartesianSeriesStyleFieldConfig`.
  * Core source: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/histogram/module.tsx
  * https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/add-support-for-field-config
  */
@@ -69,7 +69,7 @@ export function addCartesianHistogramFieldConfig(builder: FieldConfigEditorBuild
       path: 'lineWidth',
       name: 'Line width',
       category,
-      description,
+      description: 'Empty uses the panel option. For a histogram, empty is 1.',
       settings: { min: 0, max: 10, step: 1 },
     })
     .addSliderInput({

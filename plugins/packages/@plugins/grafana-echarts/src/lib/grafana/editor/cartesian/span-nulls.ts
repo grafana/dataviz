@@ -21,8 +21,7 @@ export function addCartesianSpanNullsFieldConfig(builder: FieldConfigEditorBuild
     editor: SpanNullsEditor,
     override: SpanNullsEditor,
     shouldApply: (field) => field.type !== FieldType.time,
-    // Only line series read it. The `showIf` reads the series type of this field, so a panel-level series type
-    // does not hide it.
+    // Only line series read it.
     showIf: showIfLineFieldConfig,
     process: identityOverrideProcessor,
   });

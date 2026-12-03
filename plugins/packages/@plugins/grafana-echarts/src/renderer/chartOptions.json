@@ -477,7 +477,7 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 },
         "core": { "root": "fieldConfig", "path": "custom.lineWidth" }
@@ -1213,7 +1213,7 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
       },
@@ -1853,7 +1853,7 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 },
         "core": { "root": "fieldConfig", "path": "custom.lineWidth" }
@@ -2581,7 +2581,7 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
       },
@@ -3285,7 +3285,7 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
       },
