@@ -142,6 +142,21 @@ describe('cartesian histogram', () => {
   );
 
   // The x range includes 0, so a border that ECharts puts where x is 0 would be in the middle of the plot (#411).
+  it('draws no Label, no border and no ticks of the count axis with Placement Hidden', async () => {
+    const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram(
+      [
+        values({ Requests: [-2, -1, 0, 0, 1, 1, 1, 2, 3] }, undefined, {
+          custom: { axisPlacement: AxisPlacement.Hidden, axisLabel: 'Requests', axisBorderShow: true },
+        }),
+      ],
+      { bucketSize: 1 }
+    );
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
   it.each([AxisPlacement.Left, AxisPlacement.Right])(
     'draws the Label and the border of the count axis with Placement %s',
     async (axisPlacement) => {

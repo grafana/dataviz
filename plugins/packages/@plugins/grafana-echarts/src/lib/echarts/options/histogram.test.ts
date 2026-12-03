@@ -338,6 +338,13 @@ describe('histogram field settings', () => {
       );
     });
 
+    it('draws no border, no ticks and no name with Placement Hidden and Show border', () => {
+      const { yAxis } = yAxisOf({ axisPlacement: AxisPlacement.Hidden, axisBorderShow: true, axisLabel: 'Requests' });
+      expect(yAxis.axisLine?.show).not.toBe(true);
+      expect(yAxis.axisTick?.show).toBe(false);
+      expect(yAxis.name).toBeUndefined();
+    });
+
     it('keeps space in the grid for the labels and the name of the axis, also on the left', () => {
       const named = { containLabel: false, outerBoundsMode: 'same', outerBoundsContain: 'all' };
       expect(yAxisOf({ axisLabel: 'Requests' }).grid).toEqual(expect.objectContaining(named));

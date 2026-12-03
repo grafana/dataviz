@@ -249,7 +249,8 @@ export function buildCartesianYAxes(params: {
       // The grid lines follow the custom `axisTick` values of the core ticks.
       // `onZero: false` keeps the line on the axis side. With a number x axis (histogram), ECharts else draws
       // the line where x is 0. https://echarts.apache.org/en/option.html#yAxis.axisLine.onZero
-      ...(custom.axisBorderShow
+      // A hidden axis draws no border.
+      ...(custom.axisBorderShow && !hidden
         ? { axisLine: { show: true, onZero: false, lineStyle: { color: color ?? theme.colors.text.primary } } }
         : {}),
       axisTick: {
