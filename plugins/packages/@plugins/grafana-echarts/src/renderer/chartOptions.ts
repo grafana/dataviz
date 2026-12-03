@@ -13,7 +13,7 @@ import {
 // `@grafana/schema` of `coreVersion`: the values that the core panels accept.
 import { FieldColorModeId, SpecialValueMatch } from '@grafana/schema-core';
 import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
-import { migrateHistogramOption } from 'modules/cartesian/migration';
+import { migrateHistogramOption } from './histogramOption';
 import { PANELS } from './panels';
 
 /** The JSON Schema of an option value, with the keywords of `valueSchema` in `chart-options.schema.json` only. */
