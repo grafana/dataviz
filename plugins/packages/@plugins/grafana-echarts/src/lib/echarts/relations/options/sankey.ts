@@ -143,6 +143,9 @@ function toSankeyLinkItems(links: RelationLink[]): RelationsLinkItem[] {
     if (link.value != null) {
       item.value = link.value;
     }
+    if (link.rawValue !== undefined) {
+      item.rawValue = link.rawValue;
+    }
     if (link.secondaries != null) {
       item.secondaries = link.secondaries;
     }

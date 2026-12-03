@@ -31,7 +31,10 @@ export interface RelationLink {
   markKey?: string;
   source: string;
   target: string;
+  /** The layout weight. An edge that has no value gets 1, because the layout needs a number. */
   value: number | null;
+  /** The value to show. Null means that the edge has no value. If absent, show `value`. */
+  rawValue?: number | null;
   secondaries?: MarkStat[];
   color?: string;
   width?: number;
@@ -41,6 +44,11 @@ export interface RelationLink {
   hidden?: boolean;
   sourceRowIndex?: number;
   field?: Field;
+}
+
+/** The value to show for a link or a link item: `rawValue` if it is set, or the layout weight. */
+export function linkDisplayValue(link: { value?: number | null; rawValue?: number | null }): number | null {
+  return link.rawValue !== undefined ? link.rawValue : (link.value ?? null);
 }
 
 /** The node and link model shared by graph, sankey, and chord. */

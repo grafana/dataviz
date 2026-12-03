@@ -149,12 +149,13 @@ export function getRelationsEdgeLabel(ctx: RelationsSeriesContext): RelationsEdg
   };
 }
 
-/** Read a relations link weight. */
+/** Read the value to show for a relations link: `rawValue` if it is set, or the layout weight. */
 function readEdgeValue(data: CallbackDataParams['data']): number | string | undefined {
-  if (typeof data !== 'object' || data === null || !('value' in data)) {
+  if (typeof data !== 'object' || data === null) {
     return undefined;
   }
-  const value: unknown = data.value;
+  const raw: unknown = 'rawValue' in data ? data.rawValue : undefined;
+  const value: unknown = raw !== undefined ? raw : 'value' in data ? data.value : undefined;
   return typeof value === 'number' || typeof value === 'string' ? value : undefined;
 }
 

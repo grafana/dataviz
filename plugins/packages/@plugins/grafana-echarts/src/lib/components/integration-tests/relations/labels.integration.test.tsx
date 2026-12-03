@@ -1,3 +1,4 @@
+import { FieldType, toDataFrame } from '@grafana/data';
 import { render } from '@testing-library/react';
 import { type CanvasRenderingContext2DEvent } from 'jest-canvas-mock';
 
@@ -24,6 +25,7 @@ import {
   uniqueLabelTexts,
 } from 'test/relationsCanvas';
 
+import { GRAPH_EDGES_WIDE } from 'lib/echarts/relations/converters/contract';
 import { revealEdgeLabelsFor } from 'lib/echarts/relations/edgeLabels/reveal';
 
 /** Build a crowded graph with 12 nodes. */
@@ -203,6 +205,27 @@ describe('relations labels', () => {
         rerender(element());
         expect(thisPass()).toEqual(first);
       }
+    });
+
+    // The layout gives a null edge the weight 1. The label must not show that number.
+    it('an edge that has no value gets no weight', async () => {
+      const { seriesEvents } = await renderRelations({
+        frames: [
+          toDataFrame({
+            name: 'edges',
+            meta: { type: GRAPH_EDGES_WIDE },
+            fields: [
+              { name: 'gateway-->api', type: FieldType.number, values: [null] },
+              { name: 'api-->db', type: FieldType.number, values: [30] },
+            ],
+          }),
+        ],
+        options: { relationsShowEdgeValues: true },
+      });
+
+      const texts = labelTexts(seriesEvents);
+      expect(texts).toContain('30');
+      expect(texts).not.toContain('1');
     });
   });
 
