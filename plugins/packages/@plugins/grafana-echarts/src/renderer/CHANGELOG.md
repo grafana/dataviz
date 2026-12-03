@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.19.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.19.0...grafana-echarts-renderer/v0.19.1) (2026-12-03)
+
+
+### 🐛 Bug Fixes
+
+* **cartesian:** show the core icon and tooltip on the Line interpolation button ([#455](https://github.com/grafana/dataviz/issues/455)) ([8bf8ff5](https://github.com/grafana/dataviz/commit/8bf8ff576dd90b0a0d91acf7b0d677f239436e02))
+* **renderer:** add the calendar icons of the time picker ([#425](https://github.com/grafana/dataviz/issues/425)) ([5280d6c](https://github.com/grafana/dataviz/commit/5280d6c54f5b8510d404d0e29f4879a97c520a75))
+
 ## [0.19.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.18.0...grafana-echarts-renderer/v0.19.0) (2026-12-03)
 
 
