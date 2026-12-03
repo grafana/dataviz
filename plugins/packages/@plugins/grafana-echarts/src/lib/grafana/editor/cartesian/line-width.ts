@@ -16,6 +16,6 @@ export function addCartesianLineWidthOptions(builder: PanelOptionsEditorBuilder<
     description: 'Stroke width of line series (px). Empty uses the default.',
     defaultValue: CARTESIAN_LINE_WIDTH_DEFAULT,
     settings: { min: 0, max: 20, integer: true },
-    showIf: showIfSeriesTypes(['line', 'bar'], { histogram: true }),
+    showIf: showIfSeriesTypes(['line', 'bar', 'histogram']),
   });
 }

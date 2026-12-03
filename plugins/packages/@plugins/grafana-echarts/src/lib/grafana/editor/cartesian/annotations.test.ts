@@ -68,7 +68,7 @@ describe('addCartesianAnnotationOptions', () => {
         expect(showIf(path, { seriesType })).toBe(true);
       }
       expect(showIf(path, { seriesType: 'boxplot' })).toBe(false);
-      expect(showIf(path, { seriesType: 'line', histogram: true })).toBe(false);
+      expect(showIf(path, { seriesType: 'histogram' })).toBe(false);
     }
   });
 });

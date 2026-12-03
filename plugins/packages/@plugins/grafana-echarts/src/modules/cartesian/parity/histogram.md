@@ -1,7 +1,7 @@
 # Histogram editor option parity
 
-Covers the Histogram mode of the ECharts **Cartesian** module ([../module.tsx](../module.tsx)): the `histogram`
-switch, compared with the core Grafana **Histogram** panel
+Covers the `histogram` Series type of the ECharts **Cartesian** module ([../module.tsx](../module.tsx)), compared
+with the core Grafana **Histogram** panel
 ([`public/app/plugins/panel/histogram/module.tsx`](https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/histogram/module.tsx)).
 Tested with Grafana 13.2.
 
@@ -15,7 +15,11 @@ The panel keeps the raw frames. At each render, it makes the buckets with the st
 
 The user transformations of the panel run before the buckets, because Grafana gives the transformed frames to the
 panel. Each bucket is one bar from its lower bound to its upper bound, on a linear x axis. The bars are an ECharts
-`custom` series (`lib/echarts/options/histogram.ts`). When the switch is on, the Series type is ignored.
+`custom` series (`lib/echarts/options/histogram.ts`). A field override of the Series type has no effect.
+
+The panel has no migration from the older `histogram` switch, because the panel plugin is not released. The
+Renderer reads `histogram: true` of a viz spec as the Series type `histogram` (`src/renderer/histogramOption.ts`),
+because the `histogram` chart row of the contract sets it.
 
 When the first two buckets have different sizes, the x axis is a log axis with base 2, as core `useLogScale`. The
 exponential buckets of a Prometheus native histogram (a sparse heatmap-cells frame) are such buckets. The range is

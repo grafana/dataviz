@@ -87,11 +87,11 @@ describe('cartesianSuggestionsSupplier', () => {
   });
 
   describe('time axis', () => {
-    it('returns line and bar variants for time + number data', () => {
+    it('returns line, bar and histogram variants for time + number data', () => {
       const result = cartesianSuggestionsSupplier(getPanelDataSummary([timeSeriesFrame()]));
-      expect(result).toHaveLength(2);
-      expect(result!.map((s) => s.name)).toEqual(['Line', 'Bar']);
-      expect(result!.map((s) => s.options?.seriesType)).toEqual(['line', 'bar']);
+      expect(result).toHaveLength(3);
+      expect(result!.map((s) => s.name)).toEqual(['Line', 'Bar', 'Histogram']);
+      expect(result!.map((s) => s.options?.seriesType)).toEqual(['line', 'bar', 'histogram']);
     });
 
     it('scores OK for untyped time + number data', () => {
@@ -160,23 +160,23 @@ describe('cartesianSuggestionsSupplier', () => {
         ])
       );
 
-      expect(result!.map((s) => s.name)).toEqual(['Line', 'Bar']);
+      expect(result!.map((s) => s.name)).toEqual(['Line', 'Bar', 'Histogram']);
     });
   });
 
   describe('category axis', () => {
-    it('returns bar, stacked bar and scatter variants for a label + value table', () => {
+    it('returns bar, stacked bar, scatter and histogram variants for a label + value table', () => {
       const result = cartesianSuggestionsSupplier(getPanelDataSummary([categoryFrame(2, 5)]));
 
-      expect(result).toHaveLength(3);
-      expect(result!.map((s) => s.name)).toEqual(['Bar', 'Bar stacked', 'Scatter']);
-      expect(result!.map((s) => s.options?.seriesType)).toEqual(['bar', 'bar', 'scatter']);
-      expect(result!.map((s) => s.options?.stacking)).toEqual([undefined, 'normal', undefined]);
+      expect(result).toHaveLength(4);
+      expect(result!.map((s) => s.name)).toEqual(['Bar', 'Bar stacked', 'Scatter', 'Histogram']);
+      expect(result!.map((s) => s.options?.seriesType)).toEqual(['bar', 'bar', 'scatter', 'histogram']);
+      expect(result!.map((s) => s.options?.stacking)).toEqual([undefined, 'normal', undefined, undefined]);
       expect(result!.every((s) => s.score === VisualizationSuggestionScore.Good)).toBe(true);
     });
 
     it(`returns void past ${CATEGORY_MAX_ROWS} rows when there is a single numeric field`, () => {
-      expect(cartesianSuggestionsSupplier(getPanelDataSummary([categoryFrame(1, CATEGORY_MAX_ROWS)]))).toHaveLength(3);
+      expect(cartesianSuggestionsSupplier(getPanelDataSummary([categoryFrame(1, CATEGORY_MAX_ROWS)]))).toHaveLength(4);
       expect(
         cartesianSuggestionsSupplier(getPanelDataSummary([categoryFrame(1, CATEGORY_MAX_ROWS + 1)]))
       ).toBeUndefined();
@@ -184,12 +184,11 @@ describe('cartesianSuggestionsSupplier', () => {
   });
 
   describe('numeric axis', () => {
-    it('returns a single Scatter card for two unlabelled numeric columns', () => {
+    it('returns the Scatter and Histogram cards for two unlabelled numeric columns', () => {
       const result = cartesianSuggestionsSupplier(getPanelDataSummary([numericFrame('x', 'y')]));
 
-      expect(result).toHaveLength(1);
-      expect(result![0].name).toBe('Scatter');
-      expect(result![0].options?.seriesType).toBe('scatter');
+      expect(result!.map((s) => s.name)).toEqual(['Scatter', 'Histogram']);
+      expect(result!.map((s) => s.options?.seriesType)).toEqual(['scatter', 'histogram']);
     });
 
     // Past the category row ceiling the labelled branch withdraws, but a value axis
@@ -197,7 +196,7 @@ describe('cartesianSuggestionsSupplier', () => {
     it('falls through to scatter for a wide category table past the row ceiling', () => {
       const result = cartesianSuggestionsSupplier(getPanelDataSummary([categoryFrame(2, CATEGORY_MAX_ROWS + 1)]));
 
-      expect(result!.map((s) => s.name)).toEqual(['Scatter']);
+      expect(result!.map((s) => s.name)).toEqual(['Scatter', 'Histogram']);
     });
   });
 

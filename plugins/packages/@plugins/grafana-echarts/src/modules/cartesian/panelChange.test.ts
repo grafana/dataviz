@@ -61,7 +61,7 @@ describe('cartesianPanelChangeHandler', () => {
     );
     expect(options).toEqual({
       keep: true,
-      histogram: true,
+      seriesType: 'histogram',
       bucketCount: 12,
       bucketSize: 5,
       bucketOffset: 2,
@@ -83,7 +83,13 @@ describe('cartesianPanelChangeHandler', () => {
       { bucketCount: 12 },
       { defaults: {}, overrides: [] }
     );
-    expect(options).toEqual({ bucketSize: 5, barFillOpacity: 25, lineWidth: 6, bucketCount: 12, histogram: true });
+    expect(options).toEqual({
+      bucketSize: 5,
+      barFillOpacity: 25,
+      lineWidth: 6,
+      bucketCount: 12,
+      seriesType: 'histogram',
+    });
   });
 
   it('changes nothing for another panel type', () => {

@@ -104,6 +104,7 @@ addEventListener('message', (event) => {
     }
   }
   if (event.data?.type === 'ping') {
-    requestIdleCallback(() => post({ type: 'pong', id: event.data.id }));
+    // The timeout: after some clicks, Chromium gives the iframe no idle period until the next input.
+    requestIdleCallback(() => post({ type: 'pong', id: event.data.id }), { timeout: 1000 });
   }
 });

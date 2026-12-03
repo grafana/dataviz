@@ -439,14 +439,14 @@ describe('histogram tooltip', () => {
   });
 });
 
-describe('histogram mode in the panel option', () => {
-  const ctx = (options: Partial<PanelOptions>): ChartContext => ({
+describe('the histogram series type in the panel option', () => {
+  const ctx = (options: Partial<PanelOptions>, seriesType: ChartContext['seriesType'] = 'histogram'): ChartContext => ({
     frames: [frame({ A: [1, 2, 11] })],
     theme,
     timeZone: 'utc',
     timeRange: { from: dateTime(1783137094497), to: dateTime(1783147894497), raw: { from: 'now-3h', to: 'now' } },
-    options: { legend, histogram: true, bucketSize: 10, ...options } as PanelOptions,
-    seriesType: 'line',
+    options: { legend, bucketSize: 10, ...options } as PanelOptions,
+    seriesType,
     formatValue: (value) => ({ text: String(value) }),
     replaceVariables: (value: string) => value,
     fieldConfig: noOverrides,
@@ -472,8 +472,8 @@ describe('histogram mode in the panel option', () => {
     expect(items.map((item) => item.label)).toEqual(['A']);
   });
 
-  it('draws the normal chart when the histogram switch is off', () => {
-    const option = buildPanelChartOption(ctx({ histogram: false }), { isGrafanaLegend: true })!;
+  it('draws the normal chart for another series type', () => {
+    const option = buildPanelChartOption(ctx({}, 'line'), { isGrafanaLegend: true })!;
     expect(option.xAxis).toMatchObject({ type: 'time' });
   });
 });

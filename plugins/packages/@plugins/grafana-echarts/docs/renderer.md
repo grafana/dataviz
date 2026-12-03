@@ -136,6 +136,7 @@ The `charts` come from the checked-in `src/renderer/chartOptions.json`. `src/ren
 - The `schema` comes from the editor of the option: a switch is a `boolean`, a select or a radio is an `enum` of its values, and a number input or a slider is a number with its limits.
 - The `description` is the description of the option in the editor. An option with no description gets its category and its name.
 - `LEFT_OUT` lists each registered option that the file leaves out, with the reason (`delivery.17`). The file also leaves out the options that the chart row sets.
+- The file has no `histogram` option. The Renderer draws a saved viz spec with `histogram: true` as `seriesType: "histogram"` (`migrateHistogramOption`), and reads a chart row with `histogram: true` the same way.
 
 `chartOptions.test.ts` fails if `chartOptions.json` is not equal to that content, or if a registered option is not in the file and has no reason (`delivery.19`). `pnpm run test:ci` and `pnpm run check:renderer` run it. `check:renderer` also makes sure that the built file validates against `chart-options.schema.json` of the contract, that each `default` validates against its `schema`, and that `panels` has the version of each panel (`delivery.20`, `delivery.24`).
 
@@ -169,7 +170,7 @@ Each chart:
 
 The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candlestick`):
 
-- The series options of the panel: `seriesType`, `histogram`, `lineWidth`, `fillOpacity`, `barFillOpacity`, `pointSize`, `barsIncludeZero` and `performance.showPoints`. A core panel has them as field options with other values, or does not have them.
+- The series options of the panel: `seriesType`, `lineWidth`, `fillOpacity`, `barFillOpacity`, `pointSize`, `barsIncludeZero` and `performance.showPoints`. A core panel has them as field options with other values, or does not have them.
 - `stacking` in a `timeseries`, a `histogram` and a `candlestick`. Core Time series and core Histogram have it as the field option `custom.stacking`, an object. Core Candlestick does not have it.
 - `custom.seriesType`, `custom.stackSeries` and `custom.stackGroup`: no core panel has them.
 - `custom.stacking` in a `timeseries`, a `barchart` and a `candlestick`: nobody compared how the panel reads it with the core panel.
@@ -229,7 +230,7 @@ The Jest tests are in `src/renderer/`, and `pnpm run test:ci` runs them. They re
 
 The sandbox test is in `tests-renderer/`. It draws the Renderer in `<iframe sandbox="allow-scripts">` with the default content security policy of MCP Apps, and Playwright blocks all network requests. The test App in `scripts/renderer-harness/app.mjs` bundles the peers with the built Renderer, as the App of mcp-grafana does. Run it with `pnpm run test:renderer-sandbox`. It needs Playwright Chromium (`pnpm exec playwright install chromium`) and no Grafana server.
 
-The test App fills the icon cache from `icons.json` before `render`, as the App does. Then the test draws each fixture set in the states of `delivery.8`: with and with no `onRefresh`, 480 px wide, with `toolbarStart` with and with no `onRefresh`, with a tooltip open and pinned, with the color picker of a legend series open, and with the time picker open. The zoom controls show with no interaction. The test fails on each icon request, and names the icon: add it to `src/renderer/iconList.json`. The test finds only the icons of these states.
+The test App fills the icon cache from `icons.json` before `render`, as the App does. Then the test draws each fixture set in the states of `delivery.8`: with and with no `onRefresh`, 480 px wide, with `toolbarStart` with and with no `onRefresh`, with a tooltip open and pinned, with the color picker of a legend series open, and with the time picker open on the calendar of its Absolute tab. The zoom controls show with no interaction. The test fails on each icon request, and names the icon: add it to `src/renderer/iconList.json`. The test finds only the icons of these states.
 
 `pnpm run renderer:shots` writes a PNG of each fixture set to `.renderer-shots/`. Use it to look at the charts. It is not a test.
 

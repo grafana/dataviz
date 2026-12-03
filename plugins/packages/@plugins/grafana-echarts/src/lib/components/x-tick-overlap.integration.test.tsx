@@ -86,7 +86,7 @@ describe('x labels at a narrow width (#1014)', () => {
       /^server-/,
       { orientation: VizOrientation.Vertical, xTickLabelSpacing: 10 },
     ],
-    ['histogram', requests, /requests$/, { histogram: true }],
+    ['histogram', requests, /requests$/, { seriesType: 'histogram' }],
   ] as const)('%s draw no overlapping labels, and fewer than at a wide width', async (_, frame, match, options) => {
     const narrow = await drawXLabels(frame(), NARROW, match, options);
     const wide = await drawXLabels(frame(), WIDE, match, options);

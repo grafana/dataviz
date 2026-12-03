@@ -3,15 +3,15 @@
 // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/migration-handler-for-panels
 // The mapping is the Time series adapter in lib/grafana/panelChange.
 import { type FieldConfigSource, type PanelModel } from '@grafana/data';
-import { histogramPath } from 'editor/cartesian';
+import { seriesTypePath } from 'editor/constants';
 import { writeFieldConfig } from 'lib/grafana/panelChange/fieldConfigWrite';
 import { isObject, pick } from 'lib/grafana/panelChange/objects';
 import { timeseriesAdapter } from 'lib/grafana/panelChange/timeseries';
 
 /**
  * The options after a change from `prevPluginId`. For core Time series and core Histogram, it also changes
- * `panel.fieldConfig`, because the type change clears the custom field config. A change from core Histogram turns
- * on Histogram mode. For each other type, it changes nothing.
+ * `panel.fieldConfig`, because the type change clears the custom field config. A change from core Histogram sets
+ * the `histogram` series type. For each other type, it changes nothing.
  * Scenes `VizPanel.changePluginType` reads no field config back from the handler, but `panel.fieldConfig` is its
  * state object. So the handler changes that object in place (`writeFieldConfig`), and the panel component applies
  * it on its next render.
@@ -24,7 +24,7 @@ export function cartesianPanelChangeHandler(
   prevFieldConfig: FieldConfigSource
 ): Record<string, unknown> {
   if (prevPluginId === 'histogram') {
-    // Histogram mode reads the core option paths and the core field config paths (`getHistogramFieldStyles`),
+    // The `histogram` series type reads the core option paths and the core field config paths (`getHistogramFieldStyles`),
     // so the handler copies them with no change. Grafana skips an override of a property that is not registered.
     writeFieldConfig(panel, structuredClone(prevFieldConfig));
     return {
@@ -32,7 +32,7 @@ export function cartesianPanelChangeHandler(
       // Grafana cached for this panel type: a change to core Histogram and back keeps the cartesian options.
       ...(isObject(panel.options) ? panel.options : {}),
       ...pick(prevOptions, ['bucketCount', 'bucketSize', 'bucketOffset', 'combine', 'legend', 'tooltip']),
-      [histogramPath]: true,
+      [seriesTypePath]: 'histogram',
     };
   }
   if (prevPluginId !== 'timeseries') {

@@ -1,4 +1,4 @@
 {
-  ".": "0.18.0",
+  ".": "0.20.0",
   "plugins/packages/@plugins/grafana-echarts/src/modules/relations": "0.2.1"
 }

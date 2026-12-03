@@ -62,7 +62,11 @@ export function applyEditorModeDefaults(seriesType: SeriesType, options: PanelOp
   if (partToWholeSeriesTypes.includes(seriesType)) {
     return applyAdvancedDefaults(options, ADVANCED_PIE_DEFAULTS);
   }
-  if (isCartesianSingleValueSeriesType(seriesType) || isMultiValueSeriesType(seriesType)) {
+  if (
+    isCartesianSingleValueSeriesType(seriesType) ||
+    isMultiValueSeriesType(seriesType) ||
+    seriesType === 'histogram'
+  ) {
     return applyAdvancedDefaults(options, ADVANCED_CARTESIAN_DEFAULTS);
   }
   // Parallel shares the multivariate family with radar but has its own Advanced

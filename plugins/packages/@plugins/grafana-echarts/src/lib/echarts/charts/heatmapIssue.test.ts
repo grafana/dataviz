@@ -25,6 +25,11 @@ describe('getHeatmapIssue', () => {
     expect(getHeatmapIssue([toDataFrame({ fields: [time, value] })], 'binned')).toBeUndefined();
   });
 
+  it('gives no issue when a later frame is a matrix frame', () => {
+    const frames = [toDataFrame({ fields: [value] }), toDataFrame({ fields: [row, value] })];
+    expect(getHeatmapIssue(frames, 'matrix')).toBeUndefined();
+  });
+
   it('keeps the number field issue first', () => {
     expect(getHeatmapIssue([toDataFrame({ fields: [row] })], 'matrix')).toMatchObject({
       reason: 'number-field-missing',

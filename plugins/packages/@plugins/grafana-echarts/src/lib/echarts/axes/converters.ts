@@ -5,7 +5,6 @@ import {
   isGeoSeriesType,
   isHeatmapSeriesType,
   isHierarchySeriesType,
-  isMultiValueSeriesType,
   isMultivariateSeriesType,
   isRelationsSeriesType,
   isStatSeriesType,
@@ -118,11 +117,8 @@ export const panelTypeToAxis = (
     return 'time';
   }
 
-  // The histogram mode of the cartesian panel draws buckets on a value x axis, also for frames with a time field.
-  if (
-    isHistogramPanel(ctx.options) &&
-    (isCategoricalAxisSeriesType(seriesType) || isMultiValueSeriesType(seriesType))
-  ) {
+  // The `histogram` series type draws buckets on a value x axis, also for frames with a time field.
+  if (isHistogramPanel(ctx)) {
     return 'value';
   }
 

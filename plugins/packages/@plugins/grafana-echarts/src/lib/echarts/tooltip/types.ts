@@ -276,6 +276,8 @@ export interface HierarchyTreeItem {
   children?: HierarchyTreeItem[];
   /** Source row (see `HierarchyNode.sourceRowIndex`) for footer data links. */
   sourceRowIndex?: number;
+  /** Source field (see `HierarchyNode.sourceFieldIndex`). An index, because ECharts clones the item. */
+  sourceFieldIndex?: number;
 }
 
 /**
@@ -285,8 +287,8 @@ export interface HierarchyTreeItem {
  */
 export interface HierarchyTooltipContext {
   formatValue: ValueFormatter;
-  /** The numeric field sizing the nodes; the footer resolves its data links. */
-  valueField?: Field;
+  /** The numeric fields sizing the nodes; the footer resolves the data links of the field of the node. */
+  valueFields?: Field[];
 }
 
 /**

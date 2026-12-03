@@ -16,6 +16,7 @@ import {
   LEFT_OUT,
   registeredFieldOptions,
   registeredPanelOptions,
+  rowOptions,
 } from './chartOptions';
 import { PANELS } from './panels';
 import { parseSpec } from './parseSpec';
@@ -55,7 +56,7 @@ describe('chartOptions.json', () => {
   describe.each(chartTypes.charts)('$name', (row) => {
     const { options, fieldConfig } = charts[row.name];
     const registered = registeredPanelOptions(row);
-    const rowPaths = Object.keys(row.options);
+    const rowPaths = Object.keys(rowOptions(row));
 
     // contract-rule: delivery.19. A registered option that the builder shows is in the file or has a reason.
     // contract-rule: renderer.68. The file has the options of each tier.
@@ -99,13 +100,7 @@ describe('chartOptions.json', () => {
       }
       const drawn = preparePanel(parsed.spec, PANELS[row.panel]).props.options;
       expect(drawn.editorMode).toBe('advanced');
-      const seriesType =
-        'seriesType' in row.options
-          ? row.options.seriesType
-          : // The histogram row has no series type. The cartesian panel draws it as bars.
-            PANELS[row.panel].family === 'cartesian'
-            ? 'bar'
-            : undefined;
+      const { seriesType } = rowOptions(row);
       if (seriesType !== undefined) {
         // The same object: `applyEditorModeDefaults` resets nothing.
         expect(applyEditorModeDefaults(seriesType as SeriesType, drawn)).toBe(drawn);
