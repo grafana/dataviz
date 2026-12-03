@@ -41,7 +41,6 @@ import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
 import { addPerformanceOptions } from 'lib/grafana/editor/common/performance-options';
 import { type PanelOptions } from 'types';
-import { migrateHistogramOption } from './migration';
 import { cartesianSuggestionsSupplier } from './suggestions';
 import { cartesianPanelChangeHandler } from './panelChange';
 
@@ -267,13 +266,6 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
 
     return builder;
   })
-  // A saved panel with the `histogram` switch gets the `histogram` series type. Without the second argument,
-  // Grafana calls the handler only when the saved plugin version of the panel is not the version of the plugin.
-  // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/migration-handler-for-panels
-  .setMigrationHandler(
-    (panel) => migrateHistogramOption(panel.options),
-    (panel) => 'histogram' in (panel.options ?? {})
-  )
   // Advertise fitness for the current data shape (opts in via
   // `"suggestions": true` in plugin.json).
   .setSuggestionsSupplier(cartesianSuggestionsSupplier)

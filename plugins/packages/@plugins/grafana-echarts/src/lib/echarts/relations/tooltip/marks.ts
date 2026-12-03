@@ -1,7 +1,7 @@
 import { type Field, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
 
 import { SOURCE_LABEL, TARGET_LABEL, type GraphEndpointKeys } from 'lib/echarts/relations/converters/contract';
-import { type NodeGraphData } from 'lib/echarts/relations/converters/model';
+import { linkDisplayValue, type NodeGraphData } from 'lib/echarts/relations/converters/model';
 import {
   type NodeFilterLabels,
   type RelationsAdjacentEdge,
@@ -59,7 +59,9 @@ function toAdjacency(
   for (const link of data.links) {
     // Each edge keeps its field formatter.
     const mark = links.get(link.markKey ?? link.id);
-    const value = formatEChartsValue(link.value ?? null, mark?.formatValue ?? formatDerivedMarkValue);
+    // An edge that has no value shows no number.
+    const shown = linkDisplayValue(link);
+    const value = shown == null ? '' : formatEChartsValue(shown, mark?.formatValue ?? formatDerivedMarkValue);
 
     const ends = [{ id: link.source, other: link.target, outgoing: true }];
     // List self-loops once.

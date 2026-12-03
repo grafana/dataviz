@@ -27,10 +27,10 @@ export const hierarchyDefaultOptions: ECBasicOption = {
 
 /** Context needed to build a hierarchy series (colors + tooltip formatting). */
 export interface HierarchySeriesContext extends HierarchyChartContext {
-  // The numeric field sizing the nodes (see `getHierarchyValueField`). Its Color
-  // scheme drives node colors for by-value modes; `undefined` falls back to the
-  // classic palette.
-  valueField?: Field;
+  // The numeric fields sizing the nodes (see `getHierarchyValueFields`). The Color
+  // scheme of the first field drives node colors for by-value modes; with no
+  // field, the nodes use the classic palette.
+  valueFields?: Field[];
   // Top-level node names that the legend visibility toggle hides.
   hiddenRoots?: Set<string>;
 }
@@ -121,6 +121,9 @@ function toTreeData(
     if (node.sourceRowIndex != null) {
       item.sourceRowIndex = node.sourceRowIndex;
     }
+    if (node.sourceFieldIndex != null) {
+      item.sourceFieldIndex = node.sourceFieldIndex;
+    }
     const color = resolveColor(node.name, node.value, index, depth);
     if (color != null) {
       item.itemStyle = { color };
@@ -169,7 +172,7 @@ export function getTreemapSeries(data: HierarchyData, ctx: HierarchySeriesContex
     zlevel: ctx.options.zLevel?.series,
     data: toTreeData(
       data.roots,
-      makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, ctx.valueField),
+      makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, ctx.valueFields?.[0]),
       0,
       [],
       ctx.hiddenRoots
@@ -192,7 +195,7 @@ export function getSunburstSeries(data: HierarchyData, ctx: HierarchySeriesConte
     zlevel: ctx.options.zLevel?.series,
     data: toTreeData(
       data.roots,
-      makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, ctx.valueField),
+      makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, ctx.valueFields?.[0]),
       0,
       [],
       ctx.hiddenRoots

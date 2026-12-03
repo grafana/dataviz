@@ -58,8 +58,9 @@ export function readLinks(frame: DataFrame, markRead: MarkRead, recovered: Set<R
       id: field.name,
       source: endpoints.source,
       target: endpoints.target,
-      // Keep an edge when its field has no samples.
+      // Keep an edge when its field has no samples. The layout needs a number.
       value: value ?? 1,
+      rawValue: value,
       // Reducers have no single source row, so they use row zero.
       sourceRowIndex: sourceRowOf(markRead),
       field,

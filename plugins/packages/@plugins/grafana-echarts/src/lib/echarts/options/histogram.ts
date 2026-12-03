@@ -233,7 +233,8 @@ function makeHistogramRenderItem(
       {
         x: Math.min(start[0], end[0]),
         y: Math.min(start[1], end[1]),
-        width: Math.abs(end[0] - start[0]),
+        // 1 px or more, so a bucket that is thinner than 1 px shows (the zero bucket of a native histogram).
+        width: Math.max(Math.abs(end[0] - start[0]), 1),
         height: Math.abs(end[1] - start[1]),
       },
       params.coordSys

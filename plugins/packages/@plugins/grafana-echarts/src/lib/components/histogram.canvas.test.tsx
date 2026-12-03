@@ -141,6 +141,24 @@ describe('cartesian histogram', () => {
     }
   );
 
+  it('draws the buckets of a heatmap-cells frame that has a bucket below 0', async () => {
+    // A native histogram with a zero bucket (-0.001 to 0.001), the frame of issue 391.
+    const frame = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMax', type: FieldType.time, values: [1783137600000, 1783137600000, 1783137600000, 1783137600000] },
+        { name: 'yMin', type: FieldType.number, values: [-0.001, 0.001, 0.002, 0.004] },
+        { name: 'yMax', type: FieldType.number, values: [0.001, 0.002, 0.004, 0.008] },
+        { name: 'count', type: FieldType.number, values: [40, 2, 8, 30] },
+      ],
+    });
+    const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram([frame]);
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
   it('draws the named buckets of a heatmap-rows frame on an ordinal axis', async () => {
     const frame = toDataFrame({
       meta: { type: DataFrameType.HeatmapRows },

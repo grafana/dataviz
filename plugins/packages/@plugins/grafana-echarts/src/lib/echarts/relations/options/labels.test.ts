@@ -65,6 +65,13 @@ describe('getRelationsEdgeLabel', () => {
     // A link with no weight draws nothing rather than an empty box.
     expect(edgeLabel?.formatter({ data: {} } as never)).toBe('');
   });
+
+  it('shows the raw value, not the layout weight', () => {
+    const edgeLabel = getRelationsEdgeLabel(ctx(baseOptions({ relationsShowEdgeValues: true })));
+
+    expect(edgeLabel?.formatter({ data: { value: 1, rawValue: null } } as never)).toBe('');
+    expect(edgeLabel?.formatter({ data: { value: 1, rawValue: 7 } } as never)).toBe('7');
+  });
 });
 
 describe('getGraphLabel', () => {

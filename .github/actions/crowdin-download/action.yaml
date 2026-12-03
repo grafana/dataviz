@@ -27,7 +27,7 @@ inputs:
   pr_title:
     description: 'Title for the pull request. Only used when the PR is first created.'
     required: false
-    default: 'I18n: Download translations from Crowdin'
+    default: 'chore(i18n): download translations from Crowdin'
   commit_message:
     description: 'Commit message for the translation commit.'
     required: false
@@ -81,7 +81,7 @@ runs:
     #     -e CROWDIN_PROJECT_ID=<id> -e CROWDIN_PERSONAL_TOKEN=<token> \
     #     crowdin/cli:<ver> crowdin config translations -c crowdin.yml
     - name: Download translations
-      uses: crowdin/github-action@d651c77756acbe11a31d77a6fb79d8a239e1e05a # v3.6.0
+      uses: crowdin/github-action@c056ce8775da27bb0648edc1b2164349b2a25cc0 # v3.6.1
       with:
         upload_sources: false
         upload_translations: false

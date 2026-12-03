@@ -81,13 +81,14 @@ export const sha256 = (path) => createHash('sha256').update(readFileSync(path)).
 /** The values that the manifest and the generated `package.json` must have, from their sources. */
 export function expectedValues() {
   const pkg = readJson(join(PACKAGE_DIR, 'package.json'));
-  const peerDependencies = Object.fromEntries(
+  // The version of each peer that the bundle was built and tested against.
+  const installedPeers = Object.fromEntries(
     PEER_PACKAGES.map((name) => {
       const version = pkg.dependencies[name];
       if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) {
         throw new Error(`package.json: dependency ${name} must have an exact version, not ${version}`);
       }
-      return [name, `^${version}`];
+      return [name, version];
     })
   );
   return {
@@ -102,8 +103,22 @@ export function expectedValues() {
       [`./${MANIFEST_FILE}`]: `./${MANIFEST_FILE}`,
       [`./${ICONS_FILE}`]: `./${ICONS_FILE}`,
     },
-    peerDependencies,
+    installedPeers,
   };
+}
+
+/**
+ * True when a caret range `^X.Y.Z` accepts an exact version.
+ * shortcut: only ranges with a major of 1 or more, upgrade to the `semver` package when a peer needs another range.
+ */
+export function caretAccepts(range, version) {
+  const floor = /^\^([1-9]\d*)\.(\d+)\.(\d+)$/.exec(range ?? '');
+  if (!floor) {
+    return false;
+  }
+  const [major, minor, patch] = version.split('.').map(Number);
+  const [floorMajor, floorMinor, floorPatch] = floor.slice(1).map(Number);
+  return major === floorMajor && (minor > floorMinor || (minor === floorMinor && patch >= floorPatch));
 }
 
 /** The fields of the template that differ from their sources. An empty list means that the template is correct. */
@@ -120,14 +135,14 @@ export function templateProblems(template = readTemplate(), expected = expectedV
       problems.push(`${field}: ${JSON.stringify(template[field])}, expected ${JSON.stringify(expected[field])}`);
     }
   }
-  // A Renovate bump changes only package.json, so name the line to edit. The ranges are exact on purpose: a range
-  // that only accepts the installed version can claim an older version that the bundle was not built against.
-  for (const [name, range] of Object.entries(expected.peerDependencies)) {
-    const actual = template.peerDependencies?.[name];
-    if (actual !== range) {
+  // The range is a promise to the App, so a person sets its lowest version. It only has to accept the installed
+  // version: a Renovate bump of package.json inside the range passes and does not raise the minimum for the App.
+  for (const [name, version] of Object.entries(expected.installedPeers)) {
+    const range = template.peerDependencies?.[name];
+    if (!caretAccepts(range, version)) {
       problems.push(
-        `peerDependencies.${name}: ${JSON.stringify(actual)}, but package.json has ${range.slice(1)}. ` +
-          `Set it to ${JSON.stringify(range)}.`
+        `peerDependencies.${name}: ${JSON.stringify(range)} does not accept ${version} of package.json. ` +
+          `Set a caret range that accepts it, for example ${JSON.stringify(`^${version}`)}.`
       );
     }
   }

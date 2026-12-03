@@ -7,7 +7,9 @@
 # A compose file of the package serves Grafana (not the monorepo dev stack in
 # plugins/), with this package's dist/ as the plugin. By default that is
 # docker-compose.yaml and the `build` output. plugin-ci.json `e2e.target` and
-# `e2e.compose` select another build target and compose file.
+# `e2e.compose` select another build target and compose file, and `e2e.run`
+# another Playwright script. A package with more than one `e2e` run calls this
+# workflow once per run.
 name: Plugin e2e
 
 on:
@@ -44,6 +46,11 @@ on:
         required: false
         type: string
         default: docker-compose.yaml
+      e2e-script:
+        description: package.json script that runs Playwright.
+        required: false
+        type: string
+        default: e2e
 
 permissions: {}
 
@@ -210,7 +217,8 @@ jobs:
         env:
           GRAFANA_URL: ${{ inputs.url }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/bench-e2e/playwright.json
-        run: pnpm run e2e --reporter=list,json
+          E2E_SCRIPT: ${{ inputs.e2e-script }}
+        run: pnpm run "$E2E_SCRIPT" --reporter=list,json
 
       - name: Upload e2e test results
         if: ${{ !cancelled() && steps.run-tests.outcome != 'skipped' }}
@@ -246,6 +254,7 @@ jobs:
     uses: $/.github/workflows/bench-report.yml
     with:
       artifact: bench-${{ needs.build.outputs.artifact }}-${{ matrix.GRAFANA_IMAGE.NAME }}-${{ matrix.GRAFANA_IMAGE.VERSION }}
-      suite-prefix: dataviz/${{ inputs.pkg }}/e2e
+      # The script name: `e2e` for the default run, so that suite keeps its name and history.
+      suite-prefix: dataviz/${{ inputs.pkg }}/${{ inputs.e2e-script }}
       grafana-version: ${{ matrix.GRAFANA_IMAGE.VERSION }}
       grafana-image: ${{ matrix.GRAFANA_IMAGE.NAME }}

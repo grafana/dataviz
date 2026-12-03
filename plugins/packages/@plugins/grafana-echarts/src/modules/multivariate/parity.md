@@ -45,6 +45,11 @@ value axis).
 | Prometheus / Loki instant queries, Format: Table, one query per metric | Add the **Merge** (or **Join by field**) transformation, so the queries share one frame. The data issue names it |
 | Key/value data (`metric,value`) for one item                           | Add the **Transpose** transformation. The data issue names it                                                    |
 
+The dashboard
+[multivariate-use-cases.json](../../../lgtm/provisioning/dashboards/multivariate-use-cases.json)
+has one panel for each route, on real datasources. To open it, run
+`pnpm run server:lgtm` (see [lgtm/README.md](../../../lgtm/README.md)).
+
 The panel does not transpose data by itself: the shape alone cannot show the
 orientation (3 rows × 3 number fields are valid either way), and a wrong guess draws
 the wrong chart with no error.

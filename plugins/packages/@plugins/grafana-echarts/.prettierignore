@@ -5,3 +5,4 @@ src/renderer/CHANGELOG.md
 src/lib/echarts/geo/data/countries.geojson
 # Written by scripts/build-basemap.mjs.
 src/lib/echarts/geo/data/countries.topo.json
+src/modules/part-to-whole/CHANGELOG.md

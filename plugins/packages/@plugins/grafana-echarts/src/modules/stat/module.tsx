@@ -8,6 +8,7 @@ import { STAT_FIELD_OPTIONS } from 'lib/grafana/editor/stat/standardOptions';
 import { addStatStyleOptions } from 'lib/grafana/editor/stat/styles';
 import { type PanelOptions } from 'types';
 import { statPanelChangeHandler } from './panelChange';
+import { statPresetsSupplier } from './presets';
 import { statSuggestionsSupplier } from './suggestions';
 
 // Initialize i18n before the option builders below call `t()`. Every module is
@@ -41,4 +42,6 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
   // Advertise fitness for data with a number field (opts in via `"suggestions": true`).
   .setSuggestionsSupplier(statSuggestionsSupplier)
   // A switch from core Stat keeps its options and field overrides (`panelChange.ts`).
-  .setPanelChangeHandler(statPanelChangeHandler);
+  .setPanelChangeHandler(statPanelChangeHandler)
+  // The presets of core Stat, in the panel editor (`presets.ts`).
+  .setPresetsSupplier(statPresetsSupplier);

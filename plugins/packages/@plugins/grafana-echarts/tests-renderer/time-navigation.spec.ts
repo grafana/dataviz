@@ -36,11 +36,12 @@ async function gestures(page: Page) {
       await startZoom();
       await endZoom();
     },
-    startPan: async () => {
+    /** `widths` is the length of the drag, in widths of the chart. */
+    startPan: async (widths = 0.1) => {
       // The last pixels of this time chart's canvas hold the x axis labels.
       await page.mouse.move(x, box.y + box.height - 8);
       await page.mouse.down();
-      await page.mouse.move(x + box.width * 0.1, box.y + box.height - 8, { steps: 4 });
+      await page.mouse.move(x + box.width * widths, box.y + box.height - 8, { steps: 4 });
     },
     endPan: () => page.mouse.up(),
   };
@@ -144,6 +145,55 @@ test('time range gestures stay local without onRefresh', async ({ page }) => {
   );
   expect(requests).toEqual([]);
 });
+
+/**
+ * The width of the text in the row of the x axis labels, the last 12 CSS px of the chart canvases: the count of
+ * pixel columns with 4 or more drawn pixels. With no x axis label, the plot grows down into the row. A grid line or
+ * a series line there is thinner than 4 pixels, and the lowest y axis label is in the first 15% of the width, which
+ * is not in the count.
+ */
+const labelInk = (page: Page) =>
+  page
+    .frameLocator('#app')
+    .locator('[_echarts_instance_] canvas')
+    .evaluateAll((canvases: HTMLCanvasElement[]) =>
+      canvases.reduce((ink, canvas) => {
+        const band = Math.round((12 * canvas.height) / canvas.clientHeight);
+        const left = Math.round(canvas.width * 0.15);
+        const width = canvas.width - left;
+        const { data } = canvas.getContext('2d')!.getImageData(left, canvas.height - band, width, band);
+        const drawn = new Array<number>(width).fill(0);
+        data.forEach((value, index) => {
+          if (index % 4 === 3 && value > 0) {
+            drawn[((index - 3) / 4) % width]++;
+          }
+        });
+        return ink + drawn.filter((count) => count >= 4).length;
+      }, 0)
+    );
+
+for (const onRefresh of [true, false]) {
+  test(`the time axis keeps its labels during a pan with onRefresh=${onRefresh}`, async ({ page }) => {
+    await draw(page, fixtureSpec('prometheus-line'), { onRefresh });
+    const chart = await gestures(page);
+    if (!onRefresh) {
+      // A zoomed range has the old tick list farthest from the moved range.
+      await chart.zoomIn();
+      await settle(page);
+    }
+    const before = await labelInk(page);
+    expect(before).toBeGreaterThan(0);
+    // Past the last range, so no tick of that range is in the moved range.
+    await chart.startPan(1);
+    await settle(page);
+    expect(await labelInk(page)).toBeGreaterThan(before / 2);
+    // The cursor is on a time label. ECharts shows no tooltip of its own with the text of the label.
+    await expect(page.frameLocator('#app').locator('[_echarts_instance_] div', { hasText: /^\d\d:\d\d$/ })).toHaveCount(
+      0
+    );
+    await chart.endPan();
+  });
+}
 
 for (const onRefresh of [true, false]) {
   test(`optional controls match the module export with onRefresh=${onRefresh}`, async ({ page }) => {

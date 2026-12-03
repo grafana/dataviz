@@ -94,8 +94,7 @@ only when a field's `seriesType` override is `bar`.
   This module merges every frame on the category axis, joining series by category
   label (union of labels in first-appearance order; a category a frame has no row
   for renders as a gap). That is what lets a scatter overlay come from its own
-  query rather than a joined column. See
-  [#73](https://github.com/grafana/dataViz/issues/73) for the part still open (matrix heatmap).
+  query rather than a joined column.
 
 ## ECharts API support
 

@@ -664,8 +664,8 @@ describe('scoreHierarchy', () => {
   });
 
   // The asymmetry with part-to-whole, which *does* fit this shape: hierarchy has no
-  // `reduceOptions`, so `frameToCategorical` would emit one node per timestamp
-  // labelled "0", "1", … instead of one node per series.
+  // `reduceOptions`, so `frameToHierarchy` would emit one node per timestamp
+  // instead of one node per series.
   it('does not fit a multi-frame time series, unlike part-to-whole', () => {
     const summary = summaryOf(...multiSeriesTimeFrames(5, 200));
 

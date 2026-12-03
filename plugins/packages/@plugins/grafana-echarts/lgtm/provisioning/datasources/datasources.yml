@@ -13,6 +13,12 @@ datasources:
     uid: trlxrdZVk
     isDefault: true
 
+  # A JSON API datasource for dashboards/multivariate-use-cases.json. It needs no
+  # URL: that query has its JSON inline. docker-compose-lgtm.yaml installs the plugin.
+  - name: Infinity
+    type: yesoreyeram-infinity-datasource
+    uid: lgtm-infinity
+
   - name: Prometheus
     type: prometheus
     uid: lgtm-prometheus

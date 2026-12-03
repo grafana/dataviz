@@ -1,0 +1,47 @@
+name: PR title
+
+# Fails when a PR title is not a Conventional Commit. A squash merge uses the
+# PR title as the commit message, and release-please skips a commit it cannot
+# parse: the change is released, with no changelog entry (#299 was one). The
+# no-changelog label skips the check, for a change that should stay out of the
+# changelog. See .github/actions/RELEASES.md.
+#
+# No path filter, so it can be a required check (see actionlint.yml).
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - edited # the title changed
+      - labeled
+      - unlabeled
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: Check the PR title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # checkout only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts/pr-title.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Check the PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BYPASS: ${{ contains(github.event.pull_request.labels.*.name, 'no-changelog') }}
+        run: bash .github/scripts/pr-title.sh

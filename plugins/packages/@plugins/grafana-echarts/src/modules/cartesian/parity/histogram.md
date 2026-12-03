@@ -17,8 +17,9 @@ The user transformations of the panel run before the buckets, because Grafana gi
 panel. Each bucket is one bar from its lower bound to its upper bound, on a linear x axis. The bars are an ECharts
 `custom` series (`lib/echarts/options/histogram.ts`). A field override of the Series type has no effect.
 
-A panel saved with the older `histogram` switch gets the Series type `histogram` from the migration handler of the
-module (`../migration.ts`). The Renderer applies the same conversion to a saved viz spec.
+The panel has no migration from the older `histogram` switch, because the panel plugin is not released. The
+Renderer reads `histogram: true` of a viz spec as the Series type `histogram` (`src/renderer/histogramOption.ts`),
+because the `histogram` chart row of the contract sets it.
 
 When the first two buckets have different sizes, the x axis is a log axis with base 2, as core `useLogScale`. The
 exponential buckets of a Prometheus native histogram (a sparse heatmap-cells frame) are such buckets. The range is
@@ -87,8 +88,13 @@ For the `histogram` Series type, the editor hides the options that the bars do n
 - The x axis has 50 ticks or fewer before the plot width is known.
 - Buckets of different sizes with a lower bound of 0 or less stay on a linear x axis, because a log axis cannot
   draw them. Core sets the log axis for them.
-- A native histogram (a heatmap-cells frame) with a bucket that starts below 0 does not draw correctly. For such a
-  frame, `getHistogramFields` of `@grafana/data` gives 1000 buckets that go between the two bounds of the first
-  bucket, and no other bucket. The panel draws them as one bar across the plot. Core draws an empty plot.
+- For a native histogram (a heatmap-cells frame) with a bucket that starts below 0, the panel draws each bucket of
+  the data on a linear x axis. Core draws an empty plot, because `getHistogramFields` of `@grafana/data` gives 1000
+  buckets that go between the two bounds of the first bucket, and no other bucket. Prometheus gives such a frame:
+  the zero bucket is from the negative zero threshold to the positive zero threshold, and negative values have
+  negative buckets. The Prometheus data source copies each bucket to `yMin` and `yMax`. On the linear x axis, the
+  small exponential buckets are too thin to read: with buckets from 0.001 to 64, one zero bucket puts 8 of 16
+  buckets in about 2 px at the left edge. A bar is 1 px wide or more, so the zero bucket shows with the default
+  zero threshold (2^-128) also.
 - Gradient mode Scheme draws the color at the fill opacity. Core draws a gradient of the color scheme on the
   count axis.

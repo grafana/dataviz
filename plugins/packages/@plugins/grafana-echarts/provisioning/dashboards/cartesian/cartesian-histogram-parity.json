@@ -1861,6 +1861,103 @@
       ],
       "title": "ECharts: Native histogram, exponential buckets",
       "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "A native histogram (sparse heatmap-cells) with a zero bucket from -0.001 to 0.001. Core draws an empty plot. ECharts draws each bucket on a linear x axis.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 136
+      },
+      "id": 35,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"schema\":{\"refId\":\"A\",\"meta\":{\"type\":\"heatmap-cells\"},\"fields\":[{\"name\":\"xMax\",\"type\":\"time\"},{\"name\":\"yMin\",\"type\":\"number\"},{\"name\":\"yMax\",\"type\":\"number\"},{\"name\":\"count\",\"type\":\"number\"}]},\"data\":{\"values\":[[1704067230000,1704067230000,1704067230000,1704067230000],[-0.001,0.001,0.002,0.004],[0.001,0.002,0.004,0.008],[40,2,8,30]]}}]",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A"
+        }
+      ],
+      "title": "Core: Native histogram, a bucket below 0",
+      "type": "histogram"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "A native histogram (sparse heatmap-cells) with a zero bucket from -0.001 to 0.001. Core draws an empty plot. ECharts draws each bucket on a linear x axis.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 136
+      },
+      "id": 36,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "seriesType": "histogram"
+      },
+      "targets": [
+        {
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"schema\":{\"refId\":\"A\",\"meta\":{\"type\":\"heatmap-cells\"},\"fields\":[{\"name\":\"xMax\",\"type\":\"time\"},{\"name\":\"yMin\",\"type\":\"number\"},{\"name\":\"yMax\",\"type\":\"number\"},{\"name\":\"count\",\"type\":\"number\"}]},\"data\":{\"values\":[[1704067230000,1704067230000,1704067230000,1704067230000],[-0.001,0.001,0.002,0.004],[0.001,0.002,0.004,0.008],[40,2,8,30]]}}]",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A"
+        }
+      ],
+      "title": "ECharts: Native histogram, a bucket below 0",
+      "type": "grafana-echartscartesian-panel"
     }
   ],
   "refresh": "",

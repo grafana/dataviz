@@ -237,7 +237,14 @@ export const EChart: React.FC<Props> = ({
     () => ({ from: chartContext.timeRange.from.valueOf(), to: chartContext.timeRange.to.valueOf() }),
     [chartContext.timeRange]
   );
-  useTimeAxisPan(timeAxis && pan !== null ? chart : null, axisRange, pan ?? onChangeTimeRange, pan === undefined);
+  useTimeAxisPan(
+    timeAxis && pan !== null ? chart : null,
+    axisRange,
+    onChangeTimeRange,
+    chartContext.timeZone,
+    width,
+    pan ?? undefined
+  );
   // A double click zooms the time range out, as core. The stream family has a time axis but no time brush.
   const zoomOut = useContext(TimeZoomOutContext);
   const zoomOutAxis = useMemo(

@@ -9,9 +9,7 @@ import { makeLazyPanel } from './LazyPanel';
 jest.mock('lib/components/EChart', () => ({ EChart: () => <div>Chart</div> }));
 jest.mock('@grafana/runtime', () => ({
   ...jest.requireActual('@grafana/runtime'),
-  PanelDataErrorView: ({ message, needsNumberField }: { message?: string; needsNumberField?: boolean }) => (
-    <div>{needsNumberField ? 'Data is missing a number field' : message}</div>
-  ),
+  PanelDataErrorView: ({ message }: { message?: string }) => <div>{message}</div>,
 }));
 
 const panelProps = (frames: DataFrame[]) =>

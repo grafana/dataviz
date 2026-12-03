@@ -179,7 +179,8 @@ describe('the state of a gauge draw', () => {
     const { states } = await draw(framesSpec('smoke-gauge', [{ name: 'host', type: FieldType.string, values: ['a'] }]));
     const message = 'Cannot visualize data. Add a number field. Each number field is one gauge.';
     expect(states.at(-1)).toEqual({ state: 'error', error: { code: 'panel-error', message }, notices: [] });
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    // The view shows the text of the state (#252).
+    expect(screen.getByRole('alert')).toHaveTextContent(message);
   });
 
   /** The center and the radius of each gauge series that the chart in `el` draws. */
@@ -246,7 +247,7 @@ describe('the state of a stat draw', () => {
     const message =
       'Cannot visualize data. Add a number field. To show text fields, set Value options > Fields to All Fields.';
     expect(states.at(-1)).toEqual({ state: 'error', error: { code: 'panel-error', message }, notices: [] });
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(message);
   });
 
   it('draws the value of each number field when an option has a value of the wrong type', async () => {
