@@ -6,7 +6,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "@grafana/sign-plugin": "3.3.3",
-    "@swc/core": "1.15.0",
+    "@swc/core": "1.16.22",
     "copy-webpack-plugin": "11.0.0",
     "istanbul-lib-coverage": "3.2.2",
     "pnpm": "11.21.0",
