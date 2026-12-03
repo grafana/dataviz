@@ -2,10 +2,16 @@ import { expect, test } from '@grafana/plugin-e2e';
 
 // The proximity hover of a time axis (`lib/echarts/tooltip/proximity`) in tooltip mode Single: the tooltip shows
 // the series that draws nearest to the cursor. Each panel has the fields `a` and `b` in one stack or on one axis.
-// The cursor moves down one column of the plot, and the test reads the series of each tooltip in that order.
+// The cursor moves down a column of the plot, and the test reads the series of each tooltip in that order.
 
 // The step is less than the focus band (30 px), so the cursor does not go past a line with no tooltip.
 const STEP_PX = 12;
+
+// With unequal timestamps, a field has a point near the cursor (15 px) only in some columns, and the plot width
+// changes with the Grafana version. The column moves right until the scan sees each series.
+// shortcut: no column has the two fields when the points are more than 30 px apart, then use a smaller viewport.
+const COLUMN_STEP_PX = 5;
+const COLUMNS = 5;
 
 const FIELD_VALUES: Record<string, number[]> = {
   a: [10, 15, 18, 20, 22, 24, 25],
@@ -39,21 +45,25 @@ for (const { id, title, order } of cases) {
     // The chart draws its lines after the canvas is in the page, so the scan runs again until it sees the lines.
     await expect(async () => {
       const box = (await canvas.boundingBox())!;
-      const x = box.x + box.width * 0.15;
-      const seen: string[] = [];
-      for (let y = box.y; y < box.y + box.height; y += STEP_PX) {
-        await page.mouse.move(x, y);
-        // The tooltip state updates in the frame after the mouse event.
-        await page.evaluate(
-          () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-        );
-        const text = (await tooltip.count()) > 0 ? await tooltip.first().innerText() : '';
-        // The last two lines of the tooltip are the series label and the value.
-        const [name, value] = text.split('\n').slice(-2);
-        if (name in FIELD_VALUES && seen.at(-1) !== name) {
-          // The tooltip shows the field value, not the drawn value.
-          expect(FIELD_VALUES[name]).toContain(Number(value));
-          seen.push(name);
+      let seen: string[] = [];
+      for (let column = 0; column < COLUMNS && seen.length < order.length; column++) {
+        const x = box.x + box.width * 0.15 + column * COLUMN_STEP_PX;
+        seen = [];
+        for (let y = box.y; y < box.y + box.height; y += STEP_PX) {
+          await page.mouse.move(x, y);
+          // The tooltip state updates in the frame after the mouse event.
+          await page.evaluate(
+            () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+          );
+          const text = (await tooltip.count()) > 0 ? await tooltip.first().innerText() : '';
+          // The last two lines of the tooltip are the series label and the value.
+          const [name, value] = text.split('\n').slice(-2);
+          // A field with no value at the timestamp shows `-`. The test does not count that tooltip.
+          if (name in FIELD_VALUES && value !== '-' && seen.at(-1) !== name) {
+            // The tooltip shows the field value, not the drawn value.
+            expect(FIELD_VALUES[name]).toContain(Number(value));
+            seen.push(name);
+          }
         }
       }
       expect(seen).toEqual(order);
