@@ -4,6 +4,9 @@ import { dirname } from 'node:path';
 
 const pluginE2eAuth = `${dirname(require.resolve('@grafana/plugin-e2e'))}/auth`;
 
+// Specs of panels that only the app has. The other specs test the standalone relations panel.
+const FULL_STACK_SPECS = /cartesian-.*\.spec\.ts$/;
+
 /**
  * Read environment variables from file.
  * https://github.com/motdotla/dotenv
@@ -46,8 +49,21 @@ export default defineConfig<PluginOptions>({
       testMatch: [/.*\.js/],
     },
     // 2. Run tests in Google Chrome. Every test will start authenticated as admin user.
+    // One project for each Grafana stack, because the relations stack has only the relations panel.
+    // `pnpm run e2e` runs `relations` against `pnpm run server:e2e`. `pnpm run e2e:full` runs `full`
+    // against `pnpm run server`. CI runs the two (plugin-ci.json `e2e`).
     {
-      name: 'chromium',
+      name: 'relations',
+      testIgnore: FULL_STACK_SPECS,
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: 'playwright/.auth/admin.json',
+      },
+      dependencies: ['auth'],
+    },
+    {
+      name: 'full',
+      testMatch: FULL_STACK_SPECS,
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/admin.json',

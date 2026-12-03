@@ -33,9 +33,10 @@ outputs:
     value: ${{ steps.find.outputs.targets }}
   e2e:
     description: |
-      One entry per package with an e2e suite. Fields: dir, pkg, url (where
-      its docker-compose.yaml serves Grafana), grafana_dependency (from
-      src/plugin.json).
+      One entry per e2e run of a package with an e2e suite. Fields: dir, pkg,
+      url (where its compose file serves Grafana), grafana_dependency (from
+      the plugin.json of the tested build), id, script, plugin_json, compose,
+      run (package.json script that runs Playwright).
     value: ${{ steps.find.outputs.e2e }}
   artifacts:
     description: |

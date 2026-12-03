@@ -2,15 +2,18 @@
 # Prints the CI view of every plugin package under <root> as one compact JSON
 # object:
 #   {"targets":   [{dir, pkg, id, script, plugin_json}],
-#    "e2e":       [{dir, pkg, url, grafana_dependency, id, script, plugin_json, compose}],
+#    "e2e":       [{dir, pkg, url, grafana_dependency, id, script, plugin_json, compose, run}],
 #    "artifacts": [{dir, pkg, id, script, dist, package_json}]}
 #
 # targets: what each package publishes. A package declares them in
 # plugin-ci.json `targets`; without that it has one implicit target, its
 # src/plugin.json id built by its `build` script.
 #
-# e2e: one entry per package (not per target) with both an `e2e` script and a
-# playwright.config.ts. Its suite tests what the compose file mounts. By default
+# e2e: one entry per run of a package with both an `e2e` script and a
+# playwright.config.ts. A package has one run, or one per object when
+# plugin-ci.json `e2e` is an array. `run` is the package.json script that runs
+# Playwright (`e2e.run`, default `e2e`), so each run can select its own specs.
+# A run tests what the compose file mounts. By default
 # that is docker-compose.yaml with the `build` output, and the Grafana versions
 # come from src/plugin.json. plugin-ci.json `e2e.target` names one of the
 # package's targets to build and take the versions from instead, and
@@ -90,21 +93,26 @@ for pkg_json in "$root"/*/package.json; do
 			continue
 		fi
 		if jq -e 'has("e2e")' <<<"$config" >/dev/null; then
-			if [ "$(jq -r '.e2e | type' <<<"$config")" != object ]; then
-				error "$manifest" "e2e must be an object, like {\"url\": \"http://127.0.0.1:3000\"}"
+			# One run (an object) or more (an array of objects). The checks below read every run.
+			if ! jq -e '[.e2e] | flatten(1) | length > 0 and all(type == "object")' <<<"$config" >/dev/null; then
+				error "$manifest" "e2e must be an object, like {\"url\": \"http://127.0.0.1:3000\"}, or a non-empty array of such objects"
 				continue
 			fi
-			if ! jq -e '(.e2e | has("url") | not) or (.e2e.url | type == "string" and test("^https?://"))' <<<"$config" >/dev/null; then
+			if ! jq -e '[.e2e] | flatten(1) | all((has("url") | not) or (.url | type == "string" and test("^https?://")))' <<<"$config" >/dev/null; then
 				error "$manifest" "e2e.url must be an http:// or https:// URL"
 				continue
 			fi
-			if ! jq -e '(.e2e | has("target") | not) or (.e2e.target | type == "string")' <<<"$config" >/dev/null; then
+			if ! jq -e '[.e2e] | flatten(1) | all((has("target") | not) or (.target | type == "string"))' <<<"$config" >/dev/null; then
 				error "$manifest" "e2e.target must be the id of one of this package's targets"
 				continue
 			fi
 			# Passed to `docker compose -f` in the package directory: a plain relative path, no `..`.
-			if ! jq -e '(.e2e | has("compose") | not) or (.e2e.compose | type == "string" and test("^[A-Za-z0-9_][A-Za-z0-9._/-]*$") and (test("(^|/)\\.\\.(/|$)") | not))' <<<"$config" >/dev/null; then
+			if ! jq -e '[.e2e] | flatten(1) | all((has("compose") | not) or (.compose | type == "string" and test("^[A-Za-z0-9_][A-Za-z0-9._/-]*$") and (test("(^|/)\\.\\.(/|$)") | not)))' <<<"$config" >/dev/null; then
 				error "$manifest" "e2e.compose must be a relative path to a compose file in the package, like docker-compose.yaml"
+				continue
+			fi
+			if ! jq -e '[.e2e] | flatten(1) | all((has("run") | not) or (.run | type == "string" and test("^[A-Za-z0-9:_-]+$")))' <<<"$config" >/dev/null; then
+				error "$manifest" "e2e.run must be the name of a package.json script, like e2e"
 				continue
 			fi
 		fi
@@ -230,34 +238,42 @@ for pkg_json in "$root"/*/package.json; do
 		has_config=true
 	fi
 	if [ "$has_script" = true ] && [ "$has_config" = true ]; then
-		url="$(jq -r --arg d "$default_e2e_url" '.e2e.url // $d' <<<"$config")"
-		compose="$(jq -r '.e2e.compose // "docker-compose.yaml"' <<<"$config")"
-		e2e_script=build
-		e2e_plugin_json=src/plugin.json
-		e2e_target="$(jq -r '.e2e.target // ""' <<<"$config")"
-		if [ -n "$e2e_target" ]; then
-			# Only a target that passed validation above is in $targets.
-			selected="$(jq -c --arg dir "$dir" --arg id "$e2e_target" 'map(select(.dir == $dir and .id == $id)) | first // empty' <<<"$targets")"
-			if [ -z "$selected" ]; then
-				error "$manifest" "e2e.target '$e2e_target' is not one of this package's targets"
+		# One pass per run. `continue` goes to the next run: every error is reported.
+		while IFS= read -r suite; do
+			url="$(jq -r --arg d "$default_e2e_url" '.url // $d' <<<"$suite")"
+			compose="$(jq -r '.compose // "docker-compose.yaml"' <<<"$suite")"
+			run="$(jq -r '.run // "e2e"' <<<"$suite")"
+			e2e_script=build
+			e2e_plugin_json=src/plugin.json
+			e2e_target="$(jq -r '.target // ""' <<<"$suite")"
+			if [ -n "$e2e_target" ]; then
+				# Only a target that passed validation above is in $targets.
+				selected="$(jq -c --arg dir "$dir" --arg id "$e2e_target" 'map(select(.dir == $dir and .id == $id)) | first // empty' <<<"$targets")"
+				if [ -z "$selected" ]; then
+					error "$manifest" "e2e.target '$e2e_target' is not one of this package's targets"
+					continue
+				fi
+				e2e_script="$(jq -r '.script' <<<"$selected")"
+				e2e_plugin_json="$(jq -r '.plugin_json' <<<"$selected")"
+			fi
+			# Only a declared compose file is checked: the default keeps the behavior from before e2e.compose.
+			if jq -e '.compose? // empty' <<<"$suite" >/dev/null && [ ! -f "$dir/$compose" ]; then
+				error "$manifest" "e2e.compose '$compose' does not exist"
 				continue
 			fi
-			e2e_script="$(jq -r '.script' <<<"$selected")"
-			e2e_plugin_json="$(jq -r '.plugin_json' <<<"$selected")"
-		fi
-		# Only a declared compose file is checked: the default keeps the behavior from before e2e.compose.
-		if jq -e '.e2e.compose? // empty' <<<"$config" >/dev/null && [ ! -f "$dir/$compose" ]; then
-			error "$manifest" "e2e.compose '$compose' does not exist"
-			continue
-		fi
-		range="$(jq -r '.dependencies.grafanaDependency // ""' "$dir/$e2e_plugin_json" 2>/dev/null || true)"
-		if [ -z "$range" ]; then
-			error "$dir/$e2e_plugin_json" "has an e2e suite but no dependencies.grafanaDependency to pick Grafana versions from"
-		else
-			e2e="$(jq -c --arg dir "$dir" --arg pkg "$pkg" --arg url "$url" --arg range "$range" \
-				--arg id "$e2e_target" --arg script "$e2e_script" --arg pj "$e2e_plugin_json" --arg compose "$compose" \
-				'. + [{dir: $dir, pkg: $pkg, url: $url, grafana_dependency: $range, id: $id, script: $script, plugin_json: $pj, compose: $compose}]' <<<"$e2e")"
-		fi
+			if ! jq -e --arg s "$run" '(.scripts // {}) | has($s)' "$pkg_json" >/dev/null; then
+				error "$manifest" "e2e.run '$run' is not in $pkg_json scripts"
+				continue
+			fi
+			range="$(jq -r '.dependencies.grafanaDependency // ""' "$dir/$e2e_plugin_json" 2>/dev/null || true)"
+			if [ -z "$range" ]; then
+				error "$dir/$e2e_plugin_json" "has an e2e suite but no dependencies.grafanaDependency to pick Grafana versions from"
+			else
+				e2e="$(jq -c --arg dir "$dir" --arg pkg "$pkg" --arg url "$url" --arg range "$range" \
+					--arg id "$e2e_target" --arg script "$e2e_script" --arg pj "$e2e_plugin_json" --arg compose "$compose" --arg run "$run" \
+					'. + [{dir: $dir, pkg: $pkg, url: $url, grafana_dependency: $range, id: $id, script: $script, plugin_json: $pj, compose: $compose, run: $run}]' <<<"$e2e")"
+			fi
+		done < <(jq -c '[.e2e // {}] | flatten(1) | .[]' <<<"$config")
 	elif [ "$has_script" = true ]; then
 		error "$pkg_json" "has an e2e script but no playwright.config.ts"
 	elif [ "$has_config" = true ]; then

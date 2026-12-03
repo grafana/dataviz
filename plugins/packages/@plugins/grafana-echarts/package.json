@@ -23,7 +23,8 @@
     "lint:fix": "pnpm run lint --fix && prettier --write --list-different .",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
-    "e2e": "playwright test",
+    "e2e": "playwright test --project=relations",
+    "e2e:full": "GRAFANA_PORT=${GRAFANA_PORT:-3020} playwright test --project=full",
     "e2e:debug": "playwright test --debug",
     "e2e:10x": "playwright test --repeat-each=10 --trace=off --retries=0 --max-failures=1",
     "bench:dataset": "node scripts/bench/dataset-vs-tuples.mjs",
@@ -35,7 +36,7 @@
     "server:relations": "COMPOSE_PROJECT_NAME=${GRAFANA_CONTAINER_NAME:-grafana-echarts-panel-relations-${GRAFANA_PORT:-4001}} docker compose -f docker-compose-relations.yaml up --build",
     "server:e2e": "pnpm run build:relations && pnpm run server:relations",
     "server:e2e:nightly": "pnpm run build:relations && export GRAFANA_IMAGE=grafana GRAFANA_VERSION=nightly GRAFANA_PORT=${GRAFANA_PORT:-4002} GF_FEATURE_TOGGLES_ENABLE=grafana.panelPluginTransformations && COMPOSE_PROJECT_NAME=grafana-echarts-panel-relations-$GRAFANA_PORT docker compose -f docker-compose-relations.yaml build --pull && pnpm run server:relations",
-    "e2e:nightly": "GRAFANA_PORT=${GRAFANA_PORT:-4002} playwright test",
+    "e2e:nightly": "GRAFANA_PORT=${GRAFANA_PORT:-4002} playwright test --project=relations",
     "server:lgtm": "pnpm run build && COMPOSE_PROJECT_NAME=${GRAFANA_CONTAINER_NAME:-grafana-echarts-panel-lgtm-${GRAFANA_PORT:-3010}} docker compose -f docker-compose-lgtm.yaml up --build",
     "sign": "sign-plugin",
     "dev:renderer": "node scripts/renderer-dev.mjs"

@@ -29,10 +29,6 @@ for (const { id, title, order } of cases) {
     selectors,
     page,
   }) => {
-    // The relations stack of CI (`pnpm run server:e2e`) does not have the cartesian panel.
-    const plugin = await page.request.get('/api/plugins/grafana-echartscartesian-panel/settings');
-    test.skip(!plugin.ok(), 'The cartesian panel is not in this Grafana stack.');
-
     const dashboard = await readProvisionedDashboard({ fileName: 'cartesian/cartesian-proximity-hover.json' });
     // The edit page draws the panel at once. In the dashboard, a panel below the window does not draw.
     const panelEditPage = await gotoPanelEditPage({ dashboard, id });
