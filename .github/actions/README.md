@@ -21,8 +21,9 @@ plugin, so the workflow names that package and uses `discover-plugins` only to s
 - **Compatibility:** levitate checks the plugin's `module.ts` against the latest `@grafana/*` packages.
 - **e2e:** Playwright against every Grafana version that the tested plugin's `grafanaDependency` allows,
   plus an OSS `grafana:nightly` run that never blocks (`grafana-enterprise:nightly` is no longer
-  published). Only for packages with both an `e2e` script and a `playwright.config.ts`. One suite per
-  package, against one build: the default build, or the target that `e2e.target` names.
+  published). Only for packages with both an `e2e` script and a `playwright.config.ts`. One run per
+  package, against one build: the default build, or the target that `e2e.target` names. A package can
+  declare more runs (see `e2e` below).
 - **Bundle size:** a PR comment per plugin with the size change against main.
 
 `plugin-ci.yml` and `plugin-bundle-stats.yml` only run their jobs for packages the change touches; a
@@ -62,6 +63,10 @@ that ships, served by its own compose file on 4001.
   `src/plugin.json`, with no id check.
 - `e2e.compose` is the compose file that serves Grafana, relative to the package. It must mount `dist/`.
   The default is `docker-compose.yaml`.
+- `e2e.run` is the `package.json` script that runs Playwright. The default is `e2e`.
+- `e2e` can also be an array of such objects. CI then does one e2e run for each object, each against its own
+  build and compose file. Each object must have a different `target`. echarts does this: its `e2e` script runs the relations specs against the relations
+  stack, and its `e2e:full` script runs the other specs against the app (`docker-compose.yaml`, port 3020).
 
 A package can also declare `releases`: what it releases that is not a plugin. echarts declares the Renderer:
 

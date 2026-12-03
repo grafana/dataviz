@@ -30,6 +30,17 @@ command to re-render it is at the top of that file.
 6. The `attach` job publishes the release, once every file is uploaded. Merging the release PR is the only
    approval.
 
+**The PR title decides the changelog.** A squash merge uses the PR title as the commit message, and
+release-please skips a commit that is not a Conventional Commit: the change is still released, but with no
+changelog entry and no version bump. So:
+
+- `pr-title.yml` fails a PR whose title is not `type(scope): summary`. The types are the ones in
+  `release-please-config.json`; only `feat` and `fix` show in the changelog.
+- **Always squash-merge.** "Create a merge commit" puts `Merge pull request #N from …` on `main`, which
+  release-please cannot read, even when the title is valid (#299 was merged that way).
+- To leave a change out of the changelog on purpose, add the `no-changelog` label. The check then passes with
+  a notice, and the label stays visible on the PR.
+
 **Never publish a draft by hand.** This repo has GitHub's
 [immutable releases](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases)
 on: a published release takes no more files, and its tag name can never be used again, even after the

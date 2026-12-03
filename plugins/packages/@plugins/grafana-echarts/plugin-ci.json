@@ -19,9 +19,16 @@
       "packageJson": "src/renderer/renderer.package.json"
     }
   ],
-  "e2e": {
-    "url": "http://127.0.0.1:4001",
-    "target": "grafana-relations-panel",
-    "compose": "docker-compose-relations.yaml"
-  }
+  "e2e": [
+    {
+      "url": "http://127.0.0.1:4001",
+      "target": "grafana-relations-panel",
+      "compose": "docker-compose-relations.yaml"
+    },
+    {
+      "url": "http://127.0.0.1:3020",
+      "target": "grafana-echarts-app",
+      "run": "e2e:full"
+    }
+  ]
 }

@@ -27,7 +27,7 @@ inputs:
   pr_title:
     description: 'Title for the pull request. Only used when the PR is first created.'
     required: false
-    default: 'I18n: Download translations from Crowdin'
+    default: 'chore(i18n): download translations from Crowdin'
   commit_message:
     description: 'Commit message for the translation commit.'
     required: false
