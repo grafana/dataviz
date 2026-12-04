@@ -119,7 +119,10 @@ export interface CoreHeatmapOptions {
     max?: number;
   };
   /** Heatmap-rows input. `yBucketScale` unset is core's "Auto" (ordinal rows). */
-  rowsFrame?: { layout?: string; yBucketScale?: HeatmapYBucketScale };
+  /** `value` is the name of the cell value in the tooltip. */
+  rowsFrame?: { layout?: string; yBucketScale?: HeatmapYBucketScale; value?: string };
+  /** The unit and the decimals of the cell values. Unset keeps the field config. */
+  cellValues?: { unit?: string; decimals?: number };
   /** Gap between cells, in pixels. */
   cellGap?: number;
   /** Hide cells with values `<= le` or `>= ge`. */
@@ -214,6 +217,7 @@ export interface PanelOptions
   yAxis?: CoreHeatmapOptions['yAxis'];
   color?: CoreHeatmapOptions['color'];
   rowsFrame?: CoreHeatmapOptions['rowsFrame'];
+  cellValues?: CoreHeatmapOptions['cellValues'];
   cellGap?: CoreHeatmapOptions['cellGap'];
   filterValues?: CoreHeatmapOptions['filterValues'];
 

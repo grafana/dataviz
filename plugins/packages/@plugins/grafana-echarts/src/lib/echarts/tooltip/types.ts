@@ -308,6 +308,12 @@ export interface BinnedHeatmapTooltipContext {
   theme: GrafanaTheme2;
   timeZone: string;
   formatValue: ValueFormatter;
+  /** The "All" tooltip mode: one row for each bucket of the hovered column. Binned layout only. */
+  allBuckets?: boolean;
+  /** Formats a bucket bound of the Bucket row: a number, or the label of an ordinal bucket. */
+  formatY?: (bound: number | string) => string;
+  /** The color of a cell value on the color scale, for the rows of the cells that are not hovered. */
+  colorOf?: (value: number) => string | undefined;
   /** Receives the hovered cell's content model; rendered by the React overlay. */
   tooltipSink?: TooltipSink;
 }

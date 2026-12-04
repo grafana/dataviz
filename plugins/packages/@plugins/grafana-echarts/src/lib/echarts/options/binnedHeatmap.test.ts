@@ -12,6 +12,7 @@ const baseData = (overrides: Partial<BinnedHeatmapData>): BinnedHeatmapData => (
   yBuckets: [],
   yLabelPlacement: 'bound',
   valueField: { name: 'value', type: FieldType.number, values: [], config: {} },
+  valueName: 'Value',
   ...overrides,
 });
 
