@@ -64,7 +64,7 @@ for (const { name, fileName, id } of routes) {
 }
 
 test.describe('dense cells', () => {
-  test('a hover shows the bucket and the value of the cell, and a click pins the tooltip with the data link', async ({
+  test('a hover shows the time and the value of the cell, and a click pins the tooltip with the data link', async ({
     gotoPanelEditPage,
     readProvisionedDashboard,
     selectors,
@@ -81,14 +81,19 @@ test.describe('dense cells', () => {
     const box = (await panel.locator('canvas').first().boundingBox())!;
     const cell = { x: box.x + box.width * 0.4, y: box.y + box.height * 0.5 };
     await page.mouse.move(cell.x, cell.y, { steps: 3 });
-    await expect(tooltip).toContainText('Value10');
-    await expect(tooltip).toContainText('Name8');
+    // The time and the count identify the cell: no other cell of the 00:05 column has the count 10. The test
+    // does not read the row labels, because the Jest suites own them.
+    const expectCell = async () => {
+      await expect(tooltip).toContainText('00:05:00');
+      await expect(tooltip.getByText('10', { exact: true })).toBeVisible();
+    };
+    await expectCell();
     // Grafana shows the data links only in a pinned tooltip.
     await expect(tooltip.getByText(DATA_LINK)).toBeHidden();
 
     await page.mouse.click(cell.x, cell.y);
     await expect(tooltip.getByText(DATA_LINK)).toBeVisible();
-    await expect(tooltip).toContainText('Value10');
+    await expectCell();
   });
 
   test('a drag on the plot changes the time range of the dashboard', async ({
