@@ -25,7 +25,9 @@ export type Gesture =
   | { kind: 'pan'; start: Px; perPx: number; clear: Clear; range?: AbsoluteTimeRange }
   | { kind: 'select'; start: Px; axis: 'x' | 'y'; clear: Clear; last: Px; grid: Rect; clearSelection?: Clear }
   // The browser scrolls the page, a pinch ended with a finger still down, or the chart has no use for the drag.
-  | { kind: 'ignore' };
+  | { kind: 'ignore' }
+  // The touch started on an element that ECharts drags (a handle of the heatmap color legend), so ECharts has it.
+  | { kind: 'echarts' };
 
 /** The axis of a drag from `start` to `p`, or `null` for a move shorter than `LOCK_PX`. */
 export function dragAxis(start: Px, p: Px): 'x' | 'y' | null {
