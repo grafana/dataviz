@@ -1,5 +1,6 @@
 import { createTheme } from '@grafana/data';
 import { renderHook } from '@testing-library/react';
+import { graphic } from 'echarts/core';
 import { init } from 'lib/echarts/echarts';
 import { zoomOutTimeRange } from 'lib/grafana/time/zoomOut';
 import { type EChartsTooltipController } from '../tooltip/types';
@@ -18,11 +19,18 @@ const LEAVE = { type: 'updateAxisPointer', currTrigger: 'leave' };
 /** A touch event with the touches that the hook reads. jsdom has no `Touch` constructor. */
 function touch(dom: HTMLElement, type: string, points: Array<[number, number]>) {
   const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.defineProperty(event, 'touches', { value: points.map(([clientX, clientY]) => ({ clientX, clientY })) });
+  const touches = points.map(([clientX, clientY]) => ({ clientX, clientY }));
+  Object.defineProperty(event, 'touches', { value: touches });
+  // ZRender reads these two lists when it gets the touch.
+  Object.defineProperty(event, 'targetTouches', { value: touches });
+  Object.defineProperty(event, 'changedTouches', {
+    value: touches.length > 0 ? touches : [{ clientX: 0, clientY: 0 }],
+  });
   dom.dispatchEvent(event);
+  return event;
 }
 
-function mount(time: TouchTime) {
+function mount(time: TouchTime, nav = true) {
   const dom = document.createElement('div');
   // The grid is from x 40 and from y 10 to y 270, so y 280 is on the x-axis labels.
   const chart = init(dom, null, { width: 400, height: 300 });
@@ -48,11 +56,13 @@ function mount(time: TouchTime) {
   const initialProps: { time: TouchTime | null; pinned?: boolean } = { time };
   const hook = renderHook(
     (props) => {
-      const tooltip = { state: { pinned: props.pinned === true }, pinAt, dismiss } as unknown as Pick<
+      const pinned = props.pinned === true;
+      const state = { pinned, pinnedItem: pinned ? { seriesIndex: 0, dataIndex: 0 } : undefined };
+      const tooltip = { state, pinAt, dismiss } as unknown as Pick<
         EChartsTooltipController,
         'state' | 'pinAt' | 'dismiss'
       >;
-      return useTouchGestures(chart, container, tooltip, props.time, theme, getPoints);
+      return useTouchGestures(chart, container, tooltip, props.time, theme, getPoints, nav);
     },
     { initialProps }
   );
@@ -72,8 +82,10 @@ function mount(time: TouchTime) {
   };
   return {
     chart,
+    dom,
     hook,
     pinAt,
+    dismiss,
     shownFrom,
     shownY,
     tap,
@@ -204,6 +216,57 @@ describe('useTouchGestures, crosshair of a pin', () => {
     hook.rerender({ time: t, pinned: true });
     hook.rerender({ time: t, pinned: false });
     expect(dispatchAction).not.toHaveBeenCalledWith(LEAVE);
+    chart.dispose();
+  });
+});
+
+describe('useTouchGestures, a touch on an element that ECharts drags', () => {
+  it('goes to ECharts with no page scroll, and a touch on the plot does not', () => {
+    const { chart, dom } = mount(time());
+    const zr = chart.getZr();
+    // As a handle of the heatmap color legend.
+    zr.add(new graphic.Rect({ draggable: true, z: 100, shape: { x: 100, y: 100, width: 40, height: 40 } }));
+    zr.refreshImmediately();
+    const canvas = dom.querySelector('canvas')!;
+    const toECharts = jest.fn();
+    for (const type of ['touchstart', 'touchmove', 'touchend']) {
+      canvas.addEventListener(type, toECharts);
+    }
+
+    expect(touch(canvas, 'touchstart', [[120, 120]]).defaultPrevented).toBe(true);
+    touch(canvas, 'touchmove', [[120, 160]]);
+    touch(canvas, 'touchend', []);
+    expect(toECharts).toHaveBeenCalledTimes(3);
+
+    touch(canvas, 'touchstart', [[300, 50]]);
+    touch(canvas, 'touchend', []);
+    expect(toECharts).toHaveBeenCalledTimes(3);
+    chart.dispose();
+  });
+});
+
+describe('useTouchGestures, a pinned chart with no pin navigation', () => {
+  it('takes a horizontal drag as the drag of a chart with no pin: the tooltip follows the finger', () => {
+    const t = time();
+    const { chart, dom, hook, pinAt, dismiss } = mount(t, false);
+    hook.rerender({ time: t, pinned: true });
+    touch(dom, 'touchstart', [[100, 150]]);
+    touch(dom, 'touchmove', [[160, 150]]);
+    touch(dom, 'touchend', []);
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(pinAt).toHaveBeenCalledWith(null, [160, 150]);
+    chart.dispose();
+  });
+
+  it('keeps the pin navigation on a chart that has it', () => {
+    const t = time();
+    const { chart, dom, hook, pinAt, dismiss } = mount(t);
+    hook.rerender({ time: t, pinned: true });
+    touch(dom, 'touchstart', [[100, 150]]);
+    touch(dom, 'touchmove', [[160, 150]]);
+    touch(dom, 'touchend', []);
+    expect(dismiss).not.toHaveBeenCalled();
+    expect(pinAt).not.toHaveBeenCalledWith(null, [160, 150]);
     chart.dispose();
   });
 });

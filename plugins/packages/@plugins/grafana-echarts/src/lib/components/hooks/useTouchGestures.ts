@@ -50,8 +50,8 @@ export interface TouchTime {
 }
 
 /**
- * Touch gestures for a cartesian chart (spike). The hook owns every touch on the chart, so ECharts gets
- * no touch: no brush zoom, no axis pan. A tap and a scrub reach the tooltip as a ZRender mouse move and
+ * Touch gestures for a cartesian chart, and for a chart with an ECharts brush (spike). The hook owns every touch on the chart, so ECharts gets
+ * no touch: no brush zoom, no axis pan. The exception is a touch on an element that ECharts drags. A tap and a scrub reach the tooltip as a ZRender mouse move and
  * click, the same path as a mouse. The hook has the listeners and the drawing. The decisions are in
  * `lib/echarts/touchGesture`.
  *
@@ -76,12 +76,17 @@ export function useTouchGestures(
   time: TouchTime | null,
   theme: GrafanaTheme2,
   /** The points that the series draw (`ChartModule.getNavPoints`). A function, so a chart with no touch pays nothing. */
-  getPoints: () => NavPoints | undefined
+  getPoints: () => NavPoints | undefined,
+  /**
+   * True for a chart with the pin navigation and the y range select: a cartesian chart with one value for each
+   * point. With `false`, a drag on a pinned chart is the drag of a chart with no pin.
+   */
+  nav: boolean
 ): void {
-  const latest = useRef({ tooltip, time, theme, getPoints });
+  const latest = useRef({ tooltip, time, theme, getPoints, nav });
   useEffect(() => {
-    latest.current = { tooltip, time, theme, getPoints };
-  }, [tooltip, time, theme, getPoints]);
+    latest.current = { tooltip, time, theme, getPoints, nav };
+  }, [tooltip, time, theme, getPoints, nav]);
   // True when the x axis shows a range that a host with no bounds has to answer. `time` is null until the host has
   // its answer. If the host drew no new range, the x axis goes back (see `useTimeAxisPan`).
   const awaitsHost = useRef(false);
@@ -151,7 +156,7 @@ export function useTouchGestures(
     };
     const pinnedTarget = (): NavTarget | null => {
       const { pinned, pinnedItem } = latest.current.tooltip.state;
-      return pinned && pinnedItem?.seriesIndex != null && pinnedItem.dataIndex != null
+      return latest.current.nav && pinned && pinnedItem?.seriesIndex != null && pinnedItem.dataIndex != null
         ? { seriesIndex: pinnedItem.seriesIndex, dataIndex: pinnedItem.dataIndex }
         : null;
     };
@@ -236,6 +241,7 @@ export function useTouchGestures(
       return {
         msPerPx: g.kind === 'armed' && latest.current.time ? msPerPixel(chart, g.start[0]) : null,
         horizontalBars: points?.horizontal === true,
+        ySelect: latest.current.nav,
         pinnedPx: pinned ? readNavGrid(chart, points).pixel(pinned) : null,
       };
     };
@@ -254,8 +260,31 @@ export function useTouchGestures(
       return { kind: 'pinch', d0: Math.max(1, distance(a, b)), m0, anchorMs: anchor, msPerPx: perPx };
     };
 
+    /** True when the touch is on an element that ECharts drags, or on a child of one, as the drag of ZRender finds it. */
+    const isOnDraggable = (t: Touch): boolean => {
+      const [x, y] = offset(t);
+      // https://ecomfe.github.io/zrender-doc/public/api.html#zrenderfindhover
+      const hit = zr.findHover(x, y)?.target;
+      for (let el: typeof hit | NonNullable<typeof hit>['parent'] = hit; el; el = el.parent) {
+        if (el.draggable) {
+          return true;
+        }
+      }
+      return false;
+    };
+
     const onStart = (e: TouchEvent) => {
-      // ECharts gets no touch: its brush and axis pan are mouse gestures.
+      if (gesture?.kind === 'echarts') {
+        return;
+      }
+      if (e.touches.length === 1 && isOnDraggable(e.touches[0])) {
+        clearGesture();
+        gesture = { kind: 'echarts' };
+        // ECharts gets the touch, and the page does not scroll during the drag.
+        e.preventDefault();
+        return;
+      }
+      // ECharts gets no other touch: its brush and axis pan are mouse gestures.
       e.stopPropagation();
       clearGesture();
       if (e.touches.length === 2) {
@@ -270,6 +299,9 @@ export function useTouchGestures(
     };
 
     const onMove = (e: TouchEvent) => {
+      if (gesture?.kind === 'echarts') {
+        return;
+      }
       e.stopPropagation();
       const g = gesture;
       if (g == null || g.kind === 'ignore') {
@@ -302,6 +334,10 @@ export function useTouchGestures(
         clearTimeout(pressTimer);
         const locked = lockGesture(g, axis, lockFacts(g));
         gesture = locked;
+        // A chart with no pin navigation scrubs with a pin. The pin goes, so the tooltip follows the finger.
+        if (locked.kind === 'scrub' && latest.current.tooltip.state.pinned) {
+          latest.current.tooltip.dismiss();
+        }
         // The chart has no use for the drag, so the outline of the long press goes.
         if (g.kind === 'armed' && locked.kind === 'ignore') {
           g.clear();
@@ -435,7 +471,21 @@ export function useTouchGestures(
       }
     };
 
+    /** The end of a touch that ECharts has. Returns true while ECharts has the touch. */
+    const endOfEChartsTouch = (e: TouchEvent): boolean => {
+      if (gesture?.kind !== 'echarts') {
+        return false;
+      }
+      if (e.touches.length === 0) {
+        gesture = null;
+      }
+      return true;
+    };
+
     const onEnd = (e: TouchEvent) => {
+      if (endOfEChartsTouch(e)) {
+        return;
+      }
       e.stopPropagation();
       const g = gesture;
       if (g == null) {
@@ -469,7 +519,7 @@ export function useTouchGestures(
           onDoubleTap(g.start);
           return;
         }
-        if (g.pinned != null) {
+        if (latest.current.tooltip.state.pinned) {
           latest.current.tooltip.dismiss();
         }
         dispatch('mousemove', g.start);
@@ -491,6 +541,9 @@ export function useTouchGestures(
     };
 
     const onCancel = (e: TouchEvent) => {
+      if (endOfEChartsTouch(e)) {
+        return;
+      }
       e.stopPropagation();
       if (gesture?.kind === 'pinch' || gesture?.kind === 'pan') {
         restoreAxis();
