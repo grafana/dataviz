@@ -10,6 +10,7 @@ import { type ECBasicOption } from 'echarts/types/dist/shared';
 import { type HierarchyChartContext } from 'lib/echarts/charts/types';
 import { type HierarchyData, type HierarchyNode } from 'lib/echarts/converters/hierarchy';
 import { createBaseOptions } from 'lib/echarts/options/base';
+import { resolveContrastLabelColor } from 'lib/echarts/options/labels';
 import { getPaletteColorByIndex } from 'lib/echarts/style';
 import { buildHierarchyTooltipModel } from 'lib/echarts/tooltip/hierarchy';
 import { seriesTooltip } from 'lib/echarts/tooltip/option';
@@ -192,14 +193,38 @@ export function getSunburstSeries(data: HierarchyData, ctx: HierarchySeriesConte
     type: 'sunburst',
     radius: [0, '95%'],
     nodeClick: false,
+    // The gaps between the arcs use the panel background, as the treemap borders.
+    // ECharts draws them white in both themes.
+    // https://echarts.apache.org/en/option.html#series-sunburst.itemStyle
+    itemStyle: { borderColor: ctx.theme.colors.background.primary },
     zlevel: ctx.options.zLevel?.series,
-    data: toTreeData(
-      data.roots,
-      makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, ctx.valueFields?.[0]),
-      0,
-      [],
-      ctx.hiddenRoots
+    data: withContrastLabels(
+      toTreeData(
+        data.roots,
+        makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, ctx.valueFields?.[0]),
+        0,
+        [],
+        ctx.hiddenRoots
+      ),
+      ctx.theme
     ),
     tooltip: seriesTooltip(buildHierarchyTooltipModel(ctx), ctx.tooltipSink),
   };
+}
+
+/**
+ * Give the label of each colored sunburst node the theme contrast text for its
+ * arc color, as the pie does for inside labels. A node with no color gets its
+ * color from ECharts at render time, so its label keeps the ECharts default.
+ * https://echarts.apache.org/en/option.html#series-sunburst.data.label
+ */
+function withContrastLabels(items: HierarchyTreeItem[], theme: GrafanaTheme2): HierarchyTreeItem[] {
+  return items.map((item) => {
+    const color = item.itemStyle?.color;
+    return {
+      ...item,
+      ...(color != null ? { label: { color: resolveContrastLabelColor(theme, color) } } : {}),
+      ...(item.children ? { children: withContrastLabels(item.children, theme) } : {}),
+    };
+  });
 }
