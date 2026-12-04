@@ -3,19 +3,18 @@ import { type EChartsType } from 'lib/echarts/echarts';
 import { isInPlotArea } from 'lib/echarts/plotArea';
 import { isOnXAxisLabels, MIN_PAN_DISTANCE, msPerPixel, panTimeRange, X_AXIS_LABEL_BAND } from 'lib/echarts/timePan';
 import {
+  type NavPoints,
   type NavTarget,
   type Px,
   type Rect,
   drawOverlay,
   type DragLine,
   drawDragLine,
-  nearestAlong,
   pinchTimeRange,
   readGridRect,
   readNavGrid,
   stepAcross,
 } from 'lib/echarts/touchNav';
-import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
 import { recordRangeChange, undoRangeChange } from 'lib/grafana/time/rangeUndo';
 import { zoomOutTimeRange } from 'lib/grafana/time/zoomOut';
 import { type RefObject, useEffect, useRef } from 'react';
@@ -81,13 +80,13 @@ export function useTouchGestures(
   tooltip: Pick<EChartsTooltipController, 'state' | 'pinAt' | 'dismiss'>,
   time: TouchTime | null,
   theme: GrafanaTheme2,
-  /** The tooltip's proximity points (`getHoverPoints`), for the time series lines. */
-  points: SeriesPoints[] | undefined
+  /** The points that the series draw (`ChartModule.getNavPoints`). A function, so a chart with no touch pays nothing. */
+  getPoints: () => NavPoints | undefined
 ): void {
-  const latest = useRef({ tooltip, time, theme, points });
+  const latest = useRef({ tooltip, time, theme, getPoints });
   useEffect(() => {
-    latest.current = { tooltip, time, theme, points };
-  }, [tooltip, time, theme, points]);
+    latest.current = { tooltip, time, theme, getPoints };
+  }, [tooltip, time, theme, getPoints]);
 
   useEffect(() => {
     const dom = containerRef.current;
@@ -149,7 +148,7 @@ export function useTouchGestures(
     // tap put it. The pinned tooltip ignores the content that this gives.
     // https://echarts.apache.org/en/api.html#action.axisPointer.updateAxisPointer
     const pointAt = (target: NavTarget) => {
-      const px = readNavGrid(chart, latest.current.points).pixel(target);
+      const px = readNavGrid(chart, latest.current.getPoints()).pixel(target);
       if (px && dragLine) {
         dragLine.move(px);
       } else if (px) {
@@ -297,13 +296,13 @@ export function useTouchGestures(
           cur.clearSelection = drawSelection(cur);
           return;
         case 'along': {
-          const grid = readNavGrid(chart, latest.current.points);
+          const grid = readNavGrid(chart, latest.current.getPoints());
           const delta = p[grid.along] - cur.start[grid.along];
-          movePin(grid, cur, nearestAlong(grid, cur.pinned.seriesIndex, cur.startPx[grid.along] + delta));
+          movePin(grid, cur, grid.nearest(cur.pinned.seriesIndex, cur.startPx[grid.along] + delta));
           return;
         }
         case 'across': {
-          const grid = readNavGrid(chart, latest.current.points);
+          const grid = readNavGrid(chart, latest.current.getPoints());
           const cross = grid.along === 0 ? 1 : 0;
           const steps = Math.trunc((p[cross] - cur.start[cross]) / STEP_PX);
           let next: NavTarget | null = cur.pinned;
@@ -326,7 +325,7 @@ export function useTouchGestures(
           return t && perPx !== null ? { kind: 'pan', start: g.start, perPx, clear: g.clear } : ignore(g.clear);
         }
         // A time range needs a time x axis. A y range needs a value y axis (not horizontal bars).
-        if (horizontal ? t && perPx !== null : readNavGrid(chart, latest.current.points).along === 0) {
+        if (horizontal ? t && perPx !== null : latest.current.getPoints()?.horizontal !== true) {
           return { kind: 'select', start: g.start, axis: horizontal ? 'x' : 'y', clear: g.clear, last: g.start };
         }
         return ignore(g.clear);
@@ -335,7 +334,7 @@ export function useTouchGestures(
         // Unpinned: a vertical drag is the page scroll.
         return horizontal ? { kind: 'scrub', last: g.start } : { kind: 'ignore' };
       }
-      const grid = readNavGrid(chart, latest.current.points);
+      const grid = readNavGrid(chart, latest.current.getPoints());
       const startPx = grid.pixel(g.pinned);
       return grid.along === (horizontal ? 0 : 1) && startPx
         ? { kind: 'along', start: g.start, pinned: g.pinned, startPx }

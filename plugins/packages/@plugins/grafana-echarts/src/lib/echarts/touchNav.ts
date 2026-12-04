@@ -17,42 +17,29 @@ export interface NavTarget {
   dataIndex: number;
 }
 
+/** The points that the series draw, from the chart module (`ChartModule.getNavPoints`). */
+export interface NavPoints {
+  /** One entry for each series, in series order. `x` is the time or the category index, in ascending order. */
+  series: readonly SeriesPoints[];
+  /** True for horizontal bars: the `x` of a point is on the y axis. */
+  horizontal: boolean;
+}
+
 /** The drawn items of the chart, in canvas pixels. */
 export interface NavGrid {
   seriesCount: number;
-  /** The number of data items of the series. */
-  count: (seriesIndex: number) => number;
-  /** The pixel of the item, or `null` for a gap, a hidden series, or an item that is not drawn. */
+  /** The pixel of the item, or `null` for a gap or an item that is not drawn. */
   pixel: (target: NavTarget) => Px | null;
   /** The pixel axis that the data index follows: 0 is x, 1 is y. */
   along: 0 | 1;
-  /** A fast `nearestAlong` for sorted points, which a grid can give. */
-  nearest?: (seriesIndex: number, alongPx: number) => NavTarget | null;
+  /** The drawn item of the series whose `along` pixel is nearest to `alongPx`. */
+  nearest: (seriesIndex: number, alongPx: number) => NavTarget | null;
 }
 
 /** A series point further than this from the pin on the `along` axis is not at the same point. */
 const SAME_POINT_PX = 30;
 /** How far `nearest` looks past a gap (a null value) for a drawn point. */
 const GAP_SEARCH = 64;
-
-/** The item of the series whose `along` pixel is nearest to `alongPx`. */
-export function nearestAlong(grid: NavGrid, seriesIndex: number, alongPx: number): NavTarget | null {
-  if (grid.nearest) {
-    return grid.nearest(seriesIndex, alongPx);
-  }
-  // A linear scan, for the bar layout: a few bars per series.
-  let best: NavTarget | null = null;
-  let bestDistance = Infinity;
-  for (let dataIndex = 0; dataIndex < grid.count(seriesIndex); dataIndex++) {
-    const p = grid.pixel({ seriesIndex, dataIndex });
-    const distance = p == null ? Infinity : Math.abs(p[grid.along] - alongPx);
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = { seriesIndex, dataIndex };
-    }
-  }
-  return best;
-}
 
 /**
  * The item of the next series at the same point as `from`, one step in the pixel direction `dir`
@@ -67,7 +54,7 @@ export function stepAcross(grid: NavGrid, from: NavTarget, dir: 1 | -1): NavTarg
   const cross = grid.along === 0 ? 1 : 0;
   const candidates: Array<NavTarget & { at: number }> = [];
   for (let seriesIndex = 0; seriesIndex < grid.seriesCount; seriesIndex++) {
-    const item = seriesIndex === from.seriesIndex ? from : nearestAlong(grid, seriesIndex, origin[grid.along]);
+    const item = seriesIndex === from.seriesIndex ? from : grid.nearest(seriesIndex, origin[grid.along]);
     const p = item && grid.pixel(item);
     if (item && p && Math.abs(p[grid.along] - origin[grid.along]) <= SAME_POINT_PX) {
       candidates.push({ ...item, at: p[cross] });
@@ -97,25 +84,6 @@ export function pinchTimeRange(
   return { from: at(range.from), to: at(range.to) };
 }
 
-// ECharts' model is not part of the public typings. These are the only parts the grid reads.
-interface ItemData {
-  count: () => number;
-  getItemLayout: (i: number) => unknown;
-  getLayout: (key: string) => unknown;
-}
-interface SeriesModelLike {
-  getData: () => ItemData;
-}
-interface ModelLike {
-  getSeriesByIndex: (i: number) => SeriesModelLike | undefined;
-  isSeriesFiltered: (s: SeriesModelLike) => boolean;
-  getComponent: (
-    type: string,
-    index: number
-  ) => { coordinateSystem?: { getRect?: () => Rect }; get?: (key: string) => unknown } | undefined;
-  getSeriesCount: () => number;
-}
-
 /** A canvas rectangle. */
 export interface Rect {
   x: number;
@@ -124,16 +92,35 @@ export interface Rect {
   height: number;
 }
 
-function readModel(chart: EChartsType): ModelLike {
-  // `getModel` is private in the ECharts typings.
-  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-  return (chart as unknown as { getModel: () => ModelLike }).getModel();
-}
-
-/** The plot area of the first grid, or `null` for a chart with no grid. */
+/**
+ * The plot area of the first grid, to one pixel, or `null` when the center of the chart is not in a grid.
+ * ECharts gives no rectangle of the grid, so a search from the center finds each edge with `containPixel`.
+ * https://echarts.apache.org/en/api.html#echartsInstance.containPixel
+ */
 export function readGridRect(chart: EChartsType): Rect | null {
-  const rect = readModel(chart).getComponent('grid', 0)?.coordinateSystem?.getRect?.();
-  return rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
+  const cx = chart.getWidth() / 2;
+  const cy = chart.getHeight() / 2;
+  const inGrid = (x: number, y: number) => chart.containPixel({ gridIndex: 0 }, [x, y]);
+  if (!inGrid(cx, cy)) {
+    return null;
+  }
+  // The last value in the grid between `inside` and `outside`.
+  const edge = (inside: number, outside: number, contains: (v: number) => boolean) => {
+    while (Math.abs(outside - inside) > 0.5) {
+      const middle = (inside + outside) / 2;
+      if (contains(middle)) {
+        inside = middle;
+      } else {
+        outside = middle;
+      }
+    }
+    return Math.round(inside);
+  };
+  const x = edge(cx, -1, (v) => inGrid(v, cy));
+  const y = edge(cy, -1, (v) => inGrid(cx, v));
+  const right = edge(cx, chart.getWidth() + 1, (v) => inGrid(v, cy));
+  const bottom = edge(cy, chart.getHeight() + 1, (v) => inGrid(cx, v));
+  return { x, y, width: right - x, height: bottom - y };
 }
 
 /** One line of the crosshair during a drag. */
@@ -158,9 +145,10 @@ export function drawDragLine(chart: EChartsType, line: 'vertical' | 'horizontal'
     z: 10000,
   });
   zr.add(el);
+  // The plot area does not change during a drag.
+  const grid = readGridRect(chart);
   return {
     move: ([x, y]) => {
-      const grid = readGridRect(chart);
       if (!grid) {
         return;
       }
@@ -200,107 +188,48 @@ export function drawOverlay(chart: EChartsType, rect: Rect, style: { stroke: str
   };
 }
 
-/** The pixel of a line, scatter or bar item, from the layout that ECharts drew. */
-function layoutPixel(data: ItemData, dataIndex: number): Px | null {
-  const layout = data.getItemLayout(dataIndex);
-  if (Array.isArray(layout) && Number.isFinite(layout[0]) && Number.isFinite(layout[1])) {
-    return [layout[0], layout[1]];
-  }
-  // A bar is its rectangle.
-  if (
-    layout != null &&
-    typeof layout === 'object' &&
-    'x' in layout &&
-    'y' in layout &&
-    'width' in layout &&
-    'height' in layout &&
-    typeof layout.x === 'number' &&
-    typeof layout.y === 'number' &&
-    typeof layout.width === 'number' &&
-    typeof layout.height === 'number'
-  ) {
-    return [layout.x + layout.width / 2, layout.y + layout.height / 2];
-  }
-  // A line with many points stores all of them in one typed array (`echarts/lib/layout/points`).
-  const points = data.getLayout('points');
-  const range = data.getLayout('pointsRange');
-  const start =
-    range != null && typeof range === 'object' && 'start' in range && typeof range.start === 'number' ? range.start : 0;
-  if (points instanceof Float32Array) {
-    const i = (dataIndex - start) * 2;
-    const p: Px = [points[i], points[i + 1]];
-    return Number.isFinite(p[0]) && Number.isFinite(p[1]) ? p : null;
-  }
-  return null;
-}
-
 /**
- * The grid of a drawn cartesian chart.
- * shortcut: reads ECharts' private model (`getModel`), which can change in a minor release;
- * before the implementation, read the pixels from the chart module's own points with `convertToPixel`.
+ * The grid of a drawn cartesian chart, from the points of the chart module. The points are the rows of the frame,
+ * so a data index is the same row as in the tooltip. With no points, the grid has no items.
+ * https://echarts.apache.org/en/api.html#echartsInstance.convertToPixel
  */
-export function readNavGrid(chart: EChartsType, points?: SeriesPoints[]): NavGrid {
-  const model = readModel(chart);
-  if (points != null && points.length > 0) {
-    // The tooltip's own points (`getHoverPoints`), so a data index is the same row as in the tooltip. ECharts'
-    // layout has the rows after sampling (LTTB), which are not the rows of the frame.
-    // https://echarts.apache.org/en/api.html#echartsInstance.convertToPixel
-    const shown = (i: number) => {
-      const s = model.getSeriesByIndex(i);
-      return s != null && !model.isSeriesFiltered(s);
-    };
-    const drawn = (i: number, dataIndex: number) => {
-      const y = points[i].y[dataIndex];
-      return y != null && Number.isFinite(y);
-    };
-    return {
-      seriesCount: points.length,
-      count: (i) => (shown(i) ? points[i].x.length : 0),
-      pixel: ({ seriesIndex, dataIndex }) => {
-        if (!points[seriesIndex] || !drawn(seriesIndex, dataIndex) || !shown(seriesIndex)) {
-          return null;
-        }
-        const p: unknown = chart.convertToPixel({ seriesIndex }, [
-          points[seriesIndex].x[dataIndex],
-          points[seriesIndex].y[dataIndex],
-        ]);
-        return Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) ? [p[0], p[1]] : null;
-      },
-      along: 0,
-      // The x values are sorted, so a binary search finds the time under the pixel, and a gap looks to its sides.
-      // https://echarts.apache.org/en/api.html#echartsInstance.convertFromPixel
-      nearest: (seriesIndex, alongPx) => {
-        const v: unknown = chart.convertFromPixel({ seriesIndex }, [alongPx, 0]);
-        const x: unknown = Array.isArray(v) ? v[0] : undefined;
-        if (!points[seriesIndex] || !shown(seriesIndex) || typeof x !== 'number') {
-          return null;
-        }
-        const i = nearestIndex(points[seriesIndex].x, x);
-        for (let d = 0; i >= 0 && d <= GAP_SEARCH; d++) {
-          for (const dataIndex of [i - d, i + d]) {
-            if (dataIndex >= 0 && dataIndex < points[seriesIndex].x.length && drawn(seriesIndex, dataIndex)) {
-              return { seriesIndex, dataIndex };
-            }
-          }
-        }
-        return null;
-      },
-    };
-  }
-  // The model, not `getOption`, which copies the data of every series.
-  const categoryY = model.getComponent('yAxis', 0)?.get?.('type') === 'category';
-  const series = (i: number) => {
-    const s = model.getSeriesByIndex(i);
-    return s && !model.isSeriesFiltered(s) ? s.getData() : null;
+export function readNavGrid(chart: EChartsType, points?: NavPoints): NavGrid {
+  const series = points?.series ?? [];
+  // Horizontal bars put the categories on the y axis.
+  const along = points?.horizontal ? 1 : 0;
+  const drawn = (i: number, dataIndex: number) => {
+    const y = series[i].y[dataIndex];
+    return y != null && Number.isFinite(y);
   };
   return {
-    seriesCount: model.getSeriesCount(),
-    count: (i) => series(i)?.count() ?? 0,
+    seriesCount: series.length,
     pixel: ({ seriesIndex, dataIndex }) => {
-      const data = series(seriesIndex);
-      return data ? layoutPixel(data, dataIndex) : null;
+      if (!series[seriesIndex] || !drawn(seriesIndex, dataIndex)) {
+        return null;
+      }
+      const { x, y } = series[seriesIndex];
+      const value = along === 0 ? [x[dataIndex], y[dataIndex]] : [y[dataIndex], x[dataIndex]];
+      const p: unknown = chart.convertToPixel({ seriesIndex }, value);
+      return Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) ? [p[0], p[1]] : null;
     },
-    // Horizontal bars put the categories on the y axis.
-    along: categoryY ? 1 : 0,
+    along,
+    // The x values are sorted, so a binary search finds the value under the pixel, and a gap looks to its sides.
+    // https://echarts.apache.org/en/api.html#echartsInstance.convertFromPixel
+    nearest: (seriesIndex, alongPx) => {
+      const v: unknown = chart.convertFromPixel({ seriesIndex }, along === 0 ? [alongPx, 0] : [0, alongPx]);
+      const x: unknown = Array.isArray(v) ? v[along] : undefined;
+      if (!series[seriesIndex] || typeof x !== 'number') {
+        return null;
+      }
+      const i = nearestIndex(series[seriesIndex].x, x);
+      for (let d = 0; i >= 0 && d <= GAP_SEARCH; d++) {
+        for (const dataIndex of [i - d, i + d]) {
+          if (dataIndex >= 0 && dataIndex < series[seriesIndex].x.length && drawn(seriesIndex, dataIndex)) {
+            return { seriesIndex, dataIndex };
+          }
+        }
+      }
+      return null;
+    },
   };
 }

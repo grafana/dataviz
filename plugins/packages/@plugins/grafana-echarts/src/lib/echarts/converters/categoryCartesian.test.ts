@@ -10,7 +10,7 @@ import {
 import { seriesTypePath } from 'editor/constants';
 import { type CartesianSingleValueSeriesType } from 'editor/types';
 import { type ChartContext } from 'lib/echarts/charts/types';
-import { categoryCartesianToEChartsOption } from 'lib/echarts/converters/categoryCartesian';
+import { categoryCartesianToEChartsOption, categoryPoints } from 'lib/echarts/converters/categoryCartesian';
 import { LARGE_MODE_THRESHOLD, SYMBOL_VISIBLE_MAX_TOTAL_POINTS } from 'lib/echarts/performance/constants';
 import { type PanelOptions } from 'types';
 
@@ -492,5 +492,21 @@ describe('categoryCartesianToEChartsOption', () => {
 
     expect(result.categories).toEqual(['a', 'b']);
     expect(result.series).toEqual([]);
+  });
+});
+
+describe('categoryPoints', () => {
+  it('gives the category index and the drawn value of each point', () => {
+    expect(categoryPoints(makeContext([tableFrame()], 'bar', false))).toEqual([
+      { x: [0, 1, 2], y: [43, 10, 30] },
+      { x: [0, 1, 2], y: [50, 14, 28] },
+    ]);
+  });
+
+  it('gives the top of each bar of a stack', () => {
+    expect(categoryPoints(makeContext([tableFrame()], 'bar', true))).toEqual([
+      { x: [0, 1, 2], y: [43, 10, 30] },
+      { x: [0, 1, 2], y: [93, 24, 58] },
+    ]);
   });
 });

@@ -1,5 +1,5 @@
 import { init } from 'lib/echarts/echarts';
-import { drawDragLine, nearestAlong, readGridRect, readNavGrid, stepAcross } from './touchNav';
+import { drawDragLine, readGridRect, readNavGrid, type Rect, stepAcross } from './touchNav';
 
 const mount = (option: object) => {
   const chart = init(document.createElement('div'), null, { width: 400, height: 300 });
@@ -10,39 +10,55 @@ const mount = (option: object) => {
 describe('readNavGrid on a drawn chart', () => {
   it('reads the points of time series lines', () => {
     const t0 = 1_700_000_000_000;
-    const line = (values: number[]) => ({ type: 'line', data: values.map((v, i) => [t0 + i * 60_000, v]) });
+    const xs = [0, 1, 2, 3].map((i) => t0 + i * 60_000);
+    const values = [
+      [1, 2, 3, 4],
+      [5, 6, 7, 8],
+      [3, 3, 3, 3],
+    ];
     const chart = mount({
       xAxis: { type: 'time' },
       yAxis: { type: 'value' },
-      series: [line([1, 2, 3, 4]), line([5, 6, 7, 8]), line([3, 3, 3, 3])],
+      series: values.map((ys) => ({ type: 'line', data: ys.map((y, i) => [xs[i], y]) })),
     });
-    const grid = readNavGrid(chart);
+    const grid = readNavGrid(chart, { series: values.map((y) => ({ x: xs, y })), horizontal: false });
     expect(grid.along).toBe(0);
     const p0 = grid.pixel({ seriesIndex: 0, dataIndex: 0 });
     const p1 = grid.pixel({ seriesIndex: 0, dataIndex: 1 });
     expect(p0).not.toBeNull();
     expect(p1![0]).toBeGreaterThan(p0![0]);
-    expect(nearestAlong(grid, 0, p1![0] + 2)).toEqual({ seriesIndex: 0, dataIndex: 1 });
+    expect(grid.nearest(0, p1![0] + 2)).toEqual({ seriesIndex: 0, dataIndex: 1 });
     // Up from series 0 (value 2) is series 2 (3), then series 1 (6); back down is series 2.
     const up = stepAcross(grid, { seriesIndex: 0, dataIndex: 1 }, -1);
     expect(up).toEqual({ seriesIndex: 2, dataIndex: 1 });
     expect(stepAcross(grid, up!, -1)).toEqual({ seriesIndex: 1, dataIndex: 1 });
     expect(stepAcross(grid, { seriesIndex: 1, dataIndex: 1 }, 1)).toEqual({ seriesIndex: 2, dataIndex: 1 });
-    expect(readGridRect(chart)).toMatchObject({ x: 40, y: 10, height: 260 });
-    // From the tooltip's points, the data index is the row of the frame.
-    const fromPoints = readNavGrid(chart, [
-      { x: [t0, t0 + 60_000], y: [1, 2] },
-      { x: [t0, t0 + 60_000], y: [5, 6] },
-    ]);
-    // ECharts keeps line points in a Float32Array, so the two agree to about 4 decimals.
-    const q1 = fromPoints.pixel({ seriesIndex: 0, dataIndex: 1 });
-    expect(q1![0]).toBeCloseTo(p1![0], 3);
-    expect(q1![1]).toBeCloseTo(p1![1], 3);
-    expect(stepAcross(fromPoints, { seriesIndex: 0, dataIndex: 1 }, -1)).toEqual({ seriesIndex: 1, dataIndex: 1 });
+    // The rectangle that ECharts keeps for the grid. Only a test reads it: the model is private.
+    const own = (
+      chart as unknown as {
+        getModel(): { getComponent(type: string, index: number): { coordinateSystem: { getRect(): Rect } } };
+      }
+    )
+      .getModel()
+      .getComponent('grid', 0)
+      .coordinateSystem.getRect();
+    const found = readGridRect(chart)!;
+    expect(found).toMatchObject({ x: 40, y: 10, height: 260 });
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      expect(Math.abs(found[key] - own[key])).toBeLessThanOrEqual(1);
+    }
     chart.dispose();
   });
 
-  it('reads the bars of a stack, and steps between the stacked fields', () => {
+  it('gives no item for a chart with no points', () => {
+    const chart = mount({ xAxis: { type: 'value' }, yAxis: { type: 'value' }, series: [{ type: 'line', data: [] }] });
+    const grid = readNavGrid(chart, undefined);
+    expect(grid.pixel({ seriesIndex: 0, dataIndex: 0 })).toBeNull();
+    expect(grid.nearest(0, 100)).toBeNull();
+    chart.dispose();
+  });
+
+  it('puts a stacked bar at the end that ECharts draws, and steps between the stacked fields', () => {
     const chart = mount({
       xAxis: { type: 'category', data: ['a', 'b'] },
       yAxis: { type: 'value' },
@@ -51,8 +67,23 @@ describe('readNavGrid on a drawn chart', () => {
         { type: 'bar', stack: 's', data: [3, 4] },
       ],
     });
-    const grid = readNavGrid(chart);
+    // The points give the top of each bar of the stack (see `categoryPoints`).
+    const grid = readNavGrid(chart, {
+      series: [
+        { x: [0, 1], y: [1, 2] },
+        { x: [0, 1], y: [4, 6] },
+      ],
+      horizontal: false,
+    });
+    const bars = chart
+      .getZr()
+      .storage.getDisplayList(true)
+      .flatMap((e) => (e.type === 'rect' && 'shape' in e ? [e.shape as { y: number; height: number }] : []));
+    // The top of the highest bar that ECharts drew is the top of the stack at category `b`.
+    const top = Math.min(...bars.flatMap(({ y, height }) => [y, y + height]));
+    expect(grid.pixel({ seriesIndex: 1, dataIndex: 1 })![1]).toBeCloseTo(top, 3);
     expect(stepAcross(grid, { seriesIndex: 0, dataIndex: 1 }, -1)).toEqual({ seriesIndex: 1, dataIndex: 1 });
+    expect(stepAcross(grid, { seriesIndex: 1, dataIndex: 1 }, -1)).toBeNull();
     chart.dispose();
   });
 
@@ -85,10 +116,13 @@ describe('readNavGrid on a drawn chart', () => {
       yAxis: { type: 'value' },
       series: [{ type: 'line', data: [0, 1, 2].map((i) => [t0 + i * 60_000, i]) }],
     });
-    const grid = readNavGrid(chart, [{ x: [t0, t0 + 60_000, t0 + 120_000], y: [0, null, 2] }]);
+    const grid = readNavGrid(chart, {
+      series: [{ x: [t0, t0 + 60_000, t0 + 120_000], y: [0, null, 2] }],
+      horizontal: false,
+    });
     const middle = chart.convertToPixel({ seriesIndex: 0 }, [t0 + 60_000, 1]) as number[];
     // The point under the pixel is a gap, so the search gives a drawn neighbour.
-    expect([0, 2]).toContain(nearestAlong(grid, 0, middle[0])?.dataIndex);
+    expect([0, 2]).toContain(grid.nearest(0, middle[0])?.dataIndex);
     chart.dispose();
   });
 
@@ -98,10 +132,14 @@ describe('readNavGrid on a drawn chart', () => {
       xAxis: { type: 'value' },
       series: [{ type: 'bar', data: [1, 2, 3] }],
     });
-    const grid = readNavGrid(chart);
+    const grid = readNavGrid(chart, { series: [{ x: [0, 1, 2], y: [1, 2, 3] }], horizontal: true });
     expect(grid.along).toBe(1);
-    const b = grid.pixel({ seriesIndex: 0, dataIndex: 1 });
-    expect(nearestAlong(grid, 0, b![1])).toEqual({ seriesIndex: 0, dataIndex: 1 });
+    const b = grid.pixel({ seriesIndex: 0, dataIndex: 1 })!;
+    const c = grid.pixel({ seriesIndex: 0, dataIndex: 2 })!;
+    // The longer bar ends further right, on another row.
+    expect(c[0]).toBeGreaterThan(b[0]);
+    expect(c[1]).not.toBeCloseTo(b[1], 0);
+    expect(grid.nearest(0, b[1])).toEqual({ seriesIndex: 0, dataIndex: 1 });
     chart.dispose();
   });
 });
