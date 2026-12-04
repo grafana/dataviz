@@ -5,6 +5,7 @@ import {
   isRangeChange,
   type LockFacts,
   lockGesture,
+  sameLimits,
   selectionRect,
 } from './touchGesture';
 
@@ -145,5 +146,31 @@ describe('isRangeChange', () => {
 
   it('is false for a range with no width', () => {
     expect(isRangeChange(before, { from: 150_000, to: 150_000 }, 1000)).toBe(false);
+  });
+});
+
+describe('sameLimits', () => {
+  const limits = [
+    { min: 0, max: 100 },
+    { min: undefined, max: 5 },
+  ];
+
+  it('is true when each axis has the same limits', () => {
+    expect(
+      sameLimits(limits, [
+        { min: 0, max: 100 },
+        { max: 5, min: undefined },
+      ])
+    ).toBe(true);
+  });
+
+  it('is false when one limit or the number of axes differs', () => {
+    expect(
+      sameLimits(limits, [
+        { min: 0, max: 100 },
+        { min: undefined, max: 6 },
+      ])
+    ).toBe(false);
+    expect(sameLimits(limits, [{ min: 0, max: 100 }])).toBe(false);
   });
 });

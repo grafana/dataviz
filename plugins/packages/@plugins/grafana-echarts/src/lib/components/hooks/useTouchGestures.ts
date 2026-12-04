@@ -3,11 +3,13 @@ import { type EChartsType } from 'lib/echarts/echarts';
 import { isInPlotArea } from 'lib/echarts/plotArea';
 import { isOnXAxisLabels, MIN_PAN_DISTANCE, msPerPixel, panTimeRange, X_AXIS_LABEL_BAND } from 'lib/echarts/timePan';
 import {
+  type AxisLimits,
   dragAxis,
   type Gesture,
   isDoubleTap,
   isRangeChange,
   lockGesture,
+  sameLimits,
   selectionRect,
   STEP_PX,
   type Tap,
@@ -89,6 +91,17 @@ export function useTouchGestures(
       showAxisRange(chart, time.range, time.timeZone, time.plotWidth);
     }
   });
+  // A touch gives no `globalout`, so the crosshair of a touch pin stays when the pin goes (a touch outside the
+  // chart, a double tap). Hide it then, as the crosshair of the mouse hides when the mouse leaves the chart.
+  // https://echarts.apache.org/en/api.html#action.axisPointer.updateAxisPointer
+  const touchPin = useRef(false);
+  const pinned = tooltip.state.pinned;
+  useEffect(() => {
+    if (!pinned && touchPin.current && chart && !chart.isDisposed()) {
+      touchPin.current = false;
+      chart.dispatchAction({ type: 'updateAxisPointer', currTrigger: 'leave' });
+    }
+  }, [pinned, chart]);
 
   useEffect(() => {
     const dom = containerRef.current;
@@ -99,8 +112,23 @@ export function useTouchGestures(
     let gesture: Gesture | null = null;
     let pressTimer: ReturnType<typeof setTimeout> | undefined;
     let lastTap: Tap | null = null;
-    // The y range before a y select, to restore on a double tap. `undefined` when the y axis is not zoomed.
-    let yBefore: { min: unknown; max: unknown } | undefined;
+    // The limits of the y axes before a y select, and the limits that the select gave them, for the restore on a
+    // double tap. `undefined` when no select zoomed the y axes.
+    let yZoom: { before: AxisLimits[]; set: AxisLimits[] } | undefined;
+    /** The limits of each y axis in the option of the chart. */
+    const yLimits = (): AxisLimits[] => {
+      const y: unknown = chart.getOption().yAxis;
+      return (Array.isArray(y) ? y : []).map((axis: unknown) =>
+        axis != null && typeof axis === 'object'
+          ? { min: 'min' in axis ? axis.min : undefined, max: 'max' in axis ? axis.max : undefined }
+          : { min: undefined, max: undefined }
+      );
+    };
+    /** Pin the tooltip, and record that a touch made the pin. */
+    const pinAt: EChartsTooltipController['pinAt'] = (target, px) => {
+      touchPin.current = true;
+      latest.current.tooltip.pinAt(target, px);
+    };
 
     const offset = (t: Touch): Px => {
       const rect = dom.getBoundingClientRect();
@@ -141,8 +169,8 @@ export function useTouchGestures(
         showAxisRange(chart, t.range, t.timeZone, t.plotWidth);
       }
     };
-    const valueAt = (axis: 'x' | 'y', px: number): number | null => {
-      const v: unknown = chart.convertFromPixel(axis === 'x' ? { xAxisIndex: 0 } : { yAxisIndex: 0 }, px);
+    const valueAt = (axis: { xAxisIndex: number } | { yAxisIndex: number }, px: number): number | null => {
+      const v: unknown = chart.convertFromPixel(axis, px);
       return typeof v === 'number' && Number.isFinite(v) ? v : null;
     };
     // While a drag goes on, the crosshair is one line that moves with the drag.
@@ -218,7 +246,7 @@ export function useTouchGestures(
       const [bx] = offset(b);
       const m0 = (ax + bx) / 2;
       const perPx = t ? msPerPixel(chart, m0) : null;
-      const anchor = valueAt('x', m0);
+      const anchor = valueAt({ xAxisIndex: 0 }, m0);
       if (perPx === null || anchor === null) {
         return { kind: 'ignore' };
       }
@@ -345,23 +373,29 @@ export function useTouchGestures(
         return;
       }
       if (g.axis === 'x') {
-        const from = valueAt('x', rect.x);
-        const to = valueAt('x', rect.x + rect.width);
+        const from = valueAt({ xAxisIndex: 0 }, rect.x);
+        const to = valueAt({ xAxisIndex: 0 }, rect.x + rect.width);
         if (from !== null && to !== null && to > from) {
           changeRange({ from: Math.round(from), to: Math.round(to) });
         }
         return;
       }
-      const max = valueAt('y', rect.y);
-      const min = valueAt('y', rect.y + rect.height);
-      if (min !== null && max !== null && max > min) {
-        // A local view of the y axis: the next option rebuild (a refresh) draws the saved y range again.
-        const y: unknown = chart.getOption().yAxis;
-        const first: unknown = Array.isArray(y) ? y[0] : undefined;
-        if (yBefore === undefined && first != null && typeof first === 'object') {
-          yBefore = { min: 'min' in first ? first.min : undefined, max: 'max' in first ? first.max : undefined };
+      // Each y axis gets the values of the band on its own scale, so a chart with two y axes zooms both.
+      const now = yLimits();
+      const set: Array<{ min: number; max: number }> = [];
+      for (let yAxisIndex = 0; yAxisIndex < now.length; yAxisIndex++) {
+        const max = valueAt({ yAxisIndex }, rect.y);
+        const min = valueAt({ yAxisIndex }, rect.y + rect.height);
+        if (min === null || max === null || max <= min) {
+          return;
         }
-        chart.setOption({ yAxis: [{ min, max }] });
+        set.push({ min, max });
+      }
+      if (set.length > 0) {
+        // A local view of the y axes: the next option rebuild (a refresh) draws its own y range again. A second
+        // select on this view keeps the limits from before the first select.
+        yZoom = { before: yZoom && sameLimits(now, yZoom.set) ? yZoom.before : now, set };
+        chart.setOption({ yAxis: set });
       }
     };
 
@@ -370,9 +404,12 @@ export function useTouchGestures(
         return;
       }
       latest.current.tooltip.dismiss();
-      if (yBefore !== undefined) {
-        chart.setOption({ yAxis: [yBefore] });
-        yBefore = undefined;
+      const zoom = yZoom;
+      yZoom = undefined;
+      // After an option rebuild (a refresh), the y axes have their own limits again. The limits from before the
+      // select are for the old data, so the double tap does not restore them.
+      if (zoom && sameLimits(yLimits(), zoom.set)) {
+        chart.setOption({ yAxis: zoom.before });
         return;
       }
       const t = latest.current.time;
@@ -393,7 +430,7 @@ export function useTouchGestures(
       const px = next && grid.pixel(next);
       if (next && px && (next.seriesIndex !== g.pinned.seriesIndex || next.dataIndex !== g.pinned.dataIndex)) {
         g.pinned = next;
-        latest.current.tooltip.pinAt(next, px);
+        pinAt(next, px);
         pointAt(next);
       }
     };
@@ -436,11 +473,11 @@ export function useTouchGestures(
           latest.current.tooltip.dismiss();
         }
         dispatch('mousemove', g.start);
-        latest.current.tooltip.pinAt(null, g.start);
+        pinAt(null, g.start);
       } else if (g.kind === 'scrub') {
         // Both crosshair lines again, at the finger, as after a tap.
         dispatch('mousemove', g.last);
-        latest.current.tooltip.pinAt(null, g.last);
+        pinAt(null, g.last);
       } else if (g.kind === 'pan') {
         const t = latest.current.time;
         if (t && g.range && isRangeChange(t.range, g.range, g.perPx)) {

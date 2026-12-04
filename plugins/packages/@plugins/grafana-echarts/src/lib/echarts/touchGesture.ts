@@ -85,6 +85,17 @@ export function selectionRect({ start, last, axis, grid }: Extract<Gesture, { ki
   return { x: grid.x, y: Math.min(a, b), width: grid.width, height: Math.abs(b - a) };
 }
 
+/** The limits of one y axis, as the option of the chart has them. */
+export interface AxisLimits {
+  min: unknown;
+  max: unknown;
+}
+
+/** True when the two lists have the same limits for each axis. */
+export function sameLimits(a: AxisLimits[], b: AxisLimits[]): boolean {
+  return a.length === b.length && a.every(({ min, max }, i) => min === b[i].min && max === b[i].max);
+}
+
 /** A tap: its time in ms and its canvas pixel. */
 export interface Tap {
   at: number;
