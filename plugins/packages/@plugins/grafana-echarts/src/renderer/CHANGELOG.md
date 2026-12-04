@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.22.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.22.0...grafana-echarts-renderer/v0.22.1) (2026-12-04)
+
+
+### 🐛 Bug Fixes
+
+* **renderer:** keep the time picker in place when its tab changes ([191207b](https://github.com/grafana/dataviz/commit/191207b949049a5945e56e260bad1434f4152305))
+* **renderer:** open the time picker above its button when the space below is too small ([ce724ca](https://github.com/grafana/dataviz/commit/ce724ca4c6c31c718530d622e6ce1a2f7cf63a88))
+
 ## [0.22.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.21.1...grafana-echarts-renderer/v0.22.0) (2026-12-04)
 
 
