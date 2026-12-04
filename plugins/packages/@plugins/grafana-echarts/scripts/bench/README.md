@@ -16,7 +16,50 @@ pnpm run bench:dataset-tooltip  # what params.value contains under a dataset
 pnpm run bench:dirty-rect       # why useDirtyRect is off: the artifact + the non-benefit
 pnpm run bench:force-resize     # compare force-graph resize paths
 pnpm run bench:relations-refresh # measure full Relations data refreshes
+pnpm run bench:heatmap-vs-core  # compare the ECharts Heatmap with the core Heatmap (needs a running Grafana)
 ```
+
+## `bench:heatmap-vs-core`
+
+This benchmark compares the ECharts Heatmap panel with the core Heatmap panel in a running Grafana. It is the only
+benchmark that needs Grafana, because the core panel does not exist outside Grafana.
+
+1. Run `pnpm run build`.
+2. Start Grafana: `GRAFANA_PORT=<port> GRAFANA_CONTAINER_NAME=echarts-<task>-<port> pnpm run server`.
+3. Run `GRAFANA_PORT=<port> pnpm run bench:heatmap-vs-core`.
+
+The full operation takes approximately 3 hours, because one ECharts draw at 500k cells takes more than one minute.
+To measure only some cases, give a regular expression for the case name. For example,
+`pnpm run bench:heatmap-vs-core 'dense-(1000|10000|100000)$'` takes approximately 15 minutes.
+
+The command saves one temporary dashboard through the Grafana HTTP API and deletes it at the end. The dashboard has a
+core panel and an ECharts panel with equal options for each case. A case is one frame shape (dense cells, sparse cells,
+or calculate from data) at 1k, 10k, 100k, or 500k cells. The command replaces the response of the panel query with a
+generated frame, so the two panels get the same data and Grafana does not generate it.
+
+The command opens each panel alone (`viewPanel`, kiosk mode) in a new page. It does one warmup page and five measured
+pages for each panel, and it shows the median of each measure:
+
+| Measure    | Start                              | End                                                 |
+| ---------- | ---------------------------------- | --------------------------------------------------- |
+| First draw | The query response arrives         | The last animation frame that has a canvas draw call |
+| Resize     | The window `resize` event          | The last animation frame that has a canvas draw call |
+| Time range | The response for the new range arrives | The last animation frame that has a canvas draw call |
+| Hover      | The `mousemove` event              | The first animation frame where the tooltip text is different |
+| Heap       |                                    | The JavaScript heap after the first draw and a garbage collection |
+
+Read the results with these limits:
+
+- The times have a resolution of one animation frame, which is approximately 17 ms.
+- A draw is complete when no canvas draw call occurs for 500 ms. That wait is not in the result.
+- The query response waits 1 s, so the panel code loads before the data arrives.
+- A mouse move to a gap or to an empty cell shows no tooltip and gives no sample.
+- The heap includes Grafana and the query response. It does not include canvas memory.
+- Absolute times depend on the machine. Compare the two panels from the same operation.
+
+The command writes the result table to stdout, and `results.json` and one PNG for each panel to a new
+`echarts-heatmap-vs-core-*` directory in the system temporary directory. Look at the PNG files to make sure that each
+panel shows the data.
 
 ## `bench:relations-refresh`
 
@@ -137,6 +180,7 @@ from the same benchmark operation.
 | `dataset-tooltip-probe.mjs` | Driver for the `params.value` probe                                  |
 | `dirty-rect.mjs`            | Self-contained: `useDirtyRect` artifact repro + timing               |
 | `force-resize.mjs`          | Force-graph resize paths, timing, bounds, hashes, and PNG files       |
+| `heatmap-vs-core.mjs`       | ECharts Heatmap against core Heatmap in a running Grafana             |
 
 `bench.html` builds the option shapes by hand rather than importing the plugin's
 converter, so it has no build step. That is a deliberate trade: it measures the
