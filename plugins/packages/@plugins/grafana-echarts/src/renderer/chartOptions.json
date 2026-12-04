@@ -4772,6 +4772,13 @@
         "core": { "root": "options", "path": "color.mode" }
       },
       {
+        "path": "color.steps",
+        "description": "The number of colors of a core scheme. A gradient has no steps.",
+        "tier": "default",
+        "default": 64,
+        "schema": { "type": "integer", "minimum": 2, "maximum": 128 }
+      },
+      {
         "path": "color.reverse",
         "description": "Show the colors in the opposite sequence.",
         "tier": "default",

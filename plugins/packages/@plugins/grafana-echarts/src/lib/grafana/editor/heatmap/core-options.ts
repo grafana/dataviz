@@ -1,5 +1,5 @@
 import { type PanelOptionsEditorBuilder } from '@grafana/data';
-import { HEATMAP_COLOR_STEPS_DEFAULT, isCoreHeatmapScheme } from 'lib/echarts/options/constants';
+import { HEATMAP_COLOR_STEPS_DEFAULT } from 'lib/echarts/options/constants';
 import { type PanelOptions } from 'types';
 import { ScaleEditor } from './ScaleEditor';
 
@@ -159,11 +159,12 @@ export function addCoreHeatmapOptions(builder: PanelOptionsEditorBuilder<PanelOp
     .addSliderInput({
       path: 'color.steps',
       name: 'Steps',
-      description: 'The number of colors of a core scheme.',
+      description: 'The number of colors of a core scheme. A gradient has no steps.',
       defaultValue: HEATMAP_COLOR_STEPS_DEFAULT,
       category: colorsCategory,
       settings: { min: 2, max: 128, step: 1 },
-      showIf: (options) => isScheme(options) && isCoreHeatmapScheme(options.heatmapColorScheme),
+      // Shown for a gradient too: the Renderer lists only the options that show with the default options.
+      showIf: isScheme,
     })
     .addBooleanSwitch({
       path: 'color.reverse',

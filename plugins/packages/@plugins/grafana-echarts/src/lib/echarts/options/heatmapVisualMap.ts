@@ -129,6 +129,9 @@ export function getHeatmapVisualMap({
       text: [format(top), format(min)],
       itemSymbol: 'rect',
       itemGap: 0,
+      // A click on an item must not hide its cells: the color scale of core has no click.
+      // https://echarts.apache.org/en/option.html#visualMap-piecewise.selectedMode
+      selectedMode: false,
       itemWidth: horizontal ? itemLength : VISUALMAP_ITEM_THICKNESS,
       itemHeight: horizontal ? VISUALMAP_ITEM_THICKNESS : itemLength,
     };

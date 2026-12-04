@@ -56,16 +56,14 @@ describe('getHeatmapVisualMap', () => {
   it('gives one piece of the same width for each step of a core scheme, highest value first', () => {
     const map = visualMap({ scheme: 'Oranges', color: { steps: 4 } });
     const colors = getCoreHeatmapColors('Oranges', true, 4);
-    expect(map).toMatchObject({
-      type: 'piecewise',
-      pieces: [
-        { gte: 6, color: colors[3] },
-        { gte: 4, lt: 6, color: colors[2] },
-        { gte: 2, lt: 4, color: colors[1] },
-        { lt: 2, color: colors[0] },
-      ],
-      text: ['8', '0'],
-    });
+    expect(map).toMatchObject({ type: 'piecewise', text: ['8', '0'], selectedMode: false });
+    // `toEqual`: the end pieces must have no outer limit, or a value at the end of the range gets no color.
+    expect('pieces' in map && map.pieces).toEqual([
+      { gte: 6, color: colors[3] },
+      { gte: 4, lt: 6, color: colors[2] },
+      { gte: 2, lt: 4, color: colors[1] },
+      { lt: 2, color: colors[0] },
+    ]);
   });
 
   it('gives the pieces lowest value first for the bottom placement', () => {
