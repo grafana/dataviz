@@ -4,6 +4,7 @@ import { type CartesianSingleValueSeriesType, type HeatmapSeriesType, type Serie
 import { type CartesianContextWithOverlay, type EChartSingleValueCartesianSeries } from 'lib/echarts/charts/types';
 import {
   getFieldStackId,
+  resolveFieldBarAlignment,
   resolveFieldSeriesType,
   resolveFieldGradientMode,
   resolveFieldLineInterpolation,
@@ -23,7 +24,7 @@ import { isSpanNullsThreshold, spannedRows } from 'lib/echarts/converters/spanNu
 import { type DrawnSeries, stackedLineSeries, stackTop } from 'lib/echarts/converters/stackedLines';
 import { type CartesianLayout } from 'lib/echarts/converters/types';
 import { resolvePanelStacking } from 'lib/echarts/options/bars';
-import { buildCartesianSeries } from 'lib/echarts/options/cartesian';
+import { buildCartesianSeries, getBarWidthPercent } from 'lib/echarts/options/cartesian';
 import { getSeriesDensity, getSeriesPerfOptions } from 'lib/echarts/performance/resolvers';
 import { getCartesianSeriesColor, getValueFormatter } from 'lib/echarts/style';
 import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
@@ -54,12 +55,35 @@ export function timeSeriesToEChartsOption(
     return null;
   }
   const cartesian = sources.filter((_, i) => refs[i].type !== 'heatmap');
+  const span = timeRange.to.valueOf() - timeRange.from.valueOf();
   const bandCount = getTimeBandCount(
     cartesian.filter((source) => source.isBar).map((source) => source.xs),
-    timeRange.to.valueOf() - timeRange.from.valueOf()
+    span
   );
+  // Core "Bar alignment": ECharts draws a bar at the center of its x value and has no option to move it. Thus
+  // Before and After move each bar by half of the bar width: its edge is then at its time, as uPlot `bars` `align`.
+  // The bar width is a percent of the band: the smallest gap between two x values of all the bar series.
+  // uPlot: https://github.com/leeoniya/uPlot/blob/master/src/paths/bars.js
+  const bars = cartesian.filter((source) => source.isBar);
+  const alignments = bars.map((source) => resolveFieldBarAlignment(source.field));
+  const xOffsets = new Map<unknown, number>();
+  let movedBarWidth: number | undefined;
+  if (alignments.some((alignment) => alignment !== 0)) {
+    const bandOf = (offsets: number[]) => {
+      const xs = bars.flatMap((source, i) => source.xs.map((x) => Number(x) + offsets[i])).sort((a, b) => a - b);
+      const count = getTimeBandCount([xs], span);
+      return count > 0 ? span / count : 0;
+    };
+    const band = bandOf(alignments.map(() => 0));
+    const percent = getBarWidthPercent(options.barWidth);
+    const offsets = alignments.map((alignment) => (alignment * band * percent) / 200);
+    bars.forEach((source, i) => xOffsets.set(source, offsets[i]));
+    // Series with different alignments make the band of ECharts smaller. The percent keeps the width of the bar.
+    const movedBand = bandOf(offsets);
+    movedBarWidth = movedBand > 0 && movedBand !== band ? (percent * band) / movedBand : undefined;
+  }
   const resolved = resolveSeriesValues(
-    cartesian,
+    cartesian.map((source) => (xOffsets.get(source) ? { ...source, xOffset: xOffsets.get(source) } : source)),
     { horizontal: false, bandCount, plotLength: layout.plotLength, overlapBars: true },
     options,
     theme
@@ -119,7 +143,7 @@ export function timeSeriesToEChartsOption(
         gradientMode: resolveFieldGradientMode(field),
       },
       type,
-      seriesOptions,
+      movedBarWidth !== undefined && type === 'bar' ? { ...seriesOptions, barWidth: movedBarWidth } : seriesOptions,
       theme
     );
   });

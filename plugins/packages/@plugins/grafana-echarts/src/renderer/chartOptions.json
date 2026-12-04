@@ -466,6 +466,14 @@
         "core": { "root": "fieldConfig", "path": "custom.lineInterpolation" }
       },
       {
+        "path": "custom.barAlignment",
+        "description": "The position of a bar on a time axis: before, at the center of, or after its time.",
+        "tier": "default",
+        "default": 0,
+        "schema": { "enum": [-1, 0, 1] },
+        "core": { "root": "fieldConfig", "path": "custom.barAlignment" }
+      },
+      {
         "path": "custom.stacking",
         "description": "Histogram: Stack series",
         "tier": "default",
@@ -1202,6 +1210,13 @@
         "schema": { "enum": ["linear", "smooth", "stepBefore", "stepAfter"] }
       },
       {
+        "path": "custom.barAlignment",
+        "description": "The position of a bar on a time axis: before, at the center of, or after its time.",
+        "tier": "default",
+        "default": 0,
+        "schema": { "enum": [-1, 0, 1] }
+      },
+      {
         "path": "custom.stacking",
         "description": "Histogram: Stack series",
         "tier": "default",
@@ -1846,6 +1861,13 @@
         "tier": "default",
         "default": "linear",
         "schema": { "enum": ["linear", "smooth", "stepBefore", "stepAfter"] }
+      },
+      {
+        "path": "custom.barAlignment",
+        "description": "The position of a bar on a time axis: before, at the center of, or after its time.",
+        "tier": "default",
+        "default": 0,
+        "schema": { "enum": [-1, 0, 1] }
       },
       {
         "path": "custom.stacking",
@@ -2577,6 +2599,13 @@
         "schema": { "enum": ["linear", "smooth", "stepBefore", "stepAfter"] }
       },
       {
+        "path": "custom.barAlignment",
+        "description": "The position of a bar on a time axis: before, at the center of, or after its time.",
+        "tier": "default",
+        "default": 0,
+        "schema": { "enum": [-1, 0, 1] }
+      },
+      {
         "path": "custom.stacking",
         "description": "Histogram: Stack series",
         "tier": "default",
@@ -3279,6 +3308,13 @@
         "tier": "default",
         "default": "linear",
         "schema": { "enum": ["linear", "smooth", "stepBefore", "stepAfter"] }
+      },
+      {
+        "path": "custom.barAlignment",
+        "description": "The position of a bar on a time axis: before, at the center of, or after its time.",
+        "tier": "default",
+        "default": 0,
+        "schema": { "enum": [-1, 0, 1] }
       },
       {
         "path": "custom.stacking",

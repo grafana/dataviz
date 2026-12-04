@@ -334,10 +334,23 @@ describe('timeseriesAdapter.translate', () => {
     expect(translate(panel).fieldConfig.overrides[0].properties).toEqual(properties);
   });
 
+  // Bar alignment (#122): the same path and the same values.
+  it('keeps custom.barAlignment of the defaults and of an override', () => {
+    const properties = [{ id: 'custom.barAlignment', value: 1 }];
+    const target = translate({
+      fieldConfig: {
+        defaults: { custom: { barAlignment: -1 } },
+        overrides: [{ matcher: { id: 'byName', options: 'a' }, properties }],
+      },
+    });
+    expect(target.fieldConfig.defaults.custom.barAlignment).toBe(-1);
+    expect(target.fieldConfig.overrides[0].properties).toEqual(properties);
+  });
+
   it('removes an override that has no property of the cartesian panel', () => {
     const panel = {
       fieldConfig: {
-        overrides: [{ matcher: { id: 'byName', options: 'a' }, properties: [{ id: 'custom.barAlignment', value: 1 }] }],
+        overrides: [{ matcher: { id: 'byName', options: 'a' }, properties: [{ id: 'custom.insertNulls', value: 1 }] }],
       },
     };
     expect(translate(panel).fieldConfig.overrides).toEqual([]);

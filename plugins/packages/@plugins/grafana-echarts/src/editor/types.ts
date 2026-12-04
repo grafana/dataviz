@@ -3,6 +3,7 @@ import {
   type GraphFieldConfig,
   type GraphTransform,
   type HideableFieldConfig,
+  type BarAlignment,
   type LineInterpolation,
 } from '@grafana/schema';
 // The core Gauge panel options. https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/gauge/
@@ -322,6 +323,8 @@ export interface EChartsFieldConfig extends HideableFieldConfig {
   spanNulls?: boolean | number;
   // Core "Line interpolation" of line series. See `getLineInterpolation` in `lib/echarts/options/cartesian.ts`.
   lineInterpolation?: LineInterpolation;
+  // Core "Bar alignment" of bar series on a time axis. See `resolveFieldBarAlignment`.
+  barAlignment?: BarAlignment;
   // Core "Fill below to" of line series: the name of the series where the fill stops. See
   // `lib/echarts/converters/fillBelowTo.ts`.
   fillBelowTo?: string;
