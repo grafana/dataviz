@@ -8,7 +8,7 @@
   "panels": [
     {
       "fieldConfig": {
-        "defaults": {},
+        "defaults": { "links": [{ "title": "Sparse cells", "url": "/d/heatmap-sparse-cells" }] },
         "overrides": []
       },
       "options": {
@@ -69,7 +69,7 @@
     },
     {
       "fieldConfig": {
-        "defaults": {},
+        "defaults": { "links": [{ "title": "Sparse cells", "url": "/d/heatmap-sparse-cells" }] },
         "overrides": []
       },
       "options": {
