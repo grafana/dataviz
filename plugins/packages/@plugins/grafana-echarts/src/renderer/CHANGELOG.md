@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.21.0...grafana-echarts-renderer/v0.21.1) (2026-12-04)
+
+
+### 🐛 Bug Fixes
+
+* **cartesian:** make the Axis options work in Histogram mode ([#411](https://github.com/grafana/dataviz/issues/411)) ([#453](https://github.com/grafana/dataviz/issues/453)) ([c7c9d28](https://github.com/grafana/dataviz/commit/c7c9d2848870b3997c1458535cb842a365068849))
+
 ## [0.21.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.20.0...grafana-echarts-renderer/v0.21.0) (2026-12-03)
 
 
