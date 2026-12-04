@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Prints the CI view of every plugin package under <root> as one compact JSON
 # object:
-#   {"targets":   [{dir, pkg, id, script, plugin_json}],
+#   {"targets":   [{dir, pkg, id, script, plugin_json, touched}],
 #    "e2e":       [{dir, pkg, url, grafana_dependency, id, script, plugin_json, compose, run}],
 #    "artifacts": [{dir, pkg, id, script, dist, package_json}]}
 #
 # targets: what each package publishes. A package declares them in
 # plugin-ci.json `targets`; without that it has one implicit target, its
-# src/plugin.json id built by its `build` script.
+# src/plugin.json id built by its `build` script. touched is true for a direct
+# package change, or for every target when no usable base is available.
 #
 # e2e: one entry per run of a package with both an `e2e` script and a
 # playwright.config.ts. A package has one run, or one per object when
@@ -172,7 +173,7 @@ for pkg_json in "$root"/*/package.json; do
 		fi
 
 		targets="$(jq -c --arg dir "$dir" --arg pkg "$pkg" --arg id "$id" --arg script "$script" --arg pj "$plugin_json" \
-			'. + [{dir: $dir, pkg: $pkg, id: $id, script: $script, plugin_json: $pj}]' <<<"$targets")"
+			'. + [{dir: $dir, pkg: $pkg, id: $id, script: $script, plugin_json: $pj, touched: true}]' <<<"$targets")"
 	done
 
 	if jq -e 'has("releases")' <<<"$config" >/dev/null; then
@@ -326,7 +327,7 @@ if [ -n "$base" ]; then
 			fi
 			if affects_every_package "$path"; then
 				filter=false
-				break
+				continue
 			fi
 			if [[ "$path" == "$packages_prefix"* ]]; then
 				# plugins/packages/@plugins/<name>/... -> plugins/packages/@plugins/<name>
@@ -334,6 +335,8 @@ if [ -n "$base" ]; then
 				changed_dirs="$(jq -c --arg d "$packages_prefix${rest%%/*}" '. + [$d]' <<<"$changed_dirs")"
 			fi
 		done <<<"$changed"
+
+		targets="$(jq -c --argjson dirs "$changed_dirs" 'map(.touched = (.dir | IN($dirs[])))' <<<"$targets")"
 
 		if [ "$filter" = true ]; then
 			keep='map(select(.dir | IN($dirs[])))'

@@ -6,6 +6,7 @@ import { describe, test, type TestContext } from 'node:test';
 import { DISCOVER, type PkgOptions, type RunResult, bash, errors, git, mkPkg, tempDir, writeJson, writeText } from './helpers.ts';
 
 interface Target {
+	touched: boolean;
 	dir: string;
 	pkg: string;
 	id: string;
@@ -51,6 +52,7 @@ describe('discover-plugins/discover.sh', () => {
 			assert.deepEqual(targets, [
 				{
 					dir: join(root, 'clock'),
+					touched: true,
 					pkg: '@t/clock',
 					id: 'clock-panel',
 					script: 'build',
@@ -394,6 +396,23 @@ describe('discover-plugins/discover.sh', () => {
 			change(cwd, `${root}/clock/src/module.ts`);
 			assert.deepEqual(selected(cwd, root, base), { targets: ['clock-panel'], e2e: ['@t/clock'] });
 		});
+
+		test('a lockfile change selects all targets without marking their packages touched', (t) => {
+			const { cwd, root, base } = repo(t);
+			change(cwd, 'plugins/pnpm-lock.yaml');
+			const { targets } = ok(discover(root, [base], cwd));
+			assert.deepEqual(targets.map(({ id, touched }) => [id, touched]), [['clock-panel', false], ['echarts-app', false]]);
+		});
+
+		for (const shared of ['plugins/pnpm-lock.yaml', 'plugins/.shared/webpack-shared.mjs']) {
+			test(`a change to ${shared} and clock marks only clock touched`, (t) => {
+				const { cwd, root, base } = repo(t);
+				change(cwd, shared);
+				change(cwd, `${root}/clock/src/module.ts`);
+				const { targets } = ok(discover(root, [base], cwd));
+				assert.deepEqual(targets.map(({ id, touched }) => [id, touched]), [['clock-panel', true], ['echarts-app', false]]);
+			});
+		}
 
 		test('a change inside one package keeps only the releases of that package', (t) => {
 			const { cwd, root, base } = repo(t);
