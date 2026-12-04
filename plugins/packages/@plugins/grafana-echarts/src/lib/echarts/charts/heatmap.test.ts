@@ -402,6 +402,16 @@ describe('heatmapChartModule.buildOption series composition', () => {
     expect(series[2]).toMatchObject({ data: { length: 2 } });
   });
 
+  it('keeps the annotations on the empty plot, when a legend click hides each series', () => {
+    // The legend strips the number fields of a hidden series, so the frame has no cell.
+    const hidden = toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [{ name: 'time', type: FieldType.time, values: [1783137094497, 1783140694497] }],
+    });
+    const series = seriesOf(buildHeatmapOption({ ...makeContext([hidden]), annotations }, { isGrafanaLegend: true }));
+    expect(series.map((entry) => entry.id)).toEqual([ANNOTATION_SERIES_ID, ANNOTATION_MARKER_SERIES_ID]);
+  });
+
   it('draws no annotations on a value x axis', () => {
     const numericX = { ...makeContext([numericXHeatmapFrame()]), annotations };
     expect(seriesOf(buildHeatmapOption(numericX, { isGrafanaLegend: true }))).toHaveLength(1);

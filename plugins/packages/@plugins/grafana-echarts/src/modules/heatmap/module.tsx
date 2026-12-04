@@ -10,6 +10,7 @@ import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
 import { addCoreHeatmapOptions } from 'lib/grafana/editor/heatmap/core-options';
 import { preloadHeatmapCalculator } from 'lib/grafana/heatmap/calculate';
+import { isTimeField } from 'lib/grafana/narrowing';
 import { heatmapColorSchemeDefault, heatmapLayoutDefault } from 'lib/echarts/options/constants';
 import { heatmapColorSchemeOptions, heatmapLayoutOptions } from 'modules/heatmap/constants';
 import { type PanelOptions } from 'types';
@@ -113,8 +114,12 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(
     // built. So we don't have the field config override that we want to know if a field has been selected to render as a cartesian series.
     addCommonLegendAndTooltip(builder);
 
-    // Core "Annotations" options. Only the Binned layout has a time axis that draws annotations.
-    addCartesianAnnotationOptions(builder, (options) => options.heatmapLayout !== 'matrix');
+    // Core "Annotations" options. Only the Binned layout with a time x axis draws annotations.
+    addCartesianAnnotationOptions(
+      builder,
+      (options, data) =>
+        options.heatmapLayout !== 'matrix' && (data ?? []).every((frame) => frame.fields.some(isTimeField))
+    );
 
     return builder;
   })

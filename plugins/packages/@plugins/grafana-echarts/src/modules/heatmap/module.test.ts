@@ -1,4 +1,10 @@
-import { DataTopic, PanelOptionsEditorBuilder, type StandardEditorContext, toDataFrame } from '@grafana/data';
+import {
+  DataTopic,
+  FieldType,
+  PanelOptionsEditorBuilder,
+  type StandardEditorContext,
+  toDataFrame,
+} from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 import 'test/standardRegistries';
 import { type PanelOptions } from 'types';
@@ -47,6 +53,14 @@ describe('heatmap module', () => {
     const annotations = [toDataFrame({ meta: { dataTopic: DataTopic.Annotations }, fields: [] })];
     expect(showIf(options('binned', 'scheme'), [], annotations)).toBe(true);
     expect(showIf(options('matrix', 'scheme'), [], annotations)).toBe(false);
+  });
+
+  it('hides the annotation options on a value x axis, which draws no annotations', async () => {
+    const showIf = await showIfOf('annotations');
+    const annotations = [toDataFrame({ meta: { dataTopic: DataTopic.Annotations }, fields: [] })];
+    const frame = (type: FieldType) => [toDataFrame({ fields: [{ name: 'x', type, values: [1, 2] }] })];
+    expect(showIf(options('binned', 'scheme'), frame(FieldType.time), annotations)).toBe(true);
+    expect(showIf(options('binned', 'scheme'), frame(FieldType.number), annotations)).toBe(false);
   });
 
   it('hides the heatmap color scheme in the Binned layout with the opacity mode', async () => {

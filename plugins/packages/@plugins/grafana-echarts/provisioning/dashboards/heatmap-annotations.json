@@ -177,6 +177,72 @@
       ],
       "title": "ECharts Heatmap — multi-row annotations",
       "type": "grafana-echartsheatmap-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Core Heatmap with the tooltip mode Hidden. A hover on a cell shows no tooltip. A hover on a marker shows the annotation tooltip, and it closes when the pointer moves onto the cells.",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 20
+      },
+      "id": 5,
+      "options": {
+        "calculate": true,
+        "tooltip": {
+          "mode": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 4
+        }
+      ],
+      "title": "Core Heatmap — Hidden tooltip, marker tooltip shows",
+      "type": "heatmap"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "ECharts Heatmap with the same query, annotations and options as the core panel at the left.",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 20
+      },
+      "id": 6,
+      "options": {
+        "calculate": true,
+        "tooltip": {
+          "mode": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 4
+        }
+      ],
+      "title": "ECharts Heatmap — Hidden tooltip, marker tooltip shows",
+      "type": "grafana-echartsheatmap-panel"
     }
   ],
   "refresh": "",
