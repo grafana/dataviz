@@ -52,7 +52,7 @@ function mount(time: TouchTime) {
         EChartsTooltipController,
         'state' | 'pinAt' | 'dismiss'
       >;
-      return useTouchGestures(chart, container, tooltip, props.time, theme, getPoints);
+      return useTouchGestures(chart, container, tooltip, props.time, theme, getPoints, true);
     },
     { initialProps }
   );
