@@ -5,8 +5,9 @@ import { showIfSeriesTypes } from './series-types';
 
 /**
  * Register the Default-tier cartesian "Line width" input (px; ECharts
- * `lineStyle.width`). It is the stroke of `line` series and the border of bars and histogram bars. The default is 1px; empty gives the ECharts 2px stroke.
- * Rendered by `getCartesianLineStyle`.
+ * `lineStyle.width`). It is the stroke of `line` series and the border of bars. The default is 1px; empty gives the ECharts 2px stroke.
+ * Rendered by `getCartesianLineStyle`. It hides for the series type `histogram`, which does not read it:
+ * the field setting "Line width" of `addCartesianHistogramFieldConfig` sets the border of the bars, as core Histogram.
  */
 export function addCartesianLineWidthOptions(builder: PanelOptionsEditorBuilder<PanelOptions>) {
   builder.addNumberInput({
@@ -16,6 +17,6 @@ export function addCartesianLineWidthOptions(builder: PanelOptionsEditorBuilder<
     description: 'Stroke width of line series (px). Empty uses the default.',
     defaultValue: CARTESIAN_LINE_WIDTH_DEFAULT,
     settings: { min: 0, max: 20, integer: true },
-    showIf: showIfSeriesTypes(['line', 'bar', 'histogram']),
+    showIf: showIfSeriesTypes(['line', 'bar']),
   });
 }

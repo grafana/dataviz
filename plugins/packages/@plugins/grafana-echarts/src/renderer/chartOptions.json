@@ -477,7 +477,7 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 },
         "core": { "root": "fieldConfig", "path": "custom.lineWidth" }
@@ -1213,7 +1213,7 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
       },
@@ -1508,13 +1508,6 @@
         "tier": "default",
         "default": 80,
         "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
-      },
-      {
-        "path": "lineWidth",
-        "description": "Stroke width of line series (px). Empty uses the default.",
-        "tier": "default",
-        "default": 1,
-        "schema": { "type": "integer", "minimum": 0, "maximum": 20 }
       },
       {
         "path": "xTickRotate",
@@ -1867,7 +1860,7 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 },
         "core": { "root": "fieldConfig", "path": "custom.lineWidth" }
@@ -2595,7 +2588,7 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
       },
@@ -3299,7 +3292,7 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
       },

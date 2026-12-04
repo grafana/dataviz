@@ -13,10 +13,11 @@ describe('getHistogramFieldStyles', () => {
     ]);
   });
 
-  it('uses the panel options when the field has no setting', () => {
+  // The editor hides the panel Line width for a histogram (#410), so it does not set the border.
+  it('uses the panel options when the field has no setting, but not the panel Line width', () => {
     const panel = options({ stacking: StackingMode.Normal, barFillOpacity: 30, lineWidth: 4 });
     expect(getHistogramFieldStyles([count()], panel)[0]).toEqual(
-      expect.objectContaining({ stacking: StackingMode.Normal, fillOpacity: 30, lineWidth: 4 })
+      expect.objectContaining({ stacking: StackingMode.Normal, fillOpacity: 30, lineWidth: 1 })
     );
   });
 
