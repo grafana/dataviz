@@ -33,6 +33,7 @@
     "bench:dirty-rect": "node scripts/bench/dirty-rect.mjs",
     "bench:force-resize": "node scripts/bench/force-resize.mjs",
     "bench:relations-refresh": "node scripts/bench/relations-refresh.mjs",
+    "bench:heatmap-vs-core": "node scripts/bench/heatmap-vs-core.mjs",
     "server": "COMPOSE_PROJECT_NAME=${GRAFANA_CONTAINER_NAME:-grafana-echarts-panel-${GRAFANA_PORT:-3020}} docker compose up --build",
     "server:relations": "COMPOSE_PROJECT_NAME=${GRAFANA_CONTAINER_NAME:-grafana-echarts-panel-relations-${GRAFANA_PORT:-4001}} docker compose -f docker-compose-relations.yaml up --build",
     "server:e2e": "pnpm run build:relations && pnpm run server:relations",
