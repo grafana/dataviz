@@ -74,6 +74,30 @@ For the `histogram` Series type, the editor hides the options that the bars do n
   Histogram does not have them. Grafana 13.2 and older do not give the panel options to a field setting, so
   they stay in view there. An override can still add them, and the bars ignore them.
 
+## Axis options
+
+Core Histogram has no Axis options. The cartesian panel has the Axis options of core Time series, and the
+histogram mode uses them for the count axis. All series are on one count axis. As the fields of one unit in the
+other modes (`buildCartesianYAxes`), the Placement of the first field that has one (not Auto) sets the side, and
+the first count field sets the other options. Thus an override of Label on a second series does nothing.
+
+| Axis option                                | Histogram mode                                                             | Status    |
+| ------------------------------------------ | -------------------------------------------------------------------------- | --------- |
+| Placement                                  | The count axis on the left (Auto, Left) or on the right. Hidden draws none | Supported |
+| Label                                      | The name of the count axis                                                 | Supported |
+| Width                                      | The maximum width of the tick labels. A longer label is cut                | Supported |
+| Show grid lines                            | The grid lines of the count axis. Auto shows them                          | Supported |
+| Color                                      | Series: the axis has the color of the first series                         | Supported |
+| Show border                                | The line and the ticks of the count axis                                   | Supported |
+| Soft max                                   | The count axis includes the value. Not with only 100% stacking             | Supported |
+| Scale (with Log base and Linear threshold) | A log axis cannot draw a bar, because each bar starts at 0                 | Hidden    |
+| Centered zero                              | A count is never negative, so the axis has nothing below 0                 | Hidden    |
+| Soft min                                   | The count axis starts at 0, and a count is never less than 0               | Hidden    |
+
+Grafana 13.3 and later give the panel options to the field config editor, so the hidden options do not show there
+(`hideAxisConfigInHistogram`). In Grafana before 13.3, the three hidden options stay in the editor and do nothing.
+The field Min and Max are the x range, not the range of the count axis (see Field config).
+
 ## Known differences
 
 - Core pads the count axis above the highest bar. The ECharts count axis ends at the highest bar.

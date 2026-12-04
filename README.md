@@ -201,7 +201,7 @@ On a pull request:
 
 - **`ci.yml`** - format, lint, type-check and unit tests for every package, then a build of each plugin the packages publish, checking that the right plugin ended up in `dist/`
 - **`plugin-ci.yml`** - for the packages the PR touches:
-  - a Grafana API compatibility check (levitate). It is non-blocking: a possible incompatibility shows as a warning and a PR comment.
+  - a Grafana API compatibility check (levitate). It is non-blocking: a possible incompatibility shows as a warning, and as a PR comment when the PR changes the plugin's own files.
   - Playwright e2e against every Grafana version the plugin supports
 - **`plugin-bundle-stats.yml`** - a bundle-size comparison against `main`, as a PR comment per plugin
 

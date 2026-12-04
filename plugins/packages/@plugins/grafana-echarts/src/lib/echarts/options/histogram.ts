@@ -9,7 +9,8 @@ import {
 import { GraphGradientMode, StackingMode, TooltipDisplayMode } from '@grafana/schema';
 import { type CustomSeriesOption, type CustomSeriesRenderItem, type LinearGradientObject } from 'echarts';
 import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
-import { type XAXisOption, type YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
+import { type XAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
+import { buildCartesianYAxes, getAxisGridSpacing } from 'lib/echarts/axes/yAxes';
 import { type HistogramModel, isOrdinalHistogram } from 'lib/echarts/converters/histogram';
 import { getCartesianGrid } from 'lib/echarts/grid/grid';
 import { clipRectByRect } from 'lib/echarts/options/binnedHeatmap';
@@ -29,6 +30,7 @@ import { type EChartCartesianSeriesOption } from 'lib/echarts/charts/types';
 import { getSeriesColor } from 'lib/echarts/style';
 import { seriesTooltip } from 'lib/echarts/tooltip/option';
 import { type TooltipModel, type TooltipRow, type TooltipSink } from 'lib/echarts/tooltip/types';
+import { getFieldConfigFromField } from 'lib/grafana/fields/fieldConfig';
 import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
 import { type PanelOptions } from 'types';
 
@@ -87,6 +89,25 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
   const axisStyle = getCartesianAxisStyle(theme);
   const countDisplay = getDisplay(model.counts[0], theme);
   const hoverOrder = getHoverOrder(model, rows, hidden);
+  // One count axis for all series: each count field gets the unit of the first, so the fields are one unit group.
+  // As the fields of one unit in the other modes, the Placement of any field wins, and the first count field gives
+  // the other Axis options. A count axis includes zero, as a bar axis.
+  const countAxisFields = model.counts.map((field) => getCountAxisField(field, model.counts[0].config.unit));
+  const axes = buildCartesianYAxes({
+    fields: countAxisFields,
+    // A count is a whole number, so the count axis has no ticks between two whole numbers.
+    // https://echarts.apache.org/en/option.html#yAxis.minInterval
+    baseYAxis: { type: 'value', ...(percent ? {} : { minInterval: 1 }) },
+    axisStyle,
+    theme,
+    fallbackFormatter: countDisplay,
+    zlevel: options.zLevel?.axis,
+    barFields: new Set(countAxisFields),
+    percentFields: percent ? new Set(countAxisFields) : undefined,
+    colorOf: () => colors[0],
+  });
+  const spacing = getAxisGridSpacing(axes);
+  const hasAxisName = (axes.leftNameCount ?? 0) + (axes.rightNameCount ?? 0) > 0;
 
   const series: CustomSeriesOption[] = model.counts.flatMap((field, i) =>
     hidden.has(model.names[i])
@@ -112,7 +133,15 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
     ...cartesianCategoryDefaultOptions,
     legend: resolveEChartsLegend(isGrafanaLegend, options.legend, theme),
     // The last x label is on the right edge of the plot. `containLabel` does not keep space for its right half.
-    grid: getCartesianGrid(isGrafanaLegend ? undefined : options.legend, { right: X_LABEL_OVERHANG }),
+    grid: {
+      ...getCartesianGrid(isGrafanaLegend ? undefined : options.legend, {
+        left: spacing.left,
+        right: spacing.right + X_LABEL_OVERHANG,
+      }),
+      // `containLabel` keeps no space for an axis name. With a name, the grid holds the labels and the name, as
+      // `getTimeCartesianGrid`. https://echarts.apache.org/en/option.html#grid.outerBoundsContain
+      ...(hasAxisName && { containLabel: false, outerBoundsMode: 'same' as const, outerBoundsContain: 'all' as const }),
+    },
     xAxis: mergeAxisStyle<XAXisOption>(
       {
         // https://echarts.apache.org/en/option.html#xAxis.logBase
@@ -131,17 +160,21 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
         },
       }
     ),
-    yAxis: mergeAxisStyle<YAXisOption>(
-      // A count is a whole number, so the count axis has no ticks between two whole numbers.
-      // https://echarts.apache.org/en/option.html#yAxis.minInterval
-      { type: 'value', min: 0, ...(percent ? { max: 1 } : { minInterval: 1 }) },
-      axisStyle,
-      { zlevel: options.zLevel?.axis },
-      (value) =>
-        (percent ? getDisplayProcessor({ field: { config: { unit: 'percentunit' } }, theme }) : countDisplay)(value)
-    ),
+    yAxis: axes.yAxis[0],
     series,
   };
+}
+
+/**
+ * The field that `buildCartesianYAxes` reads for the count axis. The field min and max are the x range of a
+ * histogram, so they do not go to the count axis. A log axis cannot draw a bar from 0, and a count is never
+ * negative, so Scale, Centered zero and Soft min are removed (the editor hides them, see
+ * `hideAxisConfigInHistogram`). `unit` is the unit of the first count field, so all fields are on one axis.
+ */
+function getCountAxisField(field: Field, unit: string | undefined): Field {
+  const { min: _min, max: _max, ...config } = getFieldConfigFromField(field);
+  const custom = { ...config.custom, scaleDistribution: undefined, axisCenteredZero: false, axisSoftMin: undefined };
+  return { ...field, config: { ...config, unit, custom } };
 }
 
 /**

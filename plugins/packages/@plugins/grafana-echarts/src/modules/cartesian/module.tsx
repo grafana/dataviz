@@ -24,7 +24,11 @@ import { addCartesianBarWidthOptions } from 'lib/grafana/editor/cartesian/bar-wi
 import { addCartesianBarsIncludeZeroOptions } from 'lib/grafana/editor/cartesian/bars-include-zero';
 import { addCartesianFillBelowToFieldConfig } from 'lib/grafana/editor/cartesian/fill-below-to';
 import { addCartesianFillOpacityOptions } from 'lib/grafana/editor/cartesian/fill-opacity';
-import { addCartesianHistogramFieldConfig, addCartesianHistogramOptions } from 'lib/grafana/editor/cartesian/histogram';
+import {
+  addCartesianHistogramFieldConfig,
+  addCartesianHistogramOptions,
+  hideAxisConfigInHistogram,
+} from 'lib/grafana/editor/cartesian/histogram';
 import { addCartesianSeriesStyleFieldConfig } from 'lib/grafana/editor/cartesian/series-style';
 import { addCartesianLineWidthOptions } from 'lib/grafana/editor/cartesian/line-width';
 import { addCartesianPointSizeOptions } from 'lib/grafana/editor/cartesian/point-size';
@@ -117,6 +121,8 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       // onto one y-axis per distinct unit, so the first field of a unit sets it.
       // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/custom-panel-option-editors
       commonOptionsBuilder.addAxisConfig(builder, {});
+      // The histogram mode draws no log axis, no centered zero and no soft min. See `getCountAxisField`.
+      hideAxisConfigInHistogram(builder);
 
       // Core "Transform: Negative Y": the series draws below zero, and its
       // tooltip and value labels keep the field value. See `isNegativeY`.

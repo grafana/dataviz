@@ -247,8 +247,11 @@ export function buildCartesianYAxes(params: {
       splitLine: { show: custom.axisGridShow ?? showSplitLine },
       // "Show border" draws the axis line, and its ticks, in the axis color (core `UPlotAxisBuilder`).
       // The grid lines follow the custom `axisTick` values of the core ticks.
-      ...(custom.axisBorderShow
-        ? { axisLine: { show: true, lineStyle: { color: color ?? theme.colors.text.primary } } }
+      // `onZero: false` keeps the line on the axis side. With a number x axis (histogram), ECharts else draws
+      // the line where x is 0. https://echarts.apache.org/en/option.html#yAxis.axisLine.onZero
+      // A hidden axis draws no border.
+      ...(custom.axisBorderShow && !hidden
+        ? { axisLine: { show: true, onZero: false, lineStyle: { color: color ?? theme.colors.text.primary } } }
         : {}),
       axisTick: {
         ...(custom.axisBorderShow ? { show: true, lineStyle: { color: color ?? theme.colors.text.primary } } : {}),

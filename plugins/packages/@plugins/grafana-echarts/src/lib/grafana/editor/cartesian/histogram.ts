@@ -51,6 +51,34 @@ export function addCartesianHistogramOptions(builder: PanelOptionsEditorBuilder<
     });
 }
 
+/** The Axis options that the histogram mode does not use: Scale (with Log base and Linear threshold), Centered zero and Soft min. */
+const AXIS_PATHS_HIDDEN_IN_HISTOGRAM = ['scaleDistribution', 'axisCenteredZero', 'axisSoftMin'];
+
+/** True for the panel options of the histogram mode. The editor context gives the options as `unknown`. */
+const isHistogramContext = (options: unknown) =>
+  typeof options === 'object' &&
+  options !== null &&
+  seriesTypePath in options &&
+  options[seriesTypePath] === 'histogram';
+
+/**
+ * Hide the Axis options that the histogram mode does not use. Call it after `addAxisConfig`.
+ * Grafana 13.3 and later give the panel options to `showIf` and `showIfOverride`. Before 13.3 there is no
+ * context, so the options stay in the editor.
+ * https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/add-support-for-field-config
+ */
+export function hideAxisConfigInHistogram(builder: FieldConfigEditorBuilder<EChartsGraphFieldConfig>) {
+  for (const item of builder.getItems()) {
+    if (!AXIS_PATHS_HIDDEN_IN_HISTOGRAM.includes(item.id)) {
+      continue;
+    }
+    const showIf = item.showIf;
+    item.showIf = (config, data, annotations, context) =>
+      !isHistogramContext(context?.options) && (showIf ? showIf(config, data, annotations, context) : true);
+    item.showIfOverride = (context) => !isHistogramContext(context.options);
+  }
+}
+
 /**
  * Register the field settings of the core Histogram panel: Stacking (with a group in an override), Line width
  * and Fill opacity. The `histogram` series type reads them from each field (`getHistogramFieldStyles`). The
