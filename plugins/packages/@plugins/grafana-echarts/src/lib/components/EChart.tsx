@@ -28,6 +28,7 @@ import { useTreemapDrillDown } from './hooks/useTreemapDrillDown';
 import { useBrushTimeZoom } from './hooks/useBrushTimeZoom';
 import { useTimeAxisPan } from './hooks/useTimeAxisPan';
 import { useDoubleClickZoomOut } from './hooks/useDoubleClickZoomOut';
+import { useTouchGestures } from './hooks/useTouchGestures';
 import { TimeDragContext } from './TimeDragContext';
 import { TimeZoomOutContext } from './TimeZoomOutContext';
 import { ChartInitContext } from './chartInitContext';
@@ -122,6 +123,7 @@ export const EChart: React.FC<Props> = ({
     reportTrigger: reportTooltipTrigger,
     state: tooltipState,
     dismiss: dismissTooltip,
+    pinAt: pinTooltipAt,
   } = useEChartsTooltip(isPreview ? null : chart, panelDOMRef, { series: proximitySeries });
 
   const onChartInit = useContext(ChartInitContext);
@@ -257,6 +259,20 @@ export const EChart: React.FC<Props> = ({
     onChangeTimeRange,
     zoomOut ?? undefined
   );
+  // Touch gestures (spike): cartesian charts only, because the hook takes every touch from ECharts.
+  const touch = !isPreview && chartContext.family === 'cartesian' && !isMultiValueSeriesType(chartContext.seriesType);
+  const touchTooltip = useMemo(
+    () => ({ state: tooltipState, pinAt: pinTooltipAt, dismiss: dismissTooltip }),
+    [tooltipState, pinTooltipAt, dismissTooltip]
+  );
+  const touchTime = useMemo(
+    () =>
+      timeAxis && pan !== null
+        ? { range: axisRange, onChangeTimeRange, timeZone: chartContext.timeZone, plotWidth: width, zoomOut }
+        : null,
+    [timeAxis, pan, axisRange, onChangeTimeRange, chartContext.timeZone, width, zoomOut]
+  );
+  useTouchGestures(touch ? chart : null, panelDOMRef, touchTooltip, touchTime, chartContext.theme, proximitySeries);
   useRelationsPersistence(isPreview ? null : chart, { chartContext, onFieldConfigChange, onOptionsChange });
   // Data links on a click of a value, for a family with no tooltip (stat).
   const dataLinks = useMemo(() => chartModule.getDataLinks?.(chartContext), [chartModule, chartContext]);
@@ -271,7 +287,9 @@ export const EChart: React.FC<Props> = ({
     <>
       <div
         ref={panelDOMRef}
-        style={{ width, height }}
+        // Unpinned, a vertical swipe scrolls the page. Pinned, every drag moves the pin.
+        // https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action
+        style={{ width, height, touchAction: touch ? (tooltipState.pinned ? 'none' : 'pan-y') : undefined }}
         role={accessibleText === undefined ? undefined : 'img'}
         aria-label={accessibleText}
       />

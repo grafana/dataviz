@@ -10,7 +10,12 @@ import { type TimeDrag } from '../TimeDragContext';
  * The ticks are a fixed list for one range (`getTimeXTicks`), so the moved range gets its own list.
  * https://echarts.apache.org/en/option.html#xAxis.min
  */
-function showAxisRange(chart: EChartsType, { from, to }: AbsoluteTimeRange, timeZone: string, plotWidth: number) {
+export function showAxisRange(
+  chart: EChartsType,
+  { from, to }: AbsoluteTimeRange,
+  timeZone: string,
+  plotWidth: number
+) {
   const timeRange = { from: dateTime(from), to: dateTime(to), raw: { from: dateTime(from), to: dateTime(to) } };
   const ticks = getTimeXTicks(timeRange, timeZone, plotWidth);
   // The edge labels of the last range do not stay hidden.
