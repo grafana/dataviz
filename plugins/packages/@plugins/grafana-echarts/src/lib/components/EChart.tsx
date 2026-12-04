@@ -260,8 +260,14 @@ export const EChart: React.FC<Props> = ({
     onChangeTimeRange,
     zoomOut ?? undefined
   );
-  // Touch gestures (spike): cartesian charts only, because the hook takes every touch from ECharts.
-  const touch = !isPreview && chartContext.family === 'cartesian' && !isMultiValueSeriesType(chartContext.seriesType);
+  // Touch gestures (spike): the hook takes every touch from ECharts. It is for the cartesian charts, and for each
+  // chart with an ECharts brush (the time brush, the axis selection of a parallel chart). The brush calls
+  // `preventDefault` on each `touchstart`, so the page does not scroll. A parallel chart has no axis selection on touch.
+  const cartesian = chartContext.family === 'cartesian';
+  const touch =
+    !isPreview &&
+    !isMultiValueSeriesType(chartContext.seriesType) &&
+    (cartesian || timeAxis || chartContext.seriesType === 'parallel');
   const touchTooltip = useMemo(
     () => ({ state: tooltipState, pinAt: pinTooltipAt, dismiss: dismissTooltip }),
     [tooltipState, pinTooltipAt, dismissTooltip]
@@ -278,7 +284,15 @@ export const EChart: React.FC<Props> = ({
     let points: NavPoints | undefined;
     return () => (points ??= chartModule.getNavPoints?.(chartContext, { plotWidth: width, plotHeight: height }));
   }, [chartContext, chartModule, width, height]);
-  useTouchGestures(touch ? chart : null, panelDOMRef, touchTooltip, touchTime, chartContext.theme, getTouchPoints);
+  useTouchGestures(
+    touch ? chart : null,
+    panelDOMRef,
+    touchTooltip,
+    touchTime,
+    chartContext.theme,
+    getTouchPoints,
+    cartesian
+  );
   useRelationsPersistence(isPreview ? null : chart, { chartContext, onFieldConfigChange, onOptionsChange });
   // Data links on a click of a value, for a family with no tooltip (stat).
   const dataLinks = useMemo(() => chartModule.getDataLinks?.(chartContext), [chartModule, chartContext]);

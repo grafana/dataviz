@@ -50,7 +50,7 @@ export interface TouchTime {
 }
 
 /**
- * Touch gestures for a cartesian chart (spike). The hook owns every touch on the chart, so ECharts gets
+ * Touch gestures for a cartesian chart, and for a chart with an ECharts brush (spike). The hook owns every touch on the chart, so ECharts gets
  * no touch: no brush zoom, no axis pan. A tap and a scrub reach the tooltip as a ZRender mouse move and
  * click, the same path as a mouse. The hook has the listeners and the drawing. The decisions are in
  * `lib/echarts/touchGesture`.
@@ -76,12 +76,14 @@ export function useTouchGestures(
   time: TouchTime | null,
   theme: GrafanaTheme2,
   /** The points that the series draw (`ChartModule.getNavPoints`). A function, so a chart with no touch pays nothing. */
-  getPoints: () => NavPoints | undefined
+  getPoints: () => NavPoints | undefined,
+  /** True when a long press and a vertical drag select a y range: a cartesian chart. */
+  ySelect: boolean
 ): void {
-  const latest = useRef({ tooltip, time, theme, getPoints });
+  const latest = useRef({ tooltip, time, theme, getPoints, ySelect });
   useEffect(() => {
-    latest.current = { tooltip, time, theme, getPoints };
-  }, [tooltip, time, theme, getPoints]);
+    latest.current = { tooltip, time, theme, getPoints, ySelect };
+  }, [tooltip, time, theme, getPoints, ySelect]);
   // True when the x axis shows a range that a host with no bounds has to answer. `time` is null until the host has
   // its answer. If the host drew no new range, the x axis goes back (see `useTimeAxisPan`).
   const awaitsHost = useRef(false);
@@ -236,6 +238,7 @@ export function useTouchGestures(
       return {
         msPerPx: g.kind === 'armed' && latest.current.time ? msPerPixel(chart, g.start[0]) : null,
         horizontalBars: points?.horizontal === true,
+        ySelect: latest.current.ySelect,
         pinnedPx: pinned ? readNavGrid(chart, points).pixel(pinned) : null,
       };
     };
