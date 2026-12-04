@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.22.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.21.1...grafana-echarts-renderer/v0.22.0) (2026-12-04)
+
+
+### 🎉 Features
+
+* **cartesian:** support X tick rotation in Histogram mode ([#413](https://github.com/grafana/dataviz/issues/413)) ([#454](https://github.com/grafana/dataviz/issues/454)) ([f9f5846](https://github.com/grafana/dataviz/commit/f9f5846f1db3aee422efb853c46c132a53a6e743))
+* **echarts:** multivariate panel reads one-frame-per-series responses ([#500](https://github.com/grafana/dataviz/issues/500)) ([1afb744](https://github.com/grafana/dataviz/commit/1afb74412d1333de7c47eda1027c02c88a324504))
+
 ## [0.21.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.21.0...grafana-echarts-renderer/v0.21.1) (2026-12-04)
 
 
