@@ -262,12 +262,12 @@ export const EChart: React.FC<Props> = ({
   );
   // Touch gestures (spike): the hook takes every touch from ECharts. It is for the cartesian charts, and for each
   // chart with an ECharts brush (the time brush, the axis selection of a parallel chart). The brush calls
-  // `preventDefault` on each `touchstart`, so the page does not scroll. A parallel chart has no axis selection on touch.
+  // `preventDefault` on each `touchstart`, so the page does not scroll. A parallel chart has no axis selection on touch,
+  // and a candlestick and a boxplot have no time range gestures on touch.
   const cartesian = chartContext.family === 'cartesian';
-  const touch =
-    !isPreview &&
-    !isMultiValueSeriesType(chartContext.seriesType) &&
-    (cartesian || timeAxis || chartContext.seriesType === 'parallel');
+  const touch = !isPreview && (cartesian || timeAxis || chartContext.seriesType === 'parallel');
+  // The pin navigation and the y range select are for a cartesian chart with one value for each point.
+  const touchNav = cartesian && !isMultiValueSeriesType(chartContext.seriesType);
   const touchTooltip = useMemo(
     () => ({ state: tooltipState, pinAt: pinTooltipAt, dismiss: dismissTooltip }),
     [tooltipState, pinTooltipAt, dismissTooltip]
@@ -291,7 +291,7 @@ export const EChart: React.FC<Props> = ({
     touchTime,
     chartContext.theme,
     getTouchPoints,
-    cartesian
+    touchNav
   );
   useRelationsPersistence(isPreview ? null : chart, { chartContext, onFieldConfigChange, onOptionsChange });
   // Data links on a click of a value, for a family with no tooltip (stat).
@@ -307,9 +307,13 @@ export const EChart: React.FC<Props> = ({
     <>
       <div
         ref={panelDOMRef}
-        // Unpinned, a vertical swipe scrolls the page. Pinned, every drag moves the pin.
+        // A vertical swipe scrolls the page. On a pinned chart with pin navigation, every drag moves the pin.
         // https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action
-        style={{ width, height, touchAction: touch ? (tooltipState.pinned ? 'none' : 'pan-y') : undefined }}
+        style={{
+          width,
+          height,
+          touchAction: touch ? (tooltipState.pinned && touchNav ? 'none' : 'pan-y') : undefined,
+        }}
         role={accessibleText === undefined ? undefined : 'img'}
         aria-label={accessibleText}
       />
