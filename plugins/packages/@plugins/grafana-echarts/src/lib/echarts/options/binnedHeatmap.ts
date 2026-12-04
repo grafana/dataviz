@@ -197,6 +197,24 @@ export function getBinnedHeatmapYAxis(
 }
 
 /**
+ * Formats a bucket bound for the tooltip with core's `yAxis` unit and decimals. A number always gets the
+ * format. The label of an ordinal bucket gets it only when a unit or the decimals are set, as on the axis.
+ * As in the core tooltip, a number with no unit has no short form: 5000, and not 5 K as on the axis.
+ */
+export function getBinnedHeatmapYFormatter(yAxis: CoreHeatmapOptions['yAxis']): (bound: number | string) => string {
+  const format = getValueFormat(yAxis?.unit || 'none');
+  const formatNumber = (value: number) => formattedValueToString(format(value, yAxis?.decimals));
+  const formatsLabels = Boolean(yAxis?.unit) || yAxis?.decimals != null;
+  return (bound) => {
+    if (typeof bound === 'number') {
+      return formatNumber(bound);
+    }
+    const num = Number(bound);
+    return formatsLabels && bound !== '' && Number.isFinite(num) ? formatNumber(num) : bound;
+  };
+}
+
+/**
  * Encode cells as `[xStart, yStart, xEnd, yEnd, value]` tuples. The custom
  * series `renderItem` reads the two corners to size each rect; the value dim
  * ({@link HEATMAP_VALUE_DIM}) is what the visualMap maps to a color. ECharts

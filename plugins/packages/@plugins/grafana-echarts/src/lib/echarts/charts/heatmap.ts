@@ -45,6 +45,11 @@ export const heatmapChartModule: ChartModule = {
     return indexedFormatterResolver(formatters, ctx.formatValue, 'seriesIndex');
   },
 
+  // The cell layer draws its own "All" rows in the tooltip of the hovered cell (the buckets of its column,
+  // as core Heatmap), which needs the item trigger. With an overlay, the axis trigger stays: it lists each
+  // overlay series at the hovered time.
+  singleTooltipOnly: (ctx) => getOverlayFrames(ctx).length === 0,
+
   buildOption(
     ctx: ChartContext<HeatmapSeriesType>,
     base

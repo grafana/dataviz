@@ -21,7 +21,8 @@ const SAME_PATH_OPTIONS: Record<string, string[]> = {
   filterValues: ['le', 'ge'],
   yAxis: ['unit', 'decimals', 'min', 'max', 'reverse'],
   color: ['mode', 'fill', 'scale', 'exponent', 'min', 'max'],
-  rowsFrame: ['yBucketScale'],
+  rowsFrame: ['yBucketScale', 'value'],
+  cellValues: ['unit', 'decimals'],
   tooltip: ['mode', 'maxWidth', 'maxHeight'],
 };
 
