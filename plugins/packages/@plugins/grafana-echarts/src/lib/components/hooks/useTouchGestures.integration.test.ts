@@ -111,6 +111,29 @@ describe('useTouchGestures, pan of the time range', () => {
     chart.dispose();
   });
 
+  it('shows the moved range on a picture during the drag, and does not draw the chart again', () => {
+    const t = time();
+    const { chart } = mount(t);
+    const dom = chart.getDom();
+    const setOption = jest.spyOn(chart, 'setOption');
+    touch(dom, 'touchstart', [[200, 280]]);
+    jest.advanceTimersByTime(400);
+    // The plot is 350 px wide, so 35 px is one minute of the ten.
+    touch(dom, 'touchmove', [[235, 280]]);
+
+    expect(setOption).not.toHaveBeenCalled();
+    const [still, plot] = Array.from(dom.querySelectorAll('canvas')).slice(-2);
+    expect(plot.style.transform).toMatch(/^translateX\(35(\.\d+)?px\) scaleX\(1\)$/);
+    // The labels of 22:12:20 to 22:22:20.
+    expect(still.parentElement?.textContent).toBe('22:1522:20');
+
+    touch(dom, 'touchend', []);
+    expect(still.isConnected).toBe(false);
+    expect(setOption).toHaveBeenCalledTimes(1);
+    expect(t.onChangeTimeRange).toHaveBeenCalledTimes(1);
+    chart.dispose();
+  });
+
   it('stops at the end of the bounds of a host, with the same width', () => {
     const t = time({ bounds });
     const { chart, panBy, shownFrom } = mount(t);
