@@ -83,13 +83,7 @@ numeric field that shares its name with the X field is dropped as well.
 
 ## Multiple frames
 
-This is one of only **three** genuinely multi-frame models in the plugin. The
-other two are the [binned heatmap](./heatmap-binned.md) (which merges every
-heatmap frame into one cell set) and [part-to-whole](./part-to-whole.md) (which
-delegates frame handling to Grafana's `getFieldDisplayValues`). Everything in
-the [categorical model](./categorical.md) — pie's category path, radar, category
-cartesian, [multi-value.md](./multi-value.md), and the matrix heatmap — has its
-own rule for several frames; see [README.md](./README.md#known-limitations).
+Frame handling depends on the chart. See the [data-plane overview](./README.md#known-limitations) for the converters that combine several frames.
 
 Here, frames are iterated in order and each frame resolves **its own** X field,
 so `TimeSeriesMulti` (one frame per series, non-aligned timestamps — the
