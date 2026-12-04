@@ -273,6 +273,8 @@ export interface HierarchyTreeItem {
   value?: number;
   self?: number;
   itemStyle?: { color: string };
+  /** Sunburst only: contrast text for the node color (see `getSunburstSeries`). */
+  label?: { color: string };
   children?: HierarchyTreeItem[];
   /** Source row (see `HierarchyNode.sourceRowIndex`) for footer data links. */
   sourceRowIndex?: number;
