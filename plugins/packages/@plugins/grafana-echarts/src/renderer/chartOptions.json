@@ -1739,81 +1739,41 @@
         "description": "Axis: Placement",
         "tier": "default",
         "default": "auto",
-        "schema": { "enum": ["auto", "left", "right", "hidden"] },
-        "core": { "root": "fieldConfig", "path": "custom.axisPlacement" }
+        "schema": { "enum": ["auto", "left", "right", "hidden"] }
       },
       {
         "path": "custom.axisLabel",
         "description": "Axis: Label",
         "tier": "default",
         "default": "",
-        "schema": { "type": "string" },
-        "core": { "root": "fieldConfig", "path": "custom.axisLabel" }
+        "schema": { "type": "string" }
       },
-      {
-        "path": "custom.axisWidth",
-        "description": "Axis: Width",
-        "tier": "default",
-        "schema": { "type": "number" },
-        "core": { "root": "fieldConfig", "path": "custom.axisWidth" }
-      },
+      { "path": "custom.axisWidth", "description": "Axis: Width", "tier": "default", "schema": { "type": "number" } },
       {
         "path": "custom.axisGridShow",
         "description": "Axis: Show grid lines",
         "tier": "default",
-        "schema": { "enum": [true, false] },
-        "core": { "root": "fieldConfig", "path": "custom.axisGridShow" }
+        "schema": { "enum": [true, false] }
       },
       {
         "path": "custom.axisColorMode",
         "description": "Axis: Color",
         "tier": "default",
         "default": "text",
-        "schema": { "enum": ["text", "series"] },
-        "core": { "root": "fieldConfig", "path": "custom.axisColorMode" }
+        "schema": { "enum": ["text", "series"] }
       },
       {
         "path": "custom.axisBorderShow",
         "description": "Axis: Show border",
         "tier": "default",
         "default": false,
-        "schema": { "type": "boolean" },
-        "core": { "root": "fieldConfig", "path": "custom.axisBorderShow" }
-      },
-      {
-        "path": "custom.scaleDistribution",
-        "description": "Axis: Scale",
-        "tier": "default",
-        "default": { "type": "linear" },
-        "schema": {
-          "type": "object",
-          "properties": { "type": { "enum": ["linear", "log"] }, "log": { "enum": [2, 10] } },
-          "required": ["type"],
-          "additionalProperties": false
-        },
-        "core": { "root": "fieldConfig", "path": "custom.scaleDistribution" }
-      },
-      {
-        "path": "custom.axisCenteredZero",
-        "description": "Axis: Centered zero",
-        "tier": "default",
-        "default": false,
-        "schema": { "type": "boolean" },
-        "core": { "root": "fieldConfig", "path": "custom.axisCenteredZero" }
-      },
-      {
-        "path": "custom.axisSoftMin",
-        "description": "Axis: Soft min",
-        "tier": "default",
-        "schema": { "type": "number" },
-        "core": { "root": "fieldConfig", "path": "custom.axisSoftMin" }
+        "schema": { "type": "boolean" }
       },
       {
         "path": "custom.axisSoftMax",
         "description": "Axis: Soft max",
         "tier": "default",
-        "schema": { "type": "number" },
-        "core": { "root": "fieldConfig", "path": "custom.axisSoftMax" }
+        "schema": { "type": "number" }
       },
       {
         "path": "custom.transform",
