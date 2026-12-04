@@ -177,8 +177,8 @@ importers:
         specifier: 6.0.0
         version: 6.0.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(webpack-cli@7.3.1)(webpack@5.109.2)
       fork-ts-checker-webpack-plugin:
-        specifier: 9.2.0
-        version: 9.2.0(typescript@5.9.3)(webpack-cli@7.3.1)(webpack@5.109.2)
+        specifier: 9.2.3
+        version: 9.2.3(typescript@5.9.3)(webpack-cli@7.3.1)(webpack@5.109.2)
       glob:
         specifier: 14.0.7
         version: 14.0.7
@@ -394,8 +394,8 @@ importers:
         specifier: 6.0.0
         version: 6.0.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(webpack@5.108.4)
       fork-ts-checker-webpack-plugin:
-        specifier: 9.2.0
-        version: 9.2.0(typescript@5.9.3)(webpack@5.108.4)
+        specifier: 9.2.3
+        version: 9.2.3(typescript@5.9.3)(webpack@5.108.4)
       glob:
         specifier: 14.0.7
         version: 14.0.7
@@ -4427,8 +4427,8 @@ packages:
     resolution: {integrity: sha512-gIXjKqtFuWEgzFRJA9WCQeSJLZDjgJUOMCMzxtvFq/37KojM1BFGufqsCy0r4qSQmYLsZYMeyRqzIWOMup03sw==}
     engines: {node: '>=14'}
 
-  fork-ts-checker-webpack-plugin@9.2.0:
-    resolution: {integrity: sha512-twjHKpPoZEpSN7+xDIrJgt7R4uOtUsZySNCYVrQH+rLFbp54f70L/rkMIy4h1IkshTjbpbUKEWHgVzStGqafTw==}
+  fork-ts-checker-webpack-plugin@9.2.3:
+    resolution: {integrity: sha512-MPG77ZesIa1w/Y4860V8zNYWKafNp6zygsa8JlBL1t/pLKSwSWYOi03Ltn9erPL6A+bSjVRijEnQL3lIFFvucA==}
     engines: {node: '>=14.21.3'}
     peerDependencies:
       typescript: '>3.6.0'
@@ -12502,7 +12502,7 @@ snapshots:
       cross-spawn: 7.1.2
       signal-exit: 4.1.0
 
-  fork-ts-checker-webpack-plugin@9.2.0(typescript@5.9.3)(webpack-cli@7.3.1)(webpack@5.109.2):
+  fork-ts-checker-webpack-plugin@9.2.3(typescript@5.9.3)(webpack-cli@7.3.1)(webpack@5.109.2):
     dependencies:
       '@babel/code-frame': 7.29.7
       chalk: 4.1.2
@@ -12521,7 +12521,7 @@ snapshots:
     transitivePeerDependencies:
       - webpack-cli
 
-  fork-ts-checker-webpack-plugin@9.2.0(typescript@5.9.3)(webpack@5.108.4):
+  fork-ts-checker-webpack-plugin@9.2.3(typescript@5.9.3)(webpack@5.108.4):
     dependencies:
       '@babel/code-frame': 7.29.7
       chalk: 4.1.2
