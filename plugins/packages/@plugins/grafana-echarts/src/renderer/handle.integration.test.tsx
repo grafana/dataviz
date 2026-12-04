@@ -304,13 +304,12 @@ describe('the handle', () => {
     expect(doubleClickPlot(chart)).toBe(true);
     expect(chart.getOption().xAxis).toEqual([expect.objectContaining({ min: from, max: to - 180_000 })]);
 
-    // The x axis moves during the drag, and stops at the end of the data also.
+    // The chart draws once for the drag, on release, and the pan stops at the end of the data also.
     const setOption = jest.spyOn(chart, 'setOption');
     dragXAxis(chart, -600, chart.getHeight());
-    const xAxisOf = (call: number) =>
-      (setOption.mock.calls[call][0] as { xAxis: Array<Record<string, unknown>> }).xAxis;
-    expect(xAxisOf(0)).toEqual([expect.objectContaining({ min: expect.any(Number), max: expect.any(Number) })]);
-    expect(xAxisOf(1)).toEqual([expect.objectContaining({ min: from + 180_000, max: to })]);
+    expect((setOption.mock.calls[0][0] as { xAxis: unknown }).xAxis).toEqual([
+      expect.objectContaining({ min: from + 180_000, max: to }),
+    ]);
     setOption.mockRestore();
     expect(chart.getOption().xAxis).toEqual([expect.objectContaining({ min: from + 180_000, max: to })]);
     dragXAxis(chart, 600, chart.getHeight());

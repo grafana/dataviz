@@ -41,7 +41,25 @@ describe('time axis pan in the Grafana panel', () => {
     expect(range.to).toBeCloseTo(to - 120 * perPixel, -1);
   });
 
-  it('moves the x axis during the drag, and puts it back after a drag of less than 5 px', async () => {
+  it('removes the picture of the drag on release, and shows the canvases of the chart again', async () => {
+    const { chart, unmount } = renderPanel();
+    const dom = chart.getDom();
+    const canvases = () => Array.from(dom.querySelectorAll('canvas'));
+    const own = canvases();
+    const drawImage = jest.spyOn(CanvasRenderingContext2D.prototype, 'drawImage');
+
+    dragXAxis(chart, 120, height);
+    const after = canvases();
+    unmount();
+
+    // The drag made the picture from the canvases of the chart.
+    expect(drawImage).toHaveBeenCalled();
+    drawImage.mockRestore();
+    expect(after).toEqual(own);
+    expect(own.map((canvas) => canvas.style.opacity)).toEqual(own.map(() => ''));
+  });
+
+  it('does not change the x axis for a drag of less than 5 px', async () => {
     const { chart, onChangeTimeRange, unmount } = renderPanel();
 
     dragXAxis(chart, 4, height);

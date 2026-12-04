@@ -33,6 +33,7 @@ import { type RefObject, useEffect, useRef } from 'react';
 import { type EChartsTooltipController } from '../tooltip/types';
 import { CROSSHAIR_COLOR } from 'lib/echarts/tooltip/option';
 import { type TimeDrag } from '../TimeDragContext';
+import { type RangePreview, startRangePreview } from './rangePreview';
 import { showAxisRange } from './useTimeAxisPan';
 
 /** A press without a move for this long arms the range tools and shows their outline. */
@@ -63,8 +64,8 @@ export interface TouchTime {
  *   Pinned drag across it: the pin moves to the next series at the same point, each `STEP_PX`.
  * - Long press: an outline shows what a drag does. On the x-axis labels, a drag pans the time range.
  *   On the plot, a horizontal drag selects a time range and a vertical drag selects a y range.
- * - Pinch (with `time`): zoom and pan the time range. The axis shows the range during the pinch,
- *   and the dashboard gets it on release.
+ * - Pinch (with `time`): zoom and pan the time range. A picture of the chart shows the range during the pinch
+ *   (`startRangePreview`), and the dashboard gets it on release.
  *
  * https://developer.mozilla.org/en-US/docs/Web/API/Touch_events
  * https://echarts.apache.org/en/api.html#echartsInstance.getZr
@@ -163,11 +164,20 @@ export function useTouchGestures(
         t.onChangeTimeRange(range);
       }
     };
-    const restoreAxis = () => {
-      const t = latest.current.time;
-      if (t) {
-        showAxisRange(chart, t.range, t.timeZone, t.plotWidth);
-      }
+    // A pan and a pinch show the range on a picture of the chart, so the chart does not draw again on each move.
+    let preview: RangePreview | null | undefined;
+    const showPreview = (t: TouchTime, range: AbsoluteTimeRange) => {
+      preview ??= startRangePreview(chart, t.range, t.timeZone, t.plotWidth);
+      preview?.show(range);
+    };
+    const endPreview = () => {
+      preview?.clear();
+      preview = undefined;
+    };
+    /** The release of a pan or a pinch: the x axis shows the range until the dashboard has the data. */
+    const commitRange = (t: TouchTime, range: AbsoluteTimeRange) => {
+      showAxisRange(chart, range, t.timeZone, t.plotWidth);
+      changeRange(range);
     };
     const valueAt = (axis: { xAxisIndex: number } | { yAxisIndex: number }, px: number): number | null => {
       const v: unknown = chart.convertFromPixel(axis, px);
@@ -188,6 +198,7 @@ export function useTouchGestures(
     };
     const clearGesture = () => {
       clearTimeout(pressTimer);
+      endPreview();
       if (dragLine) {
         dragLine.clear();
         dragLine = null;
@@ -259,7 +270,6 @@ export function useTouchGestures(
       e.stopPropagation();
       clearGesture();
       if (e.touches.length === 2) {
-        restoreAxis();
         gesture = startPinch(e.touches[0], e.touches[1]);
       } else if (e.touches.length === 1) {
         gesture = { kind: 'pending', start: offset(e.touches[0]), pinned: pinnedTarget() };
@@ -286,7 +296,7 @@ export function useTouchGestures(
         const scale = distance(e.touches[0], e.touches[1]) / g.d0;
         g.range = pinchTimeRange(t.range, g.anchorMs, g.msPerPx, scale, (ax + bx) / 2 - g.m0, t.host?.bounds);
         if (g.range.to - g.range.from >= 1) {
-          showAxisRange(chart, g.range, t.timeZone, t.plotWidth);
+          showPreview(t, g.range);
         }
         return;
       }
@@ -330,7 +340,12 @@ export function useTouchGestures(
           const t = latest.current.time;
           if (t) {
             cur.range = panTimeRange(t.range, p[0] - cur.start[0], cur.perPx, t.host?.bounds);
-            showAxisRange(chart, cur.range, t.timeZone, t.plotWidth);
+            if (!preview) {
+              // The outline of the long press is not a part of the picture.
+              cur.clear();
+              zr.flush();
+            }
+            showPreview(t, cur.range);
           }
           return;
         }
@@ -447,10 +462,9 @@ export function useTouchGestures(
       }
       if (g.kind === 'pinch') {
         const t = latest.current.time;
+        endPreview();
         if (t && g.range && isRangeChange(t.range, g.range, g.msPerPx)) {
-          changeRange(g.range);
-        } else {
-          restoreAxis();
+          commitRange(t, g.range);
         }
         gesture = e.touches.length > 0 ? { kind: 'ignore' } : null;
         return;
@@ -481,9 +495,7 @@ export function useTouchGestures(
       } else if (g.kind === 'pan') {
         const t = latest.current.time;
         if (t && g.range && isRangeChange(t.range, g.range, g.perPx)) {
-          changeRange(g.range);
-        } else {
-          restoreAxis();
+          commitRange(t, g.range);
         }
       } else if (g.kind === 'select') {
         endSelect(g);
@@ -492,9 +504,6 @@ export function useTouchGestures(
 
     const onCancel = (e: TouchEvent) => {
       e.stopPropagation();
-      if (gesture?.kind === 'pinch' || gesture?.kind === 'pan') {
-        restoreAxis();
-      }
       clearGesture();
       gesture = null;
     };
