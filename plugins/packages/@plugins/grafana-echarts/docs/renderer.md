@@ -135,7 +135,7 @@ The `charts` come from the checked-in `src/renderer/chartOptions.json`. `src/ren
 - The `fieldConfig` list has each registered field option, with its id as the `path`.
 - The `schema` comes from the editor of the option: a switch is a `boolean`, a select or a radio is an `enum` of its values, and a number input or a slider is a number with its limits.
 - The `description` is the description of the option in the editor. An option with no description gets its category and its name.
-- `LEFT_OUT` lists each registered option that the file leaves out, with the reason (`delivery.17`). The file also leaves out the options that the chart row sets.
+- `LEFT_OUT` lists each registered option that every chart leaves out, with the reason (`delivery.17`). `LEFT_OUT_BY_CHART` lists the options that a chart mode does not apply. The file also leaves out the options that the chart row sets.
 - The file has no `histogram` option. The Renderer draws a saved viz spec with `histogram: true` as `seriesType: "histogram"` (`migrateHistogramOption`), and reads a chart row with `histogram: true` the same way.
 
 `chartOptions.test.ts` fails if `chartOptions.json` is not equal to that content, or if a registered option is not in the file and has no reason (`delivery.19`). `pnpm run test:ci` and `pnpm run check:renderer` run it. `check:renderer` also makes sure that the built file validates against `chart-options.schema.json` of the contract, that each `default` validates against its `schema`, and that `panels` has the version of each panel (`delivery.20`, `delivery.24`).
@@ -146,6 +146,8 @@ To add an option to the file:
 2. If the option has a custom editor, or a select with no fixed values, add its schema to `SCHEMAS` in `src/renderer/chartOptions.ts`. The schema must accept only the values that the Renderer applies (`delivery.18`). If the Renderer does not apply the option, or only the panel editor reads it, add it to `LEFT_OUT` with the reason.
 3. Run `UPDATE_CHART_OPTIONS=1 pnpm exec jest src/renderer/chartOptions.test.ts`. It writes `chartOptions.json`.
 4. Read the changes of `chartOptions.json`, then run `pnpm run check:renderer`.
+
+The histogram row leaves out Scale, Centered zero and Soft min. Histogram mode does not read them. The other cartesian rows keep them. The remaining histogram Axis settings have no `core`, because core Histogram has no Axis options. Removing a chart option changes Renderer data only; it does not change the contract version (`version.13`).
 
 #### The place of an option in the core panel
 

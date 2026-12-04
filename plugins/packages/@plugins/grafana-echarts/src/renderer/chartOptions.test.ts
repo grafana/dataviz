@@ -13,7 +13,7 @@ import {
   type ChartOptionLists,
   chartOptions,
   isAtOrInside,
-  LEFT_OUT,
+  leftOutOptions,
   registeredFieldOptions,
   registeredPanelOptions,
   rowOptions,
@@ -57,6 +57,7 @@ describe('chartOptions.json', () => {
     const { options, fieldConfig } = charts[row.name];
     const registered = registeredPanelOptions(row);
     const rowPaths = Object.keys(rowOptions(row));
+    const leftOut = leftOutOptions(row.name);
 
     // contract-rule: delivery.19. A registered option that the builder shows is in the file or has a reason.
     // contract-rule: renderer.68. The file has the options of each tier.
@@ -67,7 +68,7 @@ describe('chartOptions.json', () => {
         .filter(
           (path) =>
             !options.some((option) => isAtOrInside(option.path, path)) &&
-            !(path in LEFT_OUT) &&
+            !(path in leftOut) &&
             !rowPaths.some((rowPath) => isAtOrInside(path, rowPath))
         );
       expect(missing).toEqual([]);
@@ -85,7 +86,7 @@ describe('chartOptions.json', () => {
     it('has each registered field option, by its id', () => {
       const ids = registeredFieldOptions(row)
         .map((item) => item.id)
-        .filter((id) => !(id in LEFT_OUT));
+        .filter((id) => !(id in leftOut));
       expect(fieldConfig.map((option) => option.path)).toEqual(ids);
     });
 
@@ -109,10 +110,10 @@ describe('chartOptions.json', () => {
 
     // contract-rule: delivery.17. The `type` argument sets the paths of the row, and a left-out option has a reason.
     it('leaves out the options of the row and of LEFT_OUT', () => {
-      const leftOut = [...options, ...fieldConfig]
+      const excluded = [...options, ...fieldConfig]
         .map((option) => option.path)
-        .filter((path) => path in LEFT_OUT || rowPaths.some((rowPath) => isAtOrInside(path, rowPath)));
-      expect(leftOut).toEqual([]);
+        .filter((path) => path in leftOut || rowPaths.some((rowPath) => isAtOrInside(path, rowPath)));
+      expect(excluded).toEqual([]);
     });
   });
 });

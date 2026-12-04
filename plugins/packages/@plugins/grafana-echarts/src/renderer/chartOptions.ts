@@ -54,6 +54,21 @@ export const LEFT_OUT: Record<string, string> = {
   calculate: 'The calculation uses the heatmap transformation of Grafana, and the Renderer has no Grafana.',
 };
 
+/** Options that a chart mode does not apply, with the reason (`delivery.17`). */
+export const LEFT_OUT_BY_CHART: Record<string, Record<string, string>> = {
+  histogram: {
+    'custom.scaleDistribution': 'Histogram bars start at zero, so the count axis is linear.',
+    'custom.axisCenteredZero': 'Histogram counts are not negative, so the count axis starts at zero.',
+    'custom.axisSoftMin': 'The histogram count axis starts at zero and does not read Soft min.',
+  },
+};
+
+/** The options left out for a chart row, including those shared by all charts. */
+export const leftOutOptions = (chart: string): Record<string, string> => ({
+  ...LEFT_OUT,
+  ...LEFT_OUT_BY_CHART[chart],
+});
+
 const string: ValueSchema = { type: 'string' };
 const number: ValueSchema = { type: 'number' };
 const boolean: ValueSchema = { type: 'boolean' };
@@ -241,7 +256,14 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
   // `lib/grafana/fields/histogramStyle.ts` reads the field options as core Histogram does.
   histogram: {
     options: ['bucketCount', 'bucketSize', 'bucketOffset', 'combine', ...LEGEND, 'legend.calcs', ...TOOLTIP],
-    fieldConfig: [...AXIS, 'custom.stacking', 'custom.lineWidth', 'custom.fillOpacity', 'custom.gradientMode'],
+    // Core Histogram has no Axis options. The Renderer-only axis settings have no `core`.
+    fieldConfig: [
+      'custom.hideFrom',
+      'custom.stacking',
+      'custom.lineWidth',
+      'custom.fillOpacity',
+      'custom.gradientMode',
+    ],
   },
   candlestick: { options: [...LEGEND, 'legend.calcs', ...TOOLTIP], fieldConfig: AXIS },
   // `reduceOptions.values` has no item: the preset of the core row sets it.
@@ -397,15 +419,16 @@ export function chartOptions(): Record<string, ChartOptionLists> {
   const charts = Object.fromEntries(
     chartTypes.charts.map((row) => {
       const rowPaths = Object.keys(rowOptions(row));
+      const leftOut = leftOutOptions(row.name);
       const options = registeredPanelOptions(row).flatMap(({ item, tier }) =>
         // `delivery.17`: the `type` argument sets the paths of the row. The Renderer applies the options of each
         // tier (`renderer.68`, `preparePanel`).
-        tier === undefined || item.path in LEFT_OUT || rowPaths.some((path) => isAtOrInside(item.path, path))
+        tier === undefined || item.path in leftOut || rowPaths.some((path) => isAtOrInside(item.path, path))
           ? []
           : [toOption(item.path, item, tier, problems, coreOf('options', item.path, row.name))]
       );
       const fieldConfig = registeredFieldOptions(row).flatMap((item) =>
-        item.id in LEFT_OUT
+        item.id in leftOut
           ? []
           : [toOption(item.id, item, 'default', problems, coreOf('fieldConfig', item.id, row.name))]
       );
