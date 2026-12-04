@@ -229,6 +229,12 @@ export function parseSpec(input: unknown): ParseResult {
     ok: true,
     spec: {
       specVersion,
+      timeRange:
+        isObject(input.timeRange) &&
+        (typeof input.timeRange.from === 'string' || typeof input.timeRange.from === 'number') &&
+        (typeof input.timeRange.to === 'string' || typeof input.timeRange.to === 'number')
+          ? { from: input.timeRange.from, to: input.timeRange.to }
+          : undefined,
       panel: {
         type,
         title: typeof panel.title === 'string' && panel.title !== '' ? panel.title : undefined,

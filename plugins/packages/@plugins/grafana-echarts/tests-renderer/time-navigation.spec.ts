@@ -79,13 +79,13 @@ test('time range actions ask the App once, and a busy chart ignores more actions
   const { requests } = await draw(page, spec);
   const ui = controls(page);
   const chart = await gestures(page);
-  await expect(ui.reset).toHaveCount(0);
+  await expect(ui.reset).toBeDisabled();
 
   await chart.zoomOut();
   const wide = await nextRequest(page, 1);
   expect([wide.from, wide.to]).toEqual(['1790352127294', '1790353927294']);
   await expect(ui.zoomOut).toHaveCount(0);
-  await expect(ui.reset).toHaveCount(0);
+  await expect(ui.reset).toBeDisabled();
   await chart.zoomIn();
   await chart.zoomOut();
   await chart.startPan();
@@ -202,7 +202,7 @@ for (const onRefresh of [true, false]) {
     // contract-rule: delivery.29
     await draw(page, fixtureSpec('prometheus-line'), { onRefresh });
     const module = (await readMessages(page)).find((message) => message.type === 'module');
-    expect(module?.optionalControls).toEqual([]);
+    expect(module?.optionalControls).toEqual(['reset-with-refresh']);
     const chart = await gestures(page);
     await chart.zoomIn();
     if (onRefresh) {
@@ -210,8 +210,8 @@ for (const onRefresh of [true, false]) {
       await answer(page, { type: 'setRefreshed', id: request.id, ok: true });
       await expect(controls(page).refresh).toBeEnabled();
     }
-    await expect(page.frameLocator('#app').locator('[data-viz-control]')).toHaveCount(0);
-    await expect(controls(page).reset).toHaveCount(0);
+    await expect(page.frameLocator('#app').locator('[data-viz-control]')).toHaveCount(onRefresh ? 1 : 0);
+    await expect(controls(page).reset).toHaveCount(onRefresh ? 1 : 0);
     await expect(controls(page).zoomOut).toHaveCount(0);
   });
 }
