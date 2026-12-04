@@ -29,15 +29,21 @@ export function addCartesianTimeZoneOption(builder: PanelOptionsEditorBuilder<Pa
   });
 }
 
-/** Register the core annotation options. Boxplot and histogram hide them. Rendered by `readAnnotationDisplay`. */
-export function addCartesianAnnotationOptions(builder: PanelOptionsEditorBuilder<PanelOptions>) {
+/**
+ * Register the core annotation options. Rendered by `readAnnotationDisplay`. `showIfChart` is false for a
+ * chart that draws no annotations: by default boxplot and histogram, which have no time axis.
+ */
+export function addCartesianAnnotationOptions(
+  builder: PanelOptionsEditorBuilder<PanelOptions>,
+  showIfChart: typeof showIfAnnotationOption = showIfAnnotationOption
+) {
   builder.addBooleanSwitch({
     path: 'annotations.multiLane',
     category,
     name: 'Enable multi-row annotations',
     description: 'Breaks each annotation frame into a separate row in the visualization',
     showIf: (options, data, annotations, context?: ShowIfContext) =>
-      showIfAnnotationOption(options, data, annotations, context) &&
+      showIfChart(options, data, annotations, context) &&
       annotationFrames(annotations).filter((frame) => frame.length > 0).length > 1,
   });
 
@@ -50,6 +56,6 @@ export function addCartesianAnnotationOptions(builder: PanelOptionsEditorBuilder
     editor: AnnotationLinesSwitchEditor,
     defaultValue: undefined,
     showIf: (options, data, annotations, context?: ShowIfContext) =>
-      showIfAnnotationOption(options, data, annotations, context) && annotationFrames(annotations).length > 0,
+      showIfChart(options, data, annotations, context) && annotationFrames(annotations).length > 0,
   });
 }

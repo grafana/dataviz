@@ -72,8 +72,8 @@ export interface ChartContext<T = SeriesType, C = EChartsFieldConfig, V = EChart
   timeRange: TimeRange;
   options: PanelOptions;
   /**
-   * The annotation frames of the panel (`PanelData.annotations`). Only the cartesian time axis
-   * draws them. https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/annotate-visualizations/
+   * The annotation frames of the panel (`PanelData.annotations`). Only a time x axis draws them
+   * (cartesian and binned heatmap). https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/annotate-visualizations/
    */
   annotations?: DataFrame[];
   /**

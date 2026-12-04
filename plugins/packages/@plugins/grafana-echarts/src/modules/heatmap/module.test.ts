@@ -1,4 +1,10 @@
-import { PanelOptionsEditorBuilder, type StandardEditorContext } from '@grafana/data';
+import {
+  DataTopic,
+  FieldType,
+  PanelOptionsEditorBuilder,
+  type StandardEditorContext,
+  toDataFrame,
+} from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 import 'test/standardRegistries';
 import { type PanelOptions } from 'types';
@@ -34,6 +40,27 @@ describe('heatmap module', () => {
     const showIf = await showIfOf('heatmapColorScheme');
     expect(showIf(options('matrix', 'opacity'))).toBe(true);
     expect(showIf(options('matrix', 'scheme'))).toBe(true);
+  });
+
+  it('asks for the dashboard annotations, as core Heatmap', async () => {
+    const { plugin } = await import('./module');
+    // A Scenes dashboard removes `data.annotations` for a panel plugin with no annotation support.
+    expect(plugin.dataSupport.annotations).toBe(true);
+  });
+
+  it('shows the annotation options only in the Binned layout', async () => {
+    const showIf = await showIfOf('annotations');
+    const annotations = [toDataFrame({ meta: { dataTopic: DataTopic.Annotations }, fields: [] })];
+    expect(showIf(options('binned', 'scheme'), [], annotations)).toBe(true);
+    expect(showIf(options('matrix', 'scheme'), [], annotations)).toBe(false);
+  });
+
+  it('hides the annotation options on a value x axis, which draws no annotations', async () => {
+    const showIf = await showIfOf('annotations');
+    const annotations = [toDataFrame({ meta: { dataTopic: DataTopic.Annotations }, fields: [] })];
+    const frame = (type: FieldType) => [toDataFrame({ fields: [{ name: 'x', type, values: [1, 2] }] })];
+    expect(showIf(options('binned', 'scheme'), frame(FieldType.time), annotations)).toBe(true);
+    expect(showIf(options('binned', 'scheme'), frame(FieldType.number), annotations)).toBe(false);
   });
 
   it('hides the heatmap color scheme in the Binned layout with the opacity mode', async () => {

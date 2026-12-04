@@ -5,10 +5,12 @@ import { cartesianOverrideOptions } from 'editor/cartesian';
 import { heatmapLegendCategoryName, seriesCategoryName } from 'editor/constants';
 import { type EChartsFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { addCartesianAnnotationOptions } from 'lib/grafana/editor/cartesian/annotations';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
 import { addCoreHeatmapOptions } from 'lib/grafana/editor/heatmap/core-options';
 import { preloadHeatmapCalculator } from 'lib/grafana/heatmap/calculate';
+import { isTimeField } from 'lib/grafana/narrowing';
 import { heatmapColorSchemeDefault, heatmapLayoutDefault } from 'lib/echarts/options/constants';
 import { heatmapColorSchemeOptions, heatmapLayoutOptions } from 'modules/heatmap/constants';
 import { type PanelOptions } from 'types';
@@ -112,8 +114,19 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(
     // built. So we don't have the field config override that we want to know if a field has been selected to render as a cartesian series.
     addCommonLegendAndTooltip(builder);
 
+    // Core "Annotations" options. Only the Binned layout with a time x axis draws annotations.
+    addCartesianAnnotationOptions(
+      builder,
+      (options, data) =>
+        options.heatmapLayout !== 'matrix' && (data ?? []).every((frame) => frame.fields.some(isTimeField))
+    );
+
     return builder;
   })
+  // Receive the dashboard annotations in `data.annotations`, as core Heatmap. Without this, a Scenes
+  // dashboard removes them before the panel renders (`VizPanel` reads `plugin.dataSupport`).
+  // https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/panel/PanelPlugin.ts
+  .setDataSupport({ annotations: true })
   // Best fit whenever the data is tagged as a Grafana heatmap frame (opts in
   // via `"suggestions": true` in plugin.json).
   .setSuggestionsSupplier(heatmapSuggestionsSupplier)

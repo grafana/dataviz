@@ -36,6 +36,7 @@ import { calculateHeatmapFrames } from 'lib/grafana/heatmap/calculate';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { type EChartsFrame } from 'lib/grafana/types';
 import { type HeatmapColorScalePlacement, type HeatmapYBucketScale, type PanelOptions } from 'types';
+import { buildTimeAnnotationSeries, getAnnotationLaneMargin } from './annotations';
 import {
   type BaseOptionParts,
   type ChartContext,
@@ -45,6 +46,14 @@ import {
 
 /** A single entry in the binned heatmap composite series (custom cells + cartesian overlays). */
 type BinnedHeatmapSeries = Exclude<NonNullable<EChartBinnedHeatmapOption['series']>, unknown[]>;
+
+/**
+ * The annotation lines and markers of the time x axis. A region has a line at each edge and no
+ * band, as core Heatmap (`canvasRegionRendering={false}`): a band changes the cell colors.
+ * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/heatmap/HeatmapPanel.tsx
+ */
+const buildAnnotationSeries = (ctx: ChartContext<HeatmapSeriesType>) =>
+  buildTimeAnnotationSeries(ctx, { regionOpacity: 0 });
 
 /**
  * Frames drawn as cartesian overlays (line/bar/scatter) on top of the heatmap cells, selected by the per-field override.
@@ -152,12 +161,9 @@ function buildEmptyBinnedHeatmapOption(
   placement: HeatmapColorScalePlacement,
   plotWidth: number | undefined
 ): EChartBinnedHeatmapOption {
-  const { options, timeRange, timeZone } = ctx;
+  const { options } = ctx;
 
-  const xAxis = mergeAxisStyle<XAXisOption>(cartesianTimeDefaultOptions.xAxis, axisStyle, {
-    ...getTimeAxisBounds(timeRange),
-    ...getTimeXTicks(timeRange, timeZone, plotWidth),
-  });
+  const xAxis = buildXAxisOption(null, ctx, axisStyle, plotWidth);
   const yAxis = mergeAxisStyle<YAXisOption>(cartesianTimeDefaultOptions.yAxis, axisStyle, {
     zlevel: options.zLevel?.axis,
   });
@@ -167,7 +173,7 @@ function buildEmptyBinnedHeatmapOption(
     grid: getHeatmapGrid(placement, isGrafanaLegend ? undefined : options.legend),
     xAxis,
     yAxis,
-    series: [],
+    series: buildAnnotationSeries(ctx),
   };
 }
 
@@ -191,18 +197,23 @@ const buildYAxisOption = (
   return yAxis;
 };
 
+/** The x axis. With no heatmap (each series is hidden), it is the time axis. */
 const buildXAxisOption = (
-  heatmap: BinnedHeatmapData,
+  heatmap: BinnedHeatmapData | null,
   ctx: ChartContext<HeatmapSeriesType>,
   axisStyle: CartesianAxisOption | TimeAxisBaseOption,
   plotWidth: number | undefined
 ) => {
   const xAxisIsTime = heatmap?.xIsTime ?? true;
 
-  const getTimeAxisOptions: () => TimeAxisBaseOption = () => ({
-    ...getTimeAxisBounds(ctx.timeRange),
-    ...getTimeXTicks(ctx.timeRange, ctx.timeZone, plotWidth),
-  });
+  const getTimeAxisOptions: () => TimeAxisBaseOption = () => {
+    const ticks = getTimeXTicks(ctx.timeRange, ctx.timeZone, plotWidth);
+    return {
+      ...getTimeAxisBounds(ctx.timeRange),
+      ...ticks,
+      axisLabel: { ...ticks.axisLabel, ...getAnnotationLaneMargin(ctx) },
+    };
+  };
   const getCategoricalAxisOption: () => CartesianAxisOption = () => ({ type: 'value' });
 
   const heatmapAxisExtras: CartesianAxisOption | TimeAxisBaseOption = xAxisIsTime
@@ -253,6 +264,10 @@ const buildSeries = (
     // https://echarts.apache.org/en/option.html#series-line.animation
     series.push({ ...cartesian, animation: false, yAxisIndex: (overlayAxes?.seriesYAxisIndex[i] ?? 0) + 1 });
   });
+  // The annotation series go last, so the index of the cells and of each overlay series does not change.
+  if (heatmap.xIsTime) {
+    series.push(...buildAnnotationSeries(ctx));
+  }
   return series;
 };
 

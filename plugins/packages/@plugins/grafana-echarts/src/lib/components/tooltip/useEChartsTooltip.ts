@@ -617,13 +617,16 @@ export function useEChartsTooltip(
      * hide for item-triggered tooltips. A no-op for axis tooltips and in proximity
      * mode, where `globalout` and `onMove` respectively own hiding instead.
      */
+    // Whether the last element that the cursor left is an annotation marker.
+    let leftMarker = false;
     const onMouseOut = (params?: ECElementEvent) => {
       drillDownHoverRef.current = false;
       // Nothing is hovered *yet*; a move onto an adjacent mark reports its `mouseover`
       // in this same dispatch, and `settleFocus` reads the ref once both have run.
       hoveredRef.current = null;
       scheduleSettle();
-      if (isAnnotationMarker(params)) {
+      leftMarker = isAnnotationMarker(params);
+      if (leftMarker) {
         liveAnchorRef.current = null;
       }
       if (latestRef.current.pinned) {
@@ -687,7 +690,11 @@ export function useEChartsTooltip(
       if (latestRef.current.pinned) {
         return;
       }
-      cancelHide();
+      // The hide of a marker tooltip stays for a data element: its tooltip cancels the hide when it
+      // shows (`sink`), and a Hidden panel tooltip shows none, so the marker tooltip must close.
+      if (!leftMarker || isAnnotationMarker(params)) {
+        cancelHide();
+      }
       if (isAnnotationMarker(params)) {
         update({ anchor: liveAnchorRef.current });
       }
