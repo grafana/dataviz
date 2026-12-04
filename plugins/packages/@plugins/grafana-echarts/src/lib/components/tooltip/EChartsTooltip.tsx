@@ -324,8 +324,10 @@ export const EChartsTooltip: React.FC<Props> = ({ state, dismiss, annotate, mode
   // expands into several rows sharing one series index, so bolding "the" active
   // row would bold all of them. Fall back to no active row in that case.
   const activeSeriesIndex = mode === TooltipDisplayMode.Multi ? state.activeSeriesIndex : null;
-  const activeRowCount = model.rows.filter((row) => row.seriesIndex === activeSeriesIndex).length;
-  const items = model.rows.map((row) => rowToItem(row, activeRowCount === 1 ? activeSeriesIndex : null));
+  // A model can give other rows for the pinned tooltip (see `TooltipModel.pinnedRows`).
+  const rows = (pinned && model.pinnedRows) || model.rows;
+  const activeRowCount = rows.filter((row) => row.seriesIndex === activeSeriesIndex).length;
+  const items = rows.map((row) => rowToItem(row, activeRowCount === 1 ? activeSeriesIndex : null));
 
   // The footer is interactive, so it is only shown when pinned (the tooltip only
   // receives pointer events when pinned). Mirrors core Grafana, which shows the

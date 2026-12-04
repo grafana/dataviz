@@ -91,35 +91,35 @@ export function buildBinnedHeatmapTooltipModel(
     const cell = param?.dataIndex != null ? data.cells[param.dataIndex] : undefined;
     const source = cell ? { field: cell.field, rowIndex: cell.rowIndex } : undefined;
 
-    let rows: TooltipRow[];
-    if (ctx.allBuckets && cell) {
-      rows = columnOf(cell.xStart)
-        // As in core, a bucket with no value or a value of 0 has no row.
-        .filter((other) => other.value)
-        .map((other) => {
-          const bucket = bucketRow(other.yStart, other.yEnd);
-          return {
-            color: other === cell ? color : ctx.colorOf?.(other.value ?? NaN),
-            label: `${bucket.label} ${bucket.value}`,
-            value: formatEChartsValue(other.value, ctx.formatValue),
-            rawValue: other.value,
-            emphasis: other === cell,
-            source: { field: other.field, rowIndex: other.rowIndex },
-          };
-        });
-    } else {
-      rows = [
-        {
-          color,
-          label: data.valueName,
-          value: formatEChartsValue(value, ctx.formatValue),
-          rawValue: typeof value === 'number' ? value : null,
-          source,
-        },
-        bucketRow(Number(tuple[1]), Number(tuple[3])),
-        ...(data.xInterval ? [{ label: 'Duration', value: formatMilliseconds(data.xInterval) }] : []),
-      ];
-    }
+    const cellRows: TooltipRow[] = [
+      {
+        color,
+        label: data.valueName,
+        value: formatEChartsValue(value, ctx.formatValue),
+        rawValue: typeof value === 'number' ? value : null,
+        source,
+      },
+      bucketRow(Number(tuple[1]), Number(tuple[3])),
+      ...(data.xInterval ? [{ label: 'Duration', value: formatMilliseconds(data.xInterval) }] : []),
+    ];
+    // All mode: the rows of the column. As in core, the pinned tooltip has the rows of the cell.
+    const columnRows =
+      ctx.allBuckets && cell
+        ? columnOf(cell.xStart)
+            // As in core, a bucket with no value or a value of 0 has no row.
+            .filter((other) => other.value)
+            .map((other) => {
+              const bucket = bucketRow(other.yStart, other.yEnd);
+              return {
+                color: other === cell ? color : ctx.colorOf?.(other.value ?? NaN),
+                label: `${bucket.label} ${bucket.value}`,
+                value: formatEChartsValue(other.value, ctx.formatValue),
+                rawValue: other.value,
+                emphasis: other === cell,
+                source: { field: other.field, rowIndex: other.rowIndex },
+              };
+            })
+        : undefined;
 
     // Time-style header: the x (time/value) goes in `value`, matching core's
     // heatmap tooltip composition.
@@ -130,7 +130,8 @@ export function buildBinnedHeatmapTooltipModel(
         value: formatX(data.xHeaderAtEnd ? Number(tuple[2]) : xStart),
         coordinate: { type: data.xIsTime ? 'time' : 'number', value: xStart },
       },
-      rows,
+      rows: columnRows ?? cellRows,
+      ...(columnRows && { pinnedRows: cellRows }),
       source,
     };
   };

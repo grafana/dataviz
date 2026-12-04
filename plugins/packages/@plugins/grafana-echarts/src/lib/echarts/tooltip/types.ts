@@ -49,6 +49,11 @@ export interface TooltipModel {
   header: TooltipHeaderItem;
   rows: TooltipRow[];
   /**
+   * The rows of the pinned tooltip, when they are not `rows`. The binned heatmap sets it in the All mode:
+   * as core Heatmap, a pinned tooltip shows only the rows of the hovered cell.
+   */
+  pinnedRows?: TooltipRow[];
+  /**
    * Source field + row of the single hovered item (present only when one item is
    * focused, i.e. Single mode / a single hovered slice). The React footer reads
    * data links and label-based ad-hoc filters from it. Kept as raw `Field`/row so

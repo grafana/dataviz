@@ -127,5 +127,16 @@ describe('buildBinnedHeatmapTooltipModel', () => {
         [false, 'color-5'],
       ]);
     });
+
+    it('gives the rows of the hovered cell for the pinned tooltip, as core', () => {
+      const { pinnedRows } = buildBinnedHeatmapTooltipModel(data, all)(hover);
+
+      expect(pinnedRows?.map(({ label, value }) => [label, value])).toEqual([
+        ['Value', '3'],
+        ['Bucket', '0-1'],
+      ]);
+      // Single mode has one set of rows.
+      expect(buildBinnedHeatmapTooltipModel(data, ctx)(hover).pinnedRows).toBeUndefined();
+    });
   });
 });
