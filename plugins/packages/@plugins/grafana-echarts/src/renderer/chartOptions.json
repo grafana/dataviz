@@ -4666,10 +4666,55 @@
       },
       {
         "path": "heatmapColorScheme",
-        "description": "The color gradient of the cells.",
+        "description": "The colors of the cells. A gradient has no steps. Each other scheme is a scheme of core Heatmap.",
         "tier": "default",
         "default": "spectral",
-        "schema": { "enum": ["spectral", "turbo", "blues", "magma"] }
+        "schema": {
+          "enum": [
+            "spectral",
+            "turbo",
+            "blues",
+            "magma",
+            "BrBG",
+            "PiYG",
+            "PRGn",
+            "PuOr",
+            "RdBu",
+            "RdGy",
+            "RdYlBu",
+            "RdYlGn",
+            "Spectral",
+            "Blues",
+            "Greens",
+            "Greys",
+            "Oranges",
+            "Purples",
+            "Reds",
+            "Turbo",
+            "Cividis",
+            "Viridis",
+            "Magma",
+            "Inferno",
+            "Plasma",
+            "Warm",
+            "Cool",
+            "Cubehelix",
+            "BuGn",
+            "BuPu",
+            "GnBu",
+            "OrRd",
+            "PuBuGn",
+            "PuBu",
+            "PuRd",
+            "RdPu",
+            "YlGnBu",
+            "YlGn",
+            "YlOrBr",
+            "YlOrRd",
+            "Rainbow",
+            "Sinebow"
+          ]
+        }
       },
       {
         "path": "rowsFrame.yBucketScale",
@@ -4725,6 +4770,20 @@
         "default": "scheme",
         "schema": { "enum": ["scheme", "opacity"] },
         "core": { "root": "options", "path": "color.mode" }
+      },
+      {
+        "path": "color.steps",
+        "description": "The number of colors of a core scheme. A gradient has no steps.",
+        "tier": "default",
+        "default": 64,
+        "schema": { "type": "integer", "minimum": 2, "maximum": 128 }
+      },
+      {
+        "path": "color.reverse",
+        "description": "Show the colors in the opposite sequence.",
+        "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" }
       },
       {
         "path": "color.min",
