@@ -12,7 +12,7 @@ import { GraphTransform, StackingMode } from '@grafana/schema';
 import { type LineSeriesOption } from 'echarts';
 import { type OptionDataValue } from 'echarts/types/src/util/types';
 import { getBarRadius } from 'lib/echarts/options/cartesian';
-import { connectStackedLines } from 'lib/echarts/converters/stackedLines';
+import { connectStackedLines, stackTop } from 'lib/echarts/converters/stackedLines';
 import {
   estimateBarThickness,
   getBarFillColor,
@@ -75,6 +75,23 @@ export function resolveDrawnValues(
     }
   }
   return result;
+}
+
+/**
+ * The y position where each source draws each point: the drawn value (see `resolveDrawnValues`), plus the
+ * values below it for a source in a stack.
+ */
+export function resolveDrawnPositions(
+  sources: CartesianValueSource[],
+  stacking: StackingMode
+): Array<Array<number | null>> {
+  const positions = resolveDrawnValues(sources, stacking);
+  for (const indexes of getStacks(sources).values()) {
+    const stack = indexes.map((index) => positions[index]);
+    const tops = stack.map((values, k) => values.map((_, point) => stackTop(stack, k, point)));
+    indexes.forEach((index, k) => (positions[index] = tops[k]));
+  }
+  return positions;
 }
 
 /**

@@ -192,6 +192,18 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
       }
       dismiss();
     };
+    // A touch has no compatibility `mousedown` (the touch gestures cancel it), so a touch outside also dismisses.
+    // A touch on the chart itself moves the pin (`useTouchGestures`).
+    const onDocTouchStart = (event: TouchEvent) => {
+      const target = event.target;
+      if (target instanceof Node && containerRef.current?.contains(target)) {
+        return;
+      }
+      if (target instanceof Element && target.closest(`[${TOOLTIP_MARKER_ATTR}]`)) {
+        return;
+      }
+      dismiss();
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         dismiss();
@@ -212,10 +224,12 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
     // Capture phase so an outside press dismisses before other handlers act on
     // it, and so scrolls of nested containers (which do not bubble) are seen.
     document.addEventListener('mousedown', onDocMouseDown, true);
+    document.addEventListener('touchstart', onDocTouchStart, true);
     document.addEventListener('keydown', onKeyDown);
     window.addEventListener('scroll', onScroll, true);
     return () => {
       document.removeEventListener('mousedown', onDocMouseDown, true);
+      document.removeEventListener('touchstart', onDocTouchStart, true);
       document.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('scroll', onScroll, true);
     };
@@ -293,6 +307,8 @@ export function useEChartsTooltip(
   const liveHitRef = useRef<TooltipTarget | null>(null);
   // Whether the hovered mark is a treemap parent, whose click drills down instead of pinning.
   const drillDownHoverRef = useRef(false);
+  // The pin function of the bound listeners, for `pinAt`.
+  const pinWithRef = useRef<((item: EChartsTooltipState['pinnedItem']) => void) | null>(null);
 
   // The mark the cursor is on right now (`null` for none), written by the hover handlers
   // and read once the whole event has been dispatched — see `settleFocus`.
@@ -813,6 +829,7 @@ export function useEChartsTooltip(
       pinWith(null);
     };
 
+    pinWithRef.current = pinWith;
     zr.on('mousemove', onMove);
     zr.on('globalout', onGlobalOut);
     zr.on('click', onZrClick);
@@ -821,6 +838,7 @@ export function useEChartsTooltip(
     chart.on('click', onChartClick);
 
     return () => {
+      pinWithRef.current = null;
       // On unmount EChart disposes the instance in its layout-effect cleanup,
       // which drops zr/instance listeners; guard against a disposed instance.
       // https://echarts.apache.org/en/api.html#echartsInstance.isDisposed
@@ -838,5 +856,22 @@ export function useEChartsTooltip(
 
   usePinnedDismiss(state.pinned, dismiss, containerRef);
 
-  return { state, sink, reportTrigger, dismiss };
+  // The same path as a click at `offset`. With no `target`, the click pins the hovered item, as `onChartClick`.
+  const pinAt = useCallback<EChartsTooltipController['pinAt']>(
+    (target, [x, y]) => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (rect == null) {
+        return;
+      }
+      livePositionRef.current = { x: rect.left + x, y: rect.top + y };
+      if (target != null) {
+        liveAnchorRef.current = null;
+        liveHitRef.current = target;
+      }
+      pinWithRef.current?.(target ?? liveHitRef.current ?? hoveredRef.current);
+    },
+    [containerRef]
+  );
+
+  return { state, sink, reportTrigger, dismiss, pinAt };
 }
