@@ -1964,6 +1964,63 @@
         "type": "grafana-testdata-datasource",
         "uid": "trlxrdZVk"
       },
+      "description": "The Axis options of the count axis: Placement Right, Label, Show grid lines Off, Color Series, Show border and Soft max 10. Core Histogram has no Axis options, so there is no core twin.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisPlacement": "right",
+            "axisLabel": "Requests",
+            "axisGridShow": false,
+            "axisColorMode": "series",
+            "axisBorderShow": true,
+            "axisSoftMax": 10
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 144
+      },
+      "id": 37,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "seriesType": "histogram",
+        "bucketSize": 1
+      },
+      "targets": [
+        {
+          "scenarioId": "csv_content",
+          "csvContent": "value\n0\n1\n1\n2\n2\n2\n3\n3\n4\n9",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A"
+        }
+      ],
+      "title": "ECharts: Axis options of the count axis",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
       "description": "ECharts-only: X tick rotation -45 keeps the long bucket labels apart. Core Histogram has no such option.",
       "fieldConfig": {
         "defaults": {
@@ -1979,9 +2036,9 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 144
+        "y": 152
       },
-      "id": 37,
+      "id": 38,
       "options": {
         "legend": {
           "showLegend": true,

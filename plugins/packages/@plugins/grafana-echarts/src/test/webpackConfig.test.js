@@ -24,7 +24,8 @@ describe('webpack configuration', () => {
     expect(standalone.entry).toEqual({ module: path.resolve(process.cwd(), 'src/modules/part-to-whole/module.tsx') });
     expect(standalone.output.publicPath).toBe('public/plugins/grafana-echartsparttowhole-panel/');
     const [banner] = pluginsNamed(standalone.plugins, 'BannerPlugin');
-    expect(banner.options.banner).toBe('/* [create-plugin] plugin: grafana-echartsparttowhole-panel@0.1.0 */');
+    const { version } = require('../modules/part-to-whole/package.json');
+    expect(banner.options.banner).toBe(`/* [create-plugin] plugin: grafana-echartsparttowhole-panel@${version} */`);
   });
 
   it('builds the Relations panel as the only standalone entry', async () => {

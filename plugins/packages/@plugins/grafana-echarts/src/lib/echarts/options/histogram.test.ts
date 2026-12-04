@@ -9,9 +9,19 @@ import {
   toDataFrame,
   type ValueMapping,
 } from '@grafana/data';
-import { GraphGradientMode, LegendDisplayMode, StackingMode, TooltipDisplayMode } from '@grafana/schema';
+import {
+  AxisColorMode,
+  AxisPlacement,
+  GraphGradientMode,
+  LegendDisplayMode,
+  ScaleDistribution,
+  StackingMode,
+  TooltipDisplayMode,
+} from '@grafana/schema';
 import { type CustomSeriesOption } from 'echarts';
-import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
+import { type GridOption, type TopLevelFormatterParams } from 'echarts/types/dist/shared';
+import { type ValueAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
+import { type YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { cartesianChartModule } from 'lib/echarts/charts/cartesian';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { buildHistogramModel } from 'lib/echarts/converters/histogram';
@@ -281,6 +291,103 @@ describe('histogram field settings', () => {
     expect(c.map((row) => row[3])).toEqual([1, 2]);
     expect(option.yAxis).toEqual(expect.objectContaining({ minInterval: 1 }));
     expect(option.yAxis).not.toEqual(expect.objectContaining({ max: 1 }));
+  });
+
+  // The Axis options of the first count field set the count axis (#411).
+  describe('the Axis options', () => {
+    const yAxisOf = (custom: Record<string, unknown>, config: FieldConfig = {}, second?: Record<string, unknown>) => {
+      const fields: Parameters<typeof customFrame>[0] = [['A', [1, 2, 11], custom]];
+      if (second) {
+        fields.push(['B', [3, 4, 12], second]);
+      }
+      const frames = [customFrame(fields)];
+      frames[0].fields[1].config = { ...frames[0].fields[1].config, ...config };
+      const option = buildHistogramOption({
+        model: buildHistogramModel(frames, { bucketSize: 10 }, theme)!,
+        theme,
+        options: { legend, ...noPanelOptions } as PanelOptions,
+        fieldConfig: noOverrides,
+        isGrafanaLegend: true,
+      });
+      const color = (option.series as CustomSeriesOption[])[0].itemStyle?.color;
+      return { yAxis: option.yAxis as ValueAxisBaseOption & YAXisOption, grid: option.grid as GridOption, color };
+    };
+    const range = (yAxis: ValueAxisBaseOption) => {
+      const end = (bound: unknown) => (typeof bound === 'function' ? bound({ min: 0, max: 2 }) : bound);
+      return [end(yAxis.min), end(yAxis.max)];
+    };
+
+    it('draws the count axis on the left, with grid lines and no name, with no Axis option', () => {
+      const { yAxis } = yAxisOf({});
+      expect(yAxis).toEqual(expect.objectContaining({ type: 'value', position: 'left', minInterval: 1 }));
+      expect(yAxis.splitLine?.show).toBe(true);
+      expect(yAxis.name).toBeUndefined();
+      // The axis includes zero, and fits the counts.
+      expect(yAxis.scale).toBe(false);
+      expect(range(yAxis)).toEqual([undefined, undefined]);
+    });
+
+    it('applies Placement, Label, Width, Show grid lines, Color and Show border', () => {
+      const { yAxis, grid, color } = yAxisOf({
+        axisPlacement: AxisPlacement.Right,
+        axisLabel: 'Requests',
+        axisWidth: 80,
+        axisGridShow: false,
+        axisColorMode: AxisColorMode.Series,
+        axisBorderShow: true,
+      });
+      expect(yAxis).toEqual(expect.objectContaining({ position: 'right', name: 'Requests' }));
+      expect(yAxis.axisLabel).toEqual(expect.objectContaining({ width: 80, color }));
+      expect(yAxis.splitLine?.show).toBe(false);
+      // The line is on the axis side, not where x is 0.
+      expect(yAxis.axisLine).toEqual({ show: true, onZero: false, lineStyle: { color } });
+      // The grid keeps space for the axis name.
+      expect(grid.right).toBeGreaterThan(yAxisOf({ axisPlacement: AxisPlacement.Right }).grid.right as number);
+    });
+
+    it('draws no axis labels with Placement Hidden', () => {
+      expect(yAxisOf({ axisPlacement: AxisPlacement.Hidden }).yAxis.axisLabel).toEqual(
+        expect.objectContaining({ show: false })
+      );
+    });
+
+    it('draws no border, no ticks and no name with Placement Hidden and Show border', () => {
+      const { yAxis } = yAxisOf({ axisPlacement: AxisPlacement.Hidden, axisBorderShow: true, axisLabel: 'Requests' });
+      expect(yAxis.axisLine?.show).not.toBe(true);
+      expect(yAxis.axisTick?.show).toBe(false);
+      expect(yAxis.name).toBeUndefined();
+    });
+
+    it('keeps space in the grid for the labels and the name of the axis, also on the left', () => {
+      const named = { containLabel: false, outerBoundsMode: 'same', outerBoundsContain: 'all' };
+      expect(yAxisOf({ axisLabel: 'Requests' }).grid).toEqual(expect.objectContaining(named));
+      expect(yAxisOf({}).grid).toEqual(expect.objectContaining({ containLabel: true }));
+    });
+
+    it('uses the Placement of any count field, and the other options of the first count field', () => {
+      const { yAxis } = yAxisOf({ axisLabel: 'First' }, {}, { axisPlacement: AxisPlacement.Right, axisLabel: 'B' });
+      expect(yAxis).toEqual(expect.objectContaining({ position: 'right', name: 'First' }));
+    });
+
+    it('extends the count axis to Soft max', () => {
+      expect(range(yAxisOf({ axisSoftMax: 50 }).yAxis)).toEqual([undefined, 50]);
+      // A soft limit in the range of the counts does not change the axis.
+      expect(range(yAxisOf({ axisSoftMax: 1 }).yAxis)).toEqual([undefined, 2]);
+    });
+
+    it('does not read Scale, Centered zero, Soft min, and the field min and max, which are the x range', () => {
+      const { yAxis } = yAxisOf(
+        { scaleDistribution: { type: ScaleDistribution.Log, log: 10 }, axisCenteredZero: true, axisSoftMin: -5 },
+        { min: 0, max: 10 }
+      );
+      expect(yAxis.type).toBe('value');
+      expect(range(yAxis)).toEqual([undefined, undefined]);
+    });
+
+    it('keeps the axis at 0 to 100% with Stacking 100%', () => {
+      const { yAxis } = yAxisOf({ ...stack(StackingMode.Percent), axisSoftMax: 50 });
+      expect(range(yAxis)).toEqual([0, 1]);
+    });
   });
 
   it('uses the stacking of the field before the panel option', () => {
