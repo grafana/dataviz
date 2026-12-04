@@ -30,6 +30,7 @@ import { zoomOutTimeRange } from 'lib/grafana/time/zoomOut';
 import { type RefObject, useEffect, useRef } from 'react';
 import { type EChartsTooltipController } from '../tooltip/types';
 import { CROSSHAIR_COLOR } from 'lib/echarts/tooltip/option';
+import { type TimeDrag } from '../TimeDragContext';
 import { showAxisRange } from './useTimeAxisPan';
 
 /** A press without a move for this long arms the range tools and shows their outline. */
@@ -42,6 +43,8 @@ export interface TouchTime {
   plotWidth: number;
   /** The host's zoom out (`TimeZoomOutContext`) for a double tap with nothing to undo. `null`: no zoom out. */
   zoomOut?: (() => void) | null;
+  /** The pan of a host (`TimeDragContext`). The pan and the pinch stop at the ends of `host.bounds`. */
+  host?: TimeDrag;
 }
 
 /**
@@ -77,6 +80,15 @@ export function useTouchGestures(
   useEffect(() => {
     latest.current = { tooltip, time, theme, getPoints };
   }, [tooltip, time, theme, getPoints]);
+  // True when the x axis shows a range that a host with no bounds has to answer. `time` is null until the host has
+  // its answer. If the host drew no new range, the x axis goes back (see `useTimeAxisPan`).
+  const awaitsHost = useRef(false);
+  useEffect(() => {
+    if (chart && time && awaitsHost.current) {
+      awaitsHost.current = false;
+      showAxisRange(chart, time.range, time.timeZone, time.plotWidth);
+    }
+  });
 
   useEffect(() => {
     const dom = containerRef.current;
@@ -118,6 +130,7 @@ export function useTouchGestures(
     const changeRange = (range: AbsoluteTimeRange) => {
       const t = latest.current.time;
       if (t) {
+        awaitsHost.current = t.host !== undefined && t.host.bounds === undefined;
         recordRangeChange(t.range, range);
         t.onChangeTimeRange(range);
       }
@@ -243,7 +256,7 @@ export function useTouchGestures(
         const [ax] = offset(e.touches[0]);
         const [bx] = offset(e.touches[1]);
         const scale = distance(e.touches[0], e.touches[1]) / g.d0;
-        g.range = pinchTimeRange(t.range, g.anchorMs, g.msPerPx, scale, (ax + bx) / 2 - g.m0);
+        g.range = pinchTimeRange(t.range, g.anchorMs, g.msPerPx, scale, (ax + bx) / 2 - g.m0, t.host?.bounds);
         if (g.range.to - g.range.from >= 1) {
           showAxisRange(chart, g.range, t.timeZone, t.plotWidth);
         }
@@ -288,7 +301,7 @@ export function useTouchGestures(
         case 'pan': {
           const t = latest.current.time;
           if (t) {
-            cur.range = panTimeRange(t.range, p[0] - cur.start[0], cur.perPx);
+            cur.range = panTimeRange(t.range, p[0] - cur.start[0], cur.perPx, t.host?.bounds);
             showAxisRange(chart, cur.range, t.timeZone, t.plotWidth);
           }
           return;

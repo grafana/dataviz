@@ -47,4 +47,21 @@ describe('pinchTimeRange', () => {
   it('pans with the midpoint: a move right shows earlier time', () => {
     expect(pinchTimeRange(range, 500, 1, 1, 100)).toEqual({ from: -100, to: 900 });
   });
+
+  describe('with the bounds of a host', () => {
+    const bounds = { from: -50, to: 1200 };
+
+    it('stops a pan at each end of the bounds, with the same width', () => {
+      expect(pinchTimeRange(range, 500, 1, 1, 100, bounds)).toEqual({ from: -50, to: 950 });
+      expect(pinchTimeRange(range, 500, 1, 1, -400, bounds)).toEqual({ from: 200, to: 1200 });
+    });
+
+    it('gives the bounds for a zoom out that is wider than the bounds', () => {
+      expect(pinchTimeRange(range, 500, 1, 0.5, 0, bounds)).toEqual(bounds);
+    });
+
+    it('does not change a range that is in the bounds', () => {
+      expect(pinchTimeRange(range, 500, 1, 2, 0, bounds)).toEqual({ from: 250, to: 750 });
+    });
+  });
 });

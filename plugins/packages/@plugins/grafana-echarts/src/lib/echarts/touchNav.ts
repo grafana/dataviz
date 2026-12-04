@@ -70,18 +70,26 @@ export function stepAcross(grid: NavGrid, from: NavTarget, dir: 1 | -1): NavTarg
  * The time range after a pinch, which zooms in when the fingers move apart and out when they move
  * together. The time under the first midpoint (`anchorMs`) stays under the midpoint, which can move
  * `shiftPx` on the x axis, so a two-finger drag also pans. `scale` is the finger distance now divided
- * by the finger distance at the start.
+ * by the finger distance at the start. With `bounds`, the range moves into `bounds` with the same width, and a
+ * range wider than `bounds` is `bounds` (see `panTimeRange`).
  */
 export function pinchTimeRange(
   range: AbsoluteTimeRange,
   anchorMs: number,
   msPerPx: number,
   scale: number,
-  shiftPx: number
+  shiftPx: number,
+  bounds?: AbsoluteTimeRange
 ): AbsoluteTimeRange {
   const zoomedMsPerPx = msPerPx / scale;
   const at = (t: number) => Math.round(anchorMs + ((t - anchorMs) / msPerPx - shiftPx) * zoomedMsPerPx);
-  return { from: at(range.from), to: at(range.to) };
+  const from = at(range.from);
+  const to = at(range.to);
+  if (!bounds) {
+    return { from, to };
+  }
+  const shift = Math.max(bounds.from - from, Math.min(bounds.to - to, 0));
+  return { from: from + shift, to: Math.min(bounds.to, to + shift) };
 }
 
 /** A canvas rectangle. */

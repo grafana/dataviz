@@ -269,7 +269,7 @@ export const EChart: React.FC<Props> = ({
   const touchTime = useMemo(
     () =>
       timeAxis && pan !== null
-        ? { range: axisRange, onChangeTimeRange, timeZone: chartContext.timeZone, plotWidth: width, zoomOut }
+        ? { range: axisRange, onChangeTimeRange, timeZone: chartContext.timeZone, plotWidth: width, zoomOut, host: pan }
         : null,
     [timeAxis, pan, axisRange, onChangeTimeRange, chartContext.timeZone, width, zoomOut]
   );
