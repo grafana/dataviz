@@ -15,7 +15,8 @@ import { type BinnedHeatmapTooltipContext, type TooltipModel, type TooltipRow } 
 
 /**
  * Per-cell tooltip for the binned heatmap custom series, with the rows of the
- * core Heatmap tooltip (`HeatmapTooltip.tsx`). The header has the X (time/value).
+ * core Heatmap tooltip (`HeatmapTooltip.tsx`). The header has the X (time/value):
+ * see `BinnedHeatmapData.xHeaderAtEnd`.
  *
  * - Single mode: the value with its name, the bucket (`Bucket min-max`, or
  *   `Name` for a row that a field name labels), and `Duration` when the X field
@@ -125,7 +126,8 @@ export function buildBinnedHeatmapTooltipModel(
     return {
       header: {
         label: '',
-        value: formatX(xStart),
+        // As core: the end of the bucket of a heatmap-cells frame, the time of a heatmap-rows row.
+        value: formatX(data.xHeaderAtEnd ? Number(tuple[2]) : xStart),
         coordinate: { type: data.xIsTime ? 'time' : 'number', value: xStart },
       },
       rows,

@@ -47,6 +47,13 @@ describe('buildBinnedHeatmapTooltipModel', () => {
     expect(model.header?.value).toBe('5');
   });
 
+  it('shows the end of the cell in the header of a heatmap-cells frame, and keeps the start as the coordinate', () => {
+    const data = baseData({ xIsTime: false, xHeaderAtEnd: true });
+    const { header } = buildBinnedHeatmapTooltipModel(data, ctx)(asParams([5, 0, 6, 1, 3]));
+
+    expect(header).toMatchObject({ value: '6', coordinate: { value: 5 } });
+  });
+
   it('shows the value with its name and the numeric bounds of the bucket', () => {
     const data = baseData({ valueName: 'Requests', yBuckets: [{ start: 10, end: 20, label: '20' }] });
 

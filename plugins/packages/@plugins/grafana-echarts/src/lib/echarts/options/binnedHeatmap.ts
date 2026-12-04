@@ -199,9 +199,10 @@ export function getBinnedHeatmapYAxis(
 /**
  * Formats a bucket bound for the tooltip with core's `yAxis` unit and decimals. A number always gets the
  * format. The label of an ordinal bucket gets it only when a unit or the decimals are set, as on the axis.
+ * As in the core tooltip, a number with no unit has no short form: 5000, and not 5 K as on the axis.
  */
 export function getBinnedHeatmapYFormatter(yAxis: CoreHeatmapOptions['yAxis']): (bound: number | string) => string {
-  const format = getValueFormat(yAxis?.unit || 'short');
+  const format = getValueFormat(yAxis?.unit || 'none');
   const formatNumber = (value: number) => formattedValueToString(format(value, yAxis?.decimals));
   const formatsLabels = Boolean(yAxis?.unit) || yAxis?.decimals != null;
   return (bound) => {

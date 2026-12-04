@@ -86,6 +86,11 @@ export interface BinnedHeatmapData {
   valueName: string;
   /** `config.interval` of the X field of the first contributing frame, in milliseconds. */
   xInterval?: number | null;
+  /**
+   * The tooltip header shows the end of the cell on X, as core does for a heatmap-cells frame. Unset shows the
+   * start: the time of a heatmap-rows row, which core also shows. From the first contributing frame.
+   */
+  xHeaderAtEnd?: boolean;
 }
 
 /** Y axis scale of the cell layer. `log` carries its base. */
@@ -122,9 +127,10 @@ export interface BinnedHeatmapOptions {
 
 /** Cells plus the bucket metadata derived from a single heatmap frame. */
 interface FrameHeatmap {
-  /** See `BinnedHeatmapData.valueName` and `BinnedHeatmapData.xInterval`. */
+  /** See `BinnedHeatmapData.valueName`, `BinnedHeatmapData.xInterval` and `BinnedHeatmapData.xHeaderAtEnd`. */
   valueName?: string;
   xInterval?: number | null;
+  xHeaderAtEnd?: boolean;
   cells: BinnedHeatmapCell[];
   buckets: BinnedHeatmapBucket[];
   /** Numeric Y scale of a heatmap-cells frame or of log rows. Unset for source buckets. */
@@ -508,6 +514,7 @@ function cellsToCells(
     yScale,
     valueName: getFieldDisplayName(valueField, frame),
     xInterval: (xMax ?? xMin ?? xCenter)?.config.interval,
+    xHeaderAtEnd: true,
   };
 }
 
@@ -598,6 +605,7 @@ export function frameToBinnedHeatmap(
 ): BinnedHeatmapData | null {
   let valueName: string | undefined;
   let xInterval: number | null | undefined;
+  let xHeaderAtEnd: boolean | undefined;
   const keep = cellFilterPredicate(filter);
   const sparseLog = sparseLogScale(frames, rowsScale);
   const denseFits = denseLogFits(frames);
@@ -632,7 +640,7 @@ export function frameToBinnedHeatmap(
     }
     // The first contributing frame sets the value field, the value name and the interval.
     if (!valueField) {
-      ({ valueName, xInterval } = frameHeatmap);
+      ({ valueName, xInterval, xHeaderAtEnd } = frameHeatmap);
     }
     valueField ??= frameHeatmap.valueField;
     xIsTime = xIsTime && frameXIsTime(frame);
@@ -695,5 +703,6 @@ export function frameToBinnedHeatmap(
     valueField,
     valueName: valueName ?? 'Value',
     xInterval,
+    xHeaderAtEnd,
   };
 }
