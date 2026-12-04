@@ -77,6 +77,25 @@ describe('useGeoJsonSources', () => {
     expect(getGeoJsonSource('not-found')).toBeUndefined();
   });
 
+  it('does not fetch a file again on a refresh after an ok response with a body that is not JSON', async () => {
+    const options = getOptions('not-json');
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.reject(new SyntaxError('Unexpected token \'<\', "<html>" is not valid JSON')),
+    });
+
+    const { rerender } = renderHook(({ requestId }) => useGeoJsonSources(options, replaceVariables, requestId), {
+      initialProps: { requestId: 'A' },
+    });
+    await waitFor(() => expect(isGeoJsonSourceSettled('not-json')).toBe(true));
+
+    rerender({ requestId: 'B' });
+    rerender({ requestId: 'C' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(getGeoJsonSource('not-json')).toBeUndefined();
+  });
+
   it('fetches a file that always fails 2 times when another file loads', async () => {
     let loadGood = () => {};
     const good = new Promise<typeof okResponse>((resolve) => {

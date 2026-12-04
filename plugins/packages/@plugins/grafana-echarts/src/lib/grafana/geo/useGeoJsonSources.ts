@@ -20,13 +20,15 @@ const publicPath = () => window.__grafana_public_path__ || 'public/';
 
 /**
  * Fetch a GeoJSON file, as the OpenLayers vector source of core. A server error (5xx) rejects, so the file is fetched
- * again later. Another response that is not ok gives `null`, a file that does not load until the page loads again.
+ * again later. Another response that is not ok, or an ok response with a body that is not JSON (for example the HTML
+ * of a login page), gives `null`, a file that does not load until the page loads again.
  * https://developer.mozilla.org/docs/Web/API/Fetch_API
+ * https://developer.mozilla.org/docs/Web/API/Response/json
  */
 const fetchGeoJson = (src: string): Promise<unknown> =>
   fetch(resolveGeoJsonUrl(src, publicPath())).then((r) => {
     if (r.ok) {
-      return r.json();
+      return r.json().catch(() => null);
     }
     return r.status >= 500 ? Promise.reject(new Error(`${r.status}`)) : null;
   });
