@@ -6,7 +6,7 @@
 #
 # No `paths:` filter: discover-plugins decides what a change affects, and a
 # second copy of that rule here would drift from it. A change that touches no
-# package runs only the discover job.
+# package runs only the discover and result jobs.
 name: Plugin CI
 
 on:
