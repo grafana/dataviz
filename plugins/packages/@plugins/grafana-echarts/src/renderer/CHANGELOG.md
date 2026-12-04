@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.2](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.22.1...grafana-echarts-renderer/v0.22.2) (2026-12-04)
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update dependency @emotion/css to v11.13.5 ([#484](https://github.com/grafana/dataviz/issues/484)) ([952dff4](https://github.com/grafana/dataviz/commit/952dff4a77b2642d1d410c20a0acdae6675ea4f5))
+
 ## [0.22.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.22.0...grafana-echarts-renderer/v0.22.1) (2026-12-04)
 
 
