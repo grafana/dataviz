@@ -1,0 +1,197 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      },
+      {
+        "datasource": {
+          "type": "grafana-testdata-datasource",
+          "uid": "trlxrdZVk"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "red",
+        "name": "Deploys",
+        "target": {
+          "refId": "Anno",
+          "scenarioId": "csv_content",
+          "csvContent": "time,title,text,tags\n2021-01-01T01:10:00Z,Deploy,Version <b>1.2</b> to production,\"release,api\"\n2021-01-01T03:40:00Z,Deploy,Version <b>1.3</b> to production,release\n2021-01-01T07:00:00Z,Deploy,Version 1.4 (after the time range),release"
+        }
+      },
+      {
+        "datasource": {
+          "type": "grafana-testdata-datasource",
+          "uid": "trlxrdZVk"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "blue",
+        "name": "Maintenance",
+        "target": {
+          "refId": "Anno",
+          "scenarioId": "csv_content",
+          "csvContent": "time,timeEnd,title,text,tags\n2020-12-31T23:30:00Z,2021-01-01T00:45:00Z,Maintenance,Starts before the time range,ops\n2021-01-01T02:15:00Z,2021-01-01T03:00:00Z,Incident,Database failover,\"ops,incident\"\n2021-01-01T04:30:00Z,2021-01-01T05:30:00Z,Load test,Load test of the API,ops"
+        }
+      }
+    ]
+  },
+  "description": "Dashboard annotations on core Heatmap (left) and on the ECharts Heatmap (right), with the same query and options.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Core Heatmap. The 'Deploys' entry gives points: a dashed line at each time. The 'Maintenance' entry gives regions: a dashed line at each edge, and no band. Under the plot, a triangle marks each point and a bar marks each region. With the permission, the pinned tooltip has 'Add annotation', and ctrl/cmd + click or drag adds one.",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "calculate": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 4
+        }
+      ],
+      "title": "Core Heatmap — point and region annotations",
+      "type": "heatmap"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "ECharts Heatmap with the same query, annotations and options as the core panel at the left. A region has a line at each edge and no band, as core. The first region starts before the time range, so it has no line at the left edge. A hover on a marker shows the annotation.",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "calculate": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 4
+        }
+      ],
+      "title": "ECharts Heatmap — point and region annotations",
+      "type": "grafana-echartsheatmap-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Core Heatmap with \"Enable multi-row annotations\" on (`options.annotations.multiLane`). The markers of each annotation query are in their own row under the plot, and the time labels move down. As core, no line draws until the panel sets the line width.",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 10
+      },
+      "id": 3,
+      "options": {
+        "annotations": {
+          "multiLane": true
+        },
+        "calculate": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 4
+        }
+      ],
+      "title": "Core Heatmap — multi-row annotations",
+      "type": "heatmap"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "ECharts Heatmap with the same query, annotations and options as the core panel at the left.",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 10
+      },
+      "id": 4,
+      "options": {
+        "annotations": {
+          "multiLane": true
+        },
+        "calculate": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 4
+        }
+      ],
+      "title": "ECharts Heatmap — multi-row annotations",
+      "type": "grafana-echartsheatmap-panel"
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 39,
+  "tags": ["echarts", "heatmap", "annotations"],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "2021-01-01T00:00:00.000Z",
+    "to": "2021-01-01T06:00:00.000Z"
+  },
+  "timepicker": {},
+  "timezone": "utc",
+  "title": "Heatmap annotations",
+  "uid": "heatmap-annotations",
+  "version": 1
+}

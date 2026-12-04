@@ -23,6 +23,7 @@ const SAME_PATH_OPTIONS: Record<string, string[]> = {
   color: ['mode', 'fill', 'scale', 'exponent', 'min', 'max'],
   rowsFrame: ['yBucketScale'],
   tooltip: ['mode', 'maxWidth', 'maxHeight'],
+  annotations: ['multiLane', 'lines', 'regions'],
 };
 
 /** Core `color.scheme` (a d3 scheme name) to `heatmapColorScheme`, for each scheme that the heatmap panel has. */
