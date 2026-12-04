@@ -62,7 +62,7 @@
     "eslint-webpack-plugin": "6.0.0",
     "fork-ts-checker-webpack-plugin": "9.2.0",
     "glob": "14.0.7",
-    "i18next-cli": "1.96.0",
+    "i18next-cli": "1.96.1",
     "identity-obj-proxy": "3.0.0",
     "imports-loader": "5.0.0",
     "jest": "30.5.2",
