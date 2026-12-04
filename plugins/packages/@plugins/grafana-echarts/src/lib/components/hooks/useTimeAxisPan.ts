@@ -99,10 +99,8 @@ export function useTimeAxisPan(
         const dragPixels = e.clientX - downClientX;
         endDrag?.();
         const current = latest.current.range;
-        // A host that drew a new range during the drag keeps that range.
-        if (host && current !== start) {
-          showRange(current);
-        } else if (Math.abs(dragPixels) >= MIN_PAN_DISTANCE) {
+        // A host that drew a new range during the drag keeps that range. The chart shows it already.
+        if (Math.abs(dragPixels) >= MIN_PAN_DISTANCE && !(host && current !== start)) {
           // The x axis shows the new range until the dashboard has the data.
           showRange(rangeAt(dragPixels));
           awaitsHost.current = host !== undefined && host.bounds === undefined;

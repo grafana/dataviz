@@ -129,6 +129,7 @@ describe('useTouchGestures, pan of the time range', () => {
 
     touch(dom, 'touchend', []);
     expect(still.isConnected).toBe(false);
+    expect(dom.querySelector('canvas')?.style.opacity).toBe('');
     expect(setOption).toHaveBeenCalledTimes(1);
     expect(t.onChangeTimeRange).toHaveBeenCalledTimes(1);
     chart.dispose();

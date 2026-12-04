@@ -8,6 +8,9 @@ import { readGridRect } from 'lib/echarts/touchNav';
 /** The distance in px from the plot to the labels of the x axis (the ECharts default of `axisLabel.margin`). */
 const LABEL_MARGIN = 8;
 
+/** The px around the plot that move with it: half of a point, and half of an annotation marker (5 px). */
+const EDGE = 5;
+
 /** The tick options of the time x axis for `range` (`getTimeXTicks`). */
 export function rangeTicks({ from, to }: AbsoluteTimeRange, timeZone: string, plotWidth: number) {
   const timeRange = { from: dateTime(from), to: dateTime(to), raw: { from: dateTime(from), to: dateTime(to) } };
@@ -29,8 +32,8 @@ export interface RangePreview {
  * are DOM text from `getTimeXTicks`. The chart itself does not change, so `clear` shows the range of `start` again.
  * A pinch stretches the lines of the copy until the release. `null` when the chart has no grid.
  *
- * shortcut: the labels take the color and the font of the page, and the tick marks under the plot are not drawn
- * during the gesture. Give the label style of the axis to this function if a host shows a difference.
+ * shortcut: the labels take the color and the font of the page. Give the label style of the axis to this function
+ * if a host shows a difference.
  * https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/drawImage
  */
 export function startRangePreview(
@@ -51,24 +54,36 @@ export function startRangePreview(
     const canvas = document.createElement('canvas');
     canvas.width = width * ratio;
     canvas.height = height * ratio;
-    canvas.style.cssText = `position:absolute;left:0;top:0;width:${width}px;height:${height}px;transform-origin:0 0`;
+    canvas.style.cssText = `position:absolute;left:0;top:0;width:${width}px;height:${height}px`;
     const ctx = canvas.getContext('2d');
     for (const source of canvases) {
       ctx?.drawImage(source, x * ratio, y * ratio, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
     }
     return { canvas, ctx };
   };
-  const band = `left:${grid.x}px;width:${grid.width}px;position:absolute;`;
+  // The part that moves: the plot, the points that are half out of an edge of the plot (`EDGE`), and the strip
+  // between the plot and the labels, which has the tick marks and the annotation markers.
+  const moved = {
+    x: grid.x - EDGE,
+    y: grid.y - EDGE,
+    width: grid.width + 2 * EDGE,
+    height: grid.height + EDGE + LABEL_MARGIN,
+  };
+  const position = (r: { x: number; y: number; width: number; height: number }) =>
+    `position:absolute;left:${r.x}px;top:${r.y}px;width:${r.width}px;height:${r.height}px;`;
 
-  // The parts that do not move: all of the chart without the plot and the labels of the x axis.
+  // The parts that do not move: all of the chart without the moved part and the labels of the x axis.
   const still = copy(0, 0, chart.getWidth(), chart.getHeight());
+  still.ctx?.clearRect(moved.x * ratio, moved.y * ratio, moved.width * ratio, moved.height * ratio);
   still.ctx?.clearRect(grid.x * ratio, grid.y * ratio, grid.width * ratio, (grid.height + X_AXIS_LABEL_BAND) * ratio);
-  const plot = copy(grid.x, grid.y, grid.width, grid.height).canvas;
+  const plot = copy(moved.x, moved.y, moved.width, moved.height).canvas;
+  // The scale of a pinch is from the left edge of the plot.
+  plot.style.transformOrigin = `${EDGE}px 0`;
   const clip = document.createElement('div');
-  clip.style.cssText = `${band}top:${grid.y}px;height:${grid.height}px;overflow:hidden`;
+  clip.style.cssText = `${position(moved)}overflow:hidden`;
   clip.append(plot);
   const labels = document.createElement('div');
-  labels.style.cssText = `${band}top:${grid.y + grid.height + LABEL_MARGIN}px;font-size:${AXIS_FONT_SIZE}px;line-height:1;white-space:nowrap`;
+  labels.style.cssText = `${position({ ...grid, y: grid.y + grid.height + LABEL_MARGIN, height: 0 })}font-size:${AXIS_FONT_SIZE}px;line-height:1;white-space:nowrap`;
   const root = document.createElement('div');
   root.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
   root.append(still.canvas, clip, labels);
