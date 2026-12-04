@@ -1,6 +1,6 @@
 import { type DisplayProcessor, formattedValueToString, getValueFormat, type GrafanaTheme2 } from '@grafana/data';
 import { type CustomSeriesOption, type CustomSeriesRenderItem } from 'echarts';
-import { type ContinuousVisualMapOption } from 'echarts/types/dist/shared';
+import { type VisualMapComponentOption } from 'echarts/types/dist/shared';
 import type { TimeAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
 import type { CartesianAxisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { type ZRRectLike } from 'echarts/types/src/util/types';
@@ -356,7 +356,7 @@ export function getBinnedHeatmapVisualMap({
   color?: CoreHeatmapOptions['color'];
   placement: HeatmapColorScalePlacement;
   formatDisplayValue: DisplayProcessor;
-}): ContinuousVisualMapOption {
+}): VisualMapComponentOption {
   return getHeatmapVisualMap({
     valueMin: data.valueMin,
     valueMax: data.valueMax,

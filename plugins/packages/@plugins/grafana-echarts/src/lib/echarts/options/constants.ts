@@ -1,6 +1,7 @@
-import { type HeatmapColorScheme, type HeatmapLayout } from 'lib/echarts/options/types';
+import * as d3ScaleChromatic from 'd3-scale-chromatic';
+import { type HeatmapColorScheme, type HeatmapGradient, type HeatmapLayout } from 'lib/echarts/options/types';
 
-export const heatmapColorSchemeDefault: HeatmapColorScheme = 'spectral';
+export const heatmapColorSchemeDefault: HeatmapGradient = 'spectral';
 /** Default heatmap layout: the continuous, interval-cell dataplane rendering. */
 export const heatmapLayoutDefault: HeatmapLayout = 'binned';
 /**
@@ -8,7 +9,7 @@ export const heatmapLayoutDefault: HeatmapLayout = 'binned';
  * (matching common scientific colormaps) so the layer reads consistently in
  * both themes; the visualMap interpolates between the stops.
  */
-export const COLOR_SCHEMES: Record<HeatmapColorScheme, string[]> = {
+export const COLOR_SCHEMES: Record<HeatmapGradient, string[]> = {
   spectral: [
     '#5e4fa2',
     '#3288bd',
@@ -43,7 +44,86 @@ export const COLOR_SCHEMES: Record<HeatmapColorScheme, string[]> = {
 };
 /** Resolve the gradient color stops for a scheme (falls back to the default). */
 export function getHeatmapColors(scheme?: HeatmapColorScheme): string[] {
-  return COLOR_SCHEMES[scheme ?? heatmapColorSchemeDefault] ?? COLOR_SCHEMES[heatmapColorSchemeDefault];
+  return (scheme && !isCoreHeatmapScheme(scheme) && COLOR_SCHEMES[scheme]) || COLOR_SCHEMES[heatmapColorSchemeDefault];
+}
+
+/**
+ * The schemes of core Heatmap, in the sequence of the core editor. The value is the theme in which core reverses
+ * the d3 scheme (`colorSchemes` in the core file below).
+ * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/heatmap/palettes.ts
+ */
+export const CORE_HEATMAP_SCHEMES = {
+  // Diverging
+  BrBG: 'always',
+  PiYG: 'always',
+  PRGn: 'always',
+  PuOr: 'always',
+  RdBu: 'always',
+  RdGy: 'always',
+  RdYlBu: 'always',
+  RdYlGn: 'always',
+  Spectral: 'always',
+  // Sequential (single hue)
+  Blues: 'dark',
+  Greens: 'dark',
+  Greys: 'dark',
+  Oranges: 'dark',
+  Purples: 'dark',
+  Reds: 'dark',
+  // Sequential (multi-hue)
+  Turbo: 'light',
+  Cividis: 'light',
+  Viridis: 'light',
+  Magma: 'light',
+  Inferno: 'light',
+  Plasma: 'light',
+  Warm: 'light',
+  Cool: 'light',
+  Cubehelix: 'light',
+  BuGn: 'dark',
+  BuPu: 'dark',
+  GnBu: 'dark',
+  OrRd: 'dark',
+  PuBuGn: 'dark',
+  PuBu: 'dark',
+  PuRd: 'dark',
+  RdPu: 'dark',
+  YlGnBu: 'dark',
+  YlGn: 'dark',
+  YlOrBr: 'dark',
+  YlOrRd: 'dark',
+  // Cyclical
+  Rainbow: 'always',
+  Sinebow: 'always',
+} as const satisfies Record<string, 'always' | 'dark' | 'light'>;
+
+export type CoreHeatmapScheme = keyof typeof CORE_HEATMAP_SCHEMES;
+
+export const isCoreHeatmapScheme = (scheme: unknown): scheme is CoreHeatmapScheme =>
+  typeof scheme === 'string' && Object.hasOwn(CORE_HEATMAP_SCHEMES, scheme);
+
+/** The default of core `color.steps`. */
+export const HEATMAP_COLOR_STEPS_DEFAULT = 64;
+
+/**
+ * The colors of a core scheme, low value -> high value: `steps` samples of the d3 scheme, as `quantizeScheme`
+ * of core makes them (see the core file above).
+ * https://d3js.org/d3-scale-chromatic
+ */
+export function getCoreHeatmapColors(
+  scheme: CoreHeatmapScheme,
+  isDark: boolean,
+  steps = HEATMAP_COLOR_STEPS_DEFAULT,
+  reverse = false
+): string[] {
+  const interpolate =
+    scheme === 'Cubehelix' ? d3ScaleChromatic.interpolateCubehelixDefault : d3ScaleChromatic[`interpolate${scheme}`];
+  // The editor gives 2 to 128. A value from the panel JSON can be out of this range.
+  const count = Math.min(128, Math.max(2, Math.round(steps)));
+  const colors = Array.from({ length: count }, (_, i) => interpolate(i / (count - 1)));
+  const invert = CORE_HEATMAP_SCHEMES[scheme];
+  const themeReverse = invert === 'always' || invert === (isDark ? 'dark' : 'light');
+  return themeReverse !== reverse ? colors.reverse() : colors;
 }
 /** Dimension index of the cell value within the encoded heatmap data tuple. */
 export const HEATMAP_VALUE_DIM = 4;
