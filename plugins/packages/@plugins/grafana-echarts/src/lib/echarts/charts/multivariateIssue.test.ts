@@ -59,6 +59,48 @@ describe('getMultivariateIssue', () => {
     );
   });
 
+  // Two Prometheus instant queries with Format: Time series: one frame for each series, so each query is one axis.
+  it('tells to add a query when the data has one frame for each series', () => {
+    const series = (refId: string, service: string) =>
+      toDataFrame({
+        refId,
+        fields: [{ name: 'Value', type: FieldType.number, values: [1], labels: { service } }],
+      });
+    const frames = [series('A', 'api'), series('A', 'web'), series('B', 'api'), series('B', 'web')];
+
+    expect(getMultivariateIssue(frames, theme, 'radar')?.message).toBe(
+      'Radar needs 3 or more number fields. Each number field is one axis. This data has one series for each value, so each query or metric name is one number field. Add a query for each axis.'
+    );
+    expect(getMultivariateIssue(frames, theme, 'parallel')).toBeUndefined();
+  });
+
+  // 200 series, each with its own metric name and label set: 200 axes x 200 rows.
+  it('tells to filter the query when the series give too many axes and rows', () => {
+    const sparse = Array.from({ length: 200 }, (_, index) =>
+      toDataFrame({
+        fields: [{ name: `m${index}`, type: FieldType.number, values: [1], labels: { service: `s${index}` } }],
+      })
+    );
+
+    expect(getMultivariateIssue(sparse, theme, 'radar')).toEqual({
+      reason: 'too-many-series',
+      message: MULTIVARIATE_ISSUE_MESSAGES['too-many-series'],
+    });
+  });
+
+  it('tells to add number fields for one row with no labels', () => {
+    const oneRow = toDataFrame({
+      fields: [
+        { name: 'cpu', type: FieldType.number, values: [1] },
+        { name: 'mem', type: FieldType.number, values: [2] },
+      ],
+    });
+
+    expect(getMultivariateIssue([oneRow], theme, 'radar')?.message).toBe(
+      'Radar needs 3 or more number fields. Each number field is one axis. Add number fields to the query.'
+    );
+  });
+
   // Transpose would make each timestamp an axis.
   it('does not name Transpose for a time series', () => {
     const series = toDataFrame({

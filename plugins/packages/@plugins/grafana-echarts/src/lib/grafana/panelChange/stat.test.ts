@@ -121,37 +121,6 @@ describe('statAdapter.translate', () => {
   });
 });
 
-describe('the Stat change of a panel that Grafana saved before 8.0', () => {
-  const defaultsOf = (pluginVersion: string | undefined, defaults: Record<string, unknown>) =>
-    translate({ pluginVersion, fieldConfig: { defaults, overrides: [] } }).fieldConfig.defaults;
-
-  it.each([
-    ['percent', 100],
-    ['percentunit', 1],
-  ])('gives the unit %s the range 0 to %s', (unit, max) => {
-    expect(defaultsOf('7.5.11', { unit })).toEqual({ unit, min: 0, max });
-  });
-
-  it('gives the range to a panel with no plugin version, which core reads as 6.1', () => {
-    expect(defaultsOf(undefined, { unit: 'percent' })).toEqual({ unit: 'percent', min: 0, max: 100 });
-  });
-
-  it('keeps a min or a max that is a number', () => {
-    expect(defaultsOf('7.5.11', { unit: 'percent', min: 20 })).toEqual({ unit: 'percent', min: 20, max: 100 });
-    expect(defaultsOf('7.5.11', { unit: 'percent', max: 50 })).toEqual({ unit: 'percent', min: 0, max: 50 });
-  });
-
-  it('gives no range to a panel of Grafana 8.0 or later', () => {
-    expect(defaultsOf('8.0.0', { unit: 'percent' })).toEqual({ unit: 'percent' });
-    expect(defaultsOf('13.3.0', { unit: 'percentunit' })).toEqual({ unit: 'percentunit' });
-  });
-
-  it('gives no range to a unit that is not a percent unit', () => {
-    expect(defaultsOf('7.5.11', { unit: 'short' })).toEqual({ unit: 'short' });
-    expect(defaultsOf(undefined, {})).toEqual({});
-  });
-});
-
 describe('statCapability', () => {
   it('names core Stat and the stat panel', () => {
     expect(statCapability).toMatchObject({ source: 'stat', target: 'grafana-echartsstat-panel' });

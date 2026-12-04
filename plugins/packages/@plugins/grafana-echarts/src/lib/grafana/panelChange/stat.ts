@@ -57,32 +57,10 @@ const translateOverrides = (overrides: CoreOverride[]): FieldConfigSource['overr
       : [];
   });
 
-/** The range that core gave to a field with a percent unit before Grafana 8.0. */
-const PERCENT_UNIT_MAX: Record<string, number> = { percent: 100, percentunit: 1 };
-
-/** The plugin version of a panel with no `pluginVersion`, as the migration of core. */
-const OLDEST_PLUGIN_VERSION = '6.1';
-
 /**
- * The `min` and `max` of a panel that Grafana saved before 8.0, as the migration of core Stat: a field with the
- * unit `percent` or `percentunit` gets the range of its unit, for each of the two that is not a number. Grafana
- * 8.0 removed this range from the panel, so the migration writes it to panels that had it.
- * Core: `sharedSingleStatMigrationHandler` in
- * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/SingleStatShared/SingleStatBaseOptions.ts
+ * Makes the stat panel from a core Stat panel that Grafana loaded. It does not change `panel`. It does not
+ * apply the migration of core Stat: Grafana applies it when it loads the core panel.
  */
-const translatePercentRange = (panel: CorePanel, defaults: Record<string, unknown>) => {
-  const version = typeof panel.pluginVersion === 'string' ? panel.pluginVersion : '';
-  const unitMax = PERCENT_UNIT_MAX[String(defaults.unit)];
-  if (parseFloat(version || OLDEST_PLUGIN_VERSION) >= 8 || unitMax === undefined) {
-    return {};
-  }
-  return {
-    ...(typeof defaults.min === 'number' ? {} : { min: 0 }),
-    ...(typeof defaults.max === 'number' ? {} : { max: unitMax }),
-  };
-};
-
-/** Makes the stat panel from a core Stat panel. It does not change `panel`. */
 const translate = (panel: CorePanel) => {
   const defaults = isObject(panel.fieldConfig?.defaults) ? panel.fieldConfig.defaults : {};
   const options = isObject(panel.options) ? panel.options : {};
@@ -91,10 +69,7 @@ const translate = (panel: CorePanel) => {
   return {
     type: TARGET,
     options: pick(options, OPTION_KEYS),
-    fieldConfig: {
-      defaults: { ...pick(defaults, STANDARD_KEYS), ...translatePercentRange(panel, defaults) },
-      overrides: translateOverrides(overrides),
-    },
+    fieldConfig: { defaults: pick(defaults, STANDARD_KEYS), overrides: translateOverrides(overrides) },
   };
 };
 

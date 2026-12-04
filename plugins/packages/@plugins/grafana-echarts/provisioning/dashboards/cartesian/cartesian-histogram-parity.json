@@ -2015,6 +2015,58 @@
       ],
       "title": "ECharts: Axis options of the count axis",
       "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "ECharts-only: X tick rotation -45 keeps the long bucket labels apart. Core Histogram has no such option.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {},
+          "unit": "dateTimeAsIso"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 152
+      },
+      "id": 38,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "seriesType": "histogram",
+        "bucketSize": 3600000,
+        "xTickRotate": -45
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"schema\":{\"refId\":\"A\",\"fields\":[{\"name\":\"started\",\"type\":\"number\"}]},\"data\":{\"values\":[[1783137600000,1783139400000,1783141200000,1783141800000,1783144800000,1783145400000,1783146000000,1783148400000,1783152000000,1783152600000,1783155600000,1783159200000,1783159800000,1783162800000,1783166400000,1783170000000,1783170600000,1783173600000,1783177200000,1783180800000]]}}]"
+        }
+      ],
+      "title": "ECharts: X tick rotation -45, long bucket labels",
+      "type": "grafana-echartscartesian-panel"
     }
   ],
   "refresh": "",

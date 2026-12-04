@@ -1,5 +1,5 @@
 import { css, cx } from '@emotion/css';
-import { autoUpdate, offset, useFloating } from '@floating-ui/react';
+import { autoUpdate, offset, shift, size, useFloating } from '@floating-ui/react';
 import { type GrafanaTheme2, type TimeOption, type TimeRange } from '@grafana/data';
 import { t } from '@grafana/i18n';
 import { type TimeZone } from '@grafana/schema';
@@ -10,7 +10,7 @@ import { useOverlay } from '@react-aria/overlays';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useMedia } from 'react-use';
 import { rootClassName } from '../rootStyles';
-import { getPositioningMiddleware } from './floating';
+import { flipWhenShort, MAX_HEIGHT_VAR } from './floating';
 import { getModalStyles } from './getModalStyles';
 import { selectors } from './selectors';
 import { getQuickOptions } from './options';
@@ -65,7 +65,18 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
     strategy: 'fixed',
     // a transform would misplace fixed children, like the time zone Select menu.
     transform: false,
-    middleware: [offset(4), ...getPositioningMiddleware(placement)],
+    // The picker keeps its placement on both tabs: it caps its height to the space below the button and scrolls,
+    // where flip would move it each time a tab changes its height. It opens above only when the space below is too small.
+    middleware: [
+      offset(4),
+      flipWhenShort(4, 8),
+      shift({ padding: 8 }),
+      size({
+        padding: 8,
+        apply: ({ availableHeight, elements }) =>
+          elements.floating.style.setProperty(MAX_HEIGHT_VAR, `${Math.max(0, availableHeight)}px`),
+      }),
+    ],
     whileElementsMounted: autoUpdate,
   });
   const setOverlayRef = useCallback(

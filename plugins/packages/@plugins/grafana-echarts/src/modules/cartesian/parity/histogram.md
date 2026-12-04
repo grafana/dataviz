@@ -37,14 +37,15 @@ gdev Histogram dashboard next to a core Histogram twin. The tests are
 
 ## Panel options
 
-| Core Grafana option | ECharts equivalent                                                            | Status    |
-| ------------------- | ----------------------------------------------------------------------------- | --------- |
-| Bucket count        | `bucketCount`, given to `buildHistogram`. A value of 0 uses the default       | Supported |
-| Bucket size         | `bucketSize`, given to `buildHistogram`. A value of 0 uses the automatic size | Supported |
-| Bucket offset       | `bucketOffset`, given to `buildHistogram`                                     | Supported |
-| Combine series      | `combine`: one `Count` series                                                 | Supported |
-| Legend              | Legend options of the panel. The calcs reduce the raw values of each field    | Supported |
-| Tooltip             | "Bucket" header with the range, and the counts. Hidden mode draws no tooltip  | Supported |
+| Core Grafana option | ECharts equivalent                                                            | Status       |
+| ------------------- | ----------------------------------------------------------------------------- | ------------ |
+| Bucket count        | `bucketCount`, given to `buildHistogram`. A value of 0 uses the default       | Supported    |
+| Bucket size         | `bucketSize`, given to `buildHistogram`. A value of 0 uses the automatic size | Supported    |
+| Bucket offset       | `bucketOffset`, given to `buildHistogram`                                     | Supported    |
+| Combine series      | `combine`: one `Count` series                                                 | Supported    |
+| Legend              | Legend options of the panel. The calcs reduce the raw values of each field    | Supported    |
+| Tooltip             | "Bucket" header with the range, and the counts. Hidden mode draws no tooltip  | Supported    |
+| —                   | "X tick rotation" (`xTickRotate`): rotates the bucket labels on the x axis    | ECharts-only |
 
 ## Field config
 

@@ -109,6 +109,19 @@ describe('buildHistogramOption', () => {
     expect(option.xAxis).toMatchObject({ type: 'value', min: 0, max: 20, interval: 10 });
   });
 
+  it('rotates the x labels with "X tick rotation", and sets no rotation for 0', () => {
+    const xAxisFor = (xTickRotate: number) =>
+      buildHistogramOption({
+        model: buildHistogramModel(twoSeries, { bucketSize: 10 }, theme)!,
+        theme,
+        options: { legend, xTickRotate } as unknown as PanelOptions,
+        fieldConfig: noOverrides,
+        isGrafanaLegend: true,
+      }).xAxis;
+    expect(xAxisFor(-45)).toMatchObject({ axisLabel: { rotate: -45 } });
+    expect(xAxisFor(0)).not.toHaveProperty('axisLabel.rotate');
+  });
+
   it('draws buckets of different sizes on a log 2 x axis, with the range of core rangeLog', () => {
     // A sparse native histogram: each bucket is 2 times the bucket below it, and the bucket 3 to 6 has no cell.
     const cells = toDataFrame({
