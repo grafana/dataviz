@@ -120,6 +120,7 @@ interface PlainNode {
   value?: number;
   self?: number;
   itemStyle?: { color?: string };
+  label?: { color?: string };
   children?: PlainNode[];
 }
 
@@ -243,6 +244,35 @@ describe('getSunburstSeries top-level colors', () => {
 
     expect(nodes.find((node) => node.name === 'io')?.itemStyle?.color).toBe('#abcdef');
     expect(nodes.find((node) => node.name === 'total')?.itemStyle?.color).toBe(getPaletteColorByIndex(0, theme));
+  });
+});
+
+describe('getSunburstSeries theme colors', () => {
+  it.each(['dark', 'light'] as const)('draws the arc borders in the %s panel background', (mode) => {
+    const modeTheme = createTheme({ colors: { mode } });
+    const series = getSunburstSeries(data, { ...ctx(noOverrides), theme: modeTheme });
+
+    expect(series.itemStyle?.borderColor).toBe(modeTheme.colors.background.primary);
+  });
+
+  it('gives each colored node the theme contrast text for its arc color', () => {
+    const [total, io] = nodesOf(getSunburstSeries(data, ctx(fixedColorOverride('io', '#fade2a'))));
+
+    expect(total.label?.color).toBe(theme.colors.getContrastText(getPaletteColorByIndex(0, theme)));
+    expect(io.label?.color).toBe(theme.colors.getContrastText('#fade2a'));
+  });
+
+  it('colors every label from its node with a by-value scheme', () => {
+    const [total] = nodesOf(getSunburstSeries(data, ctx(noOverrides, TooltipDisplayMode.Single, byValueField())));
+    const render = total.children?.[0];
+
+    expect(render?.label?.color).toBe(theme.colors.getContrastText(render?.itemStyle?.color ?? ''));
+  });
+
+  it('leaves the label of a node with no color to ECharts', () => {
+    const [total] = nodesOf(getSunburstSeries(data, ctx(noOverrides)));
+
+    expect(total.children?.[0].label).toBeUndefined();
   });
 });
 
