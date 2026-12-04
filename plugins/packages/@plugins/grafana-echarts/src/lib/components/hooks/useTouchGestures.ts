@@ -3,6 +3,16 @@ import { type EChartsType } from 'lib/echarts/echarts';
 import { isInPlotArea } from 'lib/echarts/plotArea';
 import { isOnXAxisLabels, MIN_PAN_DISTANCE, msPerPixel, panTimeRange, X_AXIS_LABEL_BAND } from 'lib/echarts/timePan';
 import {
+  dragAxis,
+  type Gesture,
+  isDoubleTap,
+  isRangeChange,
+  lockGesture,
+  selectionRect,
+  STEP_PX,
+  type Tap,
+} from 'lib/echarts/touchGesture';
+import {
   type NavPoints,
   type NavTarget,
   type Px,
@@ -22,29 +32,8 @@ import { type EChartsTooltipController } from '../tooltip/types';
 import { CROSSHAIR_COLOR } from 'lib/echarts/tooltip/option';
 import { showAxisRange } from './useTimeAxisPan';
 
-/** A move shorter than this is a tap. Longer, the gesture locks to the axis of the move. */
-const LOCK_PX = 8;
-/** The drag across the series axis that moves the pin to the next series. */
-const STEP_PX = 28;
 /** A press without a move for this long arms the range tools and shows their outline. */
 const LONG_PRESS_MS = 400;
-/** Two taps closer than this in time and distance are a double tap. */
-const DOUBLE_TAP_MS = 300;
-const DOUBLE_TAP_PX = 30;
-
-type Clear = () => void;
-type Gesture =
-  | { kind: 'pending'; start: Px; pinned: NavTarget | null }
-  | { kind: 'along'; start: Px; pinned: NavTarget; startPx: Px }
-  | { kind: 'across'; start: Px; pinned: NavTarget; steps: number }
-  | { kind: 'scrub'; last: Px }
-  | { kind: 'pinch'; d0: number; m0: number; anchorMs: number; msPerPx: number; range?: AbsoluteTimeRange }
-  // A long press showed the outline of the x-axis labels (pan) or of the plot (range select).
-  | { kind: 'armed'; start: Px; region: 'xband' | 'plot'; clear: Clear }
-  | { kind: 'pan'; start: Px; perPx: number; clear: Clear; range?: AbsoluteTimeRange }
-  | { kind: 'select'; start: Px; axis: 'x' | 'y'; clear: Clear; last: Px; clearSelection?: Clear }
-  // The browser scrolls the page, or a pinch ended with a finger still down.
-  | { kind: 'ignore' };
 
 export interface TouchTime {
   range: AbsoluteTimeRange;
@@ -58,7 +47,8 @@ export interface TouchTime {
 /**
  * Touch gestures for a cartesian chart (spike). The hook owns every touch on the chart, so ECharts gets
  * no touch: no brush zoom, no axis pan. A tap and a scrub reach the tooltip as a ZRender mouse move and
- * click, the same path as a mouse.
+ * click, the same path as a mouse. The hook has the listeners and the drawing. The decisions are in
+ * `lib/echarts/touchGesture`.
  *
  * - Tap: pin the tooltip at the finger. A tap on a pinned chart pins again at the new point.
  * - Double tap: undo the last range change of a gesture, else zoom out.
@@ -96,7 +86,7 @@ export function useTouchGestures(
     const zr = chart.getZr();
     let gesture: Gesture | null = null;
     let pressTimer: ReturnType<typeof setTimeout> | undefined;
-    let lastTap: { at: number; p: Px } | null = null;
+    let lastTap: Tap | null = null;
     // The y range before a y select, to restore on a double tap. `undefined` when the y axis is not zoomed.
     let yBefore: { min: unknown; max: unknown } | undefined;
 
@@ -195,7 +185,18 @@ export function useTouchGestures(
       // A short pulse where the platform has one (not iOS Safari).
       navigator.vibrate?.(10);
       const clear = drawOverlay(chart, rect, { stroke: latest.current.theme.colors.primary.border });
-      gesture = { kind: 'armed', start: g.start, region, clear };
+      gesture = { kind: 'armed', start: g.start, region, clear, grid };
+    };
+
+    /** What the chart gives to `lockGesture`. The points are made only for a drag that needs them. */
+    const lockFacts = (g: Extract<Gesture, { kind: 'pending' | 'armed' }>) => {
+      const pinned = g.kind === 'pending' ? g.pinned : null;
+      const points = g.kind === 'armed' || pinned ? latest.current.getPoints() : undefined;
+      return {
+        msPerPx: g.kind === 'armed' && latest.current.time ? msPerPixel(chart, g.start[0]) : null,
+        horizontalBars: points?.horizontal === true,
+        pinnedPx: pinned ? readNavGrid(chart, points).pixel(pinned) : null,
+      };
     };
 
     const startPinch = (a: Touch, b: Touch): Gesture => {
@@ -250,21 +251,23 @@ export function useTouchGestures(
       }
       const p = offset(e.touches[0]);
       if (g.kind === 'pending' || g.kind === 'armed') {
-        const dx = p[0] - g.start[0];
-        const dy = p[1] - g.start[1];
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < LOCK_PX) {
+        const axis = dragAxis(g.start, p);
+        if (axis === null) {
           if (g.kind === 'armed') {
             e.preventDefault();
           }
           return;
         }
         clearTimeout(pressTimer);
-        const horizontal = Math.abs(dx) >= Math.abs(dy);
-        const locked = lockGesture(g, horizontal);
+        const locked = lockGesture(g, axis, lockFacts(g));
         gesture = locked;
+        // The chart has no use for the drag, so the outline of the long press goes.
+        if (g.kind === 'armed' && locked.kind === 'ignore') {
+          g.clear();
+        }
         // Until the finger lifts, the crosshair shows only the line that moves with the drag.
         if (locked.kind === 'scrub' || locked.kind === 'along' || locked.kind === 'across') {
-          dragLine = drawDragLine(chart, horizontal ? 'vertical' : 'horizontal', { stroke: CROSSHAIR_COLOR });
+          dragLine = drawDragLine(chart, axis === 'x' ? 'vertical' : 'horizontal', { stroke: CROSSHAIR_COLOR });
           if (locked.kind !== 'scrub') {
             pointAt(locked.pinned);
           }
@@ -316,63 +319,16 @@ export function useTouchGestures(
       }
     };
 
-    /** The gesture of a press that moved `LOCK_PX`, horizontally or not. */
-    const lockGesture = (g: Extract<Gesture, { kind: 'pending' | 'armed' }>, horizontal: boolean): Gesture => {
-      if (g.kind === 'armed') {
-        const t = latest.current.time;
-        const perPx = msPerPixel(chart, g.start[0]);
-        if (g.region === 'xband') {
-          return t && perPx !== null ? { kind: 'pan', start: g.start, perPx, clear: g.clear } : ignore(g.clear);
-        }
-        // A time range needs a time x axis. A y range needs a value y axis (not horizontal bars).
-        if (horizontal ? t && perPx !== null : latest.current.getPoints()?.horizontal !== true) {
-          return { kind: 'select', start: g.start, axis: horizontal ? 'x' : 'y', clear: g.clear, last: g.start };
-        }
-        return ignore(g.clear);
-      }
-      if (g.pinned == null) {
-        // Unpinned: a vertical drag is the page scroll.
-        return horizontal ? { kind: 'scrub', last: g.start } : { kind: 'ignore' };
-      }
-      const grid = readNavGrid(chart, latest.current.getPoints());
-      const startPx = grid.pixel(g.pinned);
-      return grid.along === (horizontal ? 0 : 1) && startPx
-        ? { kind: 'along', start: g.start, pinned: g.pinned, startPx }
-        : { kind: 'across', start: g.start, pinned: g.pinned, steps: 0 };
-    };
-    const ignore = (clear: Clear): Gesture => {
-      clear();
-      return { kind: 'ignore' };
-    };
-
-    /** The selection band from the press to the finger, across the whole plot. */
-    const selectionRect = (g: Extract<Gesture, { kind: 'select' }>): Rect | null => {
-      const grid = readGridRect(chart);
-      if (!grid) {
-        return null;
-      }
-      const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-      if (g.axis === 'x') {
-        const a = clamp(g.start[0], grid.x, grid.x + grid.width);
-        const b = clamp(g.last[0], grid.x, grid.x + grid.width);
-        return { x: Math.min(a, b), y: grid.y, width: Math.abs(b - a), height: grid.height };
-      }
-      const a = clamp(g.start[1], grid.y, grid.y + grid.height);
-      const b = clamp(g.last[1], grid.y, grid.y + grid.height);
-      return { x: grid.x, y: Math.min(a, b), width: grid.width, height: Math.abs(b - a) };
-    };
-    const drawSelection = (g: Extract<Gesture, { kind: 'select' }>): Clear | undefined => {
-      const rect = selectionRect(g);
+    const drawSelection = (g: Extract<Gesture, { kind: 'select' }>) => {
       const { colors } = latest.current.theme;
       // The same colors as the mouse brush (`getTimeBrushOption`).
-      return rect
-        ? drawOverlay(chart, rect, { stroke: colors.border.strong, fill: colors.action.selected })
-        : undefined;
+      return drawOverlay(chart, selectionRect(g), { stroke: colors.border.strong, fill: colors.action.selected });
     };
 
     const endSelect = (g: Extract<Gesture, { kind: 'select' }>) => {
       const rect = selectionRect(g);
-      if (!rect || Math.max(rect.width, rect.height) < MIN_PAN_DISTANCE) {
+      // A band shorter than `MIN_PAN_DISTANCE` on the axis of the selection selects nothing.
+      if ((g.axis === 'x' ? rect.width : rect.height) < MIN_PAN_DISTANCE) {
         return;
       }
       if (g.axis === 'x') {
@@ -441,11 +397,8 @@ export function useTouchGestures(
       }
       if (g.kind === 'pinch') {
         const t = latest.current.time;
-        const r = g.range;
-        // A pinch that moves neither end of the range by `MIN_PAN_DISTANCE` px gives no new range.
-        const moved = t && r ? Math.max(Math.abs(r.from - t.range.from), Math.abs(r.to - t.range.to)) : 0;
-        if (r && r.to - r.from >= 1 && moved >= MIN_PAN_DISTANCE * g.msPerPx) {
-          changeRange(r);
+        if (t && g.range && isRangeChange(t.range, g.range, g.msPerPx)) {
+          changeRange(g.range);
         } else {
           restoreAxis();
         }
@@ -458,14 +411,10 @@ export function useTouchGestures(
       clearGesture();
       gesture = null;
       if (g.kind === 'pending') {
-        const now = Date.now();
-        const tap = lastTap;
-        lastTap = { at: now, p: g.start };
-        if (
-          tap &&
-          now - tap.at < DOUBLE_TAP_MS &&
-          Math.hypot(tap.p[0] - g.start[0], tap.p[1] - g.start[1]) < DOUBLE_TAP_PX
-        ) {
+        const tap = { at: Date.now(), p: g.start };
+        const double = isDoubleTap(lastTap, tap);
+        lastTap = tap;
+        if (double) {
           lastTap = null;
           onDoubleTap(g.start);
           return;
@@ -480,10 +429,8 @@ export function useTouchGestures(
         dispatch('mousemove', g.last);
         latest.current.tooltip.pinAt(null, g.last);
       } else if (g.kind === 'pan') {
-        if (
-          g.range &&
-          Math.abs(g.range.from - (latest.current.time?.range.from ?? g.range.from)) >= MIN_PAN_DISTANCE * g.perPx
-        ) {
+        const t = latest.current.time;
+        if (t && g.range && isRangeChange(t.range, g.range, g.perPx)) {
           changeRange(g.range);
         } else {
           restoreAxis();
