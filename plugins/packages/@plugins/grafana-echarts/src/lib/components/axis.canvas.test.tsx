@@ -222,6 +222,26 @@ describe('Panel canvas axis renders', () => {
     });
   });
 
+  // A named left axis in bar mode with short tick labels (#463): the label stays inside the panel.
+  it('bar mode left axis name with short tick labels', async () => {
+    const field = generateNumberField('requests', [1, 3, 2, 4], undefined, AxisPlacement.Left);
+    field.config.custom = { ...field.config.custom, axisLabel: 'Requests' };
+    const frame = toDataFrame({
+      fields: [{ name: 'category', type: FieldType.string, values: ['A', 'B', 'C', 'D'] }, field],
+    });
+
+    const { container } = render(
+      getComponent([frame], 'bar', { zLevel, animation: { enabled: false }, editorMode: 'advanced' })
+    );
+
+    const { defaultEvents, seriesEvents, axisEvents } = await getAxisCanvasEvents(container);
+
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
   // Three distinct units placed left-left-right: two stacked (offset) left axes
   // and one right axis.
   it('three y-axes (left-left-right)', async () => {
