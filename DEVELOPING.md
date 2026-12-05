@@ -309,7 +309,8 @@ job instead of publishing partial coverage.
 Jest's built-in `json-summary` reporter collects coverage. `istanbul-lib-coverage`
 merges package summaries and calculates line, statement, function, and branch
 percentages from combined counts. Raw package summaries and the aggregate are
-retained as artifacts for seven days. An isolated reporting job publishes the
-aggregate with service `dataviz`, suite `dataviz/coverage`, package
-`@grafana/dataviz`, and codeowner `@grafana/dataviz-squad` through Bench's
-`jscoverage` input. Scheduled reporting starts after the workflow merges.
+retained as artifacts for seven days. The reporting job publishes each workspace package separately through Bench's
+`jscoverage` input with service `dataviz`, the workspace package name, and codeowner
+`@grafana/dataviz-squad`. ECharts and Clock report to `dataviz/gecharts` and
+`dataviz/clock`; other suites use the workspace package name without the leading
+`@` after `dataviz/`. Scheduled reporting starts after the workflow merges.
