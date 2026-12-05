@@ -1,4 +1,5 @@
 import {
+  colorManipulator,
   type Field,
   type FieldConfigSource,
   getDisplayProcessor,
@@ -52,7 +53,8 @@ export type HierarchyColorResolver = (
  * - any other scheme (single color, shades, gradient, palettes) colors each
  *   top-level node with the Grafana color mode calculator. The node is the series:
  *   its position is the series index and its name the series name. Deeper nodes
- *   inherit ECharts' derived shades.
+ *   are left to the chart: the treemap inherits the parent color, the sunburst
+ *   uses lighter shades of it (see `withContrastLabels`).
  *
  * See https://grafana.com/docs/grafana/latest/panels-visualizations/configure-standard-options/#color-scheme
  */
@@ -212,19 +214,40 @@ export function getSunburstSeries(data: HierarchyData, ctx: HierarchySeriesConte
   };
 }
 
+/** How much lighter each sunburst ring is than its parent (0 to 1). */
+const SUNBURST_CHILD_LIGHTEN = 0.25;
+
 /**
- * Give the label of each colored sunburst node the theme contrast text for its
- * arc color, as the pie does for inside labels. A node with no color gets its
- * color from ECharts at render time, so its label keeps the ECharts default.
+ * Give each sunburst node with no resolved color a lighter shade of its parent
+ * color, and give every label the theme contrast text for its arc color, as the
+ * pie does for inside labels. Without a color, ECharts colors the deeper arcs
+ * from its own palette, not from the parent (the treemap keeps the parent color).
  * https://echarts.apache.org/en/option.html#series-sunburst.data.label
  */
-function withContrastLabels(items: HierarchyTreeItem[], theme: GrafanaTheme2): HierarchyTreeItem[] {
+function withContrastLabels(
+  items: HierarchyTreeItem[],
+  theme: GrafanaTheme2,
+  parentColor?: string
+): HierarchyTreeItem[] {
   return items.map((item) => {
-    const color = item.itemStyle?.color;
+    const color = item.itemStyle?.color ?? (parentColor != null ? lightenColor(parentColor) : undefined);
+    if (color == null) {
+      return item;
+    }
     return {
       ...item,
-      ...(color != null ? { label: { color: resolveContrastLabelColor(theme, color) } } : {}),
-      ...(item.children ? { children: withContrastLabels(item.children, theme) } : {}),
+      itemStyle: { ...item.itemStyle, color },
+      label: { color: resolveContrastLabelColor(theme, color) },
+      ...(item.children ? { children: withContrastLabels(item.children, theme, color) } : {}),
     };
   });
+}
+
+/** A lighter shade of `color`, or `color` itself when it cannot be parsed. */
+function lightenColor(color: string): string {
+  try {
+    return colorManipulator.lighten(color, SUNBURST_CHILD_LIGHTEN);
+  } catch {
+    return color;
+  }
 }

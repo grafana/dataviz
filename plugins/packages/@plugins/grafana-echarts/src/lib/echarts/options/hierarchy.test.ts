@@ -1,4 +1,5 @@
 import {
+  colorManipulator,
   createTheme,
   type Field,
   FieldColorModeId,
@@ -269,10 +270,32 @@ describe('getSunburstSeries theme colors', () => {
     expect(render?.label?.color).toBe(theme.colors.getContrastText(render?.itemStyle?.color ?? ''));
   });
 
-  it('leaves the label of a node with no color to ECharts', () => {
-    const [total] = nodesOf(getSunburstSeries(data, ctx(noOverrides)));
+  it('colors each deeper ring a lighter shade of its parent, with a contrast label', () => {
+    const deep: HierarchyData = {
+      roots: [
+        {
+          name: 'total',
+          value: 100,
+          children: [{ name: 'render', value: 60, children: [{ name: 'draw', value: 40 }] }],
+        },
+      ],
+    };
+    const [total] = nodesOf(getSunburstSeries(deep, ctx(noOverrides)));
+    const render = total.children?.[0];
+    const draw = render?.children?.[0];
+    const renderColor = colorManipulator.lighten(getPaletteColorByIndex(0, theme), 0.25);
 
-    expect(total.children?.[0].label).toBeUndefined();
+    expect(render?.itemStyle?.color).toBe(renderColor);
+    expect(render?.label?.color).toBe(theme.colors.getContrastText(renderColor));
+    expect(draw?.itemStyle?.color).toBe(colorManipulator.lighten(renderColor, 0.25));
+  });
+
+  it('keeps the parent color and the theme text color for a fill that is not a color', () => {
+    const [total, io] = nodesOf(getSunburstSeries(data, ctx(fixedColorOverride('total', 'not-a-color'))));
+
+    expect(total.label?.color).toBe(theme.colors.text.primary);
+    expect(total.children?.[0].itemStyle?.color).toBe('not-a-color');
+    expect(io.label?.color).toBe(theme.colors.getContrastText(getPaletteColorByIndex(1, theme)));
   });
 });
 
