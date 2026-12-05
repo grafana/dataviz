@@ -77,8 +77,14 @@ export function getThemedLabelStyle(theme: GrafanaTheme2, opts: ThemedLabelStyle
 /**
  * Contrast text color for a label drawn on top of a colored fill (e.g. an
  * `inside` slice label). Wraps Grafana core's `theme.colors.getContrastText` so
- * every family picks the same readable color for a given background.
+ * every family picks the same readable color for a given background. A fill
+ * that is not a color (e.g. a hand-edited fixed color) makes core throw, so the
+ * label falls back to the theme text color.
  */
 export function resolveContrastLabelColor(theme: GrafanaTheme2, bgColor: string): string {
-  return theme.colors.getContrastText(bgColor);
+  try {
+    return theme.colors.getContrastText(bgColor);
+  } catch {
+    return theme.colors.text.primary;
+  }
 }
