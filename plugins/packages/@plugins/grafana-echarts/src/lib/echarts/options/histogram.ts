@@ -12,7 +12,7 @@ import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { type XAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { buildCartesianYAxes, getAxisGridSpacing } from 'lib/echarts/axes/yAxes';
 import { type HistogramModel, isOrdinalHistogram } from 'lib/echarts/converters/histogram';
-import { getCartesianGrid } from 'lib/echarts/grid/grid';
+import { getCartesianGrid, OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
 import { clipRectByRect } from 'lib/echarts/options/binnedHeatmap';
 import { getBarFillColor } from 'lib/echarts/options/bars';
 import { type GradientStop, getHueGradientStops, getOpacityGradientStops } from 'lib/grafana/fields/gradientColors';
@@ -148,11 +148,7 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
       }),
       // `containLabel` keeps no space for an axis name. With a name, the grid holds the labels and the name, as
       // `getTimeCartesianGrid`. https://echarts.apache.org/en/option.html#grid.outerBoundsContain
-      ...((hasAxisName || options.xTickRotate) && {
-        containLabel: false,
-        outerBoundsMode: 'same' as const,
-        outerBoundsContain: 'all' as const,
-      }),
+      ...((hasAxisName || options.xTickRotate) && OUTER_BOUNDS_GRID),
     },
     xAxis: mergeAxisStyle<XAXisOption>(
       {

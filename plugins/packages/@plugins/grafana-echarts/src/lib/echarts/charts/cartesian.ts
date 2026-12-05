@@ -42,7 +42,7 @@ import {
   timeSeriesHoverPoints,
   timeSeriesToEChartsOption,
 } from 'lib/echarts/converters/timeSeries';
-import { getCartesianGrid, getTimeCartesianGrid } from 'lib/echarts/grid/grid';
+import { getCartesianGrid, getTimeCartesianGrid, OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
 import { ANNOTATION_LANE_SIZE, buildAnnotationMarkerSeries } from 'lib/echarts/options/annotationMarkers';
 import { buildAnnotationSeries, toCategoryAnnotationMarks } from 'lib/echarts/options/annotations';
 import { AXIS_FONT_SIZE } from 'lib/echarts/options/base';
@@ -239,14 +239,22 @@ function buildCategoryOption(
   };
   const spacing = getAxisGridSpacing(axes);
   const labelSpace = getBarLabelSpace(seriesArray, horizontal);
+  const hasAxisName = (axes.leftNameCount ?? 0) + (axes.rightNameCount ?? 0) > 0;
+  const extraAxisSpacing = hasAxisName
+    ? horizontal
+      ? { right: labelSpace }
+      : { top: labelSpace }
+    : horizontal
+      ? { bottom: spacing.left, top: spacing.right, right: labelSpace }
+      : { ...spacing, top: labelSpace };
 
   return {
     ...cartesianCategoryDefaultOptions,
     legend: resolveEChartsLegend(isGrafanaLegend, options.legend, theme),
-    grid: getCartesianGrid(
-      isGrafanaLegend ? undefined : options.legend,
-      horizontal ? { bottom: spacing.left, top: spacing.right, right: labelSpace } : { ...spacing, top: labelSpace }
-    ),
+    grid: {
+      ...getCartesianGrid(isGrafanaLegend ? undefined : options.legend, extraAxisSpacing),
+      ...(hasAxisName ? OUTER_BOUNDS_GRID : {}),
+    },
     ...(horizontal
       ? {
           // The first category at the top, as core horizontal bars.
