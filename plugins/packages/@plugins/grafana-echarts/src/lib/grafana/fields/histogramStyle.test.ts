@@ -65,6 +65,15 @@ describe('getHistogramStackingGroups', () => {
     expect(groupsOf(fields)).toHaveLength(2);
   });
 
+  it.each([{ axisSoftMin: 5 }, { scaleDistribution: { type: 'log', log: 10 } }])(
+    'keeps a count field with an unused axis override %j in its stack',
+    (override) => {
+      const stacking = { mode: StackingMode.Normal, group: 'A' };
+      const fields = [count({ custom: { stacking } }), count({ custom: { stacking, ...override } })];
+      expect(groupsOf(fields)).toEqual([{ mode: StackingMode.Normal, fields: [0, 1] }]);
+    }
+  );
+
   it('puts a hidden field, and a field that does not stack, in no group', () => {
     const fields = [stacked(StackingMode.Normal), stacked(StackingMode.None), stacked(StackingMode.Normal)];
     expect(groupsOf(fields, [2])).toEqual([{ mode: StackingMode.Normal, fields: [0] }]);

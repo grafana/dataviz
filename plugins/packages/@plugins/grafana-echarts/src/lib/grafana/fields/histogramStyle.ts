@@ -72,21 +72,19 @@ export function getHistogramStackingGroups(
 }
 
 /**
- * The scale part of the stacking key, as core `buildScaleKey`: unit, min and max, soft min and max, axis
- * placement, scale distribution, axis label and field type.
+ * The scale part of the stacking key, as core `buildScaleKey`: unit, min and max, soft max, axis placement, axis label and field type.
+ * Histogram does not apply soft min or scale distribution to the count axis.
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/internal.ts
  */
 function buildScaleKey(field: Field): string {
   const { config, type } = field;
   const custom = customOf(field);
   const na = 'na';
-  const distribution = custom.scaleDistribution;
   return [
     config.unit ?? '__fixed',
     `${config.min ?? na}-${config.max ?? na}`,
-    `${custom.axisSoftMin ?? na}-${custom.axisSoftMax ?? na}`,
+    custom.axisSoftMax ?? na,
     custom.axisPlacement ?? AxisPlacement.Auto,
-    distribution ? `${distribution.type}${distribution.type === 'log' ? distribution.log : ''}` : 'linear',
     custom.axisLabel || na,
     type,
   ].join('/');
