@@ -239,14 +239,20 @@ function buildCategoryOption(
   };
   const spacing = getAxisGridSpacing(axes);
   const labelSpace = getBarLabelSpace(seriesArray, horizontal);
+  const hasAxisName = (axes.leftNameCount ?? 0) + (axes.rightNameCount ?? 0) > 0;
 
   return {
     ...cartesianCategoryDefaultOptions,
     legend: resolveEChartsLegend(isGrafanaLegend, options.legend, theme),
-    grid: getCartesianGrid(
-      isGrafanaLegend ? undefined : options.legend,
-      horizontal ? { bottom: spacing.left, top: spacing.right, right: labelSpace } : { ...spacing, top: labelSpace }
-    ),
+    grid: {
+      ...getCartesianGrid(
+        isGrafanaLegend ? undefined : options.legend,
+        horizontal ? { bottom: spacing.left, top: spacing.right, right: labelSpace } : { ...spacing, top: labelSpace }
+      ),
+      ...(hasAxisName
+        ? { containLabel: false, outerBoundsMode: 'same' as const, outerBoundsContain: 'all' as const }
+        : {}),
+    },
     ...(horizontal
       ? {
           // The first category at the top, as core horizontal bars.
