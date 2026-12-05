@@ -221,6 +221,35 @@ describe('the handle', () => {
     expect(el.style.height).toBe('250px');
   });
 
+  // contract-rule: renderer.76
+  // contract-rule: renderer.77
+  it('resets to the initial relative range, retries failure, and disables after update', async () => {
+    const spec = { ...fixtureSpec('prometheus-line'), timeRange: { from: 'now-6h', to: 'now' } };
+    const onRefresh = jest.fn();
+    const { el, handle } = draw(spec, { onRefresh });
+    await waitForState(el, 'ready');
+    const reset = within(el).getByRole('button', { name: 'Reset time range' });
+    expect(reset).toBeDisabled();
+    expect(reset.closest('fieldset')).toBe(within(el).getByRole('button', { name: 'Refresh' }).closest('fieldset'));
+    act(() => doubleClickPlot(chartOf(el)));
+    expect(reset).toBeDisabled();
+    act(() => handle.setRefreshed(onRefresh.mock.calls[0][0].id, false));
+    await userEvent.click(reset);
+    expect(onRefresh).toHaveBeenLastCalledWith({
+      id: expect.any(String),
+      cause: 'timeRange',
+      from: 'now-6h',
+      to: 'now',
+    });
+    act(() => handle.setRefreshed(onRefresh.mock.calls[1][0].id, false));
+    expect(reset).toBeEnabled();
+    await userEvent.click(reset);
+    act(() => handle.update(spec));
+    await waitForState(el, 'ready');
+    expect(reset).toBeDisabled();
+    expect(onRefresh).toHaveBeenCalledTimes(3);
+  });
+
   it('asks the App for the brushed time range', async () => {
     const spec = fixtureSpec('prometheus-line');
     const { from, to } = (spec.data as { range: { from: number; to: number } }).range;
@@ -385,18 +414,30 @@ describe('refresh', () => {
   // contract-rule: refresh.3
   it('calls onRefresh with a relative range for a quick range of the time picker', async () => {
     const onRefresh = jest.fn();
-    const { el } = draw(fixtureSpec('smoke-timeseries'), { onRefresh });
+    const { el, handle } = draw(fixtureSpec('smoke-timeseries'), { onRefresh });
     await waitForState(el, 'ready');
     await userEvent.click(within(el).getByTestId(/TimePicker Open Button/i));
     await userEvent.click(await screen.findByText('6 hours'));
     expect(onRefresh).toHaveBeenCalledWith({ id: expect.any(String), cause: 'timeRange', from: 'now-6h', to: 'now' });
+    act(() => handle.update(fixtureSpec('smoke-timeseries')));
+    const reset = within(el).getByRole('button', { name: 'Reset time range' });
+    expect(reset).toBeDisabled();
+    act(() => doubleClickPlot(chartOf(el)));
+    act(() => handle.setRefreshed(onRefresh.mock.calls[1][0].id, true));
+    await userEvent.click(reset);
+    expect(onRefresh).toHaveBeenLastCalledWith({
+      id: expect.any(String),
+      cause: 'timeRange',
+      from: 'now-6h',
+      to: 'now',
+    });
   });
 
   it('omits time navigation and zoom buttons from the picker', async () => {
     const { el } = draw(fixtureSpec('smoke-timeseries'), { onRefresh: jest.fn() });
     await waitForState(el, 'ready');
     expect(within(el).getByTestId(/TimePicker Open Button/i)).toBeVisible();
-    expect(within(el).queryByRole('button', { name: 'Reset time range' })).not.toBeInTheDocument();
+    expect(within(el).getByRole('button', { name: 'Reset time range' })).toBeDisabled();
     expect(within(el).queryByRole('button', { name: /move time range backwards/i })).not.toBeInTheDocument();
     expect(within(el).queryByRole('button', { name: /move time range forwards/i })).not.toBeInTheDocument();
     expect(within(el).queryByRole('button', { name: /zoom out time range/i })).not.toBeInTheDocument();

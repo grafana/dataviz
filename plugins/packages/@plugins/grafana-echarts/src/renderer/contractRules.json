@@ -126,7 +126,9 @@
     "delivery.24",
     "delivery.25",
     "delivery.26",
-    "delivery.27"
+    "delivery.27",
+    "renderer.76",
+    "renderer.77"
   ],
   "notRenderer": [
     "tool.1",
@@ -218,8 +220,6 @@
     "version.11",
     "version.12",
     "spec.17",
-    "renderer.76",
-    "renderer.77",
     "tool.50",
     "tool.36",
     "tool.37",
