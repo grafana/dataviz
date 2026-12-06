@@ -319,8 +319,8 @@ importers:
         specifier: 2.0.1
         version: 2.0.1
       '@grafana/viz-contract':
-        specifier: 1.23.0
-        version: 1.23.0
+        specifier: 1.24.0
+        version: 1.24.0
       '@playwright/test':
         specifier: 1.65.2
         version: 1.65.2
@@ -1642,8 +1642,8 @@ packages:
       react: '>=19'
       react-dom: '>=19'
 
-  '@grafana/viz-contract@1.23.0':
-    resolution: {integrity: sha512-g/Z+T0xTPbBk/BdsgWcE0x1laqSfKzksmdLrx7c1UthALD7dmuTHQlqPqzczxZkLLYD5Kvafv3STjfbbmfQLHg==}
+  '@grafana/viz-contract@1.24.0':
+    resolution: {integrity: sha512-G3IPZxKKx7Qg8SfnpQJUBvlboe5QB89CwZSh40DJfzjqDVfiRqW8N5DM9u/vc6wPyVOYn95BjuNl7gQ3e6vXiw==}
 
   '@hello-pangea/dnd@17.0.0':
     resolution: {integrity: sha512-LDDPOix/5N0j5QZxubiW9T0M0+1PR0rTDWeZF5pu1Tz91UQnuVK4qQ/EjY83Qm2QeX0eM8qDXANfDh3VVqtR4Q==}
@@ -9058,7 +9058,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@grafana/viz-contract@1.23.0': {}
+  '@grafana/viz-contract@1.24.0': {}
 
   '@hello-pangea/dnd@17.0.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:

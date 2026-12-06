@@ -54,7 +54,7 @@
     "@grafana/schema-core": "npm:@grafana/schema@12.3.0",
     "@grafana/sign-plugin": "3.3.3",
     "@grafana/tsconfig": "2.0.1",
-    "@grafana/viz-contract": "1.23.0",
+    "@grafana/viz-contract": "1.24.0",
     "@playwright/test": "1.65.2",
     "@stylistic/eslint-plugin-ts": "4.4.1",
     "@swc/core": "1.16.22",
