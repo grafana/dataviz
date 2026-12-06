@@ -96,6 +96,24 @@ describe('useGeoJsonSources', () => {
     expect(getGeoJsonSource('not-json')).toBeUndefined();
   });
 
+  it('fetches a file again on a refresh when reading an ok response fails for another reason', async () => {
+    const options = getOptions('dropped');
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.reject(new TypeError('network error')),
+    });
+
+    const { rerender } = renderHook(({ requestId }) => useGeoJsonSources(options, replaceVariables, requestId), {
+      initialProps: { requestId: 'A' },
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(isGeoJsonSourceSettled('dropped')).toBe(false));
+
+    rerender({ requestId: 'B' });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+
   it('fetches a file that always fails 2 times when another file loads', async () => {
     let loadGood = () => {};
     const good = new Promise<typeof okResponse>((resolve) => {
