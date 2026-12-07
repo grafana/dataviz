@@ -10,6 +10,10 @@ import {
   sparseCellsFrame,
   wideSparseCellsFrame,
 } from 'test/heatmapCanvas';
+import { DataFrameType, FieldType, toDataFrame } from '@grafana/data';
+import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
+import { clickAt, dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
+import { type PanelOptions } from 'types';
 
 // Heatmap core-parity claims, stated as counts and as differences between two
 // renders. No baselines here: the drawn geometry is pinned next door in
@@ -206,5 +210,47 @@ describe('heatmap Y label width', () => {
       );
     // "16.0 kW" is wider than "16.0"; `grid.containLabel` must reserve that room.
     expect(await left('kwatt')).toBeGreaterThan(await left());
+  });
+});
+
+// The path from the panel options to the tooltip, with a real pointer. The second column of `leRowsFrame`
+// has the values 4, 0, 9 and 2. The hovered cell is the bucket from 4 to 16.
+describe('heatmap tooltip with the rows of core Heatmap', () => {
+  const hoverCell = async (options: Partial<PanelOptions>, frame = leRowsFrame, row = 2) => {
+    const chart = await renderTooltipPanel({ frames: [frame], seriesType: 'heatmap', family: 'heatmap', options });
+    const times: number[] = frame.fields[0].values;
+    const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [(times[1] + times[2]) / 2, row + 0.5]);
+    await dispatch(chart, 'mousemove', x, y);
+    return { chart, x, y };
+  };
+
+  it('shows the value name, the cell unit and decimals, and the bucket', async () => {
+    await hoverCell({ rowsFrame: { value: 'Requests' }, cellValues: { unit: 'reqps', decimals: 1 } });
+    expect(tooltipText()).toContain('Requests9.0 req/sBucket4-16');
+  });
+
+  it('shows one row for each bucket of the column in the All mode, and the rows of the cell when pinned', async () => {
+    const { chart, x, y } = await hoverCell({
+      tooltip: { mode: TooltipDisplayMode.Multi, sort: SortOrder.None },
+    });
+    // The bucket with the value 0 has no row.
+    expect(tooltipText()).toContain('Bucket 0.0-14Bucket 4-169Bucket 16-+Inf2');
+
+    await clickAt(chart, x, y);
+    expect(tooltipText()).toContain('Value9Bucket4-16');
+    expect(tooltipText()).not.toContain('Bucket 0.0-1');
+  });
+
+  it('formats the name of a row with the unit of the Y axis', async () => {
+    const numericNames = toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [
+        leRowsFrame.fields[0],
+        { name: '32', type: FieldType.number, values: [1, 2, 3] },
+        { name: '64', type: FieldType.number, values: [4, 5, 6] },
+      ],
+    });
+    await hoverCell({ yAxis: { unit: 'kwatt', decimals: 1 } }, numericNames, 1);
+    expect(tooltipText()).toContain('Name64.0 kW');
   });
 });

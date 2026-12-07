@@ -51,7 +51,8 @@ export function buildBinnedHeatmapTooltipModel(
   const bucketRow = (yStart: number, yEnd: number): { label: string; value: string } => {
     const bucket = buckets.get(`${yStart}:${yEnd}`);
     if (bucket?.isName) {
-      return { label: 'Name', value: bucket.label };
+      // As core, a numeric name gets the unit and the decimals of the Y axis.
+      return { label: 'Name', value: formatY(bucket.label) };
     }
     const [min, max] = bucket?.lowerLabel != null ? [bucket.lowerLabel, bucket.label] : [yStart, yEnd];
     return { label: 'Bucket', value: `${formatY(min)}-${formatY(max)}` };

@@ -150,6 +150,13 @@ describe('heatmapChartModule.buildLegendItems', () => {
 });
 
 describe('heatmapChartModule.buildOption', () => {
+  it('formats the labels of the color scale with the cell unit and decimals', () => {
+    const ctx = makeContext([heatmapFrame()]);
+    ctx.options.cellValues = { unit: 'reqps', decimals: 1 };
+    const formatter = single(buildHeatmapOption(ctx, { isGrafanaLegend: true })?.visualMap)?.formatter;
+    expect(typeof formatter === 'function' && formatter(5, 5)).toBe('5.0 req/s');
+  });
+
   it('emits a visualMap for the heatmap cell layer', () => {
     const option = heatmapChartModule.buildOption(makeContext([heatmapFrame(), overlayFrame()]), {
       isGrafanaLegend: true,
