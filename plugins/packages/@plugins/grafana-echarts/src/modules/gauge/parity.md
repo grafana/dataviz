@@ -47,6 +47,8 @@ their meaning.
   series. The stat parity doc gives the reason and the parts ([stat/parity.md](../stat/parity.md)).
 - **Panel change.** A change from each other panel type keeps the reduction of the data and the orientation, as
   the handler of core Gauge (`sharedSingleStatPanelChangedHandler`). The panel does not read the orientation yet.
+  The result starts from the options that Grafana kept for this panel type, so a change to another panel type and
+  back keeps the gauge options.
 
 ## Coverage columns
 

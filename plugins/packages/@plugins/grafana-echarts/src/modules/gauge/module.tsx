@@ -7,6 +7,7 @@ import { addGaugeBarWidthOptions } from 'lib/grafana/editor/gauge/bar-width';
 import { addGaugeShapeOptions } from 'lib/grafana/editor/gauge/shape';
 import { addGaugeTextModeOptions } from 'lib/grafana/editor/gauge/text-mode';
 import { addGaugeThresholdMarkerOptions } from 'lib/grafana/editor/gauge/threshold-markers';
+import { isObject } from 'lib/grafana/panelChange/objects';
 import { keepSingleStatOptions } from 'lib/grafana/panelChange/singleStat';
 import { type PanelOptions } from 'types';
 import { gaugeSuggestionsSupplier } from './suggestions';
@@ -34,5 +35,11 @@ export const plugin = new PanelPlugin<PanelOptions>(makeLazyPanel('gauge'))
   })
   .setSuggestionsSupplier(gaugeSuggestionsSupplier)
   // A switch from each other panel type keeps the reduction of the data and the orientation, as core Gauge.
+  // Scenes replaces the options of the panel with a result that is not empty. So the result starts from
+  // `panel.options`: the options that Grafana kept for this panel type (`modules/heatmap/panelChange.ts`).
   // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/migration-handler-for-panels
-  .setPanelChangeHandler((_panel, _prevPluginId, prevOptions) => keepSingleStatOptions(prevOptions));
+  // https://github.com/grafana/scenes/blob/main/packages/scenes/src/components/VizPanel/VizPanel.tsx
+  .setPanelChangeHandler((panel, _prevPluginId, prevOptions) => ({
+    ...(isObject(panel.options) ? panel.options : {}),
+    ...keepSingleStatOptions(prevOptions),
+  }));

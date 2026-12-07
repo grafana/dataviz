@@ -44,6 +44,13 @@ describe('gauge data links', () => {
     expect(screen.queryByText('Data links')).toBeNull();
   });
 
+  // The bar of a gauge takes pointer events also. The pointer target is above it (`z` of `getGaugeHitSeries`).
+  it('opens the link of a value on a click on the bar of the gauge', async () => {
+    const chart = await renderPanel([gaugeFrame({ cpu: [72] }, linkedConfig(1))]);
+    await clickAt(chart, 80, 90);
+    expect(hrefs).toEqual(['example.com/1']);
+  });
+
   it('opens a menu with each link of a value with two links on a click', async () => {
     const chart = await renderPanel([gaugeFrame({ cpu: [72] }, linkedConfig(2))]);
     await clickAt(chart, ...center);
