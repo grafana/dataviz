@@ -1,6 +1,6 @@
 # Standalone Pie panel
 
-The standalone artifact uses the existing `grafana-echartsparttowhole-panel` identity and part-to-whole entry point. It includes the Pie and Funnel variants. The app retains its nested panel.
+The standalone artifact uses the core `piechart` identity and the part-to-whole entry point. It includes the Pie and Funnel variants. The app retains its distinct nested panel identity. This identity change does not establish option compatibility or enable core replacement.
 
 Run commands from `plugins/`:
 
@@ -9,16 +9,16 @@ pnpm --filter @plugins/grafana-echarts run package:standalone pie
 GRAFANA_PORT=4015 GRAFANA_CONTAINER_NAME=pie-434-4015 GRAFANA_VERSION=13.1.0 pnpm --filter @plugins/grafana-echarts run server:standalone pie
 ```
 
-Choose a free port and a unique container name. The stack provisions the part-to-whole demonstrations and only mounts the standalone build. Restart Grafana after manifest changes. Open the Pie parity dashboard and verify slices, legend, tooltip, and editor options. Build again before browser checks. Do not run app or Relations builds while this stack uses `dist`.
+Choose a free port and a unique container name. The stack mounts the standalone build, but its provisioned demonstrations retain the app identity. For core-replacement testing, use an isolated instance, opt into `as_external` as described below, and adapt a test dashboard to panel type `piechart`. Verify slices, legend, tooltip, and editor options. Build again before browser checks. Do not run app or Relations builds while this stack uses `dist`.
 
 The archive contains one directory named after the plugin ID and a SHA-256 checksum. Packaging rejects an app or Relations build and missing required files.
 
-## Release and signing
+## Identity and releases
 
-`src/modules/part-to-whole/package.json` owns the version. Release Please creates the independent `grafana-echartsparttowhole-panel/vVERSION` tag. The CI target in `plugin-ci.json` builds and validates the artifact. The release workflow is configured to sign, validate, and attach the plugin archive. Release completion is currently blocked: the validator exits with code 1 on a rule about `src/renderer/parseSpec.ts:71`, as reported in PR #470. The shared validator failure must be fixed before a Pie release can finish. Signing requires the configured release credentials and environment approvals; local development uses an unsigned build. Do not distribute a local unsigned build as a signed release.
+`plugin-ci.json` declares the standalone distribution ID `piechart` and its name and description overrides. Webpack resolves that manifest before selecting public paths, banners, and copied metadata. The shared source manifest retains its original identity for the app and renderer contract. Never rewrite only the manifest in a completed ZIP.
 
-For manual signing, build first, run the package sign script with the approved signing credentials, then run `archive:standalone pie` to include the signature. See `.github/actions/RELEASES.md` for release prerequisites. Catalog publication is not automatic for this panel. Shared-library changes that should ship must also touch the panel release directory so Release Please includes them.
+`src/modules/part-to-whole/package.json` owns the standalone version. Release Please uses the `piechart` component and watches `.releases/piechart` impact records rather than the source module. Version metadata alone is excluded from release attribution; catalog publishing and provisioned rollout are separate policies. Release validation must still pass before assets are published. No release, signing operation, or deployment is performed by changing this configuration.
 
-## First release prerequisite
+The old experimental standalone tags were retired. Do not recreate them or merge old-ID release PRs such as [#638](https://github.com/grafana/dataviz/pull/638). Review the first release under the new component and its baseline before merging it.
 
-Before this PR merges, a maintainer must push the baseline tag `grafana-echartsparttowhole-panel/v0.1.0` on a commit of `main`. No GitHub release is required. This matches the Renderer baseline procedure in `.github/actions/RELEASES.md`. Without the tag, Release Please proposes `0.2.0` with historical directory commits in its notes; the hand-written `0.1.0` entry does not ship. The baseline marks previous history; it does not publish a `0.1.0` artifact.
+The app's provisioned examples retain their source plugin identity. Testing the standalone core replacement requires an isolated instance with the external artifact installed and `[plugin.piechart] as_external = true`, using dashboards whose panel type is `piechart`. This repository change does not enable that setting. See [Grafana configuration](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#as_external). Restart Grafana after manifest or configuration changes.
