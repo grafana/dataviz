@@ -41,6 +41,7 @@ import {
   getSparklineXRange,
   getSparklineYRange,
   layoutSparklineSegments,
+  prepareSparkline,
   type SparklinePoint,
 } from 'lib/grafana/sparkline';
 
@@ -517,11 +518,12 @@ function layoutCell(
       width: cell.width,
       height: sizes.chartHeight,
     };
+    const prepared = prepareSparkline(sparkline);
     result.sparkline = {
       segments: layoutSparklineSegments({
-        x: sparkline.x?.values,
-        y: sparkline.y.values,
-        xRange: getSparklineXRange({ ...sparkline, timeRange }),
+        x: prepared.x?.values,
+        y: prepared.y.values,
+        xRange: getSparklineXRange({ ...prepared, timeRange }),
         yRange,
         rect,
       }),

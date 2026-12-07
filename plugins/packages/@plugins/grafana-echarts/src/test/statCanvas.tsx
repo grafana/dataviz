@@ -172,6 +172,30 @@ export const gapFrame = toDataFrame({
   ],
 });
 
+/**
+ * A series with an interval of 20 minutes and no row from minute 40 to minute 140. The sparkline has a gap
+ * there. All rows are in the time range of the harness panel.
+ */
+export const missingIntervalFrame = toDataFrame({
+  fields: [
+    {
+      name: 'time',
+      type: FieldType.time,
+      values: [0, 20, 40, 140, 160, 180].map((minute) => TIMES[0] + minute * 60000),
+      config: { interval: 20 * 60000 },
+    },
+    { name: 'cpu', type: FieldType.number, values: [35, 52, 48, 72, 40, 60] },
+  ],
+});
+
+/** The rows of `cpuFrame`, not in time order. The sparkline is that of `cpuFrame`. */
+export const unsortedFrame = toDataFrame({
+  fields: [
+    { name: 'time', type: FieldType.time, values: [TIMES[2], TIMES[0], TIMES[3], TIMES[1]] },
+    { name: 'cpu', type: FieldType.number, values: [48, 35, 72, 52], config: { unit: 'percent' } },
+  ],
+});
+
 /** The texts that the series layer draws, in paint order. */
 export const drawnTexts = (events: Array<{ type: string; props?: Record<string, unknown> }>) =>
   events.filter((event) => event.type === 'fillText').map((event) => String(event.props?.text));

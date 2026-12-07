@@ -2,7 +2,16 @@
 // The stat panel uses it. This file has no ECharts code.
 // It gives the ranges of the `Sparkline` component of `@grafana/ui`:
 // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/Sparkline/utils.ts
-import { type FieldSparkline, FieldType, guessDecimals, roundDecimals } from '@grafana/data';
+import {
+  applyNullInsertThreshold,
+  type DataFrame,
+  type FieldSparkline,
+  FieldType,
+  guessDecimals,
+  isLikelyAscendingVector,
+  roundDecimals,
+  sortDataFrame,
+} from '@grafana/data';
 
 /** A closed range `[min, max]`. */
 export type SparklineRange = [number, number];
@@ -15,6 +24,25 @@ export interface SparklineRect {
   y: number;
   width: number;
   height: number;
+}
+
+/**
+ * The sparkline with its rows in ascending x order, and with a null row where the rows of a time field are
+ * apart by more than the interval of that field (`config.interval`). The null row makes a gap in the line.
+ * As `preparePlotFrame` of core, without the null rows before the first row and after the last row: they
+ * draw nothing.
+ */
+export function prepareSparkline(sparkline: FieldSparkline): FieldSparkline {
+  const { x, y } = sparkline;
+  if (!x) {
+    return sparkline;
+  }
+  let frame: DataFrame = { fields: [x, y], length: y.values.length };
+  if (!isLikelyAscendingVector(x.values)) {
+    frame = sortDataFrame(frame, 0);
+  }
+  frame = applyNullInsertThreshold({ frame });
+  return { ...sparkline, x: frame.fields[0], y: frame.fields[1] };
 }
 
 /**

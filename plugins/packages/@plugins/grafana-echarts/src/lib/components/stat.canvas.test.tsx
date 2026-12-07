@@ -7,10 +7,12 @@ import {
   defaultColorFrame,
   gapFrame,
   mappedFrame,
+  missingIntervalFrame,
   renderStat,
   seriesFrame,
   singlePointFrame,
   thresholdsFrame,
+  unsortedFrame,
 } from 'test/statCanvas';
 
 // Stat canvas snapshots: a case for each layout and for each editor option. Every test here is a snapshot
@@ -274,6 +276,20 @@ describe('stat canvas snapshots', () => {
     // Two nulls in the middle of the series: two lines with a gap between them.
     it('a gap for null values', async () => {
       const { defaultEvents, seriesEvents } = await renderStat([gapFrame]);
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
+    // No row for 100 minutes in a series with an interval of 20 minutes: two lines with a gap between them.
+    it('a gap for a missing interval', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([missingIntervalFrame]);
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
+    // The rows are not in time order: the line goes from left to right, and the value is that of the last row.
+    it('rows that are not in time order', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([unsortedFrame]);
 
       expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
     });

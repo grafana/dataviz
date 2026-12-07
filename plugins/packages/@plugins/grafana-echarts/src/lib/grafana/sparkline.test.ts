@@ -1,5 +1,5 @@
 import { dateTime, type Field, type FieldSparkline, FieldType } from '@grafana/data';
-import { getSparklineXRange, getSparklineYRange, layoutSparklineSegments } from './sparkline';
+import { getSparklineXRange, getSparklineYRange, layoutSparklineSegments, prepareSparkline } from './sparkline';
 
 const numberField = (values: Array<number | null>, extra: Partial<Field> = {}): Field => ({
   name: 'value',
@@ -11,6 +11,27 @@ const numberField = (values: Array<number | null>, extra: Partial<Field> = {}): 
 const timeField = (values: number[]): Field => ({ name: 'time', type: FieldType.time, values, config: {} });
 const withRange = (min: number, max: number, config = {}) =>
   numberField([min, max], { config, state: { range: { min, max, delta: max - min } } });
+
+describe('prepareSparkline', () => {
+  it('sorts the rows by x', () => {
+    const { x, y } = prepareSparkline({ y: numberField([3, 1, 2]), x: timeField([3000, 1000, 2000]) });
+    expect(x?.values).toEqual([1000, 2000, 3000]);
+    expect(y.values).toEqual([1, 2, 3]);
+  });
+
+  it('adds a null row where rows are apart by more than the interval of the time field', () => {
+    const x = { ...timeField([1000, 2000, 5000]), config: { interval: 1000 } };
+    const prepared = prepareSparkline({ y: numberField([1, 2, 3]), x });
+    expect(prepared.x?.values).toEqual([1000, 2000, 3000, 4000, 5000]);
+    expect(prepared.y.values).toEqual([1, 2, null, null, 3]);
+  });
+
+  it('keeps the rows of a time field with no interval, and of a sparkline with no x field', () => {
+    const sparkline = { y: numberField([1, 2]), x: timeField([1000, 5000]) };
+    expect(prepareSparkline(sparkline).y.values).toEqual([1, 2]);
+    expect(prepareSparkline({ y: sparkline.y }).y.values).toEqual([1, 2]);
+  });
+});
 
 describe('getSparklineXRange', () => {
   it('is the row index when the sparkline has no x field', () => {
