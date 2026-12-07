@@ -285,6 +285,11 @@ describe('getStatSeries', () => {
     expect(layout).toHaveBeenCalledTimes(2);
   });
 
+  it('replaces the elements of a cell in each render, so the arrow of a percent change moves', () => {
+    const { renderItem } = getStatSeries({ count: 1, layout: () => [cell({ value })], fontFamily: FONT });
+    expect(renderItem!(params(0), api(400, 300))).toMatchObject({ $mergeChildren: false });
+  });
+
   it('draws nothing for a data item with no cell', () => {
     const { renderItem } = getStatSeries({ count: 1, layout: () => [], fontFamily: FONT });
     expect(renderItem!(params(0), api(0, 0))).toBeUndefined();

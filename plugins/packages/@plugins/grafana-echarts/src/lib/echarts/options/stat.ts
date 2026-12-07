@@ -266,7 +266,11 @@ export function getStatSeries({ count, layout, fontFamily, zlevel }: StatSeriesI
     data: Array.from({ length: count }, (_, index) => index),
     renderItem: (params, api) => {
       const cell = cellsFor(api.getWidth(), api.getHeight())[params.dataIndex];
-      return cell ? { type: 'group', children: getStatCellElements(cell, fontFamily) } : undefined;
+      // ECharts keeps a `path` element with the same `pathData`, and does not move it. Thus each render replaces
+      // the elements of the cell, so the arrow of a percent change follows a new size (#291).
+      return cell
+        ? { type: 'group', $mergeChildren: false, children: getStatCellElements(cell, fontFamily) }
+        : undefined;
     },
   };
 }

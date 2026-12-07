@@ -1,30 +1,14 @@
 // The adapter of the core Time series panel: it changes Time series settings into cartesian panel settings.
 // Core panel: https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/time-series/
 // Core field config types (`GraphFieldConfig`): https://github.com/grafana/grafana/blob/main/packages/grafana-schema/src/common/common.gen.ts
-import type { FieldConfigSource, MatcherConfig } from '@grafana/data';
+import type { FieldConfigSource } from '@grafana/data';
 
 import capabilityFile from './capabilities/timeseries.json';
 import { toCapability } from './capabilityFile';
-import { isObject, pick } from './objects';
+import { isMatcher, isObject, pick, STANDARD_KEYS } from './objects';
 import type { CoreOverride, CorePanel, ImportAdapter } from './types';
 
 const TARGET = 'grafana-echartscartesian-panel';
-
-/** The standard field options: the cartesian panel keeps all of them (`STANDARD_FIELD_OPTIONS`). */
-const STANDARD_KEYS = [
-  'color',
-  'decimals',
-  'displayName',
-  'fieldMinMax',
-  'filterable',
-  'links',
-  'mappings',
-  'max',
-  'min',
-  'noValue',
-  'thresholds',
-  'unit',
-];
 
 /**
  * The `custom` keys that the cartesian panel has with the same path and the same values. `spanNulls` is
@@ -72,9 +56,6 @@ const CORE_DEFAULTS = { drawStyle: 'line', lineWidth: 1, fillOpacity: 0, pointSi
 
 /** Core `drawStyle` to the cartesian `seriesType`. */
 const SERIES_TYPES: Record<string, string> = { line: 'line', bars: 'bar', points: 'scatter' };
-
-/** A field matcher: https://grafana.com/docs/grafana/latest/panels-visualizations/configure-overrides/ */
-const isMatcher = (value: unknown): value is MatcherConfig => isObject(value) && typeof value.id === 'string';
 
 /** The mode of a core `custom.stacking` value (`StackingConfig` of the core field config types), or `undefined`. */
 const stackingMode = (value: unknown) => (isObject(value) && typeof value.mode === 'string' ? value.mode : undefined);

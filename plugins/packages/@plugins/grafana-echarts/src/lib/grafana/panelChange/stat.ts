@@ -1,11 +1,11 @@
 // The adapter of the core Stat panel: it changes Stat settings into the settings of the ECharts stat panel.
 // Core panel: https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/stat/
 // Core options: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/stat/panelcfg.cue
-import type { FieldConfigSource, MatcherConfig } from '@grafana/data';
+import type { FieldConfigSource } from '@grafana/data';
 
 import capabilityFile from './capabilities/stat.json';
 import { toCapability } from './capabilityFile';
-import { isObject, pick } from './objects';
+import { isMatcher, isObject, pick, STANDARD_KEYS } from './objects';
 import type { CoreOverride, CorePanel, ImportAdapter } from './types';
 
 const TARGET = 'grafana-echartsstat-panel';
@@ -24,29 +24,10 @@ const OPTION_KEYS = [
   'text',
 ];
 
-/** The standard field options: the stat panel keeps all of them (`STAT_FIELD_OPTIONS`). Core Stat has no `custom`. */
-const STANDARD_KEYS = [
-  'color',
-  'decimals',
-  'displayName',
-  'fieldMinMax',
-  'filterable',
-  'links',
-  'mappings',
-  'max',
-  'min',
-  'noValue',
-  'thresholds',
-  'unit',
-];
-
 /** The status of each Stat setting, from capabilities/stat.json. */
 export const statCapability = toCapability(capabilityFile);
 
-/** A field matcher: https://grafana.com/docs/grafana/latest/panels-visualizations/configure-overrides/ */
-const isMatcher = (value: unknown): value is MatcherConfig => isObject(value) && typeof value.id === 'string';
-
-/** The overrides with the standard properties. An override with no such property is left out. */
+/** The overrides with the standard properties (`STAT_FIELD_OPTIONS`). Core Stat has no `custom`. An override with no such property is left out. */
 const translateOverrides = (overrides: CoreOverride[]): FieldConfigSource['overrides'] =>
   overrides.flatMap((override) => {
     const properties = (override.properties ?? [])
