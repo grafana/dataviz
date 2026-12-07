@@ -118,12 +118,20 @@ describe('useTouchGestures, pan of the time range', () => {
     const setOption = jest.spyOn(chart, 'setOption');
     touch(dom, 'touchstart', [[200, 280]]);
     jest.advanceTimersByTime(400);
-    // The plot is 350 px wide, so 35 px is one minute of the ten.
     touch(dom, 'touchmove', [[235, 280]]);
 
     expect(setOption).not.toHaveBeenCalled();
-    const [still, plot] = Array.from(dom.querySelectorAll('canvas')).slice(-2);
+    const [still, plot, strip] = Array.from(dom.querySelectorAll('canvas')).slice(-3);
     expect(plot.style.transform).toMatch(/^translateX\(35(\.\d+)?px\) scaleX\(1\)$/);
+    expect(strip.style.transform).toBe(plot.style.transform);
+    // The part with the series has the width of the plot, so the tick marks of the y axis at its sides do not move.
+    // The strip under the plot is 5 px wider on each side, for the annotation markers on the edges.
+    const area = (canvas: HTMLCanvasElement) => {
+      const { left, width } = canvas.parentElement!.style;
+      return { left, width };
+    };
+    expect(area(plot)).toEqual({ left: '40px', width: '319px' });
+    expect(area(strip)).toEqual({ left: '35px', width: '329px' });
     // The labels of 22:12:20 to 22:22:20.
     expect(still.parentElement?.textContent).toBe('22:1522:20');
 

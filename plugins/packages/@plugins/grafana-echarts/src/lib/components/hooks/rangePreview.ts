@@ -8,7 +8,7 @@ import { readGridRect } from 'lib/echarts/touchNav';
 /** The distance in px from the plot to the labels of the x axis (the ECharts default of `axisLabel.margin`). */
 const LABEL_MARGIN = 8;
 
-/** The px around the plot that move with it: half of a point, and half of an annotation marker (5 px). */
+/** The px out of the plot that move with it: half of a point at the top, and half of an annotation marker (5 px). */
 const EDGE = 5;
 
 /** The tick options of the time x axis for `range` (`getTimeXTicks`). */
@@ -61,32 +61,36 @@ export function startRangePreview(
     }
     return { canvas, ctx };
   };
-  // The part that moves: the plot, the points that are half out of an edge of the plot (`EDGE`), and the strip
-  // between the plot and the labels, which has the tick marks and the annotation markers.
-  const moved = {
-    x: grid.x - EDGE,
-    y: grid.y - EDGE,
-    width: grid.width + 2 * EDGE,
-    height: grid.height + EDGE + LABEL_MARGIN,
-  };
-  const position = (r: { x: number; y: number; width: number; height: number }) =>
-    `position:absolute;left:${r.x}px;top:${r.y}px;width:${r.width}px;height:${r.height}px;`;
-
-  // The parts that do not move: all of the chart without the moved part and the labels of the x axis.
+  type Area = { x: number; y: number; width: number; height: number };
+  const position = (r: Area) => `position:absolute;left:${r.x}px;top:${r.y}px;width:${r.width}px;height:${r.height}px;`;
+  // The parts that do not move: all of the chart without the parts that move and the labels of the x axis.
   const still = copy(0, 0, chart.getWidth(), chart.getHeight());
-  still.ctx?.clearRect(moved.x * ratio, moved.y * ratio, moved.width * ratio, moved.height * ratio);
   still.ctx?.clearRect(grid.x * ratio, grid.y * ratio, grid.width * ratio, (grid.height + X_AXIS_LABEL_BAND) * ratio);
-  const plot = copy(moved.x, moved.y, moved.width, moved.height).canvas;
-  // The scale of a pinch is from the left edge of the plot.
-  plot.style.transformOrigin = `${EDGE}px 0`;
-  const clip = document.createElement('div');
-  clip.style.cssText = `${position(moved)}overflow:hidden`;
-  clip.append(plot);
+  /** A part of the picture that moves in its own area. `originX` is the left edge of the plot in the part. */
+  const moving = (area: Area, originX: number) => {
+    still.ctx?.clearRect(area.x * ratio, area.y * ratio, area.width * ratio, area.height * ratio);
+    const { canvas } = copy(area.x, area.y, area.width, area.height);
+    // The scale of a pinch is from the left edge of the plot.
+    canvas.style.transformOrigin = `${originX}px 0`;
+    const clip = document.createElement('div');
+    clip.style.cssText = `${position(area)}overflow:hidden`;
+    clip.append(canvas);
+    return { canvas, clip };
+  };
+  // The plot, with the points that are half out of its top edge. It has the width of the plot: the tick marks and
+  // the line of a y axis are at the sides of the plot, and they do not move.
+  const plot = moving({ ...grid, y: grid.y - EDGE, height: grid.height + EDGE }, 0);
+  // The strip between the plot and the labels, which has the tick marks of the x axis and the annotation markers.
+  // A marker on an edge of the plot is half out of it.
+  const strip = moving(
+    { x: grid.x - EDGE, y: grid.y + grid.height, width: grid.width + 2 * EDGE, height: LABEL_MARGIN },
+    EDGE
+  );
   const labels = document.createElement('div');
   labels.style.cssText = `${position({ ...grid, y: grid.y + grid.height + LABEL_MARGIN, height: 0 })}font-size:${AXIS_FONT_SIZE}px;line-height:1;white-space:nowrap`;
   const root = document.createElement('div');
   root.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
-  root.append(still.canvas, clip, labels);
+  root.append(still.canvas, plot.clip, strip.clip, labels);
   dom.append(root);
   // The chart stays in the page and gets the events, but the copy is the only picture.
   canvases.forEach((c) => (c.style.opacity = '0'));
@@ -94,7 +98,7 @@ export function startRangePreview(
   return {
     show: (range) => {
       const { scale, shift } = rangeTransform(start, range, grid.width);
-      plot.style.transform = `translateX(${shift}px) scaleX(${scale})`;
+      plot.canvas.style.transform = strip.canvas.style.transform = `translateX(${shift}px) scaleX(${scale})`;
       const { formatter, ...label } = rangeTicks(range, timeZone, plotWidth).axisLabel;
       const values = 'customValues' in label ? label.customValues : [];
       const hidden = (i: number) =>
