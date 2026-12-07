@@ -7,6 +7,7 @@ import { addGaugeBarWidthOptions } from 'lib/grafana/editor/gauge/bar-width';
 import { addGaugeShapeOptions } from 'lib/grafana/editor/gauge/shape';
 import { addGaugeTextModeOptions } from 'lib/grafana/editor/gauge/text-mode';
 import { addGaugeThresholdMarkerOptions } from 'lib/grafana/editor/gauge/threshold-markers';
+import { keepSingleStatOptions } from 'lib/grafana/panelChange/singleStat';
 import { type PanelOptions } from 'types';
 import { gaugeSuggestionsSupplier } from './suggestions';
 
@@ -19,7 +20,8 @@ initPluginTranslations(__PLUGIN_ID__);
 // panel. `modules/gauge/parity.md` lists the core options and their status.
 // https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/gauge/
 export const plugin = new PanelPlugin<PanelOptions>(makeLazyPanel('gauge'))
-  // The standard field options with the Grafana defaults, as core Gauge: the color comes from the thresholds.
+  // The standard field options with the Grafana defaults, as core Gauge. The Color option has no default value:
+  // Grafana colors a field with no color scheme from its thresholds, so the stat default is not necessary here.
   .useFieldConfig({})
   .setPanelOptions((builder) => {
     // Show / Limit / Calculation / Fields. `resolveFieldDisplays` reads them.
@@ -30,4 +32,7 @@ export const plugin = new PanelPlugin<PanelOptions>(makeLazyPanel('gauge'))
     addGaugeThresholdMarkerOptions(builder);
     return builder;
   })
-  .setSuggestionsSupplier(gaugeSuggestionsSupplier);
+  .setSuggestionsSupplier(gaugeSuggestionsSupplier)
+  // A switch from each other panel type keeps the reduction of the data and the orientation, as core Gauge.
+  // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/migration-handler-for-panels
+  .setPanelChangeHandler((_panel, _prevPluginId, prevOptions) => keepSingleStatOptions(prevOptions));
