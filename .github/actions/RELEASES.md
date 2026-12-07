@@ -1,5 +1,8 @@
 # Plugin releases
 
+For guided operation, use the repository [release-plugin skill](../../.claude/skills/release-plugin/SKILL.md).
+It resolves targets from metadata and distinguishes preparation, catalog publishing, and draft recovery.
+
 Each configured component has its own version, release PR, tag, and changelog.
 `release-please.yml` creates draft releases from merged release PRs. It calls
 `release-target.yml` once per component. Each call builds the tagged commit,
@@ -8,8 +11,8 @@ and uploads them before publishing the GitHub release.
 
 Plugin targets come from discovery. Non-plugin artifacts, such as the Renderer,
 use the same release routing without plugin signing or validation. Renderer
-releases track `src/renderer`, not the repository root. Existing component tags
-and versions are unchanged by that path choice.
+releases use `.releases/<id>` impact records. Existing component tags and version
+sources remain independent.
 
 ## Catalog publishing and failure isolation
 
@@ -30,21 +33,30 @@ Catalog versions cannot be overwritten. No workflow publishes to prod.
 Use a conventional squash title: `fix`, `feat`, or a breaking-change title asks
 for a release. Other titles defer their changes to the next release.
 
-Each target can declare package-relative `releaseImpact` paths in `plugin-ci.json`.
-The shared workspace lockfile, toolchain files, and shared packages affect every
-configured release. For a releasable PR, CI requires the diff to also touch each
-affected component's release directory. A direct component change already does
-that. For shared changes, generate markers from the repository root:
+Each target declares `release` metadata in `plugin-ci.json`: package-relative `version`,
+`changelog`, and source `paths`, with optional panel `label`. `releaseShared` lists
+package-wide runtime/build dependencies. Workspace dependency changes affect every
+configured release. `sync-releases.mjs` generates Release Please configuration and
+version mappings under `.releases/<id>`; registration alone creates no impact record.
+Version metadata directories are excluded from release attribution.
+
+For a releasable PR, generate records from the repository root:
 
 ```bash
-node .github/scripts/release-impact.mjs --write --base <full-base-commit-sha>
+node .github/scripts/release-impact.mjs --write --base <full-base-commit-sha> --title '<squash PR title>'
 ```
 
-Commit the generated `.release-impact` files with the change. They make
-release-please attribute the same conventional commit to each affected component.
-The components still get independent versions and release PRs. The check mode
-writes nothing. Add shared source/build inputs to `releaseImpact` when adding a
-new target. Ordinary one-package plugins need no extra paths for their own code.
+Review and commit `.release-plan.json` and `.releases/<id>/impact.json`. Release Please
+attributes the squash commit only to directories containing these records. Inference
+ignores tests, docs, formatting, and comment-only changes. Registry build/manifest
+changes affect their own target; release/publishing policy changes do not.
+
+Ordinary panel labels provide hints. For ambiguous shared changes, pass
+`--targets <id,id>` (or `none`) and `--reason '<reviewed explanation>'`. Explicit
+`release/only/<id>` or `release/none` labels can select targets too; an override of
+inference still requires a committed reason. CI checks the plan against the title,
+base, source diff, and labels. Regenerate after substantive edits, retitling, or rebasing.
+Independent versions and changelogs remain owned by Release Please.
 
 ## Recovery
 
@@ -85,10 +97,14 @@ draft release and its notes come from release-please. Attaching the zip uses `so
 as `cd.yml`'s GitHub release job does; it keeps release-please's notes and the draft state. The next step
 publishes the release with `gh release edit --draft=false`, and refuses if the release has no files.
 
-**Adding a plugin:** a package entry in `release-please-config.json` (`release-type: node`, `component` = the
-plugin id), its current version in `.release-please-manifest.json`, and a `CHANGELOG.md` next to its
-`package.json`. If the new plugin is a new package directory, also add that directory to the `exclude-paths` of
-the Renderer package (`.`). Without it, each `feat` and `fix` of the new plugin opens a Renderer release.
+**Release eligibility:** declare `release` metadata and run `sync-releases.mjs` to
+register a component. Build discovery and catalog policy alone do not enable GitHub
+releases. `publish.automatic: false` disables automatic catalog rollout only.
+Recovery requires registration in both current main and the tagged source.
+
+**Adding a plugin:** declare its target, release version/changelog/source paths, then
+run the generators. Do not manually duplicate the target list in Release Please
+configuration or tests. No renderer exclusion list needs updating for unrelated packages.
 
 ## The Renderer
 
@@ -101,22 +117,11 @@ The release is not signed, not zipped and not validated as a plugin, and it is n
 (`release-type: simple`), and the build puts it in the bundle, the manifest and the built `package.json`.
 The changelog is `src/renderer/CHANGELOG.md`.
 
-**Which commits count.** The Renderer bundles `src/renderer`, `src/lib` and every module in `src/modules`,
-and it changes with the lockfile. One package directory cannot cover all of that (see the shared code
-caveat above). So its release-please package is the repo root, `.`, which gets every commit, and
-`exclude-paths` removes the directories that cannot change the bundle. This has two results:
-
-- A change in `src/lib` or in `src/modules/relations` counts for the Renderer with no extra file to touch.
-- A commit is removed only when all its files are in excluded directories. A `feat` or `fix` of an excluded
-  package that also changes a file outside the list, for example `plugins/pnpm-lock.yaml` for a new
-  dependency, still opens a Renderer release. That release has a bundle that differs only in its version.
-  This is accepted, because a missed release is worse than an extra one.
-- A file in the repo root cannot be excluded: `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `DEVELOPING.md`, `README.md`, `renovate.json` and the
-  release-please files. A CI change usually changes `DEVELOPING.md` too, so a `feat(CI)` or `fix(CI)` commit
-  usually opens a Renderer release PR. Leave that PR open until a change of the bundle arrives.
-
-`exclude-paths` entries are directories, relative to the repo root. A file cannot be excluded.
-`bump-minor-pre-major` is set, so before `1.0.0` a breaking change in any package that counts bumps the minor version, not the major one.
+**Which commits count.** The Renderer uses its registry source paths and shared inputs,
+then the same reviewed impact records as plugins. Its release directory is
+`.releases/grafana-echarts-renderer`, not the repository root. Documentation, tests,
+and unrelated packages do not request renderer releases. Breaking changes before 1.0.0
+bump the minor version through `bump-minor-pre-major`.
 
 **Build.** The package declares the release in its `plugin-ci.json` (`releases`, see the Plugin CI section of
 [README.md](README.md)). The `build-artifact` job runs its `script`, `check:renderer`, at the tagged commit
@@ -136,10 +141,9 @@ release names only the ranges that changed since that tag, or has no note. The f
 `package.json` of the release. If the `attach` job runs again, it appends the note again: remove the copy
 from the release notes.
 
-**Baseline tag.** release-please finds the previous release of a package by its tag. With no
-`grafana-echarts-renderer/v*` tag, the first release notes list every `feat` and `fix` since `bootstrap-sha`.
-To start the notes from a known commit, a maintainer pushes the tag `grafana-echarts-renderer/v0.0.1` on a
-commit of `main` before the first run of this configuration. It needs no GitHub release.
+**Existing tags.** Component tags remain the release history. Do not create artificial
+baseline tags merely to register a distribution: its dedicated impact directory provides
+the attribution boundary. Register the actual version and let Release Please own new tags.
 
 **Use a release.** `docs/renderer.md` in the echarts package gives the commands to download a release and
 to check its attestation and hash. A draft release is visible only with write access, so a consumer can
@@ -147,7 +151,7 @@ download it after the `attach` job publishes it.
 
 ## Publishing to dev or ops
 
-Every release does this for dev and ops automatically (`release-please.yml`, `publish` job). It passes the tag
+Targets with `publish.automatic: true` publish to their configured catalogs automatically. It passes the tag
 as `cd.yml`'s `branch` with a `release-reference-regex` matching it, so `cd.yml` publishes the exact tagged
 commit with no `+<commit>` suffix, even if `main` has moved on. If that job fails, re-run it from the Actions
 run; don't re-publish `main` by hand while the catalog already has that version.
@@ -175,7 +179,7 @@ and publishes it. It creates no tag or GitHub release.
   once: publishing `main` again without a version bump fails as a conflict.
 - **`cd.yml` builds from a plugin directory** by running `lint`, `typecheck`, `test:ci` and `build` there and
   reading `dist/`. For relations that directory is `src/modules/relations`, whose `package.json` scripts pass
-  the work to the echarts package, and whose `build` copies the standalone build into `dist/` there. It also
+  the work to the echarts package, and whose `build` writes the standalone build directly into `dist/` there. It also
   carries the `packageManager` and `.nvmrc` that `cd.yml` reads, synced to the workspace root. The app build
   leaves that `dist/` and `package.json` out.
 - **`cd.yml`'s plugin validator is off.** It compares the zip with the plugin directory's source, and that
