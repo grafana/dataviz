@@ -33,6 +33,7 @@ import { TimeZoomOutContext } from './TimeZoomOutContext';
 import { ChartInitContext } from './chartInitContext';
 import { useChartOption } from './hooks/useChartOption';
 import { useChartResize } from './hooks/useChartResize';
+import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useRelationsPersistence } from './hooks/useRelationsPersistence';
 import { EChartsTooltip } from './tooltip/EChartsTooltip';
 import { useEChartsTooltip } from './tooltip/useEChartsTooltip';
@@ -125,6 +126,7 @@ export const EChart: React.FC<Props> = ({
   } = useEChartsTooltip(isPreview ? null : chart, panelDOMRef, { series: proximitySeries });
 
   const onChartInit = useContext(ChartInitContext);
+  const devicePixelRatio = useDevicePixelRatio();
   useLayoutEffect(() => {
     const dom = panelDOMRef.current;
     if (!dom) {
@@ -139,7 +141,9 @@ export const EChart: React.FC<Props> = ({
     // repaint invalidates everything and there is no partial repaint to skip.
     // See docs/performance.md and `pnpm run bench:dirty-rect`.
     // https://echarts.apache.org/en/api.html#echarts.init
-    const instance = init(dom);
+    // ECharts cannot change the pixel ratio of an instance, and its default is the ratio
+    // at page load. A new ratio (a browser zoom) makes a new instance, or the canvas is fuzzy.
+    const instance = init(dom, undefined, { devicePixelRatio });
     onChartInit(instance);
     setChart(instance);
     if (instanceRef) {
@@ -153,7 +157,7 @@ export const EChart: React.FC<Props> = ({
         instanceRef.current = null;
       }
     };
-  }, [instanceRef, onChartInit]);
+  }, [instanceRef, onChartInit, devicePixelRatio]);
 
   const treemapRootRef = useTreemapDrillDown(isPreview ? null : chart);
   const pan = useContext(TimeDragContext);
