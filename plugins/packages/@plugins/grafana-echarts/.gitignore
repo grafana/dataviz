@@ -97,4 +97,4 @@ scripts/bench/*
 # Generated Relations release bundles
 /grafana-relations-panel-*.zip*
 
-/grafana-echartsparttowhole-panel-*.zip*
+/piechart-*.zip*
