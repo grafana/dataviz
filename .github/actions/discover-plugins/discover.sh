@@ -184,8 +184,9 @@ for pkg_json in "$root"/*/package.json; do
 			continue
 		fi
 
-		targets="$(jq -c --arg dir "$dir" --arg pkg "$pkg" --arg id "$id" --arg script "$script" --arg pj "$plugin_json" --argjson args "$args" --argjson overrides "$(jq -c ".[$i].manifest // null" <<<"$declared")" \
-			'. + [{dir: $dir, pkg: $pkg, id: $id, script: $script, plugin_json: $pj, touched: true} + (if $args == [] then {} else {args: $args} end) + (if $overrides == null then {} else {manifest: $overrides} end)]' <<<"$targets")"
+		publish="$(jq -c ".[$i].publish // null" <<<"$declared")"
+		targets="$(jq -c --arg dir "$dir" --arg pkg "$pkg" --arg id "$id" --arg script "$script" --arg pj "$plugin_json" --argjson args "$args" --argjson publish "$publish" --argjson overrides "$(jq -c ".[$i].manifest // null" <<<"$declared")" \
+			'. + [{dir: $dir, pkg: $pkg, id: $id, script: $script, plugin_json: $pj, touched: true} + (if $args == [] then {} else {args: $args} end) + (if $publish == null then {} else {publish: $publish} end) + (if $overrides == null then {} else {manifest: $overrides} end)]' <<<"$targets")"
 	done
 
 	if jq -e 'has("releases")' <<<"$config" >/dev/null; then
