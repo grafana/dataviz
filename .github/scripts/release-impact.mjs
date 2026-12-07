@@ -38,7 +38,7 @@ const changes = [...new Set(files)].filter((file) => !ignored(file)).sort().map(
   return { file, before, after };
 }).filter(({ before, after }) => before !== after);
 const targets = releaseTargets();
-const globalPaths = ['plugins/package.json', 'plugins/pnpm-lock.yaml', 'plugins/pnpm-workspace.yaml', 'plugins/.nvmrc', 'plugins/packages/@shared/**'];
+const globalPaths = ['.github/scripts/target-manifest.cjs', 'plugins/package.json', 'plugins/pnpm-lock.yaml', 'plugins/pnpm-workspace.yaml', 'plugins/.nvmrc', 'plugins/packages/@shared/**'];
 const matches = (file, patterns) => patterns.some((pattern) => path.matchesGlob(file, pattern));
 const registryChanged = (target, change) => {
   if (change.file !== `${target.dir}/plugin-ci.json`) return false;

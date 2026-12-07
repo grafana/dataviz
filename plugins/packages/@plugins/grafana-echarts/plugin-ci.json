@@ -101,6 +101,7 @@
     }
   ],
   "releaseShared": [
+    "scripts/standalone.mjs",
     "src/lib/components/**",
     "src/lib/grafana/**",
     "src/lib/echarts/*.ts",

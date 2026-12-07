@@ -83,3 +83,39 @@ test('release configuration derives version and changelog files from registry', 
   writeJson(join(root, dir, 'package.json'), { version: '3.2.2' });
   assert.notEqual(run('--check').status, 0);
 });
+
+for (const file of [
+  '.github/scripts/target-manifest.cjs',
+  'plugins/packages/@plugins/grafana-echarts/scripts/standalone.mjs',
+]) {
+  test(`release impact includes standalone build input ${file}`, (t) => {
+    const root = tempDir(t);
+    const dir = 'plugins/packages/@plugins/grafana-echarts';
+    const registry = JSON.parse(readFileSync(join(REPO, dir, 'plugin-ci.json'), 'utf8'));
+    writeJson(join(root, dir, 'plugin-ci.json'), registry);
+    for (const target of [...registry.targets, ...registry.releases]) {
+      if (target.release) {
+        const versionFile = join(dir, target.release.version);
+        writeText(join(root, versionFile), readFileSync(join(REPO, versionFile), 'utf8'));
+      }
+    }
+    const before = readFileSync(join(REPO, file), 'utf8');
+    writeText(join(root, file), before);
+    git(root, 'init', '-b', 'main'); git(root, 'add', '.'); git(root, 'commit', '-m', 'initial');
+    const base = git(root, 'rev-parse', 'HEAD');
+    const after = file.endsWith('.cjs')
+      ? before.replace('name: overrides.name', 'name: overrides.name.trim()')
+      : before.replace("'production',", "'production', '--profile',");
+    assert.notEqual(after, before);
+    writeText(join(root, file), after);
+    const result = spawnSync('node', [join(REPO, '.github/scripts/release-impact.mjs'), '--write', '--base', base], {
+      cwd: root, encoding: 'utf8', env: { ...process.env, PR_TITLE: 'fix: update standalone builds', PR_LABELS: '[]' },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).inferred, ['grafana-echarts-renderer', 'grafana-relations-panel', 'piechart']);
+    for (const id of ['grafana-relations-panel', 'piechart']) {
+      const record = JSON.parse(readFileSync(join(root, `.releases/${id}/impact.json`), 'utf8'));
+      assert.deepEqual(record.files, [file]);
+    }
+  });
+}
