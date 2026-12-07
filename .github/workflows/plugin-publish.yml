@@ -1,9 +1,9 @@
-# Publishes grafana-relations-panel to the dev or ops plugin catalog, by hand.
+# Publishes standalone Relations or Part to whole (Pie) to the dev or ops catalog.
 #
 # grafana/plugin-ci-workflows' cd.yml does all of it: it builds, tests, signs
 # and validates the plugin from its plugin directory, uploads the zip to GCS
 # and publishes it with the catalog's publish token. It runs four scripts
-# there (lint, typecheck, test:ci, build), which the relations package.json
+# there (lint, typecheck, test:ci, build), which each standalone package.json
 # passes on to the echarts package. Tags and GitHub releases stay in
 # release-please.yml.
 #
@@ -21,6 +21,13 @@ name: Publish plugin
 on:
   workflow_dispatch:
     inputs:
+      plugin:
+        description: Standalone panel to publish
+        type: choice
+        options:
+          - "Relations"
+          - "Part to whole (Pie)"
+        default: Relations
       branch:
         description: Branch or commit to publish (anything but main gets a +<commit> version suffix)
         default: main
@@ -35,8 +42,34 @@ on:
 permissions: {}
 
 jobs:
+  prepare:
+    name: Select standalone plugin
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      directory: ${{ steps.plugin.outputs.directory }}
+      name: ${{ steps.plugin.outputs.name }}
+      provisioned: ${{ steps.plugin.outputs.provisioned }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch }}
+          persist-credentials: false
+      - name: Resolve plugin
+        id: plugin
+        env:
+          PLUGIN: ${{ inputs.plugin }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          set -euo pipefail
+          bash .github/actions/discover-plugins/discover.sh plugins/packages/@plugins |
+            node .github/scripts/publish-targets.mjs |
+            node .github/scripts/select-publish-target.mjs
+
   publish:
-    name: Publish grafana-relations-panel to ${{ inputs.environment }}
+    needs: prepare
+    name: Publish ${{ needs.prepare.outputs.name }} to ${{ inputs.environment }}
     # The permissions cd.yml declares at its top level, which a caller must
     # grant in full (as grafana-canvas-panel does). contents: write is for its
     # GitHub release job, turned off below. A manual run needs write access to
@@ -55,11 +88,11 @@ jobs:
     uses: grafana/plugin-ci-workflows/.github/workflows/cd.yml@ci-cd-workflows/v11.3.0 # zizmor: ignore[unpinned-uses]
     with:
       branch: ${{ inputs.branch }}
-      plugin-directory: plugins/packages/@plugins/grafana-echarts/src/modules/relations
+      plugin-directory: ${{ needs.prepare.outputs.directory }}
       environment: ${{ inputs.environment }}
       # Argo runs only when both are set: without the deployment type, cd.yml
       # skips the Argo job and reports nothing.
-      trigger-argo: ${{ inputs.branch == 'main' }}
+      trigger-argo: ${{ inputs.branch == 'main' && needs.prepare.outputs.provisioned == 'true' }}
       grafana-cloud-deployment-type: provisioned
       # Defaults: dev and ops deployment_tools PRs auto-merge and auto-approve
       # once their CI passes. Prod is not an option above.
@@ -70,7 +103,7 @@ jobs:
       # a single-plugin repo.
       run-playwright: false
       # The validator checks the zip against the plugin directory's source, and
-      # src/modules/relations holds only the scripts that delegate to echarts,
+      # standalone module directories hold scripts that delegate to echarts,
       # so it reports non-standard tooling and a source mismatch. Releases
       # validate the same build against the echarts source (release-please.yml).
       run-plugin-validator: false

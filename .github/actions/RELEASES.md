@@ -1,6 +1,6 @@
 # Plugin releases
 
-**Status: implemented, not yet run.** `release-please.yml` runs on pushes to `main`; it needs the
+**Status: implemented.** `release-please.yml` runs on pushes to `main`; it needs the
 prerequisites at the end of this file before its first real run. `grafana-relations-panel` and the Renderer
 (`grafana-echarts-renderer`, see [The Renderer](#the-renderer)) are configured so far.
 
@@ -182,8 +182,8 @@ as `cd.yml`'s `branch` with a `release-reference-regex` matching it, so `cd.yml`
 commit with no `+<commit>` suffix, even if `main` has moved on. If that job fails, re-run it from the Actions
 run; don't re-publish `main` by hand while the catalog already has that version.
 
-`plugin-publish.yml` publishes `grafana-relations-panel` to the **dev** or **ops** plugin catalog when run by
-hand (**Actions → Publish plugin → Run workflow**, pick the catalog). Each catalog takes the same version
+`plugin-publish.yml` publishes any target with `publish` metadata to the **dev** or **ops** plugin catalog when run by
+hand (**Actions → Publish plugin → Run workflow**, pick the plugin and catalog). Each catalog takes the same version
 once, so publishing 0.1.1 to ops after dev is not a conflict. A new plugin needs a stub on grafana.com (prod)
 first; `cd.yml` then creates the dev or ops stub itself. It calls `grafana/plugin-ci-workflows`' `cd.yml`, as
 `grafana-canvas-panel` does: `cd.yml` builds, tests, signs and validates the plugin, uploads the zip to GCS
@@ -263,3 +263,12 @@ applied yet.
 - **Squash merge**, with the PR title as the commit message, so each PR is one changelog entry.
 - **The GitHub App grant** described under [Credentials](#credentials), bound to the immutable subject.
 - **The GitHub App installed on this repo**, or the App token step fails even with the grant.
+
+## Add a catalog target
+
+Add `publish` to the target in its package's `plugin-ci.json` (see DEVELOPING.md).
+Run `node .github/scripts/sync-publish-inputs.mjs` from the repository root and commit
+its generated dispatch choices. CI rejects stale choices and invalid publishing
+adapters. The default remains Relations. Targets with `automatic: true` publish
+release tags to their configured environments; other targets require a manual run.
+Pie is manual-only. Main and release tags honor `provisioned`; branches never roll out.
