@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.0](https://github.com/grafana/dataviz/compare/grafana-echartsparttowhole-panel/v0.2.0...grafana-echartsparttowhole-panel/v0.3.0) (2026-12-07)
+
+
+### 🎉 Features
+
+* **cartesian:** keep the Time series options on a switch to the cartesian panel ([9ee2916](https://github.com/grafana/dataviz/commit/9ee291607ff0ecc44d3d898e05c42abeda14833c))
+* **ECharts:** Gauge panel (beta) ([#240](https://github.com/grafana/dataviz/issues/240)) ([8e86401](https://github.com/grafana/dataviz/commit/8e86401293cfab7148d88326d11da4bf56d8c884))
+* **pie:** add standalone build packaging and release configuration ([0fb70f5](https://github.com/grafana/dataviz/commit/0fb70f59b11d6509bc9173f8e5eb43b800644aaa))
+* **pie:** add standalone build, packaging, and release configuration ([5ddfba1](https://github.com/grafana/dataviz/commit/5ddfba11782138fa614688918bc2f42840b17d6a))
+* **standalone:** add viz-options.json to the viz drop (contract 12, 24, revision 21) ([#550](https://github.com/grafana/dataviz/issues/550)) ([#556](https://github.com/grafana/dataviz/issues/556)) ([ebd90d2](https://github.com/grafana/dataviz/commit/ebd90d2886feb3ffb90f83bc14b486ef03544d61))
+
+
+### 🐛 Bug Fixes
+
+* **echarts:** allow Grafana prereleases in grafanaDependency ([#48](https://github.com/grafana/dataviz/issues/48)) ([9a340f5](https://github.com/grafana/dataviz/commit/9a340f5025374283a4fa8dfa337d92637e6c6caa))
+* **part-to-whole:** show the Animation switch for the funnel ([#845](https://github.com/grafana/dataviz/issues/845)) ([6a1b2aa](https://github.com/grafana/dataviz/commit/6a1b2aacd74cc4b8a80881ec5023ea35e5221c37))
+
 ## [0.2.0](https://github.com/grafana/dataviz/compare/grafana-echartsparttowhole-panel/v0.1.0...grafana-echartsparttowhole-panel/v0.2.0) (2026-12-03)
 
 
