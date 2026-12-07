@@ -1,0 +1,10 @@
+{
+  "fingerprint": "a83636047225dc7ad6fe0ddf9cbeba8ca87551394aada0dc8daaa4b0930cb197",
+  "targets": [
+    "grafana-echarts-renderer",
+    "grafana-relations-panel",
+    "piechart"
+  ],
+  "inferred": [],
+  "reason": "Include standalone build changes introduced before target-based release inference."
+}

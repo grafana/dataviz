@@ -201,7 +201,7 @@ for pkg_json in "$root"/*/package.json; do
 				error "$manifest" "releases[$i] must be an object with id, script and dist"
 				continue
 			fi
-			unknown="$(jq -r ".[$i] | keys - [\"id\", \"script\", \"dist\", \"packageJson\"] | join(\", \")" <<<"$declared_releases")"
+			unknown="$(jq -r ".[$i] | keys - [\"id\", \"script\", \"dist\", \"packageJson\", \"releaseImpact\", \"release\"] | join(\", \")" <<<"$declared_releases")"
 			id="$(jq -r ".[$i].id // \"\" | tostring" <<<"$declared_releases")"
 			script="$(jq -r ".[$i].script // \"\" | tostring" <<<"$declared_releases")"
 			dist="$(jq -r ".[$i].dist // \"\" | tostring" <<<"$declared_releases")"

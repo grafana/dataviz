@@ -1,0 +1,268 @@
+# One release per call. A sibling failure cannot block this release's upload or catalog publish.
+name: Release target
+on:
+  workflow_call:
+    inputs:
+      release:
+        description: Validated release matrix entry
+        type: string
+        required: true
+      publish:
+        description: Allow this target's automatic catalog policy
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: release-target-${{ fromJSON(inputs.release).tag }}
+  cancel-in-progress: false
+jobs:
+  build:
+    name: Build ${{ fromJSON(inputs.release).tag }}
+    # A call builds either one plugin or one non-plugin artifact.
+    if: github.ref == 'refs/heads/main' && fromJSON(inputs.release).kind == 'plugin'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # checkout of the tagged commit
+      id-token: write # Vault login for the signing token, and the provenance attestation
+      attestations: write # provenance attestation for the zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ fromJSON(inputs.release).sha }}
+          persist-credentials: false
+
+      - name: Set up workspace
+        uses: $/.github/actions/setup-workspace
+        with:
+          package: ${{ fromJSON(inputs.release).pkg }}
+
+      # VERSION fails the build if dist/plugin.json is not the tagged version.
+      - name: Build
+        working-directory: plugins
+        env:
+          PKG: ${{ fromJSON(inputs.release).pkg }}
+          SCRIPT: ${{ fromJSON(inputs.release).script }}
+          SCRIPT_ARGS: ${{ toJSON(fromJSON(inputs.release).args || fromJSON('[]')) }}
+          DIR: ${{ fromJSON(inputs.release).dir }}
+          ID: ${{ fromJSON(inputs.release).id }}
+          VERSION: ${{ fromJSON(inputs.release).version }}
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/build-target.sh"
+
+      # Only Sign and package reads this. It is not isolation: the build steps
+      # run in the same job, with the same id-token, and could log in to Vault
+      # themselves. They build the tagged commit of main.
+      - name: Get signing token
+        id: secrets
+        uses: grafana/shared-workflows/actions/get-vault-secrets@7f79cfb9ffb287b9b311a6f36d9deb45bfd088fc # get-vault-secrets/v2.2.0
+        with:
+          common_secrets: |
+            SIGN_PLUGIN_ACCESS_POLICY_TOKEN=plugins/sign-plugin-access-policy-token:token
+
+      - name: Sign and package
+        id: package
+        uses: $/.github/actions/plugin-package
+        with:
+          dist-folder: ${{ fromJSON(inputs.release).dir }}/dist
+          output-folder: release-assets
+          access-policy-token: ${{ fromJSON(steps.secrets.outputs.secrets).SIGN_PLUGIN_ACCESS_POLICY_TOKEN }}
+
+      - name: Validate
+        uses: $/.github/actions/plugin-validator
+        with:
+          plugin-directory: ${{ fromJSON(inputs.release).dir }}
+          zip: release-assets/${{ steps.package.outputs.zip }}
+          # Standalone panels can have a version separate from the build package.
+          source-version: ${{ fromJSON(inputs.release).version }}
+
+      - name: Attest provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release-assets/${{ steps.package.outputs.zip }}
+
+      - name: Upload release assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-${{ fromJSON(inputs.release).id }}
+          path: release-assets/
+          if-no-files-found: error
+
+  # A release that is not a plugin (plugin-ci.json `releases`), such as the
+  # Renderer: its script builds and checks it, and every file in its dist
+  # directory is a release asset. No signing, no zip, no plugin validator, so
+  # no Vault secret.
+  build-artifact:
+    name: Build ${{ fromJSON(inputs.release).tag }}
+    if: github.ref == 'refs/heads/main' && fromJSON(inputs.release).kind == 'artifact'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # checkout of the tagged commit
+      id-token: write # the provenance attestation
+      attestations: write # provenance attestation for the release files
+    steps:
+      # Full history with tags: the peer note reads the previous release tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ fromJSON(inputs.release).sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up workspace
+        uses: $/.github/actions/setup-workspace
+        with:
+          package: ${{ fromJSON(inputs.release).pkg }}
+
+      # EXPECT_VERSION fails the script if the build does not have the tagged
+      # version. No ID: there is no dist/plugin.json to compare.
+      - name: Build and check
+        working-directory: plugins
+        env:
+          PKG: ${{ fromJSON(inputs.release).pkg }}
+          SCRIPT: ${{ fromJSON(inputs.release).script }}
+          SCRIPT_ARGS: ${{ toJSON(fromJSON(inputs.release).args || fromJSON('[]')) }}
+          DIR: ${{ fromJSON(inputs.release).dir }}
+          EXPECT_VERSION: ${{ fromJSON(inputs.release).version }}
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/build-target.sh"
+
+      # files/ becomes the release assets. notes/ is appended to the release
+      # notes, so it must not be a release asset.
+      # The version comparison does not depend on EXPECT_VERSION reaching the
+      # script above: if a later change drops it from the environment (turbo
+      # strict env mode, for example), that check stops with no failure.
+      - name: Collect release files
+        env:
+          DIST: ${{ fromJSON(inputs.release).dir }}/${{ fromJSON(inputs.release).dist }}
+          VERSION: ${{ fromJSON(inputs.release).version }}
+        run: |
+          mkdir -p release-assets/files
+          cp "$DIST"/* release-assets/files/
+          if [ -f release-assets/files/package.json ]; then
+            built="$(jq -r '.version // ""' release-assets/files/package.json)"
+            if [ "$built" != "$VERSION" ]; then
+              echo "::error::The built package.json has version '$built', but the tag has '$VERSION'"
+              exit 1
+            fi
+          fi
+
+      - name: Write the peer dependency note
+        env:
+          TAG: ${{ fromJSON(inputs.release).tag }}
+          SOURCE: ${{ fromJSON(inputs.release).package_json && format('{0}/{1}', fromJSON(inputs.release).dir, fromJSON(inputs.release).package_json) || '' }}
+          BUILT: release-assets/files/package.json
+          OUT: release-assets/notes/release-notes.md
+        run: bash .github/scripts/peer-range-notes.sh
+
+      # One attestation with one subject for each file.
+      - name: Attest provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release-assets/files/*
+
+      - name: Upload release assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-${{ fromJSON(inputs.release).id }}
+          path: release-assets/
+          if-no-files-found: error
+
+  # Holds contents: write, so it checks out nothing and runs no repo or
+  # package code: it only uploads what a build job produced.
+  attach:
+    name: Attach to ${{ fromJSON(inputs.release).tag }}
+    needs: [build, build-artifact]
+    # Exactly one build job runs. Attach only after that build succeeds.
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build-artifact.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload assets to the draft release, then publish it
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-${{ fromJSON(inputs.release).id }}
+          path: release-assets
+
+      # As cd.yml's create-github-release job does. The release already
+      # exists, made by release-please, so this keeps its name, notes and
+      # draft state, and only adds the files. `files` is the zip and its sha1
+      # for a plugin, and files/* for the Renderer. `notes` is empty for a
+      # plugin. For the Renderer it is the peer dependency note, appended to
+      # release-please's notes; an empty note appends nothing. A re-run
+      # appends the note again: remove the copy from the release notes.
+      - name: Attach to the draft release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: ${{ fromJSON(inputs.release).tag }}
+          draft: true
+          files: ${{ fromJSON(inputs.release).files }}
+          fail_on_unmatched_files: true
+          body_path: ${{ fromJSON(inputs.release).notes }}
+          append_body: true
+
+      # The workflow publishes, not a person: immutable releases are on, so a
+      # published release takes no more files, and a draft published by hand
+      # before the upload above stays empty for good (and its tag can never
+      # be reused). Only reached when the upload passed; the count is a second
+      # check. A release published with GITHUB_TOKEN starts no workflow, so
+      # release-guard.yml does not run for it.
+      #
+      # LATEST: GitHub makes a newly published release the repository's
+      # "Latest" unless told otherwise, so the badge and releases/latest would
+      # move between unrelated products. Only grafana-relations-panel releases
+      # are "Latest". Pre-release is not set here: the release keeps what
+      # release-please gave it (`prerelease` in release-please-config.json).
+      # See "Latest and pre-release" in RELEASES.md.
+      #
+      # The count check refuses unless the count is a number above 0, so no
+      # output from gh also stops it.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ fromJSON(inputs.release).tag }}
+          LATEST: ${{ fromJSON(inputs.release).id == 'grafana-relations-panel' }}
+        run: |
+          count="$(gh release view "$TAG" --json assets --jq '.assets | length')"
+          if ! [ "$count" -gt 0 ]; then
+            echo "::error::Release $TAG has no files (count: '$count'), so it is not published"
+            exit 1
+          fi
+          gh release edit "$TAG" --draft=false --latest="$LATEST"
+
+  # Same cd.yml call as plugin-publish.yml, from the release tag instead of
+  # main: release-reference-regex makes the tag a release reference, so cd.yml
+  # publishes the plugin.json version with no +<commit> suffix, and the
+  # commit is the tagged one even if main has moved on. trigger-argo then
+  # bumps the provisioned version in deployment_tools for dev and ops (staging
+  # wave); those PRs auto-merge once their CI passes, so merging the release
+  # PR is the only approval. It waits for build, so a release that fails to
+  # build, sign or validate is not published. cd.yml builds and signs again
+  # from the same commit; the catalog gets its zip, the GitHub release ours.
+  publish:
+    name: Publish ${{ fromJSON(inputs.release).tag }}
+    needs: build
+    if: inputs.publish && fromJSON(inputs.release).publish.automatic == true
+    # The permissions cd.yml declares at its top level, which a caller must
+    # grant in full. contents: write is for its GitHub release job, turned
+    # off below. The build job accepts only a main workflow ref.
+    permissions:
+      contents: write
+      pull-requests: read
+      id-token: write # Vault (signing and publish tokens), GCS and IAP logins
+      attestations: write # provenance attestation for the zip
+    # Tag-pinned, not hash-pinned: see plugin-publish.yml.
+    # ci-cd-workflows/v11.3.0 is commit ef2d5f15ea47259e126ed6ea0b63ee3e4c0a73a5.
+    uses: grafana/plugin-ci-workflows/.github/workflows/cd.yml@ci-cd-workflows/v11.3.0 # zizmor: ignore[unpinned-uses]
+    with:
+      branch: ${{ fromJSON(inputs.release).tag }}
+      release-reference-regex: ^${{ fromJSON(inputs.release).id }}/v\d+\.\d+\.\d+$
+      plugin-directory: ${{ fromJSON(inputs.release).publish.directory }}
+      environment: ${{ join(fromJSON(inputs.release).publish.environments, ',') }}
+      trigger-argo: ${{ fromJSON(inputs.release).publish.provisioned }}
+      grafana-cloud-deployment-type: provisioned
+      disable-github-release: true
+      disable-docs-publishing: true
+      attestation: true
+      # Same reasons as plugin-publish.yml: root CI runs e2e, and the
+      # validator cannot check the delegating plugin directory.
+      run-playwright: false
+      run-plugin-validator: false

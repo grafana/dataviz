@@ -8,7 +8,7 @@ services:
     ports: !override
       - '127.0.0.1:${GRAFANA_PORT:-4001}:3000/tcp'
     environment:
-      # Empty by default. server:e2e:nightly turns on the server side of system transformations.
+      # Empty by default. The nightly development command turns on the server side of system transformations.
       GF_FEATURE_TOGGLES_ENABLE: ${GF_FEATURE_TOGGLES_ENABLE:-}
     volumes: !override
       - ./dist:/var/lib/grafana/plugins/grafana-echarts-panel
