@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// The bundle checks of the Renderer (`delivery.2`, `delivery.5`, `delivery.6`, `renderer.9`, decision 4 of the plan),
-// and the checks of `chart-options.json` (`delivery.20`, `delivery.24`).
+// The bundle checks of the Renderer (`delivery.2`, `delivery.5`, `delivery.6`, `renderer.9`, no `@grafana/runtime`
+// module), and the checks of `chart-options.json` (`delivery.20`, `delivery.24`).
 // Usage: node scripts/check-renderer-bundle.mjs [--no-build]
 // It builds the bundle with webpack stats, writes the manifest, then checks the files in `dist-renderer/`.
 // The `delivery.6` and `delivery.2` checks compare the manifest with the functions that wrote it. So they find a

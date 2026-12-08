@@ -43,12 +43,12 @@ The [shipped graph-wide contract](./graph-wide.md) describes how the Relations p
 
 | Doc                                                | Consumer or ECharts charts                                | Grafana kind consumed                                            |
 | -------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
-| [categorical.md](./categorical.md)                 | category-axis line / bar / scatter (shared base model)    | Numeric (`NumericWide`/`Multi`/`Long`)                           |
+| [categorical.md](./categorical.md)                 | category-axis line / bar / scatter and related charts     | Numeric (`NumericWide`/`Multi`/`Long`)                           |
 | [time-series.md](./time-series.md)                 | time-axis line / bar / scatter                            | Time series (`TimeSeriesWide` / `TimeSeriesMulti`)               |
 | [stream.md](./stream.md)                           | themeRiver (stacked ribbons on a single time axis)        | Time series, wide/multi **or** long (pivoted)                    |
 | [stream-sources.md](./stream-sources.md)           | which data sources feed the stream family                 | —                                                                |
 | [part-to-whole.md](./part-to-whole.md)             | pie, funnel                                               | Any numeric field, reduced via standard `reduceOptions`          |
-| [multivariate.md](./multivariate.md)               | radar                                                     | Numeric, through the categorical model                           |
+| [multivariate.md](./multivariate.md)               | radar and parallel coordinates                            | Numeric, one axis per numeric field and one item per row         |
 | [multi-value.md](./multi-value.md)                 | candlestick, boxplot                                      | TimeSeriesWide / Numeric (by name convention)                    |
 | [hierarchy.md](./hierarchy.md)                     | treemap, sunburst                                         | Flame-graph nested set, or Numeric (flat fallback)               |
 | [flame-graph.md](./flame-graph.md)                 | input frame format for treemap / sunburst                 | Flame graph (out of contract — nested set)                       |

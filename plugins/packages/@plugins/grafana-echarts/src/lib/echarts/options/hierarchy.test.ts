@@ -1,4 +1,5 @@
 import {
+  colorManipulator,
   createTheme,
   type Field,
   FieldColorModeId,
@@ -120,6 +121,7 @@ interface PlainNode {
   value?: number;
   self?: number;
   itemStyle?: { color?: string };
+  label?: { color?: string };
   children?: PlainNode[];
 }
 
@@ -243,6 +245,57 @@ describe('getSunburstSeries top-level colors', () => {
 
     expect(nodes.find((node) => node.name === 'io')?.itemStyle?.color).toBe('#abcdef');
     expect(nodes.find((node) => node.name === 'total')?.itemStyle?.color).toBe(getPaletteColorByIndex(0, theme));
+  });
+});
+
+describe('getSunburstSeries theme colors', () => {
+  it.each(['dark', 'light'] as const)('draws the arc borders in the %s panel background', (mode) => {
+    const modeTheme = createTheme({ colors: { mode } });
+    const series = getSunburstSeries(data, { ...ctx(noOverrides), theme: modeTheme });
+
+    expect(series.itemStyle?.borderColor).toBe(modeTheme.colors.background.primary);
+  });
+
+  it('gives each colored node the theme contrast text for its arc color', () => {
+    const [total, io] = nodesOf(getSunburstSeries(data, ctx(fixedColorOverride('io', '#fade2a'))));
+
+    expect(total.label?.color).toBe(theme.colors.getContrastText(getPaletteColorByIndex(0, theme)));
+    expect(io.label?.color).toBe(theme.colors.getContrastText('#fade2a'));
+  });
+
+  it('colors every label from its node with a by-value scheme', () => {
+    const [total] = nodesOf(getSunburstSeries(data, ctx(noOverrides, TooltipDisplayMode.Single, byValueField())));
+    const render = total.children?.[0];
+
+    expect(render?.label?.color).toBe(theme.colors.getContrastText(render?.itemStyle?.color ?? ''));
+  });
+
+  it('colors each deeper ring a lighter shade of its parent, with a contrast label', () => {
+    const deep: HierarchyData = {
+      roots: [
+        {
+          name: 'total',
+          value: 100,
+          children: [{ name: 'render', value: 60, children: [{ name: 'draw', value: 40 }] }],
+        },
+      ],
+    };
+    const [total] = nodesOf(getSunburstSeries(deep, ctx(noOverrides)));
+    const render = total.children?.[0];
+    const draw = render?.children?.[0];
+    const renderColor = colorManipulator.lighten(getPaletteColorByIndex(0, theme), 0.25);
+
+    expect(render?.itemStyle?.color).toBe(renderColor);
+    expect(render?.label?.color).toBe(theme.colors.getContrastText(renderColor));
+    expect(draw?.itemStyle?.color).toBe(colorManipulator.lighten(renderColor, 0.25));
+  });
+
+  it('keeps the parent color and the theme text color for a fill that is not a color', () => {
+    const [total, io] = nodesOf(getSunburstSeries(data, ctx(fixedColorOverride('total', 'not-a-color'))));
+
+    expect(total.label?.color).toBe(theme.colors.text.primary);
+    expect(total.children?.[0].itemStyle?.color).toBe('not-a-color');
+    expect(io.label?.color).toBe(theme.colors.getContrastText(getPaletteColorByIndex(1, theme)));
   });
 });
 

@@ -728,6 +728,177 @@
         },
         "overrides": []
       }
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Nested data with a by-value scheme: every arc takes the threshold color of its own value, and every label the contrast text of its arc.",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 44
+      },
+      "id": 14,
+      "options": {
+        "seriesType": "sunburst",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "level,value,self,label\n0,60,10,frontend\n1,30,30,ui\n1,20,10,assets\n2,10,10,icons\n0,40,5,backend\n1,25,25,api\n1,10,10,db"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              {
+                "targetField": "level",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "value",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "self",
+                "destinationType": "number"
+              }
+            ]
+          }
+        }
+      ],
+      "title": "Sunburst: Thresholds (by value)",
+      "type": "grafana-echartshierarchy-panel",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 20
+              },
+              {
+                "color": "red",
+                "value": 40
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Nested data with an override on the top-level node backend. The deeper arcs are lighter shades of their parent color.",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 44
+      },
+      "id": 15,
+      "options": {
+        "seriesType": "sunburst",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "level,value,self,label\n0,60,10,frontend\n1,30,30,ui\n1,20,10,assets\n2,10,10,icons\n0,40,5,backend\n1,25,25,api\n1,10,10,db"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              {
+                "targetField": "level",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "value",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "self",
+                "destinationType": "number"
+              }
+            ]
+          }
+        }
+      ],
+      "title": "Sunburst: named override color (backend = dark-red)",
+      "type": "grafana-echartshierarchy-panel",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "backend"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-red"
+                }
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "refresh": "",
