@@ -8,6 +8,8 @@ const path = require('path');
 const grafanaESModules = [
   '.pnpm', // pnpm symlinked packages
   '@grafana/schema',
+  '@react-hookz/web',
+  '@ver0/deep-equal',
   '@wojtekmaj/date-utils',
   'd3',
   'd3-color',

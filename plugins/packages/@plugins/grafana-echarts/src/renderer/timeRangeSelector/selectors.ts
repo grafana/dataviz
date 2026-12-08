@@ -1,4 +1,4 @@
-// Keep only the Grafana 13.3 picker selectors used by the standalone renderer. Importing
+// Keep only the Grafana picker selectors used by the standalone renderer. Importing
 // `@grafana/e2e-selectors` bundles its complete dashboard and component selector registry.
 export const selectors = {
   components: {

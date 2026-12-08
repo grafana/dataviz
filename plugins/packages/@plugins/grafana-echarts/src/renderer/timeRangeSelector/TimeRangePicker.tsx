@@ -13,11 +13,10 @@ import { rootClassName } from '../rootStyles';
 import { flipWhenShort, MAX_HEIGHT_VAR } from './floating';
 import { getModalStyles } from './getModalStyles';
 import { selectors } from './selectors';
-import { getQuickOptions } from './options';
 import { formattedRange } from './pickerLabelHelpers';
 import { TimePickerButtonLabel } from './TimePickerButtonLabel';
 import { TimePickerTooltip } from './TimePickerTooltip';
-import { TimeRangeSelector } from './TimeRangeSelector';
+import { TimeRangeSelector } from '@grafana/ui/unstable';
 
 export function TimeRangePicker(props: TimeRangePickerProps) {
   const [isOpen, setOpen] = useState(false);
@@ -158,11 +157,15 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
                 {...dialogProps}
               >
                 <TimeRangeSelector
+                  compactDesign="tabs"
+                  hideTimeZone
+                  hideFiscalYear
+                  onChangeTimeZone={() => {}}
                   timeZone={timeZone}
                   fiscalYearStartMonth={fiscalYearStartMonth}
                   value={value}
                   onChange={onChange}
-                  quickOptions={quickRanges || getQuickOptions()}
+                  quickOptions={quickRanges}
                   history={history}
                   showHistory={!props.hideHistory}
                   hideQuickRanges={hideQuickRanges}
