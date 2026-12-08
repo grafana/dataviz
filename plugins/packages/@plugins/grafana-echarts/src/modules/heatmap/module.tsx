@@ -10,7 +10,7 @@ import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
 import { addCoreHeatmapOptions } from 'lib/grafana/editor/heatmap/core-options';
 import { preloadHeatmapCalculator } from 'lib/grafana/heatmap/calculate';
-import { isTimeField } from 'lib/grafana/narrowing';
+import { frameXIsTime } from 'lib/grafana/heatmap/xField';
 import { heatmapColorSchemeDefault, heatmapLayoutDefault } from 'lib/echarts/options/constants';
 import { type HeatmapColorScheme } from 'lib/echarts/options/types';
 import { heatmapColorSchemeOptions, heatmapLayoutOptions } from 'modules/heatmap/constants';
@@ -115,11 +115,13 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(
     // built. So we don't have the field config override that we want to know if a field has been selected to render as a cartesian series.
     addCommonLegendAndTooltip(builder);
 
-    // Core "Annotations" options. Only the Binned layout with a time x axis draws annotations.
+    // Core "Annotations" options. Only the Binned layout with a time x axis draws annotations: each
+    // frame has a time x field, as `frameToBinnedHeatmap` reads it.
+    // shortcut: an overlay frame is read as a cell frame, so one with a first field that is not time hides
+    // the options; filter with `frameHasCartesianOverride` if that occurs (it adds 4 KB to this entry file).
     addCartesianAnnotationOptions(
       builder,
-      (options, data) =>
-        options.heatmapLayout !== 'matrix' && (data ?? []).every((frame) => frame.fields.some(isTimeField))
+      (options, data) => options.heatmapLayout !== 'matrix' && (data ?? []).every(frameXIsTime)
     );
 
     return builder;

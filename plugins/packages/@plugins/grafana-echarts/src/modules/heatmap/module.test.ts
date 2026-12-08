@@ -1,4 +1,5 @@
 import {
+  DataFrameType,
   DataTopic,
   FieldType,
   PanelOptionsEditorBuilder,
@@ -61,6 +62,25 @@ describe('heatmap module', () => {
     const frame = (type: FieldType) => [toDataFrame({ fields: [{ name: 'x', type, values: [1, 2] }] })];
     expect(showIf(options('binned', 'scheme'), frame(FieldType.time), annotations)).toBe(true);
     expect(showIf(options('binned', 'scheme'), frame(FieldType.number), annotations)).toBe(false);
+  });
+
+  // The chart reads the x axis of a heatmap-cells frame from `xMin`, not from another time field.
+  it('hides the annotation options for heatmap cells with a number xMin and a separate time field', async () => {
+    const showIf = await showIfOf('annotations');
+    const annotations = [toDataFrame({ meta: { dataTopic: DataTopic.Annotations }, fields: [] })];
+    const cells = (xMin: FieldType) => [
+      toDataFrame({
+        meta: { type: DataFrameType.HeatmapCells },
+        fields: [
+          { name: 'xMin', type: xMin, values: [1, 2] },
+          { name: 'yMin', type: FieldType.number, values: [1, 2] },
+          { name: 'count', type: FieldType.number, values: [3, 4] },
+          { name: 'seen', type: FieldType.time, values: [1783137094497, 1783140694497] },
+        ],
+      }),
+    ];
+    expect(showIf(options('binned', 'scheme'), cells(FieldType.time), annotations)).toBe(true);
+    expect(showIf(options('binned', 'scheme'), cells(FieldType.number), annotations)).toBe(false);
   });
 
   it('hides the heatmap color scheme in the Binned layout with the opacity mode', async () => {

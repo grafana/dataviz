@@ -617,16 +617,13 @@ export function useEChartsTooltip(
      * hide for item-triggered tooltips. A no-op for axis tooltips and in proximity
      * mode, where `globalout` and `onMove` respectively own hiding instead.
      */
-    // Whether the last element that the cursor left is an annotation marker.
-    let leftMarker = false;
     const onMouseOut = (params?: ECElementEvent) => {
       drillDownHoverRef.current = false;
       // Nothing is hovered *yet*; a move onto an adjacent mark reports its `mouseover`
       // in this same dispatch, and `settleFocus` reads the ref once both have run.
       hoveredRef.current = null;
       scheduleSettle();
-      leftMarker = isAnnotationMarker(params);
-      if (leftMarker) {
+      if (isAnnotationMarker(params)) {
         liveAnchorRef.current = null;
       }
       if (latestRef.current.pinned) {
@@ -661,7 +658,10 @@ export function useEChartsTooltip(
     };
 
     const scheduleHide = () => {
-      cancelHide();
+      // A pending hide keeps its time: a move across data elements does not delay the hide of a marker tooltip.
+      if (hideTimerRef.current != null) {
+        return;
+      }
       hideTimerRef.current = setTimeout(() => {
         hideTimerRef.current = null;
         update({ visible: false });
@@ -690,9 +690,9 @@ export function useEChartsTooltip(
       if (latestRef.current.pinned) {
         return;
       }
-      // The hide of a marker tooltip stays for a data element: its tooltip cancels the hide when it
-      // shows (`sink`), and a Hidden panel tooltip shows none, so the marker tooltip must close.
-      if (!leftMarker || isAnnotationMarker(params)) {
+      // A data element does not keep a marker tooltip open, as core `AnnotationMarker`: the tooltip of
+      // the element cancels the hide when it shows (`sink`), and a Hidden panel tooltip shows none.
+      if (latestRef.current.model?.annotation == null || isAnnotationMarker(params)) {
         cancelHide();
       }
       if (isAnnotationMarker(params)) {

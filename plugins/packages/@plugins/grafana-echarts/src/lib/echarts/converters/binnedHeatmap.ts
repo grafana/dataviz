@@ -2,6 +2,7 @@ import { type DataFrame, type Field, FieldType, getFieldDisplayName } from '@gra
 import { heatmapFrameTypes } from 'editor/constants';
 import { type EChartsFieldConfig } from 'editor/types';
 import { formatBucketBound } from 'lib/echarts/format';
+import { frameXIsTime } from 'lib/grafana/heatmap/xField';
 import { type FieldTypedDataFrame, type NumericFrame } from 'lib/grafana/types';
 
 /**
@@ -151,23 +152,6 @@ function minPositiveStep(values: number[]): number {
 
 function fieldByName<T>(frame: FieldTypedDataFrame<T, EChartsFieldConfig>, name: string): Field<T> | undefined {
   return frame.fields.find((field) => field.name === name);
-}
-
-/**
- * Whether the frame's X axis is time-based. Mirrors the X-field resolution used
- * by the cell builders: positional first field for heatmap-rows, and the
- * `xMin`/`xMax`/`x` (or first time field) for heatmap-cells.
- */
-function frameXIsTime(frame: DataFrame): boolean {
-  if (frame.meta?.type === 'heatmap-cells') {
-    const xField =
-      fieldByName(frame, 'xMin') ??
-      fieldByName(frame, 'xMax') ??
-      fieldByName(frame, 'x') ??
-      frame.fields.find((field) => field.type === FieldType.time);
-    return xField?.type === FieldType.time;
-  }
-  return frame.fields[0]?.type === FieldType.time;
 }
 
 /**

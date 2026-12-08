@@ -371,6 +371,29 @@ describe('annotation marker tooltip', () => {
     expect(tooltipText()).toBe('');
   });
 
+  // Core closes the tooltip when the cursor leaves the marker, and a move from cell to cell does not change that.
+  it('hides the marker tooltip in Hidden mode when the cursor crosses into a second heatmap cell', async () => {
+    const chart = await renderTooltipPanel({
+      frames: [leRowsFrame],
+      seriesType: 'heatmap',
+      family: 'heatmap',
+      annotations: [annotationFrame],
+      options: { ...panelOptions, tooltip: { mode: TooltipDisplayMode.None, sort: SortOrder.None } },
+    });
+    const [x, y] = markerCenter(chart, 0);
+    await dispatch(chart, 'mousemove', x, y);
+    expect(tooltipText()).toContain('Deploy');
+    // The top row, then the row under it: two cells with a value. The second move is 50 ms after
+    // the first, which is before the hide (HIDE_DELAY_MS, 120 ms).
+    await dispatch(chart, 'mousemove', x, chart.getHeight() * 0.13);
+    const secondCellY = chart.getHeight() * 0.33;
+    await dispatch(chart, 'mousemove', x, secondCellY);
+    expect(tooltipText()).toContain('Deploy');
+    await dispatch(chart, 'mousemove', x + 1, secondCellY);
+    await dispatch(chart, 'mousemove', x + 2, secondCellY);
+    expect(tooltipText()).toBe('');
+  });
+
   it('shows the data links of the annotation frame at the row of the event, as core', async () => {
     // A copy of each field, so the links stay out of the other tests.
     const withLinks = { ...annotationFrame, fields: annotationFrame.fields.map((field) => ({ ...field })) };
