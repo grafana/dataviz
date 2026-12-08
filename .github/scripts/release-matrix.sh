@@ -39,7 +39,7 @@ fi
 # kind, or nothing.
 find_entry() {
 	jq -c --arg id "$1" --argjson artifacts "$ARTIFACTS" '
-		(map(select(.id == $id) | {kind: "plugin", id, dir, pkg, script, dist: "", package_json: ""} + (if has("args") then {args} else {} end))
+		(map(select(.id == $id) | {kind: "plugin", id, dir, pkg, script, dist: "", package_json: ""} + (if .publish then {publish: .publish} else {} end) + (if has("args") then {args} else {} end))
 		+ ($artifacts | map(select(.id == $id) | {kind: "artifact", id, dir, pkg, script, dist, package_json: (.package_json // "")} + (if has("args") then {args} else {} end))))
 		| first // empty' <<<"$TARGETS"
 }
@@ -92,5 +92,6 @@ echo "Releases to build: $releases"
 {
 	echo "releases=$releases"
 	echo "plugins=$(jq -c 'map(select(.kind == "plugin"))' <<<"$releases")"
+	echo "publishing=$(jq -c --argjson targets "${PUBLISH_TARGETS:-[]}" '[.[] as $release | $targets[] | select(.id == $release.id and .publish.automatic) | $release + {publish: .publish}]' <<<"$releases")"
 	echo "artifacts=$(jq -c 'map(select(.kind == "artifact"))' <<<"$releases")"
 } >>"$GITHUB_OUTPUT"

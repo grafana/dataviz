@@ -44,8 +44,7 @@ jobs:
       releases: ${{ steps.matrix.outputs.releases }}
       plugins: ${{ steps.matrix.outputs.plugins }}
       artifacts: ${{ steps.matrix.outputs.artifacts }}
-      # Empty unless this run released grafana-relations-panel.
-      relations-tag: ${{ fromJSON(steps.release-please.outputs.release-outputs || '{}')['plugins/packages/@plugins/grafana-echarts/src/modules/relations--tag_name'] }}
+      publishing: ${{ steps.matrix.outputs.publishing }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,9 +65,12 @@ jobs:
         run: bash .github/scripts/release-matrix.sh
 
       - name: Validate publishing contracts
+        id: catalog
         env:
           TARGETS: ${{ steps.targets.outputs.targets }}
-        run: printf '%s' "$TARGETS" | node .github/scripts/publish-targets.mjs
+        run: |
+          targets="$(printf '%s' "$TARGETS" | node .github/scripts/publish-targets.mjs)"
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
 
       - name: Run release-please
         id: release-please
@@ -77,6 +79,7 @@ jobs:
       - name: Match releases to build targets
         id: matrix
         env:
+          PUBLISH_TARGETS: ${{ steps.catalog.outputs.targets }}
           RELEASE_OUTPUTS: ${{ steps.release-please.outputs.release-outputs }}
           CONFIG: release-please-config.json
           TARGETS: ${{ steps.targets.outputs.targets }}
@@ -323,9 +326,13 @@ jobs:
   # build, sign or validate is not published. cd.yml builds and signs again
   # from the same commit; the catalog gets its zip, the GitHub release ours.
   publish:
-    name: Publish ${{ needs.release-please.outputs.relations-tag }} to dev and ops
+    name: Publish ${{ matrix.release.tag }}
     needs: [release-please, build]
-    if: needs.release-please.outputs.relations-tag != ''
+    if: needs.release-please.outputs.publishing != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ${{ fromJSON(needs.release-please.outputs.publishing) }}
     # The permissions cd.yml declares at its top level, which a caller must
     # grant in full. contents: write is for its GitHub release job, turned
     # off below. This job runs only on a push to main (release-please's if).
@@ -338,11 +345,11 @@ jobs:
     # ci-cd-workflows/v11.3.0 is commit ef2d5f15ea47259e126ed6ea0b63ee3e4c0a73a5.
     uses: grafana/plugin-ci-workflows/.github/workflows/cd.yml@ci-cd-workflows/v11.3.0 # zizmor: ignore[unpinned-uses]
     with:
-      branch: ${{ needs.release-please.outputs.relations-tag }}
-      release-reference-regex: ^grafana-relations-panel/v\d+\.\d+\.\d+$
-      plugin-directory: plugins/packages/@plugins/grafana-echarts/src/modules/relations
-      environment: dev,ops
-      trigger-argo: true
+      branch: ${{ matrix.release.tag }}
+      release-reference-regex: ^${{ matrix.release.id }}/v\d+\.\d+\.\d+$
+      plugin-directory: ${{ matrix.release.publish.directory }}
+      environment: ${{ join(matrix.release.publish.environments, ',') }}
+      trigger-argo: ${{ matrix.release.publish.provisioned }}
       grafana-cloud-deployment-type: provisioned
       disable-github-release: true
       disable-docs-publishing: true

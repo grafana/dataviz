@@ -43,6 +43,9 @@ jobs:
       - name: Check standalone adapters
         working-directory: .
         run: node plugins/packages/@plugins/grafana-echarts/scripts/sync-standalone.mjs --check
+      - name: Check publishing choices
+        working-directory: .
+        run: node .github/scripts/sync-publish-inputs.mjs --check
       - name: Validate publishing contracts
         working-directory: .
         run: bash .github/actions/discover-plugins/discover.sh plugins/packages/@plugins | node .github/scripts/publish-targets.mjs
