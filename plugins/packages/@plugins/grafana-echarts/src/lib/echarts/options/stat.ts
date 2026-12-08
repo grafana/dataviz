@@ -180,19 +180,28 @@ export function getStatPercentChangeElements(percentChange: StatPercentChange, f
   if (!icon) {
     return [textElement];
   }
+  // ECharts keeps a `path` element with the same `pathData`, and does not move it. Thus each render replaces
+  // the arrow, so it follows a new size or a new value (#291). The other elements of the cell stay, because
+  // ZRender gives a click only when the press and the release are on the same element.
   return [
     {
-      type: 'path',
-      silent: true,
-      shape: {
-        pathData: ARROW_PATHS[icon.direction],
-        x: icon.x,
-        y: icon.y,
-        width: icon.size,
-        height: icon.size,
-        layout: 'center',
-      },
-      style: { fill: text.color },
+      type: 'group',
+      $mergeChildren: false,
+      children: [
+        {
+          type: 'path',
+          silent: true,
+          shape: {
+            pathData: ARROW_PATHS[icon.direction],
+            x: icon.x,
+            y: icon.y,
+            width: icon.size,
+            height: icon.size,
+            layout: 'center',
+          },
+          style: { fill: text.color },
+        },
+      ],
     },
     textElement,
   ];
@@ -266,11 +275,7 @@ export function getStatSeries({ count, layout, fontFamily, zlevel }: StatSeriesI
     data: Array.from({ length: count }, (_, index) => index),
     renderItem: (params, api) => {
       const cell = cellsFor(api.getWidth(), api.getHeight())[params.dataIndex];
-      // ECharts keeps a `path` element with the same `pathData`, and does not move it. Thus each render replaces
-      // the elements of the cell, so the arrow of a percent change follows a new size (#291).
-      return cell
-        ? { type: 'group', $mergeChildren: false, children: getStatCellElements(cell, fontFamily) }
-        : undefined;
+      return cell ? { type: 'group', children: getStatCellElements(cell, fontFamily) } : undefined;
     },
   };
 }
