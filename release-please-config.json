@@ -63,35 +63,23 @@
     }
   ],
   "packages": {
-    ".": {
+    ".releases/grafana-relations-panel": {
       "release-type": "simple",
-      "component": "grafana-echarts-renderer",
-      "package-name": "grafana-echarts-renderer",
-      "version-file": "plugins/packages/@plugins/grafana-echarts/src/renderer/version.txt",
-      "changelog-path": "plugins/packages/@plugins/grafana-echarts/src/renderer/CHANGELOG.md",
+      "component": "grafana-relations-panel",
+      "package-name": "grafana-relations-panel",
+      "version-file": "metadata/version.txt",
+      "changelog-path": "/plugins/packages/@plugins/grafana-echarts/src/modules/relations/CHANGELOG.md",
       "bump-minor-pre-major": true,
       "exclude-paths": [
-        ".github",
-        ".claude",
-        "contribute",
-        ".run",
-        "plugins/provisioning",
-        "plugins/packages/@plugins/grafana-clock-panel",
-        "plugins/packages/@plugins/grafana-workspace-panel",
-        "plugins/packages/@plugins/grafana-echarts/.claude",
-        "plugins/packages/@plugins/grafana-echarts/.codex",
-        "plugins/packages/@plugins/grafana-echarts/docs",
-        "plugins/packages/@plugins/grafana-echarts/tests",
-        "plugins/packages/@plugins/grafana-echarts/tests-renderer",
-        "plugins/packages/@plugins/grafana-echarts/lgtm",
-        "plugins/packages/@plugins/grafana-echarts/provisioning",
-        "plugins/packages/@plugins/grafana-echarts/data-plane"
+        ".releases/grafana-relations-panel/metadata"
+      ],
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "/plugins/packages/@plugins/grafana-echarts/src/modules/relations/package.json",
+          "jsonpath": "$.version"
+        }
       ]
-    },
-    "plugins/packages/@plugins/grafana-echarts/src/modules/relations": {
-      "release-type": "node",
-      "component": "grafana-relations-panel",
-      "package-name": "grafana-relations-panel"
     },
     ".releases/piechart": {
       "release-type": "simple",
@@ -109,6 +97,17 @@
           "path": "/plugins/packages/@plugins/grafana-echarts/src/modules/part-to-whole/package.json",
           "jsonpath": "$.version"
         }
+      ]
+    },
+    ".releases/grafana-echarts-renderer": {
+      "release-type": "simple",
+      "component": "grafana-echarts-renderer",
+      "package-name": "grafana-echarts-renderer",
+      "version-file": "/plugins/packages/@plugins/grafana-echarts/src/renderer/version.txt",
+      "changelog-path": "/plugins/packages/@plugins/grafana-echarts/src/renderer/CHANGELOG.md",
+      "bump-minor-pre-major": true,
+      "exclude-paths": [
+        ".releases/grafana-echarts-renderer/metadata"
       ]
     }
   }

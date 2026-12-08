@@ -65,6 +65,8 @@ for path in $(jq -r '.[]' <<<"$paths_released"); do
 	fi
 	id="$(jq -r --arg path "$path" '.packages[$path].component' "$CONFIG")"
 	entry="$(find_entry "$id")"
+	# Only validated publishing directories may reach the reusable workflow.
+	entry="$(jq -c --argjson targets "${PUBLISH_TARGETS:-[]}" '. as $entry | ($targets | map(select(.id == $entry.id)) | first) as $catalog | del(.publish) + (if $catalog then {publish: $catalog.publish} else {} end)' <<<"$entry")"
 	# release-please-action's setPathOutput: no prefix for the root path.
 	prefix="$path--"
 	if [ "$path" = . ]; then

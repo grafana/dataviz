@@ -1,0 +1,6 @@
+{
+  "fingerprint": "a83636047225dc7ad6fe0ddf9cbeba8ca87551394aada0dc8daaa4b0930cb197",
+  "title": "feat(release): infer target releases and recover drafts independently",
+  "reason": "Include standalone build changes introduced before target-based release inference.",
+  "files": []
+}

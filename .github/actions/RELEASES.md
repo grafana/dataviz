@@ -1,99 +1,69 @@
 # Plugin releases
 
-**Status: implemented.** `release-please.yml` runs on pushes to `main`; it needs the
-prerequisites at the end of this file before its first real run. `grafana-relations-panel` and the Renderer
-(`grafana-echarts-renderer`, see [The Renderer](#the-renderer)) are configured so far.
+Each configured component has its own version, release PR, tag, and changelog.
+`release-please.yml` creates draft releases from merged release PRs. It calls
+`release-target.yml` once per component. Each call builds the tagged commit,
+checks the version, signs plugin packages, validates them, attests the files,
+and uploads them before publishing the GitHub release.
 
-A release is a **GitHub release** with the signed plugin zip attached. A `grafana-relations-panel` release is
-also **published to the dev and ops catalogs and deployed** to every dev and ops stack, by the `publish` job of
-the same run (see [Publishing to dev or ops](#publishing-to-dev-or-ops)). Merging the release PR is the only
-approval. Prod is never published automatically. The first plugin to release this way is `grafana-relations-panel`.
+Plugin targets come from discovery. Non-plugin artifacts, such as the Renderer,
+use the same release routing without plugin signing or validation. Renderer
+releases track `src/renderer`, not the repository root. Existing component tags
+and versions are unchanged by that path choice.
 
-![How a release and a dev publish run](release-flow.png)
+## Catalog publishing and failure isolation
 
-The diagram's source is [release-flow.dot](release-flow.dot) (also rendered as [SVG](release-flow.svg)); the
-command to re-render it is at the top of that file.
+Targets opt in through `publish` in `plugin-ci.json`. Only Relations currently
+publishes release tags automatically to dev and ops with provisioned rollout.
+Pie is manual-only. One component's failed build cannot block another component's
+upload or catalog publishing. Automatic publishing waits for that component's
+successful build and validation. GitHub assets and catalog assets are still built
+separately from the same commit by the two existing pipelines.
 
-## How a release happens
+`plugin-publish.yml` offers generated plugin choices and preserves Relations as
+the default. Main can roll out according to the target's provisioned policy.
+Branch builds publish only to the catalog with the existing commit suffix.
+Catalog versions cannot be overwritten. No workflow publishes to prod.
 
-1. A PR with a conventional title (`feat(relations): …`, `fix(relations): …`) is squash-merged to `main`.
-2. `release-please.yml` opens or updates that plugin's **release PR**, e.g.
-   `chore(main): release grafana-relations-panel 0.2.0`, with the version bump and the new CHANGELOG
-   entries.
-3. Approving and merging the release PR creates the tag `grafana-relations-panel/v0.2.0` and a **draft**
-   GitHub release, with that CHANGELOG section as its notes.
-4. The same workflow builds the plugin from the tag, signs it, packages
-   `grafana-relations-panel-0.2.0.zip` with checksums, validates it, attests its provenance, and attaches the
-   files to the draft.
-5. After the build passes, the `publish` job calls `cd.yml` with the release tag: it publishes the version to the
-   dev and ops catalogs and starts the Grafana Cloud rollout to dev and ops (see below).
-6. The `attach` job publishes the release, once every file is uploaded. Merging the release PR is the only
-   approval.
+## Shared changes and independent versions
 
-**The PR title decides the changelog.** A squash merge uses the PR title as the commit message, and
-release-please skips a commit that is not a Conventional Commit: the change is still released, but with no
-changelog entry and no version bump. So:
+Use a conventional squash title: `fix`, `feat`, or a breaking-change title asks
+for a release. Other titles defer their changes to the next release.
 
-- `pr-title.yml` fails a PR whose title is not `type(scope): summary`. The types are the ones in
-  `release-please-config.json`; only `feat` and `fix` show in the changelog.
-- **Always squash-merge.** "Create a merge commit" puts `Merge pull request #N from …` on `main`, which
-  release-please cannot read, even when the title is valid (#299 was merged that way).
-- To leave a change out of the changelog on purpose, add the `no-changelog` label. The check then passes with
-  a notice, and the label stays visible on the PR.
+Each target can declare package-relative `releaseImpact` paths in `plugin-ci.json`.
+The shared workspace lockfile, toolchain files, and shared packages affect every
+configured release. For a releasable PR, CI requires the diff to also touch each
+affected component's release directory. A direct component change already does
+that. For shared changes, generate markers from the repository root:
 
-**Never publish a draft by hand.** This repo has GitHub's
-[immutable releases](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases)
-on: a published release takes no more files, and its tag name can never be used again, even after the
-release is deleted. A draft published before the `attach` job uploads its files stays empty for good
-(`grafana-echarts-renderer/v0.2.1` and `grafana-relations-panel/v0.2.0` are such releases). `release-guard.yml` fails when someone publishes a release with no files.
-It cannot undo the publish; the fix is to release the next version (a `Release-As: x.y.z` footer, below).
+```bash
+node .github/scripts/release-impact.mjs --write --base <full-base-commit-sha>
+```
 
-**A draft that stays after its run ended** means the build or the upload failed. What to do depends on the
-age of the run:
+Commit the generated `.release-impact` files with the change. They make
+release-please attribute the same conventional commit to each affected component.
+The components still get independent versions and release PRs. The check mode
+writes nothing. Add shared source/build inputs to `releaseImpact` when adding a
+new target. Ordinary one-package plugins need no extra paths for their own code.
 
-- **Up to 30 days after the run started:** re-run the failed jobs of that run. The `attach` job uploads the
-  files and publishes the release.
-- **After 30 days:** GitHub no longer re-runs the run, and a manual run of `release-please.yml` does not
-  attach to a release that exists. Delete the draft release, keep its tag (release-please finds the previous
-  version by it), and release the next version with a `Release-As: x.y.z` footer. That version then has a
-  tag and a CHANGELOG entry but no GitHub release. For `grafana-relations-panel`, the catalogs can already
-  have it: the `publish` job waits for the build, not for the upload.
+## Recovery
 
-**Latest and pre-release.** The workflow sets both, because nobody publishes by hand:
+Never publish drafts by hand. Immutable releases cannot accept missing assets.
+For an interrupted release, re-run failed jobs or run **Recover release** from
+main with the existing tag and its expected full commit SHA. Recovery checks
+that the tag resolves to that SHA and belongs to main history. It rebuilds only
+that component, validates and attests its assets, then uploads and publishes its
+draft. It creates no tags and never publishes to catalogs or deploys.
 
-- **Latest:** only `grafana-relations-panel` releases. GitHub makes each newly published release the
-  repository's "Latest" unless told otherwise, so `releases/latest` would move between unrelated products.
-  The `attach` job publishes every other release with `--latest=false` (the `LATEST` value of its
-  "Publish the release" step). To find the newest Renderer release, list the `grafana-echarts-renderer/v*`
-  tags; do not use `releases/latest`.
-- **Pre-release:** no release. The publish step does not change it, so a release keeps what release-please
-  gave it. To mark the 0.x versions of a package as pre-releases, set `"prerelease": true` on that package
-  in `release-please-config.json`. GitHub does not let a pre-release be "Latest", so do not set it on the
-  package whose releases are "Latest".
+A published release with assets is a no-op. A published release without assets
+requires a new version. Existing drafts can be rebuilt even after the original
+run can no longer be re-run. Catalog recovery remains a separate operation;
+a successful GitHub release does not imply that its catalog publication succeeded.
 
-**One plugin or all of them:** every plugin gets its own release PR. Merge one to release that plugin;
-merge several, or all of the open ones, to release them together. A plugin with no releasable changes can
-be forced with a `Release-As: x.y.z` footer on a commit that touches its directory.
-
-Only `feat` and `fix` commits (and breaking changes) open a release PR and appear in its notes. `chore`, `ci`,
-`docs`, `perf` and the other types are hidden in `release-please-config.json`: release-please opens a release
-for any commit whose type has a visible changelog section.
-
-## Versions and tags
-
-Each plugin's version is the `version` in **its own `package.json`**, which its build writes into
-`plugin.json` (`%VERSION%`), the usual plugin convention. Tags are `<plugin-id>/v<version>`, the same
-`<name>/v<version>` form `grafana/plugin-ci-workflows` uses for its own releases.
-
-`grafana-echarts` publishes two plugins, so the relations panel has a `package.json` of its own in
-`src/modules/relations/`, next to its own `CHANGELOG.md`. It is not a workspace package; it only carries
-the panel's version. The app keeps the echarts package's `package.json`.
-
-**Shared code caveat:** release-please decides which plugin a change belongs to by the files it touches,
-using the most specific directory. A change only in echarts' shared `src/lib`, which the relations panel
-also compiles, counts toward no relations release (and toward nothing at all until the app is configured).
-When such a change should ship in relations, the same PR must also touch `src/modules/relations`, for
-example with a line in its CHANGELOG; a `Release-As:` footer only works on a commit that touches it.
+Only Relations is marked GitHub's repository-wide Latest. Find other components
+by their `<component>/v<version>` tags. Prerelease policy remains in release-please
+configuration. Release notes for artifact peer dependencies are appended on upload;
+if a failed upload is retried, check for a duplicate peer note.
 
 ## What it reuses
 

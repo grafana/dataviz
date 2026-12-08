@@ -336,6 +336,29 @@ upstream CD, not the source directory used by the local build and validator.
 and release-tag rollout; branch builds remain catalog-only. Each new plugin must
 choose these policies explicitly. Pie supports manual publishing only.
 
-### Standalone commands
+### Add a standalone ECharts release
 
-Declare a target with its source manifest, `script: "build:standalone"`, positional `args: ["<target-id>"]`, and `standalone` metadata (key, README, optional server compose file and port). Run `node plugins/packages/@plugins/grafana-echarts/scripts/sync-standalone.mjs` from the repository root. From the package, use `pnpm run build:standalone <id-or-key>`, `package:standalone`, `archive:standalone`, or `server:standalone` with that same argument. No per-target root script or webpack branch is required.
+Create the module's `plugin.json`, versioned `package.json`, `CHANGELOG.md`, and README.
+Add one target to ECharts' `plugin-ci.json` with its ID, shared build script and positional `args`, manifest,
+`standalone: { "key": "short-name", "readme": "modules/<module>/README.md" }`, shared
+`releaseImpact` paths, and publishing policy if needed. Add its independent
+release-please package and initial manifest version.
+
+From the repository root run:
+
+```bash
+node plugins/packages/@plugins/grafana-echarts/scripts/sync-standalone.mjs
+node .github/scripts/sync-publish-inputs.mjs
+```
+
+Commit the generated build aliases, adapters, and dispatch choices. CI checks for
+configuration drift. Webpack reads target selection, manifest paths, README paths,
+and app exclusions from the same metadata. No new webpack condition is required.
+`build:standalone relations` and `build:standalone pie` remain supported. The plugin ID also selects a
+standalone build through `build:standalone <plugin-id>`.
+
+Publishing adapters write directly into their own module's `dist/`. They do not
+copy or remove the package's shared `dist/`. Local build aliases keep `dist/` for
+existing development stacks. Root CI builds changed packages sequentially because
+those local build aliases still share that directory. Shared inputs select all
+packages. Release calls use separate runners, with at most four calls in parallel.

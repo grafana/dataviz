@@ -1,0 +1,51 @@
+# Resume one draft without creating a release, publishing to a catalog, or deploying.
+name: Recover release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (<plugin-id>/v<version>)
+        required: true
+      sha:
+        description: Expected full commit SHA of the tag
+        required: true
+permissions: {}
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      releases: ${{ steps.recover.outputs.releases }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Resolve existing draft
+        id: recover
+        env:
+          TAG: ${{ inputs.tag }}
+          EXPECTED_SHA: ${{ inputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          bash .github/actions/discover-plugins/discover.sh plugins/packages/@plugins |
+            node .github/scripts/recover-release.mjs
+  recover:
+    needs: prepare
+    if: needs.prepare.outputs.releases != '[]'
+    permissions:
+      contents: write
+      pull-requests: read
+      id-token: write
+      attestations: write
+    strategy:
+      matrix:
+        release: ${{ fromJSON(needs.prepare.outputs.releases) }}
+    uses: $/.github/workflows/release-target.yml
+    with:
+      release: ${{ toJSON(matrix.release) }}
+      publish: false
