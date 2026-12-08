@@ -47,11 +47,12 @@ describe('buildBinnedHeatmapTooltipModel', () => {
     expect(model.header?.value).toBe('5');
   });
 
-  it('shows the end of the cell in the header of a heatmap-cells frame, and keeps the start as the coordinate', () => {
+  it('shows the end of the cell in the header of a heatmap-cells frame, with the same coordinate', () => {
     const data = baseData({ xIsTime: false, xHeaderAtEnd: true });
     const { header } = buildBinnedHeatmapTooltipModel(data, ctx)(asParams([5, 0, 6, 1, 3]));
 
-    expect(header).toMatchObject({ value: '6', coordinate: { value: 5 } });
+    // The Renderer sends both in one message: the text and the coordinate must be the same point.
+    expect(header).toMatchObject({ value: '6', coordinate: { value: 6 } });
   });
 
   it('shows the value with its name and the numeric bounds of the bucket', () => {

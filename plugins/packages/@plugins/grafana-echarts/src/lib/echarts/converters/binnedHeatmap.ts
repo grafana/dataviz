@@ -41,6 +41,11 @@ export interface BinnedHeatmapBucket {
   lowerLabel?: string;
   /** True for a row that has a field name and no bounds. */
   isName?: boolean;
+  /**
+   * True for the `+Inf` bucket on a numeric scale. `end` only gives the cell a finite height, and `label` is
+   * the upper bound.
+   */
+  openEnded?: boolean;
 }
 
 /**
@@ -289,6 +294,7 @@ function rowsToCells(
       // As in core, the first `le` bucket starts at "0.0".
       ...(ordinal && { lowerLabel: r === 0 ? '0.0' : leLabel(rows[r - 1]) }),
       ...(!hasLe && { isName: true }),
+      ...(hasLe && !ordinal && !Number.isFinite(upper) && { openEnded: true }),
     });
 
     for (let i = 0; i < xs.length; i++) {

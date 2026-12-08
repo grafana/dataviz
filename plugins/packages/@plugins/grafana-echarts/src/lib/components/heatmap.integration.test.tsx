@@ -12,7 +12,13 @@ import {
 } from 'test/heatmapCanvas';
 import { DataFrameType, FieldType, toDataFrame } from '@grafana/data';
 import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { TooltipActionContext } from 'lib/components/tooltip/tooltipActionContext';
+import React from 'react';
+import { getChart } from 'test/canvas';
+import { getComponent, waitForFinished } from 'test/panel';
 import { clickAt, dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
+import { askInChat } from '../../renderer/pointMessage';
 import { type PanelOptions } from 'types';
 
 // Heatmap core-parity claims, stated as counts and as differences between two
@@ -252,5 +258,50 @@ describe('heatmap tooltip with the rows of core Heatmap', () => {
     });
     await hoverCell({ yAxis: { unit: 'kwatt', decimals: 1 } }, numericNames, 1);
     expect(tooltipText()).toContain('Name64.0 kW');
+  });
+
+  // On a linear scale, the `+Inf` bucket draws from 16 to 28, a finite height. The bucket has no upper bound.
+  // As in core, the value name on a numeric scale is `count`.
+  it.each([
+    [TooltipDisplayMode.Single, 'count2Bucket16-+Inf'],
+    [TooltipDisplayMode.Multi, 'Bucket 16-+Inf2'],
+  ])('shows the open upper bound of the +Inf bucket on a linear Y scale in the %s mode', async (mode, text) => {
+    const chart = await renderTooltipPanel({
+      frames: [leRowsFrame],
+      seriesType: 'heatmap',
+      family: 'heatmap',
+      options: { rowsFrame: { yBucketScale: { type: 'linear' } }, tooltip: { mode, sort: SortOrder.None } },
+    });
+    const times: number[] = leRowsFrame.fields[0].values;
+    const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [(times[1] + times[2]) / 2, 22]);
+    await dispatch(chart, 'mousemove', x, y);
+    expect(tooltipText()).toContain(text);
+  });
+
+  // The cell with the value 0 has no row in the All mode. The pinned tooltip shows its rows, and the action
+  // of the Renderer must find its value in those rows.
+  it('keeps the point action for a pinned cell with the value 0 in the All mode', async () => {
+    const onMessage = jest.fn();
+    const panel = getComponent(
+      [leRowsFrame],
+      'heatmap',
+      { tooltip: { mode: TooltipDisplayMode.Multi, sort: SortOrder.None } },
+      undefined,
+      undefined,
+      'heatmap'
+    );
+    const { container } = render(
+      <TooltipActionContext.Provider value={askInChat([leRowsFrame], onMessage)}>{panel}</TooltipActionContext.Provider>
+    );
+    const chart = getChart(container).chart!;
+    await waitForFinished(chart);
+    const times: number[] = leRowsFrame.fields[0].values;
+    const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [(times[1] + times[2]) / 2, 1.5]);
+    await dispatch(chart, 'mousemove', x, y);
+    await clickAt(chart, x, y);
+    expect(tooltipText()).toContain('Value0Bucket1-4');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ask in chat' }));
+    expect(onMessage).toHaveBeenCalledWith(expect.objectContaining({ point: expect.objectContaining({ y: '0' }) }));
   });
 });

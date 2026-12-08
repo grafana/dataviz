@@ -344,7 +344,8 @@ export const EChartsTooltip: React.FC<Props> = ({ state, dismiss, annotate, mode
     const sources = resolveActiveSources(state);
     const dataLinks = collectDataLinks(sources);
     const [source] = sources;
-    const onPointAction = action && source ? action.resolve(model, source) : undefined;
+    // The action gets the rows that the tooltip shows, which can be `pinnedRows`.
+    const onPointAction = action && source ? action.resolve({ ...model, rows }, source) : undefined;
     const pointAction = action && onPointAction && (
       <div className={styles.actionSection}>
         <Button

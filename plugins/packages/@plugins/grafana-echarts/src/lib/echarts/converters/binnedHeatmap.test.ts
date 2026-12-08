@@ -76,7 +76,8 @@ describe('frameToBinnedHeatmap - heatmap-rows', () => {
     expect(result!.yBuckets).toEqual([
       { start: 0, end: 10, label: '10' },
       { start: 10, end: 20, label: '20' },
-      { start: 20, end: 30, label: '+Inf' },
+      // The `+Inf` bucket draws with the height of the bucket below it. `openEnded` keeps that it has no end.
+      { start: 20, end: 30, label: '+Inf', openEnded: true },
     ]);
   });
 

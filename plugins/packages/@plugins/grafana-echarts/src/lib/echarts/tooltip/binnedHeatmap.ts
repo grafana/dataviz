@@ -54,7 +54,11 @@ export function buildBinnedHeatmapTooltipModel(
       // As core, a numeric name gets the unit and the decimals of the Y axis.
       return { label: 'Name', value: formatY(bucket.label) };
     }
-    const [min, max] = bucket?.lowerLabel != null ? [bucket.lowerLabel, bucket.label] : [yStart, yEnd];
+    // The `+Inf` bucket of a numeric scale has no end: `yEnd` is only the top of the drawn cell.
+    const [min, max] =
+      bucket?.lowerLabel != null
+        ? [bucket.lowerLabel, bucket.label]
+        : [yStart, bucket?.openEnded ? bucket.label : yEnd];
     return { label: 'Bucket', value: `${formatY(min)}-${formatY(max)}` };
   };
 
@@ -80,6 +84,7 @@ export function buildBinnedHeatmapTooltipModel(
     const param = Array.isArray(params) ? params[0] : params;
     const tuple = Array.isArray(param?.value) ? param.value : [];
     const xStart = Number(tuple[0]);
+    const headerX = data.xHeaderAtEnd ? Number(tuple[2]) : xStart;
     const value = tuple[HEATMAP_VALUE_DIM] ?? null;
     // The swatch carries the cell's own colour-scale colour, so the tooltip
     // shows which bucket of the scale was hit — the heatmap equivalent of a
@@ -128,8 +133,9 @@ export function buildBinnedHeatmapTooltipModel(
       header: {
         label: '',
         // As core: the end of the bucket of a heatmap-cells frame, the time of a heatmap-rows row.
-        value: formatX(data.xHeaderAtEnd ? Number(tuple[2]) : xStart),
-        coordinate: { type: data.xIsTime ? 'time' : 'number', value: xStart },
+        // The coordinate is the same point as the text: the Renderer sends both in one message.
+        value: formatX(headerX),
+        coordinate: { type: data.xIsTime ? 'time' : 'number', value: headerX },
       },
       rows: columnRows ?? cellRows,
       ...(columnRows && { pinnedRows: cellRows }),
