@@ -4,6 +4,8 @@ ECharts Stat shows one large value for each series, with its name and a sparklin
 [Stat panel](https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/stat/) on an ECharts
 canvas. It has the options of the Stat panel, with the same names and the same defaults.
 
+![An ECharts Stat panel with four values, each with its name and a sparkline](img/stat-four-values.png)
+
 The panel is part of the ECharts app plugin. It is not a standalone plugin.
 
 ## Data requirements
@@ -93,7 +95,6 @@ change when the panel shows one, for example "cpu: 72%, change 106%; memory: 65%
   hides, as a tooltip.
 - You cannot move to a value with the keyboard, and a screen reader reads all values as one text.
 - With no value, the panel shows a message, and not the "No value" text as a large value.
-- The sparkline has a gap only for a null value. The Stat panel also makes a gap where rows are missing.
 - The colors in the middle of a background gradient differ a little from the Stat panel.
 
 The [parity document](../src/modules/stat/parity.md) has the full list, with the test for each option.

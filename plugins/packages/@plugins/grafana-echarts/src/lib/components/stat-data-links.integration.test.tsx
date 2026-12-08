@@ -1,7 +1,8 @@
 import { type DataFrame } from '@grafana/data';
-import { screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
-import { height, width } from 'test/panel';
+import { getChart } from 'test/canvas';
+import { getComponent, height, waitForFinished, width } from 'test/panel';
 import { cpuFrame, linkedFrame, renderStat, seriesFrame, statCanvasOptions } from 'test/statCanvas';
 import { clickAt, dispatch, renderTooltipPanel } from 'test/tooltipPointer';
 
@@ -38,6 +39,22 @@ describe('stat data links', () => {
     await clickAt(chart, ...center);
     expect(hrefs).toEqual(['example.com/1']);
     expect(screen.queryByText('Data links')).toBeNull();
+  });
+
+  it('opens the link when the panel draws a new value between the press and the release', async () => {
+    const component = (frames: DataFrame[]) =>
+      getComponent(frames, 'stat', statCanvasOptions({ showPercentChange: true }), undefined, undefined, 'stat');
+    const { container, rerender } = render(component([linkedFrame(1)]));
+    const chart = getChart(container).chart!;
+    await waitForFinished(chart);
+
+    await dispatch(chart, 'mousedown', ...center);
+    const next = linkedFrame(1);
+    next.fields[1].values = [35, 52, 48, 80];
+    rerender(component([next]));
+    await dispatch(chart, 'mouseup', ...center);
+    await dispatch(chart, 'click', ...center);
+    expect(hrefs).toEqual(['example.com/1']);
   });
 
   it('opens a menu with each link of a value with two links on a click', async () => {

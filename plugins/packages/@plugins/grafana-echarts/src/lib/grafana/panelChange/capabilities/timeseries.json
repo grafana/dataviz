@@ -165,14 +165,7 @@
       "status": "supported"
     },
     "custom.barAlignment": {
-      "status": "unsupported",
-      "values": {
-        "0": "supported"
-      },
-      "ignoredWhen": {
-        "fieldConfig.defaults.custom.drawStyle": [null, "line", "points"]
-      },
-      "note": "The chart draws each bar at the center of its time."
+      "status": "supported"
     },
     "custom.barWidthFactor": {
       "status": "supported",

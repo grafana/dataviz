@@ -1,6 +1,6 @@
 import { type DisplayProcessor, formattedValueToString, getValueFormat, type GrafanaTheme2 } from '@grafana/data';
 import { type CustomSeriesOption, type CustomSeriesRenderItem } from 'echarts';
-import { type ContinuousVisualMapOption } from 'echarts/types/dist/shared';
+import { type VisualMapComponentOption } from 'echarts/types/dist/shared';
 import type { TimeAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
 import type { CartesianAxisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { type ZRRectLike } from 'echarts/types/src/util/types';
@@ -197,6 +197,24 @@ export function getBinnedHeatmapYAxis(
 }
 
 /**
+ * Formats a bucket bound for the tooltip with core's `yAxis` unit and decimals. A number always gets the
+ * format. The label of an ordinal bucket gets it only when a unit or the decimals are set, as on the axis.
+ * As in the core tooltip, a number with no unit has no short form: 5000, and not 5 K as on the axis.
+ */
+export function getBinnedHeatmapYFormatter(yAxis: CoreHeatmapOptions['yAxis']): (bound: number | string) => string {
+  const format = getValueFormat(yAxis?.unit || 'none');
+  const formatNumber = (value: number) => formattedValueToString(format(value, yAxis?.decimals));
+  const formatsLabels = Boolean(yAxis?.unit) || yAxis?.decimals != null;
+  return (bound) => {
+    if (typeof bound === 'number') {
+      return formatNumber(bound);
+    }
+    const num = Number(bound);
+    return formatsLabels && bound !== '' && Number.isFinite(num) ? formatNumber(num) : bound;
+  };
+}
+
+/**
  * Encode cells as `[xStart, yStart, xEnd, yEnd, value]` tuples. The custom
  * series `renderItem` reads the two corners to size each rect; the value dim
  * ({@link HEATMAP_VALUE_DIM}) is what the visualMap maps to a color. ECharts
@@ -356,7 +374,7 @@ export function getBinnedHeatmapVisualMap({
   color?: CoreHeatmapOptions['color'];
   placement: HeatmapColorScalePlacement;
   formatDisplayValue: DisplayProcessor;
-}): ContinuousVisualMapOption {
+}): VisualMapComponentOption {
   return getHeatmapVisualMap({
     valueMin: data.valueMin,
     valueMax: data.valueMax,

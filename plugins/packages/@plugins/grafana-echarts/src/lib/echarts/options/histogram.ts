@@ -12,7 +12,7 @@ import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { type XAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { buildCartesianYAxes, getAxisGridSpacing } from 'lib/echarts/axes/yAxes';
 import { type HistogramModel, isOrdinalHistogram } from 'lib/echarts/converters/histogram';
-import { getCartesianGrid } from 'lib/echarts/grid/grid';
+import { getCartesianGrid, OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
 import { clipRectByRect } from 'lib/echarts/options/binnedHeatmap';
 import { getBarFillColor } from 'lib/echarts/options/bars';
 import { type GradientStop, getHueGradientStops, getOpacityGradientStops } from 'lib/grafana/fields/gradientColors';
@@ -23,7 +23,12 @@ import {
   type HistogramStackingGroup,
 } from 'lib/grafana/fields/histogramStyle';
 import { getXTickSpacing } from 'lib/echarts/axes/xTickSpacing';
-import { cartesianCategoryDefaultOptions, getCartesianAxisStyle, mergeAxisStyle } from 'lib/echarts/options/cartesian';
+import {
+  cartesianCategoryDefaultOptions,
+  getCartesianAxisStyle,
+  getXTickRotate,
+  mergeAxisStyle,
+} from 'lib/echarts/options/cartesian';
 import { resolveEChartsLegend } from 'lib/echarts/options/legend';
 import { isRect } from 'lib/echarts/options/narrowing';
 import { type EChartCartesianSeriesOption } from 'lib/echarts/charts/types';
@@ -57,6 +62,8 @@ const MAX_X_TICKS = 50;
 
 /** Space on the right of the plot, in px, for the right half of the last x label. */
 const X_LABEL_OVERHANG = 16;
+// `outerBounds` holds a rotated label in full, so the grid needs only the default 8 px padding on the right.
+const ROTATED_RIGHT_PADDING = 8;
 
 export interface HistogramOptionInput {
   model: HistogramModel;
@@ -133,14 +140,15 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
     ...cartesianCategoryDefaultOptions,
     legend: resolveEChartsLegend(isGrafanaLegend, options.legend, theme),
     // The last x label is on the right edge of the plot. `containLabel` does not keep space for its right half.
+    // A rotated label is longer than that space, so the grid then holds each label in full (`outerBounds`).
     grid: {
       ...getCartesianGrid(isGrafanaLegend ? undefined : options.legend, {
         left: spacing.left,
-        right: spacing.right + X_LABEL_OVERHANG,
+        right: spacing.right + (options.xTickRotate ? ROTATED_RIGHT_PADDING : X_LABEL_OVERHANG),
       }),
       // `containLabel` keeps no space for an axis name. With a name, the grid holds the labels and the name, as
       // `getTimeCartesianGrid`. https://echarts.apache.org/en/option.html#grid.outerBoundsContain
-      ...(hasAxisName && { containLabel: false, outerBoundsMode: 'same' as const, outerBoundsContain: 'all' as const }),
+      ...((hasAxisName || options.xTickRotate) && OUTER_BOUNDS_GRID),
     },
     xAxis: mergeAxisStyle<XAXisOption>(
       {
@@ -156,6 +164,7 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
         // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/histogram/Histogram.tsx
         axisLabel: {
           ...getXTickSpacing({ plotWidth: undefined, labelWidth: undefined }).axisLabel,
+          ...getXTickRotate(options.xTickRotate),
           formatter: getXLabelFormatter(model, bounds, theme),
         },
       }

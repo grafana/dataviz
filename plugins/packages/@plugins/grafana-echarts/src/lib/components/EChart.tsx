@@ -33,8 +33,9 @@ import { useTouchGestures } from './hooks/useTouchGestures';
 import { TimeDragContext } from './TimeDragContext';
 import { TimeZoomOutContext } from './TimeZoomOutContext';
 import { ChartInitContext } from './chartInitContext';
-import { useChartOption } from './hooks/useChartOption';
+import { type ReplacedChartState, readReplacedChartState, useChartOption } from './hooks/useChartOption';
 import { useChartResize } from './hooks/useChartResize';
+import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useRelationsPersistence } from './hooks/useRelationsPersistence';
 import { EChartsTooltip } from './tooltip/EChartsTooltip';
 import { useEChartsTooltip } from './tooltip/useEChartsTooltip';
@@ -128,6 +129,8 @@ export const EChart: React.FC<Props> = ({
   } = useEChartsTooltip(isPreview ? null : chart, panelDOMRef, { series: proximitySeries });
 
   const onChartInit = useContext(ChartInitContext);
+  const devicePixelRatio = useDevicePixelRatio();
+  const replacedStateRef = useRef<ReplacedChartState>(undefined);
   useLayoutEffect(() => {
     const dom = panelDOMRef.current;
     if (!dom) {
@@ -142,7 +145,9 @@ export const EChart: React.FC<Props> = ({
     // repaint invalidates everything and there is no partial repaint to skip.
     // See docs/performance.md and `pnpm run bench:dirty-rect`.
     // https://echarts.apache.org/en/api.html#echarts.init
-    const instance = init(dom);
+    // ECharts cannot change the pixel ratio of an instance, and its default is the ratio
+    // at page load. A new ratio (a browser zoom) makes a new instance, or the canvas is fuzzy.
+    const instance = init(dom, undefined, { devicePixelRatio });
     onChartInit(instance);
     setChart(instance);
     if (instanceRef) {
@@ -150,13 +155,15 @@ export const EChart: React.FC<Props> = ({
     }
 
     return () => {
+      // The next instance starts from the force layout and the view of this one, also after a reset of the view.
+      replacedStateRef.current = readReplacedChartState(instance);
       instance.dispose();
       setChart(null);
       if (instanceRef) {
         instanceRef.current = null;
       }
     };
-  }, [instanceRef, onChartInit]);
+  }, [instanceRef, onChartInit, devicePixelRatio]);
 
   const treemapRootRef = useTreemapDrillDown(isPreview ? null : chart);
   const pan = useContext(TimeDragContext);
@@ -180,6 +187,7 @@ export const EChart: React.FC<Props> = ({
     reportTooltipTrigger,
     relationsViewRef,
     treemapRootRef,
+    replacedStateRef,
   });
 
   useChartResize(chart, width, height, {

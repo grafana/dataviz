@@ -337,3 +337,39 @@ describe('write tokens never run PR code', () => {
 		});
 	}
 });
+
+// `main` requires the `result` job of these workflows (DEVELOPING.md, "GitHub Actions workflows"). A job that is
+// missing from its `needs`, or a result job that a failed need can skip, lets a failed run pass the required check.
+describe('result jobs cover every job of their workflow', () => {
+	// Jobs that only post PR comments: their failure must not block a merge.
+	const notNeeded = ['compatibility-report'];
+
+	for (const name of ['plugin-ci.yml', 'renderer.yml', 'i18n-verify.yml']) {
+		test(name, () => {
+			const all = jobs(`.github/workflows/${name}`);
+			const result = all.find((job) => job.name === 'result');
+			assert.ok(result, 'has no result job');
+			assert.ok(result.lines.includes('    if: always()'), 'the result job needs `if: always()`');
+			assert.ok(
+				result.lines.some((line) =>
+					line.endsWith("if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')"),
+				),
+				'the result job needs the step that fails on a failed or cancelled need',
+			);
+			const needs = /^ {4}needs: \[(.*)\]$/.exec(result.lines.find((line) => /^ {4}needs:/.test(line)) ?? '');
+			assert.deepEqual(
+				needs?.[1].split(', ').sort(),
+				all
+					.map((job) => job.name)
+					.filter((job) => job !== 'result' && !notNeeded.includes(job))
+					.sort(),
+			);
+		});
+	}
+
+	// The Bench upload runs inside the reusable workflow that `e2e` calls, so its failure would fail `Plugin CI result`.
+	test('bench-report.yml: a failed upload does not fail its caller', () => {
+		const report = jobs('.github/workflows/bench-report.yml').find((job) => job.name === 'report');
+		assert.ok(report?.lines.includes('    continue-on-error: true'));
+	});
+});

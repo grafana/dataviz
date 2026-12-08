@@ -49,6 +49,11 @@ export interface TooltipModel {
   header: TooltipHeaderItem;
   rows: TooltipRow[];
   /**
+   * The rows of the pinned tooltip, when they are not `rows`. The binned heatmap sets it in the All mode:
+   * as core Heatmap, a pinned tooltip shows only the rows of the hovered cell.
+   */
+  pinnedRows?: TooltipRow[];
+  /**
    * Source field + row of the single hovered item (present only when one item is
    * focused, i.e. Single mode / a single hovered slice). The React footer reads
    * data links and label-based ad-hoc filters from it. Kept as raw `Field`/row so
@@ -273,6 +278,8 @@ export interface HierarchyTreeItem {
   value?: number;
   self?: number;
   itemStyle?: { color: string };
+  /** Sunburst only: contrast text for the node color (see `getSunburstSeries`). */
+  label?: { color: string };
   children?: HierarchyTreeItem[];
   /** Source row (see `HierarchyNode.sourceRowIndex`) for footer data links. */
   sourceRowIndex?: number;
@@ -308,6 +315,12 @@ export interface BinnedHeatmapTooltipContext {
   theme: GrafanaTheme2;
   timeZone: string;
   formatValue: ValueFormatter;
+  /** The "All" tooltip mode: one row for each bucket of the hovered column. Binned layout only. */
+  allBuckets?: boolean;
+  /** Formats a bucket bound of the Bucket row: a number, or the label of an ordinal bucket. */
+  formatY?: (bound: number | string) => string;
+  /** The color of a cell value on the color scale, for the rows of the cells that are not hovered. */
+  colorOf?: (value: number) => string | undefined;
   /** Receives the hovered cell's content model; rendered by the React overlay. */
   tooltipSink?: TooltipSink;
 }

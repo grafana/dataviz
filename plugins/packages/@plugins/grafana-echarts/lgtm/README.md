@@ -80,7 +80,8 @@ data, all four signals are wired.
 parallel coordinates) on the queries that users write. It has one panel for each
 route in
 [multivariate/parity.md](../src/modules/multivariate/parity.md#shaping-your-query):
-Prometheus and Loki instant queries with Merge, SQL `GROUP BY`, a JSON array, and
+Prometheus instant queries as returned (Format: Time series), Prometheus and Loki
+instant queries with Merge, SQL `GROUP BY`, a JSON array, and
 key/value rows with Transpose. Each panel description names the use case and the
 route.
 

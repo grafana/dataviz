@@ -1,5 +1,11 @@
 import { dateTime, type Field, type FieldSparkline, FieldType } from '@grafana/data';
-import { getSparklineXRange, getSparklineYRange, layoutSparklineSegments } from './sparkline';
+import {
+  getSparklineMaxGap,
+  getSparklineXRange,
+  getSparklineYRange,
+  layoutSparklineSegments,
+  prepareSparkline,
+} from './sparkline';
 
 const numberField = (values: Array<number | null>, extra: Partial<Field> = {}): Field => ({
   name: 'value',
@@ -11,6 +17,38 @@ const numberField = (values: Array<number | null>, extra: Partial<Field> = {}): 
 const timeField = (values: number[]): Field => ({ name: 'time', type: FieldType.time, values, config: {} });
 const withRange = (min: number, max: number, config = {}) =>
   numberField([min, max], { config, state: { range: { min, max, delta: max - min } } });
+
+describe('prepareSparkline', () => {
+  it('sorts the rows by x', () => {
+    const { x, y } = prepareSparkline({ y: numberField([3, 1, 2]), x: timeField([3000, 1000, 2000]) });
+    expect(x?.values).toEqual([1000, 2000, 3000]);
+    expect(y.values).toEqual([1, 2, 3]);
+  });
+
+  // One day with an interval of 1 ms is more than 86 million missing intervals.
+  it('adds no row for a missing interval', () => {
+    const x = { ...timeField([0, 86400000]), config: { interval: 1 } };
+    expect(prepareSparkline({ y: numberField([1, 2]), x }).y.values).toHaveLength(2);
+  });
+
+  it('keeps the rows of a sparkline with no x field', () => {
+    expect(prepareSparkline({ y: numberField([1, 2]) }).y.values).toEqual([1, 2]);
+  });
+});
+
+describe('getSparklineMaxGap', () => {
+  const y = numberField([1, 2]);
+
+  it('is the interval of a time field', () => {
+    expect(getSparklineMaxGap({ y, x: { ...timeField([1000, 5000]), config: { interval: 1000 } } })).toBe(1000);
+  });
+
+  it('is undefined with no interval, with no x field, and for an x field that is not a time field', () => {
+    expect(getSparklineMaxGap({ y, x: timeField([1000, 5000]) })).toBeUndefined();
+    expect(getSparklineMaxGap({ y })).toBeUndefined();
+    expect(getSparklineMaxGap({ y, x: numberField([1, 5], { config: { interval: 1 } }) })).toBeUndefined();
+  });
+});
 
 describe('getSparklineXRange', () => {
   it('is the row index when the sparkline has no x field', () => {
@@ -86,6 +124,21 @@ describe('layoutSparklineSegments', () => {
       rect,
     });
     expect(segments.map((segment) => segment.length)).toEqual([2, 2]);
+  });
+
+  it('starts a new segment after an x distance that is larger than the maximum gap', () => {
+    const lengths = (maxGap?: number) =>
+      layoutSparklineSegments({
+        x: [0, 10, 20, 50, 60],
+        y: [1, 2, 3, 4, 5],
+        xRange: [0, 60],
+        yRange: [0, 5],
+        rect,
+        maxGap,
+      }).map((segment) => segment.length);
+    expect(lengths(10)).toEqual([3, 2]);
+    expect(lengths(30)).toEqual([5]);
+    expect(lengths()).toEqual([5]);
   });
 
   it('gives no segment for no numbers', () => {

@@ -14,7 +14,11 @@ import {
   type XAXisOption,
   type YAXisOption,
 } from 'echarts/types/src/coord/cartesian/AxisModel';
-import { CARTESIAN_ANIMATION_ENABLED_DEFAULT, CARTESIAN_VALUE_LABEL_POSITION_DEFAULT } from 'editor/cartesian';
+import {
+  CARTESIAN_ANIMATION_ENABLED_DEFAULT,
+  CARTESIAN_SLOT_WIDTH,
+  CARTESIAN_VALUE_LABEL_POSITION_DEFAULT,
+} from 'editor/cartesian';
 import { type CartesianSingleValueSeriesType } from 'editor/types';
 import { AXIS_FONT_SIZE, createBaseOptions, getUPlotGridColor } from 'lib/echarts/options/base';
 import { applyAdvancedDefaults } from 'lib/echarts/options/editorMode';
@@ -180,6 +184,14 @@ export function getCartesianValueLabel(input: CartesianValueLabelInput, theme: G
  */
 export function getBarWidth(barWidth: number | undefined): string | undefined {
   return barWidth != null && barWidth > 0 ? `${barWidth}%` : undefined;
+}
+
+/**
+ * The width of a time-axis bar, as a percent of its band: the "Bar width", or the slot width of the bar spacing
+ * (`getOverlapBarGaps`) when it is not set.
+ */
+export function getBarWidthPercent(barWidth: number | undefined): number {
+  return barWidth != null && barWidth > 0 ? barWidth : CARTESIAN_SLOT_WIDTH * 100;
 }
 
 /**

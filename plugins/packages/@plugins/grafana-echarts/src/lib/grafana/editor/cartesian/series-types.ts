@@ -57,18 +57,35 @@ export const showIfBarOption = showIfSeriesTypes(['bar']);
 /** The `showIf` of a value label option. Candlestick, boxplot and histogram draw no value labels. */
 export const showIfValueLabelOption = showIfSeriesTypes(['line', 'bar', 'scatter', 'effectScatter']);
 
-/** The `showIf` of an x tick option. A histogram does not read the x tick options. */
-export const showIfXTickOption = showIfSeriesTypes([
-  'line',
-  'bar',
-  'scatter',
-  'effectScatter',
-  'candlestick',
-  'boxplot',
-]);
+const xTickSeriesTypes = ['line', 'bar', 'scatter', 'effectScatter', 'candlestick', 'boxplot'];
+
+/** The `showIf` of an x tick option that a histogram does not read. */
+export const showIfXTickOption = showIfSeriesTypes(xTickSeriesTypes);
+
+/** The `showIf` of "X tick rotation". A histogram rotates the bucket labels. */
+export const showIfXTickRotateOption = showIfSeriesTypes([...xTickSeriesTypes, 'histogram']);
 
 /** The `showIf` of an annotation option. Boxplot and histogram have no time axis, so they draw no annotations. */
 export const showIfAnnotationOption = showIfSeriesTypes(['line', 'bar', 'scatter', 'effectScatter', 'candlestick']);
 
 /** The `showIf` of an option that only line series read. */
 export const showIfLineOption = showIfSeriesTypes(['line']);
+
+/**
+ * The `showIf` of a field setting that only line series read. It hides when the panel series type is `histogram`. Grafana 13.2
+ * and older give no `context`, so the panel options are not known, and the setting shows for a histogram.
+ * https://github.com/grafana/grafana/pull/132398
+ */
+export const showIfLineFieldConfig = (
+  config: { seriesType?: string },
+  // The field config builder gives the panel options as `unknown`.
+  ...rest: [data?: DataFrame[], annotations?: DataFrame[], context?: { options?: unknown }]
+): boolean => {
+  const options = rest[2]?.options;
+  const panelType =
+    typeof options === 'object' && options !== null && seriesTypePath in options && options[seriesTypePath];
+  return (
+    panelType !== 'histogram' &&
+    (config.seriesType === undefined || config.seriesType === 'Auto' || config.seriesType === 'line')
+  );
+};

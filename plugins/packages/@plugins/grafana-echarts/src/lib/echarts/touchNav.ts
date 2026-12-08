@@ -38,8 +38,6 @@ export interface NavGrid {
 
 /** A series point further than this from the pin on the `along` axis is not at the same point. */
 const SAME_POINT_PX = 30;
-/** How far `nearest` looks past a gap (a null value) for a drawn point. */
-const GAP_SEARCH = 64;
 
 /**
  * The item of the next series at the same point as `from`, one step in the pixel direction `dir`
@@ -229,15 +227,26 @@ export function readNavGrid(chart: EChartsType, points?: NavPoints): NavGrid {
       if (!series[seriesIndex] || typeof x !== 'number') {
         return null;
       }
-      const i = nearestIndex(series[seriesIndex].x, x);
-      for (let d = 0; i >= 0 && d <= GAP_SEARCH; d++) {
-        for (const dataIndex of [i - d, i + d]) {
-          if (dataIndex >= 0 && dataIndex < series[seriesIndex].x.length && drawn(seriesIndex, dataIndex)) {
-            return { seriesIndex, dataIndex };
+      const xs = series[seriesIndex].x;
+      const i = nearestIndex(xs, x);
+      // The first drawn row from row `i` in one direction, or -1.
+      const scan = (step: -1 | 1) => {
+        for (let row = i; row >= 0 && row < xs.length; row += step) {
+          if (drawn(seriesIndex, row)) {
+            return row;
           }
         }
+        return -1;
+      };
+      // The nearest row can be a gap of any length. Then the drawn rows on its two sides are the candidates, and
+      // the one nearer on the axis wins. On a tie, the left one wins, as in the hover (`refineByX`).
+      const left = scan(-1);
+      const right = scan(1);
+      if (left < 0 || right < 0) {
+        const dataIndex = Math.max(left, right);
+        return dataIndex < 0 ? null : { seriesIndex, dataIndex };
       }
-      return null;
+      return { seriesIndex, dataIndex: x - xs[left] <= xs[right] - x ? left : right };
     },
   };
 }

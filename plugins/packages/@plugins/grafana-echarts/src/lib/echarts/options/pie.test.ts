@@ -235,6 +235,12 @@ describe('resolvePieLabelColor', () => {
     expect(resolvePieLabelColor(theme, slice, 'inside', undefined)).toBe(theme.colors.getContrastText(slice.color));
   });
 
+  it('falls back to the theme text color inside a slice whose color does not parse', () => {
+    expect(resolvePieLabelColor(theme, coloredSlice('not-a-color'), 'inside', undefined)).toBe(
+      theme.colors.text.primary
+    );
+  });
+
   it('lets an explicit color win over the inside contrast color', () => {
     expect(resolvePieLabelColor(theme, coloredSlice('#ffffff'), 'inside', '#ff0000')).toBe('#ff0000');
   });

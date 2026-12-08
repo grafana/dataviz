@@ -3,6 +3,7 @@ import { PanelOptionsEditorBuilder, type StandardEditorContext } from '@grafana/
 
 // Fills the registries that Grafana fills before it loads a plugin. It must load before the heatmap module.
 import 'test/standardRegistries';
+import { CORE_HEATMAP_SCHEMES } from 'lib/echarts/options/constants';
 import { heatmapColorSchemeOptions } from 'modules/heatmap/constants';
 import { plugin as heatmap } from 'modules/heatmap/module';
 import { type PanelOptions } from 'types';
@@ -24,7 +25,7 @@ const fullOptions = () => ({
   calculate: true,
   calculation: { xBuckets: { mode: 'size', value: '1m' }, yBuckets: { scale: { type: 'log', log: 2 } } },
   yAxis: { unit: 's', decimals: 2, min: 0, max: 10, reverse: true, axisPlacement: 'right', axisWidth: 40 },
-  rowsFrame: { layout: 'auto', yBucketScale: { type: 'log', log: 10 } },
+  rowsFrame: { layout: 'auto', yBucketScale: { type: 'log', log: 10 }, value: 'Requests' },
   color: {
     mode: 'opacity',
     fill: 'dark-red',
@@ -37,7 +38,7 @@ const fullOptions = () => ({
     reverse: false,
   },
   cellGap: 0,
-  cellValues: { unit: 'short' },
+  cellValues: { unit: 'short', decimals: 1 },
   filterValues: { le: 0.5, ge: 100 },
   showValue: 'auto',
   legend: { show: true, placement: 'right' },
@@ -59,12 +60,22 @@ describe('heatmapAdapter.translate', () => {
       calculate: true,
       calculation: { xBuckets: { mode: 'size', value: '1m' }, yBuckets: { scale: { type: 'log', log: 2 } } },
       yAxis: { unit: 's', decimals: 2, min: 0, max: 10, reverse: true },
-      rowsFrame: { yBucketScale: { type: 'log', log: 10 } },
-      color: { mode: 'opacity', fill: 'dark-red', scale: 'linear', exponent: 0.3, min: 1, max: 50 },
+      rowsFrame: { yBucketScale: { type: 'log', log: 10 }, value: 'Requests' },
+      color: {
+        mode: 'opacity',
+        fill: 'dark-red',
+        scale: 'linear',
+        exponent: 0.3,
+        steps: 64,
+        reverse: false,
+        min: 1,
+        max: 50,
+      },
       cellGap: 0,
+      cellValues: { unit: 'short', decimals: 1 },
       filterValues: { le: 0.5, ge: 100 },
       tooltip: { mode: 'multi', maxWidth: 300, maxHeight: 200 },
-      heatmapColorScheme: 'turbo',
+      heatmapColorScheme: 'Turbo',
       heatmapColorScale: { placement: 'right' },
     });
   });
@@ -89,23 +100,21 @@ describe('heatmapAdapter.translate', () => {
     expect(translate({ legend }).options).toEqual({ heatmapColorScale: { placement } });
   });
 
-  it('gives the default color scheme for a core scheme with no gradient', () => {
-    expect(translate({ color: { mode: 'scheme', scheme: 'Greens' } }).options).toEqual({
+  it('gives the scheme that core draws for a scheme that core does not know', () => {
+    expect(translate({ color: { mode: 'scheme', scheme: 'NoScheme' } }).options).toEqual({
       color: { mode: 'scheme' },
-      heatmapColorScheme: 'spectral',
+      heatmapColorScheme: 'Spectral',
     });
   });
 
-  // Grafana sets `Oranges` on each core Heatmap. A panel with no scheme is only in JSON that Grafana did not save.
-  it.each([{ mode: 'scheme', scheme: 'Oranges' }, { mode: 'scheme' }])(
-    'gives no color scheme for the core default or no scheme %j',
-    (color) => {
-      expect(translate({ color }).options).toEqual({ color: { mode: 'scheme' } });
-    }
-  );
+  // Grafana sets a scheme on each core Heatmap. A panel with no scheme is only in JSON that Grafana did not save.
+  it('gives no color scheme for no scheme', () => {
+    expect(translate({ color: { mode: 'scheme' } }).options).toEqual({ color: { mode: 'scheme' } });
+  });
 
-  it.each(['Spectral', 'Turbo', 'Blues', 'Magma'])('gives a color scheme of the heatmap panel for %s', (scheme) => {
+  it.each(Object.keys(CORE_HEATMAP_SCHEMES))('gives the same color scheme of the heatmap panel for %s', (scheme) => {
     const { heatmapColorScheme } = translate({ color: { scheme } }).options;
+    expect(heatmapColorScheme).toBe(scheme);
     expect(heatmapColorSchemeOptions.map((option) => option.value)).toContain(heatmapColorScheme);
   });
 
@@ -129,7 +138,18 @@ describe('heatmapCapability', () => {
   });
 
   it('gives a supported entry to each core option that the adapter reads', () => {
-    const read = ['calculate', 'calculation', 'cellGap', 'filterValues', 'yAxis', 'rowsFrame', 'color', 'tooltip'];
+    const read = [
+      'calculate',
+      'calculation',
+      'cellGap',
+      'cellValues',
+      'filterValues',
+      'yAxis',
+      'rowsFrame',
+      'rowsFrame.value',
+      'color',
+      'tooltip',
+    ];
     for (const key of [...read, 'legend']) {
       expect(heatmapCapability.options[key]).toMatchObject({ status: 'supported' });
     }
@@ -138,11 +158,7 @@ describe('heatmapCapability', () => {
     expect(read).toEqual(expect.arrayContaining(written));
   });
 
-  it('gives the status supported to each core color scheme that the adapter changes', () => {
-    const schemes = Object.keys(heatmapCapability.options['color.scheme'].values ?? {});
-    for (const scheme of schemes) {
-      expect(translate({ color: { scheme } }).options).toHaveProperty('heatmapColorScheme');
-    }
-    expect(schemes).toHaveLength(4);
+  it.each(['color.scheme', 'color.steps', 'color.reverse'])('gives the status supported to %s', (key) => {
+    expect(heatmapCapability.options[key]).toMatchObject({ status: 'supported' });
   });
 });

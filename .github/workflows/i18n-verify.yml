@@ -78,7 +78,7 @@ jobs:
         with:
           package_json_file: plugins/package.json
       - name: Setup Node.js environment
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: plugins/.nvmrc
           cache: 'pnpm'
@@ -98,3 +98,16 @@ jobs:
         env:
           PKG: ${{ matrix.pkg }}
         run: pnpm --filter "$PKG" run i18n-extract:ci
+
+  # The one check of this workflow that a branch rule can require, as in plugin-ci.yml.
+  result:
+    name: i18n verify result
+    needs: [discover, verify]
+    # always(): a failed need would skip this job, and a skipped job counts as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Fail if a needed job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

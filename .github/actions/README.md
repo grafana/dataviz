@@ -27,7 +27,7 @@ plugin, so the workflow names that package and uses `discover-plugins` only to s
 - **Bundle size:** a PR comment per plugin with the size change against main.
 
 `plugin-ci.yml` and `plugin-bundle-stats.yml` only run their jobs for packages the change touches; a
-change that touches none runs only the discover job. A change anywhere else under `plugins/` (the
+change that touches none runs only the discover job (and, in `plugin-ci.yml`, the `result` job). A change anywhere else under `plugins/` (the
 lockfile, `.shared/`, workspace config), or to `discover-plugins`, `setup-workspace` or `build-target.sh`,
 runs everything for every package. Each workflow also passes `discover-plugins` its own `shared-paths`:
 the workflow file and the scripts only it runs. Editing `plugin-bundle-stats.yml` re-runs bundle stats
@@ -104,7 +104,7 @@ bundle stats do not. See [RELEASES.md](RELEASES.md#the-renderer).
   `dist/plugin.json`.
 - **Compatibility** doesn't fail. levitate flags any type change in an export the plugin uses, and most of
   those don't break anything at run time. A hit shows as a warning. When the PR changes files in the
-  plugin's own directory, it also shows as a PR comment with the details: a lockfile or CI change selects
+  plugin's own directory, discovery marks that package's targets as `touched` and the report also appears as a PR comment: a lockfile or CI change selects
   every package, and the hit is then usually one the plugin already had. This cuts comment noise and is
   not a proof: a `@shared` change can add a hit, and it shows as the warning only. The
   e2e jobs show whether it really breaks. A later clean run for that plugin removes the comment, and so does

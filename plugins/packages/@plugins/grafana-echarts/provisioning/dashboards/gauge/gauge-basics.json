@@ -346,6 +346,244 @@
       "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "refId": "A", "panelId": 1 }],
       "title": "ECharts gauge: thin bar, name only",
       "type": "grafana-echartsgauge-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Core Gauge, for comparison. Two values, and one data link on each: a click on a gauge opens the link.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "min": 0,
+          "max": 100,
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
+          },
+          "links": [{ "title": "Search dashboards for ${__field.name}", "url": "/dashboards?query=${__field.name}" }]
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 26 },
+      "id": 11,
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "shape": "gauge",
+        "barWidthFactor": 0.5,
+        "textMode": "auto",
+        "showThresholdMarkers": true,
+        "showThresholdLabels": false,
+        "sparkline": false,
+        "effects": { "gradient": false }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "35,52,48,61,57,72",
+          "alias": "cpu"
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "B",
+          "scenarioId": "csv_metric_values",
+          "stringInput": "61,60,64,63,66,65",
+          "alias": "memory"
+        }
+      ],
+      "title": "Core gauge: data links, one link",
+      "type": "gauge"
+    },
+    {
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "description": "ECharts gauge with the data of panel 11 and one data link on each value: a click in the cell of a gauge opens the link.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "min": 0,
+          "max": 100,
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
+          },
+          "links": [{ "title": "Search dashboards for ${__field.name}", "url": "/dashboards?query=${__field.name}" }]
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 6, "y": 26 },
+      "id": 12,
+      "options": {
+        "seriesType": "gauge",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" }
+      },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "refId": "A", "panelId": 11 }],
+      "title": "ECharts gauge: data links, one link",
+      "type": "grafana-echartsgauge-panel"
+    },
+    {
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "description": "Core Gauge, for comparison. The data of panel 11, and two data links on each value: a click on a gauge opens a menu.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "min": 0,
+          "max": 100,
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
+          },
+          "links": [
+            { "title": "Search dashboards for ${__field.name}", "url": "/dashboards?query=${__field.name}" },
+            {
+              "title": "Gauge documentation",
+              "url": "https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/gauge/",
+              "targetBlank": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 26 },
+      "id": 13,
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "shape": "gauge",
+        "barWidthFactor": 0.5,
+        "textMode": "auto",
+        "showThresholdMarkers": true,
+        "showThresholdLabels": false,
+        "sparkline": false,
+        "effects": { "gradient": false }
+      },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "refId": "A", "panelId": 11 }],
+      "title": "Core gauge: data links, two links",
+      "type": "gauge"
+    },
+    {
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "description": "ECharts gauge with the data of panel 11 and two data links on each value: a click in the cell of a gauge opens a menu with the links.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "min": 0,
+          "max": 100,
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
+          },
+          "links": [
+            { "title": "Search dashboards for ${__field.name}", "url": "/dashboards?query=${__field.name}" },
+            {
+              "title": "Gauge documentation",
+              "url": "https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/gauge/",
+              "targetBlank": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 26 },
+      "id": 14,
+      "options": {
+        "seriesType": "gauge",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" }
+      },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "refId": "A", "panelId": 11 }],
+      "title": "ECharts gauge: data links, two links",
+      "type": "grafana-echartsgauge-panel"
+    },
+    {
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "description": "Core Gauge, for comparison. The live data of panel 16: the gauge shows the last value of each update.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 34 },
+      "id": 15,
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "shape": "gauge",
+        "barWidthFactor": 0.5,
+        "textMode": "auto",
+        "showThresholdMarkers": true,
+        "showThresholdLabels": false,
+        "sparkline": false,
+        "effects": { "gradient": false }
+      },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "refId": "A", "panelId": 16 }],
+      "title": "Core gauge: streaming data",
+      "type": "gauge"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "ECharts gauge with a live data source that streams with no end: the gauge shows the last value of each update.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 6, "y": 34 },
+      "id": 16,
+      "options": {
+        "seriesType": "gauge",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "streaming_client",
+          "stream": { "type": "signal", "speed": 500, "spread": 3.5, "noise": 2.2, "bands": 1 }
+        }
+      ],
+      "title": "ECharts gauge: streaming data",
+      "type": "grafana-echartsgauge-panel"
     }
   ],
   "refresh": "",

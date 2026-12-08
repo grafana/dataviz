@@ -37,6 +37,15 @@ export interface BinnedHeatmapBucket {
   start: number;
   end: number;
   label: string;
+  /** The label of the lower bound of an ordinal `le` bucket. Other buckets show `start`. */
+  lowerLabel?: string;
+  /** True for a row that has a field name and no bounds. */
+  isName?: boolean;
+  /**
+   * True for the `+Inf` bucket on a numeric scale. `end` only gives the cell a finite height, and `label` is
+   * the upper bound.
+   */
+  openEnded?: boolean;
 }
 
 /**
@@ -78,6 +87,15 @@ export interface BinnedHeatmapData {
    * config rather than a synthetic field.
    */
   valueField: Field<number>;
+  /** The name of the cell value in the tooltip, from the first contributing frame. */
+  valueName: string;
+  /** `config.interval` of the X field of the first contributing frame, in milliseconds. */
+  xInterval?: number | null;
+  /**
+   * The tooltip header shows the end of the cell on X, as core does for a heatmap-cells frame. Unset shows the
+   * start: the time of a heatmap-rows row, which core also shows. From the first contributing frame.
+   */
+  xHeaderAtEnd?: boolean;
 }
 
 /** Y axis scale of the cell layer. `log` carries its base. */
@@ -108,10 +126,16 @@ export type BinnedHeatmapRowsScale = { type: 'auto' } | { type: 'linear' } | { t
 export interface BinnedHeatmapOptions {
   filter?: BinnedHeatmapCellFilter;
   rowsScale?: BinnedHeatmapRowsScale;
+  /** Core's `rowsFrame.value`: the value name of a heatmap-rows frame. */
+  valueName?: string;
 }
 
 /** Cells plus the bucket metadata derived from a single heatmap frame. */
 interface FrameHeatmap {
+  /** See `BinnedHeatmapData.valueName`, `BinnedHeatmapData.xInterval` and `BinnedHeatmapData.xHeaderAtEnd`. */
+  valueName?: string;
+  xInterval?: number | null;
+  xHeaderAtEnd?: boolean;
   cells: BinnedHeatmapCell[];
   buckets: BinnedHeatmapBucket[];
   /** Numeric Y scale of a heatmap-cells frame or of log rows. Unset for source buckets. */
@@ -189,7 +213,8 @@ function rowsToCells(
   frame: FieldTypedDataFrame<number, EChartsFieldConfig>,
   series: DataFrame[],
   keep: (value: number | null) => boolean,
-  rowsScale: BinnedHeatmapRowsScale = { type: 'auto' }
+  rowsScale: BinnedHeatmapRowsScale = { type: 'auto' },
+  valueName?: string
 ): FrameHeatmap {
   const xField = frame.fields[0];
   if (!xField || (xField.type !== FieldType.time && xField.type !== FieldType.number)) {
@@ -261,7 +286,16 @@ function rowsToCells(
 
     // With `le` labels the bucket label is the upper bound (the original `le`
     // string preserves "+Inf"); otherwise it is the field display name.
-    buckets.push({ start: yStart, end: yEnd, label: hasLe ? (rows[r].le ?? formatBucketBound(upper)) : rows[r].name });
+    const leLabel = (row: (typeof rows)[number]) => row.le ?? formatBucketBound(row.upper);
+    buckets.push({
+      start: yStart,
+      end: yEnd,
+      label: hasLe ? leLabel(rows[r]) : rows[r].name,
+      // As in core, the first `le` bucket starts at "0.0".
+      ...(ordinal && { lowerLabel: r === 0 ? '0.0' : leLabel(rows[r - 1]) }),
+      ...(!hasLe && { isName: true }),
+      ...(hasLe && !ordinal && !Number.isFinite(upper) && { openEnded: true }),
+    });
 
     for (let i = 0; i < xs.length; i++) {
       const raw = field.values[i];
@@ -275,7 +309,16 @@ function rowsToCells(
 
   // Numeric `le` rows on a log scale get a log axis; other rows keep one label per bound.
   const yScale: BinnedHeatmapYScale | undefined = logBase ? { type: 'log', log: logBase } : undefined;
-  return { cells, buckets, labelsAtBounds: hasLe, valueField: rows[0]?.field, yScale };
+  return {
+    cells,
+    buckets,
+    labelsAtBounds: hasLe,
+    valueField: rows[0]?.field,
+    yScale,
+    // The default names are the names of core (`rowsToCellsHeatmap`).
+    valueName: valueName || (rowsScale.type === 'auto' ? 'Value' : 'count'),
+    xInterval: xField.config.interval,
+  };
 }
 
 /**
@@ -469,7 +512,16 @@ function cellsToCells(
     yScale = { type: 'linear' };
   }
 
-  return { cells, buckets, labelsAtBounds: true, valueField, yScale };
+  return {
+    cells,
+    buckets,
+    labelsAtBounds: true,
+    valueField,
+    yScale,
+    valueName: getFieldDisplayName(valueField, frame),
+    xInterval: (xMax ?? xMin ?? xCenter)?.config.interval,
+    xHeaderAtEnd: true,
+  };
 }
 
 /** Default log base of a sparse heatmap-cells frame, as in core Grafana. */
@@ -555,8 +607,11 @@ function cellFilterPredicate(filter?: BinnedHeatmapCellFilter): (value: number |
 export function frameToBinnedHeatmap(
   frames: DataFrame[],
   series: DataFrame[] = frames,
-  { filter, rowsScale = { type: 'auto' } }: BinnedHeatmapOptions = {}
+  { filter, rowsScale = { type: 'auto' }, valueName: rowsValueName }: BinnedHeatmapOptions = {}
 ): BinnedHeatmapData | null {
+  let valueName: string | undefined;
+  let xInterval: number | null | undefined;
+  let xHeaderAtEnd: boolean | undefined;
   const keep = cellFilterPredicate(filter);
   const sparseLog = sparseLogScale(frames, rowsScale);
   const denseFits = denseLogFits(frames);
@@ -578,7 +633,7 @@ export function frameToBinnedHeatmap(
       frame.meta?.type === 'heatmap-cells'
         ? cellsToCells(frame, keep, rowsScale, sparseLog, denseFits)
         : // heatmap-rows (and timeseries-wide reused as rows).
-          rowsToCells(frame, series, keep, rowsScale);
+          rowsToCells(frame, series, keep, rowsScale, rowsValueName);
 
     if (frameHeatmap.cells.length === 0) {
       continue;
@@ -588,6 +643,10 @@ export function frameToBinnedHeatmap(
     // A loop, not `cells.push(...frameHeatmap.cells)`: a spread of many cells can exceed the call stack.
     for (const cell of frameHeatmap.cells) {
       cells.push(cell);
+    }
+    // The first contributing frame sets the value field, the value name and the interval.
+    if (!valueField) {
+      ({ valueName, xInterval, xHeaderAtEnd } = frameHeatmap);
     }
     valueField ??= frameHeatmap.valueField;
     xIsTime = xIsTime && frameXIsTime(frame);
@@ -648,5 +707,8 @@ export function frameToBinnedHeatmap(
     yLabelPlacement: labelsAtBounds ? 'bound' : 'center',
     yScale,
     valueField,
+    valueName: valueName ?? 'Value',
+    xInterval,
+    xHeaderAtEnd,
   };
 }

@@ -87,6 +87,32 @@ describe('multivariateSuggestionsSupplier', () => {
     expect(multivariateSuggestionsSupplier(getPanelDataSummary([dense]))).toBeUndefined();
   });
 
+  // Prometheus instant queries with Format: Time series: `queries` x `services` frames, each with one value.
+  const seriesFrames = (queries: number, services: number) =>
+    Array.from({ length: queries * services }, (_, index) =>
+      createDataFrame({
+        refId: `Q${index % queries}`,
+        meta: { type: DataFrameType.NumericMulti },
+        fields: [
+          {
+            name: 'Value',
+            type: FieldType.number,
+            values: [index],
+            labels: { service: `s${Math.floor(index / queries)}` },
+          },
+        ],
+      })
+    );
+
+  it('suggests for one frame for each series: each query is one axis, each label set one polygon', () => {
+    expect(multivariateSuggestionsSupplier(getPanelDataSummary(seriesFrames(3, 4)))).toHaveLength(2);
+  });
+
+  it('returns void for hundreds of series, in one query or in three', () => {
+    expect(multivariateSuggestionsSupplier(getPanelDataSummary(seriesFrames(1, 300)))).toBeUndefined();
+    expect(multivariateSuggestionsSupplier(getPanelDataSummary(seriesFrames(3, 100)))).toBeUndefined();
+  });
+
   it('returns void for an empty response', () => {
     expect(multivariateSuggestionsSupplier(getPanelDataSummary([]))).toBeUndefined();
   });

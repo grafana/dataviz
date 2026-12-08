@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.22.2](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.22.1...grafana-echarts-renderer/v0.22.2) (2026-12-07)
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update dependency @emotion/css to v11.13.5 ([#484](https://github.com/grafana/dataviz/issues/484)) ([952dff4](https://github.com/grafana/dataviz/commit/952dff4a77b2642d1d410c20a0acdae6675ea4f5))
+* **echarts:** reuse percent field reductions across redraws ([#623](https://github.com/grafana/dataviz/issues/623)) ([aa6eec9](https://github.com/grafana/dataviz/commit/aa6eec9260a6c3b701aac49ae5632b04cf26f730))
+* **echarts:** settle a GeoJSON file whose ok response is not JSON ([#548](https://github.com/grafana/dataviz/issues/548)) ([0346f32](https://github.com/grafana/dataviz/commit/0346f32dd8c9738617391b4048f366707bd35616))
+* **echarts:** use theme colors for the sunburst labels and arc borders ([#599](https://github.com/grafana/dataviz/issues/599)) ([76e924e](https://github.com/grafana/dataviz/commit/76e924e6a4466825cfc11249ebdd457d487cf60d))
+
+## [0.22.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.22.0...grafana-echarts-renderer/v0.22.1) (2026-12-04)
+
+
+### 🐛 Bug Fixes
+
+* **renderer:** keep the time picker in place when its tab changes ([191207b](https://github.com/grafana/dataviz/commit/191207b949049a5945e56e260bad1434f4152305))
+* **renderer:** open the time picker above its button when the space below is too small ([ce724ca](https://github.com/grafana/dataviz/commit/ce724ca4c6c31c718530d622e6ce1a2f7cf63a88))
+
+## [0.22.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.21.1...grafana-echarts-renderer/v0.22.0) (2026-12-04)
+
+
+### 🎉 Features
+
+* **cartesian:** support X tick rotation in Histogram mode ([#413](https://github.com/grafana/dataviz/issues/413)) ([#454](https://github.com/grafana/dataviz/issues/454)) ([f9f5846](https://github.com/grafana/dataviz/commit/f9f5846f1db3aee422efb853c46c132a53a6e743))
+* **echarts:** multivariate panel reads one-frame-per-series responses ([#500](https://github.com/grafana/dataviz/issues/500)) ([1afb744](https://github.com/grafana/dataviz/commit/1afb74412d1333de7c47eda1027c02c88a324504))
+
+## [0.21.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.21.0...grafana-echarts-renderer/v0.21.1) (2026-12-04)
+
+
+### 🐛 Bug Fixes
+
+* **cartesian:** make the Axis options work in Histogram mode ([#411](https://github.com/grafana/dataviz/issues/411)) ([#453](https://github.com/grafana/dataviz/issues/453)) ([c7c9d28](https://github.com/grafana/dataviz/commit/c7c9d2848870b3997c1458535cb842a365068849))
+
 ## [0.21.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.20.0...grafana-echarts-renderer/v0.21.0) (2026-12-03)
 
 

@@ -28,6 +28,7 @@ Local changes:
 - Only the compact tabbed layout and inline calendar are retained. Unused fullscreen, legacy, and modal calendar code is removed.
 - Enter applies a search result only after the user enters a nonempty search.
 - Only picker test IDs are kept locally; importing the complete selector registry adds unrelated dashboard code.
+- The picker does not flip when its content changes height. It caps its height to the space below the button and scrolls, and opens above only when the space below is too small.
 - Imports and formatting use the renderer toolchain.
 
 Track adoption in [dataViz #296](https://github.com/grafana/dataviz/issues/296).

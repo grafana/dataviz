@@ -69,4 +69,31 @@ describe('time axis pan in the Grafana panel', () => {
     expect(onChangeTimeRange).not.toHaveBeenCalled();
     expect({ from: xAxis.min, to: xAxis.max }).toEqual({ from, to });
   });
+
+  // Core "Bar alignment" (#122): the bars of After are on a hidden x axis, which moves with the first x axis.
+  it('moves the hidden x axis of "Bar alignment" with the drag', async () => {
+    const bars = toDataFrame({
+      fields: [
+        timeFrame.fields[0],
+        { name: 'cpu', type: FieldType.number, values: [10, 40, 20, 50], config: { custom: { barAlignment: 1 } } },
+      ],
+    });
+    const onChangeTimeRange = jest.fn();
+    const { container, unmount } = render(
+      getComponent([bars], 'bar', { animation: { enabled: false } }, undefined, { onChangeTimeRange })
+    );
+    const chart = getInstanceByDom(container.querySelector<HTMLElement>('[_echarts_instance_]')!)!;
+    const offset = () => {
+      const [first, hidden] = chart.getOption().xAxis as Array<{ min: number }>;
+      return { first: first.min, offset: hidden.min - first.min };
+    };
+    const before = offset();
+
+    dragXAxis(chart, 120, height);
+    const after = offset();
+    unmount();
+
+    expect(after.first).not.toBe(before.first);
+    expect(after.offset).toBe(before.offset);
+  });
 });

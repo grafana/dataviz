@@ -2,8 +2,8 @@ import { type ChartFamily } from './autoSeriesType';
 import { drawsWhileStreaming } from './streaming';
 
 describe('drawsWhileStreaming', () => {
-  it('is true for the stat family', () => {
-    expect(drawsWhileStreaming('stat')).toBe(true);
+  it.each<ChartFamily>(['stat', 'gauge'])('is true for the %s family', (family) => {
+    expect(drawsWhileStreaming(family)).toBe(true);
   });
 
   it.each<ChartFamily>([

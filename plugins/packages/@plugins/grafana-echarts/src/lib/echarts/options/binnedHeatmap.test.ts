@@ -1,6 +1,10 @@
 import { FieldType } from '@grafana/data';
 import { type BinnedHeatmapData } from 'lib/echarts/converters/binnedHeatmap';
-import { getBinnedHeatmapBucketAxis, getBinnedHeatmapYAxis } from 'lib/echarts/options/binnedHeatmap';
+import {
+  getBinnedHeatmapBucketAxis,
+  getBinnedHeatmapYAxis,
+  getBinnedHeatmapYFormatter,
+} from 'lib/echarts/options/binnedHeatmap';
 
 const baseData = (overrides: Partial<BinnedHeatmapData>): BinnedHeatmapData => ({
   cells: [],
@@ -12,6 +16,7 @@ const baseData = (overrides: Partial<BinnedHeatmapData>): BinnedHeatmapData => (
   yBuckets: [],
   yLabelPlacement: 'bound',
   valueField: { name: 'value', type: FieldType.number, values: [], config: {} },
+  valueName: 'Value',
   ...overrides,
 });
 
@@ -134,5 +139,17 @@ describe('getBinnedHeatmapYAxis', () => {
   it('leaves a linear range to ECharts unless min/max are set', () => {
     const axis = getBinnedHeatmapYAxis(baseData({ yScale: { type: 'linear' } }), { max: '15000' });
     expect(axis).toMatchObject({ type: 'value', min: undefined, max: 15000 });
+  });
+});
+
+describe('getBinnedHeatmapYFormatter', () => {
+  it('shows a number with no unit as it is, and keeps the label of an ordinal bucket', () => {
+    const format = getBinnedHeatmapYFormatter(undefined);
+    expect([format(5000), format('0.005'), format('+Inf')]).toEqual(['5000', '0.005', '+Inf']);
+  });
+
+  it('formats numbers and numeric labels with the unit and the decimals', () => {
+    const format = getBinnedHeatmapYFormatter({ unit: 's', decimals: 1 });
+    expect([format(0.01), format('0.005'), format('+Inf')]).toEqual(['10.0 ms', '5.0 ms', '+Inf']);
   });
 });

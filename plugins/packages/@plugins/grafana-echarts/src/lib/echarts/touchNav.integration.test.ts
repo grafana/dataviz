@@ -109,7 +109,57 @@ describe('readNavGrid on a drawn chart', () => {
     chart.dispose();
   });
 
-  it('finds the drawn point nearest the pixel by binary search, past a gap', () => {
+  describe('nearest, when the row under the finger is a gap', () => {
+    const t0 = 1_700_000_000_000;
+    /** One line with a point at each of `seconds`, and the row that `nearest` gives for a finger at a second. */
+    const line = (seconds: number[], ys: Array<number | null>) => {
+      const xs = seconds.map((s) => t0 + s * 1000);
+      const chart = mount({
+        xAxis: { type: 'time', min: xs[0], max: xs[xs.length - 1] },
+        yAxis: { type: 'value' },
+        series: [{ type: 'line', data: xs.map((x, i) => [x, ys[i]]) }],
+      });
+      const grid = readNavGrid(chart, { series: [{ x: xs, y: ys }], horizontal: false });
+      const rowAt = (second: number) =>
+        grid.nearest(0, chart.convertToPixel({ xAxisIndex: 0 }, t0 + second * 1000))?.dataIndex;
+      return { chart, rowAt };
+    };
+
+    it('gives the drawn row that is nearer in time, not nearer in rows', () => {
+      const { chart, rowAt } = line([0, 100, 101], [1, null, 2]);
+      expect(rowAt(100)).toBe(2);
+      chart.dispose();
+    });
+
+    it('gives the drawn row on the nearer side of the gap', () => {
+      const { chart, rowAt } = line([0, 60, 120], [0, null, 2]);
+      expect(rowAt(55)).toBe(0);
+      expect(rowAt(65)).toBe(2);
+      chart.dispose();
+    });
+
+    it('finds the ends of a gap of many rows', () => {
+      const seconds = Array.from({ length: 200 }, (_, i) => i);
+      const { chart, rowAt } = line(
+        seconds,
+        seconds.map((s) => (s === 0 || s === 199 ? 1 : null))
+      );
+      expect(rowAt(70)).toBe(0);
+      expect(rowAt(120)).toBe(199);
+      chart.dispose();
+    });
+
+    it('gives the one drawn row, and no row for a series with no drawn row', () => {
+      const one = line([0, 1, 2], [5, null, null]);
+      expect(one.rowAt(2)).toBe(0);
+      one.chart.dispose();
+      const none = line([0, 1, 2], [null, null, null]);
+      expect(none.rowAt(1)).toBeUndefined();
+      none.chart.dispose();
+    });
+  });
+
+  it('finds the drawn point under the pixel by binary search', () => {
     const t0 = 1_700_000_000_000;
     const chart = mount({
       xAxis: { type: 'time' },
@@ -117,12 +167,11 @@ describe('readNavGrid on a drawn chart', () => {
       series: [{ type: 'line', data: [0, 1, 2].map((i) => [t0 + i * 60_000, i]) }],
     });
     const grid = readNavGrid(chart, {
-      series: [{ x: [t0, t0 + 60_000, t0 + 120_000], y: [0, null, 2] }],
+      series: [{ x: [t0, t0 + 60_000, t0 + 120_000], y: [0, 1, 2] }],
       horizontal: false,
     });
     const middle = chart.convertToPixel({ seriesIndex: 0 }, [t0 + 60_000, 1]) as number[];
-    // The point under the pixel is a gap, so the search gives a drawn neighbour.
-    expect([0, 2]).toContain(grid.nearest(0, middle[0])?.dataIndex);
+    expect(grid.nearest(0, middle[0])?.dataIndex).toBe(1);
     chart.dispose();
   });
 

@@ -220,6 +220,47 @@ describe('applyPercentUnitRange', () => {
     expect(percentInput[0].fields[0].display).toBe(processor);
   });
 
+  it('reuses the reduction of a percent field across redraws', () => {
+    const input = percentFrame('percent');
+    const field = input[0].fields[0];
+    field.state = undefined;
+    let reads = 0;
+    field.values = new Proxy(field.values, {
+      get(target, key, receiver) {
+        if (typeof key === 'string' && /^\d+$/.test(key)) {
+          reads++;
+        }
+        return Reflect.get(target, key, receiver);
+      },
+    });
+
+    const first = resolve(applyPercentUnitRange(input, theme), { calcs: [ReducerID.mean] });
+    expect(first[0].display.numeric).toBe(50);
+    expect(reads).toBeGreaterThan(0);
+    reads = 0;
+    const second = resolve(applyPercentUnitRange(input, theme), { calcs: [ReducerID.mean] });
+    expect(second[0].display.numeric).toBe(50);
+    expect(reads).toBe(0);
+    expect(field.state).toBeUndefined();
+  });
+
+  it('reduces new data and an additional calculation', () => {
+    const input = percentFrame('percent');
+    expect(resolve(applyPercentUnitRange(input, theme), { calcs: [ReducerID.mean] })[0].display.numeric).toBe(50);
+    expect(resolve(applyPercentUnitRange(input, theme), { calcs: [ReducerID.sum] })[0].display.numeric).toBe(100);
+    const next = [numberFrame([10, 20], { unit: 'percent' })];
+    expect(resolve(applyPercentUnitRange(next, theme), { calcs: [ReducerID.mean] })[0].display.numeric).toBe(15);
+  });
+
+  it('uses a new display processor when the theme changes', () => {
+    const input = percentFrame('percent');
+    const first = applyPercentUnitRange(input, theme)[0].fields[0];
+    const second = applyPercentUnitRange(input, createTheme({ colors: { mode: 'light' } }))[0].fields[0];
+    expect(second.display).not.toBe(first.display);
+    expect(second.state?.range).toEqual({ min: 0, max: 100, delta: 100 });
+    expect(second.display?.(55).percent).toBeCloseTo(0.55, 9);
+  });
+
   it('makes the value of a percent field fill its part of 0 to 100', () => {
     const [display] = resolve(applyPercentUnitRange(percentFrame('percent'), theme));
     expect(display.field.min).toBe(0);

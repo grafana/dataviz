@@ -1,6 +1,10 @@
-import { type FieldConfigSource } from '@grafana/data';
+import { type FieldConfigSource, type PanelOptionsEditorBuilder } from '@grafana/data';
+// Fills the registries that Grafana fills before it loads a plugin. It must load before the cartesian module.
+import 'test/standardRegistries';
+import { plugin } from 'modules/cartesian/module';
 import { type PanelOptions } from 'types';
-import { isSeriesTypesOptionShown, showIfBarOption, showIfSeriesTypes } from './series-types';
+import { addCartesianLineWidthOptions } from './line-width';
+import { isSeriesTypesOptionShown, showIfBarOption, showIfLineFieldConfig, showIfSeriesTypes } from './series-types';
 
 const options = (seriesType?: string) => ({ seriesType }) as PanelOptions;
 const fieldConfig = (value?: string): FieldConfigSource => ({
@@ -54,5 +58,41 @@ describe('showIfSeriesTypes', () => {
   it('has a length of 1, so the viz-options.json build does not read it as a condition on the data', () => {
     expect(showIfBarOption.length).toBe(1);
     expect(showIfSeriesTypes(['line']).length).toBe(1);
+  });
+});
+
+describe('showIfLineFieldConfig', () => {
+  it('shows only for a field that draws as a line', () => {
+    for (const seriesType of [undefined, 'Auto', 'line']) {
+      expect(showIfLineFieldConfig({ seriesType })).toBe(true);
+    }
+    for (const seriesType of ['bar', 'scatter']) {
+      expect(showIfLineFieldConfig({ seriesType })).toBe(false);
+    }
+  });
+
+  it('hides for the panel series type histogram, when the host gives the panel options', () => {
+    expect(showIfLineFieldConfig({}, [], [], { options: options('histogram') })).toBe(false);
+    expect(showIfLineFieldConfig({}, [], [], { options: options('line') })).toBe(true);
+  });
+});
+
+describe('addCartesianLineWidthOptions', () => {
+  it('hides the panel Line width for a histogram: the field Line width sets the border of the bars', () => {
+    let showIf: (options: PanelOptions) => boolean = () => true;
+    addCartesianLineWidthOptions({
+      addNumberInput: (item: { showIf: typeof showIf }) => (showIf = item.showIf),
+    } as unknown as PanelOptionsEditorBuilder<PanelOptions>);
+    expect(showIf(options('bar'))).toBe(true);
+    expect(showIf(options('histogram'))).toBe(false);
+  });
+});
+
+// The registered settings of the plugin, so a setting that does not use `showIfLineFieldConfig` fails here.
+describe.each(['custom.lineStyle', 'custom.spanNulls', 'custom.lineInterpolation'])('%s', (id) => {
+  it('hides in the defaults of a histogram panel, and shows for a line panel', () => {
+    const showIf = plugin.fieldConfigRegistry.get(id).showIf!;
+    expect(showIf({}, [], [], { data: [], options: options('histogram') })).toBe(false);
+    expect(showIf({}, [], [], { data: [], options: options('line') })).toBe(true);
   });
 });
