@@ -203,20 +203,27 @@ function resolveBoxplotFrames(frames: DataFrame[]): DataFrame[] {
  * The name of each boxplot series: the frame name, then the refId. A legend item and a color override act on a
  * name, so each name is unique. One query can return several frames with the same name (for example, one for each
  * host), so a name that repeats gets the labels of the frame. A name that still repeats gets a number, from 2.
+ * A number never makes the name of another frame, so a frame keeps the name that it has without the numbers.
  */
 function boxplotSeriesNames(frames: DataFrame[]): string[] {
   const base = frames.map((frame) => seriesName(frame, frame.refId ?? 'Boxplot'));
-  const used = new Set<string>();
-  return frames.map((frame, index) => {
+  const names = frames.map((frame, index) => {
     const repeats = base.indexOf(base[index]) !== base.lastIndexOf(base[index]);
     const labels = repeats ? resolveMultiValueFields(frame, 'boxplot')?.[2].labels : undefined;
-    const name = labels ? `${base[index]} ${formatLabels(labels)}` : base[index];
-    let unique = name;
-    for (let count = 2; used.has(unique); count++) {
-      unique = `${name} ${count}`;
+    return labels ? `${base[index]} ${formatLabels(labels)}` : base[index];
+  });
+  // The names of the frames are taken before a number is added to a name that repeats.
+  const taken = new Set(names);
+  return names.map((name, index) => {
+    if (names.indexOf(name) === index) {
+      return name;
     }
-    used.add(unique);
-    return unique;
+    let count = 2;
+    while (taken.has(`${name} ${count}`)) {
+      count++;
+    }
+    taken.add(`${name} ${count}`);
+    return `${name} ${count}`;
   });
 }
 

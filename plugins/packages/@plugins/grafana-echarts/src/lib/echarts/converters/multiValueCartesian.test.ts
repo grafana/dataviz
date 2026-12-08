@@ -314,6 +314,15 @@ describe('multiValueCartesianToEChartsOption', () => {
       expect(result!.series.map((series) => series.name)).toEqual(['A {host="h1"}', 'A {host="h2"}', 'B']);
     });
 
+    it('keeps the name of a frame that another frame gets with a number', () => {
+      const named = (name: string) => queryFrame(['a'], { name });
+      const names = (frames: DataFrame[]) => run(frames, 'boxplot')!.series.map((series) => series.name);
+
+      // The third frame keeps `A 2`, so a saved override on `A 2` stays on it.
+      expect(names([named('A'), named('A'), named('A 2')])).toEqual(['A', 'A 3', 'A 2']);
+      expect(names([named('A 2'), named('A'), named('A'), named('A')])).toEqual(['A 2', 'A', 'A 3', 'A 4']);
+    });
+
     it('gives each series a unique name when frames have the same name and no labels, or the same labels', () => {
       const same = () => {
         const frame = queryFrame(['a'], { refId: 'B' });
