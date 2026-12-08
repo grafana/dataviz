@@ -1,7 +1,8 @@
 import { type DataFrame, LoadingState } from '@grafana/data';
 import { BigValueGraphMode, BigValueTextMode } from '@grafana/schema';
 import { render, screen } from '@testing-library/react';
-import { getComponent, getSeriesCanvasEvents } from 'test/panel';
+import { getChart } from 'test/canvas';
+import { getComponent, getSeriesCanvasEvents, waitForFinished } from 'test/panel';
 import { cpuFrame, drawnTexts, renderStat, seriesFrame, singlePointFrame, statCanvasOptions } from 'test/statCanvas';
 
 // Stat integration tests: claims about what the panel draws, with no baseline. The pictures are in
@@ -75,6 +76,35 @@ describe('stat panel', () => {
 
     rerender(component([cpuFrame]));
     expect(drawnTexts((await getSeriesCanvasEvents(container)).seriesEvents).join('')).toBe('72%');
+  });
+
+  it('moves the arrow of a percent change into its cell after a resize', async () => {
+    const component = (width: number) =>
+      getComponent(
+        [seriesFrame(2)],
+        'stat',
+        statCanvasOptions({ showPercentChange: true }),
+        undefined,
+        { width },
+        'stat'
+      );
+    const { container, rerender } = render(component(400));
+    const chart = getChart(container).chart!;
+    await waitForFinished(chart);
+    // The arrows are the only `path` elements of the series.
+    const arrowLefts = () =>
+      chart
+        .getZr()
+        .storage.getDisplayList(true)
+        .filter((element) => element.type === 'path')
+        .map((element) => element.getBoundingRect().x)
+        .sort((a, b) => a - b);
+    // The two cells are side by side, so the second arrow is in the right half of the chart.
+    expect(arrowLefts()[1]).toBeGreaterThan(200);
+
+    rerender(component(800));
+    await waitForFinished(chart);
+    expect(arrowLefts()[1]).toBeGreaterThan(400);
   });
 
   it.each([50, 200])('draws the name of each of %s values, and no name is cut', async (count) => {
