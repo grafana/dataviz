@@ -32,13 +32,14 @@ const renderPanel = (options: Partial<PanelOptions>, hideB: object = {}) =>
     },
   });
 
-/** Hover the middle of the first Alpha bar, read off the laid-out bar rather than guessed. */
-const hoverFirstBar = async (chart: EChartsType) => {
+/** Hover the middle of a bar of the first series, read off the laid-out bar rather than guessed. */
+const hoverBar = async (chart: EChartsType, dataIndex: number) => {
   // `getModel` is not part of the public typings; see `markPoint` in `test/tooltipPointer.tsx`.
   const model = (chart as unknown as { getModel: () => { getSeriesByIndex: (i: number) => SeriesModel } }).getModel();
-  const { x, y, width, height } = model.getSeriesByIndex(0).getData().getItemLayout(0);
+  const { x, y, width, height } = model.getSeriesByIndex(0).getData().getItemLayout(dataIndex);
   await dispatch(chart, 'mousemove', x + width / 2, y + height / 2);
 };
+const hoverFirstBar = (chart: EChartsType) => hoverBar(chart, 0);
 
 interface SeriesModel {
   getData: () => { getItemLayout: (i: number) => { x: number; y: number; width: number; height: number } };
@@ -74,13 +75,18 @@ describe('bar hover and legend', () => {
         animation: { enabled: false },
         editorMode: 'advanced',
         showValues: 'never',
-        barWidth: 40,
+        // A wide bar: its middle is far from its time.
+        barWidth: 70,
         tooltip: { mode: TooltipDisplayMode.Multi, sort: SortOrder.None },
       },
     });
-    await hoverFirstBar(chart);
-    expect(tooltipText()).toContain('First');
-    expect(tooltipText()).toContain('Second');
+    // The middle of the second bar of First. Each row is the value of that time, not of the time before.
+    await hoverBar(chart, 1);
+    expect(tooltipText()).toContain('First20');
+    expect(tooltipText()).toContain('Second18');
+    // The time axis draws no cursor line when it has no series: the hidden axes draw the one line at the time.
+    const [timeAxis] = chart.getOption().xAxis as Array<{ axisPointer?: { show?: unknown } }>;
+    expect(timeAxis.axisPointer?.show === false).toBe(alignments.every((alignment) => alignment !== 0));
   });
 
   it('lists only the hovered bar in the Single tooltip', async () => {

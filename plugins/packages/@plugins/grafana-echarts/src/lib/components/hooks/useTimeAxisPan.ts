@@ -17,13 +17,9 @@ function showAxisRange(chart: EChartsType, { from, to }: AbsoluteTimeRange, time
   const ticks = getTimeXTicks(timeRange, timeZone, plotWidth);
   // The edge labels of the last range do not stay hidden.
   const axisLabel = { showMinLabel: undefined, showMaxLabel: undefined, ...ticks.axisLabel };
-  // The hidden x axes of "Bar alignment" (`getBarAlignmentAxes`) keep their distance from the first x axis.
+  // The hidden x axes of "Bar alignment" (`getBarAlignmentAxes`) have the range of the first x axis.
   const option: ComposeOption<XAXisOption> = chart.getOption();
-  const axes = Array.isArray(option.xAxis) ? option.xAxis : [];
-  const hidden = axes.slice(1).map((axis) => {
-    const offset = Number(axis.min) - Number(axes[0].min);
-    return { min: from + offset, max: to + offset };
-  });
+  const hidden = (Array.isArray(option.xAxis) ? option.xAxis : []).slice(1).map(() => ({ min: from, max: to }));
   chart.setOption({ xAxis: [{ min: from, max: to, ...ticks, axisLabel }, ...hidden] });
 }
 

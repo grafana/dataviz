@@ -82,38 +82,41 @@ const densityFrame = (points: number): DataFrame =>
 
 // Core "Bar alignment" (#122): the x axes of the bar series that are not at the center of their time.
 describe('getBarAlignmentAxes', () => {
-  const span = 6 * 60 * 60 * 1000;
   const axes = (
     alignments: Array<number | undefined>,
-    times = [1000, 2000],
-    seriesType: CartesianSingleValueSeriesType = 'bar'
+    seriesType: CartesianSingleValueSeriesType = 'bar',
+    options?: Partial<PanelOptions>
   ) => {
     const frames = alignments.map((barAlignment, i) => {
-      const frame = multiFrame(`s${i}`, times, times);
+      const frame = multiFrame(`s${i}`, [1000, 2000], [1, 2]);
       frame.fields[1].config = { custom: { barAlignment } };
       return frame;
     });
-    return getBarAlignmentAxes(makeContext(frames, seriesType, { barWidth: 50 }));
+    return getBarAlignmentAxes(makeContext(frames, seriesType, options));
   };
 
   it('gives no axis when each bar is at the center of its time', () => {
     expect(axes([undefined, 0])).toEqual([]);
   });
 
-  it('moves the axis of Before and of After by half of the bar width: 50% of the 1000 ms gap', () => {
-    expect(axes([1, undefined, -1])).toEqual([
-      { seriesIndexes: [2], offset: 250 },
-      { seriesIndexes: [0], offset: -250 },
+  it('gives one axis to each series of Before or After', () => {
+    expect(axes([1, undefined, -1, -1])).toEqual([
+      { seriesIndexes: [0], alignment: 1 },
+      { seriesIndexes: [2], alignment: -1 },
+      { seriesIndexes: [3], alignment: -1 },
     ]);
   });
 
-  // ECharts sizes the bar of one point from 80% of the range of the axis, not from a gap.
-  it('uses 80% of the time range as the band of a series with one point', () => {
-    expect(axes([1], [1000])).toEqual([{ seriesIndexes: [0], offset: (-span * 0.8) / 4 }]);
+  // The bars of one stack are one column.
+  it('gives one axis to the bars of one stack with one alignment', () => {
+    expect(axes([-1, -1, 1], 'bar', { stackSeries: true })).toEqual([
+      { seriesIndexes: [0, 1], alignment: -1 },
+      { seriesIndexes: [2], alignment: 1 },
+    ]);
   });
 
   it('gives no axis to a series that is not a bar', () => {
-    expect(axes([1], [1000, 2000], 'line')).toEqual([]);
+    expect(axes([1], 'line')).toEqual([]);
   });
 });
 

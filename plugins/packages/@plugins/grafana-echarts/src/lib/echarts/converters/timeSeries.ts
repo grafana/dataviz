@@ -24,7 +24,7 @@ import { isSpanNullsThreshold, spannedRows } from 'lib/echarts/converters/spanNu
 import { type DrawnSeries, stackedLineSeries, stackTop } from 'lib/echarts/converters/stackedLines';
 import { type CartesianLayout } from 'lib/echarts/converters/types';
 import { resolvePanelStacking } from 'lib/echarts/options/bars';
-import { buildCartesianSeries, getBarWidthPercent } from 'lib/echarts/options/cartesian';
+import { buildCartesianSeries } from 'lib/echarts/options/cartesian';
 import { getSeriesDensity, getSeriesPerfOptions } from 'lib/echarts/performance/resolvers';
 import { getCartesianSeriesColor, getValueFormatter } from 'lib/echarts/style';
 import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
@@ -126,23 +126,18 @@ export function timeSeriesToEChartsOption(
   });
 }
 
-/** The series of one "Bar alignment" (Before or After), and the move of their x axis range, in ms. */
+/** The bar series of one hidden x axis of "Bar alignment": one series, or the series of one bar stack. */
 export interface BarAlignmentAxis {
   seriesIndexes: number[];
-  offset: number;
+  alignment: BarAlignment.Before | BarAlignment.After;
 }
 
-/** The band of an axis whose bar series have no gap, as a part of the axis range: ECharts `FALLBACK_BAND_WIDTH_RATIO`. */
-const SINGLE_POINT_BAND_RATIO = 0.8;
-
 /**
- * Core "Bar alignment": the x axes for the bar series that are not at the center of their time. ECharts draws a
- * bar at the center of its x value and has no option to move it. Thus the series of Before, and the series of
- * After, get a hidden x axis whose range is moved by half of the bar width. The edge of each bar is then at its
- * time, as uPlot `bars` `align`, and each bar keeps its time as its x value for the tooltip.
- * The bar width is a percent of the band of the axis: the smallest gap between two x values of its bar series,
- * or 80% of the range when there is no gap (`calcBandWidth` in echarts/lib/coord/axisBand.js).
- * uPlot: https://github.com/leeoniya/uPlot/blob/master/src/paths/bars.js
+ * Core "Bar alignment": the hidden x axes for the bar series that are not at the center of their time. ECharts
+ * draws a bar at the center of its x value and has no option to move it. Thus each series of Before or After (or
+ * each bar stack of them) is alone on a hidden x axis with the range of the time axis. The option builder puts an
+ * empty bar series next to it and moves the bar with the gap between the two (`buildTimeOption`). Each bar keeps
+ * its time as its x value, and all the x axes have the same range, so the tooltip reads the same time on each.
  * ECharts: https://echarts.apache.org/en/option.html#series-bar.xAxisIndex
  */
 export function getBarAlignmentAxes(ctx: CartesianContextWithOverlay): BarAlignmentAxis[] {
@@ -150,20 +145,19 @@ export function getBarAlignmentAxes(ctx: CartesianContextWithOverlay): BarAlignm
   if (!ctx.frames.some((frame) => frame.fields.some((field) => resolveFieldBarAlignment(field) !== 0))) {
     return [];
   }
-  const { sources } = getTimeSeriesSources(ctx);
-  const span = ctx.timeRange.to.valueOf() - ctx.timeRange.from.valueOf();
-  return [BarAlignment.Before, BarAlignment.After].flatMap((alignment) => {
-    const seriesIndexes = sources.flatMap((source, i) =>
-      source.isBar && resolveFieldBarAlignment(source.field) === alignment ? [i] : []
-    );
-    if (seriesIndexes.length === 0) {
-      return [];
+  const axes = new Map<string, BarAlignmentAxis>();
+  getTimeSeriesSources(ctx).sources.forEach((source, i) => {
+    const alignment = resolveFieldBarAlignment(source.field);
+    if (!source.isBar || alignment === BarAlignment.Center) {
+      return;
     }
-    const xs = seriesIndexes.flatMap((i) => sources[i].xs.map(Number)).sort((a, b) => a - b);
-    const bandCount = getTimeBandCount([xs], span);
-    const band = bandCount > 0 ? span / bandCount : span * SINGLE_POINT_BAND_RATIO;
-    return [{ seriesIndexes, offset: (-alignment * band * getBarWidthPercent(ctx.options.barWidth)) / 200 }];
+    // The bars of one stack are one column, so they are on one axis.
+    const key = source.stackId === undefined ? `series ${i}` : `stack ${alignment} ${source.stackId}`;
+    const axis = axes.get(key) ?? { seriesIndexes: [], alignment };
+    axis.seriesIndexes.push(i);
+    axes.set(key, axis);
   });
+  return [...axes.values()];
 }
 
 /**
