@@ -18,6 +18,7 @@ import React, {
   useState,
 } from 'react';
 import { type PanelOptions } from 'types';
+import { type LiveForceLayout, readLiveForceLayout } from 'lib/echarts/relations/options/forcePositions';
 import { type InteractedRelationsView } from 'lib/echarts/relations/options/view';
 import { AnnotationEditor } from './annotations/AnnotationEditor';
 import { AnnotationFormHostContext } from './annotations/annotationFormHostContext';
@@ -127,6 +128,7 @@ export const EChart: React.FC<Props> = ({
 
   const onChartInit = useContext(ChartInitContext);
   const devicePixelRatio = useDevicePixelRatio();
+  const forceLayoutRef = useRef<LiveForceLayout>(undefined);
   useLayoutEffect(() => {
     const dom = panelDOMRef.current;
     if (!dom) {
@@ -151,6 +153,8 @@ export const EChart: React.FC<Props> = ({
     }
 
     return () => {
+      // The next instance starts a force graph from these positions, not from random ones.
+      forceLayoutRef.current = readLiveForceLayout(instance);
       instance.dispose();
       setChart(null);
       if (instanceRef) {
@@ -181,6 +185,7 @@ export const EChart: React.FC<Props> = ({
     reportTooltipTrigger,
     relationsViewRef,
     treemapRootRef,
+    forceLayoutRef,
   });
 
   useChartResize(chart, width, height, {

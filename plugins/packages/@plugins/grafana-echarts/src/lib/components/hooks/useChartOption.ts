@@ -4,6 +4,7 @@ import { type EChartsType } from 'lib/echarts/echarts';
 import { applyGeoView, type GeoViewState, readLiveGeoView } from 'lib/echarts/geo/liveView';
 import { buildPanelChartOption } from 'lib/echarts/options/panelOption';
 import {
+  type LiveForceLayout,
   prepareForceStart,
   readLiveForceLayout,
   restoreForcePositions,
@@ -37,6 +38,8 @@ interface Options {
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
   /** The node id of the treemap view root after a drill down (`useTreemapDrillDown`). */
   treemapRootRef?: RefObject<string | undefined>;
+  /** The force layout of the chart instance that this instance replaced. */
+  forceLayoutRef?: RefObject<LiveForceLayout | undefined>;
 }
 
 type ViewVariant = InteractedRelationsView['variant'];
@@ -87,6 +90,7 @@ export function useChartOption(
     reportTooltipTrigger,
     relationsViewRef,
     treemapRootRef,
+    forceLayoutRef,
   }: Options
 ): void {
   const optionsRef = useRef({ isGrafanaLegend, plotWidth, plotHeight, tooltipSink, reportTooltipTrigger });
@@ -193,7 +197,10 @@ export function useChartOption(
     }
 
     // A new option with the same nodes, for example after a zoom or an option change, keeps the force layout.
-    const forceLayout = readLiveForceLayout(chart);
+    // A new chart instance has no positions, so it gets the layout of the instance that it replaced.
+    const liveForceLayout = readLiveForceLayout(chart);
+    const forceLayout =
+      liveForceLayout.positions.size === 0 && forceLayoutRef?.current ? forceLayoutRef.current : liveForceLayout;
     const keepForceLayout = prepareForceStart(option, forceLayout, {
       isPreview: chartContext.options?.isPreview === true,
     });
@@ -231,6 +238,7 @@ export function useChartOption(
   }, [
     chart,
     chartContext,
+    forceLayoutRef,
     geoViewKey,
     isGrafanaLegend,
     relationsViewRef,
