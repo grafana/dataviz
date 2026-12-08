@@ -4,6 +4,13 @@
       "id": "grafana-relations-panel",
       "script": "build:standalone",
       "pluginJson": "src/modules/relations/plugin.json",
+      "publish": {
+        "name": "Relations",
+        "directory": "src/modules/relations",
+        "environments": ["dev", "ops"],
+        "automatic": true,
+        "provisioned": true
+      },
       "standalone": {
         "key": "relations",
         "readme": "README.md",
@@ -21,6 +28,13 @@
       "manifest": {
         "name": "Pie chart",
         "description": "Display categorical values as a Pie chart using ECharts."
+      },
+      "publish": {
+        "name": "Part to whole (Pie)",
+        "directory": "src/modules/part-to-whole",
+        "environments": ["dev", "ops"],
+        "automatic": false,
+        "provisioned": true
       },
       "standalone": {
         "key": "pie",

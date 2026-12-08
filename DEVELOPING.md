@@ -315,6 +315,28 @@ aggregate with service `dataviz`, suite `dataviz/coverage`, package
 `@grafana/dataviz`, and codeowner `@grafana/dataviz-squad` through Bench's
 `jscoverage` input. Scheduled reporting starts after the workflow merges.
 
+### Publishing metadata
+
+A build target can opt in to catalog publishing with `publish` in its package's
+`plugin-ci.json`. Packages without this field remain build-only. This applies to
+both standalone ECharts panels and plugins in their own workspace packages.
+
+```json
+"publish": {
+  "name": "Relations",
+  "directory": "src/modules/relations",
+  "environments": ["dev", "ops"],
+  "automatic": true,
+  "provisioned": true
+}
+```
+
+`directory` is relative to the workspace package. It is the directory consumed by
+upstream CD, not the source directory used by the local build and validator.
+`automatic` opts release tags into catalog publishing. `provisioned` allows main
+and release-tag rollout; branch builds remain catalog-only. Each new plugin must
+choose these policies explicitly. Pie supports manual publishing only.
+
 ### Standalone commands
 
 Declare a target with its source manifest, `script: "build:standalone"`, positional `args: ["<target-id>"]`, and `standalone` metadata (key, README, optional server compose file and port). Run `node plugins/packages/@plugins/grafana-echarts/scripts/sync-standalone.mjs` from the repository root. From the package, use `pnpm run build:standalone <id-or-key>`, `package:standalone`, `archive:standalone`, or `server:standalone` with that same argument. No per-target root script or webpack branch is required.
