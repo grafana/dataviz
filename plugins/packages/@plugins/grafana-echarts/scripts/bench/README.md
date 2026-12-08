@@ -52,7 +52,7 @@ Read the results with these limits:
 
 - The times have a resolution of one animation frame, which is approximately 17 ms.
 - A draw is complete when no canvas draw call occurs for 500 ms. That wait is not in the result.
-- The query response waits 1 s, so the panel code loads before the data arrives.
+- The query response waits 1 s, so the dashboard and the code of the core panel load before the data arrives. The ECharts panel loads its script files (`echarts.js` and four other chunks) after the data arrives, so its first draw time includes that load.
 - A mouse move to a gap or to an empty cell shows no tooltip and gives no sample.
 - The heap includes Grafana and the query response. It does not include canvas memory.
 - Absolute times depend on the machine. Compare the two panels from the same operation.

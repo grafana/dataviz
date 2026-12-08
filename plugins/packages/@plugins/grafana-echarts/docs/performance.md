@@ -509,6 +509,7 @@ The calculate-from-data shape was measured only at 1,000 cells, where it agrees 
 Three results are not related to the frame shape:
 
 - The first draw of the ECharts panel is approximately 350 ms longer than its redraw at 1,000 and 10,000 cells. This is a fixed cost that does not come from the cells.
+  The panel loads its script files (`echarts.js`, 871 KiB, and four other chunks) after the first data arrives. The core panel loads no script file after the data arrives. The files finish loading within 50 ms after the data arrives, but the first draw ends at 385 ms. The cause of most of that time is not known.
 - The ECharts draw time increases faster than the number of cells. Five times the cells (100,000 to 500,000) take 17 times the time.
 - The dense shape and the sparse shape are almost equal at each size.
 

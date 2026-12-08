@@ -1,7 +1,8 @@
 /**
  * Measure the ECharts Heatmap against the core Heatmap in a running Grafana.
  * GRAFANA_URL or GRAFANA_PORT selects the instance. An optional argument is a
- * regular expression that selects cases by name, for example `dense-1000`.
+ * regular expression that selects cases by name, for example `dense-1000$`. Without the `$`, the
+ * expression also selects `dense-10000` and `dense-100000`.
  */
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -200,7 +201,8 @@ const measure = async (context, testCase, panelId, samples, screenshotPath) => {
     await page.route('**/api/ds/query*', async (route) => {
       const { from, to } = route.request().postDataJSON();
       const body = response(testCase, Number(from), Number(to));
-      // The delay lets the panel code load first, so the first draw time does not include the plugin load.
+      // The delay lets the dashboard and the core panel code load first. The script files of the ECharts panel
+      // load after the data arrives, so the first draw time of that panel includes them.
       await new Promise((resolve) => setTimeout(resolve, RESPONSE_DELAY_MS));
       return route.fulfill({ contentType: 'application/json', body });
     });
