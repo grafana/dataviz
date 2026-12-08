@@ -11,6 +11,13 @@ const LABEL_MARGIN = 8;
 /** The px out of the plot that move with it: half of a point at the top, and half of an annotation marker (5 px). */
 const EDGE = 5;
 
+/**
+ * The px at each side of the plot that hold the line of a y axis ("Show border"). The line is 1 px wide on the edge
+ * of the grid. The edge is not on a whole px, and `readGridRect` gives it to 1 px, so the line can be in the first
+ * px of the plot. With a pixel ratio of 3 it can be 1/6 px more.
+ */
+const AXIS_LINE = 2;
+
 /** The tick options of the time x axis for `range` (`getTimeXTicks`). */
 export function rangeTicks({ from, to }: AbsoluteTimeRange, timeZone: string, plotWidth: number) {
   const timeRange = { from: dateTime(from), to: dateTime(to), raw: { from: dateTime(from), to: dateTime(to) } };
@@ -63,9 +70,15 @@ export function startRangePreview(
   };
   type Area = { x: number; y: number; width: number; height: number };
   const position = (r: Area) => `position:absolute;left:${r.x}px;top:${r.y}px;width:${r.width}px;height:${r.height}px;`;
+  const bottom = grid.y + grid.height;
   // The parts that do not move: all of the chart without the parts that move and the labels of the x axis.
   const still = copy(0, 0, chart.getWidth(), chart.getHeight());
-  still.ctx?.clearRect(grid.x * ratio, grid.y * ratio, grid.width * ratio, (grid.height + X_AXIS_LABEL_BAND) * ratio);
+  still.ctx?.clearRect(
+    grid.x * ratio,
+    (bottom + LABEL_MARGIN) * ratio,
+    grid.width * ratio,
+    (X_AXIS_LABEL_BAND - LABEL_MARGIN) * ratio
+  );
   /** A part of the picture that moves in its own area. `originX` is the left edge of the plot in the part. */
   const moving = (area: Area, originX: number) => {
     still.ctx?.clearRect(area.x * ratio, area.y * ratio, area.width * ratio, area.height * ratio);
@@ -77,17 +90,26 @@ export function startRangePreview(
     clip.append(canvas);
     return { canvas, clip };
   };
-  // The plot, with the points that are half out of its top edge. It has the width of the plot: the tick marks and
-  // the line of a y axis are at the sides of the plot, and they do not move.
-  const plot = moving({ ...grid, y: grid.y - EDGE, height: grid.height + EDGE }, 0);
+  // The plot, with the points that are half out of its top edge. The tick marks and the line of a y axis are at the
+  // sides of the plot, and they do not move: the part stops `AXIS_LINE` px in from each side and goes that far
+  // under the plot, so the line of the y axis is in no part that moves.
+  const plot = moving(
+    {
+      x: grid.x + AXIS_LINE,
+      y: grid.y - EDGE,
+      width: grid.width - 2 * AXIS_LINE,
+      height: grid.height + EDGE + AXIS_LINE,
+    },
+    -AXIS_LINE
+  );
   // The strip between the plot and the labels, which has the tick marks of the x axis and the annotation markers.
   // A marker on an edge of the plot is half out of it.
   const strip = moving(
-    { x: grid.x - EDGE, y: grid.y + grid.height, width: grid.width + 2 * EDGE, height: LABEL_MARGIN },
+    { x: grid.x - EDGE, y: bottom + AXIS_LINE, width: grid.width + 2 * EDGE, height: LABEL_MARGIN - AXIS_LINE },
     EDGE
   );
   const labels = document.createElement('div');
-  labels.style.cssText = `${position({ ...grid, y: grid.y + grid.height + LABEL_MARGIN, height: 0 })}font-size:${AXIS_FONT_SIZE}px;line-height:1;white-space:nowrap`;
+  labels.style.cssText = `${position({ ...grid, y: bottom + LABEL_MARGIN, height: 0 })}font-size:${AXIS_FONT_SIZE}px;line-height:1;white-space:nowrap`;
   const root = document.createElement('div');
   root.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
   root.append(still.canvas, plot.clip, strip.clip, labels);

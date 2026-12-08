@@ -124,14 +124,26 @@ describe('useTouchGestures, pan of the time range', () => {
     const [still, plot, strip] = Array.from(dom.querySelectorAll('canvas')).slice(-3);
     expect(plot.style.transform).toMatch(/^translateX\(35(\.\d+)?px\) scaleX\(1\)$/);
     expect(strip.style.transform).toBe(plot.style.transform);
-    // The part with the series has the width of the plot, so the tick marks of the y axis at its sides do not move.
-    // The strip under the plot is 5 px wider on each side, for the annotation markers on the edges.
-    const area = (canvas: HTMLCanvasElement) => {
-      const { left, width } = canvas.parentElement!.style;
-      return { left, width };
+    // The line of a y axis ("Show border") is 1 px wide on a side of the grid: from 0.5 px out of it to 0.5 px in it,
+    // and to the next device px at most. No part that moves has those px, and the picture that does not move
+    // keeps them.
+    const edges = [range.from, range.to].map((time) => Number(chart.convertToPixel({ xAxisIndex: 0 }, time)));
+    const bottom = 270;
+    const hasAxisLine = ([x, y, width, height]: number[]) =>
+      y < bottom + 1 && y + height > 0 && edges.some((edge) => x < edge + 1 && x + width > edge - 1);
+    const areaOf = (canvas: HTMLCanvasElement) => {
+      const { left, top, width, height } = canvas.parentElement!.style;
+      return [left, top, width, height].map(parseFloat);
     };
-    expect(area(plot)).toEqual({ left: '40px', width: '319px' });
-    expect(area(strip)).toEqual({ left: '35px', width: '329px' });
+    expect(hasAxisLine(areaOf(plot))).toBe(false);
+    expect(hasAxisLine(areaOf(strip))).toBe(false);
+    const erased = (still.getContext('2d')!.clearRect as jest.Mock).mock.calls;
+    expect(erased).toHaveLength(3);
+    expect(erased.filter(hasAxisLine)).toEqual([]);
+    // The part with the series is the plot without 2 px at each side. The strip under the plot is 5 px wider than
+    // the plot on each side, for the annotation markers on the edges.
+    expect(areaOf(plot).filter((_, i) => i % 2 === 0)).toEqual([42, 315]);
+    expect(areaOf(strip).filter((_, i) => i % 2 === 0)).toEqual([35, 329]);
     // The labels of 22:12:20 to 22:22:20.
     expect(still.parentElement?.textContent).toBe('22:1522:20');
 
