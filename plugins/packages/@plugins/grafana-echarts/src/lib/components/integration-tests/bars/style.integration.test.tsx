@@ -1,5 +1,17 @@
+import { FieldType, toDataFrame } from '@grafana/data';
 import { StackingMode } from '@grafana/schema';
-import { barRects, categoryFrame, countOf, fills, lineWidths, renderBars, rgbOf, strokes } from 'test/barCanvas';
+import {
+  barRects,
+  categoryFrame,
+  countOf,
+  type DrawnRect,
+  fills,
+  lineWidths,
+  renderBars,
+  rgbOf,
+  strokes,
+  timeFrame,
+} from 'test/barCanvas';
 import { theme } from 'test/panel';
 
 // Bar style (core Bar chart "Fill opacity", "Line width", "Bar radius", group and
@@ -72,5 +84,44 @@ describe('bar style', () => {
     const [bar] = barRects((await renderBars([oneSeries()], { barWidth: 30 })).series);
     const [wide] = barRects((await renderBars([oneSeries()])).series);
     expect(bar.width).toBeLessThan(wide.width / 2);
+  });
+
+  // Core "Bar alignment" (#122), on a time axis.
+  it.each([
+    ['ends each bar at its time for Before', -1, [1, 2, 3], (bar: DrawnRect) => bar.x + bar.width],
+    ['starts each bar at its time for After', 1, [1, 2, 3], (bar: DrawnRect) => bar.x],
+    // One point has no gap: ECharts sizes its bar from the time range.
+    ['starts the bar of a series with one point at its time for After', 1, [2], (bar: DrawnRect) => bar.x],
+  ])('%s', async (_, barAlignment, hours, edge) => {
+    const first = async (alignment?: number) => {
+      const frame = timeFrame('A', hours, [10, 20, 30].slice(0, hours.length));
+      frame.fields[1].config = { custom: { barAlignment: alignment } };
+      return barRects((await renderBars([frame], { barWidth: 50 })).series)[0];
+    };
+    const center = await first();
+    // The time of a bar is at the middle of the bar that has no alignment. ECharts moves a bar edge to a pixel.
+    expect(Math.abs(edge(await first(barAlignment)) - (center.x + center.width / 2))).toBeLessThan(1);
+  });
+
+  it('keeps the bar width and the bar edges when series have different alignments', async () => {
+    const frame = (alignments: number[]) =>
+      toDataFrame({
+        fields: [
+          { name: 'time', type: FieldType.time, values: timeFrame('A', [1, 2, 3], []).fields[0].values },
+          ...alignments.map((barAlignment, i) => ({
+            name: `s${i}`,
+            type: FieldType.number,
+            values: [10 + i, 20 + i, 30 + i],
+            config: { custom: { barAlignment } },
+          })),
+        ],
+      });
+    const [center] = barRects((await renderBars([frame([0])], { barWidth: 40 })).series);
+    const time = center.x + center.width / 2;
+    const rects = barRects((await renderBars([frame([-1, 1])], { barWidth: 40 })).series);
+    const [before, after] = [rects[0], rects[3]];
+    expect(Math.abs(before.width - center.width)).toBeLessThan(1);
+    expect(Math.abs(before.x + before.width - time)).toBeLessThan(1);
+    expect(Math.abs(after.x - time)).toBeLessThan(1);
   });
 });

@@ -4,9 +4,9 @@
   "private": true,
   "version": "1.0.0",
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@grafana/sign-plugin": "3.3.3",
-    "@swc/core": "1.16.22",
+    "@swc/core": "1.16.30",
     "copy-webpack-plugin": "11.0.0",
     "istanbul-lib-coverage": "3.2.2",
     "pnpm": "11.29.0",

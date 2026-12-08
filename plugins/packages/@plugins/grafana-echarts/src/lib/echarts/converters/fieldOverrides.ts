@@ -1,5 +1,5 @@
 import { type Field } from '@grafana/data';
-import { GraphGradientMode, LineInterpolation } from '@grafana/schema';
+import { BarAlignment, GraphGradientMode, LineInterpolation } from '@grafana/schema';
 import { LINE_STACK_GROUP_ID, STACK_GROUP_ID } from 'editor/cartesian';
 import { type CartesianSingleValueSeriesType, type PerformanceMode } from 'editor/types';
 import { isCartesianSingleValueSeriesType } from 'lib/echarts/charts/narrowing';
@@ -78,6 +78,16 @@ export function resolveFieldSpanNulls(field: Field): SpanNulls {
 export function resolveFieldLineInterpolation(field: Field): LineInterpolation {
   const value = getFieldConfigFromField(field).custom?.lineInterpolation;
   return value !== undefined && Object.values(LineInterpolation).includes(value) ? value : LineInterpolation.Linear;
+}
+
+/**
+ * The "Bar alignment" of a field (core `custom.barAlignment`, default `0`): `-1` is before the time, `0` is at the
+ * center and `1` is after the time. An unknown value reads as `0`.
+ * Core: https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/time-series/#bar-alignment
+ */
+export function resolveFieldBarAlignment(field: Field): BarAlignment {
+  const value = getFieldConfigFromField(field).custom?.barAlignment;
+  return value === BarAlignment.Before || value === BarAlignment.After ? value : BarAlignment.Center;
 }
 
 /**

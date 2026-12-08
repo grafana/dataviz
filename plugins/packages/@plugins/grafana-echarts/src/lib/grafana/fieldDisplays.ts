@@ -84,11 +84,25 @@ function withPercentUnitRange(field: Field, theme: GrafanaTheme2): Field {
   return withFieldRange(field, { min: field.config.min ?? 0, max: field.config.max ?? unitMax }, theme, undefined);
 }
 
+// Keep the copies for the lifetime of the input frames, as the histogram and timeline models do.
+// Their field state keeps Grafana's reductions across redraws. The display processors depend on the theme.
+// https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap
+const percentRangeCache = new WeakMap<DataFrame[], { theme: GrafanaTheme2; frames: DataFrame[] }>();
+
 /**
  * Copies of the frames in which each percent field has the range 0 to 100 (`percent`) or 0 to 1 (`percentunit`).
  * Without it, the range of a percent field is the range of its data, and a value of 87% fills the gauge.
  * Core Gauge applies the same rule: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/gauge/GaugePanel.tsx
  */
 export function applyPercentUnitRange(frames: DataFrame[], theme: GrafanaTheme2): DataFrame[] {
-  return frames.map((frame) => ({ ...frame, fields: frame.fields.map((field) => withPercentUnitRange(field, theme)) }));
+  const cached = percentRangeCache.get(frames);
+  if (cached?.theme === theme) {
+    return cached.frames;
+  }
+  const ranged = frames.map((frame) => ({
+    ...frame,
+    fields: frame.fields.map((field) => withPercentUnitRange(field, theme)),
+  }));
+  percentRangeCache.set(frames, { theme, frames: ranged });
+  return ranged;
 }

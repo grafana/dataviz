@@ -1,4 +1,4 @@
-import { colorManipulator, type GrafanaTheme2, type SelectableValue } from '@grafana/data';
+import { colorManipulator, type FieldDisplay, type GrafanaTheme2, type SelectableValue } from '@grafana/data';
 import {
   GAUGE_BAR_WIDTH_FACTOR_DEFAULT,
   GAUGE_BAR_WIDTH_FACTOR_MAX,
@@ -13,8 +13,15 @@ import {
 import { type GaugeShape, type GaugeTextMode } from 'editor/types';
 import { type GaugeValue, resolveGaugeValues } from 'lib/echarts/converters/gauge';
 import { createBaseOptions } from 'lib/echarts/options/base';
-import { type GaugeItem, type GaugeStyle, getGaugeAngles, getGaugeSeries } from 'lib/echarts/options/gauge';
+import {
+  type GaugeItem,
+  type GaugeStyle,
+  getGaugeAngles,
+  getGaugeHitSeries,
+  getGaugeSeries,
+} from 'lib/echarts/options/gauge';
 import { DEFAULT_CHART_LEGEND } from 'lib/echarts/options/legend';
+import { getDisplayLinks } from 'lib/grafana/dataLinks';
 import { applyPercentUnitRange, resolveFieldDisplays } from 'lib/grafana/fieldDisplays';
 import {
   GAUGE_CELL_SPACING,
@@ -23,6 +30,7 @@ import {
   resolveGaugeTextParts,
 } from 'lib/grafana/gauge/layout';
 import { layoutRepeaterCells, type RepeaterCell } from 'lib/grafana/repeater/layout';
+import { getStatAccessibleText } from 'lib/grafana/stat/accessibleText';
 import { type PanelOptions } from 'types';
 import { getGaugeIssue } from './gaugeIssue';
 import { type BaseOptionParts, type ChartContext, type ChartModule, type EChartGaugeSeriesOption } from './types';
@@ -71,9 +79,9 @@ function resolveRenderOptions(options: PanelOptions): GaugeRenderOptions {
   };
 }
 
-/** The gauge model of the panel data. */
-export function resolveGaugeModel(ctx: ChartContext): GaugeValue[] {
-  const displays = resolveFieldDisplays({
+/** The values of the panel data, as Grafana reduces them. */
+function resolveGaugeDisplays(ctx: ChartContext): FieldDisplay[] {
+  return resolveFieldDisplays({
     frames: applyPercentUnitRange(ctx.frames, ctx.theme),
     fieldConfig: ctx.fieldConfig,
     reduceOptions: ctx.options.reduceOptions,
@@ -82,7 +90,11 @@ export function resolveGaugeModel(ctx: ChartContext): GaugeValue[] {
     theme: ctx.theme,
     timeZone: ctx.timeZone,
   });
-  return resolveGaugeValues(displays, ctx.theme);
+}
+
+/** The gauge model of the panel data. */
+export function resolveGaugeModel(ctx: ChartContext): GaugeValue[] {
+  return resolveGaugeValues(resolveGaugeDisplays(ctx), ctx.theme);
 }
 
 /** The colors of core Gauge. https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/RadialGauge/RadialBar.tsx */
@@ -134,8 +146,19 @@ export const gaugeChartModule: ChartModule = {
   // Core Gauge has no tooltip.
   getTooltipOption: () => ({ show: false }),
 
+  // The name and the value of each gauge, which core Gauge has as SVG text.
+  getAccessibleText(ctx) {
+    return getStatAccessibleText(resolveGaugeDisplays(ctx));
+  },
+
+  // One supplier for each value, in the order of the data items of the pointer target series.
+  getDataLinks(ctx) {
+    return resolveGaugeDisplays(ctx).map((display) => () => getDisplayLinks(display));
+  },
+
   buildOption(ctx: ChartContext, { plotWidth, plotHeight }: BaseOptionParts): EChartGaugeSeriesOption | null {
-    const values = resolveGaugeModel(ctx);
+    const displays = resolveGaugeDisplays(ctx);
+    const values = resolveGaugeValues(displays, ctx.theme);
     const cells = layoutRepeaterCells({
       width: plotWidth ?? 0,
       height: plotHeight ?? 0,
@@ -152,12 +175,15 @@ export const gaugeChartModule: ChartModule = {
     const showValue = resolveGaugeTextParts(render.textMode, values.length, false).showValue;
     const style = resolveGaugeStyle(ctx.theme, showValue);
     const context = { angles: getGaugeAngles(render.shape), style, zlevel: ctx.options.zLevel?.series };
+    // The cell of each value with data links. A panel with no link gets no pointer target series.
+    const linked = cells.map((cell, index) => (getDisplayLinks(displays[index]).length > 0 ? cell : undefined));
 
     return {
       ...createBaseOptions(),
-      series: layoutGaugeItems(values, cells, render, style.fontFamily).flatMap((item) =>
-        getGaugeSeries(item, context)
-      ),
+      series: [
+        ...(linked.some(Boolean) ? [getGaugeHitSeries(linked, context.zlevel)] : []),
+        ...layoutGaugeItems(values, cells, render, style.fontFamily).flatMap((item) => getGaugeSeries(item, context)),
+      ],
     };
   },
 

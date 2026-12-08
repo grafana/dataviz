@@ -1,7 +1,7 @@
 // The adapter of the core Heatmap panel: it changes Heatmap settings into the settings of the ECharts heatmap panel.
 // Core panel: https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/heatmap/
 // Core options: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/heatmap/panelcfg.cue
-import { heatmapColorSchemeDefault } from 'lib/echarts/options/constants';
+import { isCoreHeatmapScheme } from 'lib/echarts/options/constants';
 import capabilityFile from './capabilities/heatmap.json';
 import { toCapability } from './capabilityFile';
 import { isObject, pick } from './objects';
@@ -20,22 +20,14 @@ const SAME_PATH_OPTIONS: Record<string, string[]> = {
   cellGap: [],
   filterValues: ['le', 'ge'],
   yAxis: ['unit', 'decimals', 'min', 'max', 'reverse'],
-  color: ['mode', 'fill', 'scale', 'exponent', 'min', 'max'],
+  color: ['mode', 'fill', 'scale', 'exponent', 'steps', 'reverse', 'min', 'max'],
   rowsFrame: ['yBucketScale', 'value'],
   cellValues: ['unit', 'decimals'],
   tooltip: ['mode', 'maxWidth', 'maxHeight'],
 };
 
-/** Core `color.scheme` (a d3 scheme name) to `heatmapColorScheme`, for each scheme that the heatmap panel has. */
-const COLOR_SCHEMES: Record<string, string> = {
-  Spectral: 'spectral',
-  Turbo: 'turbo',
-  Blues: 'blues',
-  Magma: 'magma',
-};
-
-/** The default of core `color.scheme` (`defaultOptions` in the core options file above). It has no ECharts gradient. */
-const CORE_DEFAULT_SCHEME = 'Oranges';
+/** The scheme that core draws for a `color.scheme` that it does not know (`DEFAULT_SCHEME` in core `palettes.ts`). */
+const CORE_FALLBACK_SCHEME = 'Spectral';
 
 /** The status of each Heatmap setting, from capabilities/heatmap.json. */
 export const heatmapCapability = toCapability(capabilityFile);
@@ -54,14 +46,12 @@ const translateSamePathOptions = (options: Record<string, unknown>) =>
   );
 
 /**
- * The `heatmapColorScheme` for the core `color`. A scheme with no gradient gives the panel default, and not
- * none: the panel change handler puts the result on the cached options, and a cached scheme must not stay.
- * The core default gives none: Grafana sets it on each core Heatmap, so it is not a selection of the user, and
- * a cached scheme stays. A `color` with no scheme also gives none.
+ * The `heatmapColorScheme` for the core `color`: the heatmap panel has each core scheme with the same name.
+ * A `color` with no scheme gives none.
  */
 const translateColorScheme = (color: unknown) =>
-  isObject(color) && typeof color.scheme === 'string' && color.scheme !== CORE_DEFAULT_SCHEME
-    ? { heatmapColorScheme: COLOR_SCHEMES[color.scheme] ?? heatmapColorSchemeDefault }
+  isObject(color) && typeof color.scheme === 'string'
+    ? { heatmapColorScheme: isCoreHeatmapScheme(color.scheme) ? color.scheme : CORE_FALLBACK_SCHEME }
     : {};
 
 /**

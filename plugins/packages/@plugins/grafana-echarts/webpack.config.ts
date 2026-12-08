@@ -45,12 +45,9 @@ const standalonePluginKinds = [
   { name: 'VirtualModulesPlugin', matches: (plugin: unknown) => plugin instanceof VirtualModulesPlugin },
 ];
 
-// What the app build leaves out of src/modules/relations: the panel's own
-// package.json (its version source), and dist/, which the relations
-// `build` script writes there when plugin-ci-workflows' cd.yml builds the
-// standalone panel from that directory. The scaffold would otherwise copy
-// both, and bundle dist/module.js as one more nested plugin.
-const relationsStandaloneFiles = [
+// Standalone package manifests supply the panel versions. Exclude them and the Relations build output
+// from the app so the scaffold does not bundle dist/module.js as another nested plugin.
+const standalonePanelFiles = [
   'modules/relations/package.json',
   'modules/relations/dist/**',
   'modules/part-to-whole/package.json',
@@ -69,7 +66,7 @@ const appPlugins = (
   ),
   new CopyWebpackPlugin({
     patterns: [
-      ...copyFilePatterns.map((pattern) => ({ ...pattern, globOptions: { ignore: relationsStandaloneFiles } })),
+      ...copyFilePatterns.map((pattern) => ({ ...pattern, globOptions: { ignore: standalonePanelFiles } })),
       // Nested manifests reference logos that the scaffold copy step omits.
       { from: 'modules/*/img/**', to: '[path][name][ext]', noErrorOnMissing: true },
     ],

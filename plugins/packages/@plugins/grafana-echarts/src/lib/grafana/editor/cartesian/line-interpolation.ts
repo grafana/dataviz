@@ -3,6 +3,7 @@ import { LineInterpolation } from '@grafana/schema';
 import { getGraphFieldOptions } from '@grafana/ui';
 import { cartesianGraphStylesCategoryName } from 'editor/cartesian';
 import { type EChartsGraphFieldConfig } from 'editor/types';
+import { showIfLineFieldConfig } from './series-types';
 
 /**
  * Register the core Time series "Line interpolation" field config (`custom.lineInterpolation`, default `linear`),
@@ -21,7 +22,7 @@ export function addCartesianLineInterpolationFieldConfig(builder: FieldConfigEdi
     // The core options have no label. Each has an icon (`gf-interpolation-*`) and a description, shown as a tooltip.
     settings: { options: getGraphFieldOptions().lineInterpolation },
     shouldApply: (field) => field.type !== FieldType.time,
-    // Only line series read it. A field-config `showIf` sees only the config of this field.
-    showIf: (config) => config.seriesType === undefined || config.seriesType === 'Auto' || config.seriesType === 'line',
+    // Only line series read it.
+    showIf: showIfLineFieldConfig,
   });
 }

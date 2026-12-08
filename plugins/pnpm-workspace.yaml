@@ -18,7 +18,7 @@ overrides:
   # grafana-clock-panel pins moment to avoid duplicate versions in its
   # bundle; scoped to that package so it doesn't affect other workspace
   # members that may depend on moment independently.
-  '@plugins/grafana-clock-panel>moment': 2.30.1
+  '@plugins/grafana-clock-panel>moment': 2.31.0
   # Security fixes for transitive dependencies. Dependabot cannot make these
   # updates: it only tries the newest major, which the parents do not accept.
   # Remove an override when no parent resolves to a vulnerable version.

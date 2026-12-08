@@ -6,10 +6,13 @@ import {
   type CartesianSingleValueSeriesType,
   type CartesianValueLabelPosition,
 } from 'editor/types';
+import { type CoreHeatmapScheme } from 'lib/echarts/options/constants';
 import { type PerfSeriesOptions } from 'lib/echarts/performance/types';
 
-/** Built-in color gradients offered for the heatmap cell layer. */
-export type HeatmapColorScheme = 'spectral' | 'blues' | 'turbo' | 'magma';
+/** The continuous gradients of the heatmap cell layer. They have no steps. */
+export type HeatmapGradient = 'spectral' | 'blues' | 'turbo' | 'magma';
+/** A gradient (lower case), or a scheme of core Heatmap (the d3 name, for example `Spectral`). */
+export type HeatmapColorScheme = HeatmapGradient | CoreHeatmapScheme;
 
 /**
  * Heatmap coordinate model:

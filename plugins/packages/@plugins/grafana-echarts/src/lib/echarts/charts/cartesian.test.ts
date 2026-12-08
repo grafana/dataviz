@@ -1,5 +1,5 @@
 import { createTheme, type DataFrame, FieldType, getDefaultTimeRange, toDataFrame } from '@grafana/data';
-import { StackingMode, VizOrientation } from '@grafana/schema';
+import { AxisPlacement, StackingMode, VizOrientation } from '@grafana/schema';
 import { type CartesianSingleValueSeriesType } from 'editor/types';
 import { cartesianChartModule } from 'lib/echarts/charts/cartesian';
 import { type ChartContext } from 'lib/echarts/charts/types';
@@ -147,5 +147,72 @@ describe('cartesian bars: value axis range (#999)', () => {
   it('fits a bar axis to the data with barsIncludeZero false, as core Time series', () => {
     const option = build(context([timeFrame()], { barsIncludeZero: false }));
     expect(option.yAxis).toEqual([expect.objectContaining({ scale: true })]);
+  });
+});
+
+describe('cartesian bars: axis label', () => {
+  const labeledFrame = (axisPlacement: AxisPlacement) =>
+    toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: ['A', 'B', 'C'] },
+        {
+          name: 'requests',
+          type: FieldType.number,
+          values: [1, 2, 3],
+          config: { custom: { axisLabel: 'Requests', axisPlacement } },
+        },
+      ],
+    });
+
+  it.each([AxisPlacement.Auto, AxisPlacement.Left, AxisPlacement.Right])(
+    'reserves outer bounds for the axis label with %s placement',
+    (placement) => {
+      const option = build(context([labeledFrame(placement)]));
+      expect(option.grid).toMatchObject({
+        containLabel: false,
+        outerBoundsMode: 'same',
+        outerBoundsContain: 'all',
+      });
+      expect(option.yAxis).toEqual([expect.objectContaining({ name: 'Requests' })]);
+    }
+  );
+
+  it('keeps containLabel enabled when no axis label is configured', () => {
+    const option = build(context([categoryFrame()]));
+    expect(option.grid).toMatchObject({ containLabel: true });
+  });
+
+  it('does not add extra axis spacing when outerBoundsContain handles named axes', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: ['A', 'B', 'C'] },
+        {
+          name: 'requests',
+          type: FieldType.number,
+          values: [1, 2, 3],
+          config: { unit: 'reqps', custom: { axisLabel: 'Requests', axisPlacement: AxisPlacement.Left } },
+        },
+        {
+          name: 'errors',
+          type: FieldType.number,
+          values: [1, 2, 3],
+          config: { unit: 'short', custom: { axisLabel: 'Errors', axisPlacement: AxisPlacement.Left } },
+        },
+        {
+          name: 'latency',
+          type: FieldType.number,
+          values: [1, 2, 3],
+          config: { unit: 'ms', custom: { axisLabel: 'Latency', axisPlacement: AxisPlacement.Left } },
+        },
+      ],
+    });
+    const option = build(context([frame]));
+    expect(option.grid).toMatchObject({
+      left: 8,
+      right: 0,
+      containLabel: false,
+      outerBoundsMode: 'same',
+      outerBoundsContain: 'all',
+    });
   });
 });

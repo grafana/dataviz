@@ -115,6 +115,10 @@ export interface CoreHeatmapOptions {
     /** `exponential` maps `value ^ exponent`, so low counts stay visible. */
     scale?: 'linear' | 'exponential';
     exponent?: number;
+    /** The number of colors of a core scheme (2 to 128). A gradient of `heatmapColorScheme` has no steps. */
+    steps?: number;
+    /** Scheme mode only: the colors in the opposite sequence. */
+    reverse?: boolean;
     min?: number;
     max?: number;
   };

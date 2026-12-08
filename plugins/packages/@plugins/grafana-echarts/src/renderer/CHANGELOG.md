@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.22.2](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.22.1...grafana-echarts-renderer/v0.22.2) (2026-12-07)
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update dependency @emotion/css to v11.13.5 ([#484](https://github.com/grafana/dataviz/issues/484)) ([952dff4](https://github.com/grafana/dataviz/commit/952dff4a77b2642d1d410c20a0acdae6675ea4f5))
+* **echarts:** reuse percent field reductions across redraws ([#623](https://github.com/grafana/dataviz/issues/623)) ([aa6eec9](https://github.com/grafana/dataviz/commit/aa6eec9260a6c3b701aac49ae5632b04cf26f730))
+* **echarts:** settle a GeoJSON file whose ok response is not JSON ([#548](https://github.com/grafana/dataviz/issues/548)) ([0346f32](https://github.com/grafana/dataviz/commit/0346f32dd8c9738617391b4048f366707bd35616))
+* **echarts:** use theme colors for the sunburst labels and arc borders ([#599](https://github.com/grafana/dataviz/issues/599)) ([76e924e](https://github.com/grafana/dataviz/commit/76e924e6a4466825cfc11249ebdd457d487cf60d))
+
 ## [0.22.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.22.0...grafana-echarts-renderer/v0.22.1) (2026-12-04)
 
 

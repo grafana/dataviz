@@ -2,6 +2,7 @@
 // have all positions and colors, and gives one `custom` series that draws them.
 // https://echarts.apache.org/en/option.html#series-custom
 import { type CustomSeriesOption, type CustomSeriesRenderItemReturn } from 'echarts';
+import { type RepeaterCell } from 'lib/grafana/repeater/layout';
 import {
   STAT_LINE_HEIGHT,
   type StatBackground,
@@ -205,7 +206,7 @@ export function getStatPercentChangeElements(percentChange: StatPercentChange, f
  * https://echarts.apache.org/en/option.html#series-custom.renderItem.return_rect.invisible
  * https://echarts.apache.org/en/api.html#events.Mouse%20events
  */
-export function getStatHitElement(cell: StatCell): StatElement {
+export function getStatHitElement(cell: RepeaterCell): StatElement {
   return {
     type: 'rect',
     invisible: true,

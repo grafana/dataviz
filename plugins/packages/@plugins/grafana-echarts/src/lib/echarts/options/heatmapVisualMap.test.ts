@@ -1,21 +1,135 @@
-import { getHeatmapColorAt } from 'lib/echarts/options/heatmapVisualMap';
+import { createTheme, type DisplayProcessor } from '@grafana/data';
+import { interpolateOranges, interpolateSpectral } from 'd3-scale-chromatic';
+import { COLOR_SCHEMES, CORE_HEATMAP_SCHEMES, getCoreHeatmapColors } from './constants';
+import { getHeatmapColorAt, getHeatmapVisualMap, type HeatmapVisualMapParams } from './heatmapVisualMap';
+
+const dark = createTheme({ colors: { mode: 'dark' } });
+const light = createTheme({ colors: { mode: 'light' } });
+const formatDisplayValue: DisplayProcessor = (value) => ({ text: String(value), numeric: Number(value) });
+
+const visualMap = (params: Partial<HeatmapVisualMapParams>) =>
+  getHeatmapVisualMap({
+    valueMin: 0,
+    valueMax: 8,
+    dimension: 2,
+    theme: dark,
+    seriesIndex: 0,
+    formatDisplayValue,
+    ...params,
+  });
+
+// The expected colors are the result of `quantizeScheme` of core Heatmap:
+// https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/heatmap/palettes.ts
+describe('getCoreHeatmapColors', () => {
+  it('gives the default number of steps of core', () => {
+    expect(getCoreHeatmapColors('Oranges', true)).toHaveLength(64);
+  });
+
+  it.each(Object.keys(CORE_HEATMAP_SCHEMES) as Array<keyof typeof CORE_HEATMAP_SCHEMES>)(
+    'gives the colors of the d3 scheme %s',
+    (scheme) => {
+      const colors = getCoreHeatmapColors(scheme, true, 4);
+      expect(colors).toHaveLength(4);
+      expect(colors.every((color) => /^(#|rgb)/.test(color))).toBe(true);
+    }
+  );
+
+  it('reverses a scheme in the theme in which core reverses it', () => {
+    // `Oranges` is `dark`: the dark theme has the dark color for the low value.
+    expect(getCoreHeatmapColors('Oranges', true, 2)).toEqual([interpolateOranges(1), interpolateOranges(0)]);
+    expect(getCoreHeatmapColors('Oranges', false, 2)).toEqual([interpolateOranges(0), interpolateOranges(1)]);
+    // `Spectral` is `always`.
+    expect(getCoreHeatmapColors('Spectral', false, 3)).toEqual([1, 0.5, 0].map(interpolateSpectral));
+  });
+
+  it('reverses the colors again for `reverse`', () => {
+    expect(getCoreHeatmapColors('Oranges', true, 5, true)).toEqual(getCoreHeatmapColors('Oranges', true, 5).reverse());
+  });
+
+  it('keeps the number of steps in the range of the core editor', () => {
+    expect(getCoreHeatmapColors('Oranges', true, 1)).toHaveLength(2);
+    expect(getCoreHeatmapColors('Oranges', true, 500)).toHaveLength(128);
+  });
+});
+
+describe('getHeatmapVisualMap', () => {
+  it('gives one piece of the same width for each step of a core scheme, highest value first', () => {
+    const map = visualMap({ scheme: 'Oranges', color: { steps: 4 } });
+    const colors = getCoreHeatmapColors('Oranges', true, 4);
+    expect(map).toMatchObject({ type: 'piecewise', text: ['8', '0'], selectedMode: false });
+    // `toEqual`: the end pieces must have no outer limit, or a value at the end of the range gets no color.
+    expect('pieces' in map && map.pieces).toEqual([
+      { gte: 6, color: colors[3] },
+      { gte: 4, lt: 6, color: colors[2] },
+      { gte: 2, lt: 4, color: colors[1] },
+      { lt: 2, color: colors[0] },
+    ]);
+  });
+
+  it('gives the pieces lowest value first for the bottom placement', () => {
+    const map = visualMap({ scheme: 'Oranges', color: { steps: 2 }, placement: 'bottom' });
+    expect(map).toMatchObject({ pieces: [{ lt: 4 }, { gte: 4 }], text: ['8', '0'], orient: 'horizontal' });
+  });
+
+  it('uses the fixed color range and the theme', () => {
+    const map = visualMap({ scheme: 'Oranges', theme: light, color: { steps: 2, min: 10, max: 20, reverse: true } });
+    expect(map).toMatchObject({
+      pieces: [
+        { gte: 15, color: interpolateOranges(0) },
+        { lt: 15, color: interpolateOranges(1) },
+      ],
+    });
+  });
+
+  it('keeps a gradient continuous, and reverses it for `reverse`', () => {
+    expect(visualMap({ scheme: 'blues', color: { steps: 4 } })).toMatchObject({
+      type: 'continuous',
+      inRange: { color: COLOR_SCHEMES.blues },
+    });
+    expect(visualMap({ scheme: 'blues', color: { reverse: true } })).toMatchObject({
+      inRange: { color: [...COLOR_SCHEMES.blues].reverse() },
+    });
+  });
+
+  it('keeps opacity mode continuous for a core scheme', () => {
+    expect(visualMap({ scheme: 'Oranges', color: { mode: 'opacity' } }).type).toBe('continuous');
+  });
+});
 
 describe('getHeatmapColorAt', () => {
-  const visualMap = { min: 0, max: 10, inRange: { color: ['#000000', '#ffffff', 'rgba(255, 0, 0, 0.5)'] } };
+  const continuous = {
+    type: 'continuous' as const,
+    min: 0,
+    max: 10,
+    inRange: { color: ['#000000', '#ffffff', 'rgba(255, 0, 0, 0.5)'] },
+  };
 
   it('interpolates between the two color stops around the value', () => {
-    expect(getHeatmapColorAt(visualMap, 0)).toBe('rgba(0, 0, 0, 1)');
-    expect(getHeatmapColorAt(visualMap, 2.5)).toBe('rgba(128, 128, 128, 1)');
-    expect(getHeatmapColorAt(visualMap, 7.5)).toBe('rgba(255, 128, 128, 0.75)');
+    expect(getHeatmapColorAt(continuous, 0)).toBe('rgba(0, 0, 0, 1)');
+    expect(getHeatmapColorAt(continuous, 2.5)).toBe('rgba(128, 128, 128, 1)');
+    expect(getHeatmapColorAt(continuous, 7.5)).toBe('rgba(255, 128, 128, 0.75)');
   });
 
   it('keeps a value outside the range on the first or the last stop', () => {
-    expect(getHeatmapColorAt(visualMap, -5)).toBe('rgba(0, 0, 0, 1)');
-    expect(getHeatmapColorAt(visualMap, 50)).toBe('rgba(255, 0, 0, 0.5)');
+    expect(getHeatmapColorAt(continuous, -5)).toBe('rgba(0, 0, 0, 1)');
+    expect(getHeatmapColorAt(continuous, 50)).toBe('rgba(255, 0, 0, 0.5)');
+  });
+
+  it('gives the color of the piece of the value on the scale of a core scheme', () => {
+    // Four pieces of the width 2 from 0 to 8. The end pieces have no outer limit.
+    const map = visualMap({ scheme: 'Oranges', color: { steps: 4 } });
+    const colors = getCoreHeatmapColors('Oranges', true, 4);
+    expect([-1, 0, 3, 4, 100].map((value) => getHeatmapColorAt(map, value))).toEqual([
+      colors[0],
+      colors[0],
+      colors[1],
+      colors[2],
+      colors[3],
+    ]);
   });
 
   it('gives no color when the scale has no stops or the value is not a number', () => {
-    expect(getHeatmapColorAt({ min: 0, max: 10 }, 5)).toBeUndefined();
-    expect(getHeatmapColorAt(visualMap, NaN)).toBeUndefined();
+    expect(getHeatmapColorAt({ type: 'continuous', min: 0, max: 10 }, 5)).toBeUndefined();
+    expect(getHeatmapColorAt(continuous, NaN)).toBeUndefined();
   });
 });

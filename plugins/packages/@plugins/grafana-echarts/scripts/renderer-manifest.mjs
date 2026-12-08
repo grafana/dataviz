@@ -171,7 +171,7 @@ export function writeRendererPackage() {
     contractVersion,
     specVersions,
   };
-  // Decision 6 of the plan: not a workspace package. `private` stops a publish by mistake.
+  // Not a workspace package: `private` stops a publish by mistake.
   const { name, ...rest } = template;
   const packageJson = { name, version, ...rest };
   writeFileSync(join(DIST_DIR, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);

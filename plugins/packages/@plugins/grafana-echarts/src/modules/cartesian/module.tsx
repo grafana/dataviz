@@ -20,6 +20,7 @@ import { addCartesianAnnotationOptions, addCartesianTimeZoneOption } from 'lib/g
 import { addCartesianBarChartOptions } from 'lib/grafana/editor/cartesian/bar-chart';
 import { addCartesianBarFillOpacityOptions } from 'lib/grafana/editor/cartesian/bar-fill-opacity';
 import { addCartesianBarRadiusOptions } from 'lib/grafana/editor/cartesian/bar-radius';
+import { addCartesianBarAlignmentFieldConfig } from 'lib/grafana/editor/cartesian/bar-alignment';
 import { addCartesianBarWidthOptions } from 'lib/grafana/editor/cartesian/bar-width';
 import { addCartesianBarsIncludeZeroOptions } from 'lib/grafana/editor/cartesian/bars-include-zero';
 import { addCartesianFillBelowToFieldConfig } from 'lib/grafana/editor/cartesian/fill-below-to';
@@ -154,6 +155,9 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
 
       // Core "Line interpolation" of line series: Linear, Smooth, Step before or Step after.
       addCartesianLineInterpolationFieldConfig(builder);
+
+      // Core "Bar alignment" of bar series on a time axis: Before, Center or After.
+      addCartesianBarAlignmentFieldConfig(builder);
 
       // Threshold display (writes the custom `thresholdsStyle.mode` field
       // config; read back in `cartesianThresholdMarks`). The standard Thresholds
