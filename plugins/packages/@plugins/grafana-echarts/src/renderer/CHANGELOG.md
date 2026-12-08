@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.23.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.22.2...grafana-echarts-renderer/v0.23.0) (2026-12-08)
+
+
+### 🎉 Features
+
+* **cartesian:** add the core Bar alignment option for bars on a time axis ([#122](https://github.com/grafana/dataviz/issues/122)) ([#515](https://github.com/grafana/dataviz/issues/515)) ([fb3a381](https://github.com/grafana/dataviz/commit/fb3a381075c9686470cbf63316e0dd173cea07e4))
+* **ECharts:** gauge draws live data, opens data links, has an accessible name, and keeps options on a panel change ([#640](https://github.com/grafana/dataviz/issues/640)) ([fe04b02](https://github.com/grafana/dataviz/commit/fe04b02e1e7977ef1fe2cdbda6b3e83c4236d145))
+* **echarts:** touch gestures for cartesian charts ([#556](https://github.com/grafana/dataviz/issues/556)) ([a123817](https://github.com/grafana/dataviz/commit/a1238175daca57f49e1640ecb150144e821a9ec7))
+* **heatmap:** add value name, cell unit and decimals, and core tooltip rows ([#603](https://github.com/grafana/dataviz/issues/603)) ([8686642](https://github.com/grafana/dataviz/commit/86866424de336e3d34c94867177df108dac93d37))
+* **heatmap:** core color schemes, steps and reverse ([#601](https://github.com/grafana/dataviz/issues/601)) ([6bf4be5](https://github.com/grafana/dataviz/commit/6bf4be59a44eb9afedd8b8476986f583f9ffe763))
+* **stat:** sparkline gaps for a missing interval, and sort by time ([#641](https://github.com/grafana/dataviz/issues/641)) ([4c84eda](https://github.com/grafana/dataviz/commit/4c84eda1dac7ee7e3715cda33882efd4db1875ee))
+
+
+### 🐛 Bug Fixes
+
+* **cartesian:** hide line options and the duplicate Line width for a histogram ([#410](https://github.com/grafana/dataviz/issues/410)) ([#523](https://github.com/grafana/dataviz/issues/523)) ([3b1c5fc](https://github.com/grafana/dataviz/commit/3b1c5fcb3667a297b81e564179364b67f4d0c252))
+* **cartesian:** keep axis label inside panel in bar mode ([#619](https://github.com/grafana/dataviz/issues/619)) ([9d0e854](https://github.com/grafana/dataviz/commit/9d0e854ed7b31b015e7bc695fb44e9fcca233c1b))
+* **deps:** update grafana to v13.3.2 ([#657](https://github.com/grafana/dataviz/issues/657)) ([08c8843](https://github.com/grafana/dataviz/commit/08c88433e3fbf5f8ddeec21e4ea826cb311cf64a))
+* **echarts:** keep charts sharp after a browser zoom ([#645](https://github.com/grafana/dataviz/issues/645)) ([86ae67a](https://github.com/grafana/dataviz/commit/86ae67ae3ba6a60837d7a4e98b7760d5a8e5c047))
+* **security/medium/plugins:** update dependency @plugins/grafana-clock-panel&gt;moment to v2.31.0 [security] ([#655](https://github.com/grafana/dataviz/issues/655)) ([2f37d75](https://github.com/grafana/dataviz/commit/2f37d7518ef89f1ce04e9a323e9cef281d06220d))
+* **stat:** move the percent change arrow on resize, keep modifier keys on a data link click ([#642](https://github.com/grafana/dataviz/issues/642)) ([dcc942d](https://github.com/grafana/dataviz/commit/dcc942d3bb8c47f2447ff2f71ae231daf4916df3))
+
 ## [0.22.2](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.22.1...grafana-echarts-renderer/v0.22.2) (2026-12-07)
 
 
