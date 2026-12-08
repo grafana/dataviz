@@ -8,17 +8,59 @@
   "draft": true,
   "force-tag-creation": true,
   "changelog-sections": [
-    { "section": "🎉 Features", "type": "feat" },
-    { "section": "🐛 Bug Fixes", "type": "fix" },
-    { "section": "📝 Documentation", "type": "docs", "hidden": true },
-    { "section": "💄 Styles", "type": "style", "hidden": true },
-    { "section": "♻️ Code Refactoring", "type": "refactor", "hidden": true },
-    { "section": "⚡ Performance Improvements", "type": "perf", "hidden": true },
-    { "section": "✅ Tests", "type": "test", "hidden": true },
-    { "section": "🏗️ Builds", "type": "build", "hidden": true },
-    { "section": "🤖 Continuous Integrations", "type": "ci", "hidden": true },
-    { "section": "🔧 Chores", "type": "chore", "hidden": true },
-    { "section": "⏪ Reverts", "type": "revert", "hidden": true }
+    {
+      "section": "🎉 Features",
+      "type": "feat"
+    },
+    {
+      "section": "🐛 Bug Fixes",
+      "type": "fix"
+    },
+    {
+      "section": "📝 Documentation",
+      "type": "docs",
+      "hidden": true
+    },
+    {
+      "section": "💄 Styles",
+      "type": "style",
+      "hidden": true
+    },
+    {
+      "section": "♻️ Code Refactoring",
+      "type": "refactor",
+      "hidden": true
+    },
+    {
+      "section": "⚡ Performance Improvements",
+      "type": "perf",
+      "hidden": true
+    },
+    {
+      "section": "✅ Tests",
+      "type": "test",
+      "hidden": true
+    },
+    {
+      "section": "🏗️ Builds",
+      "type": "build",
+      "hidden": true
+    },
+    {
+      "section": "🤖 Continuous Integrations",
+      "type": "ci",
+      "hidden": true
+    },
+    {
+      "section": "🔧 Chores",
+      "type": "chore",
+      "hidden": true
+    },
+    {
+      "section": "⏪ Reverts",
+      "type": "revert",
+      "hidden": true
+    }
   ],
   "packages": {
     ".": {
@@ -46,15 +88,28 @@
         "plugins/packages/@plugins/grafana-echarts/data-plane"
       ]
     },
-    "plugins/packages/@plugins/grafana-echarts/src/modules/part-to-whole": {
-      "release-type": "node",
-      "component": "grafana-echartsparttowhole-panel",
-      "package-name": "grafana-echartsparttowhole-panel"
-    },
     "plugins/packages/@plugins/grafana-echarts/src/modules/relations": {
       "release-type": "node",
       "component": "grafana-relations-panel",
       "package-name": "grafana-relations-panel"
+    },
+    ".releases/piechart": {
+      "release-type": "simple",
+      "component": "piechart",
+      "package-name": "piechart",
+      "version-file": "metadata/version.txt",
+      "changelog-path": "/plugins/packages/@plugins/grafana-echarts/src/modules/part-to-whole/CHANGELOG.md",
+      "bump-minor-pre-major": true,
+      "exclude-paths": [
+        ".releases/piechart/metadata"
+      ],
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "/plugins/packages/@plugins/grafana-echarts/src/modules/part-to-whole/package.json",
+          "jsonpath": "$.version"
+        }
+      ]
     }
   }
 }

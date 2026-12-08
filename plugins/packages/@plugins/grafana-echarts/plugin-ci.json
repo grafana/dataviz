@@ -15,9 +15,13 @@
       "args": ["grafana-relations-panel"]
     },
     {
-      "id": "grafana-echartsparttowhole-panel",
+      "id": "piechart",
       "script": "build:standalone",
       "pluginJson": "src/modules/part-to-whole/plugin.json",
+      "manifest": {
+        "name": "Pie chart",
+        "description": "Display categorical values as a Pie chart using ECharts."
+      },
       "standalone": {
         "key": "pie",
         "readme": "modules/part-to-whole/README.md",
@@ -26,7 +30,7 @@
           "port": 4015
         }
       },
-      "args": ["grafana-echartsparttowhole-panel"]
+      "args": ["piechart"]
     },
     {
       "id": "grafana-echarts-app",
