@@ -16,15 +16,23 @@ const yLimits = [
 ];
 const LEAVE = { type: 'updateAxisPointer', currTrigger: 'leave' };
 
-/** A touch event with the touches that the hook reads. jsdom has no `Touch` constructor. */
-function touch(dom: HTMLElement, type: string, points: Array<[number, number]>) {
+/** A point of a touch: x, y, and the identifier of the finger (its index in the list when not given). */
+type TouchPoint = [number, number, number?];
+
+/**
+ * A touch event with the touches that the hook reads. jsdom has no `Touch` constructor. `changed` is the list of
+ * the fingers that the event is about. The default is `points`, or finger 0 when `points` is empty.
+ */
+function touch(dom: HTMLElement, type: string, points: TouchPoint[], changed?: TouchPoint[]) {
   const event = new Event(type, { bubbles: true, cancelable: true });
-  const touches = points.map(([clientX, clientY]) => ({ clientX, clientY }));
+  const list = (from: TouchPoint[]) =>
+    from.map(([clientX, clientY, id], i) => ({ clientX, clientY, identifier: id ?? i }));
+  const touches = list(points);
   Object.defineProperty(event, 'touches', { value: touches });
   // ZRender reads these two lists when it gets the touch.
   Object.defineProperty(event, 'targetTouches', { value: touches });
   Object.defineProperty(event, 'changedTouches', {
-    value: touches.length > 0 ? touches : [{ clientX: 0, clientY: 0 }],
+    value: changed ? list(changed) : touches.length > 0 ? touches : list([[0, 0]]),
   });
   dom.dispatchEvent(event);
   return event;
@@ -241,6 +249,53 @@ describe('useTouchGestures, a touch on an element that ECharts drags', () => {
     touch(canvas, 'touchstart', [[300, 50]]);
     touch(canvas, 'touchend', []);
     expect(toECharts).toHaveBeenCalledTimes(3);
+    chart.dispose();
+  });
+
+  it('takes the next touch again when the finger on the element lifts before a finger outside the chart', () => {
+    const { chart, dom } = mount(time());
+    const zr = chart.getZr();
+    zr.add(new graphic.Rect({ draggable: true, z: 100, shape: { x: 100, y: 100, width: 40, height: 40 } }));
+    zr.refreshImmediately();
+    const canvas = dom.querySelector('canvas')!;
+    const toECharts = jest.fn();
+    canvas.addEventListener('touchstart', toECharts);
+
+    // Finger 0 is on the element. Finger 1 goes down outside the chart: the chart gets no event for it.
+    touch(canvas, 'touchstart', [[120, 120, 0]]);
+    expect(toECharts).toHaveBeenCalledTimes(1);
+    // Finger 0 lifts. `touches` still has finger 1, and the end of finger 1 does not come to the chart.
+    touch(canvas, 'touchend', [[900, 900, 1]], [[120, 120, 0]]);
+
+    // The next touch on the plot is for the hook, not for the brush of ECharts.
+    touch(canvas, 'touchstart', [[300, 50, 0]]);
+    expect(toECharts).toHaveBeenCalledTimes(1);
+    chart.dispose();
+  });
+
+  it('keeps the touch for ECharts when a second finger on the chart lifts first', () => {
+    const { chart, dom } = mount(time());
+    const zr = chart.getZr();
+    zr.add(new graphic.Rect({ draggable: true, z: 100, shape: { x: 100, y: 100, width: 40, height: 40 } }));
+    zr.refreshImmediately();
+    const canvas = dom.querySelector('canvas')!;
+    const toECharts = jest.fn();
+    canvas.addEventListener('touchmove', toECharts);
+
+    touch(canvas, 'touchstart', [[120, 120, 0]]);
+    // Finger 1 goes down on the plot and lifts. Finger 0 is still on the element.
+    touch(
+      canvas,
+      'touchstart',
+      [
+        [120, 120, 0],
+        [300, 50, 1],
+      ],
+      [[300, 50, 1]]
+    );
+    touch(canvas, 'touchend', [[120, 120, 0]], [[300, 50, 1]]);
+    touch(canvas, 'touchmove', [[120, 160, 0]]);
+    expect(toECharts).toHaveBeenCalledTimes(1);
     chart.dispose();
   });
 });

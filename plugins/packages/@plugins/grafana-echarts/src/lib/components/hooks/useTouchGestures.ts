@@ -279,7 +279,7 @@ export function useTouchGestures(
       }
       if (e.touches.length === 1 && isOnDraggable(e.touches[0])) {
         clearGesture();
-        gesture = { kind: 'echarts' };
+        gesture = { kind: 'echarts', id: e.touches[0].identifier };
         // ECharts gets the touch, and the page does not scroll during the drag.
         e.preventDefault();
         return;
@@ -473,10 +473,13 @@ export function useTouchGestures(
 
     /** The end of a touch that ECharts has. Returns true while ECharts has the touch. */
     const endOfEChartsTouch = (e: TouchEvent): boolean => {
-      if (gesture?.kind !== 'echarts') {
+      const g = gesture;
+      if (g?.kind !== 'echarts') {
         return false;
       }
-      if (e.touches.length === 0) {
+      // Not `touches`: that list has each finger on the screen, and a finger outside the chart ends on its own target.
+      // https://developer.mozilla.org/en-US/docs/Web/API/TouchEvent/changedTouches
+      if (Array.from(e.changedTouches).some((t) => t.identifier === g.id)) {
         gesture = null;
       }
       return true;

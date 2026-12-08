@@ -27,7 +27,8 @@ export type Gesture =
   // The browser scrolls the page, a pinch ended with a finger still down, or the chart has no use for the drag.
   | { kind: 'ignore' }
   // The touch started on an element that ECharts drags (a handle of the heatmap color legend), so ECharts has it.
-  | { kind: 'echarts' };
+  // `id` is the identifier of that touch.
+  | { kind: 'echarts'; id: number };
 
 /** The axis of a drag from `start` to `p`, or `null` for a move shorter than `LOCK_PX`. */
 export function dragAxis(start: Px, p: Px): 'x' | 'y' | null {
