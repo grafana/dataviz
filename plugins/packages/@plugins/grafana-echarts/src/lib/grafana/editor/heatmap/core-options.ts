@@ -1,4 +1,5 @@
 import { type PanelOptionsEditorBuilder } from '@grafana/data';
+import { HEATMAP_COLOR_STEPS_DEFAULT } from 'lib/echarts/options/constants';
 import { type PanelOptions } from 'types';
 import { ScaleEditor } from './ScaleEditor';
 
@@ -11,6 +12,7 @@ const cellCategory = ['Cell display'];
 const isBinned = (options: PanelOptions) => options.heatmapLayout !== 'matrix';
 const isCalculated = (options: PanelOptions) => isBinned(options) && options.calculate === true;
 const isOpacity = (options: PanelOptions) => isBinned(options) && options.color?.mode === 'opacity';
+const isScheme = (options: PanelOptions) => isBinned(options) && options.color?.mode !== 'opacity';
 
 /**
  * Register the core Grafana heatmap options that the binned layout reads,
@@ -153,6 +155,24 @@ export function addCoreHeatmapOptions(builder: PanelOptionsEditorBuilder<PanelOp
       category: colorsCategory,
       settings: { min: 0.1, max: 2, step: 0.1 },
       showIf: (options) => isOpacity(options) && options.color?.scale === 'exponential',
+    })
+    .addSliderInput({
+      path: 'color.steps',
+      name: 'Steps',
+      description: 'The number of colors of a core scheme. A gradient has no steps.',
+      defaultValue: HEATMAP_COLOR_STEPS_DEFAULT,
+      category: colorsCategory,
+      settings: { min: 2, max: 128, step: 1 },
+      // Shown for a gradient too: the Renderer lists only the options that show with the default options.
+      showIf: isScheme,
+    })
+    .addBooleanSwitch({
+      path: 'color.reverse',
+      name: 'Reverse',
+      description: 'Show the colors in the opposite sequence.',
+      defaultValue: false,
+      category: colorsCategory,
+      showIf: isScheme,
     })
     .addNumberInput({
       path: 'color.min',

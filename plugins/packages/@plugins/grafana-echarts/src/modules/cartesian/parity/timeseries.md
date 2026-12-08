@@ -15,8 +15,8 @@ Core Time series exposes the full graph field config (draw style, line width,
 fill, points, stacking, per-axis config) plus the standard field-config set. This
 module keeps the standard field-config set and most of the graph field config:
 axis, line style, line interpolation, line width, fill opacity, gradient mode (Opacity and Hue),
-fill below to, points, stacking and Connect null values. The gaps are the gradient mode Scheme,
-bar alignment and Disconnect values (see "Graph styles"). The module also reads the core option paths,
+fill below to, bar alignment, points, stacking and Connect null values. The gaps are the gradient mode Scheme
+and Disconnect values (see "Graph styles"). The module also reads the core option paths,
 so a switch from core Time series keeps the settings ([panelChange](../../../lib/grafana/panelChange/timeseries.ts)).
 
 ## Panel options
@@ -46,7 +46,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Line style (solid, dash, dots)                                             | per-field `lineStyle` (`LineStyleEditor`)                                                                             | Supported     |
 | Gradient mode                                                              | per-field `gradientMode`: None, Opacity and Hue on line series. Scheme draws as None; bars draw no gradient           | Partial       |
 | Fill below to                                                              | per-field `fillBelowTo` (override only): a band of two hidden stacked line series; not for stacked series or two axes | Partial       |
-| Bar alignment                                                              | none (each bar is at the center of its time)                                                                          | Not supported |
+| Bar alignment                                                              | per-field `barAlignment`: a bar series of Before or After is on a hidden x axis, moved by the ECharts `barGap`        | Supported     |
 | Transform (Negative Y)                                                     | per-field `transform`; Constant is not supported                                                                      | Partial       |
 | Connect null values                                                        | per-field `spanNulls` (Default tier): `true` -> `connectNulls`; a threshold (ms) spans shorter gaps                   | Supported     |
 | Disconnect values                                                          | none                                                                                                                  | Not supported |
@@ -124,7 +124,9 @@ byValue + bySeries).
 
 - ECharts-only: a single panel can mix cartesian render types per field (e.g. one
   field as `bar` over others as `line`) via the `seriesType` override.
-- The remaining gaps are the gradient mode Scheme, bar alignment, Disconnect values,
+- Bar alignment: each x axis draws its own cursor line in the All tooltip mode. The lines are at the same time when
+  the series have the same times, so they look as one line. Series with different times can show two lines.
+- The remaining gaps are the gradient mode Scheme, Disconnect values,
   the symlog scale, Show values on points, annotation clustering and annotation edit/delete.
   The source of truth for a switch from core Time series is
   [capabilities/timeseries.json](../../../lib/grafana/panelChange/capabilities/timeseries.json).

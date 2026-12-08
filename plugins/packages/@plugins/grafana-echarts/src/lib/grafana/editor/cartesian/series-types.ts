@@ -70,3 +70,22 @@ export const showIfAnnotationOption = showIfSeriesTypes(['line', 'bar', 'scatter
 
 /** The `showIf` of an option that only line series read. */
 export const showIfLineOption = showIfSeriesTypes(['line']);
+
+/**
+ * The `showIf` of a field setting that only line series read. It hides when the panel series type is `histogram`. Grafana 13.2
+ * and older give no `context`, so the panel options are not known, and the setting shows for a histogram.
+ * https://github.com/grafana/grafana/pull/132398
+ */
+export const showIfLineFieldConfig = (
+  config: { seriesType?: string },
+  // The field config builder gives the panel options as `unknown`.
+  ...rest: [data?: DataFrame[], annotations?: DataFrame[], context?: { options?: unknown }]
+): boolean => {
+  const options = rest[2]?.options;
+  const panelType =
+    typeof options === 'object' && options !== null && seriesTypePath in options && options[seriesTypePath];
+  return (
+    panelType !== 'histogram' &&
+    (config.seriesType === undefined || config.seriesType === 'Auto' || config.seriesType === 'line')
+  );
+};

@@ -1,6 +1,7 @@
 import { getDuplicateFieldIssue, getFieldShapeIssue, getTextNumberIssue } from './dataShape';
 import { type Field } from '@grafana/data';
-import { StackingMode } from '@grafana/schema';
+import { BarAlignment, StackingMode } from '@grafana/schema';
+import { type BarSeriesOption } from 'echarts';
 import {
   type CartesianAxisOption,
   type XAXisOption,
@@ -37,6 +38,7 @@ import {
 } from 'lib/echarts/converters/multiValueCartesian';
 import { applyFillBelowTo, resolveFillBelowTo } from 'lib/echarts/converters/fillBelowTo';
 import {
+  getBarAlignmentAxes,
   getDrawnSeries,
   isTimeSeriesStacked,
   timeSeriesHoverPoints,
@@ -50,6 +52,7 @@ import { isHorizontalBars, resolvePanelStacking } from 'lib/echarts/options/bars
 import {
   cartesianCategoryDefaultOptions,
   cartesianTimeDefaultOptions,
+  getBarWidthPercent,
   getCartesianAxisStyle,
   getTimeAxisBounds,
   getXTickRotate,
@@ -130,24 +133,71 @@ function buildTimeOption(
       ? { coreTicks: { axisLength: plotHeight - TIME_X_AXIS_SPACE, fieldExtents: getSeriesExtents(cartSeries) } }
       : {}),
   });
-  const indexedSeries = cartSeries.map((cartesian, i) => ({ ...cartesian, yAxisIndex: axes.seriesYAxisIndex[i] ?? 0 }));
+  // Core "Bar alignment": each bar series of Before or After is on a hidden x axis (`getBarAlignmentAxes`), with an
+  // empty bar series as a second column. ECharts puts the two columns side by side around the time, with the bar
+  // gap between them: a gap of 0 ends the first column at the time (Before), and a gap of -200% starts it at the
+  // time (After). The gap of -100% of the other bars is the center (`getOverlapBarGaps`).
+  // `calcBarWidthAndOffset` in echarts/lib/layout/barGrid.js.
+  // https://echarts.apache.org/en/option.html#series-bar.barGap
+  const alignmentAxes = getBarAlignmentAxes(timeCtx);
+  const alignmentBar = (axis: number) => ({
+    xAxisIndex: axis + 1,
+    barWidth: `${getBarWidthPercent(options.barWidth)}%`,
+    barGap: alignmentAxes[axis].alignment === BarAlignment.Before ? '0%' : '-200%',
+  });
+  const indexedSeries = cartSeries.map((cartesian, i) => {
+    const axis = alignmentAxes.findIndex(({ seriesIndexes }) => seriesIndexes.includes(i));
+    return {
+      ...cartesian,
+      yAxisIndex: axes.seriesYAxisIndex[i] ?? 0,
+      ...(axis >= 0 ? alignmentBar(axis) : {}),
+    };
+  });
+  // The empty second columns. They go after the data series, as the annotation series.
+  const alignmentSeries = alignmentAxes.map((_, axis): BarSeriesOption => ({
+    type: 'bar',
+    data: [],
+    silent: true,
+    tooltip: { show: false },
+    ...alignmentBar(axis),
+  }));
   const thresholdSeries = attachThresholdMarks(indexedSeries, cartesianThresholdMarks(ctx, false));
   // The annotation series go last, so the index of each data series stays its field index
   // (see `cartesianSeriesFields`): the lines and bands, then the markers under the plot.
   const annotationSeries = buildTimeAnnotationSeries(ctx);
   // The "Fill below to" bands go after the data series, for the same reason.
-  const series = [...applyFillBelowTo(thresholdSeries, resolveFillBelowTo(timeCtx.frames)), ...annotationSeries];
+  const series = [
+    ...applyFillBelowTo(thresholdSeries, resolveFillBelowTo(timeCtx.frames)),
+    ...annotationSeries,
+    ...alignmentSeries,
+  ];
 
   // Pin the time axis to the dashboard range so gaps in this panel's data still
   // align with sibling panels sharing the same range. Labels are formatted via
   // Grafana's timezone-aware formatter (ECharts' built-in date labels would
   // render in browser-local time, ignoring the dashboard timezone).
   const xTicks = getTimeXTicks(ctx.timeRange, ctx.timeZone, plotWidth);
+  const bounds = getTimeAxisBounds(ctx.timeRange);
+  // The hidden x axes of "Bar alignment", with the range of the time axis.
+  // https://echarts.apache.org/en/option.html#xAxis.show
+  const hiddenXAxes = alignmentAxes.map((): XAXisOption => ({
+    type: 'time',
+    show: false,
+    containShape: false,
+    ...bounds,
+  }));
   const xAxis = mergeAxisStyle<XAXisOption>(cartesianTimeDefaultOptions.xAxis, axisStyle, {
-    ...getTimeAxisBounds(ctx.timeRange),
+    ...bounds,
     // The axis is the time range also for bars, as core: edge bars are half cut (#1086).
     // https://echarts.apache.org/en/option.html#xAxis.containShape
     containShape: false,
+    // When each series is on a hidden x axis, the time axis has no point for its cursor line: the line is then
+    // at the pointer, next to the line of the hidden axes at the time. The hidden axes draw the one cursor line.
+    // https://echarts.apache.org/en/option.html#xAxis.axisPointer.show
+    ...(cartSeries.length > 0 &&
+    cartSeries.every((_, i) => alignmentAxes.some((axis) => axis.seriesIndexes.includes(i)))
+      ? { axisPointer: { show: false } }
+      : {}),
     ...xTicks,
     axisLabel: {
       ...xTicks.axisLabel,
@@ -163,7 +213,7 @@ function buildTimeOption(
     ...(isUtcTimeZone(timeZone) ? { useUTC: true } : {}),
     legend: resolveEChartsLegend(isGrafanaLegend, options.legend, theme),
     grid: getTimeCartesianGrid(isGrafanaLegend ? undefined : options.legend, getBarLabelSpace(cartSeries)),
-    xAxis,
+    xAxis: hiddenXAxes.length > 0 ? [xAxis, ...hiddenXAxes] : xAxis,
     yAxis: axes.yAxis,
     series,
   };

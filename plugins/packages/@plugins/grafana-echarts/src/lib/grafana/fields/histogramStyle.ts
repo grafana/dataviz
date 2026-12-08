@@ -30,8 +30,9 @@ export interface HistogramStackingGroup {
 }
 
 /**
- * The style of each count field. A field setting wins. With no field setting, the panel options `stacking`,
- * `barFillOpacity` and `lineWidth` apply, and then the core defaults.
+ * The style of each count field. A field setting wins. With no field setting, the panel options `stacking` and
+ * `barFillOpacity` apply, and then the core defaults. The line width has no panel option: the editor hides the
+ * panel Line width for a histogram, so a field with no Line width gets the core default.
  */
 export function getHistogramFieldStyles(counts: Field[], options: PanelOptions): HistogramFieldStyle[] {
   return counts.map((field) => {
@@ -40,7 +41,7 @@ export function getHistogramFieldStyles(counts: Field[], options: PanelOptions):
       stacking: custom.stacking?.mode ?? options.stacking ?? StackingMode.None,
       group: custom.stacking?.group || DEFAULT_STACKING_GROUP,
       fillOpacity: finite(custom.fillOpacity) ?? finite(options.barFillOpacity) ?? CARTESIAN_BAR_FILL_OPACITY_DEFAULT,
-      lineWidth: finite(custom.lineWidth) ?? finite(options.lineWidth) ?? CARTESIAN_BAR_BORDER_WIDTH_DEFAULT,
+      lineWidth: finite(custom.lineWidth) ?? CARTESIAN_BAR_BORDER_WIDTH_DEFAULT,
       gradientMode: custom.gradientMode ?? GraphGradientMode.None,
     };
   });

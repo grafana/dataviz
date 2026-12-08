@@ -53,28 +53,21 @@
       "status": "supported"
     },
     "color.scheme": {
-      "status": "cosmetic",
-      "values": {
-        "Spectral": "supported",
-        "Turbo": "supported",
-        "Blues": "supported",
-        "Magma": "supported"
-      },
+      "status": "supported",
       "ignoredWhen": {
         "options.color.mode": ["opacity"]
       },
-      "note": "Each other scheme has no gradient. The adapter sets the Spectral gradient. For Oranges, the core default, the panel keeps the scheme that it has."
+      "note": "The scheme goes to `heatmapColorScheme` with the same name."
     },
     "color.steps": {
-      "status": "cosmetic",
-      "note": "The color scale is continuous."
+      "status": "supported",
+      "note": "In opacity mode, the color scale is continuous."
     },
     "color.reverse": {
-      "status": "cosmetic",
-      "values": {
-        "false": "supported"
-      },
-      "note": "The chart does not reverse the gradient."
+      "status": "supported",
+      "ignoredWhen": {
+        "options.color.mode": ["opacity"]
+      }
     },
     "cellValues": {
       "status": "cosmetic",

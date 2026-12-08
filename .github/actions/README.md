@@ -27,7 +27,7 @@ plugin, so the workflow names that package and uses `discover-plugins` only to s
 - **Bundle size:** a PR comment per plugin with the size change against main.
 
 `plugin-ci.yml` and `plugin-bundle-stats.yml` only run their jobs for packages the change touches; a
-change that touches none runs only the discover job. A change anywhere else under `plugins/` (the
+change that touches none runs only the discover job (and, in `plugin-ci.yml`, the `result` job). A change anywhere else under `plugins/` (the
 lockfile, `.shared/`, workspace config), or to `discover-plugins`, `setup-workspace` or `build-target.sh`,
 runs everything for every package. Each workflow also passes `discover-plugins` its own `shared-paths`:
 the workflow file and the scripts only it runs. Editing `plugin-bundle-stats.yml` re-runs bundle stats

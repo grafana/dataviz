@@ -98,3 +98,16 @@ jobs:
         env:
           PKG: ${{ matrix.pkg }}
         run: pnpm --filter "$PKG" run i18n-extract:ci
+
+  # The one check of this workflow that a branch rule can require, as in plugin-ci.yml.
+  result:
+    name: i18n verify result
+    needs: [discover, verify]
+    # always(): a failed need would skip this job, and a skipped job counts as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Fail if a needed job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

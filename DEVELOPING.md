@@ -227,6 +227,14 @@ the GCP workload identity it publishes with trusts it only at `main` or a semver
 Only that repo's release bot can create or move its tags. `.github/tests/workflows.test.ts` allows exactly
 that line.
 
+**Checks that `main` requires have fixed names.** A required check that never reports blocks the PR, and
+matrix job names change with the packages a PR touches. So `plugin-ci.yml`, `renderer.yml` and
+`i18n-verify.yml` each end in a `result` job (`Plugin CI result`, `Renderer result`, `i18n verify result`)
+that fails when a job it needs failed or was cancelled. Require that job, not a matrix job. A workflow
+with a required check has no `paths:` filter. List a new job in the `needs` of its workflow's `result` job.
+One exception: `compatibility-report` only posts PR comments, so it is not in `needs`.
+`.github/tests/workflows.test.ts` holds both rules.
+
 Workflows set up pnpm, Node and `pnpm install` through `.github/actions/setup-workspace`, so the
 `pnpm/action-setup` and `actions/setup-node` pins live in one place (i18n workflows aside).
 
@@ -292,7 +300,8 @@ Fork PRs run tests and upload artifacts but skip credentialed reporting.
 Reports use service `dataviz` and the tested commit SHA for service and suite
 versions. E2e suite names stay stable per package across Grafana upgrades.
 Grafana version and image are run attributes for filtering compatibility results. Test failures keep their original CI status, and reporting
-errors fail the separate reporting job.
+errors fail the separate reporting job. That job is `continue-on-error`, so a Bench outage shows as a
+failed job but does not fail the run or block a merge.
 
 ### Daily codeowner coverage
 

@@ -4,6 +4,8 @@ ECharts Stat shows one large value for each series, with its name and a sparklin
 [Stat panel](https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/stat/) on an ECharts
 canvas. It has the options of the Stat panel, with the same names and the same defaults.
 
+![An ECharts Stat panel with four values, each with its name and a sparkline](img/stat-four-values.png)
+
 The panel is part of the ECharts app plugin. It is not a standalone plugin.
 
 ## Data requirements

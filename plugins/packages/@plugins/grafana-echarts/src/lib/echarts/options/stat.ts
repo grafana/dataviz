@@ -2,6 +2,7 @@
 // have all positions and colors, and gives one `custom` series that draws them.
 // https://echarts.apache.org/en/option.html#series-custom
 import { type CustomSeriesOption, type CustomSeriesRenderItemReturn } from 'echarts';
+import { type RepeaterCell } from 'lib/grafana/repeater/layout';
 import {
   STAT_LINE_HEIGHT,
   type StatBackground,
@@ -180,19 +181,28 @@ export function getStatPercentChangeElements(percentChange: StatPercentChange, f
   if (!icon) {
     return [textElement];
   }
+  // ECharts keeps a `path` element with the same `pathData`, and does not move it. Thus each render replaces
+  // the arrow, so it follows a new size or a new value (#291). The other elements of the cell stay, because
+  // ZRender gives a click only when the press and the release are on the same element.
   return [
     {
-      type: 'path',
-      silent: true,
-      shape: {
-        pathData: ARROW_PATHS[icon.direction],
-        x: icon.x,
-        y: icon.y,
-        width: icon.size,
-        height: icon.size,
-        layout: 'center',
-      },
-      style: { fill: text.color },
+      type: 'group',
+      $mergeChildren: false,
+      children: [
+        {
+          type: 'path',
+          silent: true,
+          shape: {
+            pathData: ARROW_PATHS[icon.direction],
+            x: icon.x,
+            y: icon.y,
+            width: icon.size,
+            height: icon.size,
+            layout: 'center',
+          },
+          style: { fill: text.color },
+        },
+      ],
     },
     textElement,
   ];
@@ -205,7 +215,7 @@ export function getStatPercentChangeElements(percentChange: StatPercentChange, f
  * https://echarts.apache.org/en/option.html#series-custom.renderItem.return_rect.invisible
  * https://echarts.apache.org/en/api.html#events.Mouse%20events
  */
-export function getStatHitElement(cell: StatCell): StatElement {
+export function getStatHitElement(cell: RepeaterCell): StatElement {
   return {
     type: 'rect',
     invisible: true,

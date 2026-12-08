@@ -176,11 +176,19 @@ describe('getStatPercentChangeElements', () => {
       { text, icon: { direction: 'up', x: 12, y: 14, size: 20 } },
       FONT
     );
+    // ECharts replaces the arrow in each render, and thus the arrow moves. It keeps the other elements.
     expect(arrow).toMatchObject({
-      type: 'path',
-      shape: { x: 12, y: 14, width: 20, height: 20, layout: 'center' },
-      style: { fill: '#73bf69' },
+      type: 'group',
+      $mergeChildren: false,
+      children: [
+        {
+          type: 'path',
+          shape: { x: 12, y: 14, width: 20, height: 20, layout: 'center' },
+          style: { fill: '#73bf69' },
+        },
+      ],
     });
+    expect(label).not.toHaveProperty('$mergeChildren');
     expect(label).toMatchObject({ type: 'text', style: { text: '106%', x: 40, fill: '#73bf69', fontWeight: 500 } });
   });
 
@@ -201,7 +209,7 @@ describe('getStatCellElements', () => {
     const types = getStatCellElements(cell({ title, value, sparkline, percentChange }), FONT).map(
       (element) => element.type
     );
-    expect(types).toEqual(['polygon', 'polyline', 'text', 'text', 'path', 'text']);
+    expect(types).toEqual(['polygon', 'polyline', 'text', 'text', 'group', 'text']);
   });
 
   it('puts the sparkline below the name and the value', () => {

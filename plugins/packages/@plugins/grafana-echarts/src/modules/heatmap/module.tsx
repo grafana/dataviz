@@ -1,4 +1,4 @@
-import { PanelPlugin } from '@grafana/data';
+import { PanelPlugin, type SelectFieldConfigSettings } from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 import { commonOptionsBuilder } from '@grafana/ui';
 import { cartesianOverrideOptions } from 'editor/cartesian';
@@ -12,6 +12,7 @@ import { addCoreHeatmapOptions } from 'lib/grafana/editor/heatmap/core-options';
 import { preloadHeatmapCalculator } from 'lib/grafana/heatmap/calculate';
 import { isTimeField } from 'lib/grafana/narrowing';
 import { heatmapColorSchemeDefault, heatmapLayoutDefault } from 'lib/echarts/options/constants';
+import { type HeatmapColorScheme } from 'lib/echarts/options/types';
 import { heatmapColorSchemeOptions, heatmapLayoutOptions } from 'modules/heatmap/constants';
 import { type PanelOptions } from 'types';
 import { heatmapPanelChangeHandler } from './panelChange';
@@ -77,10 +78,10 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(
       category: [seriesCategoryName],
     });
 
-    builder.addSelect({
+    builder.addSelect<HeatmapColorScheme, SelectFieldConfigSettings<HeatmapColorScheme>>({
       path: 'heatmapColorScheme',
       name: 'Heatmap color scheme',
-      description: 'The color gradient of the cells.',
+      description: 'The colors of the cells. A gradient has no steps. Each other scheme is a scheme of core Heatmap.',
       defaultValue: heatmapColorSchemeDefault,
       settings: {
         options: heatmapColorSchemeOptions,

@@ -33,6 +33,7 @@ import {
   TitleComponent,
   TooltipComponent,
   VisualMapContinuousComponent,
+  VisualMapPiecewiseComponent,
 } from 'echarts/components';
 //
 // Instead of importing the full `echarts` barrel (which bundles every series
@@ -118,6 +119,7 @@ registerEChartsModules([
   // own `install` does not register it, so the series would not lay out without this.
   SingleAxisComponent,
   VisualMapContinuousComponent, // heatmap color gradient
+  VisualMapPiecewiseComponent, // heatmap color steps (core schemes)
   MarkLineComponent, // threshold lines on cartesian series
   MarkAreaComponent, // threshold filled regions on cartesian series
   // Not here: `GeoComponent`. The geo panel registers it with its basemap (`lib/echarts/geo/basemap.ts`),

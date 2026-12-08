@@ -6,7 +6,7 @@
 #
 # No `paths:` filter: discover-plugins decides what a change affects, and a
 # second copy of that rule here would drift from it. A change that touches no
-# package runs only the discover job.
+# package runs only the discover and result jobs.
 name: Plugin CI
 
 on:
@@ -208,3 +208,16 @@ jobs:
       script: ${{ matrix.package.script }}
       compose: ${{ matrix.package.compose }}
       e2e-script: ${{ matrix.package.run }}
+
+  # The one check of this workflow that a branch rule can require: the matrix job names above change with each PR.
+  result:
+    name: Plugin CI result
+    needs: [discover, compatibility, e2e]
+    # always(): a failed need would skip this job, and a skipped job counts as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Fail if a needed job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

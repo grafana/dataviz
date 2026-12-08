@@ -84,6 +84,15 @@ describe('heatmap core parity canvas', () => {
     expect(cells).toMatchCanvasSnapshot(context, { width, height });
   });
 
+  // 3 steps: each cell has one of 3 colors, and the cells with the lowest and the highest value have a color.
+  it('core scheme with few steps, reversed', async () => {
+    const { cells, context } = await renderCells([leRowsFrame], {
+      heatmapColorScheme: 'Oranges',
+      color: { steps: 3, reverse: true },
+    });
+    expect(cells).toMatchCanvasSnapshot(context, { width, height });
+  });
+
   // The axis layer: the Y labels, ticks and split lines. The cell baselines above do not cover it.
   describe('log Y axis ticks', () => {
     const renderAxis = async (frames: Parameters<typeof renderHeatmap>[0], options: Partial<PanelOptions>) => {
