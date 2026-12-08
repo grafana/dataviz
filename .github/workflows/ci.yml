@@ -43,6 +43,16 @@ jobs:
       - name: Check standalone adapters
         working-directory: .
         run: node plugins/packages/@plugins/grafana-echarts/scripts/sync-standalone.mjs --check
+      - name: Validate publishing contracts
+        working-directory: .
+        run: bash .github/actions/discover-plugins/discover.sh plugins/packages/@plugins | node .github/scripts/publish-targets.mjs
+
+      # Replays format/lint/type-check/test results for packages whose inputs
+      # didn't change. Correct only while turbo.json's task inputs cover every
+      # file a task reads, so leave them at turbo's default (all files in the
+      # package) plus globalDependencies, not narrowed to src/. Keyed per
+      # commit and restored from the newest entry for the same lockfile; a PR's
+      # entries are scoped to its branch, so they never feed main.
       - name: Cache turbo results
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

@@ -242,8 +242,7 @@ plugins/node_modules/.bin/tsc -p .github/tests   # type-check (after `pnpm insta
 
 TypeScript run directly by Node 24, which strips the types, so: erasable syntax only (no `enum`,
 `namespace`, parameter properties), `.ts` extensions in imports, and Node does not type-check, so `tsc`
-does. A glob, not a directory: Node 24's `--test` doesn't take directories. Local only, not run in CI, no
-dependencies. It covers `discover-plugins` (targets, e2e, every validation error, `changed-only` against
+does. A glob, not a directory: Node 24's `--test` doesn't take directories. Run locally and in CI, with no extra dependencies. It covers `discover-plugins` (targets, e2e, every validation error, `changed-only` against
 temp git repos), the scripts in `.github/scripts/` (with a fake `pnpm` on `PATH`, so no real builds), and
 security invariants over every **tracked** workflow and composite action: SHA-pinned third-party
 `uses:`, no `${{ }}` inside `run:`, top-level `permissions: {}`, per-job `permissions:`, and no job holding

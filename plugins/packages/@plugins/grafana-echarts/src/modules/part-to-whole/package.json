@@ -2,5 +2,12 @@
   "name": "piechart",
   "version": "0.2.0",
   "private": true,
-  "description": "Independent version metadata for the standalone Pie panel."
+  "description": "Standalone Pie version and publishing adapter. Build and checks run in the ECharts workspace package.",
+  "packageManager": "pnpm@11.29.0",
+  "scripts": {
+    "lint": "pnpm --dir ../../.. run lint",
+    "typecheck": "pnpm --dir ../../.. run type-check",
+    "test:ci": "pnpm --dir ../../.. run test:ci",
+    "build": "pnpm --dir ../../.. run build:standalone piechart --env output=src/modules/part-to-whole/dist"
+  }
 }

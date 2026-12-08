@@ -65,6 +65,11 @@ jobs:
           ARTIFACTS: ${{ steps.targets.outputs.artifacts }}
         run: bash .github/scripts/release-matrix.sh
 
+      - name: Validate publishing contracts
+        env:
+          TARGETS: ${{ steps.targets.outputs.targets }}
+        run: printf '%s' "$TARGETS" | node .github/scripts/publish-targets.mjs
+
       - name: Run release-please
         id: release-please
         uses: $/.github/actions/release-please

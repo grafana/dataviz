@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const workspace = path.resolve(root, '../../..');
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const check = process.argv.includes('--check');
 const update = (file, content) => {
@@ -20,6 +21,8 @@ const pkg = read(`${root}/package.json`);
 for (const operation of ['build', 'package', 'archive', 'server']) {
   pkg.scripts[`${operation}:standalone`] = `node scripts/standalone.mjs ${operation}`;
 }
+const toolchain = read(`${workspace}/package.json`).packageManager;
+const nodeVersion = readFileSync(`${workspace}/.nvmrc`, 'utf8');
 const keys = new Set();
 for (const target of read(`${root}/plugin-ci.json`).targets.filter((entry) => entry.standalone)) {
   if (
@@ -38,5 +41,20 @@ for (const target of read(`${root}/plugin-ci.json`).targets.filter((entry) => en
   }
   readFileSync(`${root}/src/${target.standalone.readme}`);
   const directory = path.posix.dirname(target.pluginJson);
+  if (target.publish && target.publish.directory !== directory) {
+    throw new Error('Publishing adapter must be beside its manifest');
+  }
+  const file = `${root}/${directory}/package.json`;
+  const adapter = read(file);
+  adapter.packageManager = toolchain;
+  adapter.scripts = {
+    ...adapter.scripts,
+    lint: 'pnpm --dir ../../.. run lint',
+    typecheck: 'pnpm --dir ../../.. run type-check',
+    'test:ci': 'pnpm --dir ../../.. run test:ci',
+    build: `pnpm --dir ../../.. run build:standalone ${target.id} --env output=${directory}/dist`,
+  };
+  update(file, JSON.stringify(adapter, null, 2) + '\n');
+  update(`${root}/${directory}/.nvmrc`, nodeVersion);
 }
 update(`${root}/package.json`, JSON.stringify(pkg, null, 2) + '\n');
