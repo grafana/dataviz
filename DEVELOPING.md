@@ -134,29 +134,17 @@ Differences worth knowing:
   them together. Its LGTM stack stays on 3010, standalone Relations on 4001. CI e2e has two runs (`plugin-ci.json` `e2e`).
   The relations specs use the standalone Relations stack: `e2e.url` is 4001, with `e2e.compose` set to
   `docker-compose-relations.yaml`. The other specs (`e2e:full`) use the app on the default stack, on 3020.
-- **Two `plugin.json`s ship on their own:** `src/plugin.json` (the app) and
-  `src/modules/relations/plugin.json` (`build:standalone relations` publishes it standalone as
-  `grafana-relations-panel`). The standalone panel is versioned on its own: its `%VERSION%` comes from
-  `src/modules/relations/package.json` (not a workspace package; release-please bumps it) and it ships
-  `src/modules/relations/CHANGELOG.md`. The app keeps the package's own `package.json` and CHANGELOG.
-  That `package.json` is also the plugin directory `plugin-publish.yml` hands to plugin-ci-workflows'
-  `cd.yml`: its `lint`/`typecheck`/`test:ci`/`build` scripts delegate to the echarts package, and its
-  `packageManager` and the `.nvmrc` beside it must stay synced to the workspace root, like clock-panel's. Both use the reserved link names from `plugin-metadata.md`. The other
-  `src/modules/*/plugin.json` ship only inside the app.
-- **The Renderer is a third release, and its release-please package is the repo root.** `grafana-echarts-renderer`
-  is an ES module, not a plugin: `plugin-ci.json` `releases` declares it, and `release-please.yml` attaches the
-  `dist-renderer/` files unsigned. Its version is `src/renderer/version.txt`. Its package path is `.` with
-  `exclude-paths`, because it bundles `src/lib` and every module, so a new plugin package directory must be added
-  to that list. release-please-action gives the root package's outputs with no `<path>--` prefix. See "The
-  Renderer" in `.github/actions/RELEASES.md`.
-- **CI builds two plugins from it.** Its `plugin-ci.json` lists `grafana-relations-panel` (`build:standalone relations`)
-  and the app, `grafana-echarts-app` (`build`), so root CI, compatibility and bundle stats cover both. The
-  two build one after another because both write `dist/`. e2e tests the plugin that ships, the standalone
-  relations panel (`e2e.target: grafana-relations-panel`), so its Grafana versions come from
-  `src/modules/relations/plugin.json`. A second e2e run (`e2e:full`) tests the app, for the specs of the
-  panels that only the app has. Adding another
-  standalone module needs a `build:<module>` script **and** webpack support (`--env standalone=<module>`
-  currently accepts only `relations`), plus a target entry.
+- **Standalone distributions are declared in `plugin-ci.json`.** Each target selects its source manifest,
+  version source, build key, and optional standalone presentation overrides. The app retains original
+  nested manifests; standalone builds resolve their effective identity before compilation.
+- **Release components use `.releases/<id>`.** The registry generates Release Please configuration,
+  independent version mappings, and changelog destinations. The Renderer is an unsigned ES module,
+  declared under `releases`; its version remains `src/renderer/version.txt`.
+- **CI builds registered plugins from it.** Discovery reads all target entries, including standalone
+  Relations and Pie and the ECharts app. Local standalone builds write `dist/`, so root CI builds them sequentially.
+  Publishing adapters use separate module outputs. The existing e2e jobs cover standalone Relations
+  and the app; a new target needs its own runtime validation. Add standalone metadata and run the
+  generator rather than adding a webpack branch.
 - **It is not yet in i18n CI, and when it opts in it gets ONE Crowdin project, not one per published
   plugin.** A package opts in by having a `crowdin.yml`; echarts has none, no locales, and no
   `i18n-extract:ci` script, so `.github/actions/discover-i18n-packages` ignores it. It does already
@@ -339,26 +327,41 @@ choose these policies explicitly. Pie supports manual publishing only.
 ### Add a standalone ECharts release
 
 Create the module's `plugin.json`, versioned `package.json`, `CHANGELOG.md`, and README.
-Add one target to ECharts' `plugin-ci.json` with its ID, shared build script and positional `args`, manifest,
-`standalone: { "key": "short-name", "readme": "modules/<module>/README.md" }`, shared
-`releaseImpact` paths, and publishing policy if needed. Add its independent
-release-please package and initial manifest version.
+Add a target to ECharts' `plugin-ci.json` with its ID, shared build script, positional `args`, source manifest,
+`standalone: { "key": "short-name", "readme": "modules/<module>/README.md" }`, and
+publishing policy if needed. For a core replacement whose app identity must stay intact,
+set the target ID to the core ID and add validated `manifest` name/description overrides.
+Webpack resolves this metadata before compilation and copies the effective manifest;
+source manifests and the app/renderer protocol retain their existing identity.
+
+To opt into GitHub releases, add `release` with package-relative `version`, `changelog`,
+and `paths` globs, plus an optional existing panel `label`. Package-level `releaseShared`
+lists shared runtime/build inputs. Source paths should describe the distribution's actual
+dependencies. Tests, docs, formatting, and comment-only changes are ignored by inference.
 
 From the repository root run:
 
 ```bash
 node plugins/packages/@plugins/grafana-echarts/scripts/sync-standalone.mjs
 node .github/scripts/sync-publish-inputs.mjs
+node .github/scripts/sync-releases.mjs
 ```
 
-Commit the generated build aliases, adapters, and dispatch choices. CI checks for
-configuration drift. Webpack reads target selection, manifest paths, README paths,
-and app exclusions from the same metadata. No new webpack condition is required.
-`build:standalone relations` and `build:standalone pie` remain supported. The plugin ID also selects a
-standalone build through `build:standalone <plugin-id>`.
+Commit shared commands, adapters, dispatch choices, and release configuration. CI checks
+for drift. Adding a target requires no new webpack branch or test case listing its ID.
+Tests iterate registry entries; synthetic fixtures cover invalid or future targets.
 
-Publishing adapters write directly into their own module's `dist/`. They do not
-copy or remove the package's shared `dist/`. Local build aliases keep `dist/` for
-existing development stacks. Root CI builds changed packages sequentially because
-those local build aliases still share that directory. Shared inputs select all
-packages. Release calls use separate runners, with at most four calls in parallel.
+For releasable source changes, generate and review the change records documented in
+[RELEASES.md](.github/actions/RELEASES.md#shared-changes-and-independent-versions).
+Registry registration alone does not request a release. Pie is registered but automatic
+catalog publication remains disabled; these are separate policies.
+
+Publishing adapters write directly into their own module's `dist/`. Local standalone builds
+retain the shared `dist/` for development stacks; CI runs these sequentially. Release calls
+use separate runners, with at most four calls in parallel. `build:standalone relations` and `build:standalone pie`
+remain supported; `build:standalone <plugin-id>` also selects a target.
+
+App builds retain nested source metadata by default. `standalone.includeInApp: false`
+can explicitly exclude a module, but Pie does not need exclusion because its source ID
+remains distinct from the emitted standalone `piechart` ID. No build policy activates
+core replacement in Grafana.

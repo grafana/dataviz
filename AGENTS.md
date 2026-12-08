@@ -14,6 +14,10 @@ The Git root is above `plugins/`. Run pnpm, Turbo, and development Docker comman
 
 ## Read only when needed
 
+- Core panel externalization or "migrate <panel>": [.claude/skills/externalize-panel/SKILL.md](.claude/skills/externalize-panel/SKILL.md).
+
+- Release status, preparation, publishing, or recovery: [.claude/skills/release-plugin/SKILL.md](.claude/skills/release-plugin/SKILL.md).
+
 - Writing or reviewing tests: [contribute/testing.md](contribute/testing.md).
 - Changing CI: "GitHub Actions workflows" and "Testing CI changes locally" in DEVELOPING.md.
 - Adding a package: "Adding a new plugin package" or "Adding a new shared package" in DEVELOPING.md.
