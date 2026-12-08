@@ -38,6 +38,7 @@ import {
   placePercentChange,
 } from 'lib/grafana/stat/percentChange';
 import {
+  getSparklineMaxGap,
   getSparklineXRange,
   getSparklineYRange,
   layoutSparklineSegments,
@@ -526,6 +527,7 @@ function layoutCell(
         xRange: getSparklineXRange({ ...prepared, timeRange }),
         yRange,
         rect,
+        maxGap: getSparklineMaxGap(prepared),
       }),
       baseline: rect.y + rect.height,
       lineColor: colors.sparklineLine,
