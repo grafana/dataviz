@@ -18,7 +18,6 @@ import React, {
   useState,
 } from 'react';
 import { type PanelOptions } from 'types';
-import { type LiveForceLayout, readLiveForceLayout } from 'lib/echarts/relations/options/forcePositions';
 import { type InteractedRelationsView } from 'lib/echarts/relations/options/view';
 import { AnnotationEditor } from './annotations/AnnotationEditor';
 import { AnnotationFormHostContext } from './annotations/annotationFormHostContext';
@@ -32,7 +31,7 @@ import { useDoubleClickZoomOut } from './hooks/useDoubleClickZoomOut';
 import { TimeDragContext } from './TimeDragContext';
 import { TimeZoomOutContext } from './TimeZoomOutContext';
 import { ChartInitContext } from './chartInitContext';
-import { useChartOption } from './hooks/useChartOption';
+import { type ReplacedChartState, readReplacedChartState, useChartOption } from './hooks/useChartOption';
 import { useChartResize } from './hooks/useChartResize';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useRelationsPersistence } from './hooks/useRelationsPersistence';
@@ -128,7 +127,7 @@ export const EChart: React.FC<Props> = ({
 
   const onChartInit = useContext(ChartInitContext);
   const devicePixelRatio = useDevicePixelRatio();
-  const forceLayoutRef = useRef<LiveForceLayout>(undefined);
+  const replacedStateRef = useRef<ReplacedChartState>(undefined);
   useLayoutEffect(() => {
     const dom = panelDOMRef.current;
     if (!dom) {
@@ -153,8 +152,8 @@ export const EChart: React.FC<Props> = ({
     }
 
     return () => {
-      // The next instance starts a force graph from these positions, not from random ones.
-      forceLayoutRef.current = readLiveForceLayout(instance);
+      // The next instance starts from the force layout and the view of this one, also after a reset of the view.
+      replacedStateRef.current = readReplacedChartState(instance);
       instance.dispose();
       setChart(null);
       if (instanceRef) {
@@ -185,7 +184,7 @@ export const EChart: React.FC<Props> = ({
     reportTooltipTrigger,
     relationsViewRef,
     treemapRootRef,
-    forceLayoutRef,
+    replacedStateRef,
   });
 
   useChartResize(chart, width, height, {

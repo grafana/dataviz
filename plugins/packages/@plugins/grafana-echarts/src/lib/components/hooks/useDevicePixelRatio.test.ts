@@ -29,4 +29,17 @@ describe('useDevicePixelRatio', () => {
     expect(result.current).toBe(1.5);
     expect(queries).toEqual(['(resolution: 1dppx)', '(resolution: 1.5dppx)']);
   });
+
+  it('reads the ratio again after it subscribes, for a change that came before the listener', () => {
+    window.devicePixelRatio = 1;
+    jest.spyOn(window, 'matchMedia').mockImplementation(() => {
+      // The zoom step comes after the render and before the listener. No event follows.
+      window.devicePixelRatio = 1.5;
+      return { addEventListener: jest.fn(), removeEventListener: jest.fn() } as unknown as MediaQueryList;
+    });
+
+    const { result } = renderHook(() => useDevicePixelRatio());
+
+    expect(result.current).toBe(1.5);
+  });
 });

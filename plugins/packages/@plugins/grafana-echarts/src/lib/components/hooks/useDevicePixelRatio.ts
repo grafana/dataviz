@@ -13,6 +13,8 @@ export function useDevicePixelRatio(): number {
     const query = window.matchMedia(`(resolution: ${ratio}dppx)`);
     const onChange = () => setRatio(window.devicePixelRatio);
     query.addEventListener('change', onChange);
+    // The ratio can change between the render and this effect. The query then does not match, and sends no event.
+    onChange();
     return () => query.removeEventListener('change', onChange);
   }, [ratio]);
 

@@ -38,8 +38,27 @@ interface Options {
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
   /** The node id of the treemap view root after a drill down (`useTreemapDrillDown`). */
   treemapRootRef?: RefObject<string | undefined>;
-  /** The force layout of the chart instance that this instance replaced. */
-  forceLayoutRef?: RefObject<LiveForceLayout | undefined>;
+  /** The live state of the chart instance that this instance replaced. */
+  replacedStateRef?: RefObject<ReplacedChartState | undefined>;
+}
+
+/**
+ * The state that only the live chart has: the force layout, and the view after a zoom, a pan or a reset.
+ * A new chart instance has none of it.
+ */
+export interface ReplacedChartState {
+  forceLayout: LiveForceLayout;
+  geoView?: GeoViewState;
+  relationsView?: RelationsViewState;
+}
+
+/** Read the live state of a chart. Call it before `dispose()`, for the instance that replaces the chart. */
+export function readReplacedChartState(chart: EChartsType): ReplacedChartState {
+  return {
+    forceLayout: readLiveForceLayout(chart),
+    geoView: readLiveGeoView(chart),
+    relationsView: readLiveRelationsView(chart),
+  };
 }
 
 type ViewVariant = InteractedRelationsView['variant'];
@@ -90,7 +109,7 @@ export function useChartOption(
     reportTooltipTrigger,
     relationsViewRef,
     treemapRootRef,
-    forceLayoutRef,
+    replacedStateRef,
   }: Options
 ): void {
   const optionsRef = useRef({ isGrafanaLegend, plotWidth, plotHeight, tooltipSink, reportTooltipTrigger });
@@ -161,11 +180,13 @@ export function useChartOption(
     }
 
     const current = optionsRef.current;
+    // A new chart instance has no live state, so it gets the state of the instance that it replaced.
+    const replaced = replacedStateRef?.current;
     const interacted = relationsViewRef.current;
     if (interacted != null && interacted.variant !== variant) {
       relationsViewRef.current = undefined;
     } else if (interacted != null) {
-      const liveView = readLiveRelationsView(chart);
+      const liveView = readLiveRelationsView(chart) ?? replaced?.relationsView;
       if (liveView != null) {
         interacted.view = liveView;
       }
@@ -193,14 +214,12 @@ export function useChartOption(
     if (geoView != null && geoView.key !== geoViewKey) {
       geoViewRef.current = undefined;
     } else if (geoView != null) {
-      applyGeoView(option, readLiveGeoView(chart) ?? geoView.view);
+      applyGeoView(option, readLiveGeoView(chart) ?? replaced?.geoView ?? geoView.view);
     }
 
     // A new option with the same nodes, for example after a zoom or an option change, keeps the force layout.
-    // A new chart instance has no positions, so it gets the layout of the instance that it replaced.
     const liveForceLayout = readLiveForceLayout(chart);
-    const forceLayout =
-      liveForceLayout.positions.size === 0 && forceLayoutRef?.current ? forceLayoutRef.current : liveForceLayout;
+    const forceLayout = liveForceLayout.positions.size === 0 && replaced ? replaced.forceLayout : liveForceLayout;
     const keepForceLayout = prepareForceStart(option, forceLayout, {
       isPreview: chartContext.options?.isPreview === true,
     });
@@ -238,12 +257,12 @@ export function useChartOption(
   }, [
     chart,
     chartContext,
-    forceLayoutRef,
     geoViewKey,
     isGrafanaLegend,
     relationsViewRef,
     tooltipSink,
     reportTooltipTrigger,
+    replacedStateRef,
     treemapRootRef,
     variant,
   ]);
