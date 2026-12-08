@@ -1,8 +1,9 @@
 // scripts/release-matrix.sh: release-please outputs to the release build matrix.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test, type TestContext } from 'node:test';
-import { SCRIPTS, bash, errors, outputFile, readOutputs, tempDir, writeJson } from './helpers.ts';
+import { DISCOVER, SCRIPTS, bash, errors, outputFile, readOutputs, tempDir, writeJson, writeText } from './helpers.ts';
 
 const SCRIPT = join(SCRIPTS, 'release-matrix.sh');
 
@@ -229,4 +230,36 @@ describe('scripts/release-matrix.sh', () => {
 		assert.equal(matrix.status, 0, matrix.stderr);
 		assert.deepEqual(matrix.releases, []);
 	});
+});
+
+// Exercise the same metadata handoff as the release workflow, with only pnpm replaced.
+test('preserves discovered standalone arguments through the release build', (t) => {
+  const discovery = bash(DISCOVER, ['plugins/packages/@plugins']);
+  assert.equal(discovery.status, 0, discovery.stderr);
+  const matrix = runReleaseMatrix(t, releaseOutputs({
+    [relationsPath]: { tag: 'grafana-relations-panel/v0.1.0', sha: 'abc123', version: '0.1.0' },
+  }), { buildTargets: JSON.parse(discovery.stdout).targets });
+  assert.equal(matrix.status, 0, matrix.stderr);
+  const release = matrix.releases[0];
+  assert.deepEqual(release.args, ['grafana-relations-panel']);
+  const root = tempDir(t);
+  const log = join(root, 'pnpm.log');
+  writeText(join(root, 'pnpm'), '#!/usr/bin/env bash\nprintf "%s\\n" "$*" >> "$PNPM_LOG"\n', { executable: true });
+  const build = bash(join(SCRIPTS, 'build-target.sh'), [], { env: {
+    PATH: `${root}:${process.env.PATH}`, PNPM_LOG: log,
+    PKG: release.pkg, SCRIPT: release.script, SCRIPT_ARGS: JSON.stringify(release.args),
+  } });
+  assert.equal(build.status, 0, build.stderr);
+  assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n'), [
+    'turbo run build --filter @plugins/grafana-echarts^... --summarize',
+    '--filter @plugins/grafana-echarts run build:standalone grafana-relations-panel',
+  ]);
+});
+
+test('preserves positional arguments for artifact releases', (t) => {
+  const matrix = runReleaseMatrix(t, releaseOutputs({
+    '.': { tag: 'grafana-echarts-renderer/v0.1.0', sha: 'def456', version: '0.1.0' },
+  }), { releaseConfig: rendererConfig, releaseArtifacts: [{ ...artifacts[0], args: ['--profile'] }] });
+  assert.equal(matrix.status, 0, matrix.stderr);
+  assert.deepEqual(matrix.artifacts[0].args, ['--profile']);
 });

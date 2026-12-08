@@ -109,6 +109,7 @@ jobs:
         env:
           PKG: ${{ matrix.release.pkg }}
           SCRIPT: ${{ matrix.release.script }}
+          SCRIPT_ARGS: ${{ toJSON(matrix.release.args || fromJSON('[]')) }}
           DIR: ${{ matrix.release.dir }}
           ID: ${{ matrix.release.id }}
           VERSION: ${{ matrix.release.version }}
@@ -190,6 +191,7 @@ jobs:
         env:
           PKG: ${{ matrix.release.pkg }}
           SCRIPT: ${{ matrix.release.script }}
+          SCRIPT_ARGS: ${{ toJSON(matrix.release.args || fromJSON('[]')) }}
           DIR: ${{ matrix.release.dir }}
           EXPECT_VERSION: ${{ matrix.release.version }}
         run: bash "$GITHUB_WORKSPACE/.github/scripts/build-target.sh"

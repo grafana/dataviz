@@ -5,7 +5,7 @@ Use the local directory (`provisioning/dashboards/local`) to add dashboards that
 
 ## Relations-only server
 
-Run `pnpm run server:relations` to start Grafana on port 4001 with the standalone
+Run `pnpm run server:standalone relations` to start Grafana on port 4001 with the standalone
 Relations panel in `dist`. The command does not build the panel. Set `GRAFANA_PORT` and `GRAFANA_CONTAINER_NAME` to run it
 beside another local stack.
 
@@ -17,8 +17,8 @@ To build the panel, run one of these commands before or while the stack runs:
 
 - `pnpm run dev` watches the source files. It writes the Relations panel to `dist`
   and the app to `dist-app`.
-- `pnpm run build:relations` writes the production build of the panel to `dist`.
-- `pnpm run server:e2e` runs `build:relations` and then starts the stack.
+- `pnpm run build:standalone relations` writes the production build of the panel to `dist`.
+- `pnpm run build:standalone relations && pnpm run server:standalone relations` runs `build:standalone relations` and then starts the stack.
 
 The `server:lgtm` command rebuilds the `grafana-echarts-app` app before it starts.
 Run `pnpm run build` before you restart `server`, which uses the existing build.

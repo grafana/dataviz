@@ -1,11 +1,17 @@
 import { createHash } from 'node:crypto';
 import { chmodSync, cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
+import { fileURLToPath } from 'node:url';
+
+const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const panelIds = JSON.parse(readFileSync(join(packageRoot, 'plugin-ci.json'), 'utf8'))
+  .targets.filter((target) => JSON.parse(readFileSync(join(packageRoot, target.pluginJson), 'utf8')).type === 'panel')
+  .map((target) => target.id);
 const expectedPluginId = process.argv[2];
-if (!expectedPluginId || !/^grafana-[a-z0-9-]+-panel$/.test(expectedPluginId)) {
+if (!expectedPluginId || !/^[a-z0-9][a-z0-9-]*$/.test(expectedPluginId) || !panelIds.includes(expectedPluginId)) {
   throw new Error('Usage: node scripts/package-panel.mjs <plugin-id>');
 }
 const repositoryRoot = process.cwd();

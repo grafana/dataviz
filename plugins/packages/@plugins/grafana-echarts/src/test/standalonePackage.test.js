@@ -5,6 +5,11 @@ const { join, resolve } = require('path');
 const { spawnSync } = require('child_process');
 
 const script = resolve('scripts/package-panel.mjs');
+const { targets } = require('../../plugin-ci.json');
+const standaloneIds = targets.filter((target) => target.standalone).map((target) => target.id);
+const mismatchedIds = standaloneIds.flatMap((expected) =>
+  targets.filter((target) => target.id !== expected).map((target) => [expected, target.id])
+);
 
 describe('Standalone panel archive validation', () => {
   let directory;
@@ -14,9 +19,15 @@ describe('Standalone panel archive validation', () => {
   });
   afterEach(() => rmSync(directory, { recursive: true, force: true }));
 
+  it('has standalone targets to exercise', () => {
+    expect(standaloneIds.length).toBeGreaterThan(0);
+  });
+
   it.each([
     ['missing', []],
-    ['invalid', ['grafana-echarts-app']],
+    ['invalid', ['grafana-example-app']],
+    ['short', ['pie']],
+    ['path traversal', ['../grafana-pie-panel']],
   ])('rejects a %s plugin ID before writing an archive', (_label, args) => {
     const result = spawnSync(process.execPath, [script, ...args], { cwd: directory, encoding: 'utf8' });
     expect(result.status).not.toBe(0);
@@ -24,7 +35,7 @@ describe('Standalone panel archive validation', () => {
     expect(readdirSync(directory)).toEqual(['dist']);
   });
 
-  it.each(['grafana-echartsparttowhole-panel', 'grafana-relations-panel'])('archives a valid %s build', (id) => {
+  it.each(standaloneIds)('archives a valid %s build', (id) => {
     const manifest = { id, type: 'panel', info: { version: '1.0.0' } };
     writeFileSync(join(directory, 'dist/plugin.json'), JSON.stringify(manifest));
     for (const name of ['module.js', 'README.md', 'CHANGELOG.md', 'LICENSE']) {
@@ -33,28 +44,33 @@ describe('Standalone panel archive validation', () => {
     const result = spawnSync(process.execPath, [script, id], { cwd: directory, encoding: 'utf8' });
     expect(result.status).toBe(0);
     const archive = id + '-1.0.0.zip';
+    const listing = spawnSync('unzip', ['-Z1', archive], { cwd: directory, encoding: 'utf8' });
+    expect(listing.status).toBe(0);
+    expect(listing.stdout.trim().split('\n').sort()).toEqual(
+      ['CHANGELOG.md', 'LICENSE', 'README.md', 'module.js', 'plugin.json'].map((file) => `${id}/${file}`)
+    );
+    const packaged = spawnSync('unzip', ['-p', archive, `${id}/plugin.json`], { cwd: directory, encoding: 'utf8' });
+    expect(packaged.status).toBe(0);
+    expect(JSON.parse(packaged.stdout)).toEqual(manifest);
     const digest = createHash('sha256')
       .update(readFileSync(join(directory, archive)))
       .digest('hex');
     expect(readFileSync(join(directory, archive + '.sha256'), 'utf8').trim()).toBe(digest + '  ' + archive);
   });
 
-  it.each(['grafana-echarts-app', 'grafana-relations-panel'])('rejects %s artifacts', (id) => {
+  it.each(mismatchedIds)('rejects a %s request with a %s artifact', (expected, id) => {
     writeFileSync(join(directory, 'dist/plugin.json'), JSON.stringify({ id, type: 'panel' }));
-    const result = spawnSync(process.execPath, [script, 'grafana-echartsparttowhole-panel'], {
+    const result = spawnSync(process.execPath, [script, expected], {
       cwd: directory,
       encoding: 'utf8',
     });
     expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain('Expected grafana-echartsparttowhole-panel panel build');
+    expect(result.stderr).toContain(`Expected ${expected} panel build`);
   });
 
-  it('rejects a missing entry point', () => {
-    writeFileSync(
-      join(directory, 'dist/plugin.json'),
-      JSON.stringify({ id: 'grafana-echartsparttowhole-panel', type: 'panel' })
-    );
-    const result = spawnSync(process.execPath, [script, 'grafana-echartsparttowhole-panel'], {
+  it.each(standaloneIds)('rejects a missing entry point for %s', (id) => {
+    writeFileSync(join(directory, 'dist/plugin.json'), JSON.stringify({ id, type: 'panel' }));
+    const result = spawnSync(process.execPath, [script, id], {
       cwd: directory,
       encoding: 'utf8',
     });

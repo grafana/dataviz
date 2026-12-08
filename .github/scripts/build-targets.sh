@@ -23,7 +23,7 @@ for ((i = 0; i < count; i++)); do
 	script="$(jq -r ".[$i].script" <<<"$TARGETS")"
 
 	echo "::group::$pkg → $id"
-	if PKG="$pkg" ID="$id" DIR="$dir" SCRIPT="$script" bash "$build_target"; then
+	if PKG="$pkg" ID="$id" DIR="$dir" SCRIPT="$script" SCRIPT_ARGS="$(jq -c ".[$i].args // []" <<<"$TARGETS")" bash "$build_target"; then
 		echo "::endgroup::"
 	else
 		echo "::endgroup::"

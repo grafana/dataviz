@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // contract-rule: delivery.24. The `pluginVersion` of each panel in `chart-options.json` is the `info.version` of
 // its built `plugin.json`.
-// Usage: node scripts/check-panel-versions.mjs, after a plugin build (`pnpm run build` or `build:relations`).
+// Usage: node scripts/check-panel-versions.mjs, after a plugin build (`pnpm run build` or `build:standalone relations`).
 // The Renderer build does not build the plugins, so the `Plugin CI` workflow runs this check after each plugin
 // build. See docs/renderer.md, Chart options.
 import { builtPanelVersionProblems } from './renderer-chart-options.mjs';

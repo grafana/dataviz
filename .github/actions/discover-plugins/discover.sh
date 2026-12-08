@@ -146,6 +146,11 @@ for pkg_json in "$root"/*/package.json; do
 		fi
 		id="$(jq -r ".[$i].id // \"\"" <<<"$declared")"
 		script="$(jq -r ".[$i].script // \"\"" <<<"$declared")"
+		args="$(jq -c ".[$i].args // []" <<<"$declared")"
+		if ! jq -e 'type == "array" and all(.[]; type == "string" and (explode | all(. >= 32)))' <<<"$args" >/dev/null; then
+			error "$source_file" "target $id: args must be strings without control characters"
+			continue
+		fi
 		plugin_json="$(jq -r ".[$i].pluginJson // \"\"" <<<"$declared")"
 
 		if [[ ! "$id" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
@@ -163,6 +168,13 @@ for pkg_json in "$root"/*/package.json; do
 			continue
 		fi
 		actual_id="$(jq -r '.id // ""' "$dir/$plugin_json")"
+		if jq -e ".[$i] | has(\"manifest\")" <<<"$declared" >/dev/null; then
+			if ! effective="$(jq ".[$i]" <<<"$declared" | node "$(dirname "$0")/../../scripts/target-manifest.cjs" "$dir/$plugin_json")"; then
+				error "$source_file" "target $id: invalid manifest overrides"
+				continue
+			fi
+			actual_id="$(jq -r '.id' <<<"$effective")"
+		fi
 		if [ "$actual_id" != "$id" ]; then
 			error "$source_file" "target $id: $plugin_json has id '$actual_id'"
 			continue
@@ -172,8 +184,8 @@ for pkg_json in "$root"/*/package.json; do
 			continue
 		fi
 
-		targets="$(jq -c --arg dir "$dir" --arg pkg "$pkg" --arg id "$id" --arg script "$script" --arg pj "$plugin_json" \
-			'. + [{dir: $dir, pkg: $pkg, id: $id, script: $script, plugin_json: $pj, touched: true}]' <<<"$targets")"
+		targets="$(jq -c --arg dir "$dir" --arg pkg "$pkg" --arg id "$id" --arg script "$script" --arg pj "$plugin_json" --argjson args "$args" --argjson overrides "$(jq -c ".[$i].manifest // null" <<<"$declared")" \
+			'. + [{dir: $dir, pkg: $pkg, id: $id, script: $script, plugin_json: $pj, touched: true} + (if $args == [] then {} else {args: $args} end) + (if $overrides == null then {} else {manifest: $overrides} end)]' <<<"$targets")"
 	done
 
 	if jq -e 'has("releases")' <<<"$config" >/dev/null; then
@@ -243,6 +255,7 @@ for pkg_json in "$root"/*/package.json; do
 			url="$(jq -r --arg d "$default_e2e_url" '.url // $d' <<<"$suite")"
 			compose="$(jq -r '.compose // "docker-compose.yaml"' <<<"$suite")"
 			run="$(jq -r '.run // "e2e"' <<<"$suite")"
+			e2e_args='[]'
 			e2e_script=build
 			e2e_plugin_json=src/plugin.json
 			e2e_target="$(jq -r '.target // ""' <<<"$suite")"
@@ -253,6 +266,7 @@ for pkg_json in "$root"/*/package.json; do
 					error "$manifest" "e2e.target '$e2e_target' is not one of this package's targets"
 					continue
 				fi
+				e2e_args="$(jq -c ' .args // []' <<<"$selected")"
 				e2e_script="$(jq -r '.script' <<<"$selected")"
 				e2e_plugin_json="$(jq -r '.plugin_json' <<<"$selected")"
 			fi
@@ -266,7 +280,7 @@ for pkg_json in "$root"/*/package.json; do
 				continue
 			fi
 			# Each run uploads its build as the artifact e2e-<id>-<version>, and a workflow run takes each name once.
-			if jq -e --arg dir "$dir" --arg script "$e2e_script" 'any(.[]; .dir == $dir and .script == $script)' <<<"$e2e" >/dev/null; then
+			if jq -e --arg dir "$dir" --arg script "$e2e_script" --argjson args "$e2e_args" 'any(.[]; .dir == $dir and .script == $script and (.args // []) == $args)' <<<"$e2e" >/dev/null; then
 				error "$manifest" "two e2e runs build with '$e2e_script': each run must have a different e2e.target"
 				continue
 			fi
@@ -275,8 +289,8 @@ for pkg_json in "$root"/*/package.json; do
 				error "$dir/$e2e_plugin_json" "has an e2e suite but no dependencies.grafanaDependency to pick Grafana versions from"
 			else
 				e2e="$(jq -c --arg dir "$dir" --arg pkg "$pkg" --arg url "$url" --arg range "$range" \
-					--arg id "$e2e_target" --arg script "$e2e_script" --arg pj "$e2e_plugin_json" --arg compose "$compose" --arg run "$run" \
-					'. + [{dir: $dir, pkg: $pkg, url: $url, grafana_dependency: $range, id: $id, script: $script, plugin_json: $pj, compose: $compose, run: $run}]' <<<"$e2e")"
+					--argjson args "$e2e_args" --arg id "$e2e_target" --arg script "$e2e_script" --arg pj "$e2e_plugin_json" --arg compose "$compose" --arg run "$run" \
+					'. + [{dir: $dir, pkg: $pkg, url: $url, grafana_dependency: $range, id: $id, script: $script, plugin_json: $pj, compose: $compose, run: $run} + (if $args == [] then {} else {args: $args} end)]' <<<"$e2e")"
 			fi
 		done < <(jq -c '[.e2e // {}] | flatten(1) | .[]' <<<"$config")
 	elif [ "$has_script" = true ]; then

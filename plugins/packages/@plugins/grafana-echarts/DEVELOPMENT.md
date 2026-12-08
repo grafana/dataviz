@@ -4,12 +4,12 @@
 
 Two stacks, deliberately independent:
 
-| Command                       | Port | What you get                                                                                                        |
-| ----------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------- |
-| `pnpm run server`             | 3020 | One Grafana container, TestData only. Run `pnpm e2e:full` against it for the specs of the other panels (CI also).   |
-| `pnpm run server:e2e`         | 4001 | Standalone relations panel. `pnpm e2e` (and CI) runs the relations specs against it.                                |
-| `pnpm run server:e2e:nightly` | 4002 | Same, on OSS `grafana:nightly` with system transformations on. Run `pnpm e2e:nightly` against it: no skipped tests. |
-| `pnpm run server:lgtm`        | 3010 | Grafana + Loki + Tempo + Prometheus + Alloy, instrumenting themselves. See [lgtm/README.md](./lgtm/README.md).      |
+| Command                                                                                                                                                                           | Port | What you get                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------- |
+| `pnpm run server`                                                                                                                                                                 | 3020 | One Grafana container, TestData only. Run `pnpm e2e:full` against it for the specs of the other panels (CI also).   |
+| `pnpm run build:standalone relations && pnpm run server:standalone relations`                                                                                                     | 4001 | Standalone relations panel. `pnpm e2e` (and CI) runs the relations specs against it.                                |
+| `GRAFANA_IMAGE=grafana GRAFANA_VERSION=nightly GRAFANA_PORT=4002 GF_FEATURE_TOGGLES_ENABLE=grafana.panelPluginTransformations pnpm run server:standalone relations --pull always` | 4002 | Same, on OSS `grafana:nightly` with system transformations on. Run `pnpm e2e:nightly` against it: no skipped tests. |
+| `pnpm run server:lgtm`                                                                                                                                                            | 3010 | Grafana + Loki + Tempo + Prometheus + Alloy, instrumenting themselves. See [lgtm/README.md](./lgtm/README.md).      |
 
 Both can run at the same time.
 

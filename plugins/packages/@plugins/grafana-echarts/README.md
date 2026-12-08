@@ -31,16 +31,16 @@ pnpm run build
 Build only the standalone Relations panel:
 
 ```sh
-pnpm run build:relations
+pnpm run build:standalone relations
 ```
 
 Build and package the standalone Relations panel:
 
 ```sh
-pnpm run package:relations
+pnpm run package:standalone relations
 ```
 
-This command runs `archive:relations` to create an unsigned ZIP and a `.sha256` file for local use.
+This command runs `archive:standalone relations` to create an unsigned ZIP and a `.sha256` file for local use.
 The release workflow uses [the plugin packaging script](../../../../.github/actions/plugin-package/package.sh)
 to sign a copy of the built plugin and create a release ZIP with `.sha1` and `.md5` files.
 
@@ -62,11 +62,11 @@ Run the LGTM development stack on port 3010:
 pnpm run server:lgtm
 ```
 
-Run the standalone Relations panel on port 4001. Run `pnpm run dev` or `pnpm run build:relations` first, because
+Run the standalone Relations panel on port 4001. Run `pnpm run dev` or `pnpm run build:standalone relations` first, because
 the command serves the existing `dist`:
 
 ```sh
-pnpm run server:relations
+pnpm run server:standalone relations
 ```
 
 ## Documentation

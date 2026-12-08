@@ -29,6 +29,7 @@ interface Target {
 	pkg: string;
 	id: string;
 	script: string;
+	args?: string[];
 }
 
 /** Per package: where it lives, its id, and ids particular scripts build instead. */
@@ -67,6 +68,12 @@ const packageIds: FakeIds = {
 };
 
 describe('scripts/build-targets.sh', () => {
+  test('passes positional target arguments without shell evaluation', (t) => {
+    const build = runBuildTargets(t, [{ ...clock, args: ['target', 'literal $(exit 9)'] }], packageIds);
+    assert.equal(build.status, 0, build.stderr);
+    assert.equal(build.pnpmCalls[1], 'pnpm --filter @t/clock run build target literal $(exit 9)');
+  });
+
 	test('builds every target in order, deps first, inside log groups', (t) => {
 		const build = runBuildTargets(t, [clock, relations], packageIds);
 		assert.equal(build.status, 0, build.stderr);

@@ -2,13 +2,31 @@
   "targets": [
     {
       "id": "grafana-relations-panel",
-      "script": "build:relations",
-      "pluginJson": "src/modules/relations/plugin.json"
+      "script": "build:standalone",
+      "pluginJson": "src/modules/relations/plugin.json",
+      "standalone": {
+        "key": "relations",
+        "readme": "README.md",
+        "server": {
+          "compose": "docker-compose-relations.yaml",
+          "port": 4001
+        }
+      },
+      "args": ["grafana-relations-panel"]
     },
     {
       "id": "grafana-echartsparttowhole-panel",
-      "script": "build:pie",
-      "pluginJson": "src/modules/part-to-whole/plugin.json"
+      "script": "build:standalone",
+      "pluginJson": "src/modules/part-to-whole/plugin.json",
+      "standalone": {
+        "key": "pie",
+        "readme": "modules/part-to-whole/README.md",
+        "server": {
+          "compose": "docker-compose-pie.yaml",
+          "port": 4015
+        }
+      },
+      "args": ["grafana-echartsparttowhole-panel"]
     },
     {
       "id": "grafana-echarts-app",

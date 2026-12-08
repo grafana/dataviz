@@ -11,6 +11,7 @@ interface Target {
 	pkg: string;
 	id: string;
 	script: string;
+	args?: string[];
 	plugin_json: string;
 }
 interface E2e {
@@ -20,6 +21,7 @@ interface E2e {
 	grafana_dependency: string;
 	id: string;
 	script: string;
+	args?: string[];
 	plugin_json: string;
 	compose: string;
 	run: string;
@@ -34,6 +36,7 @@ interface Artifact {
 	pkg: string;
 	id: string;
 	script: string;
+	args?: string[];
 	dist: string;
 	package_json: string;
 }
@@ -67,14 +70,14 @@ describe('discover-plugins/discover.sh', () => {
 				id: 'echarts-app',
 				scripts: { build: 'x', 'build:relations': 'x' },
 				pluginCi: {
-					targets: [{ id: 'relations-panel', script: 'build:relations', pluginJson: 'src/modules/relations/plugin.json' }],
+					targets: [{ id: 'relations-panel', script: 'build:relations', args: ['relations'], pluginJson: 'src/modules/relations/plugin.json' }],
 				},
 			});
 			writeText(join(dir, 'src/modules/relations/plugin.json'), JSON.stringify({ id: 'relations-panel' }));
 			const { targets } = ok(discover(root));
 			assert.deepEqual(
-				targets.map((target) => [target.id, target.script]),
-				[['relations-panel', 'build:relations']]
+				targets.map((target) => [target.id, target.script, target.args]),
+				[['relations-panel', 'build:relations', ['relations']]]
 			);
 		});
 
@@ -204,7 +207,7 @@ describe('discover-plugins/discover.sh', () => {
 				playwright: true,
 				pluginCi: {
 					targets: [
-						{ id: 'relations-panel', script: 'build:relations', pluginJson: 'src/modules/relations/plugin.json' },
+						{ id: 'relations-panel', script: 'build:relations', args: ['relations'], pluginJson: 'src/modules/relations/plugin.json' },
 						{ id: 'echarts-app', script: 'build', pluginJson: 'src/plugin.json' },
 					],
 					e2e: { target: 'relations-panel' },
@@ -216,8 +219,8 @@ describe('discover-plugins/discover.sh', () => {
 			});
 			const [suite] = ok(discover(root)).e2e;
 			assert.deepEqual(
-				[suite.id, suite.script, suite.plugin_json, suite.grafana_dependency],
-				['relations-panel', 'build:relations', 'src/modules/relations/plugin.json', '>=13.2.0-0']
+				[suite.id, suite.script, suite.plugin_json, suite.grafana_dependency, suite.args],
+				['relations-panel', 'build:relations', 'src/modules/relations/plugin.json', '>=13.2.0-0', ['relations']]
 			);
 		});
 

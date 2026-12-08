@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const targets = require('../../plugin-ci.json').targets.filter((target) => target.standalone);
+
 const config = require('../../webpack.config').default;
 
 const pluginsNamed = (plugins, name) => plugins.filter((plugin) => plugin?.constructor.name === name);
@@ -19,37 +21,92 @@ const withRelationsVersion = (version) => {
 };
 
 describe('webpack configuration', () => {
-  it('builds Pie independently with its own identity and version', async () => {
-    const standalone = await config({ production: true, standalone: 'pie' });
-    expect(standalone.entry).toEqual({ module: path.resolve(process.cwd(), 'src/modules/part-to-whole/module.tsx') });
-    expect(standalone.output.publicPath).toBe('public/plugins/grafana-echartsparttowhole-panel/');
-    const [banner] = pluginsNamed(standalone.plugins, 'BannerPlugin');
-    const { version } = require('../modules/part-to-whole/package.json');
-    expect(banner.options.banner).toBe(`/* [create-plugin] plugin: grafana-echartsparttowhole-panel@${version} */`);
+  it.each(targets)('builds $id with its own entry, identity, and version', async (target) => {
+    const directory = path.dirname(target.pluginJson);
+    const { version } = require(path.resolve(directory, 'package.json'));
+    for (const selector of [target.id, target.standalone.key]) {
+      const standalone = await config({ production: true, standalone: selector });
+      expect(standalone.entry).toEqual({ module: path.resolve(directory, 'module.tsx') });
+      expect(standalone.output).toEqual(
+        expect.objectContaining({
+          filename: '[name].js',
+          publicPath: `public/plugins/${target.id}/`,
+          uniqueName: target.id,
+        })
+      );
+      const [banner] = pluginsNamed(standalone.plugins, 'BannerPlugin');
+      expect(banner.options.banner).toBe(`/* [create-plugin] plugin: ${target.id}@${version} */`);
+    }
   });
 
-  it('builds the Relations panel as the only standalone entry', async () => {
-    const standalone = await config({ production: true, standalone: 'relations' });
-
-    expect(standalone.entry).toEqual({
-      module: path.resolve(process.cwd(), 'src/modules/relations/module.tsx'),
+  it('accepts a new standalone target from metadata without webpack changes', async () => {
+    const read = fs.readFileSync;
+    const exists = fs.existsSync;
+    const root = process.cwd();
+    const metadata = JSON.parse(read(path.join(root, 'plugin-ci.json'), 'utf8'));
+    metadata.targets.push({
+      id: 'grafana-future-panel',
+      pluginJson: 'src/modules/future/plugin.json',
+      manifest: { name: 'Future core panel', description: 'Standalone description' },
+      standalone: { key: 'future', readme: 'modules/future/README.md' },
     });
-    expect(standalone.output).toEqual(
-      expect.objectContaining({
-        filename: '[name].js',
-        publicPath: 'public/plugins/grafana-relations-panel/',
-        uniqueName: 'grafana-relations-panel',
-      })
+    const readSpy = jest.spyOn(fs, 'readFileSync').mockImplementation((file, ...options) => {
+      if (file === path.join(root, 'plugin-ci.json')) {
+        return JSON.stringify(metadata);
+      }
+      if (file === path.join(root, 'src/modules/future/plugin.json')) {
+        return JSON.stringify({
+          id: 'legacy-future',
+          type: 'panel',
+          name: 'Source panel',
+          info: { description: 'Source description' },
+        });
+      }
+      if (file === path.join(root, 'src/modules/future/package.json')) {
+        return JSON.stringify({ version: '4.5.6' });
+      }
+      return read(file, ...options);
+    });
+    const existsSpy = jest
+      .spyOn(fs, 'existsSync')
+      .mockImplementation((file) => String(file).includes('/modules/future/') || exists(file));
+    try {
+      const standalone = await config({ production: true, standalone: 'future' });
+      expect(standalone.entry.module).toBe(path.join(root, 'src/modules/future/module.tsx'));
+      expect(standalone.output.uniqueName).toBe('grafana-future-panel');
+      const [copy] = pluginsNamed(standalone.plugins, 'CopyPlugin');
+      expect(JSON.parse(copy.patterns[0].transform())).toEqual({
+        id: 'grafana-future-panel',
+        type: 'panel',
+        name: 'Future core panel',
+        info: { description: 'Standalone description' },
+      });
+      const [banner] = pluginsNamed(standalone.plugins, 'BannerPlugin');
+      expect(banner.options.banner).toContain('grafana-future-panel@4.5.6');
+    } finally {
+      readSpy.mockRestore();
+      existsSpy.mockRestore();
+    }
+  });
+
+  it.each(targets)('isolates $id publishing output', async (target) => {
+    const output = path.posix.join(path.posix.dirname(target.pluginJson), 'dist');
+    const standalone = await config({ production: true, standalone: target.id, output });
+    expect(standalone.output.path).toBe(path.resolve(output));
+    const [variables] = pluginsNamed(standalone.plugins, 'ReplaceInFilePlugin');
+    expect(variables.options[0].dir).toBe(output);
+    await expect(config({ production: true, standalone: target.id, output: 'src/modules/other/dist' })).rejects.toThrow(
+      'Standalone output must'
     );
   });
 
   it('rejects unsupported standalone targets', async () => {
     await expect(config({ production: true, standalone: 'unknown' })).rejects.toThrow(
-      'Unsupported standalone target "unknown". Supported targets: relations, pie.'
+      'Unsupported standalone target "unknown".'
     );
   });
 
-  it('keeps all discovered entries in the default build', async () => {
+  it('keeps source panel entries in the app build', async () => {
     const defaultConfig = await config({ production: true });
 
     expect(Object.keys(defaultConfig.entry).sort()).toEqual([
@@ -83,7 +140,7 @@ describe('webpack configuration', () => {
     expect(copyPlugins[0]).toEqual(
       expect.objectContaining({
         patterns: [
-          { from: 'modules/relations/plugin.json', to: 'plugin.json' },
+          { from: 'modules/relations/plugin.json', to: 'plugin.json', transform: expect.any(Function) },
           { from: 'modules/relations/img/logo.svg', to: 'img/logo.svg' },
           { from: 'modules/relations/img/relations-presets.png', to: 'img/relations-presets.png' },
           { from: 'modules/relations/img/relations-timeline.png', to: 'img/relations-timeline.png' },
@@ -139,6 +196,7 @@ describe('webpack configuration', () => {
       'modules/relations/package.json',
       'modules/relations/dist/**',
       'modules/part-to-whole/package.json',
+      'modules/part-to-whole/dist/**',
     ]);
   });
 

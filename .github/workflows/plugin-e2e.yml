@@ -41,6 +41,11 @@ on:
         required: false
         type: string
         default: build
+      script-args:
+        description: JSON array of positional build arguments.
+        required: false
+        type: string
+        default: '[]'
       compose:
         description: Package-relative compose file that serves Grafana.
         required: false
@@ -81,6 +86,7 @@ jobs:
         env:
           PKG: ${{ inputs.pkg }}
           SCRIPT: ${{ inputs.script }}
+          SCRIPT_ARGS: ${{ inputs.script-args }}
           DIR: ${{ inputs.dir }}
           ID: ${{ inputs.plugin-id }}
         run: bash "$GITHUB_WORKSPACE/.github/scripts/build-target.sh"

@@ -68,6 +68,9 @@ handover.md
 # Scripts cache
 scripts/__pycache__
 scripts/*
+!scripts/sync-standalone.mjs
+!scripts/standalone.mjs
+!scripts/standalone.test.mjs
 !scripts/package-panel.mjs
 !scripts/build-basemap.mjs
 !scripts/check-contract-rules.mjs

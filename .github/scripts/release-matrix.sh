@@ -39,8 +39,8 @@ fi
 # kind, or nothing.
 find_entry() {
 	jq -c --arg id "$1" --argjson artifacts "$ARTIFACTS" '
-		(map(select(.id == $id) | {kind: "plugin", id, dir, pkg, script, dist: "", package_json: ""})
-		+ ($artifacts | map(select(.id == $id) | {kind: "artifact", id, dir, pkg, script, dist, package_json: (.package_json // "")})))
+		(map(select(.id == $id) | {kind: "plugin", id, dir, pkg, script, dist: "", package_json: ""} + (if has("args") then {args} else {} end))
+		+ ($artifacts | map(select(.id == $id) | {kind: "artifact", id, dir, pkg, script, dist, package_json: (.package_json // "")} + (if has("args") then {args} else {} end))))
 		| first // empty' <<<"$TARGETS"
 }
 

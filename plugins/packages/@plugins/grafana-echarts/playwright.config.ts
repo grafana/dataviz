@@ -31,7 +31,7 @@ export default defineConfig<PluginOptions>({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`.
-     * Defaults to the standalone relations stack (`pnpm run server:e2e`, port 4001), the same stack CI uses.
+     * Defaults to the standalone relations stack (`pnpm run build:standalone relations && pnpm run server:standalone relations`, port 4001), the same stack CI uses.
      * GRAFANA_PORT picks another local stack, like the server scripts. GRAFANA_URL overrides both.
      * Use 127.0.0.1 (not localhost): Docker publishes the port on IPv4 only, but
      * Node resolves `localhost` to IPv6 (::1) first, causing ECONNREFUSED. */
@@ -51,7 +51,7 @@ export default defineConfig<PluginOptions>({
     },
     // 2. Run tests in Google Chrome. Every test will start authenticated as admin user.
     // One project for each Grafana stack, because the relations stack has only the relations panel.
-    // `pnpm run e2e` runs `relations` against `pnpm run server:e2e`. `pnpm run e2e:full` runs `full`
+    // `pnpm run e2e` runs `relations` against `pnpm run build:standalone relations && pnpm run server:standalone relations`. `pnpm run e2e:full` runs `full`
     // against `pnpm run server`. CI runs the two (plugin-ci.json `e2e`).
     {
       name: 'relations',

@@ -135,7 +135,7 @@ Differences worth knowing:
   The relations specs use the standalone Relations stack: `e2e.url` is 4001, with `e2e.compose` set to
   `docker-compose-relations.yaml`. The other specs (`e2e:full`) use the app on the default stack, on 3020.
 - **Two `plugin.json`s ship on their own:** `src/plugin.json` (the app) and
-  `src/modules/relations/plugin.json` (`build:relations` publishes it standalone as
+  `src/modules/relations/plugin.json` (`build:standalone relations` publishes it standalone as
   `grafana-relations-panel`). The standalone panel is versioned on its own: its `%VERSION%` comes from
   `src/modules/relations/package.json` (not a workspace package; release-please bumps it) and it ships
   `src/modules/relations/CHANGELOG.md`. The app keeps the package's own `package.json` and CHANGELOG.
@@ -149,7 +149,7 @@ Differences worth knowing:
   `exclude-paths`, because it bundles `src/lib` and every module, so a new plugin package directory must be added
   to that list. release-please-action gives the root package's outputs with no `<path>--` prefix. See "The
   Renderer" in `.github/actions/RELEASES.md`.
-- **CI builds two plugins from it.** Its `plugin-ci.json` lists `grafana-relations-panel` (`build:relations`)
+- **CI builds two plugins from it.** Its `plugin-ci.json` lists `grafana-relations-panel` (`build:standalone relations`)
   and the app, `grafana-echarts-app` (`build`), so root CI, compatibility and bundle stats cover both. The
   two build one after another because both write `dist/`. e2e tests the plugin that ships, the standalone
   relations panel (`e2e.target: grafana-relations-panel`), so its Grafana versions come from
@@ -314,3 +314,7 @@ retained as artifacts for seven days. An isolated reporting job publishes the
 aggregate with service `dataviz`, suite `dataviz/coverage`, package
 `@grafana/dataviz`, and codeowner `@grafana/dataviz-squad` through Bench's
 `jscoverage` input. Scheduled reporting starts after the workflow merges.
+
+### Standalone commands
+
+Declare a target with its source manifest, `script: "build:standalone"`, positional `args: ["<target-id>"]`, and `standalone` metadata (key, README, optional server compose file and port). Run `node plugins/packages/@plugins/grafana-echarts/scripts/sync-standalone.mjs` from the repository root. From the package, use `pnpm run build:standalone <id-or-key>`, `package:standalone`, `archive:standalone`, or `server:standalone` with that same argument. No per-target root script or webpack branch is required.

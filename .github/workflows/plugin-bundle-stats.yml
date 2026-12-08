@@ -71,6 +71,7 @@ jobs:
     env:
       PKG: ${{ matrix.target.pkg }}
       SCRIPT: ${{ matrix.target.script }}
+      SCRIPT_ARGS: ${{ toJSON(matrix.target.args || fromJSON('[]')) }}
       DIR: ${{ matrix.target.dir }}
       ID: ${{ matrix.target.id }}
     steps:

@@ -8,6 +8,6 @@
     "lint": "pnpm --dir ../../.. run lint",
     "typecheck": "pnpm --dir ../../.. run type-check",
     "test:ci": "pnpm --dir ../../.. run test:ci",
-    "build": "pnpm --dir ../../.. run build:relations && rm -rf dist && cp -R ../../../dist dist"
+    "build": "pnpm --dir ../../.. run build:standalone grafana-relations-panel --env output=src/modules/relations/dist"
   }
 }

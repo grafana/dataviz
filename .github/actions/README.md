@@ -44,7 +44,7 @@ that ships, served by its own compose file on 4001.
 ```json
 {
   "targets": [
-    { "id": "grafana-relations-panel", "script": "build:relations", "pluginJson": "src/modules/relations/plugin.json" },
+    { "id": "grafana-relations-panel", "script": "build:standalone", "args": ["relations"], "pluginJson": "src/modules/relations/plugin.json" },
     { "id": "grafana-echarts-app", "script": "build", "pluginJson": "src/plugin.json" }
   ],
   "e2e": {

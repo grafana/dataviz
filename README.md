@@ -58,9 +58,9 @@ Default host ports for every Docker stack in the repo. Commands run from the dir
 | monorepo | Grafana (all plugins) | `plugins/` — `pnpm run server` | Grafana | `3001` | `GRAFANA_PORT` |
 | `grafana-clock-panel` | standalone | package — `pnpm run server` | Grafana | `3000` | — |
 | `grafana-echarts` | standalone | package — `pnpm run server` | Grafana | `3020` | `GRAFANA_PORT` |
-| `grafana-echarts` | relations build | package — `pnpm run server:relations` | Grafana | `4001` | `GRAFANA_PORT` |
-| `grafana-echarts` | standalone Pie build | package — `pnpm run server:pie` | Grafana | `4015` | `GRAFANA_PORT` |
-| `grafana-echarts` | relations build, nightly | package — `pnpm run server:e2e:nightly` | Grafana | `4002` | `GRAFANA_PORT` |
+| `grafana-echarts` | relations build | package — `pnpm run server:standalone relations` | Grafana | `4001` | `GRAFANA_PORT` |
+| `grafana-echarts` | standalone Pie build | package — `pnpm run server:standalone pie` | Grafana | `4015` | `GRAFANA_PORT` |
+| `grafana-echarts` | relations build, nightly | package — `GRAFANA_IMAGE=grafana GRAFANA_VERSION=nightly GRAFANA_PORT=4002 GF_FEATURE_TOGGLES_ENABLE=grafana.panelPluginTransformations pnpm run server:standalone relations --pull always` | Grafana | `4002` | `GRAFANA_PORT` |
 | `grafana-echarts` | LGTM | package — `pnpm run server:lgtm` | Grafana | `3010` | `GRAFANA_PORT` |
 | | | | Loki | `3100` | `LOKI_PORT` |
 | | | | Tempo HTTP | `3200` | `TEMPO_PORT` |
