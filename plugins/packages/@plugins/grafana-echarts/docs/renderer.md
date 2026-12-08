@@ -49,7 +49,7 @@ The Renderer does not bundle React or the Grafana UI packages. The App gives the
 - `@grafana/data`
 - `@emotion/css`
 
-The build writes a `package.json` next to the bundle. Its `peerDependencies` list these packages, with caret ranges of the versions in the package `package.json`. All other code is in the bundle, for example ECharts, rxjs and `@grafana/i18n`. The bundle has no `@grafana/runtime` module: the build replaces `src/lib/grafana/GrafanaPanelServices.tsx`, the only entry point of the panel code to it, with `src/renderer/GrafanaPanelServices.tsx`.
+The build writes a `package.json` next to the bundle. Its `peerDependencies` list these packages, with the caret ranges of `src/renderer/renderer.package.json`. The lowest version of a range is the oldest version that the App can give, so a person sets it: to change it, edit that file. The check only requires that each range accepts the version in the package `package.json`, so a Renovate update inside the range needs no edit. All other code is in the bundle, for example ECharts, rxjs and `@grafana/i18n`. The bundle has no `@grafana/runtime` module: the build replaces `src/lib/grafana/GrafanaPanelServices.tsx`, the only entry point of the panel code to it, with `src/renderer/GrafanaPanelServices.tsx`.
 
 ## Local development
 
@@ -178,6 +178,7 @@ The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candl
 - `custom.pointSize`: with no value, the Renderer and core Time series draw points of different sizes. The other core panels do not have it.
 - The bar options in a `timeseries` and a `candlestick`: `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.
 - `barWidth`, `barRadius` and `xTickRotate` in a `barchart`: core Bar chart has other units or another name, and nobody compared them.
+- `xTickRotate` in a `histogram`: core Histogram does not have it.
 - The line options in a `barchart`, a `histogram` and a `candlestick`: `custom.transform`, `custom.lineStyle`, `custom.spanNulls`, `custom.fillBelowTo`, `custom.lineInterpolation` and `custom.showPoints`. Core Bar chart and core Histogram do not have them, and nobody compared them with core Candlestick.
 - `custom.lineWidth`, `custom.fillOpacity` and `custom.gradientMode` in a `barchart` and a `candlestick`: the cartesian panel applies them to lines, and core Bar chart applies them to bars.
 

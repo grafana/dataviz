@@ -21,8 +21,9 @@ plugin, so the workflow names that package and uses `discover-plugins` only to s
 - **Compatibility:** levitate checks the plugin's `module.ts` against the latest `@grafana/*` packages.
 - **e2e:** Playwright against every Grafana version that the tested plugin's `grafanaDependency` allows,
   plus an OSS `grafana:nightly` run that never blocks (`grafana-enterprise:nightly` is no longer
-  published). Only for packages with both an `e2e` script and a `playwright.config.ts`. One suite per
-  package, against one build: the default build, or the target that `e2e.target` names.
+  published). Only for packages with both an `e2e` script and a `playwright.config.ts`. One run per
+  package, against one build: the default build, or the target that `e2e.target` names. A package can
+  declare more runs (see `e2e` below).
 - **Bundle size:** a PR comment per plugin with the size change against main.
 
 `plugin-ci.yml` and `plugin-bundle-stats.yml` only run their jobs for packages the change touches; a
@@ -62,6 +63,10 @@ that ships, served by its own compose file on 4001.
   `src/plugin.json`, with no id check.
 - `e2e.compose` is the compose file that serves Grafana, relative to the package. It must mount `dist/`.
   The default is `docker-compose.yaml`.
+- `e2e.run` is the `package.json` script that runs Playwright. The default is `e2e`.
+- `e2e` can also be an array of such objects. CI then does one e2e run for each object, each against its own
+  build and compose file. Each object must have a different `target`. echarts does this: its `e2e` script runs the relations specs against the relations
+  stack, and its `e2e:full` script runs the other specs against the app (`docker-compose.yaml`, port 3020).
 
 A package can also declare `releases`: what it releases that is not a plugin. echarts declares the Renderer:
 
@@ -98,8 +103,12 @@ bundle stats do not. See [RELEASES.md](RELEASES.md#the-renderer).
 - **Build** fails when a target's script built a different plugin than declared, or wrote no
   `dist/plugin.json`.
 - **Compatibility** doesn't fail. levitate flags any type change in an export the plugin uses, and most of
-  those don't break anything at run time. A hit shows as a warning plus a PR comment with the details; the
-  e2e jobs show whether it really breaks. A later clean run for that plugin removes the comment; if a later
+  those don't break anything at run time. A hit shows as a warning. When the PR changes files in the
+  plugin's own directory, discovery marks that package's targets as `touched` and the report also appears as a PR comment: a lockfile or CI change selects
+  every package, and the hit is then usually one the plugin already had. This cuts comment noise and is
+  not a proof: a `@shared` change can add a hit, and it shows as the warning only. The
+  e2e jobs show whether it really breaks. A later clean run for that plugin removes the comment, and so does
+  a run where the PR no longer changes the plugin's files; if a later
   push takes the package out of the PR's changes, that plugin isn't checked again and its comment stays. If levitate
   doesn't finish (an npm outage, a crash), that's a separate "did not finish" warning and comment, never a
   clean pass.

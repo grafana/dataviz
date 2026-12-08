@@ -59,6 +59,7 @@ Default host ports for every Docker stack in the repo. Commands run from the dir
 | `grafana-clock-panel` | standalone | package — `pnpm run server` | Grafana | `3000` | — |
 | `grafana-echarts` | standalone | package — `pnpm run server` | Grafana | `3020` | `GRAFANA_PORT` |
 | `grafana-echarts` | relations build | package — `pnpm run server:relations` | Grafana | `4001` | `GRAFANA_PORT` |
+| `grafana-echarts` | standalone Pie build | package — `pnpm run server:pie` | Grafana | `4015` | `GRAFANA_PORT` |
 | `grafana-echarts` | relations build, nightly | package — `pnpm run server:e2e:nightly` | Grafana | `4002` | `GRAFANA_PORT` |
 | `grafana-echarts` | LGTM | package — `pnpm run server:lgtm` | Grafana | `3010` | `GRAFANA_PORT` |
 | | | | Loki | `3100` | `LOKI_PORT` |
@@ -200,7 +201,7 @@ On a pull request:
 
 - **`ci.yml`** - format, lint, type-check and unit tests for every package, then a build of each plugin the packages publish, checking that the right plugin ended up in `dist/`
 - **`plugin-ci.yml`** - for the packages the PR touches:
-  - a Grafana API compatibility check (levitate). It is non-blocking: a possible incompatibility shows as a warning and a PR comment.
+  - a Grafana API compatibility check (levitate). It is non-blocking: a possible incompatibility shows as a warning, and as a PR comment when the PR changes the plugin's own files.
   - Playwright e2e against every Grafana version the plugin supports
 - **`plugin-bundle-stats.yml`** - a bundle-size comparison against `main`, as a PR comment per plugin
 

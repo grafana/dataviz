@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// The bundle checks of the Renderer (`delivery.2`, `delivery.5`, `delivery.6`, `renderer.9`, decision 4 of the plan),
-// and the checks of `chart-options.json` (`delivery.20`, `delivery.24`).
+// The bundle checks of the Renderer (`delivery.2`, `delivery.5`, `delivery.6`, `renderer.9`, no `@grafana/runtime`
+// module), and the checks of `chart-options.json` (`delivery.20`, `delivery.24`).
 // Usage: node scripts/check-renderer-bundle.mjs [--no-build]
 // It builds the bundle with webpack stats, writes the manifest, then checks the files in `dist-renderer/`.
 // The `delivery.6` and `delivery.2` checks compare the manifest with the functions that wrote it. So they find a
@@ -28,6 +28,7 @@ import {
   TYPES_FILE,
   TYPES_SOURCE,
   expectedValues,
+  readTemplate,
   releaseFileProblems,
   sha256,
   templateProblems,
@@ -167,7 +168,8 @@ for (const [file, source] of [
   const same = !fileProblems.includes(`${file} is missing`) && sha256(path) === sha256(source);
   check('release', same, `${file} ${same ? 'is' : 'is not'} a copy of its source`);
 }
-// renderer.9: the checked-in `src/renderer/renderer.package.json` agrees with the package `package.json`.
+// renderer.9: each peer range of the checked-in `src/renderer/renderer.package.json` accepts the version in the
+// package `package.json`.
 const problems = templateProblems();
 check('renderer.9', problems.length === 0, `renderer.package.json ${problems.join('; ') || 'agrees with its sources'}`);
 
@@ -186,8 +188,8 @@ check(
 );
 check(
   'renderer.9',
-  isDeepStrictEqual(packageJson.peerDependencies, expected.peerDependencies),
-  `peerDependencies ${JSON.stringify(packageJson.peerDependencies)}`
+  isDeepStrictEqual(packageJson.peerDependencies, readTemplate().peerDependencies),
+  `peerDependencies ${JSON.stringify(packageJson.peerDependencies)} are those of renderer.package.json`
 );
 // A dynamic import loads a file, which the sandbox cannot do (`renderer.7`).
 const dynamicImports = code.match(/(?<![\w$.])import\s*\(/g) ?? [];

@@ -1,20 +1,23 @@
 import { type DataFrame, type GrafanaTheme2 } from '@grafana/data';
-import { frameToMultivariate } from 'lib/echarts/converters/multivariate';
+import { frameToMultivariate, seriesToWideFrame } from 'lib/echarts/converters/multivariate';
 import { isNumberField, isTimeField } from 'lib/grafana/narrowing';
 import { getFieldShapeIssue, getTextNumberIssue } from './dataShape';
 import { type ChartDataIssue } from './types';
 
 /**
  * The fix that the too-few-axes message names:
+ * - `series`: the data is the series shape (see `seriesToWideFrame`), where each query or metric name is one axis.
  * - `merge`: more than one frame has a number field, for example one table query for each metric. The chart
  *   reads one frame, so the Merge transformation joins the queries.
  * - `transpose`: one frame with no time field has enough rows to give the axes, so it has one row for each axis.
  * - `add`: neither, so the query needs more number fields.
  * https://grafana.com/docs/grafana/latest/panels-visualizations/query-transform-data/transform-data/
  */
-type TooFewAxesFix = 'merge' | 'transpose' | 'add';
+type TooFewAxesFix = 'series' | 'merge' | 'transpose' | 'add';
 
 const TOO_FEW_AXES_FIX: Record<TooFewAxesFix, string> = {
+  series:
+    'This data has one series for each value, so each query or metric name is one number field. Add a query for each axis.',
   merge: 'To join the queries into one frame, add the Merge transformation.',
   transpose: 'To use one row for each axis, add the Transpose transformation.',
   add: 'Add number fields to the query.',
@@ -24,6 +27,7 @@ const TOO_FEW_AXES_FIX: Record<TooFewAxesFix, string> = {
 export const MULTIVARIATE_ISSUE_MESSAGES = {
   'too-few-axes': (chart: 'radar' | 'parallel', min: number, fix: TooFewAxesFix = 'add') =>
     `${chart === 'radar' ? 'Radar' : 'Parallel coordinates'} needs ${min} or more number fields. Each number field is one axis. ${TOO_FEW_AXES_FIX[fix]}`,
+  'too-many-series': 'The data has too many axes and series to draw. Filter the query.',
   'all-values-empty': 'All values are empty. Check the query, or the time range.',
 };
 
@@ -32,7 +36,8 @@ const MIN_AXES = { radar: 3, parallel: 2 };
 
 /**
  * The data issue of a multivariate frame, with the steps to fix it, else `undefined`.
- * The chart reads one axis for each number field and one polygon or line for each row.
+ * The chart reads one axis for each number field and one polygon or line for each row. For the series shape,
+ * it reads one axis for each query or metric name and one polygon or line for each label set.
  * Data plane: https://grafana.com/developers/dataplane/numeric
  */
 export function getMultivariateIssue(
@@ -43,6 +48,9 @@ export function getMultivariateIssue(
   const shape = getFieldShapeIssue(frames, { number: true });
   if (shape) {
     return getTextNumberIssue(frames) ?? shape;
+  }
+  if (seriesToWideFrame(frames) === 'too-large') {
+    return { reason: 'too-many-series', message: MULTIVARIATE_ISSUE_MESSAGES['too-many-series'] };
   }
   const model = frameToMultivariate(frames, theme, undefined);
   if (!model) {
@@ -63,6 +71,10 @@ export function getMultivariateIssue(
 
 /** The fix for too few axes; see `TooFewAxesFix`. */
 function fixFor(frames: DataFrame[], rows: number, min: number): TooFewAxesFix {
+  // `too-large` does not reach this function: `getMultivariateIssue` returns before it.
+  if (seriesToWideFrame(frames)) {
+    return 'series';
+  }
   const numericFrames = frames.filter((frame) => frame.fields.some(isNumberField));
   if (numericFrames.length > 1) {
     return 'merge';

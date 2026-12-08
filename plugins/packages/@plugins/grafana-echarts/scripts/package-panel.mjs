@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-const expectedPluginId = 'grafana-relations-panel';
+const expectedPluginId = process.argv[2];
+if (!expectedPluginId || !/^grafana-[a-z0-9-]+-panel$/.test(expectedPluginId)) {
+  throw new Error('Usage: node scripts/package-panel.mjs <plugin-id>');
+}
 const repositoryRoot = process.cwd();
 const distDirectory = resolve(repositoryRoot, 'dist');
 const manifest = JSON.parse(readFileSync(join(distDirectory, 'plugin.json'), 'utf8'));
@@ -21,7 +24,7 @@ for (const requiredFile of requiredFiles) {
 const archiveName = `${manifest.id}-${manifest.info.version}.zip`;
 const archivePath = resolve(repositoryRoot, archiveName);
 const checksumPath = `${archivePath}.sha256`;
-const stagingDirectory = mkdtempSync(join(tmpdir(), 'grafana-relations-package-'));
+const stagingDirectory = mkdtempSync(join(tmpdir(), 'grafana-panel-package-'));
 const archiveTimestamp = new Date('1980-01-01T00:00:00.000Z');
 
 const normalizeFiles = (directory, relativeDirectory) =>

@@ -1,0 +1,122 @@
+# Path rules for the PR labels workflow (.github/workflows/pr-labels.yml).
+# Each key is a label that already exists in the repo: GitHub creates a label
+# that does not exist, so check the name with `gh label list` before adding one.
+
+# --- plugin ---
+
+plugin/clock-panel:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-clock-panel/**
+
+plugin/workspace-panel:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-workspace-panel/**
+
+plugin/echarts:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**
+
+# One label per panel family that has a label. A family's folder has the same
+# name in src/modules, src/lib and provisioning/dashboards, so one glob finds
+# all of them. Family code in a shared folder (src/lib/echarts/charts, for
+# example) is not found: set that label by hand. hierarchy, status-history and
+# stream have no label. plugin/echarts/histogram has no folder (histogram is a
+# mode of cartesian), so it is set by hand.
+plugin/echarts/cartesian:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/cartesian/**
+
+plugin/echarts/gauge:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/gauge/**
+
+plugin/echarts/geo:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/geo/**
+
+plugin/echarts/heatmap:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/heatmap/**
+
+plugin/echarts/multivariate:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/multivariate/**
+
+plugin/echarts/piechart:
+  - changed-files:
+      - any-glob-to-any-file:
+          - plugins/packages/@plugins/grafana-echarts/**/part-to-whole/**
+          - plugins/packages/@plugins/grafana-echarts/**/pie/**
+
+plugin/echarts/relations:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/relations/**
+
+plugin/echarts/stat:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/stat/**
+
+plugin/echarts/statetimeline:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/state-timeline/**
+
+shared/core:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@shared/core/**
+
+# --- area ---
+
+area/ci:
+  - changed-files:
+      - any-glob-to-any-file: .github/**
+
+area/renderer:
+  - changed-files:
+      - any-glob-to-any-file:
+          - plugins/packages/@plugins/grafana-echarts/src/renderer/**
+          - plugins/packages/@plugins/grafana-echarts/tests-renderer/**
+          - plugins/packages/@plugins/grafana-echarts/*renderer*
+          - plugins/packages/@plugins/grafana-echarts/scripts/*renderer*
+          - plugins/packages/@plugins/grafana-echarts/scripts/renderer-harness/**
+          - plugins/packages/@plugins/grafana-echarts/docs/renderer.md
+          - .github/workflows/renderer.yml
+
+area/release:
+  - changed-files:
+      - any-glob-to-any-file:
+          - release-please-config.json
+          - .release-please-manifest.json
+          - .github/workflows/release-*.yml
+          - .github/workflows/plugin-publish.yml
+          - .github/actions/release-please/**
+          - .github/actions/RELEASES.md
+
+area/i18n:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/locales/**'
+          - '**/crowdin.yml'
+          - .github/workflows/i18n-*.yml
+          - .github/actions/crowdin-download/**
+          - .github/actions/discover-i18n-packages/**
+
+# Not pnpm-lock.yaml: every dependency bump changes it.
+area/monorepo:
+  - changed-files:
+      - any-glob-to-any-file:
+          - plugins/package.json
+          - plugins/pnpm-workspace.yaml
+          - plugins/turbo.json
+          - plugins/biome.json
+          - plugins/tsconfig.json
+          - plugins/.npmrc
+          - plugins/.nvmrc
+          - plugins/.shared/**
+
+area/dev-stack:
+  - changed-files:
+      - any-glob-to-any-file:
+          - plugins/Dockerfile
+          - plugins/.dockerignore
+          - plugins/docker-compose*.yaml
+          - plugins/provisioning/**

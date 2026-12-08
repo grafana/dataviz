@@ -1,4 +1,5 @@
 import {
+  colorManipulator,
   type Field,
   type FieldConfigSource,
   getDisplayProcessor,
@@ -10,6 +11,7 @@ import { type ECBasicOption } from 'echarts/types/dist/shared';
 import { type HierarchyChartContext } from 'lib/echarts/charts/types';
 import { type HierarchyData, type HierarchyNode } from 'lib/echarts/converters/hierarchy';
 import { createBaseOptions } from 'lib/echarts/options/base';
+import { resolveContrastLabelColor } from 'lib/echarts/options/labels';
 import { getPaletteColorByIndex } from 'lib/echarts/style';
 import { buildHierarchyTooltipModel } from 'lib/echarts/tooltip/hierarchy';
 import { seriesTooltip } from 'lib/echarts/tooltip/option';
@@ -51,7 +53,8 @@ export type HierarchyColorResolver = (
  * - any other scheme (single color, shades, gradient, palettes) colors each
  *   top-level node with the Grafana color mode calculator. The node is the series:
  *   its position is the series index and its name the series name. Deeper nodes
- *   inherit ECharts' derived shades.
+ *   are left to the chart: the treemap inherits the parent color, the sunburst
+ *   uses lighter shades of it (see `withContrastLabels`).
  *
  * See https://grafana.com/docs/grafana/latest/panels-visualizations/configure-standard-options/#color-scheme
  */
@@ -192,14 +195,59 @@ export function getSunburstSeries(data: HierarchyData, ctx: HierarchySeriesConte
     type: 'sunburst',
     radius: [0, '95%'],
     nodeClick: false,
+    // The gaps between the arcs use the panel background, as the treemap borders.
+    // ECharts draws them white in both themes.
+    // https://echarts.apache.org/en/option.html#series-sunburst.itemStyle
+    itemStyle: { borderColor: ctx.theme.colors.background.primary },
     zlevel: ctx.options.zLevel?.series,
-    data: toTreeData(
-      data.roots,
-      makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, ctx.valueFields?.[0]),
-      0,
-      [],
-      ctx.hiddenRoots
+    data: withContrastLabels(
+      toTreeData(
+        data.roots,
+        makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, ctx.valueFields?.[0]),
+        0,
+        [],
+        ctx.hiddenRoots
+      ),
+      ctx.theme
     ),
     tooltip: seriesTooltip(buildHierarchyTooltipModel(ctx), ctx.tooltipSink),
   };
+}
+
+/** How much lighter each sunburst ring is than its parent (0 to 1). */
+const SUNBURST_CHILD_LIGHTEN = 0.25;
+
+/**
+ * Give each sunburst node with no resolved color a lighter shade of its parent
+ * color, and give every label the theme contrast text for its arc color, as the
+ * pie does for inside labels. Without a color, ECharts colors the deeper arcs
+ * from its own palette, not from the parent (the treemap keeps the parent color).
+ * https://echarts.apache.org/en/option.html#series-sunburst.data.label
+ */
+function withContrastLabels(
+  items: HierarchyTreeItem[],
+  theme: GrafanaTheme2,
+  parentColor?: string
+): HierarchyTreeItem[] {
+  return items.map((item) => {
+    const color = item.itemStyle?.color ?? (parentColor != null ? lightenColor(parentColor) : undefined);
+    if (color == null) {
+      return item;
+    }
+    return {
+      ...item,
+      itemStyle: { ...item.itemStyle, color },
+      label: { color: resolveContrastLabelColor(theme, color) },
+      ...(item.children ? { children: withContrastLabels(item.children, theme, color) } : {}),
+    };
+  });
+}
+
+/** A lighter shade of `color`, or `color` itself when it cannot be parsed. */
+function lightenColor(color: string): string {
+  try {
+    return colorManipulator.lighten(color, SUNBURST_CHILD_LIGHTEN);
+  } catch {
+    return color;
+  }
 }

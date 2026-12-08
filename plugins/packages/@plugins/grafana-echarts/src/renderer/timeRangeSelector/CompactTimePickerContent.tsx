@@ -5,6 +5,7 @@ import React, { useId, useState } from 'react';
 import { store, type GrafanaTheme2, type TimeOption } from '@grafana/data';
 import { t } from '@grafana/i18n';
 
+import { MAX_HEIGHT_VAR } from './floating';
 import { TimeRangeContent } from './TimeRangeContent';
 import { TimeRangeList } from './TimeRangeList';
 import { type TimeRangeSelectorProps } from './selectorTypes';
@@ -150,7 +151,7 @@ const getStyles = (theme: GrafanaTheme2) => ({
   container: css({
     width: 300,
     maxWidth: `calc(100vw - ${theme.spacing(2)})`,
-    maxHeight: `calc(100dvh - ${theme.spacing(4)})`,
+    maxHeight: `var(${MAX_HEIGHT_VAR}, calc(100dvh - ${theme.spacing(4)}))`,
     display: 'flex',
     flexDirection: 'column',
     background: theme.colors.background.elevated,

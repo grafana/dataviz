@@ -42,7 +42,7 @@
         "type": "grafana-testdata-datasource",
         "uid": "trlxrdZVk"
       },
-      "description": "Parallel coordinates over the same categorical model as radar: each category (indicator) is one vertical axis, each numeric field (Team) is one polyline crossing them. Toggle \"Chart type\" to Radar to compare on identical data.",
+      "description": "Each numeric field supplies one vertical axis. Each row draws one polyline across the axes. Toggle \"Chart type\" to Radar to compare on identical data.",
       "fieldConfig": {
         "defaults": {
           "color": {

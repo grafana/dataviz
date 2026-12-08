@@ -1,7 +1,7 @@
 import { fieldReducers } from '@grafana/data';
 import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { normalizeRelationsCalcs } from 'lib/echarts/relations/converters/markRead';
-import { type MarkStat } from 'lib/echarts/relations/converters/model';
+import { linkDisplayValue, type MarkStat } from 'lib/echarts/relations/converters/model';
 import { resolveRelationsTimeSlider } from 'lib/echarts/relations/options/timeSlider';
 import { edgeFilters, markFilterable, nodeFilters } from 'lib/echarts/relations/tooltip/filters';
 import {
@@ -52,15 +52,18 @@ export function buildRelationsTooltipModel(
     if (isLinkItem(data)) {
       // `markId` distinguishes parallel edges that share endpoints.
       const mark = data.markId != null ? marks?.links.get(data.markId) : undefined;
-      const rows: TooltipRow[] = [
-        {
+      const value = linkDisplayValue(data);
+      const rows: TooltipRow[] = [];
+      // An edge that has no value has no stat row, as for a node.
+      if (value != null) {
+        rows.push({
           color,
           label: statLabel,
-          value: formatEChartsValue(data.value ?? null, mark?.formatValue ?? formatDerivedMarkValue),
-          rawValue: data.value ?? null,
+          value: formatEChartsValue(value, mark?.formatValue ?? formatDerivedMarkValue),
+          rawValue: value,
           source: mark?.source,
-        },
-      ];
+        });
+      }
       rows.push(...secondaryRows(data.secondaries));
       return {
         header: { label: `${data.source} → ${data.target}`, value: '' },

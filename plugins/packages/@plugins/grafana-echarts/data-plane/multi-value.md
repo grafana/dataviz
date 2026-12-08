@@ -89,7 +89,7 @@ The chart draws on a **category** x-axis (one category per rendered row):
 
 - **Candlestick: single frame only.** Only the first frame with a numeric field
   is used; additional frames are not merged (see
-  [#481](https://github.com/grafana/dataViz/issues/481)). A boxplot draws one
+  [#481](https://github.com/grafana/dataviz/issues/481)). A boxplot draws one
   series for each frame.
 - **Name-convention field mapping.** Candlestick requires `open`/`high`/`low`/
   `close` fields (returns `null` if any is missing). Boxplot has no Grafana-native

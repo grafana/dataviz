@@ -14,14 +14,7 @@ Grafana DOM legend, and the tooltip so all three agree on the same set.
   render variant). `gauge` is a planned third variant and is **not implemented**
   — see [ECharts data specification](#gauge-not-implemented) below.
 
-> **This is the only genuinely multi-frame model in the plugin.** Every other
-> member of the [categorical model](./categorical.md) reads the _first_ frame
-> with a numeric field and drops the rest. Part-to-whole does not use
-> `frameToCategorical` at all: it delegates the whole reduction to Grafana's own
-> `getFieldDisplayValues` (the engine behind core's Stat / Gauge / Pie chart
-> panels), which walks **every** frame. A one-frame-per-series response
-> (Prometheus, the time series "Multi" format) therefore yields one slice per
-> series, and [#73](https://github.com/grafana/dataViz/issues/73) does not apply here.
+Pie and funnel pass every frame to Grafana's `getFieldDisplayValues`. With one reduced value per numeric field, a query that returns one numeric field in each frame produces one slice per frame.
 
 ## Grafana data plane equivalent
 

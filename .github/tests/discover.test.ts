@@ -6,6 +6,7 @@ import { describe, test, type TestContext } from 'node:test';
 import { DISCOVER, type PkgOptions, type RunResult, bash, errors, git, mkPkg, tempDir, writeJson, writeText } from './helpers.ts';
 
 interface Target {
+	touched: boolean;
 	dir: string;
 	pkg: string;
 	id: string;
@@ -21,6 +22,7 @@ interface E2e {
 	script: string;
 	plugin_json: string;
 	compose: string;
+	run: string;
 }
 
 function discover(root: string, args: string[] = [], cwd?: string, env: Record<string, string> = {}): RunResult {
@@ -50,6 +52,7 @@ describe('discover-plugins/discover.sh', () => {
 			assert.deepEqual(targets, [
 				{
 					dir: join(root, 'clock'),
+					touched: true,
 					pkg: '@t/clock',
 					id: 'clock-panel',
 					script: 'build',
@@ -150,8 +153,36 @@ describe('discover-plugins/discover.sh', () => {
 					script: 'build',
 					plugin_json: 'src/plugin.json',
 					compose: 'docker-compose.yaml',
+					run: 'e2e',
 				},
 			]);
+		});
+
+		test('an e2e array gives one entry per run, each with its own script', (t) => {
+			const root = tempDir(t);
+			const dir = mkPkg(root, 'p', {
+				id: 'p-app',
+				scripts: { build: 'x', 'build:panel': 'x', e2e: 'x', 'e2e:full': 'x' },
+				playwright: true,
+				pluginCi: {
+					targets: [
+						{ id: 'p-panel', script: 'build:panel', pluginJson: 'src/panel/plugin.json' },
+						{ id: 'p-app', script: 'build', pluginJson: 'src/plugin.json' },
+					],
+					e2e: [
+						{ url: 'http://127.0.0.1:4001', target: 'p-panel' },
+						{ url: 'http://127.0.0.1:3020', target: 'p-app', run: 'e2e:full' },
+					],
+				},
+			});
+			writeJson(join(dir, 'src/panel/plugin.json'), { id: 'p-panel', dependencies: { grafanaDependency: '>=13.2.0-0' } });
+			assert.deepEqual(
+				ok(discover(root)).e2e.map((suite) => [suite.url, suite.run]),
+				[
+					['http://127.0.0.1:4001', 'e2e'],
+					['http://127.0.0.1:3020', 'e2e:full'],
+				]
+			);
 		});
 
 		test('e2e.url overrides the default', (t) => {
@@ -216,6 +247,8 @@ describe('discover-plugins/discover.sh', () => {
 			{ name: 'rejects an e2e suite with no grafanaDependency to pick versions from', pkg: { id: 'x', scripts: { build: 'x', e2e: 'x' }, playwright: true, grafanaDependency: '' }, error: 'no dependencies.grafanaDependency' },
 			{ name: 'rejects an e2e.target that is not one of the targets', pkg: { id: 'x', scripts: { build: 'x', e2e: 'x' }, playwright: true, pluginCi: { e2e: { target: 'nope' } } }, error: "e2e.target 'nope' is not one of" },
 			{ name: 'rejects an e2e.compose file that does not exist', pkg: { id: 'x', scripts: { build: 'x', e2e: 'x' }, playwright: true, pluginCi: { e2e: { compose: 'missing.yaml' } } }, error: "e2e.compose 'missing.yaml' does not exist" },
+			{ name: 'rejects an e2e.run that package.json does not define', pkg: { id: 'x', scripts: { build: 'x', e2e: 'x' }, playwright: true, pluginCi: { e2e: [{}, { run: 'e2e:nope' }] } }, error: "e2e.run 'e2e:nope' is not in" },
+			{ name: 'rejects two e2e runs of one build', pkg: { id: 'x', scripts: { build: 'x', e2e: 'x', 'e2e:full': 'x' }, playwright: true, pluginCi: { e2e: [{}, { target: 'x', run: 'e2e:full' }] } }, error: 'each run must have a different e2e.target' },
 			{ name: 'rejects an empty releases list', pkg: { id: 'x', pluginCi: { releases: [] } }, error: 'releases must be a non-empty array' },
 			{ name: 'rejects a releases entry that is not an object', pkg: { id: 'x', pluginCi: { releases: ['x-renderer'] } }, error: 'releases[0] must be an object' },
 			{ name: 'rejects a release with no id', pkg: { id: 'x', pluginCi: { releases: [{ script: 'build', dist: 'out' }] } }, error: "release id '' must match" },
@@ -283,6 +316,8 @@ describe('discover-plugins/discover.sh', () => {
 
 	const badE2e: { name: string; e2e: unknown; error: string }[] = [
 		{ name: 'rejects an e2e block that is not an object', e2e: 'http://127.0.0.1:3020', error: 'e2e must be an object' },
+		{ name: 'rejects an empty e2e array', e2e: [], error: 'e2e must be an object' },
+		{ name: 'rejects a bad e2e.compose in the second run', e2e: [{}, { target: 'x', compose: '../compose.yaml' }], error: 'e2e.compose must be a relative path' },		{ name: 'rejects an e2e.run that is not a script name', e2e: [{ run: 'e2e; rm -rf .' }], error: 'e2e.run must be the name' },
 		{ name: 'rejects an e2e.url that is not a string', e2e: { url: 3020 }, error: 'e2e.url must be an http:// or https:// URL' },
 		{ name: 'rejects an e2e.url that is not an http(s) URL', e2e: { url: '127.0.0.1:3020' }, error: 'e2e.url must be an http:// or https:// URL' },
 		{ name: 'rejects an e2e.target that is not a string', e2e: { target: 1 }, error: 'e2e.target must be the id' },
@@ -361,6 +396,23 @@ describe('discover-plugins/discover.sh', () => {
 			change(cwd, `${root}/clock/src/module.ts`);
 			assert.deepEqual(selected(cwd, root, base), { targets: ['clock-panel'], e2e: ['@t/clock'] });
 		});
+
+		test('a lockfile change selects all targets without marking their packages touched', (t) => {
+			const { cwd, root, base } = repo(t);
+			change(cwd, 'plugins/pnpm-lock.yaml');
+			const { targets } = ok(discover(root, [base], cwd));
+			assert.deepEqual(targets.map(({ id, touched }) => [id, touched]), [['clock-panel', false], ['echarts-app', false]]);
+		});
+
+		for (const shared of ['plugins/pnpm-lock.yaml', 'plugins/.shared/webpack-shared.mjs']) {
+			test(`a change to ${shared} and clock marks only clock touched`, (t) => {
+				const { cwd, root, base } = repo(t);
+				change(cwd, shared);
+				change(cwd, `${root}/clock/src/module.ts`);
+				const { targets } = ok(discover(root, [base], cwd));
+				assert.deepEqual(targets.map(({ id, touched }) => [id, touched]), [['clock-panel', true], ['echarts-app', false]]);
+			});
+		}
 
 		test('a change inside one package keeps only the releases of that package', (t) => {
 			const { cwd, root, base } = repo(t);

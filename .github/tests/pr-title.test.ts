@@ -1,0 +1,56 @@
+// scripts/pr-title.sh: which PR titles release-please can read.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, test } from 'node:test';
+import { REPO, SCRIPTS, bash } from './helpers.ts';
+
+const SCRIPT = join(SCRIPTS, 'pr-title.sh');
+
+function check(title: string, bypass = 'false') {
+	return bash(SCRIPT, [], { env: { PR_TITLE: title, BYPASS: bypass } });
+}
+
+describe('scripts/pr-title.sh', () => {
+	for (const title of [
+		'fix(relations): keep the legend order',
+		'feat: add a panel',
+		'feat(renderer)!: drop the old option',
+		'chore(main): release grafana-echarts-renderer 0.17.0',
+	]) {
+		test(`passes "${title}"`, () => {
+			assert.equal(check(title).status, 0);
+		});
+	}
+
+	for (const title of [
+		'Merge pull request #299 from grafana/some-branch',
+		'Fix the legend order',
+		'fix:no space',
+		'fix(ui):',
+		'feature(relations): wrong type',
+	]) {
+		test(`fails "${title}" and says how to fix it`, () => {
+			const script = check(title);
+			assert.equal(script.status, 1);
+			assert.match(script.stdout, /^::error::.*release-please.*no-changelog/);
+			assert.ok(!script.stdout.includes(title), 'the title must not be printed');
+		});
+	}
+
+	// The script has its own copy of the type list.
+	test('passes every type in release-please-config.json', () => {
+		const config = JSON.parse(readFileSync(join(REPO, 'release-please-config.json'), 'utf8'));
+		const types: string[] = config['changelog-sections'].map((section: { type: string }) => section.type);
+		assert.ok(types.length > 0);
+		for (const type of types) {
+			assert.equal(check(`${type}: a change`).status, 0, type);
+		}
+	});
+
+	test('passes any title with the bypass, and says so', () => {
+		const script = check('Fix the legend order', 'true');
+		assert.equal(script.status, 0);
+		assert.match(script.stdout, /^::notice::.*no-changelog/);
+	});
+});

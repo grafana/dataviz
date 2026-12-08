@@ -1,25 +1,36 @@
-import { flip, type Placement, shift } from '@floating-ui/react';
+import { detectOverflow, type Middleware, type Placement } from '@floating-ui/react';
 
-export const BOUNDARY_ELEMENT_ID = 'floating-boundary';
+const ABOVE: Partial<Record<Placement, Placement>> = {
+  bottom: 'top',
+  'bottom-start': 'top-start',
+  'bottom-end': 'top-end',
+};
 
-export function getPositioningMiddleware(placement?: Placement) {
-  const middleware = [];
+/** The CSS variable with the height that the time range picker has on its side of the button. */
+export const MAX_HEIGHT_VAR = '--time-range-picker-max-height';
 
-  const flipMiddleware = flip({
-    // Ensure we flip to the perpendicular axis if it doesn't fit
-    // on narrow viewports.
-    crossAxis: 'alignment',
-    fallbackAxisSideDirection: 'end',
-    boundary: document.getElementById(BOUNDARY_ELEMENT_ID) ?? undefined,
-  });
-  const shiftMiddleware = shift();
+/** Below this height the picker opens above its button, if there is more space there. */
+export const MIN_HEIGHT_BELOW = 240;
 
-  // Prioritize flip over shift for edge-aligned placements only.
-  if (placement?.includes('-')) {
-    middleware.push(flipMiddleware, shiftMiddleware);
-  } else {
-    middleware.push(shiftMiddleware, flipMiddleware);
-  }
-
-  return middleware;
+/**
+ * Flips a bottom placement to the top only when the space below the button is too small.
+ * It reads the space and not the picker's height, so a tab change does not move the picker.
+ */
+export function flipWhenShort(gap: number, padding: number, minHeight = MIN_HEIGHT_BELOW): Middleware {
+  return {
+    name: 'flipWhenShort',
+    async fn(state) {
+      const placement = ABOVE[state.placement];
+      if (!placement) {
+        return {};
+      }
+      const overflow = await detectOverflow(state, { padding });
+      const below = state.rects.floating.height - overflow.bottom;
+      const above = -overflow.top - state.rects.reference.height - 2 * gap;
+      if (below >= minHeight || above <= below) {
+        return {};
+      }
+      return { reset: { placement } };
+    },
+  };
 }

@@ -57,15 +57,13 @@ export const showIfBarOption = showIfSeriesTypes(['bar']);
 /** The `showIf` of a value label option. Candlestick, boxplot and histogram draw no value labels. */
 export const showIfValueLabelOption = showIfSeriesTypes(['line', 'bar', 'scatter', 'effectScatter']);
 
-/** The `showIf` of an x tick option. A histogram does not read the x tick options. */
-export const showIfXTickOption = showIfSeriesTypes([
-  'line',
-  'bar',
-  'scatter',
-  'effectScatter',
-  'candlestick',
-  'boxplot',
-]);
+const xTickSeriesTypes = ['line', 'bar', 'scatter', 'effectScatter', 'candlestick', 'boxplot'];
+
+/** The `showIf` of an x tick option that a histogram does not read. */
+export const showIfXTickOption = showIfSeriesTypes(xTickSeriesTypes);
+
+/** The `showIf` of "X tick rotation". A histogram rotates the bucket labels. */
+export const showIfXTickRotateOption = showIfSeriesTypes([...xTickSeriesTypes, 'histogram']);
 
 /** The `showIf` of an annotation option. Boxplot and histogram have no time axis, so they draw no annotations. */
 export const showIfAnnotationOption = showIfSeriesTypes(['line', 'bar', 'scatter', 'effectScatter', 'candlestick']);

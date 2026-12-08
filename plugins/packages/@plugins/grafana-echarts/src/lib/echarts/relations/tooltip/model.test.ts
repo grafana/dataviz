@@ -350,6 +350,27 @@ describe('buildRelationsTooltipModel', () => {
 
       expect(model(linkParams({ source: 'gateway', target: 'db', markId: 'e1', value: 3.5 })).rows).toHaveLength(1);
     });
+
+    // The layout gives a null edge the weight 1. The tooltip must not show that number.
+    it('omits the value row for an edge that has no value', () => {
+      const model = modelFor([wideNodes(), wideEdges()]);
+
+      const link = linkParams({ source: 'gateway', target: 'db', markId: 'e1', value: 1, rawValue: null });
+
+      expect(model(link).rows).toEqual([]);
+    });
+
+    it('shows no number for a null edge in a node’s edge list', () => {
+      const edges = toDataFrame({
+        name: 'edges',
+        meta: { type: GRAPH_EDGES_WIDE },
+        fields: [{ name: 'e', type: FieldType.number, labels: { source: 'a', target: 'b' }, values: [null] }],
+      });
+
+      const rows = modelFor([edges])(nodeParams({ id: 'a', name: 'a' })).rows;
+
+      expect(rows.map((row) => [row.label, row.value])).toEqual([['→ b', '']]);
+    });
   });
 
   describe('a node’s edges', () => {

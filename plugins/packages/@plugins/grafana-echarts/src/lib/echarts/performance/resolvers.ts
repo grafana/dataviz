@@ -25,7 +25,7 @@ import { type PanelOptions } from 'types';
 /**
  * Both density measures for a set of already-flattened series value arrays.
  * `getSeriesDensity` below is the frame-shaped entry point; the category-axis
- * converter has its series flattened already (`frameToCategorical`) and calls
+ * converter has its series aligned by category already and calls
  * this directly, so both cartesian paths measure density the same way.
  */
 export function getDensityFromSeriesValues(seriesValues: ReadonlyArray<readonly unknown[]>): SeriesDensity {

@@ -1,7 +1,7 @@
 import { type SankeySeriesOption } from 'echarts';
 
 import { toSankeyLinks } from 'lib/echarts/relations/converters/dag';
-import { type NodeGraphData, type RelationLink, type RelationNode } from 'lib/echarts/relations/converters/model';
+import { type NodeGraphData, type RelationNode } from 'lib/echarts/relations/converters/model';
 
 import { seriesTooltip } from 'lib/echarts/tooltip/option';
 
@@ -27,7 +27,8 @@ import {
 } from 'lib/echarts/relations/options/labels';
 import { getRelationsViewState, resolveRelationsRoam } from 'lib/echarts/relations/options/view';
 import { buildRelationsTooltipModel } from 'lib/echarts/relations/tooltip/model';
-import { type RelationsLinkItem, type RelationsNodeItem } from 'lib/echarts/relations/tooltip/types';
+import { toFlowLinkItems } from 'lib/echarts/relations/options/items';
+import { type RelationsNodeItem } from 'lib/echarts/relations/tooltip/types';
 import { type RelationsSankeyNodeAlign, type RelationsSankeyOrient } from 'editor/relations/types';
 
 /**
@@ -135,24 +136,6 @@ function isLocalFraction(value: number | undefined): value is number {
   return value != null && value >= 0 && value <= 1;
 }
 
-/** Map the model's links to ECharts sankey link items. */
-function toSankeyLinkItems(links: RelationLink[]): RelationsLinkItem[] {
-  return links.map((link) => {
-    // `markKey` distinguishes edges that share a field name.
-    const item: RelationsLinkItem = { source: link.source, target: link.target, markId: link.markKey ?? link.id };
-    if (link.value != null) {
-      item.value = link.value;
-    }
-    if (link.secondaries != null) {
-      item.secondaries = link.secondaries;
-    }
-    if (link.color != null) {
-      item.lineStyle = { color: link.color };
-    }
-    return item;
-  });
-}
-
 /** Report links removed by the cycle policy. */
 export function getSankeyDroppedNoticeText(droppedCount: number): string | undefined {
   if (droppedCount <= 0) {
@@ -208,7 +191,7 @@ export function getSankeySeries(data: NodeGraphData, ctx: RelationsSeriesContext
     lineStyle: getSankeyLinkStyle(ctx.options),
     zlevel: ctx.options.zLevel?.series,
     data: toSankeyNodeItems(data.nodes),
-    links: toSankeyLinkItems(links),
+    links: toFlowLinkItems(links),
     tooltip: seriesTooltip(buildRelationsTooltipModel(ctx.marks, ctx.options), ctx.tooltipSink),
   };
 

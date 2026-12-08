@@ -54,11 +54,11 @@ it('keeps the Show values condition of Value label position', () => {
 });
 
 describe.each(['xTickRotate', 'xTickLabelMaxLength', 'xTickLabelSpacing'])('%s', (path) => {
-  it('shows for each series type and hides in histogram mode', () => {
+  it('shows for each series type, and only X tick rotation shows for a histogram', () => {
     for (const seriesType of seriesTypes) {
       expect(shown(path, { seriesType })).toBe(true);
     }
-    expect(shown(path, { seriesType: 'histogram' })).toBe(false);
+    expect(shown(path, { seriesType: 'histogram' })).toBe(path === 'xTickRotate');
   });
 });
 
