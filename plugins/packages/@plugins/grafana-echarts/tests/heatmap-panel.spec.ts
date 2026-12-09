@@ -93,6 +93,9 @@ test.describe('dense cells', () => {
     await expect(tooltip.getByText(DATA_LINK)).toBeHidden();
 
     await page.mouse.click(cell.x, cell.y);
+    // Move the pointer outside the plot and the tooltip: a pinned tooltip must stay open. Moving the pointer
+    // to (0, 0) is how cartesian-proximity-hover.spec.ts leaves the plot.
+    await page.mouse.move(0, 0);
     await expect(tooltip.getByText(DATA_LINK)).toBeVisible();
     await expectCell();
   });
