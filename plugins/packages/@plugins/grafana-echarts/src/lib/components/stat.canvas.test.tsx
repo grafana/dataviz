@@ -1,5 +1,11 @@
 import { VizOrientation } from '@grafana/data';
-import { BigValueColorMode, BigValueGraphMode, BigValueJustifyMode, BigValueTextMode } from '@grafana/schema';
+import {
+  BigValueColorMode,
+  BigValueGraphMode,
+  BigValueJustifyMode,
+  BigValueTextMode,
+  PercentChangeColorMode,
+} from '@grafana/schema';
 import { normalizeCanvasEvents } from 'test/canvas';
 import { height, width } from 'test/panel';
 import {
@@ -103,6 +109,13 @@ describe('stat canvas snapshots', () => {
   });
 
   describe('text mode', () => {
+    // Four cells with no names. The automatic mode shows the names of four values, and Value does not.
+    it('Value: four values in a grid, with no names', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([seriesFrame(4)], { textMode: BigValueTextMode.Value });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
     it('Name: the name as the large text', async () => {
       const { defaultEvents, seriesEvents } = await renderStat([cpuFrame], { textMode: BigValueTextMode.Name });
 
@@ -206,9 +219,40 @@ describe('stat canvas snapshots', () => {
 
       expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
     });
+
+    // The increase has a red arrow up and a red "106%".
+    it('the color mode Inverted', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([cpuFrame], {
+        ...withChange,
+        percentChangeColorMode: PercentChangeColorMode.Inverted,
+      });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
+    // Four cells. Each percent change has the color of its value text, for an increase and for a decrease.
+    it('the color mode Same as Value, four values in a grid', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([seriesFrame(4)], {
+        showPercentChange: true,
+        percentChangeColorMode: PercentChangeColorMode.SameAsValue,
+      });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
   });
 
   describe('text size', () => {
+    // The percent change is 40px, and not a size from the size of the value.
+    it('a set size for the percent change', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([cpuFrame], {
+        ...valueAndName,
+        showPercentChange: true,
+        text: { percentSize: 40 },
+      });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
     // The name is 40px and the value is 60px, and not the sizes that fit the cell. The sparkline has the
     // space below the two texts.
     it('a set size for the name and for the value', async () => {
