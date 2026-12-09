@@ -127,6 +127,7 @@ gauge have the two options. Grafana keeps the standard field options. Core Stat 
 of Grafana 13. Its other rules are for the Angular Singlestat and Graph panels. Grafana 13.3.0 does not have
 those panels: it changes them to core Stat and core Time series when it loads the dashboard
 (`autoMigrateAngular`), so this panel never gets them as the previous type. This panel does not have those rules.
+The result of the change also has the options that Grafana kept for this panel type.
 
 ## Migration of the panel JSON
 
