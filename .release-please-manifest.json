@@ -1,5 +1,5 @@
 {
   ".": "0.23.1",
   "plugins/packages/@plugins/grafana-echarts/src/modules/relations": "0.3.0",
-  "plugins/packages/@plugins/grafana-echarts/src/modules/part-to-whole": "0.2.0"
+  "plugins/packages/@plugins/grafana-echarts/src/modules/part-to-whole": "0.3.0"
 }
