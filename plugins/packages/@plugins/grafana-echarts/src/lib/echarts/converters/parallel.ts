@@ -1,18 +1,20 @@
 import { type DataFrame, type FieldConfigSource, type GrafanaTheme2 } from '@grafana/data';
 import { frameToMultivariate, type MultivariateItem } from 'lib/echarts/converters/multivariate';
+import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 
 /**
  * A single parallel-coordinates axis.
  *
- * `name` is the label drawn at the axis. Unlike radar, parallel carries no
- * per-axis `max`: each axis fully auto-scales from its own data range (the caller
- * sets `type: 'value'`), which is the point of parallel coordinates — comparing
- * every dimension on its own independent scale.
+ * `name` is the label drawn at the axis. `min` and `max` (optional) are the
+ * standard Min and Max options of the field. When one is omitted, the axis
+ * auto-scales that side from its own data range (the caller sets `type: 'value'`).
  *
- * See https://echarts.apache.org/en/option.html#parallelAxis
+ * See https://echarts.apache.org/en/option.html#parallelAxis.min
  */
 export interface ParallelAxis {
   name: string;
+  min?: number;
+  max?: number;
 }
 
 /**
@@ -55,7 +57,8 @@ export interface ParallelData {
  * - Each number field is one axis.
  * - Each visible row is one polyline. A row hidden by the legend toggle draws no line.
  *
- * Unlike radar, no per-axis `max` is derived — each parallel axis auto-scales.
+ * Unlike radar, no per-axis `max` is derived from the data. Each parallel axis auto-scales
+ * on each side that the standard Min and Max options do not set.
  *
  * See https://echarts.apache.org/en/option.html#series-parallel
  *
@@ -80,7 +83,10 @@ export function parallelToEChartsOption(
     lineStyle: { color: item.color },
   }));
 
-  const axes: ParallelAxis[] = model.axes.map(({ name }) => ({ name }));
+  const axes: ParallelAxis[] = model.axes.map(({ name, field }) => {
+    const { min, max } = getFieldMinMax(field);
+    return { name, ...(min !== undefined && { min }), ...(max !== undefined && { max }) };
+  });
 
   return { axes, data, items };
 }

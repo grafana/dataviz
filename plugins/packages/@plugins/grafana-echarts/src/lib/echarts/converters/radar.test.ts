@@ -109,6 +109,19 @@ describe('radarToEChartsOption', () => {
       expect(result!.indicator.map((i) => i.name)).toEqual(['Budget', 'Actual', 'Forecast']);
     });
 
+    it('sets the bounds of one indicator from the Min and Max of its field only', () => {
+      const frame = tableFrame();
+      frame.fields[2].config = { min: 5, max: 100 };
+      // A cleared Max is saved as `null`: the data max applies.
+      frame.fields[3].config = { min: 0, max: null };
+
+      expect(radarToEChartsOption([frame], theme)!.indicator).toStrictEqual([
+        { name: 'Budget', max: 43 },
+        { name: 'Actual', min: 5, max: 100 },
+        { name: 'Forecast', min: 0, max: 30 },
+      ]);
+    });
+
     it('leaves the indicator max unset on an axis with no value', () => {
       const frame = toDataFrame({
         fields: [

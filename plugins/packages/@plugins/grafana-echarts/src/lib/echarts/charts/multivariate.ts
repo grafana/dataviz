@@ -117,7 +117,7 @@ function buildParallelOption(ctx: ChartContext, isGrafanaLegend: boolean): EChar
       isGrafanaLegend ? undefined : options.legend,
       parallel.axes.map((axis) => axis.name)
     ),
-    parallelAxis: parallel.axes.map((axis, dim) => ({ dim, name: axis.name, type: 'value' })),
+    parallelAxis: parallel.axes.map((axis, dim) => ({ ...axis, dim, type: 'value' })),
     series: [
       {
         type: 'parallel',

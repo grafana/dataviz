@@ -38,7 +38,18 @@ describe('parallelToEChartsOption', () => {
     it('omits a per-axis max — each axis carries only a name (auto-scales, unlike radar)', () => {
       const result = parallelToEChartsOption([tableFrame()], theme);
 
-      expect(result!.axes).toEqual([{ name: 'Budget' }, { name: 'Actual' }, { name: 'Forecast' }]);
+      expect(result!.axes).toStrictEqual([{ name: 'Budget' }, { name: 'Actual' }, { name: 'Forecast' }]);
+    });
+
+    it('sets the bounds of one axis from the Min and Max of its field only', () => {
+      const frame = tableFrame();
+      frame.fields[2].config = { min: 0, max: 100 };
+
+      expect(parallelToEChartsOption([frame], theme)!.axes).toStrictEqual([
+        { name: 'Budget' },
+        { name: 'Actual', min: 0, max: 100 },
+        { name: 'Forecast' },
+      ]);
     });
 
     it('draws no line for a row hidden by the legend toggle, and keeps its source row', () => {
