@@ -13,15 +13,10 @@ import {
   resolveFieldStack,
   resolveFieldStyleOptions,
 } from 'lib/echarts/converters/fieldOverrides';
-import {
-  findColorByField,
-  getStacks,
-  resolveDrawnValues,
-  resolveSeriesValues,
-} from 'lib/echarts/converters/cartesianValues';
+import { findColorByField, resolveDrawnPositions, resolveSeriesValues } from 'lib/echarts/converters/cartesianValues';
 import { forEachTimeSeriesField, type TimeSeriesFieldRef } from 'lib/echarts/converters/frames';
 import { isSpanNullsThreshold, spannedRows } from 'lib/echarts/converters/spanNulls';
-import { type DrawnSeries, stackedLineSeries, stackTop } from 'lib/echarts/converters/stackedLines';
+import { type DrawnSeries, stackedLineSeries } from 'lib/echarts/converters/stackedLines';
 import { type CartesianLayout } from 'lib/echarts/converters/types';
 import { resolvePanelStacking } from 'lib/echarts/options/bars';
 import { buildCartesianSeries } from 'lib/echarts/options/cartesian';
@@ -163,17 +158,12 @@ export function getBarAlignmentAxes(ctx: CartesianContextWithOverlay): BarAlignm
 /**
  * The points that the proximity hover tests, one entry for each series of `timeSeriesToEChartsOption`,
  * with the same data indexes. `y` is the position where the series draws the point: the drawn value
- * (see `resolveDrawnValues`) plus the stack below it. A point with no field value is a gap.
+ * (see `resolveDrawnPositions`). A point with no field value is a gap.
  */
 export function timeSeriesHoverPoints(ctx: CartesianContextWithOverlay): SeriesPoints[] {
   const { refs, sources } = getTimeSeriesSources(ctx);
   const cartesian = sources.filter((_, i) => refs[i].type !== 'heatmap');
-  const positions = resolveDrawnValues(cartesian, resolvePanelStacking(ctx.options));
-  for (const indexes of getStacks(cartesian).values()) {
-    const stack = indexes.map((index) => positions[index]);
-    const tops = stack.map((values, k) => values.map((_, point) => stackTop(stack, k, point)));
-    indexes.forEach((index, k) => (positions[index] = tops[k]));
-  }
+  const positions = resolveDrawnPositions(cartesian, resolvePanelStacking(ctx.options));
 
   let cartesianIndex = 0;
   return refs.map(({ field, timeField, type }, i) => {

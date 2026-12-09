@@ -2,7 +2,14 @@
 // The stat panel uses it. This file has no ECharts code.
 // It gives the ranges of the `Sparkline` component of `@grafana/ui`:
 // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/Sparkline/utils.ts
-import { type FieldSparkline, FieldType, guessDecimals, roundDecimals } from '@grafana/data';
+import {
+  type FieldSparkline,
+  FieldType,
+  guessDecimals,
+  isLikelyAscendingVector,
+  roundDecimals,
+  sortDataFrame,
+} from '@grafana/data';
 
 /** A closed range `[min, max]`. */
 export type SparklineRange = [number, number];
@@ -15,6 +22,27 @@ export interface SparklineRect {
   y: number;
   width: number;
   height: number;
+}
+
+/** The sparkline with its rows in ascending x order, as `preparePlotFrame` of core. */
+export function prepareSparkline(sparkline: FieldSparkline): FieldSparkline {
+  const { x, y } = sparkline;
+  if (!x || isLikelyAscendingVector(x.values)) {
+    return sparkline;
+  }
+  const frame = sortDataFrame({ fields: [x, y], length: y.values.length }, 0);
+  return { ...sparkline, x: frame.fields[0], y: frame.fields[1] };
+}
+
+/**
+ * The longest x distance between two rows that the line joins: the interval of a time field
+ * (`config.interval`). `undefined` when the field has no interval. Core adds a null row for each missing
+ * interval (`applyNullInsertThreshold`). This panel splits the line instead, so the work does not grow with
+ * the length of the gap.
+ */
+export function getSparklineMaxGap({ x }: FieldSparkline): number | undefined {
+  const interval = x?.type === FieldType.time ? x.config.interval : undefined;
+  return interval && interval > 0 ? interval : undefined;
 }
 
 /**
@@ -74,24 +102,29 @@ export interface SparklineGeometryInput {
   yRange: SparklineRange;
   /** The rectangle that the ranges fill, in pixels. */
   rect: SparklineRect;
+  /** Two rows with an x distance larger than this value are not joined. Unset joins all rows. */
+  maxGap?: number;
 }
 
 /**
  * The points of the line in pixels. A value that is not a number ends a segment, so the line has a gap there.
+ * An x distance larger than `maxGap` also ends a segment.
  * The y axis goes up: the minimum of `yRange` is at the bottom of the rectangle.
  */
 export function layoutSparklineSegments(input: SparklineGeometryInput): SparklinePoint[][] {
-  const { x, y, xRange, yRange, rect } = input;
+  const { x, y, xRange, yRange, rect, maxGap } = input;
   const segments: SparklinePoint[][] = [];
   let segment: SparklinePoint[] = [];
 
   for (let index = 0; index < y.length; index++) {
     const value = y[index];
-    if (typeof value !== 'number' || Number.isNaN(value)) {
-      if (segment.length > 0) {
-        segments.push(segment);
-        segment = [];
-      }
+    const isNumber = typeof value === 'number' && !Number.isNaN(value);
+    const isAfterGap = x !== undefined && maxGap !== undefined && index > 0 && x[index] - x[index - 1] > maxGap;
+    if ((!isNumber || isAfterGap) && segment.length > 0) {
+      segments.push(segment);
+      segment = [];
+    }
+    if (!isNumber) {
       continue;
     }
     segment.push([

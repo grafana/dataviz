@@ -4837,6 +4837,27 @@
         "core": { "root": "options", "path": "cellGap" }
       },
       {
+        "path": "rowsFrame.value",
+        "description": "The name of the cell value in the tooltip.",
+        "tier": "default",
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "rowsFrame.value" }
+      },
+      {
+        "path": "cellValues.unit",
+        "description": "The unit of the cell values.",
+        "tier": "default",
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "cellValues.unit" }
+      },
+      {
+        "path": "cellValues.decimals",
+        "description": "The number of decimals of the cell values. Empty picks a number.",
+        "tier": "default",
+        "schema": { "type": "number" },
+        "core": { "root": "options", "path": "cellValues.decimals" }
+      },
+      {
         "path": "filterValues.le",
         "description": "Do not show a cell with a value that is this value or less.",
         "tier": "default",

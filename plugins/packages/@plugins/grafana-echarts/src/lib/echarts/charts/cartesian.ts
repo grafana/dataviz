@@ -15,7 +15,7 @@ import {
 } from 'editor/types';
 import { buildCartesianYAxes, getAxisGridSpacing } from 'lib/echarts/axes/yAxes';
 import { isCartesianSingleValueSeriesType, isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
-import { categoryCartesianToEChartsOption } from 'lib/echarts/converters/categoryCartesian';
+import { categoryCartesianToEChartsOption, categoryPoints } from 'lib/echarts/converters/categoryCartesian';
 import { categoryCartesianFields } from 'lib/echarts/converters/categoryCartesianModel';
 import {
   resolveFieldSeriesType,
@@ -219,6 +219,14 @@ function buildTimeOption(
   };
 }
 
+/** Core Bar chart turns the bars in a tall panel. Only a bar panel turns: a category line chart stays upright. */
+function isHorizontalCategory(
+  { seriesType, options }: ChartContext,
+  { plotWidth, plotHeight }: Pick<BaseOptionParts, 'plotWidth' | 'plotHeight'>
+): boolean {
+  return seriesType === 'bar' && isHorizontalBars(options.orientation, true, plotWidth, plotHeight);
+}
+
 /** Category-axis cartesian: plain y-values over a category x-axis, or horizontal bars. */
 function buildCategoryOption(
   ctx: ChartContext<CartesianSingleValueSeriesType>,
@@ -230,9 +238,7 @@ function buildCategoryOption(
     throw new Error(`Categorical-x requires a cartesian series type! ${seriesType}`);
   }
 
-  // Core Bar chart turns the bars in a tall panel. Only a bar panel turns: a
-  // category line chart stays upright.
-  const horizontal = seriesType === 'bar' && isHorizontalBars(options.orientation, true, plotWidth, plotHeight);
+  const horizontal = isHorizontalCategory(ctx, { plotWidth, plotHeight });
   const plotLength = horizontal ? plotHeight : plotWidth;
   const categoryData = categoryCartesianToEChartsOption({ ...ctx, seriesType }, { horizontal, plotLength });
   const axisStyle = getCartesianAxisStyle(theme);
@@ -638,6 +644,19 @@ export const cartesianChartModule: ChartModule = {
       return undefined;
     }
     return timeSeriesHoverPoints({ ...ctx, seriesType, frames: cartesianTimeFrames(ctx) });
+  },
+
+  getNavPoints(ctx: CartesianContext, plot) {
+    const seriesType = ctx.seriesType;
+    // The same paths as `buildOption`. A histogram draws custom shapes, so it has no navigation.
+    if (isHistogramPanel(ctx) || !isCartesianSingleValueSeriesType(seriesType)) {
+      return undefined;
+    }
+    if (framesHaveTimeField(ctx.frames)) {
+      const series = timeSeriesHoverPoints({ ...ctx, seriesType, frames: cartesianTimeFrames(ctx) });
+      return { series, horizontal: false };
+    }
+    return { series: categoryPoints({ ...ctx, seriesType }), horizontal: isHorizontalCategory(ctx, plot) };
   },
 
   getTooltipDimensions(ctx) {

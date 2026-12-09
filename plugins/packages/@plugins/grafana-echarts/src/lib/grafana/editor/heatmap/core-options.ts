@@ -199,6 +199,31 @@ export function addCoreHeatmapOptions(builder: PanelOptionsEditorBuilder<PanelOp
       settings: { min: 0, max: 25 },
       showIf: isBinned,
     })
+    // As in core, calculated buckets have no value name.
+    .addTextInput({
+      path: 'rowsFrame.value',
+      name: 'Value name',
+      description: 'The name of the cell value in the tooltip.',
+      category: cellCategory,
+      settings: { placeholder: 'Value' },
+      showIf: (options) => isBinned(options) && options.calculate !== true,
+    })
+    .addUnitPicker({
+      path: 'cellValues.unit',
+      name: 'Unit',
+      description: 'The unit of the cell values.',
+      category: cellCategory,
+      settings: { isClearable: true },
+      showIf: isBinned,
+    })
+    .addNumberInput({
+      path: 'cellValues.decimals',
+      name: 'Decimals',
+      description: 'The number of decimals of the cell values. Empty picks a number.',
+      category: cellCategory,
+      settings: { placeholder: 'Auto' },
+      showIf: isBinned,
+    })
     .addNumberInput({
       path: 'filterValues.le',
       name: 'Hide cells with values <=',

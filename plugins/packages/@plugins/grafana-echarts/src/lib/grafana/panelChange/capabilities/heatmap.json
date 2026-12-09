@@ -46,8 +46,7 @@
       "note": "The chart sets the tick alignment."
     },
     "rowsFrame.value": {
-      "status": "cosmetic",
-      "note": "The tooltip has no value name."
+      "status": "supported"
     },
     "color": {
       "status": "supported"
@@ -70,8 +69,7 @@
       }
     },
     "cellValues": {
-      "status": "cosmetic",
-      "note": "The cell values have no unit and no decimals setting."
+      "status": "supported"
     },
     "legend": {
       "status": "supported",

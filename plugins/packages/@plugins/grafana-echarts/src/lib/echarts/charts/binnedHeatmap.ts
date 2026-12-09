@@ -1,4 +1,5 @@
-import { getDisplayProcessor, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
+import { getDisplayProcessor } from '@grafana/data';
+import { TooltipDisplayMode } from '@grafana/schema';
 import { type VizLegendItem } from '@grafana/ui';
 import { debug, LOG_LEVELS } from 'development';
 import type { TimeAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
@@ -23,7 +24,11 @@ import {
   getBinnedHeatmapSeries,
   getBinnedHeatmapVisualMap,
   getBinnedHeatmapYAxis,
+  getBinnedHeatmapYFormatter,
 } from 'lib/echarts/options/binnedHeatmap';
+import { getHeatmapColorAt } from 'lib/echarts/options/heatmapVisualMap';
+import { getValueFormatter } from 'lib/echarts/style';
+import { type BinnedHeatmapTooltipContext } from 'lib/echarts/tooltip/types';
 import {
   cartesianTimeDefaultOptions,
   getCartesianAxisStyle,
@@ -119,33 +124,49 @@ export function buildBinnedHeatmapOption(
 
   // Composite panel: the heatmap cell layer plus optional cartesian overlays (line/bar/scatter).
   // Overlay axes follow the bucket axis (index 0), so shift their indices by 1.
-  const series = buildSeries(heatmap, theme, ctx, formatValue, options, cartSeries, overlayAxes);
+  // Core's `cellValues`: a set unit or decimals replaces that of the value field.
+  // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/heatmap/fields.ts (`updateFieldDisplay`)
+  const { unit, decimals } = options.cellValues ?? {};
+  const cellConfig = { ...(unit && { unit }), ...(decimals != null && { decimals }) };
+  const shortField = getDefaultShortValueFieldConfig(heatmap.valueField);
+  const formatDisplayValue = getDisplayProcessor({
+    theme,
+    timeZone,
+    field: { ...shortField, config: { ...shortField.config, ...cellConfig } },
+  });
+  const formatCellValue =
+    Object.keys(cellConfig).length > 0
+      ? getValueFormatter(
+          { ...heatmap.valueField, display: undefined, config: { ...heatmap.valueField.config, ...cellConfig } },
+          theme,
+          timeZone
+        )
+      : formatValue;
+
+  const visualMap = getBinnedHeatmapVisualMap({
+    data: heatmap,
+    theme,
+    seriesIndex: 0,
+    placement,
+    scheme: options.heatmapColorScheme,
+    color: options.color,
+    formatDisplayValue,
+  });
+
+  const series = buildSeries(heatmap, ctx, options, cartSeries, overlayAxes, {
+    theme,
+    timeZone,
+    formatValue: formatCellValue,
+    tooltipSink: ctx.tooltipSink,
+    allBuckets: options.tooltip?.mode === TooltipDisplayMode.Multi,
+    formatY: getBinnedHeatmapYFormatter(options.yAxis),
+    colorOf: (value) => getHeatmapColorAt(visualMap, value),
+  });
   const yAxis = buildYAxisOption(heatmap, axisStyle, options, overlayAxes, plotHeight);
   const grid = buildGridOption(isGrafanaLegend, options, overlayAxes, placement);
   const xAxis = buildXAxisOption(heatmap, ctx, axisStyle, plotWidth);
 
-  const formatDisplayValue = getDisplayProcessor({
-    theme,
-    timeZone,
-    field: getDefaultShortValueFieldConfig(heatmap.valueField),
-  });
-
-  return {
-    ...cartesianTimeDefaultOptions,
-    grid,
-    xAxis,
-    yAxis,
-    series,
-    visualMap: getBinnedHeatmapVisualMap({
-      data: heatmap,
-      theme,
-      seriesIndex: 0,
-      placement,
-      scheme: options.heatmapColorScheme,
-      color: options.color,
-      formatDisplayValue,
-    }),
-  };
+  return { ...cartesianTimeDefaultOptions, grid, xAxis, yAxis, series, visualMap };
 }
 
 /**
@@ -237,23 +258,14 @@ const buildGridOption = (
 
 const buildSeries = (
   heatmap: BinnedHeatmapData,
-  theme: GrafanaTheme2,
   ctx: ChartContext<HeatmapSeriesType>,
-  formatValue: ValueFormatter,
   options: PanelOptions,
   cartSeries: EChartSingleValueCartesianSeries[],
-  overlayAxes: CartesianYAxes | undefined
+  overlayAxes: CartesianYAxes | undefined,
+  tooltipCtx: BinnedHeatmapTooltipContext
 ) => {
   const series: BinnedHeatmapSeries[] = [];
-  series.push(
-    getBinnedHeatmapSeries(
-      heatmap,
-      { theme, timeZone: ctx.timeZone, formatValue, tooltipSink: ctx.tooltipSink },
-      0,
-      options.zLevel?.series,
-      { cellGap: options.cellGap }
-    )
-  );
+  series.push(getBinnedHeatmapSeries(heatmap, tooltipCtx, 0, options.zLevel?.series, { cellGap: options.cellGap }));
   cartSeries.forEach((cartesian, i) => {
     // Overlay series never animate, even when the panel opts in via
     // `animation.enabled`: a series-level `animation` overrides the panel-level
@@ -299,6 +311,7 @@ function splitFrames(ctx: ChartContext) {
   const heatmap = frameToBinnedHeatmap(calculated ?? heatmapSourceFrames, ctx.frames, {
     filter: ctx.options.filterValues,
     rowsScale: toRowsScale(ctx.options.rowsFrame?.yBucketScale),
+    valueName: ctx.options.rowsFrame?.value,
   });
 
   return { overlayFrames, heatmapSourceFrames, heatmap };

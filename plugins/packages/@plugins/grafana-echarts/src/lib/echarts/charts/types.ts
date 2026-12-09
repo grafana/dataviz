@@ -58,6 +58,7 @@ import {
   type TooltipValueFormatterResolver,
 } from 'lib/echarts/tooltip/types';
 import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
+import { type NavPoints } from 'lib/echarts/touchNav';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { type DataLinkSupplier } from 'lib/grafana/dataLinks';
 import { type MarkerLegend } from 'lib/grafana/geo/legend';
@@ -430,6 +431,12 @@ export interface ChartModule {
    * nothing when the chart keeps the hit test of ECharts.
    */
   getHoverPoints?(ctx: ChartContext): SeriesPoints[] | undefined;
+
+  /**
+   * The points that each series draws, for the touch navigation of a pinned tooltip (see `lib/echarts/touchNav`),
+   * or nothing when the chart has no navigation. `plot` is the size that `buildOption` gets.
+   */
+  getNavPoints?(ctx: ChartContext, plot: Pick<BaseOptionParts, 'plotWidth' | 'plotHeight'>): NavPoints | undefined;
 
   /**
    * Chart items to emphasise while the legend row labelled `label` is hovered —

@@ -76,7 +76,8 @@ describe('frameToBinnedHeatmap - heatmap-rows', () => {
     expect(result!.yBuckets).toEqual([
       { start: 0, end: 10, label: '10' },
       { start: 10, end: 20, label: '20' },
-      { start: 20, end: 30, label: '+Inf' },
+      // The `+Inf` bucket draws with the height of the bucket below it. `openEnded` keeps that it has no end.
+      { start: 20, end: 30, label: '+Inf', openEnded: true },
     ]);
   });
 
@@ -84,11 +85,21 @@ describe('frameToBinnedHeatmap - heatmap-rows', () => {
     const result = frameToBinnedHeatmap([rowsFrame()]);
     expect(result!.yLabelPlacement).toBe('bound');
     expect(result!.yScale).toBeUndefined();
+    // `lowerLabel` is the lower bound in the tooltip. As in core, the first bucket starts at "0.0".
     expect(result!.yBuckets).toEqual([
-      { start: 0, end: 1, label: '10' },
-      { start: 1, end: 2, label: '20' },
-      { start: 2, end: 3, label: '+Inf' },
+      { start: 0, end: 1, label: '10', lowerLabel: '0.0' },
+      { start: 1, end: 2, label: '20', lowerLabel: '10' },
+      { start: 2, end: 3, label: '+Inf', lowerLabel: '20' },
     ]);
+  });
+
+  it('names the cell value as core does, and reads the interval of the x field', () => {
+    const frame = rowsFrame();
+    frame.fields[0].config.interval = 60000;
+
+    expect(frameToBinnedHeatmap([frame])).toMatchObject({ valueName: 'Value', xInterval: 60000 });
+    expect(frameToBinnedHeatmap([frame], undefined, linear)!.valueName).toBe('count');
+    expect(frameToBinnedHeatmap([frame], undefined, { valueName: 'Requests' })!.valueName).toBe('Requests');
   });
 
   it('places le buckets at their bounds on a log scale, with no 0 bound', () => {
@@ -171,8 +182,8 @@ describe('frameToBinnedHeatmap - heatmap-rows', () => {
     // No le labels: rows are ordinal, labelled by field name at their center.
     expect(result!.yLabelPlacement).toBe('center');
     expect(result!.yBuckets).toEqual([
-      { start: 0, end: 1, label: 'a' },
-      { start: 1, end: 2, label: 'b' },
+      { start: 0, end: 1, label: 'a', isName: true },
+      { start: 1, end: 2, label: 'b', isName: true },
     ]);
   });
 });

@@ -1,7 +1,7 @@
 import { createTheme, type DisplayProcessor } from '@grafana/data';
 import { interpolateOranges, interpolateSpectral } from 'd3-scale-chromatic';
 import { COLOR_SCHEMES, CORE_HEATMAP_SCHEMES, getCoreHeatmapColors } from './constants';
-import { getHeatmapVisualMap, type HeatmapVisualMapParams } from './heatmapVisualMap';
+import { getHeatmapColorAt, getHeatmapVisualMap, type HeatmapVisualMapParams } from './heatmapVisualMap';
 
 const dark = createTheme({ colors: { mode: 'dark' } });
 const light = createTheme({ colors: { mode: 'light' } });
@@ -93,5 +93,43 @@ describe('getHeatmapVisualMap', () => {
 
   it('keeps opacity mode continuous for a core scheme', () => {
     expect(visualMap({ scheme: 'Oranges', color: { mode: 'opacity' } }).type).toBe('continuous');
+  });
+});
+
+describe('getHeatmapColorAt', () => {
+  const continuous = {
+    type: 'continuous' as const,
+    min: 0,
+    max: 10,
+    inRange: { color: ['#000000', '#ffffff', 'rgba(255, 0, 0, 0.5)'] },
+  };
+
+  it('interpolates between the two color stops around the value', () => {
+    expect(getHeatmapColorAt(continuous, 0)).toBe('rgba(0, 0, 0, 1)');
+    expect(getHeatmapColorAt(continuous, 2.5)).toBe('rgba(128, 128, 128, 1)');
+    expect(getHeatmapColorAt(continuous, 7.5)).toBe('rgba(255, 128, 128, 0.75)');
+  });
+
+  it('keeps a value outside the range on the first or the last stop', () => {
+    expect(getHeatmapColorAt(continuous, -5)).toBe('rgba(0, 0, 0, 1)');
+    expect(getHeatmapColorAt(continuous, 50)).toBe('rgba(255, 0, 0, 0.5)');
+  });
+
+  it('gives the color of the piece of the value on the scale of a core scheme', () => {
+    // Four pieces of the width 2 from 0 to 8. The end pieces have no outer limit.
+    const map = visualMap({ scheme: 'Oranges', color: { steps: 4 } });
+    const colors = getCoreHeatmapColors('Oranges', true, 4);
+    expect([-1, 0, 3, 4, 100].map((value) => getHeatmapColorAt(map, value))).toEqual([
+      colors[0],
+      colors[0],
+      colors[1],
+      colors[2],
+      colors[3],
+    ]);
+  });
+
+  it('gives no color when the scale has no stops or the value is not a number', () => {
+    expect(getHeatmapColorAt({ type: 'continuous', min: 0, max: 10 }, 5)).toBeUndefined();
+    expect(getHeatmapColorAt(continuous, NaN)).toBeUndefined();
   });
 });
