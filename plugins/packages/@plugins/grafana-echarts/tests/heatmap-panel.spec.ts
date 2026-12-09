@@ -81,10 +81,11 @@ test.describe('dense cells', () => {
     const box = (await panel.locator('canvas').first().boundingBox())!;
     const cell = { x: box.x + box.width * 0.4, y: box.y + box.height * 0.5 };
     await page.mouse.move(cell.x, cell.y, { steps: 3 });
-    // The time and the count identify the cell: no other cell of the 00:05 column has the count 10. The test
-    // does not read the row labels, because the Jest suites own them.
+    // The time and the count identify the cell: no other cell of the 00:05 column has the count 10. The header
+    // is the end of the bucket (00:10), as in core. The test does not read the row labels, because the Jest
+    // suites own them.
     const expectCell = async () => {
-      await expect(tooltip).toContainText('00:05:00');
+      await expect(tooltip).toContainText('00:10:00');
       await expect(tooltip.getByText('10', { exact: true })).toBeVisible();
     };
     await expectCell();
