@@ -45,7 +45,15 @@ const config = (): Configuration => ({
     // package has no dependency on it. The alias pins that copy for `react-inlinesvg` only, so the harness cannot fill
     // the cache of a second copy. A folder alias reads `module` of its package.json, the file that `exports` gives to
     // the `import` of `@grafana/ui`. https://webpack.js.org/configuration/resolve/#resolvealias
-    alias: { 'react-inlinesvg$': uiInlineSvgDir() },
+    alias: {
+      'react-inlinesvg$': uiInlineSvgDir(),
+      // Grafana 13.4.0's unstable barrel imports the unpublished @grafana/data/internal entry.
+      // This consumer uses only TimeRangeSelector from that barrel.
+      '@grafana/ui/unstable$': path.join(
+        path.dirname(require.resolve('@grafana/ui/package.json')),
+        'dist/esm/components/DateTimePickers/TimeRangePicker/TimeRangeSelector.mjs'
+      ),
+    },
   },
 });
 

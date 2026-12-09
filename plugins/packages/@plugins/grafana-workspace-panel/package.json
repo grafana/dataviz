@@ -42,9 +42,9 @@
     "webpack-merge": "5.10.0"
   },
   "dependencies": {
-    "@grafana/data": "^11.6.0",
-    "@grafana/runtime": "^11.6.0",
-    "@grafana/ui": "^11.6.0",
+    "@grafana/data": "^13.4.0",
+    "@grafana/runtime": "^13.4.0",
+    "@grafana/ui": "^13.4.0",
     "@shared/core": "workspace:*",
     "react": "^18.3",
     "react-dom": "^18.3"
