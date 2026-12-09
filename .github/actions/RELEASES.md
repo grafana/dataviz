@@ -73,7 +73,7 @@ age of the run:
 
 **One plugin or all of them:** every plugin gets its own release PR. Merge one to release that plugin;
 merge several, or all of the open ones, to release them together. A plugin with no releasable changes can
-be forced with a `Release-As: x.y.z` footer on a commit that touches its directory.
+be forced with a `Release-As: x.y.z` footer on a commit that changes a file that counts for it.
 
 Only `feat` and `fix` commits (and breaking changes) open a release PR and appear in its notes. `chore`, `ci`,
 `docs`, `perf` and the other types are hidden in `release-please-config.json`: release-please opens a release
@@ -89,11 +89,45 @@ Each plugin's version is the `version` in **its own `package.json`**, which its 
 `src/modules/relations/`, next to its own `CHANGELOG.md`. It is not a workspace package; it only carries
 the panel's version. The app keeps the echarts package's `package.json`.
 
-**Shared code caveat:** release-please decides which plugin a change belongs to by the files it touches,
-using the most specific directory. A change only in echarts' shared `src/lib`, which the relations panel
-also compiles, counts toward no relations release (and toward nothing at all until the app is configured).
-When such a change should ship in relations, the same PR must also touch `src/modules/relations`, for
-example with a line in its CHANGELOG; a `Release-As:` footer only works on a commit that touches it.
+### One config for each plugin
+
+release-please gives each changed file to one package of a config: the package with the longest path that
+contains the file. The standalone panels of `grafana-echarts` compile the same shared code (`src/lib`,
+`src/editor`, `src/types.ts`), so in one config only one of them could get a change there. release-please
+has no option to add paths to a package.
+
+So each of these panels has its own config and manifest, and `release-please.yml` runs release-please once
+for each config:
+
+| release | config | manifest |
+|---|---|---|
+| `grafana-echarts-renderer` | `release-please-config.json` | `.release-please-manifest.json` |
+| `grafana-relations-panel` | `release-please-config.relations.json` | `.release-please-manifest.relations.json` |
+| `grafana-echartsparttowhole-panel` | `release-please-config.part-to-whole.json` | `.release-please-manifest.part-to-whole.json` |
+
+- **The package of a panel config is the `grafana-echarts` directory**, and `exclude-paths` removes the
+  directories the panel does not compile: the other modules, the Renderer, the tests and the docs. A `feat`
+  or `fix` in shared code then counts for each panel, with no extra file to touch. A commit is removed only
+  when all its files in the package are in excluded directories.
+- **A new directory in `src/modules` must go into the `exclude-paths` of both panel configs.** Without it,
+  each `feat` and `fix` of that module opens a release PR for both panels.
+- **`release-type` is `simple`,** because the `node` type would write the version into the app's
+  `package.json`. `changelog-path` and `extra-files` point at the panel's `CHANGELOG.md` and `package.json`
+  in `src/modules/<panel>`. release-please logs that `version.txt` does not exist; that is expected.
+- **Each panel config has its own `label` and `release-label`.** release-please opens no release PR while a
+  merged release PR still has its pending label. With one shared label, the merged release PR of one panel
+  would stop the release PRs of the others for that run.
+- **`changelog-sections` is a copy in each config.** `.github/tests/release-matrix.test.ts` fails when the
+  copies differ or when two configs have the same label.
+- The lockfile (`plugins/pnpm-lock.yaml`) is outside the package, so a change only there opens no panel
+  release PR.
+
+**No release PR opens for a panel.** Check these in order:
+
+1. The commit on `main` is a `feat` or a `fix`, and it was squash-merged.
+2. The commit changes a file in `grafana-echarts` that is not in the `exclude-paths` of that panel's config.
+3. No merged release PR of that panel still has its pending label (`autorelease: pending relations`,
+   `autorelease: pending part-to-whole`). The next run of `release-please.yml` tags it and changes the label.
 
 ## What it reuses
 
@@ -109,16 +143,20 @@ into local actions with the same interface plus only what the monorepo needs, so
 
 It also reuses this repo's `discover-plugins`, `setup-workspace` and `scripts/build-target.sh`, which checks
 that the built `plugin.json` carries the tagged version. `scripts/release-matrix.sh` matches each released
-package to its build target: a package's `component` in `release-please-config.json` is its plugin id (or
+package to its build target: a package's `component` in its release-please config is its plugin id (or
 the id of a `plugin-ci.json` release, for the Renderer). The
 draft release and its notes come from release-please. Attaching the zip uses `softprops/action-gh-release`,
 as `cd.yml`'s GitHub release job does; it keeps release-please's notes and the draft state. The next step
 publishes the release with `gh release edit --draft=false`, and refuses if the release has no files.
 
-**Adding a plugin:** a package entry in `release-please-config.json` (`release-type: node`, `component` = the
-plugin id), its current version in `.release-please-manifest.json`, and a `CHANGELOG.md` next to its
-`package.json`. If the new plugin is a new package directory, also add that directory to the `exclude-paths` of
-the Renderer package (`.`). Without it, each `feat` and `fix` of the new plugin opens a Renderer release.
+**Adding a plugin:** a plugin that compiles shared code of another release gets a config and a manifest of
+its own (see [One config for each plugin](#one-config-for-each-plugin)): copy a panel config, change the
+`component`, the paths, the labels and `exclude-paths`, and add a release-please step and the config to
+`CONFIG` in `release-please.yml`, in the same position. A plugin with a package directory of its own needs a
+package entry (`release-type: node`, `component` = the plugin id), its current version in the manifest, and a
+`CHANGELOG.md` next to its `package.json`; it can share one config with other such plugins. If the new plugin
+is a new package directory, also add that directory to the `exclude-paths` of the Renderer package (`.`).
+Without it, each `feat` and `fix` of the new plugin opens a Renderer release.
 
 ## The Renderer
 
@@ -132,8 +170,7 @@ The release is not signed, not zipped and not validated as a plugin, and it is n
 The changelog is `src/renderer/CHANGELOG.md`.
 
 **Which commits count.** The Renderer bundles `src/renderer`, `src/lib` and every module in `src/modules`,
-and it changes with the lockfile. One package directory cannot cover all of that (see the shared code
-caveat above). So its release-please package is the repo root, `.`, which gets every commit, and
+and it changes with the lockfile. One package directory cannot cover all of that. So its release-please package is the repo root, `.`, which gets every commit, and
 `exclude-paths` removes the directories that cannot change the bundle. This has two results:
 
 - A change in `src/lib` or in `src/modules/relations` counts for the Renderer with no extra file to touch.

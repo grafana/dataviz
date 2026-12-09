@@ -45,7 +45,11 @@ jobs:
       plugins: ${{ steps.matrix.outputs.plugins }}
       artifacts: ${{ steps.matrix.outputs.artifacts }}
       # Empty unless this run released grafana-relations-panel.
-      relations-tag: ${{ fromJSON(steps.release-please.outputs.release-outputs || '{}')['plugins/packages/@plugins/grafana-echarts/src/modules/relations--tag_name'] }}
+      relations-tag: ${{ fromJSON(steps.relations.outputs.release-outputs || '{}')['plugins/packages/@plugins/grafana-echarts--tag_name'] }}
+    env:
+      # One config for each release-please run below, in the same order: see
+      # "One config for each plugin" in RELEASES.md.
+      CONFIG: release-please-config.json release-please-config.relations.json release-please-config.part-to-whole.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,20 +64,32 @@ jobs:
       - name: Check the release-please config
         env:
           RELEASE_OUTPUTS: '{}'
-          CONFIG: release-please-config.json
           TARGETS: ${{ steps.targets.outputs.targets }}
           ARTIFACTS: ${{ steps.targets.outputs.artifacts }}
         run: bash .github/scripts/release-matrix.sh
 
-      - name: Run release-please
-        id: release-please
+      - name: Run release-please (Renderer)
+        id: renderer
         uses: $/.github/actions/release-please
+
+      - name: Run release-please (grafana-relations-panel)
+        id: relations
+        uses: $/.github/actions/release-please
+        with:
+          config-file: release-please-config.relations.json
+          manifest-file: .release-please-manifest.relations.json
+
+      - name: Run release-please (grafana-echartsparttowhole-panel)
+        id: part-to-whole
+        uses: $/.github/actions/release-please
+        with:
+          config-file: release-please-config.part-to-whole.json
+          manifest-file: .release-please-manifest.part-to-whole.json
 
       - name: Match releases to build targets
         id: matrix
         env:
-          RELEASE_OUTPUTS: ${{ steps.release-please.outputs.release-outputs }}
-          CONFIG: release-please-config.json
+          RELEASE_OUTPUTS: ${{ format('[{0},{1},{2}]', steps.renderer.outputs.release-outputs || '{}', steps.relations.outputs.release-outputs || '{}', steps.part-to-whole.outputs.release-outputs || '{}') }}
           TARGETS: ${{ steps.targets.outputs.targets }}
           ARTIFACTS: ${{ steps.targets.outputs.artifacts }}
         run: bash .github/scripts/release-matrix.sh

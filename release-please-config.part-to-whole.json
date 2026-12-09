@@ -1,0 +1,57 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "778a51643e17a44b8fa154cee782433ea86c174a",
+  "separate-pull-requests": true,
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
+  "tag-separator": "/",
+  "draft": true,
+  "force-tag-creation": true,
+  "label": "autorelease: pending part-to-whole",
+  "release-label": "autorelease: tagged part-to-whole",
+  "changelog-sections": [
+    { "section": "🎉 Features", "type": "feat" },
+    { "section": "🐛 Bug Fixes", "type": "fix" },
+    { "section": "📝 Documentation", "type": "docs", "hidden": true },
+    { "section": "💄 Styles", "type": "style", "hidden": true },
+    { "section": "♻️ Code Refactoring", "type": "refactor", "hidden": true },
+    { "section": "⚡ Performance Improvements", "type": "perf", "hidden": true },
+    { "section": "✅ Tests", "type": "test", "hidden": true },
+    { "section": "🏗️ Builds", "type": "build", "hidden": true },
+    { "section": "🤖 Continuous Integrations", "type": "ci", "hidden": true },
+    { "section": "🔧 Chores", "type": "chore", "hidden": true },
+    { "section": "⏪ Reverts", "type": "revert", "hidden": true }
+  ],
+  "packages": {
+    "plugins/packages/@plugins/grafana-echarts": {
+      "release-type": "simple",
+      "component": "grafana-echartsparttowhole-panel",
+      "package-name": "grafana-echartsparttowhole-panel",
+      "changelog-path": "src/modules/part-to-whole/CHANGELOG.md",
+      "extra-files": [{ "type": "json", "path": "src/modules/part-to-whole/package.json", "jsonpath": "$.version" }],
+      "exclude-paths": [
+        "plugins/packages/@plugins/grafana-echarts/.claude",
+        "plugins/packages/@plugins/grafana-echarts/.codex",
+        "plugins/packages/@plugins/grafana-echarts/data-plane",
+        "plugins/packages/@plugins/grafana-echarts/docs",
+        "plugins/packages/@plugins/grafana-echarts/lgtm",
+        "plugins/packages/@plugins/grafana-echarts/provisioning",
+        "plugins/packages/@plugins/grafana-echarts/tests",
+        "plugins/packages/@plugins/grafana-echarts/tests-renderer",
+        "plugins/packages/@plugins/grafana-echarts/src/renderer",
+        "plugins/packages/@plugins/grafana-echarts/src/test",
+        "plugins/packages/@plugins/grafana-echarts/src/modules/cartesian",
+        "plugins/packages/@plugins/grafana-echarts/src/modules/gauge",
+        "plugins/packages/@plugins/grafana-echarts/src/modules/geo",
+        "plugins/packages/@plugins/grafana-echarts/src/modules/heatmap",
+        "plugins/packages/@plugins/grafana-echarts/src/modules/hierarchy",
+        "plugins/packages/@plugins/grafana-echarts/src/modules/multivariate",
+        "plugins/packages/@plugins/grafana-echarts/src/modules/relations",
+        "plugins/packages/@plugins/grafana-echarts/src/modules/stat",
+        "plugins/packages/@plugins/grafana-echarts/src/modules/state-timeline",
+        "plugins/packages/@plugins/grafana-echarts/src/modules/status-history",
+        "plugins/packages/@plugins/grafana-echarts/src/modules/stream"
+      ]
+    }
+  }
+}

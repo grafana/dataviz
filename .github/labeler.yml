@@ -84,8 +84,8 @@ area/renderer:
 area/release:
   - changed-files:
       - any-glob-to-any-file:
-          - release-please-config.json
-          - .release-please-manifest.json
+          - release-please-config*.json
+          - .release-please-manifest*.json
           - .github/workflows/release-*.yml
           - .github/workflows/plugin-publish.yml
           - .github/actions/release-please/**
