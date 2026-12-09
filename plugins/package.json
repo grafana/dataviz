@@ -12,7 +12,7 @@
     "pnpm": "11.29.0",
     "replace-in-file-webpack-plugin": "1.0.6",
     "swc-loader": "0.2.7",
-    "turbo": "2.11.13",
+    "turbo": "2.11.14",
     "typescript": "5.9.3",
     "webpack": "5.104.1",
     "webpack-cli": "5.1.4",
