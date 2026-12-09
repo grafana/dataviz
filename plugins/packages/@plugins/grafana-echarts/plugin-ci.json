@@ -16,6 +16,7 @@
     },
     {
       "id": "piechart",
+      "sourceId": "grafana-echartsparttowhole-panel",
       "script": "build:standalone",
       "pluginJson": "src/modules/part-to-whole/plugin.json",
       "manifest": {

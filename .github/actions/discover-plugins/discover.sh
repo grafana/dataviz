@@ -167,8 +167,15 @@ for pkg_json in "$root"/*/package.json; do
 			error "$source_file" "target $id: pluginJson '$plugin_json' does not exist"
 			continue
 		fi
+		# sourceId declares an intentional distribution identity change. The build
+		# still has to produce the target id (checked by build-target.sh).
+		source_id="$(jq -r --argjson i "$i" '.[$i] | if has("sourceId") then .sourceId else .id end' <<<"$declared")"
+		if ! jq -e --argjson i "$i" '.[$i] | (has("sourceId") | not) or (.sourceId | type == "string" and test("^[a-z0-9][a-z0-9-]*$"))' <<<"$declared" >/dev/null; then
+			error "$source_file" "target $id: sourceId must be a lowercase plugin id"
+			continue
+		fi
 		actual_id="$(jq -r '.id // ""' "$dir/$plugin_json")"
-		if [ "$actual_id" != "$id" ]; then
+		if [ "$actual_id" != "$source_id" ]; then
 			error "$source_file" "target $id: $plugin_json has id '$actual_id'"
 			continue
 		fi

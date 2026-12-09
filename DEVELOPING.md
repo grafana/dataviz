@@ -194,6 +194,9 @@ in mind when editing one:
 
 - **Listing `targets` replaces the default** (`src/plugin.json` built by `build`). List the default too to
   keep building it.
+- A target can declare `sourceId` when its distribution ID differs from its source `plugin.json` ID.
+  Discovery checks the source against `sourceId`; the build must still emit the target `id`.
+  Without `sourceId`, both IDs must match.
 - A package's targets build one at a time, because they all write `dist/`.
 
 ## GitHub Actions workflows
