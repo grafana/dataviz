@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.23.0...grafana-echarts-renderer/v0.23.1) (2026-12-09)
+
+
+### 🐛 Bug Fixes
+
+* **stat:** keep the stat options after a change to another panel type and back ([#680](https://github.com/grafana/dataviz/issues/680)) ([d80ae0b](https://github.com/grafana/dataviz/commit/d80ae0bebacdcf59074085c029d0053df3d3e47b))
+
 ## [0.23.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.22.2...grafana-echarts-renderer/v0.23.0) (2026-12-09)
 
 
