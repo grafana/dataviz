@@ -52,6 +52,26 @@ describe('gauge renders', () => {
     expect(drawnTexts((await getSeriesCanvasEvents(container)).seriesEvents)).toEqual(['72']);
   });
 
+  it('draws the gauges for the new size after a panel resize, as a first render at that size', async () => {
+    const frames = [gaugeFrame({ cpu: [72], memory: [35] })];
+    const component = (size?: { width: number; height: number }) =>
+      getComponent(frames, 'gauge', gaugeOptions(), undefined, size, 'gauge');
+    const size = { width: 240, height: 200 };
+    const first = render(component(size));
+    const expected = (await getSeriesCanvasEvents(first.container)).seriesEvents;
+    first.unmount();
+
+    const start = component();
+    const { container, rerender } = render(start);
+    const before = (await getSeriesCanvasEvents(container)).seriesEvents;
+    // The same data and options, so only the size changes.
+    rerender(component({ ...start.props.children.props, ...size }));
+    const after = (await getSeriesCanvasEvents(container)).seriesEvents;
+
+    expect(before).not.toEqual(expected);
+    expect(after).toEqual(expected);
+  });
+
   it('draws fewer shapes with no threshold band', async () => {
     const withBand = await renderGauge(oneValue());
     const noBand = await renderGauge(oneValue(), { showThresholdMarkers: false });

@@ -30,6 +30,8 @@ interface Options {
   plotWidth: number;
   /** Height in pixels that Grafana allocated to the ECharts plot. */
   plotHeight: number;
+  /** True for a family with a layout in pixels of the plot (`ChartModule.rebuildOnResize`). */
+  rebuildOnResize?: boolean;
   /** Receives hovered tooltip content; threaded into the option's formatters. */
   tooltipSink: TooltipSink;
   /** Told the resolved `trigger` after each rebuild, which drives hide behavior. */
@@ -95,6 +97,7 @@ function applyRelationsView(option: EChartBuildOption, view: RelationsViewState)
  *
  * `chartContext` is memoized upstream (Panel.tsx), so this effect — and the
  * option build inside it — skips incidental hover, legend, and size re-renders.
+ * With `rebuildOnResize`, a new plot size also builds the option again.
  * Building in an effect rather than a `useMemo` keeps the work off the render path.
  */
 export function useChartOption(
@@ -105,6 +108,7 @@ export function useChartOption(
     isGrafanaLegend,
     plotWidth,
     plotHeight,
+    rebuildOnResize = false,
     tooltipSink,
     reportTooltipTrigger,
     relationsViewRef,
@@ -112,6 +116,8 @@ export function useChartOption(
     replacedStateRef,
   }: Options
 ): void {
+  // A new size runs the build effect only for a family with a layout in pixels.
+  const sizeKey = rebuildOnResize ? `${plotWidth}x${plotHeight}` : undefined;
   const optionsRef = useRef({ isGrafanaLegend, plotWidth, plotHeight, tooltipSink, reportTooltipTrigger });
   const brushChart = useRef<EChartsType | null>(null);
   const cursorAction = brushEnabled ? ENABLE_TIME_BRUSH_ACTION : DISABLE_TIME_BRUSH_ACTION;
@@ -263,6 +269,7 @@ export function useChartOption(
     tooltipSink,
     reportTooltipTrigger,
     replacedStateRef,
+    sizeKey,
     treemapRootRef,
     variant,
   ]);
