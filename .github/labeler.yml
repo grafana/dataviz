@@ -16,12 +16,11 @@ plugin/echarts:
   - changed-files:
       - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**
 
-# One label per panel family that has a label. A family's folder has the same
-# name in src/modules, src/lib and provisioning/dashboards, so one glob finds
-# all of them. Family code in a shared folder (src/lib/echarts/charts, for
-# example) is not found: set that label by hand. hierarchy, status-history and
-# stream have no label. plugin/echarts/histogram has no folder (histogram is a
-# mode of cartesian), so it is set by hand.
+# One label per panel family. A family's folder has the same name in
+# src/modules, src/lib and provisioning/dashboards, so one glob finds all of
+# them. Family code in a shared folder (src/lib/echarts/charts, for example) is
+# not found: set that label by hand. plugin/echarts/histogram has no folder
+# (histogram is a mode of cartesian), so it is set by hand.
 plugin/echarts/cartesian:
   - changed-files:
       - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/cartesian/**
@@ -37,6 +36,10 @@ plugin/echarts/geo:
 plugin/echarts/heatmap:
   - changed-files:
       - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/heatmap/**
+
+plugin/echarts/hierarchy:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/hierarchy/**
 
 plugin/echarts/multivariate:
   - changed-files:
@@ -59,6 +62,14 @@ plugin/echarts/stat:
 plugin/echarts/statetimeline:
   - changed-files:
       - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/state-timeline/**
+
+plugin/echarts/statushistory:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/status-history/**
+
+plugin/echarts/stream:
+  - changed-files:
+      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/stream/**
 
 shared/core:
   - changed-files:
