@@ -1,4 +1,5 @@
-import { registerUpdateLifecycle } from 'echarts/core';
+import { graphic, registerUpdateLifecycle } from 'echarts/core';
+import { type ChordPathShape } from 'echarts/types/src/chart/chord/ChordEdge';
 import { type ChordEdgeItemOption } from 'echarts/types/src/chart/chord/ChordSeries';
 import { type Path } from 'echarts/types/src/util/graphic';
 
@@ -28,14 +29,45 @@ function isPath(element: unknown): element is Path {
   );
 }
 
+/** ECharts gives the edge layout as `any`. An edge that is not drawn has no layout. */
+function isRibbonLayout(layout: unknown): layout is Pick<ChordPathShape, 's1' | 's2' | 't1' | 't2'> {
+  return (
+    typeof layout === 'object' &&
+    layout !== null &&
+    's1' in layout &&
+    's2' in layout &&
+    't1' in layout &&
+    't2' in layout
+  );
+}
+
 /**
- * Fill chord ribbons after ECharts creates their graphic elements and states.
+ * Move the axis of a `gradient` fill to the final geometry of the ribbon.
+ *
+ * `ChordEdge.updateData` makes the gradient before it updates the shape, so the axis comes from the previous render.
+ * The states share this gradient object, so a change in place corrects each state.
+ */
+function alignGradientAxis(ribbon: Path, layout: unknown): void {
+  const fill = ribbon.style.fill;
+  if (!(fill instanceof graphic.LinearGradient) || !isRibbonLayout(layout)) {
+    return;
+  }
+  fill.x = (layout.s1[0] + layout.s2[0]) / 2;
+  fill.y = (layout.s1[1] + layout.s2[1]) / 2;
+  fill.x2 = (layout.t1[0] + layout.t2[0]) / 2;
+  fill.y2 = (layout.t1[1] + layout.t2[1]) / 2;
+  ribbon.dirtyStyle();
+}
+
+/**
+ * Correct the fill of chord ribbons after ECharts creates their graphic elements and states.
  *
  * ECharts fills a chord ribbon only for `source`, `target`, and `gradient`.
  * A literal `lineStyle.color` becomes a zero-width stroke and leaves the fill dark.
+ * A `gradient` fill gets its axis from the geometry of the previous render.
  * https://github.com/apache/echarts/blob/master/src/chart/chord/ChordEdge.ts
  */
-export function registerChordLiteralFill(): void {
+export function registerChordFill(): void {
   registerUpdateLifecycle('series:afterupdate', (ecModel) => {
     ecModel.eachSeriesByType('chord', (seriesModel) => {
       const edgeData = seriesModel.getData().graph?.edgeData;
@@ -46,8 +78,13 @@ export function registerChordLiteralFill(): void {
         const edgeModel = edgeData.getItemModel<ChordEdgeItemOption>(dataIndex);
         const color = edgeModel.option.lineStyle?.color;
         const ribbon: unknown = edgeData.getItemGraphicEl(dataIndex);
-        if (typeof color === 'string' && !CHORD_FILL_MODES.has(color) && isPath(ribbon)) {
+        if (!isPath(ribbon)) {
+          continue;
+        }
+        if (typeof color === 'string' && !CHORD_FILL_MODES.has(color)) {
           setRibbonFill(ribbon, color);
+        } else {
+          alignGradientAxis(ribbon, edgeData.getItemLayout(dataIndex));
         }
       }
     });

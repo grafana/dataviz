@@ -25,14 +25,15 @@ comes from the previous geometry.
 
 After a resize, the axis can be outside the ribbon. The full ribbon then shows one end color.
 
-The chord panel has this defect today. `gradient` is the default link color, and `getChordLinkStyle` sends it to
-ECharts. The ribbons show gradients on load and one flat color after a resize of the panel. There is no correction in
-the plugin.
+The plugin corrects this. `registerChordFill` in `src/lib/echarts/relations/chordFill/register.ts` moves the axis to
+the final geometry after each series update.
 
-- If chord ribbons show one flat color after a resize, your change is not the cause.
-- Do not record a canvas baseline of a chord `gradient` after a resize.
-- If a dashboard must show stable colors, set the link color to `source` or `target`. `ChordEdge` reads these from the
-  final node color when it draws.
+- Do not remove this correction while `ChordEdge.updateData` has this order. Examine the order again when you upgrade
+  ECharts.
+- If chord ribbons show one flat color after a resize, make sure that the `series:afterupdate` hook of
+  `registerChordFill` runs.
+- The canvas test helpers paint a second time at the same size, which hides the defect. To test it, read the paint of
+  one resize. See `chord-color.integration.test.tsx`.
 
 Source: `node_modules/echarts/lib/chart/chord/ChordEdge.js`.
 
