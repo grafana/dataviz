@@ -15,7 +15,7 @@ The archive contains one directory named after the plugin ID and a SHA-256 check
 
 ## Release and signing
 
-`src/modules/part-to-whole/package.json` owns the version. Release Please creates the independent `grafana-echartsparttowhole-panel/vVERSION` tag. The CI target in `plugin-ci.json` builds and validates the artifact. The release workflow is configured to sign, validate, and attach the plugin archive. Release completion is currently blocked: the validator exits with code 1 on a rule about `src/renderer/parseSpec.ts:71`, as reported in PR #470. The shared validator failure must be fixed before a Pie release can finish. Signing requires the configured release credentials and environment approvals; local development uses an unsigned build. Do not distribute a local unsigned build as a signed release.
+`src/modules/part-to-whole/package.json` owns the version. Release Please creates the independent `grafana-echartsparttowhole-panel/vVERSION` tag. The CI target in `plugin-ci.json` builds and validates the artifact. The release workflow is configured to sign, validate, and attach the plugin archive. Signing requires the configured release credentials and environment approvals; local development uses an unsigned build. Do not distribute a local unsigned build as a signed release.
 
 For manual signing, build first, run the package sign script with the approved signing credentials, then run `archive:standalone pie` to include the signature. See `.github/actions/RELEASES.md` for release prerequisites. Catalog publication is not automatic for this panel. Shared-library changes that should ship must also touch the panel release directory so Release Please includes them.
 
