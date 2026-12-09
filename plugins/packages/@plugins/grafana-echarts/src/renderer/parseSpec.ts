@@ -68,7 +68,7 @@ function frameProblem(frame: unknown): string | undefined {
   return undefined;
 }
 
-/** A frame in the JSON of `/api/ds/query` that matches the frame schema. */
+/** A frame in the JSON of a data source query response that matches the frame schema. */
 const isFrameJson = (value: unknown): value is DataFrameJSON => frameProblem(value) === undefined;
 
 /** The path of the first frame in `results` that breaks the frame schema, in the order of the entries. */
