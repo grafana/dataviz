@@ -1,0 +1,86 @@
+import { type DataFrame } from '@grafana/data';
+import { LegendDisplayMode } from '@grafana/schema';
+import { leRowsFrame, matrixFrame } from 'test/heatmapCanvas';
+import { type PanelOptions } from 'types';
+
+/**
+ * **The canvas baseline of each Heatmap option, in each layout.**
+ *
+ * `heatmap-options.canvas.test.tsx` draws each `baseline` below. `heatmapOptionCoverage.test.ts` makes sure that each
+ * option of the editor has an entry for the Binned and for the Matrix layout. A new option fails that test until it
+ * has an entry here.
+ */
+export type Layout = 'binned' | 'matrix';
+
+export type Entry =
+  /** A new baseline: the frame and the options that change the chart. `layer` is the canvas layer that the baseline commits. */
+  | { baseline: { frame: DataFrame; options: Partial<PanelOptions>; layer?: 'default' } }
+  /** A baseline that exists in another canvas suite: the file in `src/lib/components` and the full test name. */
+  | { existing: [file: string, name: string] }
+  /** No baseline, and the reason. */
+  | { none: string };
+
+const CORE = 'heatmap.canvas.test.tsx';
+const PARITY = 'heatmap core parity canvas';
+const matrixHidden: Entry = { none: 'The Matrix layout hides this option.' };
+const noDrawing: Entry = { none: 'The option changes the tooltip only. The tooltip is DOM, not canvas.' };
+const hostCalculation: Entry = {
+  none: 'Core Heatmap draws the buckets with the transformer of the host. Jest has no host transformer, so a baseline would pin a fake. The call with the options is in calculate.test.ts.',
+};
+const binnedOnly = (binned: Entry): Record<Layout, Entry> => ({ binned, matrix: matrixHidden });
+const parity = (name: string): Entry => ({ existing: [CORE, `${PARITY} ${name}`] });
+const legendHidden: Partial<PanelOptions> = {
+  legend: { showLegend: false, displayMode: LegendDisplayMode.List, placement: 'bottom', calcs: [] },
+};
+
+export const HEATMAP_OPTION_BASELINES: Record<string, Record<Layout, Entry>> = {
+  heatmapLayout: {
+    binned: parity('le rows Y bucket scale auto (ordinal rows)'),
+    matrix: { existing: ['Panel.canvas.test.tsx', 'Panel canvas renders heatmap matrix renders'] },
+  },
+  heatmapColorScheme: {
+    binned: parity('core scheme with few steps, reversed'),
+    matrix: { baseline: { frame: matrixFrame, options: { heatmapColorScheme: 'Oranges' } } },
+  },
+  calculate: binnedOnly(hostCalculation),
+  'calculation.xBuckets.value': binnedOnly(hostCalculation),
+  'calculation.yBuckets.scale': binnedOnly(hostCalculation),
+  'calculation.yBuckets.value': binnedOnly(hostCalculation),
+  'rowsFrame.yBucketScale': binnedOnly(parity('le rows Y bucket scale linear')),
+  'yAxis.unit': binnedOnly(parity('long unit labels on the Y axis')),
+  'yAxis.decimals': binnedOnly(parity('long unit labels on the Y axis')),
+  'yAxis.min': binnedOnly({ baseline: { frame: leRowsFrame, options: { yAxis: { min: 2 } } } }),
+  'yAxis.max': binnedOnly({ baseline: { frame: leRowsFrame, options: { yAxis: { max: 10 } } } }),
+  'yAxis.reverse': binnedOnly(parity('bucket axis labels at the bucket bounds, reversed')),
+  'color.mode': binnedOnly(parity('opacity mode, exponential scale, fixed color range')),
+  'color.fill': binnedOnly(parity('opacity mode, exponential scale, fixed color range')),
+  'color.scale': binnedOnly(parity('opacity mode, exponential scale, fixed color range')),
+  'color.exponent': binnedOnly(parity('opacity mode, exponential scale, fixed color range')),
+  'color.steps': binnedOnly(parity('core scheme with few steps, reversed')),
+  'color.reverse': binnedOnly(parity('core scheme with few steps, reversed')),
+  'color.min': binnedOnly(parity('opacity mode, exponential scale, fixed color range')),
+  'color.max': binnedOnly(parity('opacity mode, exponential scale, fixed color range')),
+  cellGap: binnedOnly(parity('cell gap with hidden empty cells')),
+  'rowsFrame.value': binnedOnly(noDrawing),
+  // The unit and the decimals format the labels of the color scale, on the default layer.
+  'cellValues.unit': binnedOnly({
+    baseline: { frame: leRowsFrame, options: { cellValues: { unit: 'ms' } }, layer: 'default' },
+  }),
+  'cellValues.decimals': binnedOnly({
+    baseline: { frame: leRowsFrame, options: { cellValues: { decimals: 3 } }, layer: 'default' },
+  }),
+  'filterValues.le': binnedOnly(parity('cell gap with hidden empty cells')),
+  'filterValues.ge': binnedOnly({ baseline: { frame: leRowsFrame, options: { filterValues: { ge: 6 } } } }),
+  'heatmapColorScale.placement': {
+    binned: { baseline: { frame: leRowsFrame, options: { heatmapColorScale: { placement: 'bottom' } } } },
+    matrix: { baseline: { frame: matrixFrame, options: { heatmapColorScale: { placement: 'bottom' } } } },
+  },
+  // `legend.showLegend` moves the grid. The other legend options govern the overlay series.
+  legend: {
+    binned: { baseline: { frame: leRowsFrame, options: legendHidden } },
+    matrix: { baseline: { frame: matrixFrame, options: legendHidden } },
+  },
+  tooltip: { binned: noDrawing, matrix: noDrawing },
+  'annotations.multiLane': binnedOnly(parity('annotations: a point and a region in two rows, with lines and no band')),
+  annotations: binnedOnly(parity('annotations: a point and a region in two rows, with lines and no band')),
+};
