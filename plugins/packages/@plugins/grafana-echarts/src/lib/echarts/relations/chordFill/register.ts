@@ -1,6 +1,6 @@
 import { graphic, registerUpdateLifecycle } from 'echarts/core';
 import { type ChordPathShape } from 'echarts/types/src/chart/chord/ChordEdge';
-import { type ChordEdgeItemOption } from 'echarts/types/src/chart/chord/ChordSeries';
+import { type ChordEdgeItemOption, type ChordEdgeLineStyleOption } from 'echarts/types/src/chart/chord/ChordSeries';
 import { type Path } from 'echarts/types/src/util/graphic';
 
 const CHORD_FILL_MODES = new Set(['source', 'target', 'gradient']);
@@ -86,13 +86,18 @@ export function registerChordFill(): void {
       for (let dataIndex = 0; dataIndex < edgeData.count(); dataIndex++) {
         const edgeModel = edgeData.getItemModel<ChordEdgeItemOption>(dataIndex);
         const color = edgeModel.option.lineStyle?.color;
+        // `get` also gives the color that the edge inherits from the series, as `ChordEdge` reads it.
+        // The type makes `lineStyle` required, because `get` accepts no path through an optional key.
+        const fillMode = edgeData
+          .getItemModel<{ lineStyle: ChordEdgeLineStyleOption }>(dataIndex)
+          .get(['lineStyle', 'color']);
         const ribbon: unknown = edgeData.getItemGraphicEl(dataIndex);
         if (!isPath(ribbon)) {
           continue;
         }
         if (typeof color === 'string' && !CHORD_FILL_MODES.has(color)) {
           setRibbonFill(ribbon, color);
-        } else {
+        } else if (fillMode === 'gradient') {
           alignGradientAxis(ribbon, edgeData.getItemLayout(dataIndex));
         }
       }

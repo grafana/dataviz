@@ -153,6 +153,44 @@ describe('relations chord edge color', () => {
     );
   });
 
+  it.each(['source', 'target'] as const)(
+    'does not touch the states of a %s ribbon during a resize',
+    async (relationsLinkColor) => {
+      const clearStates = jest.fn();
+      await renderRelations({
+        frames: [nodesFrame, edgesFrame],
+        variant: 'chord',
+        options: { relationsLinkColor },
+        beforeCapture: (chart) => {
+          chart.dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex: 0, dataType: 'edge' });
+          const ribbon = (
+            chart as unknown as {
+              getModel(): {
+                getSeriesByIndex(index: number): {
+                  getEdgeData(): { getItemGraphicEl(index: number): { clearStates(noAnimation?: boolean): void } };
+                };
+              };
+            }
+          )
+            .getModel()
+            .getSeriesByIndex(0)
+            .getEdgeData()
+            .getItemGraphicEl(0);
+          const original = ribbon.clearStates.bind(ribbon);
+          ribbon.clearStates = (noAnimation) => {
+            clearStates(noAnimation);
+            original(noAnimation);
+          };
+          chart.resize({ width: 200, height: 150 });
+        },
+      });
+
+      // ECharts calls `clearStates` with no argument. Only the gradient correction passes `true`.
+      expect(clearStates).toHaveBeenCalled();
+      expect(clearStates).not.toHaveBeenCalledWith(true);
+    }
+  );
+
   it.each(literalSchemes)('fills every edge color from the $name scheme', async ({ color }) => {
     const { seriesEvents } = await renderRelations({
       frames: [colorNodes, colorEdges],
