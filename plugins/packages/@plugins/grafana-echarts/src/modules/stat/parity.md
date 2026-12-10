@@ -203,6 +203,10 @@ Grafana applies the migration of core Stat before the change (see "Change from c
   does not get the range: values from 40 to 45 draw a flat sparkline in core and a zigzag in this panel. The
   core panels of the demo dashboard have a `pluginVersion`,
   so the two columns compare. A change of the panel type from core Stat keeps the range that core added.
+- **Sparkline rows out of time order.** Core sorts the rows of a sparkline only when `isLikelyAscendingVector`
+  finds them out of order, and that function checks only some of the timestamps. In a long series it can miss
+  two rows that are swapped, and the line then has gaps. This panel checks every timestamp, so it sorts those
+  rows and draws the line with no gap.
 - **A name that is wider than its cell.** Core does not cut a name: a name with a set size that is wider than
   its cell goes out of the cell, or wraps at a space. This panel cuts that name at the width of its box, with
   an ellipsis. A name with no set size is fitted to its cell, and the two panels draw it in full.
