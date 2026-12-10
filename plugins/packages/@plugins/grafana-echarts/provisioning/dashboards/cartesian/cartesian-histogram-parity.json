@@ -1867,7 +1867,7 @@
         "type": "grafana-testdata-datasource",
         "uid": "trlxrdZVk"
       },
-      "description": "A native histogram (sparse heatmap-cells) with a zero bucket from -0.001 to 0.001. Core draws an empty plot. ECharts draws each bucket on a linear x axis.",
+      "description": "A native histogram (sparse heatmap-cells) with a zero bucket from -0.001 to 0.001. Core draws an empty plot. ECharts draws the exponential buckets on a symlog x axis.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1915,7 +1915,7 @@
         "type": "grafana-testdata-datasource",
         "uid": "trlxrdZVk"
       },
-      "description": "A native histogram (sparse heatmap-cells) with a zero bucket from -0.001 to 0.001. Core draws an empty plot. ECharts draws each bucket on a linear x axis.",
+      "description": "A native histogram (sparse heatmap-cells) with a zero bucket from -0.001 to 0.001. Core draws an empty plot. ECharts draws the exponential buckets on a symlog x axis.",
       "fieldConfig": {
         "defaults": {
           "color": {

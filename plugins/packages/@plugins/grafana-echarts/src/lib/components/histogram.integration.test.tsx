@@ -137,6 +137,36 @@ describe('histogram mode against the core buckets', () => {
     expect(bars[0].height).toBeGreaterThan(bars[2].height);
   });
 
+  it('draws the small exponential buckets of a native histogram at comparable widths', async () => {
+    // The frame of #476: 16 exponential buckets from 0.001, and the default Prometheus zero threshold (2^-128).
+    const threshold = 2 ** -128;
+    const yMin = [-threshold];
+    const yMax = [threshold];
+    for (let i = 0; i < 16; i++) {
+      yMin.push(0.001 * 2 ** i);
+      yMax.push(0.001 * 2 ** (i + 1));
+    }
+    const cells = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMax', type: FieldType.time, values: yMin.map(() => 1783137600000) },
+        { name: 'yMin', type: FieldType.number, values: yMin },
+        { name: 'yMax', type: FieldType.number, values: yMax },
+        { name: 'count', type: FieldType.number, values: yMin.map(() => 1) },
+      ],
+    });
+    const bars = sortedBars(barRects((await renderHistogram([cells])).series));
+    expect(bars).toHaveLength(17);
+    // The zero bucket is thinner than 1 px, so it gets the minimum width.
+    expect(bars[0].width).toBeCloseTo(1, 5);
+    // Each exponential bucket has one width on the symlog axis, and that width is readable.
+    const width = bars[1].width;
+    for (const bar of bars.slice(1)) {
+      expect(bar.width).toBeCloseTo(width, 0);
+    }
+    expect(width).toBeGreaterThan(15);
+  });
+
   it('labels the x axis with the unit of the bucketed field', async () => {
     const frame = values('Latency', [120, 180, 250, 420], { unit: 'ms' });
     const { axis } = await renderHistogram([frame], { bucketSize: 100 });

@@ -151,6 +151,111 @@ describe('buildHistogramOption', () => {
     ]);
   });
 
+  it('keeps uniform time buckets linear when their ratios are close to 1', () => {
+    const hours = [0, 0.5, 1, 1.2, 2, 2.2, 2.4, 3, 4, 4.2, 5, 6, 6.2, 7, 8, 9];
+    const started = hours.map((hour) => 1783137600000 + hour * 3_600_000);
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: started.map((_, i) => 1783137600000 + i * 60_000) },
+        { name: 'Started', type: FieldType.number, values: started, config: { unit: 'dateTimeAsIso' } },
+      ],
+    });
+    const option = buildHistogramOption({
+      model: buildHistogramModel([frame], { bucketSize: 3_600_000 }, theme)!,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 400,
+    });
+    expect(option.xAxis).toMatchObject({ type: 'value', min: 1783137600000, max: 1783173600000, interval: 7200000 });
+    expect(option.xAxis).not.toHaveProperty('logBase');
+    const rows = rowsOf(option.series as CustomSeriesOption[])[0] as number[][];
+    expect(rows[0]).toEqual([1783137600000, 1783141200000, 0, 2, 2]);
+  });
+
+  it('ignores the tiny zero threshold when it sets the symlog threshold', () => {
+    // A native histogram with the default Prometheus zero threshold (2^-128) and 16 exponential buckets.
+    const threshold = 2 ** -128;
+    const yMin = [-threshold];
+    const yMax = [threshold];
+    const count = [40];
+    for (let i = 0; i < 16; i++) {
+      yMin.push(0.001 * 2 ** i);
+      yMax.push(0.001 * 2 ** (i + 1));
+      count.push(i + 1);
+    }
+    const cells = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMax', type: FieldType.time, values: yMin.map(() => 1) },
+        { name: 'yMin', type: FieldType.number, values: yMin },
+        { name: 'yMax', type: FieldType.number, values: yMax },
+        { name: 'count', type: FieldType.number, values: count },
+      ],
+    });
+    const option = buildHistogramOption({
+      model: buildHistogramModel([cells], {}, theme)!,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 400,
+    });
+    // The tiny zero bound maps to 0, and the positive buckets start at 1, so each bucket spans one axis unit.
+    expect(option.xAxis).toMatchObject({ type: 'value', min: 0 });
+    const maxBound = yMax[yMax.length - 1];
+    expect((option.xAxis as { max: number }).max).toBeCloseTo(1 + Math.log2(maxBound / 0.001), 10);
+    const rows = rowsOf(option.series as CustomSeriesOption[])[0] as number[][];
+    expect(rows[0]).toEqual([0, 0, 0, 40, 40]);
+    expect(rows[1]).toEqual([1, 2, 0, 1, 1]);
+    for (const [min, max] of rows.slice(1)) {
+      expect(max - min).toBeCloseTo(1, 10);
+    }
+  });
+
+  it('draws negative and positive exponential buckets on a symlog x axis', () => {
+    // A native histogram with negative buckets, a zero bucket from -0.001 to 0.001, and positive buckets.
+    const cells = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMax', type: FieldType.time, values: [1, 1, 1, 1, 1, 1] },
+        { name: 'yMin', type: FieldType.number, values: [-0.008, -0.004, -0.002, -0.001, 0.001, 0.002] },
+        { name: 'yMax', type: FieldType.number, values: [-0.004, -0.002, -0.001, 0.001, 0.002, 0.004] },
+        { name: 'count', type: FieldType.number, values: [1, 2, 3, 40, 5, 6] },
+      ],
+    });
+    const option = buildHistogramOption({
+      model: buildHistogramModel([cells], {}, theme)!,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 800,
+    });
+    expect(option.xAxis).toMatchObject({ type: 'value', min: -4, max: 3, interval: 1 });
+    expect(option.xAxis).not.toHaveProperty('logBase');
+    expect(rowsOf(option.series as CustomSeriesOption[])[0]).toEqual([
+      [-4, -3, 0, 1, 1],
+      [-3, -2, 0, 2, 2],
+      [-2, -1, 0, 3, 3],
+      [-1, 1, 0, 40, 40],
+      [1, 2, 0, 5, 5],
+      [2, 3, 0, 6, 6],
+    ]);
+    const { axisLabel } = option.xAxis as { axisLabel: { formatter: (value: number) => string } };
+    expect([-4, -3, -2, -1, 0, 1, 2, 3].map(axisLabel.formatter)).toEqual([
+      '-0.00800',
+      '-0.00400',
+      '-0.00200',
+      '-0.00100',
+      '0',
+      '0.00100',
+      '0.00200',
+      '0.00400',
+    ]);
+  });
+
   it('keeps a linear x axis for buckets of different sizes with a lower bound of 0', () => {
     // A bucket at 0 has no position on a log axis.
     const buckets = toDataFrame({

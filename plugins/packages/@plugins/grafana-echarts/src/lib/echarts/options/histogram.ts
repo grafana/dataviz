@@ -40,7 +40,8 @@ import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
 import { type PanelOptions } from 'types';
 
 // The core Histogram panel draws each bucket as a bar from its lower to its upper bound, on a linear x axis.
-// When the first two buckets have different sizes, the x axis is a log axis with base 2 (`getLogXRange`).
+// When the first two buckets have different sizes and every bound is above 0, the x axis is a log axis with base 2
+// (`getLogXRange`). Exponential buckets with a zero or negative bound go on a log-linear symlog axis (`getSymlogScale`).
 // Buckets with names (heatmap-rows `le` buckets) go on an ordinal x axis: bucket `i` is from position `i` to
 // `i + 1`, and the tick at position `i` has the name of the lower bound of bucket `i`.
 // Core source: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/histogram/Histogram.tsx
@@ -64,6 +65,9 @@ const MAX_X_TICKS = 50;
 const X_LABEL_OVERHANG = 16;
 // `outerBounds` holds a rotated label in full, so the grid needs only the default 8 px padding on the right.
 const ROTATED_RIGHT_PADDING = 8;
+
+/** The relative tolerance of the bucket factor of a symlog axis. */
+const SYMLOG_FACTOR_TOLERANCE = 1e-6;
 
 export interface HistogramOptionInput {
   model: HistogramModel;
@@ -91,8 +95,11 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
   const groups = getHistogramStackingGroups(model.counts, styles, (i) => hidden.has(model.names[i]));
   const percent = isPercentOnly(model, styles, hidden);
   const bounds = getBucketBounds(model);
-  const range = getXAxisRange(model, bounds);
-  const rows = getBarRows(model, bounds, groups, range);
+  const scale = getXAxisScale(bounds);
+  const range = getXAxisRange(model, bounds, scale);
+  // A symlog axis uses the transformed bucket bounds. The raw bounds keep a bucket at the edge of the range.
+  const rows = getBarRows(model, bounds, groups, scale.type === 'symlog' ? (getBucketXRange(bounds) ?? {}) : range);
+  const axisRows = scale.type === 'symlog' ? getSymlogRows(rows, scale) : rows;
   const axisStyle = getCartesianAxisStyle(theme);
   const countDisplay = getDisplay(model.counts[0], theme);
   const hoverOrder = getHoverOrder(model, rows, hidden);
@@ -129,7 +136,7 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
             // The x extent spans both bounds, and the y extent spans the base and the top of each bar.
             // https://echarts.apache.org/en/option.html#series-custom.encode
             encode: { x: [X_MIN, X_MAX], y: [BASE, TOP], tooltip: [COUNT] },
-            data: rows[i],
+            data: axisRows[i],
             itemStyle: { color: colors[i] },
             tooltip: seriesTooltip(buildHistogramTooltip(input, colors, hidden, i), input.tooltipSink),
           },
@@ -153,9 +160,9 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
     xAxis: mergeAxisStyle<XAXisOption>(
       {
         // https://echarts.apache.org/en/option.html#xAxis.logBase
-        ...(getLogXRange(bounds) ? { type: 'log' as const, logBase: 2 } : { type: 'value' as const }),
+        ...(scale.type === 'log' ? { type: 'log' as const, logBase: 2 } : { type: 'value' as const }),
         ...range,
-        ...getXTickInterval(model, bounds, input.plotWidth),
+        ...getXTickInterval(bounds, input.plotWidth, scale, range),
       },
       axisStyle,
       {
@@ -165,7 +172,7 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
         axisLabel: {
           ...getXTickSpacing({ plotWidth: undefined, labelWidth: undefined }).axisLabel,
           ...getXTickRotate(options.xTickRotate),
-          formatter: getXLabelFormatter(model, bounds, theme),
+          formatter: getXLabelFormatter(model, bounds, theme, scale),
         },
       }
     ),
@@ -349,31 +356,62 @@ function getBucketBounds(model: HistogramModel): BucketBounds {
   return { mins: toNumbers(model.xMin), maxs: toNumbers(model.xMax), ordinal: false };
 }
 
+/** The x scale of the numeric buckets. ECharts has no symlog axis, so a symlog axis is a value axis with a transform. */
+type HistogramXScale =
+  | { type: 'linear' }
+  | { type: 'log'; range: { min: number; max: number } }
+  | { type: 'symlog'; range: { min: number; max: number }; threshold: number; factor: number };
+
+/** The x range of all finite bucket bounds. */
+function getBucketXRange({ mins, maxs }: BucketBounds): { min: number; max: number } | undefined {
+  const values = [...mins, ...maxs].filter(Number.isFinite);
+  if (!values.length) {
+    return undefined;
+  }
+  // A loop, not `Math.min(...values)`: a spread of many buckets can exceed the call stack.
+  return {
+    min: values.reduce((a, b) => Math.min(a, b)),
+    max: values.reduce((a, b) => Math.max(a, b)),
+  };
+}
+
+/** The x scale of the buckets: log, symlog or linear. */
+function getXAxisScale(bounds: BucketBounds): HistogramXScale {
+  const logRange = getLogXRange(bounds);
+  if (logRange) {
+    return { type: 'log', range: logRange };
+  }
+  const symlog = getSymlogScale(bounds);
+  return symlog ? { type: 'symlog', ...symlog } : { type: 'linear' };
+}
+
 /**
- * The x range. With no field min and max, it spans the lower bound of the first bucket to the upper bound of the
- * last bucket, as core. The field min and max of the first count field set the range for buckets of one size, as
- * core `prepConfig`: the min rounds up and the max rounds down to a multiple of the bucket size. A max that is the
- * lower bound of the last bucket gives the upper bound of that bucket.
+ * The x range. A log or symlog scale gives the range. Else, with no field min and max, it spans the lower bound of
+ * the first bucket to the upper bound of the last bucket, as core. The field min and max of the first count field
+ * set the range for buckets of one size, as core `prepConfig`: the min rounds up and the max rounds down to a
+ * multiple of the bucket size. A max that is the lower bound of the last bucket gives the upper bound of that
+ * bucket.
  * On an ordinal axis, core ends the axis at the last position (`incrRoundDn(wantedMax, 1)`), and it does not read
  * the field min and max. The last bucket of heatmap-rows is an empty bucket for `+Inf`, so the axis ends at its
  * lower bound.
  * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/histogram/Histogram.tsx
  */
-function getXAxisRange(model: HistogramModel, bounds: BucketBounds): { min?: number; max?: number } {
+function getXAxisRange(
+  model: HistogramModel,
+  bounds: BucketBounds,
+  scale: HistogramXScale
+): { min?: number; max?: number } {
   if (bounds.ordinal) {
     return bounds.mins.length ? { min: 0, max: Math.max(1, bounds.mins.length - 1) } : {};
   }
-  const values = [...bounds.mins, ...bounds.maxs].filter(Number.isFinite);
-  if (!values.length) {
+  if (scale.type !== 'linear') {
+    return scale.range;
+  }
+  const bucketRange = getBucketXRange(bounds);
+  if (!bucketRange) {
     return {};
   }
-  const logRange = getLogXRange(bounds);
-  if (logRange) {
-    return logRange;
-  }
-  // A loop, not `Math.min(...values)`: a spread of many buckets can exceed the call stack.
-  const min = values.reduce((a, b) => Math.min(a, b));
-  const max = values.reduce((a, b) => Math.max(a, b));
+  const { min, max } = bucketRange;
   const size = getUniformBucketSize(bounds);
   const { min: fieldMin, max: fieldMax } = model.counts[0]?.config ?? {};
   if (size == null) {
@@ -389,7 +427,7 @@ function getXAxisRange(model: HistogramModel, bounds: BucketBounds): { min?: num
 }
 
 /**
- * The x range of a log axis with base 2, or `undefined` for a linear axis. As core `prepConfig`, the axis is a log
+ * The x range of a log axis with base 2, or `undefined` for another scale. As core `prepConfig`, the axis is a log
  * axis when the first two buckets have different sizes (`useLogScale`), as the exponential buckets of a Prometheus
  * native histogram. The range is `uPlot.rangeLog(min, max * bucketFactor, 2, true)` of the lower bounds: the min
  * rounds down and the max rounds up to a power of 2. Core does not read the field min and max on a log axis.
@@ -403,11 +441,101 @@ function getLogXRange({ mins, maxs, ordinal }: BucketBounds): { min: number; max
   const size1 = round(maxs[1] - mins[1]);
   const min = mins.reduce((a, b) => Math.min(a, b));
   const max = mins.reduce((a, b) => Math.max(a, b)) * (size1 / size);
-  // shortcut: a lower bound of 0 or less has no log, so the axis stays linear; upgrade when a symlog axis is necessary.
+  // A lower bound of 0 or less has no log. `getSymlogScale` handles these buckets when they are exponential.
   if (size === size1 || !(size > 0 && size1 > 0 && min > 0 && Number.isFinite(max))) {
     return undefined;
   }
   return { min: 2 ** Math.floor(Math.log2(min)), max: 2 ** Math.ceil(Math.log2(max)) };
+}
+
+/**
+ * The log-linear symlog scale of exponential buckets with a zero or negative bound, or `undefined`.
+ * Exponential buckets have different sizes and the same factor, `max / min` for a positive bucket or `min / max` for
+ * a negative bucket, as the buckets of a Prometheus native histogram. Uniform buckets stay linear, even when their
+ * ratios are close to 1. The threshold is the smallest nonzero bound of those buckets. On the axis, the threshold
+ * maps to 1, each factor step maps to one unit, and a bound below the threshold maps to 0. Thus each exponential
+ * bucket has the same width, and the positive buckets start at 1.
+ * ECharts has no symlog axis, so the option uses a value axis and these bounds.
+ */
+function getSymlogScale({
+  mins,
+  maxs,
+  ordinal,
+}: BucketBounds): { range: { min: number; max: number }; threshold: number; factor: number } | undefined {
+  if (ordinal || getUniformBucketSize({ mins, maxs, ordinal }) != null) {
+    return undefined;
+  }
+  const factors: number[] = [];
+  let threshold = Infinity;
+  for (let i = 0; i < mins.length; i++) {
+    const min = mins[i];
+    const max = maxs[i];
+    if (!(Number.isFinite(min) && Number.isFinite(max)) || max <= min) {
+      continue;
+    }
+    if (min > 0) {
+      factors.push(max / min);
+      threshold = Math.min(threshold, min);
+    } else if (max < 0) {
+      factors.push(min / max);
+      threshold = Math.min(threshold, -max);
+    }
+  }
+  // One bucket gives no factor. A factor of 1 is a linear axis.
+  if (factors.length < 2 || !(threshold > 0) || !Number.isFinite(threshold)) {
+    return undefined;
+  }
+  const factor = factors[0];
+  if (
+    !(factor > 1 + SYMLOG_FACTOR_TOLERANCE) ||
+    !factors.every((value) => Math.abs(value - factor) <= factor * SYMLOG_FACTOR_TOLERANCE)
+  ) {
+    return undefined;
+  }
+  const bucketRange = getBucketXRange({ mins, maxs, ordinal });
+  if (!bucketRange) {
+    return undefined;
+  }
+  const min = toSymlog(bucketRange.min, threshold, factor);
+  const max = toSymlog(bucketRange.max, threshold, factor);
+  // A tick sits on each bucket factor. The min rounds to a whole step, and the max stays on its bound, so ECharts
+  // shows the last bound as the last label.
+  const axisMin = Math.abs(min) < 1 ? 0 : Math.floor(min);
+  if (!(Number.isFinite(axisMin) && Number.isFinite(max)) || max <= axisMin) {
+    return undefined;
+  }
+  return { range: { min: axisMin, max }, threshold, factor };
+}
+
+/** The symlog position of a bound. A bound below the threshold is in the linear part of the axis, at 0. */
+function toSymlog(value: number, threshold: number, factor: number): number {
+  const magnitude = Math.abs(value);
+  if (magnitude < threshold) {
+    return 0;
+  }
+  return (value < 0 ? -1 : 1) * (1 + Math.log(magnitude / threshold) / Math.log(factor));
+}
+
+/** The bound of a symlog position. */
+function fromSymlog(value: number, threshold: number, factor: number): number {
+  const magnitude = Math.abs(value);
+  if (magnitude < 1) {
+    return value * threshold;
+  }
+  return (value < 0 ? -1 : 1) * threshold * factor ** (magnitude - 1);
+}
+
+/** The bars with the symlog positions of their x bounds. The other dimensions do not change. */
+function getSymlogRows(rows: number[][][], { threshold, factor }: { threshold: number; factor: number }): number[][][] {
+  return rows.map((series) =>
+    series.map(([min, max, base, top, count]) => [
+      toSymlog(min, threshold, factor),
+      toSymlog(max, threshold, factor),
+      base,
+      top,
+      count,
+    ])
+  );
 }
 
 /** The size of the buckets of a number axis when all buckets have one size that is more than 0. */
@@ -421,42 +549,53 @@ function getUniformBucketSize(bounds: BucketBounds): number | undefined {
 }
 
 /**
- * The x tick labels. A number bound uses the display of the field. On an ordinal axis, the tick at position `i`
- * is the name of the lower bound of bucket `i`, with no format, as core (`values: (u, splits) => splits`).
+ * The x tick labels. A number bound uses the display of the field. A symlog position uses the inverse transform.
+ * On an ordinal axis, the tick at position `i` is the name of the lower bound of bucket `i`, with no format, as core
+ * (`values: (u, splits) => splits`).
  */
-function getXLabelFormatter(model: HistogramModel, bounds: BucketBounds, theme: GrafanaTheme2) {
+function getXLabelFormatter(model: HistogramModel, bounds: BucketBounds, theme: GrafanaTheme2, scale: HistogramXScale) {
   if (bounds.ordinal) {
     return (value: number) => String(model.xMin.values[value] ?? '');
   }
   const display = getDisplay(model.xMin, theme);
+  if (scale.type === 'symlog') {
+    return (value: number) => formattedValueToString(display(fromSymlog(value, scale.threshold, scale.factor)));
+  }
   return (value: number) => formattedValueToString(display(value));
 }
 
 /**
  * Put the x ticks on the bucket bounds, as core `xSplits`: one tick every `skip` buckets, so the labels are
- * at least `X_TICK_MIN_SPACE` px apart, and there are no more than `MAX_X_TICKS` ticks. Only buckets of one size
- * and a log axis get this. Else ECharts selects the ticks.
+ * at least `X_TICK_MIN_SPACE` px apart, and there are no more than `MAX_X_TICKS` ticks. Only buckets of one size,
+ * a log axis and a symlog axis get this. Else ECharts selects the ticks.
  * https://echarts.apache.org/en/option.html#xAxis.interval
  */
 function getXTickInterval(
-  model: HistogramModel,
   bounds: BucketBounds,
-  plotWidth: number | undefined
+  plotWidth: number | undefined,
+  scale: HistogramXScale,
+  range: { min?: number; max?: number }
 ): { interval?: number } {
   // Core has a tick for each position of an ordinal axis (`incrs: [1]`).
   if (bounds.ordinal) {
     return { interval: 1 };
   }
-  // Core has a tick on each power of 2 of a log axis. ECharts reads the interval of a log axis as an exponent, and
-  // its default is a power of 10 of exponents. One tick every `skip` powers keeps the space and the tick limit.
-  const logRange = getLogXRange(bounds);
-  if (logRange) {
-    const powers = Math.log2(logRange.max / logRange.min);
+  // A log axis has a tick on each power of the bucket factor, and a symlog axis on each factor step. ECharts reads
+  // the interval of a log axis as an exponent. One tick every `skip` steps keeps the space and the tick limit.
+  if (scale.type === 'log' || scale.type === 'symlog') {
+    const { min, max } = scale.range;
+    if (!(max > min)) {
+      return {};
+    }
+    const powers = scale.type === 'log' ? Math.log2(max / min) : max - min;
+    if (!(powers > 0) || !Number.isFinite(powers)) {
+      return {};
+    }
     const powerPx = plotWidth ? plotWidth / powers : X_TICK_MIN_SPACE;
     return { interval: Math.max(1, Math.ceil(X_TICK_MIN_SPACE / powerPx), Math.ceil(powers / MAX_X_TICKS)) };
   }
   const size = getUniformBucketSize(bounds);
-  const { min, max } = getXAxisRange(model, bounds);
+  const { min, max } = range;
   if (size == null || min == null || max == null || max <= min) {
     return {};
   }
