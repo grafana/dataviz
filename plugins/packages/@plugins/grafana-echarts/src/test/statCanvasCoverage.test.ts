@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { PanelOptionsEditorBuilder, standardEditorsRegistry, VizOrientation } from '@grafana/data';
+import { PanelOptionsEditorBuilder, type StandardEditorContext, VizOrientation } from '@grafana/data';
 import {
   BigValueColorMode,
   BigValueGraphMode,
@@ -8,25 +8,22 @@ import {
   BigValueTextMode,
   PercentChangeColorMode,
 } from '@grafana/schema';
-import { commonOptionsBuilder } from '@grafana/ui';
-import { addStatStyleOptions } from 'lib/grafana/editor/stat/styles';
+
+// Fills the registries that Grafana fills before it loads a plugin. It must load before the stat module.
+import 'test/standardRegistries';
+import { plugin as stat } from 'modules/stat/module';
 import { type PanelOptions } from 'types';
 
 /**
  * **Each value of each stat option has a canvas baseline.**
  *
- * This test reads the "Text size" and "Stat styles" options from the options pane, as `modules/stat/module.tsx`
- * registers them. Each value of each option must have an entry in `BASELINES`, and the entry must be the name of
- * a baseline in the snapshot file of `stat.canvas.test.tsx`. A new option or value without a baseline fails here.
- *
- * The "Value options" select the data and do not change the drawing, so they are not in this test.
+ * This test reads the options from the stat plugin (`modules/stat/module.tsx`). Each value of each option must
+ * have an entry in `BASELINES`, and the entry must be the name of a baseline in the snapshot file of
+ * `stat.canvas.test.tsx`. A new option or value without a baseline fails here.
  */
-jest.mock('@grafana/i18n', () => ({ t: (key: string) => key }));
 
-/** See `lib/grafana/editor/relations/labels.test.ts` for why `standardEditorsRegistry` has a stub under jest. */
-standardEditorsRegistry.setInit(() =>
-  ['radio', 'select', 'boolean', 'number'].map((id) => ({ id, name: id, editor: () => null }))
-);
+/** "Value options" that select the data of a cell and do not change how the panel draws a cell. */
+const DATA_OPTIONS = new Set(['reduceOptions.limit', 'reduceOptions.calcs', 'reduceOptions.fields']);
 
 const SNAPSHOTS = readFileSync(
   path.join(__dirname, '../lib/components/__snapshots__/stat.canvas.test.tsx.snap'),
@@ -37,6 +34,10 @@ const BASE = 'layouts one value, stacked with a sparkline';
 
 /** The test in `stat.canvas.test.tsx` that draws each value of each option. `set`: a size option with a number. */
 const BASELINES: Record<string, Record<string, string>> = {
+  'reduceOptions.values': {
+    false: BASE,
+    true: 'value options All values: one cell for each row, with no sparkline and no percent change',
+  },
   'text.titleSize': { set: 'text size a set size for the name and for the value' },
   'text.valueSize': { set: 'text size a set size for the name and for the value' },
   'text.percentSize': { set: 'text size a set size for the percent change' },
@@ -77,11 +78,12 @@ const BASELINES: Record<string, Record<string, string>> = {
 
 /** Each option with each of its values: the listed values, On and Off for a switch, `set` for a size. */
 const optionValues = (): string[][] => {
+  // https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/panel/PanelPlugin.ts
   const builder = new PanelOptionsEditorBuilder<PanelOptions>();
-  commonOptionsBuilder.addTextSizeOptions(builder, { withTitle: true, withValue: true, withPercentChange: true });
-  addStatStyleOptions(builder);
+  stat.getPanelOptionsSupplier()(builder, { data: [] } as StandardEditorContext<PanelOptions>);
+  const items = builder.getItems().filter((item) => !DATA_OPTIONS.has(item.path));
 
-  return builder.getItems().flatMap((item) => {
+  return items.flatMap((item) => {
     const listed: Array<{ value: unknown }> | undefined = item.settings?.options;
     const values =
       listed?.map((option) => option.value) ?? (typeof item.defaultValue === 'boolean' ? [true, false] : ['set']);

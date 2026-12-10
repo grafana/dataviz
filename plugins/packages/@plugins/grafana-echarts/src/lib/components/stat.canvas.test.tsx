@@ -299,6 +299,19 @@ describe('stat canvas snapshots', () => {
     });
   });
 
+  describe('value options', () => {
+    // Four cells, one for each row of the series: 35%, 52%, 48% and 72%. A row has no series, so a cell has
+    // no sparkline and no percent change, although the percent change is on.
+    it('All values: one cell for each row, with no sparkline and no percent change', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([cpuFrame], {
+        reduceOptions: { values: true, calcs: [] },
+        showPercentChange: true,
+      });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+  });
+
   describe('value mappings', () => {
     // The value 72 has a mapping: the panel draws the mapped text, and the text and the sparkline are red.
     it('a mapped text in the color of the mapping', async () => {
