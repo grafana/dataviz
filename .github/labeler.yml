@@ -16,11 +16,14 @@ plugin/echarts:
   - changed-files:
       - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**
 
-# One label per panel family. A family's folder has the same name in
-# src/modules, src/lib and provisioning/dashboards, so one glob finds all of
-# them. Family code in a shared folder (src/lib/echarts/charts, for example) is
-# not found: set that label by hand. plugin/echarts/histogram has no folder
-# (histogram is a mode of cartesian), so it is set by hand.
+# One label per panel family. The first glob finds the family's folders, which
+# have the same name wherever they exist (src/modules always, src/lib and
+# provisioning/dashboards for some families). Hierarchy and stream keep most of
+# their code as files in shared folders (src/lib/echarts/charts/hierarchy.ts,
+# for example), so they also have a file-name glob. For the other families, set
+# the label by hand when the change is only in a shared folder.
+# plugin/echarts/histogram has no folder (histogram is a mode of cartesian), so
+# it is set by hand.
 plugin/echarts/cartesian:
   - changed-files:
       - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/cartesian/**
@@ -39,7 +42,9 @@ plugin/echarts/heatmap:
 
 plugin/echarts/hierarchy:
   - changed-files:
-      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/hierarchy/**
+      - any-glob-to-any-file:
+          - plugins/packages/@plugins/grafana-echarts/**/hierarchy/**
+          - plugins/packages/@plugins/grafana-echarts/**/hierarchy*
 
 plugin/echarts/multivariate:
   - changed-files:
@@ -69,7 +74,11 @@ plugin/echarts/statushistory:
 
 plugin/echarts/stream:
   - changed-files:
-      - any-glob-to-any-file: plugins/packages/@plugins/grafana-echarts/**/stream/**
+      # Not stream*: that also matches streaming.ts, which is for all families.
+      - any-glob-to-any-file:
+          - plugins/packages/@plugins/grafana-echarts/**/stream/**
+          - plugins/packages/@plugins/grafana-echarts/**/stream.*
+          - plugins/packages/@plugins/grafana-echarts/**/stream[A-Z-]*
 
 shared/core:
   - changed-files:
