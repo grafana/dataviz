@@ -143,15 +143,21 @@ A level is one step of the path from the top of the tree to a leaf.
   `GROUP BY region, country` thus draws two levels with no transformation.
 - **The Levels option has names** (`options.hierarchyLevels`). Each name is a
   string field of the frame (one name for each row) or a label of the value
-  field (one name for the frame), in the order of the option. A name that the
-  frame does not have is ignored. This is the only way to get levels from
-  labels, because the order of labels is alphabetical and is frequently not
-  the order that the user wants.
+  field (one name for the frame), in the order of the option. A name matches
+  the name or the display name of a string field, as the core `byName` matcher
+  does. A name that the frame does not have gives an empty name on that level.
+  When the frame has none of the names (a wrong name, or a frame of a
+  different query), the frame gets the default levels. This is the only way to
+  get levels from labels, because the order of labels is alphabetical and is
+  frequently not the order that the user wants.
 
 Rows with the same names share a parent. A parent has no row: its value is the
-sum of its leaves, and it has no `sourceRowIndex`. A row with an empty name on
-a level has no node on that level. Rows with the same full path stay as
-separate leaves. They are not summed.
+sum of its leaves, and it has no `sourceRowIndex`. The last level names the
+leaf. A row with an empty name on the last level (a SQL `NULL`, a series
+without that label) is a leaf with the display name of the number field, below
+the same parent as the other rows. A row with an empty name on a higher level
+has no node on that level. Rows with the same full path stay as separate
+leaves. They are not summed.
 
 With one level, each leaf is a top-level node, as in a part-to-whole chart.
 

@@ -143,21 +143,27 @@ function flameGraphToRoots(frame: DataFrame, theme: GrafanaTheme2): HierarchyNod
  * The level names of each row of a flat frame, top level first. A level is a
  * string field (one name for each row) or a label of the value field (one name
  * for the frame). With no `levels`, each string field is a level, in field order.
- * A name in `levels` that the frame does not have is ignored.
+ * A name in `levels` matches the name or the display name of a field, as the
+ * core `byName` matcher does. A name that the frame does not have gives an
+ * empty name on that level. When the frame has none of the names, each string
+ * field is a level, so a wrong name does not remove all the levels.
  */
-function resolveLevels(frame: DataFrame, valueField: Field, levels?: string[]): Array<(row: number) => string> {
+function resolveLevels(
+  frame: DataFrame,
+  valueField: Field,
+  levels: string[] = []
+): Array<(row: number) => string | undefined> {
   const stringFields = frame.fields.filter(isStringField);
-  if (!levels?.length) {
-    return stringFields.map((field) => (row: number) => field.values[row]);
-  }
-  return levels.flatMap((name) => {
-    const field = stringFields.find((candidate) => candidate.name === name);
-    if (field) {
-      return [(row: number) => field.values[row]];
-    }
+  const named = levels.map((name) => {
+    const field = stringFields.find(
+      (candidate) => candidate.name === name || getFieldDisplayName(candidate, frame) === name
+    );
     const label = valueField.labels?.[name];
-    return label != null ? [() => label] : [];
+    return field ? (row: number) => field.values[row] : label != null ? () => label : undefined;
   });
+  return named.some(Boolean)
+    ? named.map((level) => level ?? (() => undefined))
+    : stringFields.map((field) => (row: number) => field.values[row]);
 }
 
 /**
@@ -208,11 +214,15 @@ export function frameToHierarchy(frames: DataFrame[], theme: GrafanaTheme2, leve
 
     for (let row = firstRow; row < endRow; row++) {
       const value = field.values[row] ?? null;
-      // A row with an empty name has no node on that level.
-      const path = rowLevels.map((level) => level(row)).filter((name) => name != null && name !== '');
+      const names = rowLevels.map((level) => level(row));
+      // The last level names the leaf. With an empty name there, the leaf has the name of the
+      // series and stays below its parent, so a leaf never has the path of a parent.
+      const leafName = names.pop();
+      // A row with an empty name on a higher level has no node on that level.
+      const path = names.filter((name): name is string => name != null && name !== '');
 
       let siblings = roots;
-      for (let depth = 0; depth < path.length - 1; depth++) {
+      for (let depth = 0; depth < path.length; depth++) {
         const key = JSON.stringify(path.slice(0, depth + 1));
         let parent = parents.get(key);
         if (!parent) {
@@ -224,7 +234,7 @@ export function frameToHierarchy(frames: DataFrame[], theme: GrafanaTheme2, leve
         siblings = parent.children!;
       }
       siblings.push({
-        name: path.at(-1) ?? seriesName,
+        name: leafName || seriesName,
         value,
         sourceRowIndex: row,
         ...(frameIndex > 0 && { sourceFieldIndex: frameIndex }),
