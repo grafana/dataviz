@@ -31,10 +31,11 @@ const shown = (path: string, annotations: DataFrame[] | undefined) => {
 };
 
 describe('addCartesianAnnotationOptions', () => {
-  it('registers the core paths in the Annotations category', () => {
+  it('registers the core paths and "Show text" in the Annotations category', () => {
     expect(items().map(({ path, name, category }) => ({ path, name, category }))).toEqual([
       { path: 'annotations.multiLane', name: 'Enable multi-row annotations', category: ['Annotations'] },
       { path: 'annotations', name: 'Hide lines and areas', category: ['Annotations'] },
+      { path: 'showAnnotationText', name: 'Show text', category: ['Annotations'] },
     ]);
   });
 
@@ -51,7 +52,7 @@ describe('addCartesianAnnotationOptions', () => {
     expect(shown('annotations', [annotationFrame(0)])).toBe(true);
   });
 
-  it('hides both options for boxplot and in histogram mode', () => {
+  it('hides the options for boxplot and in histogram mode', () => {
     const frames = [annotationFrame(1), annotationFrame(2)];
     const showIf = (path: string, options: object) =>
       // Grafana 13.3 adds the context argument (grafana/grafana#132398). The 13.2 types do not have it.
@@ -63,7 +64,7 @@ describe('addCartesianAnnotationOptions', () => {
           fieldConfig: { defaults: {}, overrides: [] },
         }
       );
-    for (const path of ['annotations.multiLane', 'annotations']) {
+    for (const path of ['annotations.multiLane', 'annotations', 'showAnnotationText']) {
       for (const seriesType of ['Auto', 'line', 'bar', 'scatter', 'effectScatter', 'candlestick']) {
         expect(showIf(path, { seriesType })).toBe(true);
       }
