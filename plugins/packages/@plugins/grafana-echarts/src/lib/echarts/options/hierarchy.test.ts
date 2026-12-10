@@ -455,6 +455,10 @@ describe('hierarchy ECharts options', () => {
     expect(labelText(getSunburstSeries(data, options).label)).toBe('render\n60\n46%');
     // A treemap header has one line.
     expect(labelText(getTreemapSeries(data, options).upperLabel)).toBe('render 60 46%');
+    // Both charts give the lines the same height. One part is one line, so it sets no height.
+    expect(getTreemapSeries(data, options).label).toMatchObject({ lineHeight: 15 });
+    expect(getSunburstSeries(data, options).label).toMatchObject({ lineHeight: 15 });
+    expect(getSunburstSeries(data, withOptions({ displayLabels: ['value'] })).label).not.toHaveProperty('lineHeight');
   });
 
   it('Labels: no part hides the labels and keeps the treemap headers', () => {

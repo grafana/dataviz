@@ -160,6 +160,13 @@ function hierarchyTooltip(data: HierarchyData, ctx: HierarchySeriesContext) {
 }
 
 /**
+ * Line height of a label with more than one line, in px, for the default 12 px font. The ECharts
+ * default is the font size, so the lines touch, and the turned text of a sunburst looks uneven.
+ * https://echarts.apache.org/en/option.html#series-sunburst.label.lineHeight
+ */
+const HIERARCHY_LABEL_LINE_HEIGHT = 15;
+
+/**
  * The label of a node for the Labels option (Name, Value, Percent), with the parts in the order of the
  * pie labels (`buildPieLabelLines`). The value has the unit of the field, and the percent is the share of
  * the total. The name alone is the ECharts default, so it gives `undefined`. No part hides the label.
@@ -170,7 +177,7 @@ function hierarchyLabel(
   data: HierarchyData,
   ctx: HierarchySeriesContext,
   separator = '\n'
-): { show?: boolean; formatter?: (params: CallbackDataParams) => string } | undefined {
+): { show?: boolean; lineHeight?: number; formatter?: (params: CallbackDataParams) => string } | undefined {
   // A saved panel can hold one value or a list (see `PIE_LABELS_DEFAULT`).
   const selected = [ctx.options.displayLabels ?? PIE_LABELS_DEFAULT].flat();
   if (selected.length === 0) {
@@ -181,6 +188,8 @@ function hierarchyLabel(
   }
   const total = visibleTotal(data, ctx);
   return {
+    // More than one part gives more than one line (a treemap header ignores it: it has one line).
+    ...(selected.length > 1 && { lineHeight: HIERARCHY_LABEL_LINE_HEIGHT }),
     formatter: ({ name, value }) => {
       const parts: string[] = [];
       if (selected.includes('name')) {

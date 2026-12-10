@@ -50,6 +50,11 @@ describe('hierarchy option canvas renders', () => {
       const { defaultEvents, seriesEvents } = await renderOptions(seriesType, { sort: SortOrder.None });
       expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
     });
+
+    it('Sort: ascending', async () => {
+      const { defaultEvents, seriesEvents } = await renderOptions(seriesType, { sort: SortOrder.Ascending });
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
   });
 
   it('treemap Levels shown: 1 shows the top level only', async () => {
