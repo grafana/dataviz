@@ -182,31 +182,18 @@ export const relationsChartModule: ChartModule = {
     return { type: ctx.seriesType === 'sankey' ? 'sankeyRoam' : 'graphRoam', seriesIndex: 0 };
   },
 
-  /** Emphasize a legend node and its links. */
+  /**
+   * Emphasize only the legend node, as a hover on the node does. The node's adjacency focus keeps its links and
+   * neighbors out of the blur. A second `highlight` for the links blurs again from the first link's focus, and the
+   * node and its other neighbors lose their emphasis (https://github.com/grafana/dataViz/issues/58).
+   */
   getLegendHighlightTargets(ctx: RelationsChartContext, label: string): LegendHighlightTarget[] {
     const result = getVisibleRelationsGraph(ctx);
     if (result.kind === 'issue') {
       return [];
     }
-    const { data } = result;
-    const nodeIndex = data.nodes.findIndex((node) => node.name === label);
-    if (nodeIndex < 0) {
-      return [];
-    }
-
-    const id = data.nodes[nodeIndex].id;
-    const edgeIndices = data.links.reduce<number[]>((out, link, index) => {
-      if (link.source === id || link.target === id) {
-        out.push(index);
-      }
-      return out;
-    }, []);
-
-    const targets: LegendHighlightTarget[] = [{ dataType: 'node', dataIndex: [nodeIndex] }];
-    if (edgeIndices.length > 0) {
-      targets.push({ dataType: 'edge', dataIndex: edgeIndices });
-    }
-    return targets;
+    const nodeIndex = result.data.nodes.findIndex((node) => node.name === label);
+    return nodeIndex < 0 ? [] : [{ dataType: 'node', dataIndex: [nodeIndex] }];
   },
 
   /** Nodes and edges, because both are fields and the legend lists only nodes. */
