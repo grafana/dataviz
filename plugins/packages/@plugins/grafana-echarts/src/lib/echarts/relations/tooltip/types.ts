@@ -70,7 +70,7 @@ export interface RelationsMarks {
   adjacency?: ReadonlyMap<string, RelationsAdjacentEdge[]>;
   nodeFilterLabels?: ReadonlyMap<string, NodeFilterLabels>;
   endpointLabels?: GraphEndpointKeys;
-  /** True when any edge enables ad hoc filters. */
+  /** True when any edge enables ad hoc filters. Gates an edge that has no field. */
   endpointsFilterable?: boolean;
 }
 
@@ -78,4 +78,6 @@ export interface RelationsMarks {
 export interface NodeFilterLabels {
   sources: string[];
   targets: string[];
+  /** True when an edge that touches the node enables ad hoc filters. */
+  filterable: boolean;
 }

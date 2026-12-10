@@ -129,10 +129,10 @@ describe('getRelationsTooltipMarks', () => {
       const marks = getRelationsTooltipMarks(graphOf([chain()]), theme, 'utc');
 
       expect([...marks.nodeFilterLabels!]).toEqual([
-        ['a', { sources: ['source'], targets: [] }],
-        ['b', { sources: ['source'], targets: ['target'] }],
-        ['c', { sources: [], targets: ['target'] }],
-        ['d', { sources: ['source'], targets: ['target'] }],
+        ['a', { sources: ['source'], targets: [], filterable: false }],
+        ['b', { sources: ['source'], targets: ['target'], filterable: false }],
+        ['c', { sources: [], targets: ['target'], filterable: false }],
+        ['d', { sources: ['source'], targets: ['target'], filterable: true }],
       ]);
     });
 

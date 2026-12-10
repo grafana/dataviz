@@ -53,7 +53,7 @@ web →        800 ms
 
 The arrow shows the edge direction. Each edge uses its own field format. A self-loop appears once.
 
-The tooltip uses edge fields for ad hoc filters because endpoint labels belong to edges. A declared node uses its own `filterable` value first.
+The tooltip uses edge fields for ad hoc filters because endpoint labels belong to edges. A declared node uses its own `filterable` value first. A derived node offers filters only when at least one edge that touches it is `filterable`.
 
 ## Fallback
 

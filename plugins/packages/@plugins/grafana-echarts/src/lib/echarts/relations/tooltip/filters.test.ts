@@ -220,6 +220,27 @@ describe('buildRelationsTooltipModel', () => {
       expect(node.filters?.filterOut).toEqual([{ key: 'source', value: 'gateway' }]);
     });
 
+    it('offers filters on a derived node only when an edge that touches it opts in', () => {
+      const edge = (name: string, source: string, target: string, filterable: boolean) => ({
+        name,
+        type: FieldType.number,
+        labels: { source, target },
+        values: [1],
+        config: { filterable },
+      });
+      const edges = toDataFrame({
+        name: 'edges',
+        meta: { type: GRAPH_EDGES_WIDE },
+        fields: [edge('a-b', 'a', 'b', true), edge('c-d', 'c', 'd', false), edge('b-c', 'b', 'c', false)],
+      });
+      const model = modelFor([edges]);
+
+      const offered = (id: string) => model(nodeParams({ id, name: id })).filters !== undefined;
+
+      // `b` and `c` also touch an edge that opts out.
+      expect([offered('a'), offered('b'), offered('c'), offered('d')]).toEqual([true, true, false, false]);
+    });
+
     /** No opt-in anywhere: the footer's buttons would write filters nothing can answer. */
     it('offers nothing when no field is filterable', () => {
       const plainEdges = toDataFrame({
@@ -456,7 +477,12 @@ describe('buildRelationsTooltipModel', () => {
     });
 
     it('falls back to the response’s pair for a node with no incident edge', () => {
-      const model = modelFor([wideNodes(), wideEdges()]);
+      const orphan = toDataFrame({
+        name: 'nodes',
+        meta: { type: GRAPH_NODES_WIDE },
+        fields: [{ name: 'orphan', type: FieldType.number, values: [1], config: { filterable: true } }],
+      });
+      const model = modelFor([orphan, wideEdges()]);
 
       expect(model(nodeParams({ id: 'orphan', name: 'orphan' })).filters?.filterOut).toEqual([
         { key: 'source', value: 'orphan' },

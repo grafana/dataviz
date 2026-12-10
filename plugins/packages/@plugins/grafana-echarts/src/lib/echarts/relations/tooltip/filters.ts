@@ -5,14 +5,13 @@ import {
   type NodeFilterLabels,
   type RelationsLinkItem,
   type RelationsMark,
-  type RelationsMarks,
   type RelationsNodeItem,
 } from 'lib/echarts/relations/tooltip/types';
 import { type TooltipAdHocFilter, type TooltipFilters } from 'lib/echarts/tooltip/types';
 
-/** Check whether a mark can create ad hoc filters. */
-export function markFilterable(mark: RelationsMark | undefined, marks: RelationsMarks | undefined): boolean {
-  return mark != null ? mark.source.field.config.filterable === true : marks?.endpointsFilterable === true;
+/** Check whether a mark can create ad hoc filters. A mark with no field uses `derived`, the gate of its edges. */
+export function markFilterable(mark: RelationsMark | undefined, derived: boolean | undefined): boolean {
+  return mark != null ? mark.source.field.config.filterable === true : derived === true;
 }
 
 /** Keep the first unique filter and preserve order. */

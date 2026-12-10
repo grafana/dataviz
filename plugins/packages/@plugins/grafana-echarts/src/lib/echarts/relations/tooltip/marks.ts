@@ -110,7 +110,7 @@ function toNodeFilterLabels(data: NodeGraphData): Map<string, NodeFilterLabels> 
     if (existing) {
       return existing;
     }
-    const created: NodeFilterLabels = { sources: [], targets: [] };
+    const created: NodeFilterLabels = { sources: [], targets: [], filterable: false };
     roles.set(id, created);
     return created;
   };
@@ -126,6 +126,11 @@ function toNodeFilterLabels(data: NodeGraphData): Map<string, NodeFilterLabels> 
     push(source.sources, keys.source);
     const target = entry(link.target);
     push(target.targets, keys.target);
+    // A derived node offers filters only when an edge that touches it does.
+    if (link.field?.config.filterable === true) {
+      source.filterable = true;
+      target.filterable = true;
+    }
   }
   return roles;
 }
