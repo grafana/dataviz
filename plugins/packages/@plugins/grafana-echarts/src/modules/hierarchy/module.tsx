@@ -1,8 +1,16 @@
-import { PanelPlugin } from '@grafana/data';
+import { PanelPlugin, type SelectFieldConfigSettings } from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 import { commonOptionsBuilder } from '@grafana/ui';
-import { hierarchySeriesTypeOptions, seriesTypePath } from 'editor/constants';
-import { type EChartsFieldConfig } from 'editor/types';
+import { HIERARCHY_LEAF_DEPTH_DEFAULT, hierarchySeriesTypeOptions, seriesTypePath } from 'editor/constants';
+import {
+  PIE_LABELS_DEFAULT,
+  PIE_SORT_DEFAULT,
+  pieLabelOptions,
+  pieLabelsPath,
+  pieSortOptions,
+  pieSortPath,
+} from 'editor/pie';
+import { type EChartsFieldConfig, type PieLabel } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
 import { describeCommonOptions } from 'lib/grafana/editor/common/describe-common-options';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
@@ -55,6 +63,38 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
       category: ['Hierarchy'],
       defaultValue: [],
       settings: { placeholder: 'Field or label name' },
+    });
+
+    // The treemap shows this number of levels, and a click on a parent shows the levels below it.
+    // The sunburst shows all levels: it has no drill down.
+    builder.addNumberInput({
+      path: 'hierarchyLeafDepth',
+      name: 'Levels shown',
+      description:
+        'The number of levels that the treemap shows at one time. Click a parent to see the levels below it.',
+      category: ['Hierarchy'],
+      defaultValue: HIERARCHY_LEAF_DEPTH_DEFAULT,
+      settings: { integer: true, min: 1, max: 10 },
+      showIf: (options) => options.seriesType !== 'sunburst',
+    });
+
+    // The same paths and values as the pie options, so a panel keeps them when it changes type.
+    builder.addSelect({
+      path: pieSortPath,
+      name: 'Sort',
+      description: 'Descending: the largest node is first. None: the nodes keep the order of the data on each refresh.',
+      category: ['Hierarchy'],
+      defaultValue: PIE_SORT_DEFAULT,
+      settings: { options: pieSortOptions },
+    });
+    // Both generic arguments are necessary: see `addPieLabelOptions`.
+    builder.addMultiSelect<PieLabel, SelectFieldConfigSettings<PieLabel>>({
+      path: pieLabelsPath,
+      name: 'Labels',
+      description: 'The text on each node. The value has the unit of the field. The percent is the share of the total.',
+      category: ['Hierarchy'],
+      defaultValue: PIE_LABELS_DEFAULT,
+      settings: { options: pieLabelOptions },
     });
 
     commonOptionsBuilder.addLegendOptions(builder);

@@ -7801,6 +7801,32 @@
         "schema": { "type": "array", "items": { "type": "string" } }
       },
       {
+        "path": "hierarchyLeafDepth",
+        "description": "The number of levels that the treemap shows at one time. Click a parent to see the levels below it.",
+        "tier": "default",
+        "default": 5,
+        "schema": { "type": "integer", "minimum": 1, "maximum": 10 }
+      },
+      {
+        "path": "sort",
+        "description": "Descending: the largest node is first. None: the nodes keep the order of the data on each refresh.",
+        "tier": "default",
+        "default": "desc",
+        "schema": { "enum": ["desc", "asc", "none"] }
+      },
+      {
+        "path": "displayLabels",
+        "description": "The text on each node. The value has the unit of the field. The percent is the share of the total.",
+        "tier": "default",
+        "default": "name",
+        "schema": {
+          "anyOf": [
+            { "enum": ["percent", "name", "value"] },
+            { "type": "array", "items": { "enum": ["percent", "name", "value"] } }
+          ]
+        }
+      },
+      {
         "path": "legend.showLegend",
         "description": "Show the legend.",
         "tier": "default",
@@ -8203,6 +8229,25 @@
         "tier": "default",
         "default": [],
         "schema": { "type": "array", "items": { "type": "string" } }
+      },
+      {
+        "path": "sort",
+        "description": "Descending: the largest node is first. None: the nodes keep the order of the data on each refresh.",
+        "tier": "default",
+        "default": "desc",
+        "schema": { "enum": ["desc", "asc", "none"] }
+      },
+      {
+        "path": "displayLabels",
+        "description": "The text on each node. The value has the unit of the field. The percent is the share of the total.",
+        "tier": "default",
+        "default": "name",
+        "schema": {
+          "anyOf": [
+            { "enum": ["percent", "name", "value"] },
+            { "type": "array", "items": { "enum": ["percent", "name", "value"] } }
+          ]
+        }
       },
       {
         "path": "legend.showLegend",

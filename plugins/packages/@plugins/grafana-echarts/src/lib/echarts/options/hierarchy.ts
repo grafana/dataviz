@@ -6,13 +6,17 @@ import {
   getFieldColorModeForField,
   type GrafanaTheme2,
 } from '@grafana/data';
+import { SortOrder } from '@grafana/schema';
 import { type SunburstSeriesOption, type TreemapSeriesOption } from 'echarts';
-import { type ECBasicOption } from 'echarts/types/dist/shared';
+import { type CallbackDataParams, type ECBasicOption } from 'echarts/types/dist/shared';
+import { HIERARCHY_LEAF_DEPTH_DEFAULT } from 'editor/constants';
+import { PIE_LABELS_DEFAULT } from 'editor/pie';
 import { type HierarchyChartContext } from 'lib/echarts/charts/types';
 import { type HierarchyData, type HierarchyNode } from 'lib/echarts/converters/hierarchy';
+import { formatPieShare } from 'lib/echarts/converters/pie';
 import { createBaseOptions } from 'lib/echarts/options/base';
 import { resolveContrastLabelColor } from 'lib/echarts/options/labels';
-import { getPaletteColorByIndex } from 'lib/echarts/style';
+import { formatEChartsValue, getPaletteColorByIndex } from 'lib/echarts/style';
 import { buildHierarchyTooltipModel } from 'lib/echarts/tooltip/hierarchy';
 import { seriesTooltip } from 'lib/echarts/tooltip/option';
 import { type HierarchyTreeItem } from 'lib/echarts/tooltip/types';
@@ -145,10 +149,52 @@ function toTreeData(
   return hiddenRoots ? items.filter((item) => !hiddenRoots.has(item.name)) : items;
 }
 
-/** The tooltip of both series. The total is the sum of the top-level nodes that the legend does not hide. */
+/** The sum of the top-level nodes that the legend does not hide: the whole of each percent. */
+function visibleTotal(data: HierarchyData, ctx: HierarchySeriesContext): number {
+  return data.roots.reduce((sum, root) => (ctx.hiddenRoots?.has(root.name) ? sum : sum + (root.value ?? 0)), 0);
+}
+
+/** The tooltip of both series. */
 function hierarchyTooltip(data: HierarchyData, ctx: HierarchySeriesContext) {
-  const total = data.roots.reduce((sum, root) => (ctx.hiddenRoots?.has(root.name) ? sum : sum + (root.value ?? 0)), 0);
-  return seriesTooltip(buildHierarchyTooltipModel({ ...ctx, total }), ctx.tooltipSink);
+  return seriesTooltip(buildHierarchyTooltipModel({ ...ctx, total: visibleTotal(data, ctx) }), ctx.tooltipSink);
+}
+
+/**
+ * The label of a node for the Labels option (Name, Value, Percent), with the parts in the order of the
+ * pie labels (`buildPieLabelLines`). The value has the unit of the field, and the percent is the share of
+ * the total. The name alone is the ECharts default, so it gives `undefined`. No part hides the label.
+ * https://echarts.apache.org/en/option.html#series-treemap.label.formatter
+ * https://echarts.apache.org/en/option.html#series-sunburst.label.formatter
+ */
+function hierarchyLabel(
+  data: HierarchyData,
+  ctx: HierarchySeriesContext,
+  separator = '\n'
+): { show?: boolean; formatter?: (params: CallbackDataParams) => string } | undefined {
+  // A saved panel can hold one value or a list (see `PIE_LABELS_DEFAULT`).
+  const selected = [ctx.options.displayLabels ?? PIE_LABELS_DEFAULT].flat();
+  if (selected.length === 0) {
+    return { show: false };
+  }
+  if (selected.length === 1 && selected[0] === 'name') {
+    return undefined;
+  }
+  const total = visibleTotal(data, ctx);
+  return {
+    formatter: ({ name, value }) => {
+      const parts: string[] = [];
+      if (selected.includes('name')) {
+        parts.push(name);
+      }
+      if (selected.includes('value')) {
+        parts.push(formatEChartsValue(value, ctx.formatValue));
+      }
+      if (selected.includes('percent')) {
+        parts.push(formatPieShare(typeof value === 'number' ? value : undefined, total));
+      }
+      return parts.join(separator);
+    },
+  };
 }
 
 /**
@@ -158,18 +204,33 @@ function hierarchyTooltip(data: HierarchyData, ctx: HierarchySeriesContext) {
  * https://echarts.apache.org/en/option.html#series-treemap
  */
 export function getTreemapSeries(data: HierarchyData, ctx: HierarchySeriesContext): TreemapSeriesOption {
+  const label = hierarchyLabel(data, ctx);
+  // A header has one line, and it stays when the Labels option has no part: a click on it drills down.
+  const headerFormatter = hierarchyLabel(data, ctx, ' ')?.formatter;
+  const sort = ctx.options.sort ?? SortOrder.Descending;
   return {
     type: 'treemap',
     roam: false,
-    leafDepth: 5,
+    // The levels that the chart shows at one time. A click on a parent shows the levels below it.
+    // https://echarts.apache.org/en/option.html#series-treemap.leafDepth
+    leafDepth: ctx.options.hierarchyLeafDepth ?? HIERARCHY_LEAF_DEPTH_DEFAULT,
+    // Descending is the ECharts default. `false` keeps the order of the data.
+    // https://echarts.apache.org/en/option.html#series-treemap.sort
+    ...(sort !== SortOrder.Descending && { sort: sort === SortOrder.Ascending ? ('asc' as const) : false }),
     // Off: ECharts' own `zoomToNode` also zooms on a leaf click, which must pin
     // the tooltip. `useTreemapDrillDown` drills down on a parent click only.
     nodeClick: false,
+    ...(label && { label }),
     // A border and a header strip make each parent node visible and clickable
     // (as the ECharts "Disk Usage" example). A click on the header drills down.
     // https://echarts.apache.org/en/option.html#series-treemap.upperLabel
     // https://echarts.apache.org/en/option.html#series-treemap.itemStyle
-    upperLabel: { show: true, height: 20, color: ctx.theme.colors.text.primary },
+    upperLabel: {
+      show: true,
+      height: 20,
+      color: ctx.theme.colors.text.primary,
+      ...(headerFormatter && { formatter: headerFormatter }),
+    },
     itemStyle: { borderWidth: 1, gapWidth: 1, borderColor: ctx.theme.colors.background.primary },
     // The first level is the hidden tree root: no header and no border.
     // https://echarts.apache.org/en/option.html#series-treemap.levels
@@ -203,10 +264,17 @@ export function getTreemapSeries(data: HierarchyData, ctx: HierarchySeriesContex
  * https://echarts.apache.org/en/option.html#series-sunburst
  */
 export function getSunburstSeries(data: HierarchyData, ctx: HierarchySeriesContext): SunburstSeriesOption {
+  const label = hierarchyLabel(data, ctx);
+  const sort = ctx.options.sort ?? SortOrder.Descending;
   return {
     type: 'sunburst',
     radius: [0, '95%'],
     nodeClick: false,
+    ...(label && { label }),
+    // Descending is the ECharts default. The series has no value for the order of the data, so a
+    // compare function that changes nothing keeps it.
+    // https://echarts.apache.org/en/option.html#series-sunburst.sort
+    ...(sort !== SortOrder.Descending && { sort: sort === SortOrder.Ascending ? ('asc' as const) : () => 0 }),
     // The gaps between the arcs use the panel background, as the treemap borders.
     // ECharts draws them white in both themes.
     // https://echarts.apache.org/en/option.html#series-sunburst.itemStyle

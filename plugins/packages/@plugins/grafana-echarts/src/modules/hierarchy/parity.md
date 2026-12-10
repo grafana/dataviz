@@ -47,15 +47,32 @@ with a missing field or a level jump gives a data issue with the steps to correc
 
 ## Panel options
 
-| Option (path)                          | Treemap  | Sunburst | Notes                                                                                                                               |
-| -------------------------------------- | -------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Chart type (`seriesType`)              | Yes      | Yes      | `treemap` (default) or `sunburst`.                                                                                                  |
-| Levels (`hierarchyLevels`)             | Yes      | Yes      | Names of text fields or labels, top level first. Empty (default): each text field is a level. Does nothing for a flame graph frame. |
-| Legend: Visibility, Mode, Placement    | Yes      | Yes      | The legend lists the top-level nodes only.                                                                                          |
-| Legend: Limit (`legend.limit`)         | Yes      | Yes      | The shared legend component applies it.                                                                                             |
-| Legend: Values (`legend.calcs`)        | **None** | **None** | A node has one value, so the legend has no calculation. Table mode shows the names only.                                            |
-| Tooltip mode (`tooltip.mode`)          | Yes      | Yes      | Single or Hidden. A hover is always one node, so the editor does not show All.                                                      |
-| Tooltip max width (`tooltip.maxWidth`) | Yes      | Yes      | The shared tooltip applies it.                                                                                                      |
+| Option (path)                          | Treemap  | Sunburst | Notes                                                                                                                                                                                                             |
+| -------------------------------------- | -------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chart type (`seriesType`)              | Yes      | Yes      | `treemap` (default) or `sunburst`.                                                                                                                                                                                |
+| Levels (`hierarchyLevels`)             | Yes      | Yes      | Names of text fields or labels, top level first. Empty (default): each text field is a level. Does nothing for a flame graph frame.                                                                               |
+| Levels shown (`hierarchyLeafDepth`)    | Yes      | **None** | ECharts `leafDepth`, default 5. The treemap shows this number of levels. A click on a parent shows the levels below it. The editor hides it for the sunburst.                                                     |
+| Sort (`sort`)                          | Yes      | Yes      | ECharts `sort`. Descending (default), Ascending, or None: the nodes keep the order of the data. The same path and values as the pie option.                                                                       |
+| Labels (`displayLabels`)               | Yes      | Yes      | ECharts `label.formatter`. Name (default), Value, Percent. The value has the unit of the field. The percent is the share of the total. No selection hides the labels. The same path and values as the pie option. |
+| Legend: Visibility, Mode, Placement    | Yes      | Yes      | The legend lists the top-level nodes only.                                                                                                                                                                        |
+| Legend: Limit (`legend.limit`)         | Yes      | Yes      | The shared legend component applies it.                                                                                                                                                                           |
+| Legend: Values (`legend.calcs`)        | **None** | **None** | A node has one value, so the legend has no calculation. Table mode shows the names only.                                                                                                                          |
+| Tooltip mode (`tooltip.mode`)          | Yes      | Yes      | Single or Hidden. A hover is always one node, so the editor does not show All.                                                                                                                                    |
+| Tooltip max width (`tooltip.maxWidth`) | Yes      | Yes      | The shared tooltip applies it.                                                                                                                                                                                    |
+
+### Why these three ECharts options
+
+The data of an observability dashboard is a tree of labels (cluster, namespace, pod) with one value. The dashboard
+refreshes, and it is frequently on a wall screen. Each option answers one need of that use:
+
+- **Labels.** A wall screen has no hover, so the value and the share must be on the node.
+- **Sort.** Descending answers "what is the largest". None keeps each node in its place on each refresh, and the
+  chart agrees with the legend, which lists the nodes in the order of the data.
+- **Levels shown.** With many leaves (thousands of pods), the user sees the top levels first and drills down.
+
+The other series options are not panel options. The Grafana color scheme owns the color, so `visualDimension`,
+`colorSaturation` and `levels[].color` are not used. `roam` is off, because a scroll must scroll the dashboard.
+`squareRatio`, `startAngle`, `radius` and `label.rotate` change the look only.
 
 ### Legend interactions
 
@@ -80,7 +97,7 @@ flat frame. A by-value color scheme comes from the value field of the first fram
 | Color scheme                     | Fixed color override: wins, by node name. By-value scheme (continuous, thresholds): each node from its value. Other schemes: each top-level node, as one series. |
 | Thresholds                       | Colors each node when the color scheme is "From thresholds".                                                                                                     |
 | Min / Max, Field min/max         | The range of a continuous color scheme.                                                                                                                          |
-| Unit, Decimals                   | Tooltip values only. The labels in the chart show the name only (grafana/dataviz#725).                                                                           |
+| Unit, Decimals                   | Tooltip values, and the Value part of the Labels option. The percent has no decimals.                                                                            |
 | No value                         | Tooltip text of a node with no value.                                                                                                                            |
 | Value mappings                   | Tooltip text, and the color of a node with a by-value color scheme.                                                                                              |
 | Display name                     | The name of a node from a frame with no level (one frame for each series). **None** for a node that a text field or a label names, and for a flame graph frame.  |
@@ -93,7 +110,7 @@ flat frame. A by-value color scheme comes from the value field of the first fram
 - **Legend values (`legend.calcs`)** for both variants.
 - **Levels** for a flame graph frame.
 - **Display name** for a node that a text field or a label names.
-- **Unit and Decimals** for the labels in the chart. They apply to the tooltip only.
+- **Levels shown** for the sunburst. The sunburst shows all levels.
 
 ## Notes / known limitations
 
@@ -103,7 +120,11 @@ flat frame. A by-value color scheme comes from the value field of the first fram
 - **A time series is its last value that is not null.** The panel has no Calculation option yet
   (grafana/dataviz#721). For this reason the panel is not suggested for a time series.
 - **Sunburst deep rings fade to white** (grafana/dataviz#625). Each ring is 25% lighter than its parent.
-- **The treemap shows 5 levels at one time** (`leafDepth: 5`). Drill down to see the deeper levels.
+- **The treemap shows 5 levels at one time** by default (the Levels shown option). Drill down to see the deeper
+  levels.
+- **Sunburst labels with three parts are hard to read** on a small panel. The text of an inner ring can go across
+  the arcs. Use one or two parts.
+- **A small treemap tile cuts its label.** ECharts shows `...` when the text does not fit.
 - **The color is the size.** The first number field gives the size and the by-value color. A second number field for
   the color is in grafana/dataviz#726.
 - **Tooltip percent.** "Of total" is the share of the visible top-level nodes. "Of parent" is the share of the parent
@@ -114,13 +135,13 @@ flat frame. A by-value color scheme comes from the value field of the first fram
 High-level [ECharts option](https://echarts.apache.org/en/option.html) components that this module uses. See
 [echarts.ts](../../lib/echarts/echarts.ts) for the registered runtime surface.
 
-| ECharts API                             | Status          | Notes                                                                                                |
-| --------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------- |
-| `series-treemap`                        | Supported       | `upperLabel` headers, `breadcrumb`, `leafDepth: 5`. `roam` and the ECharts `nodeClick` zoom are off. |
-| `series-sunburst`                       | Partial         | No `levels`, no `nodeClick` drill down.                                                              |
-| `series-tree`                           | Not implemented | One root for each series, and the value does not set the size. See data-plane/hierarchy.md.          |
-| `tooltip`                               | Supported       | Content from a React `@grafana/ui` `VizTooltip` overlay: value, self, percent of total and parent.   |
-| `legend`                                | Not used        | The Grafana DOM legend lists the top-level nodes.                                                    |
-| `visualMap`, `levels[].visualDimension` | Not implemented | Node colors come from the Grafana color scheme.                                                      |
-| `label.formatter`                       | Not implemented | Labels show the name (grafana/dataviz#725).                                                          |
-| `animation`                             | Partial         | Off by default, as in each family.                                                                   |
+| ECharts API                             | Status          | Notes                                                                                                     |
+| --------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------- |
+| `series-treemap`                        | Supported       | `upperLabel` headers, `breadcrumb`, `leafDepth`, `sort`. `roam` and the ECharts `nodeClick` zoom are off. |
+| `series-sunburst`                       | Partial         | `sort`. No `levels`, no `nodeClick` drill down.                                                           |
+| `series-tree`                           | Not implemented | One root for each series, and the value does not set the size. See data-plane/hierarchy.md.               |
+| `tooltip`                               | Supported       | Content from a React `@grafana/ui` `VizTooltip` overlay: value, self, percent of total and parent.        |
+| `legend`                                | Not used        | The Grafana DOM legend lists the top-level nodes.                                                         |
+| `visualMap`, `levels[].visualDimension` | Not implemented | Node colors come from the Grafana color scheme.                                                           |
+| `label.formatter`                       | Supported       | The Labels option: name, value and percent. Also `upperLabel.formatter` for the treemap headers.          |
+| `animation`                             | Partial         | Off by default, as in each family.                                                                        |

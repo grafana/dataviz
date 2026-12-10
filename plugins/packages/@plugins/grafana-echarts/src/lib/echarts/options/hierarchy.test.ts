@@ -9,7 +9,13 @@ import {
   getFieldColorMode,
   toDataFrame,
 } from '@grafana/data';
-import { LegendDisplayMode, TooltipDisplayMode, type VizLegendOptions, type VizTooltipOptions } from '@grafana/schema';
+import {
+  LegendDisplayMode,
+  SortOrder,
+  TooltipDisplayMode,
+  type VizLegendOptions,
+  type VizTooltipOptions,
+} from '@grafana/schema';
 import { type HierarchyData } from 'lib/echarts/converters/hierarchy';
 import { getPaletteColorByIndex } from 'lib/echarts/style';
 import { type TooltipModel, type TooltipSink } from 'lib/echarts/tooltip/types';
@@ -423,5 +429,55 @@ describe('hierarchy tooltip modes', () => {
     const text = tooltipText(model);
     expect(text).toContain('total');
     expect(text).toContain('io');
+  });
+});
+
+describe('hierarchy ECharts options', () => {
+  const withOptions = (options: Partial<PanelOptions>): HierarchySeriesContext => {
+    const base = ctx(noOverrides, TooltipDisplayMode.Single);
+    return { ...base, options: { ...base.options, ...options } };
+  };
+  // The text that a label formatter gives for the node `render` (60 of a total of 130).
+  const labelText = (label: unknown): string | undefined => {
+    const formatter = label != null && typeof label === 'object' && 'formatter' in label ? label.formatter : undefined;
+    return typeof formatter === 'function' ? String(formatter({ name: 'render', value: 60 })) : undefined;
+  };
+
+  it('Labels: the name alone sets no label, as the ECharts default', () => {
+    expect(getTreemapSeries(data, withOptions({}))).not.toHaveProperty('label');
+    expect(getSunburstSeries(data, withOptions({ displayLabels: ['name'] }))).not.toHaveProperty('label');
+  });
+
+  it('Labels: shows the name, the value and the share of the total', () => {
+    const options = withOptions({ displayLabels: ['percent', 'name', 'value'] });
+
+    expect(labelText(getTreemapSeries(data, options).label)).toBe('render\n60\n46%');
+    expect(labelText(getSunburstSeries(data, options).label)).toBe('render\n60\n46%');
+    // A treemap header has one line.
+    expect(labelText(getTreemapSeries(data, options).upperLabel)).toBe('render 60 46%');
+  });
+
+  it('Labels: no part hides the labels and keeps the treemap headers', () => {
+    const series = getTreemapSeries(data, withOptions({ displayLabels: [] }));
+
+    expect(series.label).toEqual({ show: false });
+    expect(series.upperLabel).toMatchObject({ show: true });
+    expect(getSunburstSeries(data, withOptions({ displayLabels: [] })).label).toEqual({ show: false });
+  });
+
+  it('Sort: descending is the ECharts default, and None keeps the order of the data', () => {
+    expect(getTreemapSeries(data, withOptions({}))).not.toHaveProperty('sort');
+    expect(getTreemapSeries(data, withOptions({ sort: SortOrder.Ascending })).sort).toBe('asc');
+    expect(getTreemapSeries(data, withOptions({ sort: SortOrder.None })).sort).toBe(false);
+
+    expect(getSunburstSeries(data, withOptions({}))).not.toHaveProperty('sort');
+    expect(getSunburstSeries(data, withOptions({ sort: SortOrder.Ascending })).sort).toBe('asc');
+    const sunburstSort = getSunburstSeries(data, withOptions({ sort: SortOrder.None })).sort;
+    expect(typeof sunburstSort === 'function' && [3, 1, 2].sort(sunburstSort as () => number)).toEqual([3, 1, 2]);
+  });
+
+  it('Levels shown: sets the treemap leafDepth, with a default of 5', () => {
+    expect(getTreemapSeries(data, withOptions({})).leafDepth).toBe(5);
+    expect(getTreemapSeries(data, withOptions({ hierarchyLeafDepth: 2 })).leafDepth).toBe(2);
   });
 });
