@@ -279,8 +279,8 @@ importers:
         specifier: 3.32.1
         version: 3.32.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       d3-scale-chromatic:
-        specifier: 3.1.0
-        version: 3.1.0
+        specifier: 3.1.1
+        version: 3.1.1
       echarts:
         specifier: 6.1.0
         version: 6.1.0
@@ -3986,8 +3986,8 @@ packages:
     resolution: {integrity: sha512-FXMe9GfxTxqd5D6jFsQ+DJ8BJS4E/fT5mqqdjovykEB2oFbTMDVdg1MGFxfQW+FBOGoB++k8swBrgwSHT1cUXQ==}
     engines: {node: '>=12'}
 
-  d3-scale-chromatic@3.1.0:
-    resolution: {integrity: sha512-A3s5PWiZ9YCXFye1o246KoscMWqf8BsD9eRiJ3He7C9OBaxKhAd5TFCdEx/7VbKtxxTsu//1mMJFrEt572cEyQ==}
+  d3-scale-chromatic@3.1.1:
+    resolution: {integrity: sha512-lA5gfN2yMvmChubmptnDiBfeGpHD7Yb1EbvCz0TZE0WHXhyR6W2allPuhKtzV5ILQRqeOdefF0qYtERReLUBDg==}
     engines: {node: '>=12'}
 
   d3-scale@4.0.2:
@@ -8582,7 +8582,7 @@ snapshots:
       '@types/string-hash': 1.1.3
       '@types/systemjs': 6.15.4
       d3-interpolate: 3.0.1
-      d3-scale-chromatic: 3.1.0
+      d3-scale-chromatic: 3.1.1
       date-fns: 4.1.0
       dompurify: 3.4.15
       eventemitter3: 5.0.1
@@ -8622,7 +8622,7 @@ snapshots:
       '@types/string-hash': 1.1.3
       '@types/systemjs': 6.15.4
       d3-interpolate: 3.0.1
-      d3-scale-chromatic: 3.1.0
+      d3-scale-chromatic: 3.1.1
       date-fns: 4.1.0
       dompurify: 3.4.15
       eventemitter3: 5.0.1
@@ -11927,10 +11927,11 @@ snapshots:
 
   d3-random@3.0.1: {}
 
-  d3-scale-chromatic@3.1.0:
+  d3-scale-chromatic@3.1.1:
     dependencies:
       d3-color: 3.1.0
       d3-interpolate: 3.0.1
+      d3-scale: 4.0.2
 
   d3-scale@4.0.2:
     dependencies:
@@ -11997,7 +11998,7 @@ snapshots:
       d3-quadtree: 3.0.1
       d3-random: 3.0.1
       d3-scale: 4.0.2
-      d3-scale-chromatic: 3.1.0
+      d3-scale-chromatic: 3.1.1
       d3-selection: 3.0.0
       d3-shape: 3.2.0
       d3-time: 3.1.0
