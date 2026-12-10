@@ -28,6 +28,9 @@ After a resize, the axis can be outside the ribbon. The full ribbon then shows o
 The plugin corrects this. `registerChordFill` in `src/lib/echarts/relations/chordFill/register.ts` moves the axis to
 the final geometry after each series update.
 
+A ribbon with emphasis paints a copy of the gradient, and a fill animation holds the old axis in its keyframes. Thus,
+the correction stops the fill animation, leaves the states of the ribbon, moves the axis, and applies the states again.
+
 - Do not remove this correction while `ChordEdge.updateData` has this order. Examine the order again when you upgrade
   ECharts.
 - If chord ribbons show one flat color after a resize, make sure that the `series:afterupdate` hook of

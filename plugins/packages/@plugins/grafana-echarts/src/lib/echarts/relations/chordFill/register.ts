@@ -45,18 +45,27 @@ function isRibbonLayout(layout: unknown): layout is Pick<ChordPathShape, 's1' | 
  * Move the axis of a `gradient` fill to the final geometry of the ribbon.
  *
  * `ChordEdge.updateData` makes the gradient before it updates the shape, so the axis comes from the previous render.
- * The states share this gradient object, so a change in place corrects each state.
+ * A ribbon with emphasis paints a copy of the gradient, so the ribbon leaves its states for the correction.
+ * ECharts makes the copy again from the corrected gradient when the states return.
  */
 function alignGradientAxis(ribbon: Path, layout: unknown): void {
-  const fill = ribbon.style.fill;
-  if (!(fill instanceof graphic.LinearGradient) || !isRibbonLayout(layout)) {
-    return;
+  const states = ribbon.currentStates ?? [];
+  // A fill animation that still runs holds the old axis in its keyframes.
+  for (const animator of ribbon.animators) {
+    if (animator.targetName === 'style') {
+      animator.stopTracks(['fill']);
+    }
   }
-  fill.x = (layout.s1[0] + layout.s2[0]) / 2;
-  fill.y = (layout.s1[1] + layout.s2[1]) / 2;
-  fill.x2 = (layout.t1[0] + layout.t2[0]) / 2;
-  fill.y2 = (layout.t1[1] + layout.t2[1]) / 2;
-  ribbon.dirtyStyle();
+  ribbon.clearStates(true);
+  const fill = ribbon.style.fill;
+  if (fill instanceof graphic.LinearGradient && isRibbonLayout(layout)) {
+    fill.x = (layout.s1[0] + layout.s2[0]) / 2;
+    fill.y = (layout.s1[1] + layout.s2[1]) / 2;
+    fill.x2 = (layout.t1[0] + layout.t2[0]) / 2;
+    fill.y2 = (layout.t1[1] + layout.t2[1]) / 2;
+    ribbon.dirtyStyle();
+  }
+  ribbon.useStates(states, true);
 }
 
 /**

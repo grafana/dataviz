@@ -97,7 +97,11 @@ describe('relations chord edge color', () => {
     expect(await gradientCalls('source')).toBe(0);
   });
 
-  it('draws each gradient along its ribbon after a resize', async () => {
+  it.each([
+    { name: 'no ribbon', hover: false },
+    // ECharts paints a ribbon with emphasis from a copy of the gradient.
+    { name: 'one ribbon', hover: true },
+  ])('draws each gradient along its ribbon after a resize while $name has emphasis', async ({ hover }) => {
     type RibbonLayout = Record<'s1' | 's2' | 't1' | 't2', number[]>;
     const axes: number[][] = [];
     const expected: number[][] = [];
@@ -107,6 +111,9 @@ describe('relations chord edge color', () => {
       options: { relationsLinkColor: 'gradient' },
       // Read the paint of one resize. The repaint of the capture helper is a second render, which hides the defect.
       beforeCapture: (chart) => {
+        if (hover) {
+          chart.dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex: 0, dataType: 'edge' });
+        }
         chart.getZr().flush();
         const paintedBefore = readCanvasLayer(chart.getDom(), SERIES_LAYER_SELECTOR).length;
         chart.resize({ width: 200, height: 150 });
@@ -136,7 +143,14 @@ describe('relations chord edge color', () => {
     });
 
     expect(axes).toHaveLength(expected.length);
-    expect(axes.flat()).toEqual(expected.flat().map((value) => expect.closeTo(value)));
+    // A ribbon with emphasis paints last, so compare the axes in a fixed order.
+    const byStart = (a: number[], b: number[]) => a[0] - b[0];
+    expect(axes.sort(byStart).flat()).toEqual(
+      expected
+        .sort(byStart)
+        .flat()
+        .map((value) => expect.closeTo(value))
+    );
   });
 
   it.each(literalSchemes)('fills every edge color from the $name scheme', async ({ color }) => {
