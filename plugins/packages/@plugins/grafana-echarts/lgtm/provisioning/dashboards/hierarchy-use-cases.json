@@ -178,25 +178,26 @@
     },
     {
       "datasource": { "type": "tempo", "uid": "lgtm-tempo" },
-      "description": "Use case: which service and operation makes the most spans, from the traces and not from span metrics.\n\nRoute: one TraceQL metrics query. Tempo gives one time series for each group, with the group names as labels. Each series gives one node: its last value that is not null. The Levels option is `resource.service.name, name`.",
+      "description": "Use case: which service makes the most spans, and of which kind, from the traces and not from span metrics.\n\nRoute: one TraceQL metrics query with the type Instant. Tempo gives one frame for each group, with the group names as labels on the value field. The Levels option is `resource.service.name, kind`. No transformation.\n\nTwo results of the Tempo datasource to know: it puts double quotes around each label value, so the node names have quotes. With the type Range, the last step of each series is not complete and its value is 0, so the panel, which reads the last value, draws no node.",
       "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "ops" }, "overrides": [] },
       "gridPos": { "h": 11, "w": 12, "x": 12, "y": 22 },
       "id": 6,
       "options": {
         "seriesType": "sunburst",
-        "hierarchyLevels": ["resource.service.name", "name"],
+        "hierarchyLevels": ["resource.service.name", "kind"],
         "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
         "tooltip": { "mode": "single" }
       },
       "targets": [
         {
           "datasource": { "type": "tempo", "uid": "lgtm-tempo" },
-          "query": "{ } | rate() by (resource.service.name, name)",
+          "metricsQueryType": "instant",
+          "query": "{ } | rate() by (resource.service.name, kind)",
           "queryType": "traceql",
           "refId": "A"
         }
       ],
-      "title": "Tempo: TraceQL metrics, last value + Levels (service, span name)",
+      "title": "Tempo: TraceQL metrics, Instant + Levels (service, span kind)",
       "type": "grafana-echartshierarchy-panel"
     }
   ],
