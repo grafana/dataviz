@@ -133,10 +133,22 @@ function toTreeData(
     }
     if (node.children && node.children.length > 0) {
       item.children = toTreeData(node.children, resolveColor, depth + 1, path);
+      // The tooltip shows the share of the parent.
+      if (node.value != null) {
+        for (const child of item.children) {
+          child.parentValue = node.value;
+        }
+      }
     }
     return item;
   });
   return hiddenRoots ? items.filter((item) => !hiddenRoots.has(item.name)) : items;
+}
+
+/** The tooltip of both series. The total is the sum of the top-level nodes that the legend does not hide. */
+function hierarchyTooltip(data: HierarchyData, ctx: HierarchySeriesContext) {
+  const total = data.roots.reduce((sum, root) => (ctx.hiddenRoots?.has(root.name) ? sum : sum + (root.value ?? 0)), 0);
+  return seriesTooltip(buildHierarchyTooltipModel({ ...ctx, total }), ctx.tooltipSink);
 }
 
 /**
@@ -180,7 +192,7 @@ export function getTreemapSeries(data: HierarchyData, ctx: HierarchySeriesContex
       [],
       ctx.hiddenRoots
     ),
-    tooltip: seriesTooltip(buildHierarchyTooltipModel(ctx), ctx.tooltipSink),
+    tooltip: hierarchyTooltip(data, ctx),
   };
 }
 
@@ -210,7 +222,7 @@ export function getSunburstSeries(data: HierarchyData, ctx: HierarchySeriesConte
       ),
       ctx.theme
     ),
-    tooltip: seriesTooltip(buildHierarchyTooltipModel(ctx), ctx.tooltipSink),
+    tooltip: hierarchyTooltip(data, ctx),
   };
 }
 

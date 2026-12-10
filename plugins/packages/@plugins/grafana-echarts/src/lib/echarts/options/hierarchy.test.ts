@@ -376,6 +376,25 @@ describe('hierarchy tooltip modes', () => {
     expect(text).toContain('10');
   });
 
+  it('shows the share of the total and of the parent', () => {
+    const series = getTreemapSeries(
+      data,
+      ctx(noOverrides, TooltipDisplayMode.Single, undefined, () => {})
+    );
+    // The series data gives each child the value of its parent.
+    const render = series.data?.[0]?.children?.[0];
+    const model = captureTooltip(
+      (sink) => getTreemapSeries(data, ctx(noOverrides, TooltipDisplayMode.Single, undefined, sink)),
+      { name: 'render', data: render }
+    );
+
+    // The total is 130 (total 100 + io 30): 60 / 130 and 60 / 100.
+    expect(model.rows.slice(1)).toEqual([
+      { label: 'Of total', value: '46%' },
+      { label: 'Of parent', value: '60%' },
+    ]);
+  });
+
   // TODO: unskip once `buildHierarchyTooltipModel` implements "All" (Multi) mode.
   // The formatter currently ignores `ctx.options.tooltip.mode` and only renders
   // the hovered node; these assert the intended behavior of listing every

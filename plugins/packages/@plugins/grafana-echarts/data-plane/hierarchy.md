@@ -30,13 +30,15 @@ looks at `frame.meta.type`. It accepts **two unrelated input shapes**:
 
 1. A **flame-graph nested-set frame** — out of contract, routed by
    `frame.meta.preferredVisualisationType`. This is the only Grafana frame
-   format that actually carries a multi-level hierarchy; see the
+   format that carries the levels in the rows; see the
    [flame graph spec](./flame-graph.md) for the full field contract.
-2. A **flat categorical frame** — the **Numeric** kind
-   (https://grafana.com/developers/dataplane/numeric), read through the shared
-   [categorical model](./categorical.md). This produces a **single-level** tree
-   (roots only, no children), i.e. a part-to-whole chart drawn as rectangles or
-   rings rather than slices. Compare [part-to-whole.md](./part-to-whole.md).
+2. A **flat frame** — the **Numeric** kind
+   (https://grafana.com/developers/dataplane/numeric), or a time series
+   (https://grafana.com/developers/dataplane/timeseries). The levels come from
+   the string fields of the frame or from the labels of the value field. With
+   one string field or none, the tree has one level: a part-to-whole chart
+   drawn as rectangles or rings. Compare
+   [part-to-whole.md](./part-to-whole.md).
 
 ## Detection
 
@@ -74,12 +76,11 @@ by hand. Render and suggestion therefore agree by construction.
 
 Anything else falls back to the flat categorical path, whose gate shares
 part-to-whole's slice bounds **plus a snapshot-shape requirement part-to-whole does
-not have.** The asymmetry is real and worth knowing: this family has no
-`reduceOptions`. The flat path emits one node per _row_ (see the table below), so
-where a pie reduces a five-series time series to five slices, a treemap over the same
-frames would draw one node per timestamp, each with the name of its series. A time dimension is
-therefore disqualifying here and is not for part-to-whole — see
-[part-to-whole.md](./part-to-whole.md#detection).
+not have.** This family has no `reduceOptions`. The flat path reduces a time
+series to its last value that is not null (see the table below), and the user cannot
+select another calculation. A time dimension is therefore disqualifying here until
+the panel has the standard Value options (grafana/dataviz#721), and it is not for
+part-to-whole — see [part-to-whole.md](./part-to-whole.md#detection).
 
 One consequence of counting nodes by row: a wide snapshot frame with many rows (a
 large SQL table with two or more numeric columns) is still suggested, and still draws
@@ -120,27 +121,58 @@ therefore **degrades into an extra root** rather than throwing; its own
 descendants still attach to it normally, so the result is a forest with more
 than one top-level node. Nothing is logged.
 
-### Flat categorical path
+### Flat path
 
 When no frame is a flame graph, the converter reads each frame that has a
-numeric field. Each row of each frame is one root, in frame order:
+numeric field. Each row of each frame is one leaf, in frame order:
 
-| Grafana field         | Used as                                                                                      |
-| --------------------- | -------------------------------------------------------------------------------------------- |
-| First `string` field  | Node names (one root per row). With no string field, the display name of the `number` field. |
-| First `number` field  | Node values                                                                                  |
-| Other `number` fields | **Dropped**                                                                                  |
-| `time` fields         | Ignored                                                                                      |
+| Grafana field         | Used as                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| `string` fields       | The levels of the leaf, top level first (see below)                                  |
+| First `number` field  | The value of the leaf. Its labels can be levels. Its display name is a fallback name |
+| Other `number` fields | **Dropped**                                                                          |
+| `time` fields         | With no string field, the frame is a time series and gives one leaf (see below)      |
 
-Every node is a root; `children` is never populated on this path.
+#### Levels
 
-A frame with no string field is one series, so each of its nodes has the display
-name of its number field. Core Pie chart names a row the same way
+A level is one step of the path from the top of the tree to a leaf.
+`resolveLevels` gives the levels of a frame:
+
+- **The Levels option is empty** (the default). Each string field is a level,
+  in field order. The first string field is the top level. A table from SQL
+  `GROUP BY region, country` thus draws two levels with no transformation.
+- **The Levels option has names** (`options.hierarchyLevels`). Each name is a
+  string field of the frame (one name for each row) or a label of the value
+  field (one name for the frame), in the order of the option. A name that the
+  frame does not have is ignored. This is the only way to get levels from
+  labels, because the order of labels is alphabetical and is frequently not
+  the order that the user wants.
+
+Rows with the same names share a parent. A parent has no row: its value is the
+sum of its leaves, and it has no `sourceRowIndex`. A row with an empty name on
+a level has no node on that level. Rows with the same full path stay as
+separate leaves. They are not summed.
+
+With one level, each leaf is a top-level node, as in a part-to-whole chart.
+
+#### A frame with no level
+
+A frame with no string field (and no label from the Levels option) is one
+series, so each of its leaves is a top-level node with the display name of its
+number field. Core Pie chart names a row the same way
 (`getSmartDisplayNameForRow` in `@grafana/data`). This is the `NumericMulti`
 shape (one frame for each series, for example a Prometheus instant query with
 the Time series format): each series is one node with the name of the series.
 The name does not change with the number of frames, so a dashboard variable
 that narrows the query to one series keeps the name of the node.
+
+#### Time series
+
+A frame with a time field, no string field and more than one row is a time
+series (for example a Prometheus range query). It gives one leaf: the last
+value that is not null. The calculation is fixed until the panel has the
+standard Value options (grafana/dataviz#721). A frame with a time field and a
+string field (the long format) keeps one leaf for each row.
 
 Nodes with the same name stay as separate nodes. The legend toggle and a color
 override work by name, so they apply to all nodes with that name.
@@ -150,7 +182,17 @@ index of its value field (`sourceFieldIndex`), so the tooltip resolves the data
 links on the frame of the node.
 
 The "Treemap: two queries" panel in `provisioning/dashboards/hierarchy.json`
-shows this path.
+shows this path. The row "Levels from fields and labels" of that dashboard
+shows a table with three string fields, the Levels option, and time series
+with labels.
+
+### Tooltip shares
+
+The tooltip of a node shows "Of total": its value as a percent of the sum of
+the top-level nodes that the legend does not hide. A node below the top level
+also shows "Of parent". `toTreeData` puts the value of the parent on each child
+item (`parentValue`), and `hierarchyTooltip` gives the total. Both paths get
+these rows.
 
 ### Node colors
 
@@ -192,7 +234,7 @@ postorder and, when a node's value is `null`/`NaN`, substitutes the sum of its
 children (clamping negatives to `0`). Since the behavior is
 undocumented, treat it as an implementation detail and supply parent values
 explicitly. The plugin does: flame-graph `value` is already cumulative, and the
-flat path has no parents at all. The one case that leans on it is a nested-set
+flat path sums the leaves into each parent. The one case that leans on it is a nested-set
 row whose `value` is null — `toTreeData` maps `null` to `undefined`, and ECharts
 then fills the tile from the children.
 
@@ -234,13 +276,14 @@ Two reasons, both about the series rather than the frame:
 Not directly. **Nested `children` is the barrier**: a data frame is columnar and
 one cell cannot hold a variable-length child array, so a hierarchy has to be
 encoded some other way and then rebuilt. Grafana has exactly one convention for
-that — the flame-graph nested set (`level` plus depth-first row order), which is
-why it is the only multi-level input this converter accepts. A parent-id/child-id
-edge table would also encode a tree, but Grafana has **no data plane convention**
-for one (the closest proposal is the general digraph in
-[graph-wide-proposed.md](./graph-wide-proposed.md)), so nothing reads it. Any other flat frame
-degenerates to the single-level forest described above. See
-[echarts-coverage.md](./echarts-coverage.md) for the wider ECharts surface.
+that — the flame-graph nested set (`level` plus depth-first row order). The
+flat path rebuilds a tree from a second encoding that needs no convention: each
+string field (or label) is one level, so each row holds the full path to its
+leaf. A parent-id/child-id edge table would also encode a tree, but Grafana has
+**no data plane convention** for one (the closest proposal is the general
+digraph in [graph-wide-proposed.md](./graph-wide-proposed.md)), so nothing
+reads it. See [echarts-coverage.md](./echarts-coverage.md) for the wider
+ECharts surface.
 
 ## Divergences from the data plane spec
 
@@ -270,6 +313,15 @@ degenerates to the single-level forest described above. See
   the flame-graph frame, but the plugin has no custom flame renderer.
 - **First numeric field only** on the flat path, matching pie. Extra numeric
   fields are dropped rather than becoming a second level or a second series.
+- **Levels come from names, not from frame metadata.** The data plane has no
+  kind for a tree, so the string fields and the Levels option give the levels.
+  A table with a text field that is not a category (a description, an id)
+  gets a level for it until the Levels option leaves it out.
+- **A parent is a sum.** The flat path sums the leaves into the parent, also
+  for a value where a sum has no meaning (a percent, a mean). A by-value Color
+  scheme colors the parent from that sum.
+- **A time series is its last value.** The calculation is fixed
+  (grafana/dataviz#721).
 - **Field `config.unit` and display processing** apply to the tooltip via the
   panel's `formatValue`, but node labels drawn inside the chart are ECharts'
   own — the plugin does not set `label.formatter` for either variant.

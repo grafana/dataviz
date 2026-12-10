@@ -6,8 +6,8 @@ import {
   getFieldDisplayName,
   type GrafanaTheme2,
 } from '@grafana/data';
-import { findCategoryField, resolveCategoriesFromFrame } from 'lib/echarts/converters/frames';
-import { isNumberField } from 'lib/grafana/narrowing';
+import { findCategoryField } from 'lib/echarts/converters/frames';
+import { isNumberField, isStringField, isTimeField } from 'lib/grafana/narrowing';
 
 /**
  * A single node in the chart-agnostic hierarchy model. `value` is the cumulative
@@ -140,21 +140,45 @@ function flameGraphToRoots(frame: DataFrame, theme: GrafanaTheme2): HierarchyNod
 }
 
 /**
+ * The level names of each row of a flat frame, top level first. A level is a
+ * string field (one name for each row) or a label of the value field (one name
+ * for the frame). With no `levels`, each string field is a level, in field order.
+ * A name in `levels` that the frame does not have is ignored.
+ */
+function resolveLevels(frame: DataFrame, valueField: Field, levels?: string[]): Array<(row: number) => string> {
+  const stringFields = frame.fields.filter(isStringField);
+  if (!levels?.length) {
+    return stringFields.map((field) => (row: number) => field.values[row]);
+  }
+  return levels.flatMap((name) => {
+    const field = stringFields.find((candidate) => candidate.name === name);
+    if (field) {
+      return [(row: number) => field.values[row]];
+    }
+    const label = valueField.labels?.[name];
+    return label != null ? [() => label] : [];
+  });
+}
+
+/**
  * Convert Grafana data frames into the hierarchy tree model.
  *
  * Two input shapes are supported:
  * - Flame-graph nested-set frame: rebuilt into a multi-level tree (see
  *   `flameGraphToRoots`).
- * - Flat categorical frames: each row of each frame that has a numeric field
- *   becomes one top-level node. The first string field of the frame names the
- *   node, and the first numeric field gives its value. With no string field,
- *   the name is the display name of the numeric field.
+ * - Flat frames: each row of each frame that has a numeric field is one leaf,
+ *   and the first numeric field gives its value. Each level (see
+ *   `resolveLevels`) is one step of the path to the leaf. Rows with the same
+ *   names share a parent, and the value of a parent is the sum of its leaves.
+ *   With no level, the leaf is a top-level node with the display name of the
+ *   numeric field. A time series (a time field and no string field) is one
+ *   leaf: its last value that is not null.
  *   https://grafana.com/developers/dataplane/numeric
  *
  * Returns `null` when no usable data can be derived, so callers can render a
  * no-data view.
  */
-export function frameToHierarchy(frames: DataFrame[], theme: GrafanaTheme2): HierarchyData | null {
+export function frameToHierarchy(frames: DataFrame[], theme: GrafanaTheme2, levels?: string[]): HierarchyData | null {
   const flameFrame = frames.find(isFlameGraphFrame);
   if (flameFrame) {
     const roots = flameGraphToRoots(flameFrame, theme);
@@ -166,19 +190,46 @@ export function frameToHierarchy(frames: DataFrame[], theme: GrafanaTheme2): Hie
     return null;
   }
 
+  const roots: HierarchyNode[] = [];
+  // The parent nodes by path, so rows with the same names share a parent.
+  const parents = new Map<string, HierarchyNode>();
   // The frame order is the order of `getHierarchyValueFields`, so `frameIndex` is the field index.
-  const roots = valueFrames.flatMap((frame, frameIndex) => {
-    const field = frame.fields.find(isNumberField);
-    // A frame with no string field is one series, so its nodes get the name of the series, as in
+  valueFrames.forEach((frame, frameIndex) => {
+    const field = frame.fields.find(isNumberField)!;
+    const rowLevels = resolveLevels(frame, field, levels);
+    // A frame with no level is one series, so its nodes get the name of the series, as in
     // core Pie chart (`getSmartDisplayNameForRow` in @grafana/data). The name is thus the same for
     // one frame and for several frames.
-    const seriesName = field && !findCategoryField(frame) ? getFieldDisplayName(field, frame, frames) : undefined;
-    return resolveCategoriesFromFrame(frame).map<HierarchyNode>((name, row) => ({
-      name: seriesName ?? name,
-      value: field?.values[row] ?? null,
-      sourceRowIndex: row,
-      ...(frameIndex > 0 && { sourceFieldIndex: frameIndex }),
-    }));
+    const seriesName = getFieldDisplayName(field, frame, frames);
+    // shortcut: a time series is always reduced to its last value, add the Calculation option when users need another.
+    const isTimeSeries = frame.length > 1 && frame.fields.some(isTimeField) && !findCategoryField(frame);
+    const firstRow = isTimeSeries ? field.values.reduce((last, value, row) => (value != null ? row : last), 0) : 0;
+    const endRow = isTimeSeries ? firstRow + 1 : frame.length;
+
+    for (let row = firstRow; row < endRow; row++) {
+      const value = field.values[row] ?? null;
+      // A row with an empty name has no node on that level.
+      const path = rowLevels.map((level) => level(row)).filter((name) => name != null && name !== '');
+
+      let siblings = roots;
+      for (let depth = 0; depth < path.length - 1; depth++) {
+        const key = JSON.stringify(path.slice(0, depth + 1));
+        let parent = parents.get(key);
+        if (!parent) {
+          parent = { name: path[depth], value: 0, children: [] };
+          parents.set(key, parent);
+          siblings.push(parent);
+        }
+        parent.value = (parent.value ?? 0) + (value ?? 0);
+        siblings = parent.children!;
+      }
+      siblings.push({
+        name: path.at(-1) ?? seriesName,
+        value,
+        sourceRowIndex: row,
+        ...(frameIndex > 0 && { sourceFieldIndex: frameIndex }),
+      });
+    }
   });
   return { roots };
 }

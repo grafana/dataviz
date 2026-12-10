@@ -93,8 +93,9 @@ Seven models do read every frame:
 - **Matrix heatmap** joins every frame that has a string field and a number
   field by row label and column name (`frameToMatrixHeatmap`,
   `src/lib/echarts/converters/matrixHeatmap.ts`).
-- **Hierarchy** (flat path) makes one node for each row of every frame that has
-  a number field (`frameToHierarchy`, `src/lib/echarts/converters/hierarchy.ts`).
+- **Hierarchy** (flat path) makes one leaf for each row of every frame that has
+  a number field, and one leaf for a time series (`frameToHierarchy`,
+  `src/lib/echarts/converters/hierarchy.ts`).
 
 - **Part-to-whole** (pie, funnel) delegates to Grafana's own
   `getFieldDisplayValues` (`resolvePieSlices` in

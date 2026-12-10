@@ -7794,6 +7794,13 @@
   "treemap": {
     "options": [
       {
+        "path": "hierarchyLevels",
+        "description": "The fields or labels that make the levels, top level first. Empty: each text field is a level, in field order.",
+        "tier": "default",
+        "default": [],
+        "schema": { "type": "array", "items": { "type": "string" } }
+      },
+      {
         "path": "legend.showLegend",
         "description": "Show the legend.",
         "tier": "default",
@@ -8190,6 +8197,13 @@
   },
   "sunburst": {
     "options": [
+      {
+        "path": "hierarchyLevels",
+        "description": "The fields or labels that make the levels, top level first. Empty: each text field is a level, in field order.",
+        "tier": "default",
+        "default": [],
+        "schema": { "type": "array", "items": { "type": "string" } }
+      },
       {
         "path": "legend.showLegend",
         "description": "Show the legend.",

@@ -249,6 +249,76 @@ describe('frameToHierarchy (several flat frames)', () => {
   });
 });
 
+describe('frameToHierarchy (levels)', () => {
+  // A table frame, for example SQL `GROUP BY region, country`.
+  const table = () =>
+    toDataFrame({
+      fields: [
+        { name: 'region', type: FieldType.string, values: ['EU', 'EU', 'US'] },
+        { name: 'country', type: FieldType.string, values: ['DE', 'FR', ''] },
+        { name: 'v', type: FieldType.number, values: [5, 3, 2] },
+      ],
+    });
+
+  it('makes one level for each string field, and sums the leaves into the parent', () => {
+    expect(frameToHierarchy([table()], theme)).toEqual({
+      roots: [
+        {
+          name: 'EU',
+          value: 8,
+          children: [
+            { name: 'DE', value: 5, sourceRowIndex: 0 },
+            { name: 'FR', value: 3, sourceRowIndex: 1 },
+          ],
+        },
+        // A row with an empty name has no node on that level.
+        { name: 'US', value: 2, sourceRowIndex: 2 },
+      ],
+    });
+  });
+
+  it('uses only the fields of the Levels option, in its order', () => {
+    const roots = frameToHierarchy([table()], theme, ['country', 'region'])?.roots;
+
+    expect(roots?.map((root) => root.name)).toEqual(['DE', 'FR', 'US']);
+    expect(roots?.[0].children).toEqual([{ name: 'EU', value: 5, sourceRowIndex: 0 }]);
+    expect(frameToHierarchy([table()], theme, ['region'])?.roots.map((root) => root.name)).toEqual(['EU', 'EU', 'US']);
+  });
+
+  it('makes the levels from the labels of each series', () => {
+    // One frame for each series: https://grafana.com/developers/dataplane/numeric#numericmulti
+    const series = (namespace: string, pod: string, value: number) =>
+      toDataFrame({ fields: [{ name: 'Value', type: FieldType.number, values: [value], labels: { namespace, pod } }] });
+    const frames = [series('prod', 'api-1', 4), series('prod', 'api-2', 6), series('dev', 'api-1', 1)];
+
+    expect(frameToHierarchy(frames, theme, ['namespace', 'pod'])).toEqual({
+      roots: [
+        {
+          name: 'prod',
+          value: 10,
+          children: [
+            { name: 'api-1', value: 4, sourceRowIndex: 0 },
+            { name: 'api-2', value: 6, sourceRowIndex: 0, sourceFieldIndex: 1 },
+          ],
+        },
+        { name: 'dev', value: 1, children: [{ name: 'api-1', value: 1, sourceRowIndex: 0, sourceFieldIndex: 2 }] },
+      ],
+    });
+  });
+
+  it('makes one node for a time series: its last value that is not null', () => {
+    // A range query: https://grafana.com/developers/dataplane/timeseries#time-series-multi-format-timeseriesmulti
+    const frame = toDataFrame({
+      fields: [
+        { name: 'Time', type: FieldType.time, values: [1, 2, 3] },
+        { name: 'Value', type: FieldType.number, values: [4, 6, null], labels: { service: 'api' } },
+      ],
+    });
+
+    expect(frameToHierarchy([frame], theme)).toEqual({ roots: [{ name: 'api', value: 6, sourceRowIndex: 1 }] });
+  });
+});
+
 describe('frameToHierarchy (no usable data)', () => {
   it('returns null for no frames', () => {
     expect(frameToHierarchy([], theme)).toBeNull();
