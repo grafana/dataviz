@@ -6,6 +6,7 @@ import { isPieVariant } from 'editor/funnel';
 import { PIE_CALC_DEFAULT, partToWholeSeriesTypeOptions } from 'editor/pie';
 import { type EChartsFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { describeOption } from 'lib/grafana/editor/common/describeOption';
 import { addEditorModeOption } from 'lib/grafana/editor/common/editor-mode';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
@@ -66,6 +67,12 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
     // the hidden set by name (see `lib/grafana/fields/seriesConfig.ts`).
     useCustomConfig: (builder) => {
       commonOptionsBuilder.addHideFrom(builder);
+      // The switch names a field, and a slice is not always a field. The help text tells the user what it hides.
+      describeOption(
+        builder,
+        'hideFrom',
+        'Viz hides the slice of a field. When each slice is a row (Show: All values), it hides nothing. To hide one slice, click its legend item.'
+      );
     },
   })
   .setPanelOptions((builder) => {
