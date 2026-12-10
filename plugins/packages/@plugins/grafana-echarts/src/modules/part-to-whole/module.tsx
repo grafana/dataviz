@@ -67,11 +67,11 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
     // the hidden set by name (see `lib/grafana/fields/seriesConfig.ts`).
     useCustomConfig: (builder) => {
       commonOptionsBuilder.addHideFrom(builder);
-      // The switch names a field, and a slice is not always a field. The help text tells the user what it hides.
+      // The pie reads the override by name (`resolvePieSlices`), so the help text says which override hides a slice.
       describeOption(
         builder,
         'hideFrom',
-        'Viz hides the slice of a field. When each slice is a row (Show: All values), it hides nothing. To hide one slice, click its legend item.'
+        'Viz hides a slice only when a "Fields with name" override names the slice. A default, or an override with another matcher, hides nothing.'
       );
     },
   })

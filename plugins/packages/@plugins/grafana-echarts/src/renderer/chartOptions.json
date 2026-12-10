@@ -3986,7 +3986,7 @@
     "fieldConfig": [
       {
         "path": "custom.hideFrom",
-        "description": "Viz hides the slice of a field. When each slice is a row (Show: All values), it hides nothing. To hide one slice, click its legend item.",
+        "description": "Viz hides a slice only when a \"Fields with name\" override names the slice. A default, or an override with another matcher, hides nothing.",
         "tier": "default",
         "default": { "tooltip": false, "viz": false, "legend": false },
         "schema": {
@@ -4470,7 +4470,7 @@
     "fieldConfig": [
       {
         "path": "custom.hideFrom",
-        "description": "Viz hides the slice of a field. When each slice is a row (Show: All values), it hides nothing. To hide one slice, click its legend item.",
+        "description": "Viz hides a slice only when a \"Fields with name\" override names the slice. A default, or an override with another matcher, hides nothing.",
         "tier": "default",
         "default": { "tooltip": false, "viz": false, "legend": false },
         "schema": {
