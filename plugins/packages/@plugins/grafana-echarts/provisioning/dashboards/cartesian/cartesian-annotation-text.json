@@ -1,0 +1,369 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      },
+      {
+        "datasource": {
+          "type": "grafana-testdata-datasource",
+          "uid": "trlxrdZVk"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "red",
+        "name": "Deploys",
+        "target": {
+          "refId": "Anno",
+          "scenarioId": "csv_content",
+          "csvContent": "time,title,text\n2021-01-01T01:10:00Z,Deploy,Version <b>1.2</b> to production\n2021-01-01T01:25:00Z,Deploy,Hotfix 1.2.1\n2021-01-01T01:29:00Z,Deploy,Rollback of the hotfix\n2021-01-01T03:40:00Z,Deploy,Version 1.3 to production with a long description that does not fit in the plot area of a narrow panel\n2021-01-01T05:45:00Z,Title only,"
+        }
+      },
+      {
+        "datasource": {
+          "type": "grafana-testdata-datasource",
+          "uid": "trlxrdZVk"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "blue",
+        "name": "Maintenance",
+        "target": {
+          "refId": "Anno",
+          "scenarioId": "csv_content",
+          "csvContent": "time,timeEnd,title,text\n2020-12-31T23:30:00Z,2021-01-01T00:45:00Z,Maintenance,Starts before the time range\n2021-01-01T02:15:00Z,2021-01-01T03:00:00Z,Incident,Database failover\n2021-01-01T04:30:00Z,2021-01-01T05:30:00Z,Load test,Load test of the API"
+        }
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "The Show text option draws the text of each annotation at the top of the plot, at the right of its line. The HTML tags of the text are removed. A text stops at the next annotation, with an ellipsis. An annotation with no text shows its title.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "seriesType": "line",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "showAnnotationText": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,cpu,memory\n2021-01-01T00:00:00Z,40.0,65.0\n2021-01-01T00:15:00Z,48.5,64.8\n2021-01-01T00:30:00Z,56.4,64.2\n2021-01-01T00:45:00Z,62.8,63.3\n2021-01-01T01:00:00Z,59.4,62.0\n2021-01-01T01:15:00Z,61.9,60.4\n2021-01-01T01:30:00Z,62.2,58.6\n2021-01-01T01:45:00Z,60.5,56.7\n2021-01-01T02:00:00Z,49.1,54.7\n2021-01-01T02:15:00Z,44.8,52.7\n2021-01-01T02:30:00Z,40.2,50.8\n2021-01-01T02:45:00Z,36.0,49.1\n2021-01-01T03:00:00Z,24.9,47.6\n2021-01-01T03:15:00Z,23.4,46.4\n2021-01-01T03:30:00Z,24.0,45.6\n2021-01-01T03:45:00Z,26.8,45.1\n2021-01-01T04:00:00Z,23.7,45.0\n2021-01-01T04:15:00Z,30.4,45.3\n2021-01-01T04:30:00Z,38.4,46.0\n2021-01-01T04:45:00Z,47.0,47.1\n2021-01-01T05:00:00Z,47.5,48.5\n2021-01-01T05:15:00Z,55.1,50.1\n2021-01-01T05:30:00Z,61.3,51.9\n2021-01-01T05:45:00Z,65.7,53.9\n2021-01-01T06:00:00Z,59.8,55.9"
+        }
+      ],
+      "title": "Show text: on (wide)",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "In a narrow panel each text has less space. A text with less than 24 px of space does not draw.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 8,
+        "x": 0,
+        "y": 10
+      },
+      "id": 2,
+      "options": {
+        "seriesType": "line",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "showAnnotationText": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,cpu,memory\n2021-01-01T00:00:00Z,40.0,65.0\n2021-01-01T00:15:00Z,48.5,64.8\n2021-01-01T00:30:00Z,56.4,64.2\n2021-01-01T00:45:00Z,62.8,63.3\n2021-01-01T01:00:00Z,59.4,62.0\n2021-01-01T01:15:00Z,61.9,60.4\n2021-01-01T01:30:00Z,62.2,58.6\n2021-01-01T01:45:00Z,60.5,56.7\n2021-01-01T02:00:00Z,49.1,54.7\n2021-01-01T02:15:00Z,44.8,52.7\n2021-01-01T02:30:00Z,40.2,50.8\n2021-01-01T02:45:00Z,36.0,49.1\n2021-01-01T03:00:00Z,24.9,47.6\n2021-01-01T03:15:00Z,23.4,46.4\n2021-01-01T03:30:00Z,24.0,45.6\n2021-01-01T03:45:00Z,26.8,45.1\n2021-01-01T04:00:00Z,23.7,45.0\n2021-01-01T04:15:00Z,30.4,45.3\n2021-01-01T04:30:00Z,38.4,46.0\n2021-01-01T04:45:00Z,47.0,47.1\n2021-01-01T05:00:00Z,47.5,48.5\n2021-01-01T05:15:00Z,55.1,50.1\n2021-01-01T05:30:00Z,61.3,51.9\n2021-01-01T05:45:00Z,65.7,53.9\n2021-01-01T06:00:00Z,59.8,55.9"
+        }
+      ],
+      "title": "Show text: on (narrow)",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "The default: the text is only in the tooltip of the marker under the plot.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 8,
+        "x": 8,
+        "y": 10
+      },
+      "id": 3,
+      "options": {
+        "seriesType": "line",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,cpu,memory\n2021-01-01T00:00:00Z,40.0,65.0\n2021-01-01T00:15:00Z,48.5,64.8\n2021-01-01T00:30:00Z,56.4,64.2\n2021-01-01T00:45:00Z,62.8,63.3\n2021-01-01T01:00:00Z,59.4,62.0\n2021-01-01T01:15:00Z,61.9,60.4\n2021-01-01T01:30:00Z,62.2,58.6\n2021-01-01T01:45:00Z,60.5,56.7\n2021-01-01T02:00:00Z,49.1,54.7\n2021-01-01T02:15:00Z,44.8,52.7\n2021-01-01T02:30:00Z,40.2,50.8\n2021-01-01T02:45:00Z,36.0,49.1\n2021-01-01T03:00:00Z,24.9,47.6\n2021-01-01T03:15:00Z,23.4,46.4\n2021-01-01T03:30:00Z,24.0,45.6\n2021-01-01T03:45:00Z,26.8,45.1\n2021-01-01T04:00:00Z,23.7,45.0\n2021-01-01T04:15:00Z,30.4,45.3\n2021-01-01T04:30:00Z,38.4,46.0\n2021-01-01T04:45:00Z,47.0,47.1\n2021-01-01T05:00:00Z,47.5,48.5\n2021-01-01T05:15:00Z,55.1,50.1\n2021-01-01T05:30:00Z,61.3,51.9\n2021-01-01T05:45:00Z,65.7,53.9\n2021-01-01T06:00:00Z,59.8,55.9"
+        }
+      ],
+      "title": "Show text: off (default)",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "The text on the category time axis of a candlestick.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 8,
+        "x": 16,
+        "y": 10
+      },
+      "id": 4,
+      "options": {
+        "seriesType": "candlestick",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "showAnnotationText": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,open,high,low,close\n2021-01-01T00:00:00Z,20,24,18,23\n2021-01-01T00:30:00Z,23,26,21,22\n2021-01-01T01:00:00Z,22,25,19,20\n2021-01-01T01:30:00Z,20,22,16,17\n2021-01-01T02:00:00Z,17,21,15,20\n2021-01-01T02:30:00Z,20,27,19,26\n2021-01-01T03:00:00Z,26,29,24,25\n2021-01-01T03:30:00Z,25,26,20,21\n2021-01-01T04:00:00Z,21,24,18,23\n2021-01-01T04:30:00Z,23,28,22,27\n2021-01-01T05:00:00Z,27,30,25,26\n2021-01-01T05:30:00Z,26,27,21,22\n2021-01-01T06:00:00Z,22,25,20,24"
+        }
+      ],
+      "title": "Candlestick, Show text: on",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "With Enable multi-row annotations, the markers of each annotation query are in their own row under the plot. As core, multi-row hides the lines and the bands by default, so the text has no line under it. A text still stops at the next annotation of any query.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 20
+      },
+      "id": 5,
+      "options": {
+        "seriesType": "line",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "showAnnotationText": true,
+        "annotations": {
+          "multiLane": true
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,cpu,memory\n2021-01-01T00:00:00Z,40.0,65.0\n2021-01-01T00:15:00Z,48.5,64.8\n2021-01-01T00:30:00Z,56.4,64.2\n2021-01-01T00:45:00Z,62.8,63.3\n2021-01-01T01:00:00Z,59.4,62.0\n2021-01-01T01:15:00Z,61.9,60.4\n2021-01-01T01:30:00Z,62.2,58.6\n2021-01-01T01:45:00Z,60.5,56.7\n2021-01-01T02:00:00Z,49.1,54.7\n2021-01-01T02:15:00Z,44.8,52.7\n2021-01-01T02:30:00Z,40.2,50.8\n2021-01-01T02:45:00Z,36.0,49.1\n2021-01-01T03:00:00Z,24.9,47.6\n2021-01-01T03:15:00Z,23.4,46.4\n2021-01-01T03:30:00Z,24.0,45.6\n2021-01-01T03:45:00Z,26.8,45.1\n2021-01-01T04:00:00Z,23.7,45.0\n2021-01-01T04:15:00Z,30.4,45.3\n2021-01-01T04:30:00Z,38.4,46.0\n2021-01-01T04:45:00Z,47.0,47.1\n2021-01-01T05:00:00Z,47.5,48.5\n2021-01-01T05:15:00Z,55.1,50.1\n2021-01-01T05:30:00Z,61.3,51.9\n2021-01-01T05:45:00Z,65.7,53.9\n2021-01-01T06:00:00Z,59.8,55.9"
+        }
+      ],
+      "title": "Multi-row annotations, Show text: on",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Multi-row annotations with Hide lines and areas off: each text is at its line or at the start of its band.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 20
+      },
+      "id": 6,
+      "options": {
+        "seriesType": "line",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "showAnnotationText": true,
+        "annotations": {
+          "multiLane": true,
+          "lines": {
+            "width": 2
+          },
+          "regions": {
+            "opacity": 0.1
+          }
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,cpu,memory\n2021-01-01T00:00:00Z,40.0,65.0\n2021-01-01T00:15:00Z,48.5,64.8\n2021-01-01T00:30:00Z,56.4,64.2\n2021-01-01T00:45:00Z,62.8,63.3\n2021-01-01T01:00:00Z,59.4,62.0\n2021-01-01T01:15:00Z,61.9,60.4\n2021-01-01T01:30:00Z,62.2,58.6\n2021-01-01T01:45:00Z,60.5,56.7\n2021-01-01T02:00:00Z,49.1,54.7\n2021-01-01T02:15:00Z,44.8,52.7\n2021-01-01T02:30:00Z,40.2,50.8\n2021-01-01T02:45:00Z,36.0,49.1\n2021-01-01T03:00:00Z,24.9,47.6\n2021-01-01T03:15:00Z,23.4,46.4\n2021-01-01T03:30:00Z,24.0,45.6\n2021-01-01T03:45:00Z,26.8,45.1\n2021-01-01T04:00:00Z,23.7,45.0\n2021-01-01T04:15:00Z,30.4,45.3\n2021-01-01T04:30:00Z,38.4,46.0\n2021-01-01T04:45:00Z,47.0,47.1\n2021-01-01T05:00:00Z,47.5,48.5\n2021-01-01T05:15:00Z,55.1,50.1\n2021-01-01T05:30:00Z,61.3,51.9\n2021-01-01T05:45:00Z,65.7,53.9\n2021-01-01T06:00:00Z,59.8,55.9"
+        }
+      ],
+      "title": "Multi-row annotations with lines, Show text: on",
+      "type": "grafana-echartscartesian-panel"
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 39,
+  "tags": ["echarts", "annotations"],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "2021-01-01T00:00:00.000Z",
+    "to": "2021-01-01T06:00:00.000Z"
+  },
+  "timepicker": {},
+  "timezone": "utc",
+  "title": "Cartesian annotation text",
+  "uid": "cartesian-annotation-text",
+  "version": 1
+}

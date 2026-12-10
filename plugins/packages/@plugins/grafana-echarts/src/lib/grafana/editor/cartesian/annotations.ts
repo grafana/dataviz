@@ -52,4 +52,15 @@ export function addCartesianAnnotationOptions(builder: PanelOptionsEditorBuilder
     showIf: (options, data, annotations, context?: ShowIfContext) =>
       showIfAnnotationOption(options, data, annotations, context) && annotationFrames(annotations).length > 0,
   });
+
+  // Not a core option. Rendered by `buildAnnotationMarkerSeries`.
+  builder.addBooleanSwitch({
+    path: 'showAnnotationText',
+    category,
+    name: 'Show text',
+    description: 'Shows the text of each annotation at the top of the chart',
+    defaultValue: false,
+    showIf: (options, data, annotations, context?: ShowIfContext) =>
+      showIfAnnotationOption(options, data, annotations, context) && annotationFrames(annotations).length > 0,
+  });
 }

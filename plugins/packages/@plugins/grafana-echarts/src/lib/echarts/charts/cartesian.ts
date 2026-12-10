@@ -174,6 +174,7 @@ function buildTimeOption(
       sink: ctx.tooltipSink,
       zlevel: options.zLevel?.series,
       multiLane: annotationDisplay.multiLane,
+      text: annotationTextStyle(ctx),
     }),
   ].filter((entry) => entry != null);
   // The "Fill below to" bands go after the data series, for the same reason.
@@ -506,8 +507,23 @@ function candlestickAnnotationSeries(ctx: ChartContext<MultiValueSeriesType>, ca
   const display = readAnnotationDisplay(ctx.options.annotations);
   return [
     buildAnnotationSeries(indexed.marks, indexed.range, zlevel, display),
-    buildAnnotationMarkerSeries(indexed.marks, indexed.range, { zlevel, multiLane: display.multiLane }),
+    buildAnnotationMarkerSeries(indexed.marks, indexed.range, {
+      zlevel,
+      multiLane: display.multiLane,
+      text: annotationTextStyle(ctx),
+    }),
   ].filter((entry) => entry != null);
+}
+
+/** The style of the annotation text on the chart, or `undefined` when the "Show text" option is off. */
+function annotationTextStyle({ options, theme }: Pick<ChartContext<SeriesType>, 'options' | 'theme'>) {
+  return options.showAnnotationText
+    ? {
+        fill: theme.colors.text.primary,
+        stroke: theme.colors.background.primary,
+        fontFamily: theme.typography.fontFamily,
+      }
+    : undefined;
 }
 
 /**
