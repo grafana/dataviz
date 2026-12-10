@@ -6,6 +6,7 @@ import {
   type FieldConfigSource,
   FieldType,
   getDisplayProcessor,
+  getFieldColorModeForField,
   ThresholdsMode,
   toDataFrame,
 } from '@grafana/data';
@@ -248,6 +249,46 @@ describe('frameToGraphWide — edge colour', () => {
       getPaletteColorByIndex(1, theme),
       getPaletteColorByIndex(2, theme),
     ]);
+  });
+
+  it('colours a derived node from its name under the by-name palette, whatever its position', () => {
+    const edges = (...pairs: Array<[string, string]>): DataFrame =>
+      withDisplay(
+        toDataFrame({
+          fields: pairs.map(([source, target], i) => ({
+            name: `e${i}`,
+            type: FieldType.number,
+            labels: { source, target },
+            config: { color: { mode: FieldColorModeId.PaletteClassicByName } },
+            values: [1],
+          })),
+        })
+      );
+    const colorOf = (data: ReturnType<typeof frameToGraphWide>, id: string) =>
+      data!.nodes.find((node) => node.id === id)!.color;
+    // Core gives a series the color of its name: a time series field with this display name.
+    const core = getFieldColorModeForField({
+      name: 'cortex-gateway',
+      type: FieldType.number,
+      config: { color: { mode: FieldColorModeId.PaletteClassicByName } },
+      values: [],
+      state: { displayName: 'cortex-gateway' },
+    }).getCalculator(
+      {
+        name: 'cortex-gateway',
+        type: FieldType.number,
+        config: {},
+        values: [],
+        state: { displayName: 'cortex-gateway' },
+      },
+      theme
+    )(0, 0);
+
+    const first = frameToGraphWide([edges(['cortex-gateway', 'b'])], theme);
+    const last = frameToGraphWide([edges(['x', 'y'], ['y', 'z'], ['z', 'cortex-gateway'])], theme);
+
+    expect(colorOf(first, 'cortex-gateway')).toBe(core);
+    expect(colorOf(last, 'cortex-gateway')).toBe(core);
   });
 
   it('honours the other two literal-colour modes on an edge', () => {
