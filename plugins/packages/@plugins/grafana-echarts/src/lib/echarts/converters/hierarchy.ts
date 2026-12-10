@@ -142,11 +142,12 @@ function flameGraphToRoots(frame: DataFrame, theme: GrafanaTheme2): HierarchyNod
 /**
  * The level names of each row of a flat frame, top level first. A level is a
  * string field (one name for each row) or a label of the value field (one name
- * for the frame). With no `levels`, each string field is a level, in field order.
+ * for the frame). With no `levels`, each string field that has a name in one
+ * row or more is a level, in field order. These are the default levels.
  * A name in `levels` matches the name or the display name of a field, as the
  * core `byName` matcher does. A name that the frame does not have gives an
- * empty name on that level. When the frame has none of the names, each string
- * field is a level, so a wrong name does not remove all the levels.
+ * empty name on that level. When the frame has none of the names, the frame
+ * gets the default levels, so a wrong name does not remove all the levels.
  */
 function resolveLevels(
   frame: DataFrame,
@@ -163,7 +164,10 @@ function resolveLevels(
   });
   return named.some(Boolean)
     ? named.map((level) => level ?? (() => undefined))
-    : stringFields.map((field) => (row: number) => field.values[row]);
+    : stringFields
+        // A field that is empty in each row would put each leaf below a parent of its own.
+        .filter((field) => field.values.some((name) => name != null && name !== ''))
+        .map((field) => (row: number) => field.values[row]);
 }
 
 /**
