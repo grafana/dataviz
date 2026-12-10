@@ -1,5 +1,5 @@
 import { type DataFrame, type FieldConfigSource, type GrafanaTheme2 } from '@grafana/data';
-import { frameToMultivariate, type MultivariateItem } from 'lib/echarts/converters/multivariate';
+import { clampToAxis, frameToMultivariate, type MultivariateItem } from 'lib/echarts/converters/multivariate';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 
 /**
@@ -77,16 +77,17 @@ export function parallelToEChartsOption(
 
   const items = model.items.filter((item) => !item.hidden);
 
-  const data: ParallelLine[] = items.map((item) => ({
-    name: item.name,
-    value: item.values,
-    lineStyle: { color: item.color },
-  }));
-
   const axes: ParallelAxis[] = model.axes.map(({ name, field }) => {
     const { min, max } = getFieldMinMax(field);
     return { name, ...(min !== undefined && { min }), ...(max !== undefined && { max }) };
   });
+
+  // A value outside the Min and Max of its field draws at the nearest bound (see `clampToAxis`).
+  const data: ParallelLine[] = items.map((item) => ({
+    name: item.name,
+    value: item.values.map((value, axis) => clampToAxis(value, axes[axis])),
+    lineStyle: { color: item.color },
+  }));
 
   return { axes, data, items };
 }

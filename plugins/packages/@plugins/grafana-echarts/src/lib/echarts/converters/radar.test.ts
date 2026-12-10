@@ -122,6 +122,22 @@ describe('radarToEChartsOption', () => {
       ]);
     });
 
+    it('draws a value outside Min or Max at the nearest bound of its axis', () => {
+      const frame = tableFrame();
+      // Budget [43, 10], Actual [50, 14]
+      frame.fields[1].config = { min: 20 };
+      frame.fields[2].config = { max: 30 };
+
+      const result = radarToEChartsOption([frame], theme)!;
+
+      expect(result.data.map((polygon) => polygon.value)).toEqual([
+        [43, 30, 30],
+        [20, 14, 28],
+      ]);
+      // The source row keeps the field values, for the tooltip.
+      expect(result.items[1].values).toEqual([10, 14, 28]);
+    });
+
     it('leaves the indicator max unset on an axis with no value', () => {
       const frame = toDataFrame({
         fields: [

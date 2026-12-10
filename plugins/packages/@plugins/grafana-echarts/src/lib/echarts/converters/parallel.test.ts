@@ -52,6 +52,20 @@ describe('parallelToEChartsOption', () => {
       ]);
     });
 
+    it('draws a value outside Min or Max at the nearest bound of its axis', () => {
+      const frame = tableFrame();
+      frame.fields[1].config = { min: 20 };
+      frame.fields[2].config = { max: 30 };
+
+      const result = parallelToEChartsOption([frame], theme)!;
+      const fieldValues = result.items.map((item) => item.values);
+
+      expect(result.data.map((line) => line.value)).toEqual(
+        fieldValues.map(([budget, actual, forecast]) => [Math.max(20, budget!), Math.min(30, actual!), forecast])
+      );
+      expect(result.data.map((line) => line.value)).not.toEqual(fieldValues);
+    });
+
     it('draws no line for a row hidden by the legend toggle, and keeps its source row', () => {
       const fieldConfig: FieldConfigSource = {
         defaults: {},

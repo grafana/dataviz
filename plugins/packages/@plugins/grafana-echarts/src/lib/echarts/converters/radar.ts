@@ -1,5 +1,5 @@
 import { type DataFrame, type FieldConfigSource, type GrafanaTheme2 } from '@grafana/data';
-import { frameToMultivariate, type MultivariateItem } from 'lib/echarts/converters/multivariate';
+import { clampToAxis, frameToMultivariate, type MultivariateItem } from 'lib/echarts/converters/multivariate';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 
 /**
@@ -50,6 +50,7 @@ export interface RadarData {
  * - Each number field is one axis (indicator).
  * - Each visible row is one polygon. A row hidden by the legend toggle draws no polygon.
  * - The `min` and `max` of each indicator are the standard Min and Max options of its field.
+ *   A value outside that range draws at the nearest bound (see `clampToAxis`).
  * - When Max is not set, `max` is the largest value of the visible polygons on that axis, so the
  *   outer ring fits the data. It is not set when the axis has no value (ECharts then auto-scales).
  *
@@ -70,12 +71,6 @@ export function radarToEChartsOption(
 
   const items = model.items.filter((item) => !item.hidden);
 
-  const data: RadarPolygon[] = items.map((item) => ({
-    name: item.name,
-    value: item.values,
-    itemStyle: { color: item.color },
-  }));
-
   const indicator: RadarIndicator[] = model.axes.map(({ name, field }, axis) => {
     let { min, max } = getFieldMinMax(field);
     if (max === undefined) {
@@ -89,6 +84,12 @@ export function radarToEChartsOption(
 
     return { name, ...(min !== undefined && { min }), ...(max !== undefined && { max }) };
   });
+
+  const data: RadarPolygon[] = items.map((item) => ({
+    name: item.name,
+    value: item.values.map((value, axis) => clampToAxis(value, indicator[axis])),
+    itemStyle: { color: item.color },
+  }));
 
   return { indicator, data, items };
 }
