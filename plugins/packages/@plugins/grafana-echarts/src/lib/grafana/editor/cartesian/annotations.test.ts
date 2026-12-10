@@ -25,9 +25,9 @@ const annotationFrame = (length: number): DataFrame =>
     fields: [{ name: 'time', type: FieldType.time, values: Array.from({ length }, (_, i) => i) }],
   });
 
-const shown = (path: string, annotations: DataFrame[] | undefined) => {
+const shown = (path: string, annotations: DataFrame[] | undefined, options: Partial<PanelOptions> = {}) => {
   const item = items().find((entry) => entry.path === path);
-  return item?.showIf?.({} as PanelOptions, [], annotations) ?? true;
+  return item?.showIf?.(options as PanelOptions, [], annotations) ?? true;
 };
 
 describe('addCartesianAnnotationOptions', () => {
@@ -50,6 +50,13 @@ describe('addCartesianAnnotationOptions', () => {
     expect(shown('annotations', undefined)).toBe(false);
     expect(shown('annotations', [toDataFrame({ fields: [] })])).toBe(false);
     expect(shown('annotations', [annotationFrame(0)])).toBe(true);
+  });
+
+  it('shows "Show text" only when the panel has an annotation frame and multi-row annotations are off', () => {
+    expect(shown('showAnnotationText', undefined)).toBe(false);
+    expect(shown('showAnnotationText', [annotationFrame(0)])).toBe(true);
+    expect(shown('showAnnotationText', [annotationFrame(1)], { annotations: { multiLane: false } })).toBe(true);
+    expect(shown('showAnnotationText', [annotationFrame(1)], { annotations: { multiLane: true } })).toBe(false);
   });
 
   it('hides the options for boxplot and in histogram mode', () => {

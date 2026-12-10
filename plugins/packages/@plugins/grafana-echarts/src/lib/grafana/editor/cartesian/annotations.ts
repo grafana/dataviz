@@ -53,7 +53,7 @@ export function addCartesianAnnotationOptions(builder: PanelOptionsEditorBuilder
       showIfAnnotationOption(options, data, annotations, context) && annotationFrames(annotations).length > 0,
   });
 
-  // Not a core option. Rendered by `buildAnnotationMarkerSeries`.
+  // Not a core option. Rendered by `buildAnnotationMarkerSeries`. Multi-row annotations draw no text.
   builder.addBooleanSwitch({
     path: 'showAnnotationText',
     category,
@@ -61,6 +61,8 @@ export function addCartesianAnnotationOptions(builder: PanelOptionsEditorBuilder
     description: 'Shows the text of each annotation at the top of the chart',
     defaultValue: false,
     showIf: (options, data, annotations, context?: ShowIfContext) =>
-      showIfAnnotationOption(options, data, annotations, context) && annotationFrames(annotations).length > 0,
+      showIfAnnotationOption(options, data, annotations, context) &&
+      annotationFrames(annotations).length > 0 &&
+      options.annotations?.multiLane !== true,
   });
 }

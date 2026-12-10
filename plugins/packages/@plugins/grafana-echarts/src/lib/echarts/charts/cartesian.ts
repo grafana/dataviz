@@ -515,9 +515,12 @@ function candlestickAnnotationSeries(ctx: ChartContext<MultiValueSeriesType>, ca
   ].filter((entry) => entry != null);
 }
 
-/** The style of the annotation text on the chart, or `undefined` when the "Show text" option is off. */
+/**
+ * The style of the annotation text on the chart, or `undefined` when the "Show text" option is off.
+ * Multi-row annotations draw no text: they hide the lines by default, so a text has no line under it.
+ */
 function annotationTextStyle({ options, theme }: Pick<ChartContext<SeriesType>, 'options' | 'theme'>) {
-  return options.showAnnotationText
+  return options.showAnnotationText && options.annotations?.multiLane !== true
     ? {
         fill: theme.colors.text.primary,
         stroke: theme.colors.background.primary,

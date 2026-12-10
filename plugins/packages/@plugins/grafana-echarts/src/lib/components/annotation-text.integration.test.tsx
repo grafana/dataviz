@@ -1,3 +1,4 @@
+import { type VizAnnotations } from '@grafana/schema';
 import { render } from '@testing-library/react';
 import {
   annotationFrame,
@@ -15,12 +16,18 @@ import { getCanvasEvents, getComponent } from 'test/panel';
 // `annotation-text.canvas.test.tsx`.
 
 /** The text of each `fillText` call on the series layer. */
-const drawnTexts = async (showAnnotationText?: boolean) => {
+const drawnTexts = async (showAnnotationText?: boolean, annotations?: VizAnnotations) => {
   const { container } = render(
     getComponent(
       [seriesFrame],
       'line',
-      { zLevel: { series: SERIES_ZLEVEL }, animation: { enabled: false }, editorMode: 'advanced', showAnnotationText },
+      {
+        zLevel: { series: SERIES_ZLEVEL },
+        animation: { enabled: false },
+        editorMode: 'advanced',
+        showAnnotationText,
+        annotations,
+      },
       { annotations: [annotationFrame] }
     )
   );
@@ -31,6 +38,11 @@ const drawnTexts = async (showAnnotationText?: boolean) => {
 describe('cartesian annotation text', () => {
   it('draws no annotation text by default', async () => {
     expect(await drawnTexts()).toEqual([]);
+  });
+
+  it('draws no annotation text with multi-row annotations, with or without lines', async () => {
+    expect(await drawnTexts(true, { multiLane: true })).toEqual([]);
+    expect(await drawnTexts(true, { multiLane: true, lines: { width: 2 }, regions: { opacity: 0.1 } })).toEqual([]);
   });
 
   it('draws the full text, and the title of an annotation with no text', async () => {
