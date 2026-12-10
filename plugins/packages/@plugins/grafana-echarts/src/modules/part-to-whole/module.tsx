@@ -71,7 +71,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
       describeOption(
         builder,
         'hideFrom',
-        'Viz hides a slice only when a "Fields with name" override names the slice. A default, or an override with another matcher, hides nothing.'
+        'Viz hides a slice only when a "Fields with name" override names the slice. The name is the display name of the slice, or the name of its field when only one slice comes from that field. A default, or an override with another matcher, hides nothing.'
       );
     },
   })
