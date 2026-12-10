@@ -73,6 +73,19 @@ describe('getHistogramDataIssue', () => {
   });
 });
 
+describe('buildHistogramChartOption', () => {
+  it('draws bars for a field with a Series type override of line (#429)', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'Height', type: FieldType.number, values: [1, 2, 11], config: { custom: { seriesType: 'line' } } },
+      ],
+    });
+    const option = buildHistogramChartOption({ ...contextOf([], { bucketSize: 10 }), frames: [frame] }, parts);
+    // The bars are `custom` series: the histogram does not read the override.
+    expect((option?.series as Array<{ type: string }>).map((series) => series.type)).toEqual(['custom']);
+  });
+});
+
 describe('getHistogramModel', () => {
   it('keeps the model for the same frames, options and theme', () => {
     const ctx = contextOf([1, 2, 11], { bucketSize: 10 });

@@ -2208,6 +2208,70 @@
       "title": "ECharts: Stacking Normal with Soft min and Placement overrides",
       "type": "grafana-echartscartesian-panel",
       "transformations": []
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "A Series type override of line on b. The histogram does not read it, so both series draw bars. In Grafana 13.3 and later, the Add override property picker has no Series type, Line style or Show points with the histogram. Core Histogram has no Series type, so there is no core twin.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {}
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "b"
+            },
+            "properties": [
+              {
+                "id": "custom.seriesType",
+                "value": "line"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 168
+      },
+      "id": 41,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "seriesType": "histogram",
+        "bucketSize": 1
+      },
+      "targets": [
+        {
+          "scenarioId": "csv_content",
+          "csvContent": "a,b\n1,2\n2,3\n3,3\n4,5\n5,5\n5,6\n6,7\n7,8",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A"
+        }
+      ],
+      "title": "ECharts: Series type override of line",
+      "type": "grafana-echartscartesian-panel",
+      "transformations": []
     }
   ],
   "refresh": "",
