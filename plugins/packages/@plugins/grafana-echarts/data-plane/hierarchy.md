@@ -140,7 +140,8 @@ A level is one step of the path from the top of the tree to a leaf.
 
 - **The Levels option is empty** (the default). Each string field is a level,
   in field order. The first string field is the top level. A table from SQL
-  `GROUP BY region, country` thus draws two levels with no transformation.
+  `GROUP BY region, country` thus draws two levels with no transformation. A
+  string field that is empty in each row is not a level.
 - **The Levels option has names** (`options.hierarchyLevels`). Each name is a
   string field of the frame (one name for each row) or a label of the value
   field (one name for the frame), in the order of the option. A name matches

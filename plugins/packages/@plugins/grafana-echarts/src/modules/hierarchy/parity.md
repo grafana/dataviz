@@ -118,6 +118,7 @@ flat frame. A by-value color scheme comes from the value field of the first fram
   color scheme colors the parent from the sum.
 - **Rows with the same full path stay as separate leaves.** They are not summed. Thus, when the Levels option has
   fewer names than the data has dimensions, a name shows two or more times. Sum in the query (`sum by`, `GROUP BY`).
+- **A text field that is empty in each row** is not a level when the Levels option is empty.
 - **A row with an empty name on the last level** is a leaf with the name of the number field, below its parent.
 - **A name in Levels that the data does not have** gives an empty name on that level. When the data has none of the
   names, each text field is a level, as with an empty option.

@@ -300,6 +300,22 @@ describe('frameToHierarchy (levels)', () => {
     ]);
   });
 
+  it('makes no level for a string field that is empty in each row', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'service', type: FieldType.string, values: ['api', 'db', 'web'] },
+        { name: 'version', type: FieldType.string, values: ['', null, ''] },
+        { name: 'requests', type: FieldType.number, values: [5, 3, 2] },
+      ],
+    });
+
+    expect(frameToHierarchy([frame], theme)?.roots).toEqual([
+      { name: 'api', value: 5, sourceRowIndex: 0 },
+      { name: 'db', value: 3, sourceRowIndex: 1 },
+      { name: 'web', value: 2, sourceRowIndex: 2 },
+    ]);
+  });
+
   it('keeps the same name below two parents as two nodes', () => {
     const frame = toDataFrame({
       fields: [
