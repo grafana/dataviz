@@ -109,6 +109,13 @@ for each config:
   directories the panel does not compile: the other modules, the Renderer, the tests and the docs. A `feat`
   or `fix` in shared code then counts for each panel, with no extra file to touch. A commit is removed only
   when all its files in the package are in excluded directories.
+- **Almost every `feat` and `fix` in `grafana-echarts` counts for both panels.** This is accepted, because a
+  missed release is worse than an extra one. The chart code in `src/lib` is not in one directory for each
+  chart type, and each panel build compiles most of it, so `exclude-paths` cannot make `src/lib` smaller.
+  Files in the package directory (`package.json`, the compose files) and `scripts` (it has
+  `standalone.mjs`, which builds the panels) cannot be excluded. So a panel changelog also lists changes of
+  other chart types and of the Renderer, and a release PR for each panel is open most of the time. An open
+  release PR is not a reason to release: leave it open until a change for that panel arrives.
 - **A new directory in `src/modules` must go into the `exclude-paths` of both panel configs.** Without it,
   each `feat` and `fix` of that module opens a release PR for both panels.
 - **`release-type` is `simple`,** because the `node` type would write the version into the app's

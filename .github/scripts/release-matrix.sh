@@ -64,6 +64,14 @@ for file in $CONFIG; do
 	done
 done
 
+# The configs and the outputs are joined by position, so a missing entry
+# would give a config the outputs of another run.
+count="$(wc -w <<<"$CONFIG")"
+if ! jq -e --argjson count "$count" 'type != "array" or length == $count' <<<"$RELEASE_OUTPUTS" >/dev/null; then
+	echo "::error::$(escape_message "RELEASE_OUTPUTS has $(jq length <<<"$RELEASE_OUTPUTS") entries, but CONFIG names $((count)) configs")"
+	exit 1
+fi
+
 releases='[]'
 index=0
 for file in $CONFIG; do
@@ -87,6 +95,13 @@ for file in $CONFIG; do
 		# A release with no tag or commit would build the default branch and attach to nothing.
 		if ! jq -e 'all(.[]; type == "string" and length > 0)' <<<"$release" >/dev/null; then
 			echo "::error file=$(escape_property "$file")::$(escape_message "release-please released '$path' but its outputs have no tag_name, sha or version")"
+			exit 1
+		fi
+		# Two configs can have the same package path, so a wrong order of CONFIG
+		# or RELEASE_OUTPUTS would build one plugin for the tag of the other.
+		tag="$(jq -r '.tag' <<<"$release")"
+		if [[ "$tag" != "$id/v"* ]]; then
+			echo "::error file=$(escape_property "$file")::$(escape_message "release-please released '$tag', which is not a tag of component '$id': CONFIG and RELEASE_OUTPUTS must have the same order")"
 			exit 1
 		fi
 		releases="$(jq -c --argjson release "$release" --argjson entry "$entry" '
