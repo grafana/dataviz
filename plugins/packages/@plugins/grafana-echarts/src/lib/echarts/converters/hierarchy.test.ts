@@ -271,10 +271,77 @@ describe('frameToHierarchy (levels)', () => {
             { name: 'FR', value: 3, sourceRowIndex: 1 },
           ],
         },
-        // A row with an empty name has no node on that level.
-        { name: 'US', value: 2, sourceRowIndex: 2 },
+        // A row with an empty last name is a leaf below its parent, with the name of the number field.
+        { name: 'US', value: 2, children: [{ name: 'v', value: 2, sourceRowIndex: 2 }] },
       ],
     });
+  });
+
+  it('keeps a row with an empty last name below the parent that other rows share', () => {
+    // SQL `GROUP BY region, city` with a NULL city.
+    const frame = toDataFrame({
+      fields: [
+        { name: 'region', type: FieldType.string, values: ['EU', 'EU', 'US'] },
+        { name: 'city', type: FieldType.string, values: ['Berlin', null, 'NYC'] },
+        { name: 'requests', type: FieldType.number, values: [100, 200, 300] },
+      ],
+    });
+
+    expect(frameToHierarchy([frame], theme)?.roots).toEqual([
+      {
+        name: 'EU',
+        value: 300,
+        children: [
+          { name: 'Berlin', value: 100, sourceRowIndex: 0 },
+          { name: 'requests', value: 200, sourceRowIndex: 1 },
+        ],
+      },
+      { name: 'US', value: 300, children: [{ name: 'NYC', value: 300, sourceRowIndex: 2 }] },
+    ]);
+  });
+
+  it('keeps the same name below two parents as two nodes', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'region', type: FieldType.string, values: ['EU', 'EU', 'US'] },
+        { name: 'tier', type: FieldType.string, values: ['web', 'web', 'web'] },
+        { name: 'host', type: FieldType.string, values: ['a', 'b', 'c'] },
+        { name: 'v', type: FieldType.number, values: [1, 2, 4] },
+      ],
+    });
+
+    expect(frameToHierarchy([frame], theme)?.roots).toEqual([
+      {
+        name: 'EU',
+        value: 3,
+        children: [
+          {
+            name: 'web',
+            value: 3,
+            children: [
+              { name: 'a', value: 1, sourceRowIndex: 0 },
+              { name: 'b', value: 2, sourceRowIndex: 1 },
+            ],
+          },
+        ],
+      },
+      {
+        name: 'US',
+        value: 4,
+        children: [{ name: 'web', value: 4, children: [{ name: 'c', value: 4, sourceRowIndex: 2 }] }],
+      },
+    ]);
+  });
+
+  it('uses the default levels when the frame has no name of the Levels option', () => {
+    expect(frameToHierarchy([table()], theme, ['regoin'])).toEqual(frameToHierarchy([table()], theme));
+  });
+
+  it('matches a name of the Levels option with the display name of a field', () => {
+    const frame = table();
+    frame.fields[0].config = { displayName: 'Region' };
+
+    expect(frameToHierarchy([frame], theme, ['Region'])?.roots.map((root) => root.name)).toEqual(['EU', 'EU', 'US']);
   });
 
   it('uses only the fields of the Levels option, in its order', () => {
@@ -304,6 +371,18 @@ describe('frameToHierarchy (levels)', () => {
         { name: 'dev', value: 1, children: [{ name: 'api-1', value: 1, sourceRowIndex: 0, sourceFieldIndex: 2 }] },
       ],
     });
+  });
+
+  it('keeps a series with no label for the last level below its parent', () => {
+    const series = (labels: Record<string, string>, value: number) =>
+      toDataFrame({ fields: [{ name: 'Value', type: FieldType.number, values: [value], labels }] });
+    const frames = [series({ namespace: 'prod', pod: 'api-1' }, 4), series({ namespace: 'prod' }, 6)];
+
+    const roots = frameToHierarchy(frames, theme, ['namespace', 'pod'])?.roots;
+
+    expect(roots).toHaveLength(1);
+    expect(roots?.[0]).toMatchObject({ name: 'prod', value: 10 });
+    expect(roots?.[0].children?.map((child) => child.value)).toEqual([4, 6]);
   });
 
   it('makes one node for a time series: its last value that is not null', () => {

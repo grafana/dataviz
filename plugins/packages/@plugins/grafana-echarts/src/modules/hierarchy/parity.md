@@ -116,7 +116,11 @@ flat frame. A by-value color scheme comes from the value field of the first fram
 
 - **A parent is the sum of its leaves** on the flat path. The sum has no meaning for a percent or a mean. A by-value
   color scheme colors the parent from the sum.
-- **Rows with the same full path stay as separate leaves.** They are not summed.
+- **Rows with the same full path stay as separate leaves.** They are not summed. Thus, when the Levels option has
+  fewer names than the data has dimensions, a name shows two or more times. Sum in the query (`sum by`, `GROUP BY`).
+- **A row with an empty name on the last level** is a leaf with the name of the number field, below its parent.
+- **A name in Levels that the data does not have** gives an empty name on that level. When the data has none of the
+  names, each text field is a level, as with an empty option.
 - **A time series is its last value that is not null.** The panel has no Calculation option yet
   (grafana/dataviz#721). For this reason the panel is not suggested for a time series.
 - **Sunburst deep rings fade to white** (grafana/dataviz#625). Each ring is 25% lighter than its parent.

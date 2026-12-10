@@ -1,0 +1,214 @@
+{
+  "annotations": { "list": [] },
+  "description": "Common uses of the hierarchy panel (treemap, sunburst) with queries on real datasources. Each level of the tree is a text field of a table or a label of a series. Each panel description names the use case and the query route.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "lgtm-prometheus" },
+      "description": "Use case: which service, span kind and operation makes the most spans.\n\nRoute: one Prometheus instant query with Format: Table, as returned. Each label is a text field, and each text field is one level, in field order. The Levels option is empty. No transformation.",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "ops" }, "overrides": [] },
+      "gridPos": { "h": 11, "w": 12, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {
+        "seriesType": "treemap",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "lgtm-prometheus" },
+          "editorMode": "code",
+          "expr": "sum by (service, span_kind, span_name) (rate(traces_spanmetrics_calls_total[$__rate_interval])) > 0",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Prometheus: Format Table, as returned (service, span kind, span name)",
+      "type": "grafana-echartshierarchy-panel"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "lgtm-prometheus" },
+      "description": "Use case: which client calls which server, and how much.\n\nRoute: one Prometheus instant query with Format: Time series. Each series is one frame, and its labels are on the value field. The Levels option is `client, server`, because a label has no order in the frame. No transformation.",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "reqps" }, "overrides": [] },
+      "gridPos": { "h": 11, "w": 12, "x": 12, "y": 0 },
+      "id": 2,
+      "options": {
+        "seriesType": "sunburst",
+        "hierarchyLevels": ["client", "server"],
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "lgtm-prometheus" },
+          "editorMode": "code",
+          "expr": "sum by (client, server) (rate(traces_service_graph_request_total[$__rate_interval])) > 0",
+          "format": "time_series",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Prometheus: Format Time series + Levels (client, server)",
+      "type": "grafana-echartshierarchy-panel"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "lgtm-prometheus" },
+      "description": "Use case: which service has the most memory from the operating system, and what the Go runtime uses it for.\n\nRoute: one Prometheus range query, as a time series panel uses. Each series gives one node: its last value that is not null. `label_replace` puts the kind of memory in the label `kind`. The Levels option is `service_name, kind`. The kinds sum to `go_memstats_sys_bytes`, so the value of a service is a correct sum.",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "bytes" }, "overrides": [] },
+      "gridPos": { "h": 11, "w": 12, "x": 0, "y": 11 },
+      "id": 3,
+      "options": {
+        "seriesType": "treemap",
+        "hierarchyLevels": ["service_name", "kind"],
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "lgtm-prometheus" },
+          "editorMode": "code",
+          "expr": "sum by (service_name, kind) (label_replace({__name__=~\"go_memstats_(heap|stack|mspan|mcache|buck_hash|gc|other)_sys_bytes\"}, \"kind\", \"$1\", \"__name__\", \"go_memstats_(.+)_sys_bytes\"))",
+          "format": "time_series",
+          "instant": false,
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Prometheus: range query, last value + Levels (service, kind of memory)",
+      "type": "grafana-echartshierarchy-panel"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "lgtm-loki" },
+      "description": "Use case: how many log lines has each level, and which service writes them.\n\nRoute: one Loki instant metric query. The Levels option is `detected_level, service_name`, so the level is the top level. The color overrides give each level the color that the Grafana logs panel uses.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "unit": "short" },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "critical" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#705DA0", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "fatal" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#705DA0", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "error" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#E24D42", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "warn" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#EAB839", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "info" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#1F78C1", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "debug" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#9e9e9e", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "trace" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#6ED0E0", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "unknown" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "#8e8e8e", "mode": "fixed" } }]
+          }
+        ]
+      },
+      "gridPos": { "h": 11, "w": 12, "x": 12, "y": 11 },
+      "id": 4,
+      "options": {
+        "seriesType": "treemap",
+        "hierarchyLevels": ["detected_level", "service_name"],
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "lgtm-loki" },
+          "editorMode": "code",
+          "expr": "sum by (detected_level, service_name) (count_over_time({job=\"lgtm/docker\"} [$__range]))",
+          "queryType": "instant",
+          "refId": "A"
+        }
+      ],
+      "title": "Loki: instant metric query + Levels (level, service)",
+      "type": "grafana-echartshierarchy-panel"
+    },
+    {
+      "datasource": { "type": "datasource", "uid": "-- Mixed --" },
+      "description": "Use case: which HTTP method, status and route of Grafana gets the most requests.\n\nRoute: SQL `GROUP BY method, status_code, handler`, as returned. Each column of the `GROUP BY` is a text field, and each text field is one level, in the order of the `SELECT`. The Levels option is empty. The stack has no SQL database, so the query is a Grafana SQL expression on a Prometheus query. A SQL datasource gives the same frame.",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "reqps" }, "overrides": [] },
+      "gridPos": { "h": 11, "w": 12, "x": 0, "y": 22 },
+      "id": 5,
+      "options": {
+        "seriesType": "sunburst",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "lgtm-prometheus" },
+          "editorMode": "code",
+          "expr": "rate(grafana_http_request_duration_seconds_count[$__rate_interval])",
+          "format": "time_series",
+          "hide": true,
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "__expr__", "uid": "__expr__" },
+          "expression": "SELECT method, status_code, handler, SUM(__value__) AS requests\nFROM A\nGROUP BY method, status_code, handler\nHAVING SUM(__value__) > 0\nORDER BY requests DESC\nLIMIT 30",
+          "refId": "B",
+          "type": "sql"
+        }
+      ],
+      "title": "SQL: GROUP BY method, status, route, as returned",
+      "type": "grafana-echartshierarchy-panel"
+    },
+    {
+      "datasource": { "type": "tempo", "uid": "lgtm-tempo" },
+      "description": "Use case: which service and operation makes the most spans, from the traces and not from span metrics.\n\nRoute: one TraceQL metrics query. Tempo gives one time series for each group, with the group names as labels. Each series gives one node: its last value that is not null. The Levels option is `resource.service.name, name`.",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "ops" }, "overrides": [] },
+      "gridPos": { "h": 11, "w": 12, "x": 12, "y": 22 },
+      "id": 6,
+      "options": {
+        "seriesType": "sunburst",
+        "hierarchyLevels": ["resource.service.name", "name"],
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "tempo", "uid": "lgtm-tempo" },
+          "query": "{ } | rate() by (resource.service.name, name)",
+          "queryType": "traceql",
+          "refId": "A"
+        }
+      ],
+      "title": "Tempo: TraceQL metrics, last value + Levels (service, span name)",
+      "type": "grafana-echartshierarchy-panel"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["echarts", "lgtm", "hierarchy", "treemap", "sunburst"],
+  "templating": { "list": [] },
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {},
+  "timezone": "utc",
+  "title": "ECharts Hierarchy — use cases on real datasources (LGTM)",
+  "uid": "echarts-lgtm-hierarchy-use-cases",
+  "version": 1,
+  "weekStart": ""
+}
