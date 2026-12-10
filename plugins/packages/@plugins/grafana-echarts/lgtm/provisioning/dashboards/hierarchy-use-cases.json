@@ -199,6 +199,33 @@
       ],
       "title": "Tempo: TraceQL metrics, Instant + Levels (service, span kind)",
       "type": "grafana-echartshierarchy-panel"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "lgtm-prometheus" },
+      "description": "Use case: which service had the highest request rate in the time range, and on which span kind.\n\nRoute: one Prometheus range query, as a time series panel uses. In Value options, Calculation is Max: each series gives one node, its maximum in the time range. The default calculation (Last *) shows only the rate at the end of the range. The Levels option is `service, span_kind`.",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "reqps" }, "overrides": [] },
+      "gridPos": { "h": 11, "w": 12, "x": 0, "y": 33 },
+      "id": 7,
+      "options": {
+        "seriesType": "treemap",
+        "hierarchyLevels": ["service", "span_kind"],
+        "reduceOptions": { "values": false, "calcs": ["max"], "fields": "" },
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "lgtm-prometheus" },
+          "editorMode": "code",
+          "expr": "sum by (service, span_kind) (rate(traces_spanmetrics_calls_total[$__rate_interval]))",
+          "format": "time_series",
+          "instant": false,
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Prometheus: range query, Calculation Max + Levels (service, span kind)",
+      "type": "grafana-echartshierarchy-panel"
     }
   ],
   "refresh": "30s",

@@ -45,14 +45,14 @@ export const hierarchyChartModule: ChartModule = {
   },
 
   buildOption(ctx: HierarchyChartContext, _base): EChartTreemapSeriesOption | EChartSunburstSeriesOption | null {
-    const data = frameToHierarchy(ctx.frames, ctx.theme, ctx.options.hierarchyLevels);
+    const data = frameToHierarchy(ctx.frames, ctx.theme, ctx.options.hierarchyLevels, ctx.options.reduceOptions);
     if (!data) {
       return null;
     }
 
     const seriesCtx: HierarchySeriesContext = {
       ...ctx,
-      valueFields: getHierarchyValueFields(ctx.frames),
+      valueFields: getHierarchyValueFields(ctx.frames, ctx.options.reduceOptions),
       // A legend click hides a top-level node, as a core pie hides a slice.
       hiddenRoots: getHiddenRootNames(data, ctx.fieldConfig),
     };
@@ -64,7 +64,7 @@ export const hierarchyChartModule: ChartModule = {
   },
 
   buildLegendItems(ctx): VizLegendItem[] {
-    const data = frameToHierarchy(ctx.frames, ctx.theme, ctx.options.hierarchyLevels);
+    const data = frameToHierarchy(ctx.frames, ctx.theme, ctx.options.hierarchyLevels, ctx.options.reduceOptions);
     if (!data) {
       return [];
     }
@@ -74,7 +74,11 @@ export const hierarchyChartModule: ChartModule = {
     // resolver: a fixed-color override wins, then the field's by-value color
     // scheme, then the classic palette by position.
     const hidden = getHiddenRootNames(data, ctx.fieldConfig);
-    const resolveColor = makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, getHierarchyValueFields(ctx.frames)[0]);
+    const resolveColor = makeHierarchyColorResolver(
+      ctx.theme,
+      ctx.fieldConfig,
+      getHierarchyValueFields(ctx.frames, ctx.options.reduceOptions)[0]
+    );
     return data.roots.map((root, index) => ({
       label: root.name,
       fieldName: root.name,

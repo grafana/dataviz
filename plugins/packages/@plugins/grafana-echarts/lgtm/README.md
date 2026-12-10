@@ -98,7 +98,8 @@ database or a JSON API with the necessary shape:
 sunburst) on the queries that users write. It has one panel for each query shape
 in [hierarchy/parity.md](../src/modules/hierarchy/parity.md#query-shapes) that a
 service of the stack can give: a Prometheus instant query with Format: Table and
-with Format: Time series, a Prometheus range query, a Loki instant metric query,
+with Format: Time series, a Prometheus range query with the default calculation
+and with the Calculation option Max, a Loki instant metric query,
 SQL `GROUP BY` (a Grafana SQL expression on a Prometheus query), and a TraceQL
 metrics query. No panel has a transformation. The stack has no profiles, so no
 panel shows a flame graph frame.

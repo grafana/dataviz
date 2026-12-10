@@ -6,6 +6,7 @@ import { type EChartsFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
 import { describeCommonOptions } from 'lib/grafana/editor/common/describe-common-options';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
+import { addStandardDataReduceOptions } from 'lib/grafana/editor/common/standardReducer';
 import { type PanelOptions } from 'types';
 import { hierarchySuggestionsSupplier } from './suggestions';
 
@@ -56,6 +57,11 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
       defaultValue: [],
       settings: { placeholder: 'Field or label name' },
     });
+
+    // The standard Value options (Show, Limit, Calculation, Fields), with the default calculation of core
+    // Stat: the last value that is not null. `frameToHierarchy` applies them to the flat frames.
+    // https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/stat/#value-options
+    addStandardDataReduceOptions(builder);
 
     commonOptionsBuilder.addLegendOptions(builder);
     // `singleOnly`: a hierarchy hover is always one node, so "All" has nothing to

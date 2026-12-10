@@ -75,12 +75,10 @@ is suggested at `Best` for flame-graph data rather than only when the panel is p
 by hand. Render and suggestion therefore agree by construction.
 
 Anything else falls back to the flat categorical path, whose gate shares
-part-to-whole's slice bounds **plus a snapshot-shape requirement part-to-whole does
-not have.** This family has no `reduceOptions`. The flat path reduces a time
-series to its last value that is not null (see the table below), and the user cannot
-select another calculation. A time dimension is therefore disqualifying here until
-the panel has the standard Value options (grafana/dataviz#721), and it is not for
-part-to-whole — see [part-to-whole.md](./part-to-whole.md#detection).
+part-to-whole's slice bounds. The panel has the standard Value options, so the
+flat path reduces each time series to one node with the selected calculation
+(see [Time series](#time-series)). A time dimension is thus not disqualifying,
+as for part-to-whole — see [part-to-whole.md](./part-to-whole.md#detection).
 
 One consequence of counting nodes by row: a wide snapshot frame with many rows (a
 large SQL table with two or more numeric columns) is still suggested, and still draws
@@ -174,11 +172,25 @@ that narrows the query to one series keeps the name of the node.
 
 #### Time series
 
-A frame with a time field, no string field and more than one row is a time
-series (for example a Prometheus range query). It gives one leaf: the last
-value that is not null. The calculation is fixed until the panel has the
-standard Value options (grafana/dataviz#721). A frame with a time field and a
-string field (the long format) keeps one leaf for each row.
+A frame with a time field and no string field is a time series (for example a
+Prometheus range query). Each number field of the frame is one series, and each
+series gives one leaf. The standard Value options (`reduceOptions`) set its
+value:
+
+- **Show: Calculate** (the default). The Calculation option reduces the series
+  to one value. The default is Last \* (the last value that is not null), as in
+  core Stat.
+- **Show: All values.** Each row of the series is one leaf. The Limit option is
+  the maximum number of rows of all the frames. The default is 25, as in core.
+- **Fields** selects the number fields that give the values. For a frame that
+  is not a time series, the first number field that matches gives the value.
+
+A frame with a time field and a string field (the long format) keeps one leaf
+for each row, and the Calculation option does not change it. A flame graph
+frame does not use the Value options.
+
+The row "Value options" of `provisioning/dashboards/hierarchy.json` has one
+panel for each option.
 
 Nodes with the same name stay as separate nodes. The legend toggle and a color
 override work by name, so they apply to all nodes with that name.
@@ -326,8 +338,6 @@ ECharts surface.
 - **A parent is a sum.** The flat path sums the leaves into the parent, also
   for a value where a sum has no meaning (a percent, a mean). A by-value Color
   scheme colors the parent from that sum.
-- **A time series is its last value.** The calculation is fixed
-  (grafana/dataviz#721).
 - **Field `config.unit` and display processing** apply to the tooltip via the
   panel's `formatValue`, but node labels drawn inside the chart are ECharts'
   own — the plugin does not set `label.formatter` for either variant.
