@@ -414,6 +414,113 @@ describe('frameToHierarchy (levels)', () => {
   });
 });
 
+describe('frameToHierarchy (Value options)', () => {
+  const series = (service: string, values: Array<number | null>) =>
+    toDataFrame({
+      fields: [
+        { name: 'Time', type: FieldType.time, values: values.map((_, row) => row) },
+        { name: 'Value', type: FieldType.number, values, labels: { service } },
+      ],
+    });
+  const frames = () => [series('api', [1, 2, 6]), series('db', [10, 20, null])];
+  const table = () =>
+    toDataFrame({
+      fields: [
+        { name: 'region', type: FieldType.string, values: ['EU', 'US'] },
+        { name: 'sales', type: FieldType.number, values: [4, 6] },
+        { name: 'profit', type: FieldType.number, values: [1, 2] },
+      ],
+    });
+  const leaves = (reduceOptions: Parameters<typeof frameToHierarchy>[3], data = frames()) =>
+    frameToHierarchy(data, theme, undefined, reduceOptions)?.roots.map(({ name, value }) => [name, value]);
+
+  it('Calculate: reduces each series with the selected calculation', () => {
+    expect(leaves({ calcs: ['mean'] })).toEqual([
+      ['api', 3],
+      ['db', 15],
+    ]);
+    expect(leaves({ calcs: ['max'] })).toEqual([
+      ['api', 6],
+      ['db', 20],
+    ]);
+  });
+
+  it('Calculate: uses the last value that is not null when no calculation is set', () => {
+    expect(leaves({ calcs: [] })).toEqual([
+      ['api', 6],
+      ['db', 20],
+    ]);
+  });
+
+  it('Calculate: makes one node for each number field of a wide time series frame', () => {
+    const wide = toDataFrame({
+      fields: [
+        { name: 'Time', type: FieldType.time, values: [1, 2] },
+        { name: 'api', type: FieldType.number, values: [1, 3] },
+        { name: 'db', type: FieldType.number, values: [5, 7] },
+      ],
+    });
+
+    expect(frameToHierarchy([wide], theme, undefined, { calcs: ['sum'] })).toEqual({
+      roots: [
+        { name: 'api', value: 4, sourceRowIndex: 1 },
+        { name: 'db', value: 12, sourceRowIndex: 1, sourceFieldIndex: 1 },
+      ],
+    });
+    expect(getHierarchyValueFields([wide])).toEqual([wide.fields[1], wide.fields[2]]);
+  });
+
+  it('Calculate: keeps one leaf for each row of a table frame', () => {
+    expect(leaves({ calcs: ['sum'] }, [table()])).toEqual([
+      ['EU', 4],
+      ['US', 6],
+    ]);
+  });
+
+  it('All values: makes one leaf for each row of a time series', () => {
+    expect(leaves({ calcs: ['mean'], values: true })).toEqual([
+      ['api', 1],
+      ['api', 2],
+      ['api', 6],
+      ['db', 10],
+      ['db', 20],
+      ['db', null],
+    ]);
+  });
+
+  it('Limit: keeps the first rows of all the frames', () => {
+    expect(leaves({ calcs: [], values: true, limit: 4 })).toEqual([
+      ['api', 1],
+      ['api', 2],
+      ['api', 6],
+      ['db', 10],
+    ]);
+  });
+
+  it('Limit: has the default of core (25 rows) and does nothing with Calculate', () => {
+    const long = series(
+      'api',
+      Array.from({ length: 30 }, (_, row) => row)
+    );
+
+    expect(leaves({ calcs: [], values: true }, [long])).toHaveLength(25);
+    expect(leaves({ calcs: [], limit: 1 })).toHaveLength(2);
+  });
+
+  it('Fields: selects the number field that gives the value', () => {
+    expect(leaves({ calcs: [], fields: '/^profit$/' }, [table()])).toEqual([
+      ['EU', 1],
+      ['US', 2],
+    ]);
+    const fields = getHierarchyValueFields([table()], { calcs: [], fields: '/^profit$/' });
+    expect(fields.map((field) => field.name)).toEqual(['profit']);
+  });
+
+  it('Fields: gives no data when no number field matches', () => {
+    expect(frameToHierarchy([table()], theme, undefined, { calcs: [], fields: '/^region$/' })).toBeNull();
+  });
+});
+
 describe('frameToHierarchy (no usable data)', () => {
   it('returns null for no frames', () => {
     expect(frameToHierarchy([], theme)).toBeNull();

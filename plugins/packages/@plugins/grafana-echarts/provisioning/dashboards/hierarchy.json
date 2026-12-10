@@ -1021,6 +1021,144 @@
       "title": "Treemap: time series with labels (namespace, pod)",
       "type": "grafana-echartshierarchy-panel",
       "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 63 },
+      "id": 20,
+      "panels": [],
+      "title": "Value options (#721)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Three time series with the labels namespace and pod. Show is Calculate and Calculation is Mean: each series is one node, the mean of its values. Compare with the panel \"Treemap: time series with labels\", which uses the default calculation Last *.",
+      "gridPos": { "h": 10, "w": 6, "x": 0, "y": 64 },
+      "id": 21,
+      "options": {
+        "seriesType": "treemap",
+        "hierarchyLevels": ["namespace", "pod"],
+        "reduceOptions": { "values": false, "calcs": ["mean"], "fields": "" },
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "labels": "namespace=prod,pod=api-1",
+          "min": 40,
+          "max": 90
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "B",
+          "scenarioId": "random_walk",
+          "labels": "namespace=prod,pod=db-1",
+          "min": 20,
+          "max": 60
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "C",
+          "scenarioId": "random_walk",
+          "labels": "namespace=dev,pod=api-1",
+          "min": 10,
+          "max": 30
+        }
+      ],
+      "title": "Treemap: Calculation Mean",
+      "type": "grafana-echartshierarchy-panel",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "The same three time series. Show is All values: each row of a series is one node. Limit is empty, so the panel shows the first 25 rows, as core Stat does. All 25 rows are from the first series.",
+      "gridPos": { "h": 10, "w": 6, "x": 6, "y": 64 },
+      "id": 22,
+      "options": {
+        "seriesType": "treemap",
+        "hierarchyLevels": ["namespace", "pod"],
+        "reduceOptions": { "values": true, "calcs": ["lastNotNull"], "fields": "" },
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "labels": "namespace=prod,pod=api-1",
+          "min": 40,
+          "max": 90
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "B",
+          "scenarioId": "random_walk",
+          "labels": "namespace=prod,pod=db-1",
+          "min": 20,
+          "max": 60
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "C",
+          "scenarioId": "random_walk",
+          "labels": "namespace=dev,pod=api-1",
+          "min": 10,
+          "max": 30
+        }
+      ],
+      "title": "Treemap: Show All values",
+      "type": "grafana-echartshierarchy-panel",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "A table with 12 rows. Show is All values and Limit is 5: the panel shows the first 5 rows (Berlin, Munich, Paris, Lyon, Madrid). Compare with the panel \"Treemap: table with three text fields\", which shows all 12 rows.",
+      "gridPos": { "h": 10, "w": 6, "x": 12, "y": 64 },
+      "id": 23,
+      "options": {
+        "seriesType": "treemap",
+        "reduceOptions": { "values": true, "limit": 5, "calcs": ["lastNotNull"], "fields": "" },
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "region,country,city,requests\nEurope,Germany,Berlin,420\nEurope,Germany,Munich,310\nEurope,France,Paris,510\nEurope,France,Lyon,120\nEurope,Spain,Madrid,260\nAmericas,USA,New York,640\nAmericas,USA,Chicago,280\nAmericas,USA,Seattle,190\nAmericas,Brazil,Sao Paulo,330\nAsia,Japan,Tokyo,560\nAsia,Japan,Osaka,210\nAsia,India,Mumbai,450"
+        }
+      ],
+      "title": "Treemap: Show All values, Limit 5",
+      "type": "grafana-echartshierarchy-panel",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "A table with two number fields: requests and errors. Fields is errors, so the errors field gives the value of each node. With an empty Fields option, the first number field (requests) gives the value.",
+      "gridPos": { "h": 10, "w": 6, "x": 18, "y": 64 },
+      "id": 24,
+      "options": {
+        "seriesType": "sunburst",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "/^errors$/" },
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "region,country,requests,errors\nEurope,Germany,730,40\nEurope,France,630,5\nEurope,Spain,260,22\nAmericas,USA,1110,12\nAmericas,Brazil,330,60\nAsia,Japan,770,8\nAsia,India,450,31"
+        }
+      ],
+      "title": "Sunburst: Fields (errors)",
+      "type": "grafana-echartshierarchy-panel",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] }
     }
   ],
   "refresh": "",

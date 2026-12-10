@@ -1,10 +1,16 @@
 import {
   type DataFrame,
+  DEFAULT_FIELD_DISPLAY_VALUES_LIMIT,
   type Field,
+  FieldMatcherID,
   FieldType,
   getDisplayProcessor,
   getFieldDisplayName,
+  getFieldMatcher,
   type GrafanaTheme2,
+  type ReduceDataOptions,
+  reduceField,
+  ReducerID,
 } from '@grafana/data';
 import { findCategoryField } from 'lib/echarts/converters/frames';
 import { isNumberField, isStringField, isTimeField } from 'lib/grafana/narrowing';
@@ -71,12 +77,32 @@ export function isFlameGraphFrame(frame: DataFrame): boolean {
  * `HierarchyNode.sourceFieldIndex`). Empty when there is no usable numeric
  * field (`frameToHierarchy` then returns `null`).
  */
-export function getHierarchyValueFields(frames: DataFrame[]): Field[] {
+export function getHierarchyValueFields(frames: DataFrame[], reduceOptions?: ReduceDataOptions): Field[] {
   const flameFrame = frames.find(isFlameGraphFrame);
   if (flameFrame) {
     return flameFrame.fields.filter((field) => field.name === VALUE_FIELD && isNumberField(field)).slice(0, 1);
   }
-  return frames.flatMap((frame) => frame.fields.find(isNumberField) ?? []);
+  return resolveValueFields(frames, reduceOptions?.fields).map(({ field }) => field);
+}
+
+/** A frame that is one or more series: a time field and no string field. Each number field is one series. */
+const isTimeSeries = (frame: DataFrame) => frame.fields.some(isTimeField) && !findCategoryField(frame);
+
+/**
+ * The value fields of flat frames, each with its frame, in frame order. `fields` is the Fields option
+ * (`reduceOptions.fields`), with the matcher that `getFieldDisplayValues` of @grafana/data uses: a regular
+ * expression on the field name, or each number field when not set. A time series frame gives each number field
+ * that matches. A frame of rows gives the first one, because each row is one leaf.
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/field/fieldDisplay.ts
+ */
+function resolveValueFields(frames: DataFrame[], fields?: string): Array<{ frame: DataFrame; field: Field<number> }> {
+  const matches = getFieldMatcher(
+    fields ? { id: FieldMatcherID.byRegexp, options: fields } : { id: FieldMatcherID.numeric }
+  );
+  return frames.flatMap((frame) => {
+    const matched = frame.fields.filter(isNumberField).filter((field) => matches(field, frame, frames));
+    return (isTimeSeries(frame) ? matched : matched.slice(0, 1)).map((field) => ({ frame, field }));
+  });
 }
 
 /**
@@ -177,47 +203,66 @@ function resolveLevels(
  * - Flame-graph nested-set frame: rebuilt into a multi-level tree (see
  *   `flameGraphToRoots`).
  * - Flat frames: each row of each frame that has a numeric field is one leaf,
- *   and the first numeric field gives its value. Each level (see
- *   `resolveLevels`) is one step of the path to the leaf. Rows with the same
- *   names share a parent, and the value of a parent is the sum of its leaves.
- *   With no level, the leaf is a top-level node with the display name of the
- *   numeric field. A time series (a time field and no string field) is one
- *   leaf: its last value that is not null.
+ *   and the value field of the frame (see `resolveValueFields`) gives its value.
+ *   Each level (see `resolveLevels`) is one step of the path to the leaf. Rows
+ *   with the same names share a parent, and the value of a parent is the sum of
+ *   its leaves. With no level, the leaf is a top-level node with the display
+ *   name of the numeric field.
  *   https://grafana.com/developers/dataplane/numeric
+ *
+ * `reduceOptions` are the standard Value options, for the flat frames only:
+ * - Calculate (the default): each series of a time series frame (see
+ *   `isTimeSeries`) is one leaf, and `calcs[0]` gives its value. The default is
+ *   the last value that is not null, as in core Stat.
+ * - All values: each row of a time series is one leaf too. `limit` is the
+ *   maximum number of rows of all the frames, with the default of core.
+ * - `fields` selects the value fields.
  *
  * Returns `null` when no usable data can be derived, so callers can render a
  * no-data view.
  */
-export function frameToHierarchy(frames: DataFrame[], theme: GrafanaTheme2, levels?: string[]): HierarchyData | null {
+export function frameToHierarchy(
+  frames: DataFrame[],
+  theme: GrafanaTheme2,
+  levels?: string[],
+  reduceOptions?: ReduceDataOptions
+): HierarchyData | null {
   const flameFrame = frames.find(isFlameGraphFrame);
   if (flameFrame) {
     const roots = flameGraphToRoots(flameFrame, theme);
     return roots.length > 0 ? { roots } : null;
   }
 
-  const valueFrames = frames.filter((frame) => frame.fields.some(isNumberField));
-  if (valueFrames.length === 0) {
+  const valueFields = resolveValueFields(frames, reduceOptions?.fields);
+  if (valueFields.length === 0) {
     return null;
   }
+
+  const allValues = reduceOptions?.values === true;
+  const calc = reduceOptions?.calcs?.[0] ?? ReducerID.lastNotNull;
+  let rowsLeft = allValues ? reduceOptions?.limit || DEFAULT_FIELD_DISPLAY_VALUES_LIMIT : Infinity;
 
   const roots: HierarchyNode[] = [];
   // The parent nodes by path, so rows with the same names share a parent.
   const parents = new Map<string, HierarchyNode>();
-  // The frame order is the order of `getHierarchyValueFields`, so `frameIndex` is the field index.
-  valueFrames.forEach((frame, frameIndex) => {
-    const field = frame.fields.find(isNumberField)!;
+  // The order is the order of `getHierarchyValueFields`, so `fieldIndex` is the field index.
+  valueFields.forEach(({ frame, field }, fieldIndex) => {
     const rowLevels = resolveLevels(frame, field, levels);
     // A frame with no level is one series, so its nodes get the name of the series, as in
     // core Pie chart (`getSmartDisplayNameForRow` in @grafana/data). The name is thus the same for
     // one frame and for several frames.
     const seriesName = getFieldDisplayName(field, frame, frames);
-    // shortcut: a time series is always reduced to its last value, add the Calculation option when users need another.
-    const isTimeSeries = frame.length > 1 && frame.fields.some(isTimeField) && !findCategoryField(frame);
-    const firstRow = isTimeSeries ? field.values.reduce((last, value, row) => (value != null ? row : last), 0) : 0;
-    const endRow = isTimeSeries ? firstRow + 1 : frame.length;
+    const reduced = !allValues && isTimeSeries(frame);
+    // A reduced leaf has no row of its own. Its data links use the row of the last value that is not null.
+    const firstRow = reduced ? field.values.reduce((last, value, row) => (value != null ? row : last), 0) : 0;
+    const endRow = reduced ? firstRow + 1 : Math.min(frame.length, rowsLeft);
+    rowsLeft -= endRow - firstRow;
+    // A calculation that does not give a number (for example All values) gives no value.
+    // https://grafana.com/docs/grafana/latest/panels-visualizations/query-transform-data/calculation-types/
+    const calcValue: unknown = reduced ? reduceField({ field, reducers: [calc] })[calc] : null;
 
     for (let row = firstRow; row < endRow; row++) {
-      const value = field.values[row] ?? null;
+      const value = reduced ? (typeof calcValue === 'number' ? calcValue : null) : (field.values[row] ?? null);
       const names = rowLevels.map((level) => level(row));
       // The last level names the leaf. With an empty name there, the leaf has the name of the
       // series and stays below its parent, so a leaf never has the path of a parent.
@@ -241,7 +286,7 @@ export function frameToHierarchy(frames: DataFrame[], theme: GrafanaTheme2, leve
         name: leafName || seriesName,
         value,
         sourceRowIndex: row,
-        ...(frameIndex > 0 && { sourceFieldIndex: frameIndex }),
+        ...(fieldIndex > 0 && { sourceFieldIndex: fieldIndex }),
       });
     }
   });
