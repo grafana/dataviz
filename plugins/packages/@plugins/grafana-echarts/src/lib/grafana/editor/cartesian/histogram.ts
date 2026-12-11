@@ -1,6 +1,6 @@
 import { type FieldConfigEditorBuilder, histogramFieldInfo, type PanelOptionsEditorBuilder } from '@grafana/data';
 import { commonOptionsBuilder } from '@grafana/ui';
-import { histogramCategoryName } from 'editor/cartesian';
+import { histogramCategoryName, stackSeriesPath, thresholdsStyleModePath } from 'editor/cartesian';
 import { seriesTypePath } from 'editor/constants';
 import { type EChartsGraphFieldConfig } from 'editor/types';
 import { type PanelOptions } from 'types';
@@ -51,8 +51,29 @@ export function addCartesianHistogramOptions(builder: PanelOptionsEditorBuilder<
     });
 }
 
-/** The Axis options that the histogram mode does not use: Scale (with Log base and Linear threshold), Centered zero and Soft min. */
-const AXIS_PATHS_HIDDEN_IN_HISTOGRAM = ['scaleDistribution', 'axisCenteredZero', 'axisSoftMin'];
+/**
+ * The field options that the histogram mode does not read: the Axis options Scale (with Log base and Linear
+ * threshold), Centered zero and Soft min, the Series type, the line, point, threshold and bar alignment options,
+ * Transform, Fill below to and the stacking of the other modes. The histogram reads the Stacking of
+ * `addCartesianHistogramFieldConfig`, not `stackSeries` and `stackGroup`.
+ */
+const PATHS_HIDDEN_IN_HISTOGRAM = [
+  'scaleDistribution',
+  'axisCenteredZero',
+  'axisSoftMin',
+  seriesTypePath,
+  stackSeriesPath,
+  'stackGroup',
+  'transform',
+  'lineStyle',
+  'spanNulls',
+  'fillBelowTo',
+  'lineInterpolation',
+  'barAlignment',
+  thresholdsStyleModePath,
+  'pointSize',
+  'showPoints',
+];
 
 /** True for the panel options of the histogram mode. The editor context gives the options as `unknown`. */
 const isHistogramContext = (options: unknown) =>
@@ -62,14 +83,15 @@ const isHistogramContext = (options: unknown) =>
   options[seriesTypePath] === 'histogram';
 
 /**
- * Hide the Axis options that the histogram mode does not use. Call it after `addAxisConfig`.
+ * Hide the field options that the histogram mode does not read, in the editor and in the "Add override property"
+ * picker. Call it after all the options are registered.
  * Grafana 13.3 and later give the panel options to `showIf` and `showIfOverride`. Before 13.3 there is no
- * context, so the options stay in the editor.
+ * context, so the options stay in the editor. An override that is already saved stays, and keeps its value.
  * https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/add-support-for-field-config
  */
-export function hideAxisConfigInHistogram(builder: FieldConfigEditorBuilder<EChartsGraphFieldConfig>) {
+export function hideUnreadFieldConfigInHistogram(builder: FieldConfigEditorBuilder<EChartsGraphFieldConfig>) {
   for (const item of builder.getItems()) {
-    if (!AXIS_PATHS_HIDDEN_IN_HISTOGRAM.includes(item.id)) {
+    if (!PATHS_HIDDEN_IN_HISTOGRAM.includes(item.id)) {
       continue;
     }
     const showIf = item.showIf;

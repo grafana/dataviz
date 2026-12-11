@@ -73,7 +73,12 @@ For the `histogram` Series type, the editor hides the options that the bars do n
   Histogram category sets the border, as in core Histogram.
 - The field settings Line style (with its dash pattern), Connect null values and Line interpolation. Core
   Histogram does not have them. Grafana 13.2 and older do not give the panel options to a field setting, so
-  they stay in view there. An override can still add them, and the bars ignore them.
+  they stay in view there.
+- The "Add override property" picker does not offer the field options that the bars do not read: Series type,
+  Stacking and Stack group of the other modes, Transform, Line style, Connect null values, Fill below to, Line
+  interpolation, Bar alignment, Show thresholds, Point size and Show points (`hideUnreadFieldConfigInHistogram`).
+  Grafana 13.3 gives the panel options to `showIfOverride`. Before 13.3 the picker offers them, and the bars
+  ignore them. An override that is already saved stays in the editor and keeps its value.
 
 ## Axis options
 
@@ -96,7 +101,7 @@ the first count field sets the other options. Thus an override of Label on a sec
 | Soft min                                   | The count axis starts at 0, and a count is never less than 0               | Hidden    |
 
 Grafana 13.3 and later give the panel options to the field config editor, so the hidden options do not show there
-(`hideAxisConfigInHistogram`). In Grafana before 13.3, the three hidden options stay in the editor and do nothing.
+(`hideUnreadFieldConfigInHistogram`). In Grafana before 13.3, the three hidden options stay in the editor and do nothing.
 The field Min and Max are the x range, not the range of the count axis (see Field config).
 
 ## Known differences
