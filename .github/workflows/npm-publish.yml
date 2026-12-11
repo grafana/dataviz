@@ -1,11 +1,11 @@
-# Stages @grafana/table on npm with Trusted Publishing: the job logs in to npm
-# with its GitHub OIDC token, so there is no npm token. Design and the one-time
-# setup on GitHub and npmjs.com are in .github/actions/RELEASES.md
+# Publishes @grafana/table to npm with Trusted Publishing: the job logs in to
+# npm with its GitHub OIDC token, so there is no npm token. Design and the
+# one-time setup on GitHub and npmjs.com are in .github/actions/RELEASES.md
 # ("The npm package").
 #
-# The job only stages the version (`npm stage publish`). A maintainer then
-# approves it with two-factor authentication on npmjs.com, and only then is the
-# version public.
+# The version is public when the job ends. There is no approval step on
+# npmjs.com: the only maintainer of the package is a shared bot account, so an
+# approval there would need its login for each release.
 #
 # npm trusts this file by its name, and the `npm-publish` environment by its
 # name: the trusted publisher on npmjs.com names both. Do not rename either
@@ -25,8 +25,8 @@ concurrency:
 
 jobs:
   publish:
-    name: Stage @grafana/table on npm
-    # A manual run from another branch would stage the code of that branch.
+    name: Publish @grafana/table to npm
+    # A manual run from another branch would publish the code of that branch.
     # The environment also accepts only main.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -70,7 +70,7 @@ jobs:
             grep -qxF "$file" <<<"$files" || { echo "::error::$file is not in the tarball"; exit 1; }
           done
 
-      # Needs npm 11.15.0 or later, which the Node of plugins/.nvmrc has.
+      # Needs npm 11.5.1 or later, which the Node of plugins/.nvmrc has.
       # npm fails here when package.json has a version that npm already has.
-      - name: Stage on npm
-        run: npm stage publish "$RUNNER_TEMP"/npm-pack/grafana-table-*.tgz
+      - name: Publish to npm
+        run: npm publish "$RUNNER_TEMP"/npm-pack/grafana-table-*.tgz
