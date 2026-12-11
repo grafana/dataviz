@@ -85,3 +85,38 @@ jobs:
       # stays one run's size instead of growing with every commit.
       - name: Prune turbo cache
         run: bash "$GITHUB_WORKSPACE/.github/scripts/prune-turbo-cache.sh" .turbo/cache .turbo/runs
+
+  # release-please.yml publishes grafana-relations-panel with plugin-ci-workflows'
+  # cd.yml, which sets up pnpm and Node from the plugin directory, runs
+  # `pnpm install` there, then that directory's scripts. This job does the same,
+  # so a pnpm or workspace change that breaks the publish fails here, before
+  # merge. A job of its own: the check job's full install would hide an install
+  # here that sets up nothing. See "grafana-echarts is a special case too" in
+  # DEVELOPING.md.
+  relations-publish-directory:
+    name: Relations publish directory
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # checkout only
+    defaults:
+      run:
+        working-directory: plugins/packages/@plugins/grafana-echarts/src/modules/relations
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: plugins/packages/@plugins/grafana-echarts/src/modules/relations/package.json
+      # shortcut: no pnpm store cache, so the install downloads every package; add one if the job gets slow.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: plugins/packages/@plugins/grafana-echarts/src/modules/relations/.nvmrc
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # cd.yml runs lint first, but any script fails the same way when the
+      # install sets up nothing. The build is the fastest one.
+      - name: Build
+        run: pnpm run build
+      - name: Check the build
+        run: jq -e '.id == "grafana-relations-panel"' dist/plugin.json

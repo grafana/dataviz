@@ -149,7 +149,8 @@ Differences worth knowing:
   `pnpm install --frozen-lockfile` in it, and pnpm 11.29 installs the workspace only from a workspace package.
   From any other directory it installs nothing, and the `lint` step fails with `eslint: not found`.
   The root `build`, `lint`, `test:ci` and `check` scripts pass `--filter=!grafana-relations-panel` to Turbo,
-  because the package's scripts run the echarts tasks a second time. The other
+  because the package's scripts run the echarts tasks a second time. The `relations-publish-directory` job in
+  `ci.yml` runs the same setup, install and build as `cd.yml` in that directory on every PR. The other
   `src/modules/*/plugin.json` ship only inside the app.
 - **The Renderer is a third release, and its release-please package is the repo root.** `grafana-echarts-renderer`
   is an ES module, not a plugin: `plugin-ci.json` `releases` declares it, and `release-please.yml` attaches the
@@ -244,7 +245,9 @@ One exception: `compatibility-report` only posts PR comments, so it is not in `n
 `.github/tests/workflows.test.ts` holds both rules.
 
 Workflows set up pnpm, Node and `pnpm install` through `.github/actions/setup-workspace`, so the
-`pnpm/action-setup` and `actions/setup-node` pins live in one place (i18n workflows aside).
+`pnpm/action-setup` and `actions/setup-node` pins live in one place (i18n workflows aside). One more
+exception: the `relations-publish-directory` job in `ci.yml` copies the setup that `cd.yml` does in the
+relations plugin directory, so it sets up pnpm and Node from that directory itself.
 
 ### Testing CI changes locally
 
