@@ -252,14 +252,15 @@ describe('frameToGraphWide — edge colour', () => {
   });
 
   it('colours a derived node from its name under the by-name palette, whatever its position', () => {
-    const edges = (...pairs: Array<[string, string]>): DataFrame =>
+    // An edge uses the by-name palette unless it carries its own color, like an override would give it.
+    const edges = (...pairs: Array<[string, string, FieldConfig['color']?]>): DataFrame =>
       withDisplay(
         toDataFrame({
-          fields: pairs.map(([source, target], i) => ({
+          fields: pairs.map(([source, target, color], i) => ({
             name: `e${i}`,
             type: FieldType.number,
             labels: { source, target },
-            config: { color: { mode: FieldColorModeId.PaletteClassicByName } },
+            config: { color: color ?? { mode: FieldColorModeId.PaletteClassicByName } },
             values: [1],
           })),
         })
@@ -287,8 +288,15 @@ describe('frameToGraphWide — edge colour', () => {
     const first = frameToGraphWide([edges(['cortex-gateway', 'b'])], theme);
     const last = frameToGraphWide([edges(['x', 'y'], ['y', 'z'], ['z', 'cortex-gateway'])], theme);
 
+    // A fixed-color override on the first edge must not turn the by-name colors off.
+    const overridden = frameToGraphWide(
+      [edges(['x', 'y', { mode: FieldColorModeId.Fixed, fixedColor: 'red' }], ['y', 'cortex-gateway'])],
+      theme
+    );
+
     expect(colorOf(first, 'cortex-gateway')).toBe(core);
     expect(colorOf(last, 'cortex-gateway')).toBe(core);
+    expect(colorOf(overridden, 'cortex-gateway')).toBe(core);
   });
 
   it('honours the other two literal-colour modes on an edge', () => {

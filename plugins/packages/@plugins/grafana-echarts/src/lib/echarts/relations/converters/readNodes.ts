@@ -96,14 +96,13 @@ export function readNodeFrames(frames: DataFrame[], readFor: (frame: DataFrame) 
 
 /**
  * Give every node a color, so none falls through to ECharts' own palette.
- * When the first edge field uses "Classic palette (by series name)", a node gets the color that
+ * When an edge field uses "Classic palette (by series name)", a node gets the color that
  * Grafana gives a series with the same name. Other modes color a node from its position.
  * See https://grafana.com/docs/grafana/latest/panels-visualizations/configure-standard-options/#color-scheme
  */
 export function fillPaletteColors(nodes: RelationNode[], links: RelationLink[], theme: GrafanaTheme2): void {
-  const edgeField = links.find((link) => link.field != null)?.field;
-  // shortcut: only the first edge field sets the mode, so an edge with another mode is ignored. Upgrade if one panel needs per-edge modes.
-  const byName = edgeField?.config.color?.mode === FieldColorModeId.PaletteClassicByName ? edgeField : undefined;
+  // shortcut: one by-name edge turns it on for every node, even when other edges use another mode. Upgrade if a panel needs a mode per node.
+  const byName = links.find((link) => link.field?.config.color?.mode === FieldColorModeId.PaletteClassicByName)?.field;
 
   nodes.forEach((node, index) => {
     if (node.color != null) {
