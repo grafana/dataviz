@@ -1,0 +1,67 @@
+# Stages @grafana/table on npm with Trusted Publishing: the job logs in to npm
+# with its GitHub OIDC token, so there is no npm token. Design and the one-time
+# setup on GitHub and npmjs.com are in .github/actions/RELEASES.md
+# ("The npm package").
+#
+# The job only stages the version (`npm stage publish`). A maintainer then
+# approves it with two-factor authentication on npmjs.com, and only then is the
+# version public.
+#
+# npm trusts this file by its name, and the `npm-publish` environment by its
+# name: the trusted publisher on npmjs.com names both. Do not rename either
+# without a new trusted publisher there.
+name: npm publish
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+# One run at a time, never cancelled: a cancelled run could stop in the middle
+# of the upload.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Stage @grafana/table on npm
+    # A manual run from another branch would stage the code of that branch.
+    # The environment also accepts only main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm-publish
+    permissions:
+      contents: read # checkout
+      id-token: write # the npm login (OIDC) and the provenance statement
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up workspace
+        uses: $/.github/actions/setup-workspace
+        with:
+          package: '@grafana/table'
+
+      - name: Test, type-check and build
+        working-directory: plugins
+        run: |
+          pnpm --filter @grafana/table run test:ci
+          pnpm --filter @grafana/table run type-check
+          # Not `build`: turbo runs a `build` script before each plugin build
+          # that depends on this package, and the plugins read src/, not dist/.
+          pnpm --filter @grafana/table run build:npm
+
+      # pnpm writes the `publishConfig` entries (`exports`, `types`) into the
+      # package.json of the tarball, so the published package points at dist/
+      # and the workspace keeps reading src/.
+      - name: Pack
+        working-directory: plugins/packages/@grafana/table
+        run: pnpm pack --pack-destination "$RUNNER_TEMP/npm-pack"
+
+      # Needs npm 11.15.0 or later, which the Node of plugins/.nvmrc has.
+      # npm fails here when package.json has a version that npm already has.
+      - name: Stage on npm
+        run: npm stage publish "$RUNNER_TEMP"/npm-pack/grafana-table-*.tgz

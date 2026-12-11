@@ -1,7 +1,8 @@
 // Force timezone to UTC so tests behave the same regardless of local timezone.
 process.env.TZ = 'UTC';
 
-module.exports = {
+// `export default`, not `module.exports`: the package is an ES module (`"type": "module"`).
+export default {
   moduleNameMapper: {
     // TableNG imports the style sheet of @grafana/react-data-grid.
     '\\.css$': 'identity-obj-proxy',

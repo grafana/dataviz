@@ -338,7 +338,7 @@ test('preserves discovered standalone arguments through the release build', (t) 
   } });
   assert.equal(build.status, 0, build.stderr);
   assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n'), [
-    'turbo run build --filter @plugins/grafana-echarts^... --summarize',
+    'run build --filter @plugins/grafana-echarts^... --summarize',
     '--filter @plugins/grafana-echarts run build:standalone grafana-relations-panel',
   ]);
 });
