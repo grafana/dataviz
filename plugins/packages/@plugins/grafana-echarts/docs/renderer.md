@@ -14,7 +14,7 @@ The module has three exports. Their types are in `renderer-api.d.ts` of the cont
 | `specVersions`              | The viz spec versions that the Renderer supports, from `src/renderer/specVersions.json`. |
 | `render(el, spec, options)` | Draws `spec` into `el` and returns a handle at once.                                     |
 
-`render` throws only if `el` is not an `HTMLElement`. A spec that is not correct gives the `error` state. The handle has `update(spec)`, `setRefreshed(id, ok, error)`, `setAnnotated(id, ok, error)`, `toImage()` and `destroy()`. The App can give these callbacks in `options`:
+`render` throws only if `el` is not an `HTMLElement`. A spec that is not correct gives the `error` state. The handle has `update(spec)`, `setRefreshed(id, ok, error)`, `setAnnotated(id, ok, error)`, `toImage()`, `toReport()` and `destroy()`. The App can give these callbacks in `options`:
 
 - `onState` receives each new final state: `ready`, `no-data` or `error`, with the notices. The same state is in the `data-viz-state` and `data-viz-error` attributes of `el`.
 - `onRefresh` receives a request when the user clicks Refresh, picks a time range, zooms, zooms out or pans. Each request has a new `id`. Two handles of the same Renderer module never give the same `id`. `setRefreshed` gives the result of the request with that `id`, and does nothing for the `id` of an older request. The Renderer shows Refresh and the time picker only when the App gives `onRefresh`. In an error state, the time picker shows only when the Renderer can read the time range of the viz spec: not with `invalid-spec` or `unsupported-spec-version`.
@@ -39,6 +39,15 @@ The user can hide, show and color the items of the legend. The Renderer keeps th
 - If the pointer is on the chart, the image does not show the tooltip, but it shows the crosshair and the highlighted point.
 - An SVG image cannot load a font from a URL. If the font of the App is not a `data:` URL and is not installed, the text of the image has the fallback font.
 - If the browser does not let a page read a canvas that has an SVG `foreignObject`, the promise rejects.
+
+`toReport()` gives a promise of the chart report: a text of the chart on screen, for the model (`renderer.102` to `renderer.110`). It has the options line, the axis lines, the series lines, the legend line and the plot line. The promise rejects as the promise of `toImage` does. `src/renderer/toReport.ts` reads these parts:
+
+- The options: the options and the field config defaults after the defaults of the panel, with the paths of the chart in `chartOptions.json`.
+- The axes: the extent of each scale in the model of ECharts. ECharts has no public API for it.
+- The series: the legend items of the chart family, also when the chart shows no legend. An item is hidden if the legend or a `hideFrom.viz` override hides it.
+- The plot area: the first grid of the chart (`readGridRect`). A chart with no grid uses the size of the chart.
+
+The Renderer gives no pixels line (`renderer.108`).
 
 ## Peers
 
@@ -270,7 +279,11 @@ The contract package has no contract chapters, so it does not give the rule ids.
 
 The Renderer does not obey all of the contract yet.
 
-The `pending` list of `contractRules.json` is empty. These differences are not rules of the `pending` list:
+These are the rules of the `pending` list of `contractRules.json`:
+
+- The log (`renderer.96` to `renderer.101`, `delivery.35`): the Renderer reads no `onLog` and no `logLevel`, and it makes no log entry. The App gets no entry of the Renderer.
+
+These differences are not rules of the `pending` list:
 
 - The Add annotation form (`renderer.61`): the form opens at the cursor, as the tooltip does, and not at its time on the plot area. After an `update`, it stays at that position. It does not move to the nearest edge of the plot area when its point or range is not in the new time range.
 
@@ -279,7 +292,7 @@ The `pending` list of `contractRules.json` is empty. These differences are not r
 - The check of the core panels (`delivery.27`) reads the types of `@grafana/schema` of `coreVersion`. The types do not give the standard field options that a core panel registers, so the check does not compare them with the `fieldOptions` of a row of `core-panels.json` ([grafana/viz-contract#139](https://github.com/grafana/viz-contract/issues/139)). The `FieldConfig` type also has no `fieldMinMax`: the check reads that option as a boolean. The check does not read the parts of an object schema that lists no parts, for example the `options` of a value map in `mappings`. The check also does not fail when an object schema has a key that the core type does not have, because TypeScript accepts an object with more keys. No schema has such a key now.
 
 - The version of a panel (`delivery.23`): the Renderer build reads the version from the sources of the plugin build, not from a built `plugin.json`, because it does not build the plugins. The check of `delivery.24` reads the built files. For a panel that is released on its own, the version is the version of its standalone build, not of its copy in the app build. `delivery.23` does not say which build to read.
-- The `error-unsupported-panel-type` set of contract 1.23.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
+- The `error-unsupported-panel-type` set of contract 1.31.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
 
 This difference has a test that fails when the difference is fixed:
 
