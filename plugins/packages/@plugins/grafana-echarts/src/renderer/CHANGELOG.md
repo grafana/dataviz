@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.24.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.23.1...grafana-echarts-renderer/v0.24.0) (2026-12-10)
+
+
+### 🎉 Features
+
+* **boxplot:** draw several boxplot series side by side ([#495](https://github.com/grafana/dataviz/issues/495)) ([#507](https://github.com/grafana/dataviz/issues/507)) ([ec89906](https://github.com/grafana/dataviz/commit/ec89906ccb8e1774b28e45c673b042671804a8d3))
+* **heatmap:** draw dashboard annotations and add them from the chart ([#602](https://github.com/grafana/dataviz/issues/602)) ([650e9b6](https://github.com/grafana/dataviz/commit/650e9b6c92b9ef7b339131dd05c23a343a8990df))
+
+
+### 🐛 Bug Fixes
+
+* **echarts:** let a touch swipe scroll past heatmap, timeline and parallel charts ([#577](https://github.com/grafana/dataviz/issues/577)) ([a6ffa09](https://github.com/grafana/dataviz/commit/a6ffa098fd9598a594d19fd6f5bba49ffd90d5e2))
+* **histogram:** keep hidden axis overrides from splitting stacks ([#618](https://github.com/grafana/dataviz/issues/618)) ([19acf3d](https://github.com/grafana/dataviz/commit/19acf3d3c0055a9ca501a2f3adc4ad9210d7abc0))
+* **stat:** sort the sparkline rows when two timestamps are swapped ([#701](https://github.com/grafana/dataviz/issues/701)) ([f78dfc0](https://github.com/grafana/dataviz/commit/f78dfc0c28b6a3c27093d800162a846b2459ef5e))
+
+## [0.23.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.23.0...grafana-echarts-renderer/v0.23.1) (2026-12-09)
+
+
+### 🐛 Bug Fixes
+
+* **stat:** keep the stat options after a change to another panel type and back ([#680](https://github.com/grafana/dataviz/issues/680)) ([d80ae0b](https://github.com/grafana/dataviz/commit/d80ae0bebacdcf59074085c029d0053df3d3e47b))
+
 ## [0.23.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.22.2...grafana-echarts-renderer/v0.23.0) (2026-12-09)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/grafana/dataviz/compare/grafana-relations-panel/v0.2.1...grafana-relations-panel/v0.3.0) (2026-12-09)
+
+
+### 🎉 Features
+
+* **build:** provide generic standalone plugin commands and metadata ([8872bbe](https://github.com/grafana/dataviz/commit/8872bbef4c22e6258a119453c332f78d1f580f3d))
+
 ## [0.2.1](https://github.com/grafana/dataviz/compare/grafana-relations-panel/v0.2.0...grafana-relations-panel/v0.2.1) (2026-12-03)
 
 

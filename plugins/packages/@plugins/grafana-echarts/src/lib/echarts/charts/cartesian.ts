@@ -45,7 +45,7 @@ import {
   timeSeriesToEChartsOption,
 } from 'lib/echarts/converters/timeSeries';
 import { getCartesianGrid, getTimeCartesianGrid, OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
-import { ANNOTATION_LANE_SIZE, buildAnnotationMarkerSeries } from 'lib/echarts/options/annotationMarkers';
+import { buildAnnotationMarkerSeries } from 'lib/echarts/options/annotationMarkers';
 import { buildAnnotationSeries, toCategoryAnnotationMarks } from 'lib/echarts/options/annotations';
 import { AXIS_FONT_SIZE } from 'lib/echarts/options/base';
 import { isHorizontalBars, resolvePanelStacking } from 'lib/echarts/options/bars';
@@ -66,7 +66,6 @@ import {
 } from 'lib/echarts/options/legendItems';
 import { buildThresholdMarks, type ThresholdMarks } from 'lib/echarts/options/thresholds';
 import { getCartesianSeriesColor, getFieldValueFormatters } from 'lib/echarts/style';
-import { buildAnnotationTooltipModel } from 'lib/echarts/tooltip/annotation';
 import { indexedFormatterResolver } from 'lib/echarts/tooltip/model';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
@@ -81,9 +80,10 @@ import { getXTickSpacing } from 'lib/echarts/axes/xTickSpacing';
 import { getSeriesExtents } from 'lib/echarts/axes/yTicks';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { getTimeAxisLabelFormatter, isUtcTimeZone } from 'lib/grafana/timeAxisFormat';
-import { countAnnotationLanes, readAnnotationDisplay, readAnnotations } from 'lib/grafana/annotations';
+import { readAnnotationDisplay, readAnnotations } from 'lib/grafana/annotations';
 import { type FieldTypedDataFrame } from 'lib/grafana/types';
 import { type PanelOptions } from 'types';
+import { buildTimeAnnotationSeries, getAnnotationLaneMargin } from './annotations';
 import {
   type BaseOptionParts,
   type CartesianContext,
@@ -164,18 +164,7 @@ function buildTimeOption(
   const thresholdSeries = attachThresholdMarks(indexedSeries, cartesianThresholdMarks(ctx, false));
   // The annotation series go last, so the index of each data series stays its field index
   // (see `cartesianSeriesFields`): the lines and bands, then the markers under the plot.
-  const annotations = readAnnotations(ctx.annotations, theme);
-  const annotationDisplay = readAnnotationDisplay(options.annotations);
-  const annotationRange = getTimeAxisBounds(ctx.timeRange);
-  const annotationSeries = [
-    buildAnnotationSeries(annotations, annotationRange, options.zLevel?.series, annotationDisplay),
-    buildAnnotationMarkerSeries(annotations, annotationRange, {
-      tooltip: (index) => buildAnnotationTooltipModel(annotations[index], timeZone),
-      sink: ctx.tooltipSink,
-      zlevel: options.zLevel?.series,
-      multiLane: annotationDisplay.multiLane,
-    }),
-  ].filter((entry) => entry != null);
+  const annotationSeries = buildTimeAnnotationSeries(ctx);
   // The "Fill below to" bands go after the data series, for the same reason.
   const series = [
     ...applyFillBelowTo(thresholdSeries, resolveFillBelowTo(timeCtx.frames)),
@@ -213,7 +202,7 @@ function buildTimeOption(
     axisLabel: {
       ...xTicks.axisLabel,
       ...getXTickRotate(options.xTickRotate),
-      ...getAnnotationLaneMargin(annotationDisplay.multiLane, countAnnotationLanes(ctx.annotations)),
+      ...getAnnotationLaneMargin(ctx),
     },
   });
 
@@ -413,9 +402,9 @@ function buildMultiValueOption(
   isGrafanaLegend: boolean
 ): EChartMultiValueCartesianSeriesOption | null {
   const { theme, options, formatValue, timeRange, timeZone } = ctx;
-  // Hiding every series via the legend strips the value fields the candlestick/
-  // boxplot series is built from, so the converter yields no data. Keep the axes
-  // and render an empty plot (matches core Grafana) instead of dropping the panel.
+  // Hiding the candlestick via the legend strips the value fields the series is
+  // built from, so the converter yields no data. Keep the axes and render an
+  // empty plot (matches core Grafana) instead of dropping the panel.
   const multiValueData = multiValueCartesianToEChartsOption(ctx);
 
   const axisStyle = getCartesianAxisStyle(theme);
@@ -445,12 +434,7 @@ function buildMultiValueOption(
     axisLabel: {
       formatter: getTimeAxisLabelFormatter(timeRange, timeZone),
       ...getXTickRotate(options.xTickRotate),
-      ...(ctx.seriesType === 'candlestick'
-        ? getAnnotationLaneMargin(
-            readAnnotationDisplay(options.annotations).multiLane,
-            countAnnotationLanes(ctx.annotations)
-          )
-        : {}),
+      ...(ctx.seriesType === 'candlestick' ? getAnnotationLaneMargin(ctx) : {}),
     },
   });
 
@@ -474,15 +458,6 @@ function buildMultiValueOption(
     yAxis,
     series,
   };
-}
-
-/**
- * Multi-lane markers move the time labels down by one lane for each annotation frame. As core
- * `getXAxisConfig`, only 2 or more lanes move them. 8 is the ECharts default margin.
- * https://echarts.apache.org/en/option.html#xAxis.axisLabel.margin
- */
-function getAnnotationLaneMargin(multiLane: boolean, lanes: number): { margin?: number } {
-  return multiLane && lanes > 1 ? { margin: 8 + lanes * ANNOTATION_LANE_SIZE } : {};
 }
 
 /**
@@ -633,13 +608,15 @@ export const cartesianChartModule: ChartModule = {
       // Candlestick/boxplot draw one item from several fields at once, so the
       // hovered *dimension* picks the field while `dataIndex` picks the frame
       // row the item was rendered from (time-filtered rows shift the two apart).
+      // Several boxplot series have one source each, by `seriesIndex`.
       const sources = resolveMultiValueSources({ ...ctx, seriesType });
       return (item) => {
-        if (sources == null || item.dimensionIndex == null || item.dataIndex == null) {
+        const source = sources[item.seriesIndex ?? 0];
+        if (source == null || item.dimensionIndex == null || item.dataIndex == null) {
           return undefined;
         }
-        const field = sources.fields[item.dimensionIndex];
-        const rowIndex = sources.rows[item.dataIndex];
+        const field = source.fields[item.dimensionIndex];
+        const rowIndex = source.rows[item.dataIndex];
         return field != null && rowIndex != null ? { field, rowIndex } : undefined;
       };
     }

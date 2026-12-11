@@ -13,6 +13,7 @@ const grid = { x: 40, y: 10, width: 350, height: 260 };
 const facts = (over: Partial<LockFacts> = {}): LockFacts => ({
   msPerPx: 1000,
   horizontalBars: false,
+  ySelect: true,
   pinnedPx: [120, 80],
   ...over,
 });
@@ -86,6 +87,7 @@ describe('lockGesture', () => {
   it('selects no time range with no time axis, and no y range on horizontal bars', () => {
     expect(lockGesture(armed('plot'), 'x', facts({ msPerPx: null }))).toEqual({ kind: 'ignore' });
     expect(lockGesture(armed('plot'), 'y', facts({ horizontalBars: true }))).toEqual({ kind: 'ignore' });
+    expect(lockGesture(armed('plot'), 'y', facts({ ySelect: false }))).toEqual({ kind: 'ignore' });
   });
 });
 

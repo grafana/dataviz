@@ -49,7 +49,7 @@ describe('statPanelChangeHandler', () => {
       { reduceOptions, orientation: 'vertical', showThresholdLabels: true },
       { defaults: { unit: 'percent', min: 0 }, overrides: [] }
     );
-    expect(options).toEqual({ reduceOptions, orientation: 'vertical' });
+    expect(options).toEqual({ keep: true, reduceOptions, orientation: 'vertical' });
     // Grafana keeps the standard field options in a type change. The handler does not write them.
     expect(target.fieldConfig).toEqual({ defaults: {}, overrides: [] });
   });
@@ -57,7 +57,14 @@ describe('statPanelChangeHandler', () => {
   it('changes nothing for another panel type with no such option', () => {
     const target = panel();
     const options = statPanelChangeHandler(target, 'timeseries', { legend: {} }, { defaults: {}, overrides: [] });
-    expect(options).toEqual({});
+    expect(options).toEqual({ keep: true });
     expect(target.fieldConfig).toEqual({ defaults: {}, overrides: [] });
+  });
+
+  it('keeps the stat options after a change from another panel type', () => {
+    const target = { ...panel(), options: { colorMode: 'background_solid', orientation: 'horizontal' } };
+    const prevOptions = { orientation: 'vertical' };
+    const options = statPanelChangeHandler(target, 'gauge', prevOptions, { defaults: {}, overrides: [] });
+    expect(options).toEqual({ colorMode: 'background_solid', orientation: 'vertical' });
   });
 });

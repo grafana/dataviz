@@ -275,6 +275,8 @@ describe('tooltip emission through a real ECharts instance', () => {
     expect(emitted).toHaveLength(1);
     const [model] = emitted;
     expect(model.header?.value).toBe('b');
+    // The header names the series, because the rows have the dimension names.
+    expect(model.header?.label).toBe('Boxplot');
     expect(model.rows.map((row) => [row.label, row.value])).toEqual([
       ['Min', '2'],
       ['Q1', '4'],

@@ -189,6 +189,19 @@ describe('useChartOption', () => {
     expect(buildOption).toHaveBeenCalledTimes(1);
   });
 
+  it('rebuilds for a panel resize when the family has a layout in pixels', () => {
+    buildOption.mockReturnValue({ series: [] });
+    const { chart } = createFakeChart();
+    const { rerender } = renderHook(
+      ({ plotWidth }) => useChartOption(chart, ctx, { ...options, plotWidth, rebuildOnResize: true }),
+      { initialProps: { plotWidth: 400 } }
+    );
+
+    rerender({ plotWidth: 240 });
+    expect(buildOption).toHaveBeenCalledTimes(2);
+    expect(buildOption).toHaveBeenLastCalledWith(ctx, expect.objectContaining({ plotWidth: 240, plotHeight: 300 }));
+  });
+
   it('rebuilds a changed context with the latest plot size', () => {
     buildOption.mockReturnValue({ series: [] });
     const { chart } = createFakeChart();

@@ -30,6 +30,19 @@ export function panTimeRange(
 }
 
 /**
+ * How a picture of the plot that shows `start` on `width` px moves to show `shown`: a scale on the x axis from
+ * the left edge, then a shift in px. A pan has a scale of 1.
+ */
+export function rangeTransform(
+  start: AbsoluteTimeRange,
+  shown: AbsoluteTimeRange,
+  width: number
+): { scale: number; shift: number } {
+  const span = shown.to - shown.from;
+  return { scale: (start.to - start.from) / span, shift: ((start.from - shown.from) / span) * width };
+}
+
+/**
  * True when `[x, y]` is on the labels of the bottom x axis: under the grid, and at most
  * `X_AXIS_LABEL_BAND` px from it.
  * https://echarts.apache.org/en/api.html#echartsInstance.containPixel

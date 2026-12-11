@@ -11,6 +11,7 @@ services:
       GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: piechart
       GF_FEATURE_TOGGLES_ENABLE: ${GF_FEATURE_TOGGLES_ENABLE:-}
     volumes: !override
+      - ./pie-standalone.ini:/etc/grafana/grafana.ini:ro
       - ./dist:/var/lib/grafana/plugins/grafana-echarts-panel
       - ./provisioning/datasources:/etc/grafana/provisioning/datasources
       - ./provisioning/dashboards/default.yaml:/etc/grafana/provisioning/dashboards/default.yaml

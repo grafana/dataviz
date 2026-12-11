@@ -19,9 +19,13 @@ export const heatmapCanvasOptions = (extra: Partial<PanelOptions> = {}): Partial
 });
 
 /** Render the heatmap panel and read the cell and axis layers of one paint. */
-export const renderHeatmap = async (frames: DataFrame[], options: Partial<PanelOptions> = {}) => {
+export const renderHeatmap = async (
+  frames: DataFrame[],
+  options: Partial<PanelOptions> = {},
+  annotations?: DataFrame[]
+) => {
   const { container } = render(
-    getComponent(frames, 'heatmap', heatmapCanvasOptions(options), undefined, undefined, 'heatmap')
+    getComponent(frames, 'heatmap', heatmapCanvasOptions(options), { annotations }, undefined, 'heatmap')
   );
   return getAxisCanvasEvents(container);
 };
