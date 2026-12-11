@@ -113,6 +113,51 @@
       ],
       "title": "Radar (default)",
       "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Standard Min and Max options. A Max override of 200 on the Speed field sets the outer bound of the Speed axis only, so each polygon stops before half of that axis. The other axes use the largest visible value.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Speed" },
+            "properties": [{ "id": "max", "value": 200 }]
+          }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 8, "x": 8, "y": 0 },
+      "id": 2,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "seriesType": "radar"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "team,Speed,Power,Range,Durability,Precision\nTeam A,80,70,60,90,55\nTeam B,60,90,50,70,80\nTeam C,70,50,85,60,95"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "Speed", "destinationType": "number" },
+              { "targetField": "Power", "destinationType": "number" },
+              { "targetField": "Range", "destinationType": "number" },
+              { "targetField": "Durability", "destinationType": "number" },
+              { "targetField": "Precision", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "Max override on one axis (Speed)",
+      "type": "grafana-echartsmultivariate-panel"
     }
   ]
 }

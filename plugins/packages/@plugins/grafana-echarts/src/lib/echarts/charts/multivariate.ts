@@ -73,6 +73,8 @@ function buildRadarOption(ctx: ChartContext, isGrafanaLegend: boolean): EChartRa
         ...(areaStyle ? { areaStyle } : {}),
         ...(lineStyle ? { lineStyle } : {}),
         ...symbol,
+        // The series canvas layer (`zLevel.series` of the panel), as for parallel. The canvas tests read it.
+        zlevel: options.zLevel?.series,
       },
     ],
   };
@@ -117,7 +119,7 @@ function buildParallelOption(ctx: ChartContext, isGrafanaLegend: boolean): EChar
       isGrafanaLegend ? undefined : options.legend,
       parallel.axes.map((axis) => axis.name)
     ),
-    parallelAxis: parallel.axes.map((axis, dim) => ({ dim, name: axis.name, type: 'value' })),
+    parallelAxis: parallel.axes.map((axis, dim) => ({ ...axis, dim, type: 'value' })),
     series: [
       {
         type: 'parallel',
@@ -163,7 +165,13 @@ export const multivariateChartModule: ChartModule = {
     // formatter of its own field (unit, decimals).
     const fields = multivariateModel(ctx)?.axes.map(({ field }) => field) ?? [];
     const formatters = getFieldValueFormatters(fields, ctx.theme, ctx.timeZone);
-    return ({ dimensionIndex }) => (dimensionIndex != null ? formatters[dimensionIndex] : undefined) ?? ctx.formatValue;
+    const visible = multivariateModel(ctx)?.items.filter((item) => !item.hidden) ?? [];
+    return ({ dataIndex, dimensionIndex }) => {
+      const format = (dimensionIndex != null ? formatters[dimensionIndex] : undefined) ?? ctx.formatValue;
+      // The drawn value stops at the Min or Max of its field (see `clampToAxis`). The row shows the field value.
+      const fieldValue = visible[dataIndex ?? -1]?.values[dimensionIndex ?? -1];
+      return (drawn) => format(fieldValue ?? drawn);
+    };
   },
 
   getTooltipFieldResolver(ctx) {
