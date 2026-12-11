@@ -79,6 +79,28 @@ const readImage = (page: Page, data: string, boxes: Box[]) =>
     { data, boxes, scale: SCALE }
   );
 
+/** The mean color of a box of a PNG. `scale` is the count of PNG pixels for each CSS pixel of the box. */
+const meanColor = (page: Page, data: string, box: Box, scale: number) =>
+  page.evaluate(
+    async ({ data, box, scale }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      const part = context.getImageData(box.x * scale, box.y * scale, box.width * scale, box.height * scale).data;
+      const sum = [0, 0, 0];
+      for (let i = 0; i < part.length; i += 4) {
+        sum.forEach((_, channel) => (sum[channel] += part[i + channel]));
+      }
+      return sum.map((channel) => Math.round(channel / (part.length / 4)));
+    },
+    { data, box, scale }
+  );
+
 test('toImage gives a PNG of the size of el times imageScale', async ({ page }) => {
   // contract-rule: delivery.32
   // contract-rule: renderer.90
@@ -199,6 +221,56 @@ test('each legend item of the image is where it is on screen', async ({ page }, 
     { data: image!.data, points: icons, scale: SCALE }
   );
   expect(colors).toEqual(icons.map((icon) => icon.color));
+});
+
+test('the image of a chart with two canvases has the colors of the chart on screen', async ({ page }, testInfo) => {
+  // contract-rule: renderer.91
+  // A heatmap of 3,000 cells has its cells on a canvas of their own. In the opacity mode the cells are partly
+  // transparent, so a chart that the image draws two times has stronger colors than the chart on screen.
+  const [columns, rows] = [60, 50];
+  const spec = fixtureSpec('smoke-heatmap');
+  const data = spec.data as { range: { from: number; to: number }; results: Record<string, { frames: unknown[] }> };
+  const step = (data.range.to - data.range.from) / columns;
+  const cells = Array.from({ length: columns * rows }, (_, index) => [Math.floor(index / rows), index % rows]);
+  data.results.A.frames = [
+    {
+      schema: {
+        refId: 'A',
+        meta: { type: 'heatmap-cells' },
+        fields: [
+          { name: 'xMin', type: 'time' },
+          { name: 'yMin', type: 'number' },
+          { name: 'Count', type: 'number' },
+        ],
+      },
+      data: {
+        values: [
+          cells.map(([column]) => data.range.from + column * step),
+          cells.map(([, row]) => row),
+          cells.map(([column, row]) => ((column * 3 + row * 5) % 7) + 1),
+        ],
+      },
+    },
+  ];
+  (spec.panel as Record<string, unknown>).options = { color: { mode: 'opacity' } };
+  await draw(page, spec, NO_TOOLBAR);
+  const chart = page.frameLocator('#app').locator('[_echarts_instance_]');
+  await expect(chart.locator('canvas')).toHaveCount(2);
+
+  // The middle of the chart, which shows only cells. The iframe is at the top left of the page.
+  const { x, y, width, height } = (await chart.boundingBox())!;
+  const middle: Box = {
+    x: Math.round(x + width / 4),
+    y: Math.round(y + height / 4),
+    width: Math.round(width / 2),
+    height: Math.round(height / 2),
+  };
+  const onScreen = await meanColor(page, (await page.screenshot()).toString('base64'), middle, 1);
+  const { image } = await toImage(page);
+  await testInfo.attach('image.png', { body: Buffer.from(image!.data, 'base64'), contentType: 'image/png' });
+  const inImage = await meanColor(page, image!.data, middle, SCALE);
+  // The image has `imageScale` pixels for each pixel of the screen, so a mean can differ by a rounding step.
+  inImage.forEach((channel, index) => expect(Math.abs(channel - onScreen[index])).toBeLessThanOrEqual(3));
 });
 
 test('a control character in the title does not stop the image', async ({ page }) => {
