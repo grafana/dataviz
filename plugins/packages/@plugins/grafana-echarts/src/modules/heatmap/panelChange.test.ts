@@ -9,7 +9,8 @@ const panel = (options: Record<string, unknown> = {}): PanelModel => ({
   fieldConfig: { defaults: {}, overrides: [] },
 });
 
-// The mapping of each option is in the test of the adapter (lib/grafana/panelChange/heatmap.test.ts).
+// This suite has one case for each key of the capability file. The test of the adapter has the other values of
+// each option, for example each color scheme (lib/grafana/panelChange/heatmap.test.ts).
 describe('heatmapPanelChangeHandler', () => {
   it('gives the options of the adapter for core Heatmap, and does not change the field config', () => {
     const target = panel();
@@ -81,7 +82,7 @@ const KEY_CASES: Record<string, [core: Options, echarts: Options | typeof SAME]>
   'tooltip.showColorScale': [{ tooltip: { showColorScale: true } }, {}],
   annotations: [{ annotations: { multiLane: true, lines: { width: 0 }, regions: { opacity: 0 } } }, SAME],
   'annotations.clustering': [{ annotations: { clustering: 5 } }, {}],
-  'exemplars.color': [{ exemplars: { color: 'rgba(255,0,255,0.7)' } }, {}],
+  'exemplars.color': [{ exemplars: { color: 'red' } }, {}],
 };
 
 describe('heatmapPanelChangeHandler, for each key of capabilities/heatmap.json', () => {
