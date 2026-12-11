@@ -463,7 +463,7 @@ and numbers: [dataset.md](./dataset.md).
 
 # Heatmap against core Heatmap
 
-No performance lever reaches the heatmap cell layer. This section records how the ECharts Heatmap panel compares with the core Heatmap panel, and the budget for each measure.
+The cartesian performance levers do not reach the heatmap cell layer. The cell layer has its own fast path, the large mode, from 3,000 cells: see "How the panel draws the cells" below. The row "Heatmap: large mode from 3,000 cells" of the provisioned ECharts Performance dashboard shows it next to core Heatmap. This section records how the ECharts Heatmap panel compares with the core Heatmap panel, and the budget for each measure.
 
 ## Method
 
