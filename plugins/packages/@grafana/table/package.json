@@ -1,0 +1,41 @@
+{
+  "name": "@grafana/table",
+  "license": "Apache-2.0",
+  "version": "0.0.0",
+  "private": true,
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "biome lint src",
+    "lint:fix": "biome lint --write src",
+    "format": "biome format src",
+    "format:fix": "biome format --write src",
+    "clean": "rm -rf dist .cache",
+    "build-types": "tsc --build --emitDeclarationOnly",
+    "type-check": "tsc --noEmit",
+    "test": "jest --watch --onlyChanged",
+    "test:ci": "jest --maxWorkers 4"
+  },
+  "devDependencies": {
+    "@grafana/data": "13.3.2",
+    "@grafana/ui": "13.3.2",
+    "@swc/core": "1.16.30",
+    "@swc/jest": "0.2.39",
+    "@testing-library/react": "16.3.3",
+    "@types/jest": "30.0.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "identity-obj-proxy": "3.0.0",
+    "jest": "30.5.2",
+    "jest-environment-jsdom": "30.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3"
+  },
+  "peerDependencies": {
+    "@grafana/ui": "^13.3.0",
+    "react": "^19.2"
+  }
+}
