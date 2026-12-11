@@ -1,6 +1,7 @@
 // The frames of the viz spec as the `PanelData` of the panel (`spec.11` to `spec.13`).
 import { type DataFrame, dataFrameFromJSON, DataTopic, dateTime, LoadingState, type TimeRange } from '@grafana/data';
 import { of } from 'rxjs';
+import { classicHistogramRows } from './classicHistogram';
 import { frameWithoutCallOuts } from './callOuts';
 import { type PanelEntry } from './panels';
 import { orderedResults } from './results';
@@ -8,6 +9,7 @@ import { type VizSpec } from './vizSpec';
 
 /** The parts of `PanelData` that come from the viz spec. The field overrides are applied in `toPanelProps`. */
 export interface SpecData {
+  classicHistogramMetric?: string;
   state: LoadingState;
   series: DataFrame[];
   annotations: DataFrame[];
@@ -65,12 +67,12 @@ export function toSpecData(spec: VizSpec, entry: PanelEntry): SpecData {
     })
   );
   const isAnnotation = (frame: DataFrame) => frame.meta?.dataTopic === DataTopic.Annotations;
+  const series = frames.filter((frame) => !isAnnotation(frame));
+  const rows = entry.family === 'heatmap' ? classicHistogramRows(series) : series;
   return {
+    classicHistogramMetric: rows === series ? undefined : rows[0].fields[1].labels?.__name__,
     state: LoadingState.Done,
-    series: runSystemTransformations(
-      entry,
-      frames.filter((frame) => !isAnnotation(frame))
-    ),
+    series: runSystemTransformations(entry, rows),
     annotations: frames.filter(isAnnotation),
     timeRange: toTimeRange(spec.data.range),
   };

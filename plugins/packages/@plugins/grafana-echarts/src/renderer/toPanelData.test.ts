@@ -1,4 +1,4 @@
-import { type DataFrameJSON, DataTopic, FieldType } from '@grafana/data';
+import { type DataFrameJSON, DataFrameType, DataTopic, FieldType } from '@grafana/data';
 import { fixtureSpec } from 'test/rendererFixtures';
 import { PANELS } from './panels';
 import { parseSpec } from './parseSpec';
@@ -111,4 +111,44 @@ describe('runSystemTransformations', () => {
     const entry = { ...cartesian, systemTransformations: () => [{ id: 'merge', options: {} }] };
     expect(() => runSystemTransformations(entry, [])).toThrow('merge');
   });
+});
+
+it('subtracts classic histogram buckets by timestamp only for the heatmap', () => {
+  const bucket = (le: string, times: number[], counts: number[]): DataFrameJSON => ({
+    schema: {
+      refId: 'A',
+      meta: { type: DataFrameType.TimeSeriesMulti },
+      fields: [
+        { name: 'Time', type: FieldType.time },
+        {
+          name: 'duration_seconds_bucket',
+          type: FieldType.number,
+          labels: { __name__: 'duration_seconds_bucket', le },
+        },
+      ],
+    },
+    data: { values: [times, counts] },
+  });
+  const input = spec(
+    {
+      A: {
+        frames: [
+          bucket('+Inf', [1000, 2000, 3000], [20, 20, 20]),
+          bucket('0.1', [1000, 2000, 3000], [20, 3, 7]),
+          bucket('1', [1000, 2000], [20, 12]),
+        ],
+      },
+    },
+    ['A']
+  );
+  const rows = toSpecData(input, PANELS['grafana-echartsheatmap-panel']).series;
+  expect(rows.map((frame) => frame.fields.map((field) => field.values))).toEqual([
+    [
+      [1000, 2000, 3000],
+      [20, 3, 7],
+      [0, 9, null],
+      [0, 8, null],
+    ],
+  ]);
+  expect(toSpecData(input, cartesian).series).toHaveLength(3);
 });

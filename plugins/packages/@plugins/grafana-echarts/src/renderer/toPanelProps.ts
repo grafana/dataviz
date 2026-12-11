@@ -98,6 +98,17 @@ export function preparePanel(
   // Default mode, the panel draws each `advanced` option with its default (`applyEditorModeDefaults`).
   const options: PanelOptions = { ...specOptions, [editorModePath]: 'advanced' };
   const data = toSpecData(spec, entry);
+  if (data.classicHistogramMetric) {
+    options.filterValues = { le: 0, ...options.filterValues };
+    const unit = data.classicHistogramMetric.endsWith('_seconds_bucket')
+      ? 's'
+      : data.classicHistogramMetric.endsWith('_bytes_bucket')
+        ? 'bytes'
+        : undefined;
+    if (unit && !options.yAxis?.unit) {
+      options.yAxis = { ...options.yAxis, unit };
+    }
+  }
   const seriesType = resolveSeriesType(options[seriesTypePath], data.series, entry.family);
   let cut = { series: data.series, omitted: 0 };
   if (seriesType === 'boxplot') {
