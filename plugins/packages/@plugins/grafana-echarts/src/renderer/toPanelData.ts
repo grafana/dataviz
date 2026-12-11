@@ -2,7 +2,7 @@
 import { type DataFrame, dataFrameFromJSON, DataTopic, dateTime, LoadingState, type TimeRange } from '@grafana/data';
 import { of } from 'rxjs';
 import { frameWithoutCallOuts } from './callOuts';
-import { type PanelEntry } from './panels';
+import { type Adapter } from './adapter';
 import { orderedResults } from './results';
 import { type VizSpec } from './vizSpec';
 
@@ -27,8 +27,8 @@ export function toTimeRange(range: VizSpec['data']['range']): TimeRange {
  * an operator that does not give a value at once is an error.
  * https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/panel-data-transformations
  */
-export function runSystemTransformations(entry: PanelEntry, series: DataFrame[]): DataFrame[] {
-  const steps = entry.systemTransformations?.({ series }) ?? [];
+export function runSystemTransformations(adapter: Adapter, series: DataFrame[]): DataFrame[] {
+  const steps = adapter.systemTransformations?.({ series }) ?? [];
   if (steps.length === 0) {
     return series;
   }
@@ -56,7 +56,7 @@ export function runSystemTransformations(entry: PanelEntry, series: DataFrame[])
  * that a data source put in its field config (`renderer.12`).
  * https://grafana.com/developers/plugin-tools/key-concepts/data-frames
  */
-export function toSpecData(spec: VizSpec, entry: PanelEntry): SpecData {
+export function toSpecData(spec: VizSpec, adapter: Adapter): SpecData {
   const frames = orderedResults(spec.panel.targetRefIds, spec.data.results).flatMap(([refId, result]) =>
     result.frames.map((json) => {
       const frame = frameWithoutCallOuts(dataFrameFromJSON(json));
@@ -68,7 +68,7 @@ export function toSpecData(spec: VizSpec, entry: PanelEntry): SpecData {
   return {
     state: LoadingState.Done,
     series: runSystemTransformations(
-      entry,
+      adapter,
       frames.filter((frame) => !isAnnotation(frame))
     ),
     annotations: frames.filter(isAnnotation),

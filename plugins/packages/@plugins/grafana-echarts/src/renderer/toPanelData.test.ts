@@ -1,6 +1,6 @@
 import { type DataFrameJSON, DataTopic, FieldType } from '@grafana/data';
 import { fixtureSpec } from 'test/rendererFixtures';
-import { PANELS } from './panels';
+import { ADAPTERS } from './adapters';
 import { parseSpec } from './parseSpec';
 import { runSystemTransformations, toSpecData } from './toPanelData';
 import { type VizSpec } from './vizSpec';
@@ -24,7 +24,7 @@ const spec = (results: VizSpec['data']['results'], targetRefIds: string[]): VizS
   data: { range: { from: 1000, to: 2000 }, capturedAt: 2000, results },
 });
 
-const cartesian = PANELS['grafana-echartscartesian-panel'];
+const cartesian = ADAPTERS['grafana-echartscartesian-panel'];
 
 describe('toSpecData', () => {
   // contract-rule: spec.11
@@ -93,7 +93,7 @@ describe('toSpecData', () => {
   });
 
   it('runs the relations transformations: legacy node graph frames become wide frames', () => {
-    const data = toSpecData(parse(fixtureSpec('smoke-nodeGraph')), PANELS['grafana-relations-panel']);
+    const data = toSpecData(parse(fixtureSpec('smoke-nodeGraph')), ADAPTERS['grafana-relations-panel']);
     expect(data.series.map((f) => [f.meta?.type, f.fields.map((field) => field.name)])).toEqual([
       ['graph-nodes-wide', ['api', 'db', 'cache']],
       ['graph-edges-wide', ['e1', 'e2']],

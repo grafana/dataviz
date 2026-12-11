@@ -5,8 +5,8 @@ import { type Notice } from '@grafana/viz-contract/renderer-api';
 import { getLayerSrc, isGeoJsonLayer } from 'lib/grafana/geo/geojson';
 import { COUNTRIES_GEOJSON_SRC } from 'lib/grafana/geo/geojsonSource';
 import { getGazetteer } from 'lib/grafana/geo/gazetteer';
-import { noticeMessage } from './messages';
-import { isObject } from './parseSpec';
+import { noticeMessage } from '../../messages';
+import { isObject } from '../../parseSpec';
 
 /**
  * The basemap layer types of core Geomap. Each one draws map tiles from the network.

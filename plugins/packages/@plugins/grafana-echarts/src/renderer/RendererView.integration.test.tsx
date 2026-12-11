@@ -2,6 +2,7 @@ import { render, waitFor } from '@testing-library/react';
 import { getInstanceByDom } from 'lib/echarts/echarts';
 import React, { type ReactNode, useLayoutEffect } from 'react';
 import { fixtureSpec } from 'test/rendererFixtures';
+import { ADAPTERS } from './adapters';
 import { type Prepared, prepare } from './prepare';
 import { RendererView } from './RendererView';
 
@@ -30,18 +31,18 @@ describe('RendererView', () => {
           onCommit={onCommit}
           onPanelError={noop}
           onRenderError={noop}
-          onChartInit={noop}
+          onReady={noop}
         />
       </Probe>
     );
 
-    const { container, rerender } = render(view(prepare(fixtureSpec('smoke-timeseries'))));
+    const { container, rerender } = render(view(prepare(fixtureSpec('smoke-timeseries'), ADAPTERS)));
     await waitFor(() => expect(container.querySelector('[_echarts_instance_]')).not.toBeNull());
     const chart = getInstanceByDom(container.querySelector('[_echarts_instance_]') as HTMLElement)!;
     const setOption = jest.spyOn(chart, 'setOption');
     const signalsBefore = onCommit.mock.calls.length;
 
-    const next = prepare(fixtureSpec('smoke-barchart'));
+    const next = prepare(fixtureSpec('smoke-barchart'), ADAPTERS);
     rerender(view(next));
 
     // No signal at the layout effects: a late `finished` event can come between them and the effects.
