@@ -87,7 +87,7 @@ jobs:
           config-file: release-please-config.relations.json
           manifest-file: .release-please-manifest.relations.json
 
-      - name: Run release-please (grafana-echartsparttowhole-panel)
+      - name: Run release-please (piechart)
         id: part-to-whole
         continue-on-error: true
         uses: $/.github/actions/release-please

@@ -80,10 +80,6 @@ for file in $CONFIG; do
 	index=$((index + 1))
 	paths_released="$(jq -c '.paths_released // "[]" | fromjson' <<<"$outputs")"
 	for path in $(jq -r '.[]' <<<"$paths_released"); do
-		if ! jq -e --arg path "$path" '.packages | has($path)' "$file" >/dev/null; then
-			echo "::error file=$(escape_property "$file")::$(escape_message "release-please reported unregistered package '$path'; refusing to build or publish it")"
-			exit 1
-		fi
 		id="$(jq -r --arg path "$path" '.packages[$path].component' "$file")"
 		entry="$(find_entry "$id")"
 		# release-please-action's setPathOutput: no prefix for the root path.

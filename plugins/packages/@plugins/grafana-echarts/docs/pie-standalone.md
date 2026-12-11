@@ -19,6 +19,6 @@ The archive contains one directory named after the plugin ID and a SHA-256 check
 
 The dedicated `release-please-config.part-to-whole.json` tracks Pie and shared ECharts code. A `feat` or `fix` commit that touches an included path counts toward the Pie release. Release Please updates `src/modules/part-to-whole/package.json` and creates tags named `piechart/vVERSION`.
 
-The dedicated manifest starts at 0.3.0, the version of the previous standalone tag, `grafana-echartsparttowhole-panel/v0.3.0`. Check the version and changelog in the first `piechart` release PR before merging.
+The dedicated manifest starts at 0.3.0, the version of the previous standalone tag, `grafana-echartsparttowhole-panel/v0.3.0`. The Pie configuration uses that tag’s commit as its bootstrap SHA so the first release notes start after 0.3.0. When the identity change lands, close the old [release PR #793](https://github.com/grafana/dataviz/pull/793) without merging it.
 
 For manual signing, build first, run the package sign script with the approved signing credentials, then run `archive:standalone pie` to include the signature. See [release prerequisites](../../../../../.github/actions/RELEASES.md).
