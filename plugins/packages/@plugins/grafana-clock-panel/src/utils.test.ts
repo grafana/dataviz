@@ -26,6 +26,18 @@ describe('getMoment', () => {
     expect(m).toBeDefined();
     expect(typeof m.format).toBe('function');
   });
+
+  // "Same as Dashboard" on a dashboard with browser time gives the word `browser`, which is not an IANA zone.
+  it('treats "browser" as the local zone and logs no error', () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const m = getMoment('browser');
+      expect(m.tz()).toBeTruthy();
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
+  });
 });
 
 describe('findGrafanaDataSource', () => {
