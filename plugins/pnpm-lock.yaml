@@ -526,6 +526,8 @@ importers:
         specifier: 0.6.2
         version: 0.6.2
 
+  packages/@plugins/grafana-echarts/src/modules/relations: {}
+
   packages/@plugins/grafana-workspace-panel:
     dependencies:
       '@grafana/data':

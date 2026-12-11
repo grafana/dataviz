@@ -30,7 +30,7 @@ This monorepo is scoped to **panel and app plugins only** — no Go backend plug
 Install and validation commands live in [AGENTS.md](AGENTS.md#every-change).
 
 ```bash
-pnpm build          # turbo build (production, all packages)
+pnpm build          # turbo build (production, all packages but grafana-relations-panel)
 pnpm build:dev      # turbo build:dev
 pnpm dev            # turbo dev (watch mode)
 pnpm test           # turbo test
@@ -43,7 +43,7 @@ pnpm type-check     # turbo type-check (tsc --build, project references)
 
 Use the focused validation command in AGENTS.md for a single package. `pnpm test` watches for changes.
 
-**Every package uses Jest.** There is no Vitest in this repo — each package has its own `jest.config.js` (`@swc/jest` transform, jsdom for the panel plugins, node for `@shared/core`). Panel plugin configs must set `jsc.transform.react.runtime: 'automatic'` to match webpack; source files import React as a type only, so the classic runtime fails at test time with `React is not defined`.
+**Every package uses Jest.** There is no Vitest in this repo — each package has its own `jest.config.js` (except `grafana-relations-panel`, which holds no tests: the echarts tests cover its source) (`@swc/jest` transform, jsdom for the panel plugins, node for `@shared/core`). Panel plugin configs must set `jsc.transform.react.runtime: 'automatic'` to match webpack; source files import React as a type only, so the classic runtime fails at test time with `React is not defined`.
 
 ### Local dev stack (Docker, two terminals)
 
@@ -64,7 +64,7 @@ Each invocation is its own Docker Compose project (namespaced by `GRAFANA_CONTAI
 
 - **Ejected build system** — no `@grafana/create-plugin` abstraction. Webpack, TypeScript project references, and Turborepo task graph are all hand-maintained under `plugins/.shared/` and per-package `webpack.config.mjs`/`tsconfig.json`.
 - **Turborepo** orchestrates tasks (`build`, `test`, `lint`, `type-check`, etc.) across packages per `plugins/turbo.json`; `build` and `build-types` depend on upstream packages' same task (`^build`).
-- **pnpm workspace** covers `packages/*`, `packages/@shared/*`, `packages/@grafana/*`, `packages/@plugins/*` (see `plugins/pnpm-workspace.yaml`).
+- **pnpm workspace** covers `packages/*`, `packages/@shared/*`, `packages/@grafana/*`, `packages/@plugins/*`, and the relations publish directory `packages/@plugins/grafana-echarts/src/modules/relations` (see `plugins/pnpm-workspace.yaml` and "`grafana-echarts` is a special case too").
 - **Cross-package imports** use workspace aliases, e.g. `import { something } from '@shared/core'` — backed by `workspace:*` deps plus TS path aliases and webpack aliases in `.shared/webpack-shared.mjs`.
 - **Panel plugin entry point** convention (see `grafana-workspace-panel`): `src/module.ts` exports the `PanelPlugin` + options builder, `src/components/<Name>.tsx` is the main render component (`PanelProps`, `useTheme2`), `src/types.ts` holds panel options, `src/plugin.json` holds metadata (`type: panel`).
 - **Biome** (not ESLint/Prettier) lints and formats packages built on this monorepo's own toolchain: tabs, single quotes, semicolons, 120 col width, `noExplicitAny`/`noUnusedImports`/`useHookAtTopLevel` etc. as errors. Config at `plugins/biome.json`.
@@ -138,14 +138,20 @@ Differences worth knowing:
 - **Two `plugin.json`s ship on their own:** `src/plugin.json` (the app) and
   `src/modules/relations/plugin.json` (`build:standalone relations` publishes it standalone as
   `grafana-relations-panel`). The standalone panel is versioned on its own: its `%VERSION%` comes from
-  `src/modules/relations/package.json` (not a workspace package; release-please bumps it) and it ships
+  `src/modules/relations/package.json` (release-please bumps it) and it ships
   `src/modules/relations/CHANGELOG.md`. The app keeps the package's own `package.json` and CHANGELOG.
   Each standalone panel has a release-please config of its own, so a change in shared code counts for it;
   a new directory in `src/modules` must go into their `exclude-paths` (see "One config for each plugin" in
   `.github/actions/RELEASES.md`).
   That `package.json` is also the plugin directory `plugin-publish.yml` hands to plugin-ci-workflows'
   `cd.yml`: its `lint`/`typecheck`/`test:ci`/`build` scripts delegate to the echarts package, and its
-  `packageManager` and the `.nvmrc` beside it must stay synced to the workspace root, like clock-panel's. Both use the reserved link names from `plugin-metadata.md`. The other
+  `packageManager` and the `.nvmrc` beside it must stay synced to the workspace root, like clock-panel's. Both use the reserved link names from `plugin-metadata.md`.
+  That directory is a workspace package (`plugins/pnpm-workspace.yaml`) with no dependencies. `cd.yml` runs
+  `pnpm install --frozen-lockfile` in it, and pnpm 11.29 installs the workspace only from a workspace package.
+  From any other directory it installs nothing, and the `lint` step fails with `eslint: not found`.
+  The root `build`, `lint`, `test:ci` and `check` scripts pass `--filter=!grafana-relations-panel` to Turbo,
+  because the package's scripts run the echarts tasks a second time. The `relations-publish-directory` job in
+  `ci.yml` runs the same setup, install and build as `cd.yml` in that directory on every PR. The other
   `src/modules/*/plugin.json` ship only inside the app.
 - **The Renderer is a third release, and its release-please package is the repo root.** `grafana-echarts-renderer`
   is an ES module, not a plugin: `plugin-ci.json` `releases` declares it, and `release-please.yml` attaches the
@@ -240,7 +246,9 @@ One exception: `compatibility-report` only posts PR comments, so it is not in `n
 `.github/tests/workflows.test.ts` holds both rules.
 
 Workflows set up pnpm, Node and `pnpm install` through `.github/actions/setup-workspace`, so the
-`pnpm/action-setup` and `actions/setup-node` pins live in one place (i18n workflows aside).
+`pnpm/action-setup` and `actions/setup-node` pins live in one place (i18n workflows aside). One more
+exception: the `relations-publish-directory` job in `ci.yml` copies the setup that `cd.yml` does in the
+relations plugin directory, so it sets up pnpm and Node from that directory itself.
 
 ### Testing CI changes locally
 
