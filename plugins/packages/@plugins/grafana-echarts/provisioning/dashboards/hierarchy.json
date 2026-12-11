@@ -1021,6 +1021,103 @@
       "title": "Treemap: time series with labels (namespace, pod)",
       "type": "grafana-echartshierarchy-panel",
       "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 63 },
+      "id": 20,
+      "panels": [],
+      "title": "Labels, Sort and Levels shown (#702)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Labels: Name, Value and Percent. The value has the unit of the field (requests per second). A header has one line.",
+      "gridPos": { "h": 10, "w": 8, "x": 0, "y": 64 },
+      "id": 21,
+      "options": {
+        "seriesType": "treemap",
+        "displayLabels": ["name", "value", "percent"],
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "namespace,service,requests\ndev,api,120\nprod,api,640\nprod,db,310\ndev,web,60\nprod,web,420\nstaging,api,90\nstaging,web,45"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": { "fields": {}, "conversions": [{ "targetField": "requests", "destinationType": "number" }] }
+        }
+      ],
+      "title": "Treemap: Labels (name, value, percent)",
+      "type": "grafana-echartshierarchy-panel",
+      "fieldConfig": { "defaults": { "unit": "reqps", "color": { "mode": "palette-classic" } }, "overrides": [] }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Sort: None. The nodes keep the order of the query (dev, prod, staging), so the chart agrees with the legend. Labels: Name and Percent.",
+      "gridPos": { "h": 10, "w": 8, "x": 8, "y": 64 },
+      "id": 22,
+      "options": {
+        "seriesType": "sunburst",
+        "sort": "none",
+        "displayLabels": ["name", "percent"],
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "namespace,service,requests\ndev,api,120\nprod,api,640\nprod,db,310\ndev,web,60\nprod,web,420\nstaging,api,90\nstaging,web,45"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": { "fields": {}, "conversions": [{ "targetField": "requests", "destinationType": "number" }] }
+        }
+      ],
+      "title": "Sunburst: Sort none, Labels (name, percent)",
+      "type": "grafana-echartshierarchy-panel",
+      "fieldConfig": { "defaults": { "unit": "reqps", "color": { "mode": "palette-classic" } }, "overrides": [] }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Levels shown: 1. The treemap shows the regions only. Click a region to see its countries, then a country to see its cities. The breadcrumb goes back.",
+      "gridPos": { "h": 10, "w": 8, "x": 16, "y": 64 },
+      "id": 23,
+      "options": {
+        "seriesType": "treemap",
+        "hierarchyLeafDepth": 1,
+        "displayLabels": ["name", "value"],
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "region,country,city,requests\nEurope,Germany,Berlin,420\nEurope,Germany,Munich,310\nEurope,France,Paris,510\nEurope,France,Lyon,120\nEurope,Spain,Madrid,260\nAmericas,USA,New York,640\nAmericas,USA,Chicago,280\nAmericas,USA,Seattle,190\nAmericas,Brazil,Sao Paulo,330\nAsia,Japan,Tokyo,560\nAsia,Japan,Osaka,210\nAsia,India,Mumbai,450"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": { "fields": {}, "conversions": [{ "targetField": "requests", "destinationType": "number" }] }
+        }
+      ],
+      "title": "Treemap: Levels shown 1 (click to drill down)",
+      "type": "grafana-echartshierarchy-panel",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] }
     }
   ],
   "refresh": "",
