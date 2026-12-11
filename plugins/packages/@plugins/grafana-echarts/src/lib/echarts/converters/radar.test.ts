@@ -138,6 +138,24 @@ describe('radarToEChartsOption', () => {
       expect(result.items[1].values).toEqual([10, 14, 28]);
     });
 
+    it('keeps the indicator max above Min when Min is set and no visible value is above Min', () => {
+      const frame = tableFrame();
+      // Budget [43, 10]: each value is below Min.
+      frame.fields[1].config = { min: 100 };
+      // Actual [50, 14]: with Sales hidden, the largest visible value (14) is below Min.
+      frame.fields[2].config = { min: 20 };
+
+      expect(radarToEChartsOption([frame], theme)!.indicator.slice(0, 2)).toStrictEqual([
+        { name: 'Budget', min: 100, max: 200 },
+        { name: 'Actual', min: 20, max: 50 },
+      ]);
+
+      const hidden = radarToEChartsOption([frame], theme, hide('Sales'))!;
+      expect(hidden.indicator[1]).toStrictEqual({ name: 'Actual', min: 20, max: 40 });
+      // The one visible polygon draws at the center of both axes.
+      expect(hidden.data.map((polygon) => polygon.value)).toEqual([[100, 20, 28]]);
+    });
+
     it('leaves the indicator max unset on an axis with no value', () => {
       const frame = toDataFrame({
         fields: [

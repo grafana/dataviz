@@ -52,7 +52,9 @@ export interface RadarData {
  * - The `min` and `max` of each indicator are the standard Min and Max options of its field.
  *   A value outside that range draws at the nearest bound (see `clampToAxis`).
  * - When Max is not set, `max` is the largest value of the visible polygons on that axis, so the
- *   outer ring fits the data. It is not set when the axis has no value (ECharts then auto-scales).
+ *   outer ring fits the data. When that largest value is not above Min, `max` is a bound above Min,
+ *   so each polygon draws at the center of that axis. It is not set when the axis has no value
+ *   (ECharts then auto-scales).
  *
  * See https://echarts.apache.org/en/option.html#radar
  *
@@ -79,6 +81,11 @@ export function radarToEChartsOption(
         if (value !== null && (max === undefined || value > max)) {
           max = value;
         }
+      }
+      // A data max at or below Min gives an axis with no length, and ECharts alone does not keep Min at
+      // the center. Any bound above Min does: each value is then at or below Min and draws at the center.
+      if (min !== undefined && max !== undefined && max <= min) {
+        max = min + Math.max(1, Math.abs(min));
       }
     }
 
