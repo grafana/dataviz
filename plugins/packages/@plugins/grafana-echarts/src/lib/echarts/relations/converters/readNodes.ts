@@ -1,4 +1,4 @@
-import { type DataFrame, type GrafanaTheme2 } from '@grafana/data';
+import { type DataFrame, FieldColorModeId, getFieldColorModeForField, type GrafanaTheme2 } from '@grafana/data';
 import { isDerivedNodesFrame, numericFields } from 'lib/echarts/relations/converters/contract';
 import { customOf, isHiddenFrom, numberFrom, stringFrom } from 'lib/echarts/relations/converters/fieldRead';
 import {
@@ -94,12 +94,26 @@ export function readNodeFrames(frames: DataFrame[], readFor: (frame: DataFrame) 
   return nodes;
 }
 
-/** Give every node a color, so none falls through to ECharts' own palette. */
-export function fillPaletteColors(nodes: RelationNode[], theme: GrafanaTheme2): void {
+/**
+ * Give every node a color, so none falls through to ECharts' own palette.
+ * When an edge field uses "Classic palette (by series name)", a node gets the color that
+ * Grafana gives a series with the same name. Other modes color a node from its position.
+ * See https://grafana.com/docs/grafana/latest/panels-visualizations/configure-standard-options/#color-scheme
+ */
+export function fillPaletteColors(nodes: RelationNode[], links: RelationLink[], theme: GrafanaTheme2): void {
+  // shortcut: one by-name edge turns it on for every node, even when other edges use another mode. Upgrade if a panel needs a mode per node.
+  const byName = links.find((link) => link.field?.config.color?.mode === FieldColorModeId.PaletteClassicByName)?.field;
+
   nodes.forEach((node, index) => {
-    if (node.color == null) {
-      node.color = getPaletteColorByIndex(index, theme);
+    if (node.color != null) {
+      return;
     }
+    node.color = byName
+      ? getFieldColorModeForField(byName).getCalculator(
+          { ...byName, state: { ...byName.state, displayName: node.name } },
+          theme
+        )(0, 0)
+      : getPaletteColorByIndex(index, theme);
   });
 }
 

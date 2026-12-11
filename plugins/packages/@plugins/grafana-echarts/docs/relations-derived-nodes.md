@@ -22,6 +22,8 @@ A derived node created inside the panel has no field. It cannot receive field co
 
 A derived node has no measured value. The panel does not use its link count as a value.
 
+A node created inside the panel takes its color from the edge fields. When one edge field uses "Classic palette (by series name)", every such node gets the color that Grafana gives a series with the same name. Without such an edge field, the node gets the palette color for its position.
+
 ## Pre-pass
 
 `deriveNodes.ts` runs before Grafana applies field overrides. It adds a numeric field for each missing endpoint.
