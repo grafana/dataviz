@@ -82,6 +82,35 @@ export function getHeatmapColorAt(visualMap: VisualMapComponentOption, value: nu
   return `rgba(${Math.round(mix(0))}, ${Math.round(mix(1))}, ${Math.round(mix(2))}, ${mix(3)})`;
 }
 
+/** Count of the color groups of a continuous scale. A smaller color step is not visible. */
+const CONTINUOUS_COLOR_GROUPS = 256;
+
+/**
+ * The color group of `value` on the color scale `visualMap`. The values of one group have one color on a
+ * piecewise scale, and almost one color on a continuous scale. The large mode of the binned heatmap draws
+ * the cells of one group as one path, with the color of the first cell.
+ */
+export function getHeatmapColorGroup(visualMap: VisualMapComponentOption, value: number | null): number {
+  if (value == null || !Number.isFinite(value)) {
+    return -1;
+  }
+  if ('pieces' in visualMap) {
+    return (visualMap.pieces ?? []).findIndex(
+      ({ gte, lt }) => (gte == null || value >= gte) && (lt == null || value < lt)
+    );
+  }
+  const { min, max } = visualMap;
+  if (min == null || max == null || max <= min) {
+    return 0;
+  }
+  // A value out of the range has its own group, because ECharts gives it the out-of-range color.
+  const position = (value - min) / (max - min);
+  if (position < 0 || position > 1) {
+    return position < 0 ? -2 : CONTINUOUS_COLOR_GROUPS;
+  }
+  return Math.min(Math.floor(position * CONTINUOUS_COLOR_GROUPS), CONTINUOUS_COLOR_GROUPS - 1);
+}
+
 /**
  * Continuous visualMap (the heatmap color scale) shared by the binned and matrix
  * layouts. Placed on the right (vertical) or bottom (horizontal) per `placement`,

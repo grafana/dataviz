@@ -106,6 +106,17 @@ All standard options in this module are only meaningful for a cartesian
 - The default scheme is the `spectral` gradient, and the default of core is `Oranges`. A saved panel keeps its
   gradient, so the default does not change.
 - In opacity mode, core draws `color.steps` opacity levels. This module draws a continuous opacity scale.
+- **Large mode.** From 3,000 cells, the Binned layout draws the cells of one color as one path, and not one
+  element for each cell. A heatmap with a cartesian overlay does not use the large mode. In the large mode:
+  - A hovered cell has no shadow, and a hover of the color scale does not highlight cells.
+  - The cells do not animate, also with `animation.enabled`.
+  - With more than 256 different values in the frame, a continuous color scale has 256 colors, and the
+    marker on the color scale shows a value of the hovered color, which is not always the value of the cell.
+  - The pixels on the edge of a cell can differ from the per-cell mode by a small quantity of color, because
+    the browser smooths the edge of one large path with less precision.
+
+  The cells, their colors and the tooltip are the same as in the per-cell mode. The measurements are in
+  [docs/performance.md](../../../docs/performance.md), section "Heatmap against core Heatmap".
 
 ## ECharts API support
 

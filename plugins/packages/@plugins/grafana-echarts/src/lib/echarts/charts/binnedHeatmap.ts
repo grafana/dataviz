@@ -2,6 +2,7 @@ import { getDisplayProcessor } from '@grafana/data';
 import { TooltipDisplayMode } from '@grafana/schema';
 import { type VizLegendItem } from '@grafana/ui';
 import { debug, LOG_LEVELS } from 'development';
+import { type VisualMapComponentOption } from 'echarts/types/dist/shared';
 import type { TimeAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
 import {
   type CartesianAxisOption,
@@ -26,7 +27,9 @@ import {
   getBinnedHeatmapYAxis,
   getBinnedHeatmapYFormatter,
 } from 'lib/echarts/options/binnedHeatmap';
+import { HEATMAP_LARGE_THRESHOLD } from 'lib/echarts/options/constants';
 import { getHeatmapColorAt } from 'lib/echarts/options/heatmapVisualMap';
+import { getLargeBinnedHeatmapSeries } from 'lib/echarts/options/largeBinnedHeatmap';
 import { getValueFormatter } from 'lib/echarts/style';
 import { type BinnedHeatmapTooltipContext } from 'lib/echarts/tooltip/types';
 import {
@@ -153,7 +156,10 @@ export function buildBinnedHeatmapOption(
     formatDisplayValue,
   });
 
-  const series = buildSeries(heatmap, ctx, options, cartSeries, overlayAxes, {
+  // shortcut: with a cartesian overlay, the cell layer keeps one element for each cell, because the All
+  // tooltip of ECharts reads the value of the nearest item. Upgrade if a large heatmap with an overlay is slow.
+  const large = cartSeries.length === 0 && heatmap.cells.length >= HEATMAP_LARGE_THRESHOLD;
+  const series = buildSeries(heatmap, ctx, options, cartSeries, overlayAxes, large ? visualMap : undefined, {
     theme,
     timeZone,
     formatValue: formatCellValue,
@@ -262,10 +268,16 @@ const buildSeries = (
   options: PanelOptions,
   cartSeries: EChartSingleValueCartesianSeries[],
   overlayAxes: CartesianYAxes | undefined,
+  /** The color scale, when the cell layer draws in large mode. */
+  largeModeScale: VisualMapComponentOption | undefined,
   tooltipCtx: BinnedHeatmapTooltipContext
 ) => {
   const series: BinnedHeatmapSeries[] = [];
-  series.push(getBinnedHeatmapSeries(heatmap, tooltipCtx, 0, options.zLevel?.series, { cellGap: options.cellGap }));
+  series.push(
+    largeModeScale
+      ? getLargeBinnedHeatmapSeries(heatmap, largeModeScale, tooltipCtx, options.zLevel?.series, options.cellGap)
+      : getBinnedHeatmapSeries(heatmap, tooltipCtx, 0, options.zLevel?.series, { cellGap: options.cellGap })
+  );
   cartSeries.forEach((cartesian, i) => {
     // Overlay series never animate, even when the panel opts in via
     // `animation.enabled`: a series-level `animation` overrides the panel-level
