@@ -22,6 +22,11 @@ const config = (): Configuration => ({
   },
   target: 'web',
   plugins: [
+    // The Renderer and its App have no `@grafana/runtime` module. The build fails if a test App or a peer
+    // imports it, for example a new version of TableNG. https://webpack.js.org/plugins/normal-module-replacement-plugin/
+    new webpack.NormalModuleReplacementPlugin(/^@grafana\/runtime(\/|$)/, (resource) => {
+      throw new Error(`${resource.context} imports ${resource.request}`);
+    }),
     new webpack.NormalModuleReplacementPlugin(/^\.\/fonts\.mjs$/, (resource) => {
       if (resource.context.endsWith('themes/GlobalStyles')) {
         resource.request = path.resolve(process.cwd(), 'scripts/renderer-harness/fonts.mjs');

@@ -2,7 +2,7 @@
 
 This file records if `TableNG` of `@grafana/table` can draw in the sandbox of the Renderer ([issue 266](https://github.com/grafana/dataviz/issues/266)). The sandbox is `<iframe sandbox="allow-scripts">` with the default content security policy of MCP Apps and no network. [renderer.md](renderer.md#tests) describes it.
 
-The result: the table draws and its interactions work, if the App does two things first. The code editor of the cell inspector does not work correctly.
+The result with `@grafana/ui` 13.3.2: the table draws and its interactions work, if the App does two things first. The code editor of the cell inspector does not work correctly. The result with `@grafana/ui` 13.4.0: the App build fails, so the table cannot draw.
 
 ## The check
 
@@ -21,11 +21,11 @@ If a result in this file changes, the test fails. Then change the test and this 
 
 - `@grafana/table` is the workspace package. It exports `TableNG` of `@grafana/ui/unstable`.
 - `@grafana/ui` and `@grafana/data` are 13.3.2, the version that the workspace pins.
-- The issue asks for a comparison with Grafana 13.4. This check does not do it: npm has no 13.4 release of `@grafana/ui`. Do the check again when the workspace pins 13.4.
+- The issue asks for a comparison with Grafana 13.4. The test does not hold this result, because the workspace does not pin 13.4. It comes from one build on 2026-12-11, with a temporary pnpm override of `@grafana/ui`, `@grafana/data`, `@grafana/schema`, `@grafana/i18n` and `@grafana/e2e-selectors` to 13.4.0. See Blockers.
 
 ## What works
 
-Each line is an assertion of the test.
+Each line is an assertion of the test, but the last line. The harness build holds the last line: `webpack.renderer-harness.config.ts` fails the build if a module imports `@grafana/runtime`, and `pnpm run test:renderer-sandbox` runs that build.
 
 | Capability         | Result                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------- |
@@ -42,7 +42,7 @@ Each line is an assertion of the test.
 
 ## What the App must do
 
-1. **Replace `localStorage` before the peers load.** The module of `TableNG` imports the sparkline cell, and `components/uPlot/utils` of `@grafana/ui` calls `createLogger` when it loads. `createLogger` reads `window.localStorage` through `store` of `@grafana/data`. In the sandbox this read throws a `SecurityError`, so the App script stops and nothing draws. `scripts/renderer-harness/storageShim.mjs` shows the workaround: a `localStorage` property on `window` that keeps nothing. The Renderer cannot do this, because the peers load before the Renderer.
+1. **Replace `localStorage` before the peers load.** The module of `TableNG` imports the sparkline cell, and `components/uPlot/utils` of `@grafana/ui` calls `createLogger` when it loads. `createLogger` reads `window.localStorage` through `store` of `@grafana/data`. In the sandbox this read throws a `SecurityError`, so the App script stops and nothing draws. `scripts/renderer-harness/storageShim.mjs` shows the workaround: a `localStorage` property on `window` that keeps nothing. The Renderer cannot do this, because the peers load before the Renderer. The contract has no rule for this step today. See Blockers.
 2. **Fill the icon cache with the icons of the table.** With no icon, a button that has only an icon has no size, so a person cannot click it. These icons are not in `src/renderer/iconList.json` today:
    - `unicons/arrow-down` and `unicons/arrow-up`: the sort direction.
    - `unicons/ellipsis-v`: the page list.
@@ -56,13 +56,15 @@ Each line is an assertion of the test.
 
 ## Blockers
 
+- **`@grafana/ui` 13.4.0 does not build.** In 13.4.0, nine files of `TableNG` import `@grafana/data/internal`, for example `Cells/PillCell.mjs` and `Filter/utils.mjs`. `@grafana/data` 13.4.0 does not export `./internal` and does not ship a file for it. So the App build fails with `"./internal" is not exported`, and an alias cannot repair it. The wrapper of `@grafana/table` over `@grafana/ui/unstable` works only up to 13.3. From 13.4, the table needs the extracted grid ([issue 665](https://github.com/grafana/dataviz/issues/665)).
+- **The contract has no rule for the `localStorage` step.** Rule `renderer.8` of the contract says: "If the browser blocks `localStorage`, the Renderer still works." An App that follows the contract does not replace `localStorage`. With a table adapter, the script of that App stops at the `SecurityError` and nothing draws. The first test shows this. So the adapter needs a new rule for the App in the contract, as `renderer.15` is for the icons, or a table that does not read `localStorage` when it loads.
 - **The code editor of the cell inspector.** The inspector of an object cell opens on its Code editor tab, which is Monaco. Monaco asks for its icon font (a `.ttf` file), and `default-src 'none'` blocks it. Monaco also throws two `Unexpected usage` errors, because it cannot start its worker. The text shows, but the errors are not caught. The adapter must not show this tab: for example, it can set no `inspect` option on a field, or the extracted grid ([issue 665](https://github.com/grafana/dataviz/issues/665)) can leave the code editor out.
-- **The size of the entry.** `@grafana/ui/unstable` also exports CodeMirror, and `TableNG` imports Monaco, OpenLayers (the geo cell) and uPlot (the sparkline cell). With one file and no chunks, all of them are in the App. The minified test App of the table is 6.2 MB. The test App of all the charts is 4.4 MB.
+- **The size of the App.** `@grafana/ui` is a peer, so the Renderer bundle does not grow. But the App build keeps only the modules of a peer that some code imports, and the charts import nothing of `TableNG`. `TableNG` imports Monaco, OpenLayers (the geo cell) and uPlot (the sparkline cell). With one file and no chunks, all of them go into the App. The minified test App of the charts is 4.4 MB. With one import of `TableNG` added, it is 8.4 MB.
 - **`@grafana/ui/unstable` is not a stable entry.** It can change in each Grafana release. The pinned version and this check find a break.
 
 ## Not checked
 
-- The comparison with Grafana 13.4 (see Versions).
+- A draw with Grafana 13.4, because the build fails (see Blockers).
 - The Copy to Clipboard button of the inspector. The sandbox can block the clipboard.
 - The cell types that the frame of the test does not have: sparkline, gauge, image, geo, markdown, pill, data links and actions.
 - Nested frames, the footer, the header menu and the columns sidebar.

@@ -67,8 +67,10 @@ test('1000 rows of mixed types draw with no request, no CSP report and no error'
   expect(await problems(page)).toEqual([]);
 });
 
-test('keyboard, sort, filter, pagination and the text inspector work with the listed icons', async ({ page }) => {
-  const { requests } = await drawTable(page, { rows: 1000, enablePagination: true });
+// Three short tests, not one: each locator action in the sandbox iframe takes about 200 ms, and a click is three of
+// them. A slow CI runner multiplies that, and one test with each interaction came near the 30 s limit.
+test('the keyboard and a sort work with the listed icons', async ({ page }) => {
+  const { requests } = await drawTable(page, { rows: 1000 });
   const app = page.frameLocator('#app');
   const cell = (index: number) => app.getByRole('gridcell').nth(index);
 
@@ -85,6 +87,14 @@ test('keyboard, sort, filter, pagination and the text inspector work with the li
   await expect(errors).toHaveAttribute('aria-sort', 'descending');
   await expect(cell(2)).toHaveText('1000%');
 
+  expect(requests).toEqual([]);
+  expect(await problems(page)).toEqual([]);
+});
+
+test('a filter and the pagination work with the listed icons', async ({ page }) => {
+  const { requests } = await drawTable(page, { rows: 1000, enablePagination: true });
+  const app = page.frameLocator('#app');
+
   // Filter: the popup is a portal in `body`.
   await app.getByRole('button', { name: 'Filter Service' }).click();
   await app.getByTestId('data-testid tablenf filter container').getByText('service-1', { exact: true }).click();
@@ -95,14 +105,22 @@ test('keyboard, sort, filter, pagination and the text inspector work with the li
   await app.getByRole('button', { name: 'next page' }).click();
   await expect(app.getByText('10 - 18 of 333 rows')).toBeVisible();
 
-  // Cell inspection: a drawer, also a portal.
-  await cell(1).hover();
-  await cell(1).getByRole('button', { name: 'Inspect value' }).click();
-  await expect(app.getByRole('dialog', { name: 'Inspect value' }).locator('pre')).toHaveText('service-1');
-
   expect(requests).toEqual([]);
   // The one CSP report is the icon that `@grafana/ui` does not ship. With no icon, the Match case button has no size.
   expect(await problems(page)).toEqual([expect.stringMatching(/\/unicons\/text-fields\.svg$/)]);
+});
+
+test('the inspector of a text cell works with the listed icons', async ({ page }) => {
+  const { requests } = await drawTable(page, {});
+  const app = page.frameLocator('#app');
+  // A drawer, also a portal in `body`.
+  const service = app.getByRole('gridcell').nth(1);
+  await service.hover();
+  await service.getByRole('button', { name: 'Inspect value' }).click();
+  await expect(app.getByRole('dialog', { name: 'Inspect value' }).locator('pre')).toHaveText('service-0');
+
+  expect(requests).toEqual([]);
+  expect(await problems(page)).toEqual([]);
 });
 
 test('the code editor of the cell inspector asks for a font and throws worker errors', async ({ page }) => {
