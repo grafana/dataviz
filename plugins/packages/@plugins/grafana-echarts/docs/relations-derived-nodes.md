@@ -53,7 +53,9 @@ web →        800 ms
 
 The arrow shows the edge direction. Each edge uses its own field format. A self-loop appears once.
 
-The tooltip uses edge fields for ad hoc filters because endpoint labels belong to edges. A declared node uses its own `filterable` value first. A derived node offers filters only when at least one edge that touches it is `filterable`.
+The tooltip uses edge fields for ad hoc filters because endpoint labels belong to edges. A declared node uses its own `filterable` value first. A node that the panel creates itself, without the pre-pass, has no field. It offers filters only when at least one edge that touches it is `filterable`, and it uses the label keys of those edges. A node at the end of both a filterable edge and an edge that is not filterable still offers filters.
+
+With the pre-pass, each derived node has its own field, and that field uses the panel default. To set `filterable` for one node, add an override that matches the node by name.
 
 ## Fallback
 

@@ -135,20 +135,5 @@ describe('getRelationsTooltipMarks', () => {
         ['d', { sources: ['source'], targets: ['target'], filterable: true }],
       ]);
     });
-
-    it('takes one filterable edge as the response’s opt-in', () => {
-      const marks = getRelationsTooltipMarks(graphOf([chain()]), theme, 'utc');
-
-      expect(marks.endpointsFilterable).toBe(true);
-    });
-
-    it('reports no opt-in when no edge carries one', () => {
-      const marks = getRelationsTooltipMarks(graphOf([wideEdges()]), theme, 'utc');
-      const plain = { ...wideEdges(), fields: wideEdges().fields.map((field) => ({ ...field, config: {} })) };
-
-      // Only `wideEdges` metadata enables this behavior.
-      expect(marks.endpointsFilterable).toBe(true);
-      expect(getRelationsTooltipMarks(graphOf([plain]), theme, 'utc').endpointsFilterable).toBe(false);
-    });
   });
 });

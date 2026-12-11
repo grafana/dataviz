@@ -69,7 +69,7 @@ export function buildRelationsTooltipModel(
         header: { label: `${data.source} → ${data.target}`, value: '' },
         rows,
         source: mark?.source,
-        ...(markFilterable(mark, marks?.endpointsFilterable)
+        ...(markFilterable(mark)
           ? {
               filters: edgeFilters(
                 data,

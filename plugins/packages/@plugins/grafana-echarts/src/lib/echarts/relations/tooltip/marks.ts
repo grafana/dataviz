@@ -1,7 +1,7 @@
 import { type Field, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
 
 import { SOURCE_LABEL, TARGET_LABEL, type GraphEndpointKeys } from 'lib/echarts/relations/converters/contract';
-import { linkDisplayValue, type NodeGraphData } from 'lib/echarts/relations/converters/model';
+import { linkDisplayValue, type NodeGraphData, type RelationLink } from 'lib/echarts/relations/converters/model';
 import {
   type NodeFilterLabels,
   type RelationsAdjacentEdge,
@@ -17,6 +17,8 @@ import { type EChartsRelationsFieldConfig } from 'editor/relations/types';
 
 /** Format a mark that has no field or unit. */
 export const formatDerivedMarkValue: ValueFormatter = (value) => ({ text: String(value) });
+
+type EndpointKeys = Pick<NodeFilterLabels, 'sources' | 'targets'>;
 
 /** A mark backed by a field. */
 type FieldedMark = {
@@ -97,20 +99,37 @@ export function getRelationsTooltipMarks(data: NodeGraphData, theme: GrafanaThem
     links,
     adjacency: toAdjacency(data, links),
     nodeFilterLabels: toNodeFilterLabels(data),
-    endpointsFilterable: data.links.some((link) => link.field?.config.filterable === true),
     ...(data.endpointLabels ? { endpointLabels: data.endpointLabels } : {}),
   };
 }
 
-/** The keys each node is an endpoint under, from the edges touching it. */
+/**
+ * The keys each node is an endpoint under, from the edges touching it.
+ * A node that touches a filterable edge takes its keys from those edges only.
+ */
 function toNodeFilterLabels(data: NodeGraphData): Map<string, NodeFilterLabels> {
-  const roles = new Map<string, NodeFilterLabels>();
-  const entry = (id: string): NodeFilterLabels => {
+  const all = nodeEndpointKeys(data, data.links);
+  const optedIn = nodeEndpointKeys(
+    data,
+    data.links.filter((link) => link.field?.config.filterable === true)
+  );
+  return new Map(
+    [...all].map(([id, keys]): [string, NodeFilterLabels] => [
+      id,
+      { ...(optedIn.get(id) ?? keys), filterable: optedIn.has(id) },
+    ])
+  );
+}
+
+/** The keys each node is an endpoint under in `links`. */
+function nodeEndpointKeys(data: NodeGraphData, links: RelationLink[]): Map<string, EndpointKeys> {
+  const roles = new Map<string, EndpointKeys>();
+  const entry = (id: string): EndpointKeys => {
     const existing = roles.get(id);
     if (existing) {
       return existing;
     }
-    const created: NodeFilterLabels = { sources: [], targets: [], filterable: false };
+    const created: EndpointKeys = { sources: [], targets: [] };
     roles.set(id, created);
     return created;
   };
@@ -120,17 +139,10 @@ function toNodeFilterLabels(data: NodeGraphData): Map<string, NodeFilterLabels> 
     }
   };
 
-  for (const link of data.links) {
+  for (const link of links) {
     const keys = relationsFilterLabels(link.field, link.filterLabels ?? data.endpointLabels);
-    const source = entry(link.source);
-    push(source.sources, keys.source);
-    const target = entry(link.target);
-    push(target.targets, keys.target);
-    // A derived node offers filters only when an edge that touches it does.
-    if (link.field?.config.filterable === true) {
-      source.filterable = true;
-      target.filterable = true;
-    }
+    push(entry(link.source).sources, keys.source);
+    push(entry(link.target).targets, keys.target);
   }
   return roles;
 }

@@ -476,6 +476,25 @@ describe('buildRelationsTooltipModel', () => {
       });
     });
 
+    it('takes a node’s key from the edges that opt in, not from an edge that opts out', () => {
+      const edge = (name: string, client: string, server: string, filterable: boolean) => ({
+        name,
+        type: FieldType.number,
+        labels: { client, server },
+        values: [1],
+        config: { filterable },
+      });
+      const edges = toDataFrame({
+        name: 'edges',
+        meta: { type: GRAPH_EDGES_WIDE },
+        fields: [edge('e1', 'gateway', 'db', true), edge('e2', 'db', 'cache', false)],
+      });
+      const model = modelFor([edges]);
+
+      // `client=db` would be the key of `e2`, which opts out.
+      expect(model(nodeParams({ id: 'db', name: 'db' })).filters?.filterOut).toEqual([{ key: 'server', value: 'db' }]);
+    });
+
     it('falls back to the response’s pair for a node with no incident edge', () => {
       const orphan = toDataFrame({
         name: 'nodes',
