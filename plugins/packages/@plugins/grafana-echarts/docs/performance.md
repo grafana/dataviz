@@ -475,32 +475,32 @@ The times have a resolution of one animation frame, which is approximately 17 ms
 
 ## Results
 
-| Shape  |   Cells | Panel   | First draw | Resize | Time range |  Hover |  Heap |
-| ------ | ------: | ------- | ---------: | -----: | ---------: | -----: | ----: |
-| dense  |   1,000 | Core    |      32 ms |  17 ms |      12 ms |  17 ms | 28 MB |
-| dense  |   1,000 | ECharts |      50 ms |  33 ms |      16 ms |  17 ms | 33 MB |
-| dense  |   1,000 | Ratio   |       1.6x |   2.0x |       1.3x |   1.0x |  1.2x |
-| dense  |  10,000 | Core    |      41 ms |  17 ms |      13 ms |  16 ms | 29 MB |
-| dense  |  10,000 | ECharts |      62 ms |  33 ms |      28 ms |  17 ms | 33 MB |
-| dense  |  10,000 | Ratio   |       1.5x |   1.9x |       2.2x |   1.0x |  1.1x |
-| dense  | 100,000 | Core    |      93 ms |  68 ms |      48 ms |  14 ms | 38 MB |
-| dense  | 100,000 | ECharts |      98 ms |  89 ms |      73 ms |  37 ms | 40 MB |
-| dense  | 100,000 | Ratio   |       1.1x |   1.3x |       1.5x |   2.7x |  1.1x |
-| dense  | 500,000 | Core    |     346 ms | 256 ms |     176 ms |  17 ms | 68 MB |
-| dense  | 500,000 | ECharts |     344 ms | 436 ms |     346 ms | 112 ms | 74 MB |
-| dense  | 500,000 | Ratio   |       1.0x |   1.7x |       2.0x |   6.8x |  1.1x |
-| sparse |   1,000 | Core    |      33 ms |  16 ms |      10 ms |  16 ms | 28 MB |
-| sparse |   1,000 | ECharts |      54 ms |  33 ms |      23 ms |  17 ms | 34 MB |
-| sparse |   1,000 | Ratio   |       1.6x |   2.1x |       2.2x |   1.0x |  1.2x |
-| sparse |  10,000 | Core    |      44 ms |  19 ms |      19 ms |  16 ms | 29 MB |
-| sparse |  10,000 | ECharts |      61 ms |  33 ms |      22 ms |  17 ms | 33 MB |
-| sparse |  10,000 | Ratio   |       1.4x |   1.7x |       1.2x |   1.1x |  1.1x |
-| sparse | 100,000 | Core    |     109 ms |  78 ms |      51 ms |  17 ms | 39 MB |
-| sparse | 100,000 | ECharts |     111 ms |  81 ms |      79 ms |  29 ms | 45 MB |
-| sparse | 100,000 | Ratio   |       1.0x |   1.0x |       1.6x |   1.8x |  1.2x |
-| sparse | 500,000 | Core    |     470 ms | 338 ms |     244 ms |  16 ms | 76 MB |
-| sparse | 500,000 | ECharts |     418 ms | 468 ms |     420 ms | 110 ms | 99 MB |
-| sparse | 500,000 | Ratio   |       0.9x |   1.4x |       1.7x |   6.7x |  1.3x |
+| Shape  |   Cells | Panel   | First draw | Resize | Time range | Hover |  Heap |
+| ------ | ------: | ------- | ---------: | -----: | ---------: | ----: | ----: |
+| dense  |   1,000 | Core    |      32 ms |  17 ms |      12 ms | 17 ms | 28 MB |
+| dense  |   1,000 | ECharts |      50 ms |  33 ms |      16 ms | 17 ms | 33 MB |
+| dense  |   1,000 | Ratio   |       1.6x |   2.0x |       1.3x |  1.0x |  1.2x |
+| dense  |  10,000 | Core    |      41 ms |  17 ms |      13 ms | 16 ms | 29 MB |
+| dense  |  10,000 | ECharts |      62 ms |  33 ms |      28 ms | 17 ms | 33 MB |
+| dense  |  10,000 | Ratio   |       1.5x |   1.9x |       2.2x |  1.0x |  1.1x |
+| dense  | 100,000 | Core    |      99 ms |  70 ms |      49 ms | 14 ms | 38 MB |
+| dense  | 100,000 | ECharts |     109 ms |  90 ms |      82 ms | 17 ms | 40 MB |
+| dense  | 100,000 | Ratio   |       1.1x |   1.3x |       1.7x |  1.2x |  1.1x |
+| dense  | 500,000 | Core    |     345 ms | 255 ms |     174 ms | 16 ms | 68 MB |
+| dense  | 500,000 | ECharts |     314 ms | 323 ms |     337 ms | 17 ms | 74 MB |
+| dense  | 500,000 | Ratio   |       0.9x |   1.3x |       1.9x |  1.0x |  1.1x |
+| sparse |   1,000 | Core    |      33 ms |  16 ms |      10 ms | 16 ms | 28 MB |
+| sparse |   1,000 | ECharts |      54 ms |  33 ms |      23 ms | 17 ms | 34 MB |
+| sparse |   1,000 | Ratio   |       1.6x |   2.1x |       2.2x |  1.0x |  1.2x |
+| sparse |  10,000 | Core    |      44 ms |  19 ms |      19 ms | 16 ms | 29 MB |
+| sparse |  10,000 | ECharts |      61 ms |  33 ms |      22 ms | 17 ms | 33 MB |
+| sparse |  10,000 | Ratio   |       1.4x |   1.7x |       1.2x |  1.1x |  1.1x |
+| sparse | 100,000 | Core    |     111 ms |  84 ms |      54 ms | 16 ms | 39 MB |
+| sparse | 100,000 | ECharts |     116 ms |  99 ms |      86 ms | 17 ms | 45 MB |
+| sparse | 100,000 | Ratio   |       1.0x |   1.2x |       1.6x |  1.0x |  1.2x |
+| sparse | 500,000 | Core    |     473 ms | 339 ms |     244 ms | 16 ms | 76 MB |
+| sparse | 500,000 | ECharts |     437 ms | 411 ms |     447 ms | 17 ms | 99 MB |
+| sparse | 500,000 | Ratio   |       0.9x |   1.2x |       1.8x |  1.0x |  1.3x |
 
 The calculate-from-data shape was measured only at 1,000 cells, where it agrees with the dense shape: 35 ms (core) and 69 ms (ECharts) for the first draw, 16 ms and 33 ms for a resize, 13 ms and 26 ms for a time range, 16 ms and 16 ms for hover, and 28 MB and 34 MB of heap. The larger `calculate-*` cases were not measured. The panel calculates the buckets with the core transformer, which gives one dense cells frame, so the cell layer does the same work as for the dense shape.
 
@@ -522,7 +522,9 @@ Before the large mode, on 2026-12-04, a resize took 416 ms at 10,000 cells, 4,40
 - For each new option, the panel made two updates and two paints of the chart: one for `setOption`, and one for the action that arms the time brush. `useChartOption` now leaves the update to that action. This applies to each chart that has a time brush, not only to the heatmap.
 - Each cell was one element, at 500,000 cells also.
 
-A resize paints the chart two times: zrender paints the elements at the new size, and then ECharts updates and paints them. Thus a resize takes longer than a time range change at 500,000 cells.
+A resize paints the chart two times: zrender paints the elements at the new size, and then ECharts updates and paints them.
+
+In large mode, the cells and the two axes are on a canvas layer below the default layer (`zlevel` -1). A hover of a cell moves the axis pointer and the marker of the color scale, which are on the default layer. With all elements on one layer, each mouse move painted all cells again, which took 60 ms at 500,000 cells, and the tooltip came after that paint. The axes are on the layer of the cells because their split lines must stay below the cells.
 
 ## Budgets
 
@@ -538,12 +540,4 @@ Each budget is a ratio of the ECharts panel to the core panel in the same operat
 
 A time that is no more than 50 ms (three animation frames) longer than the core time is also in budget. The measurement has a resolution of one frame, and ECharts paints one frame after the option change, so a ratio of two small times has no value.
 
-These cells are over the budget, for the dense shape and the sparse shape:
-
-| Measure    | 1,000 | 10,000 | 100,000 | 500,000 |
-| ---------- | ----- | ------ | ------- | ------- |
-| First draw | In    | In     | In      | In      |
-| Resize     | In    | In     | In      | In      |
-| Time range | In    | In     | In      | In      |
-| Hover      | In    | In     | In      | Over    |
-| Heap       | In    | In     | In      | In      |
+Each measure is in budget at each size, for the dense shape and the sparse shape. The smallest margin is the time range at 500,000 dense cells: 1.9x.

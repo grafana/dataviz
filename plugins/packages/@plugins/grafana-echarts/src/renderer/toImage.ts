@@ -65,13 +65,21 @@ export async function toImage(view: HTMLElement, theme: GrafanaTheme2, message?:
     }
   });
   // A copy of a canvas is empty, so an image of the canvas replaces it. ECharts draws its chart again at `scale`,
-  // so the chart is sharp on a screen with a lower pixel ratio. A chart with more than one canvas gets the full
-  // image for each one, which shows the same.
+  // so the chart is sharp on a screen with a lower pixel ratio. That image has all the canvas layers of the chart,
+  // so only the first canvas of a chart gets it. A second copy on top makes each transparent color stronger.
   // https://echarts.apache.org/en/api.html#echartsInstance.getDataURL
   const canvases = view.querySelectorAll('canvas');
+  const drawn = new Set<HTMLElement>();
   copy.querySelectorAll('canvas').forEach((canvas, index) => {
     const host = canvases[index].closest<HTMLElement>('[_echarts_instance_]');
+    if (host && drawn.has(host)) {
+      canvas.remove();
+      return;
+    }
     const chart = host ? getInstanceByDom(host) : undefined;
+    if (host && chart) {
+      drawn.add(host);
+    }
     const img = document.createElement('img');
     img.src = chart ? chart.getDataURL({ type: 'png', pixelRatio: scale }) : canvases[index].toDataURL();
     img.style.cssText = canvas.style.cssText;
