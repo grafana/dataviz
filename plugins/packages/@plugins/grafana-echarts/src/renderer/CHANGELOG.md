@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.25.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.24.1...grafana-echarts-renderer/v0.25.0) (2026-12-11)
+
+
+### 🎉 Features
+
+* **hierarchy:** Labels, Sort and Levels shown options ([#725](https://github.com/grafana/dataviz/issues/725)) ([#742](https://github.com/grafana/dataviz/issues/742)) ([9ecea4e](https://github.com/grafana/dataviz/commit/9ecea4e620497dfb334b4ed31f72dab625ffa3cb))
+* **hierarchy:** levels from text fields and labels ([#712](https://github.com/grafana/dataviz/issues/712)) ([#729](https://github.com/grafana/dataviz/issues/729)) ([2f22b6f](https://github.com/grafana/dataviz/commit/2f22b6f0c328488830c8e3662093984d809ebb90))
+* **multivariate:** use field Min and Max for the axis range ([#695](https://github.com/grafana/dataviz/issues/695)) ([de16f9f](https://github.com/grafana/dataviz/commit/de16f9f043ec3862e1066ea9fcd4d35ce49c56b1))
+* **table:** add @grafana/table as a thin wrapper over the published TableNG ([#806](https://github.com/grafana/dataviz/issues/806)) ([140dc3d](https://github.com/grafana/dataviz/commit/140dc3d33884b73bfbde425c59ef1b492f05dbe7))
+
+
+### 🐛 Bug Fixes
+
+* **histogram:** draw zero and negative native histogram buckets on a symlog x axis ([#716](https://github.com/grafana/dataviz/issues/716)) ([be17199](https://github.com/grafana/dataviz/commit/be17199d436588473243732239121ffcaa091e12))
+* **part-to-whole:** say what Hide in area hides on a pie ([#182](https://github.com/grafana/dataviz/issues/182)) ([#700](https://github.com/grafana/dataviz/issues/700)) ([ad023f3](https://github.com/grafana/dataviz/commit/ad023f3d90b57f7fd3d0f004a8be3f70e70dde00))
+* **relations:** color derived nodes by name under the by-name palette ([#766](https://github.com/grafana/dataviz/issues/766)) ([e115cda](https://github.com/grafana/dataviz/commit/e115cda7c181e0d1f06ed394b9f7b1c40836d207))
+* **relations:** keep the chord gradient on each ribbon after a resize ([#697](https://github.com/grafana/dataviz/issues/697)) ([999490e](https://github.com/grafana/dataviz/commit/999490e88c4fde8ab7a000bbdc0d0605709e6fc6))
+* **relations:** offer filters on a derived node only from the edges that touch it ([#767](https://github.com/grafana/dataviz/issues/767)) ([d3af866](https://github.com/grafana/dataviz/commit/d3af866be4acfd2445d2926fc5a396d319e0cc70))
+
 ## [0.24.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.24.0...grafana-echarts-renderer/v0.24.1) (2026-12-11)
 
 
