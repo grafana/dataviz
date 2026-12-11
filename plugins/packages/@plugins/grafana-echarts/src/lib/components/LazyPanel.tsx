@@ -1,8 +1,8 @@
 // Lazy boundary for the shared ECharts panel.
 //
 // Each nested panel plugin's `module.tsx` registers `makeLazyPanel(<family>)`
-// instead of the `Panel` directly. React.lazy defers the `import('./Panel')`
-// until first render, so the heavy Panel + ECharts code is emitted as async
+// instead of the `Panel` directly. The `import('./Panel')` is dynamic and starts
+// when the entry file loads, so the heavy Panel + ECharts code is emitted as async
 // chunks (de-duplicated across the nested panels by the splitChunks groups in
 // webpack.config.ts) rather than being bundled into every panel's
 // render-blocking `module.js` entry. This is the officially recommended split
@@ -13,7 +13,7 @@
 // shared Panel generic: the family is fixed by the nested plugin's identity and
 // is only needed to resolve an `'Auto'` series type within that family.
 //
-// Side-effect import: rewrite the async-chunk publicPath before React.lazy
+// Side-effect import: rewrite the async-chunk publicPath before `makeLazyPanel`
 // triggers any import(). Runs eagerly because `module.tsx` imports this file
 // statically. See lib/publicPath.
 import 'lib/publicPath';
@@ -23,12 +23,12 @@ import { ChartErrorBoundary } from 'lib/components/ChartErrorBoundary';
 import { PanelRenderErrorView } from 'lib/components/PanelRenderErrorView';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { GrafanaPanelServices } from 'lib/grafana/GrafanaPanelServices';
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { type PanelOptions } from 'types';
+import { type PanelComponentProps } from './types';
 
 // `.then` re-maps the named `Panel` export to the `default` that React.lazy expects.
 const loadPanel = () => import('lib/components/Panel').then((m) => ({ default: m.Panel }));
-const Panel = lazy(loadPanel);
 
 // The browser console gets each render error, with its stack.
 const logRenderError = (error: Error) => console.error('ECharts panel render error', error);
@@ -41,20 +41,31 @@ const logRenderError = (error: Error) => console.error('ECharts panel render err
  * `Panel`, not this entry, and its build replaces `GrafanaPanelServices` with a file that gives no service.
  */
 export const makeLazyPanel = (family: ChartFamily, preload?: () => Promise<void>) => {
-  const Loaded = preload ? lazy(() => Promise.all([loadPanel(), preload()]).then(([m]) => m)) : Panel;
-  const LazyPanel = (props: PanelProps<PanelOptions>) => (
-    <GrafanaPanelServices>
-      <Suspense fallback={<LoadingPlaceholder text="" />}>
-        {/* New data or options clear the error, so a fixed query renders again. */}
-        <ChartErrorBoundary
-          resetKeys={[props.data, props.options, props.fieldConfig]}
-          onError={logRenderError}
-          fallback={() => <PanelRenderErrorView family={family} panel={props} />}
-        >
-          <Loaded {...props} family={family} />
-        </ChartErrorBoundary>
-      </Suspense>
-    </GrafanaPanelServices>
-  );
+  // The load starts with the entry file, not on the first render. Grafana first renders the panel when the data
+  // arrives. A Suspense fallback at that time holds the chart back for 300 ms (the fallback throttle of React).
+  let Ready: React.ComponentType<PanelComponentProps> | undefined;
+  const loading = Promise.all([loadPanel(), preload?.()]).then(([m]) => {
+    Ready = m.default;
+    return m;
+  });
+  const Lazy = lazy(() => loading);
+  const LazyPanel = (props: PanelProps<PanelOptions>) => {
+    // A ready panel renders with no fallback. The first render selects the component, so the panel mounts one time.
+    const [Loaded] = useState(() => Ready ?? Lazy);
+    return (
+      <GrafanaPanelServices>
+        <Suspense fallback={<LoadingPlaceholder text="" />}>
+          {/* New data or options clear the error, so a fixed query renders again. */}
+          <ChartErrorBoundary
+            resetKeys={[props.data, props.options, props.fieldConfig]}
+            onError={logRenderError}
+            fallback={() => <PanelRenderErrorView family={family} panel={props} />}
+          >
+            <Loaded {...props} family={family} />
+          </ChartErrorBoundary>
+        </Suspense>
+      </GrafanaPanelServices>
+    );
+  };
   return LazyPanel;
 };

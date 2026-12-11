@@ -29,6 +29,16 @@ describe('makeLazyPanel', () => {
     expect(await screen.findByText('panel')).toBeInTheDocument();
   });
 
+  it('renders a loaded panel in the first render, with no fallback', async () => {
+    const preload = jest.fn(() => Promise.resolve());
+    const LazyPanel = makeLazyPanel('heatmap', preload);
+    // The Panel chunk and the preload resolve before the first render, as when the data arrives later.
+    await act(async () => undefined);
+
+    render(<LazyPanel {...({} as React.ComponentProps<typeof LazyPanel>)} />);
+    expect(screen.getByText('panel')).toBeInTheDocument();
+  });
+
   it('renders without a preload', async () => {
     const LazyPanel = makeLazyPanel('cartesian');
     render(<LazyPanel {...({} as React.ComponentProps<typeof LazyPanel>)} />);
