@@ -247,8 +247,9 @@ Iterate on CI logic locally, and push only to confirm what needs GitHub itself (
 matrix/reusable-workflow fan-out, token scope). Run from the repo root:
 
 ```bash
+pnpm --dir plugins install
 node --test --test-concurrency=1 '.github/tests/*.test.ts'     # run (one file at a time, so output order is stable)
-plugins/node_modules/.bin/tsc -p .github/tests   # type-check (after `pnpm install` in plugins/)
+plugins/node_modules/.bin/tsc -p .github/tests   # type-check
 ```
 
 TypeScript run directly by Node 24, which strips the types, so: erasable syntax only (no `enum`,
@@ -322,10 +323,12 @@ job instead of publishing partial coverage.
 Jest's built-in `json-summary` reporter collects coverage. `istanbul-lib-coverage`
 merges package summaries and calculates line, statement, function, and branch
 percentages from combined counts. Raw package summaries and the aggregate are
-retained as artifacts for seven days. An isolated reporting job publishes the
-aggregate with service `dataviz`, suite `dataviz/coverage`, package
-`@grafana/dataviz`, and codeowner `@grafana/dataviz-squad` through Bench's
-`jscoverage` input. Scheduled reporting starts after the workflow merges.
+retained as artifacts for seven days. The reporting job publishes each workspace package separately through Bench's
+`jscoverage` input with service `dataviz`, the workspace package name, and codeowner
+`@grafana/dataviz-squad`. Plugin packages strip the `@plugins/` scope (for example,
+`dataviz/grafana-echarts`); other suites use the workspace package name without
+the leading `@` after `dataviz/`, unless overridden in
+`.github/scripts/coverage-suites.json`. Scheduled reporting starts after the workflow merges.
 
 ### Standalone commands
 

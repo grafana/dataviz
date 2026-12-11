@@ -5,6 +5,11 @@ import { createRequire } from 'node:module';
 
 // CI tooling dependencies live in the pnpm workspace.
 const { createCoverageSummary } = createRequire(new URL('../../plugins/package.json', import.meta.url))('istanbul-lib-coverage');
+const SUITES = JSON.parse(fs.readFileSync(new URL('./coverage-suites.json', import.meta.url), 'utf8'));
+
+function shortName(pkgName) {
+  return pkgName.replace(/^@plugins\//, '').replace(/^@/, '');
+}
 
 function aggregate(summaries) {
   if (summaries.length === 0) throw new Error('No coverage summaries found');
@@ -31,11 +36,13 @@ function main() {
   if (listed.status !== 0) throw new Error(listed.stderr || 'Could not list workspace packages');
   const packages = JSON.parse(listed.stdout).filter((pkg) => pkg.path !== workspace && pkg.name !== 'grafana-workspace');
   const summaries = [];
+  const reports = [];
   for (const pkg of packages) {
     if (!fs.existsSync(path.join(pkg.path, 'jest.config.js'))) {
       throw new Error(`Missing Jest configuration for ${pkg.name}`);
     }
-    const directory = path.join(output, pkg.name.replace(/[^a-zA-Z0-9_-]/g, '_'));
+    const baseName = shortName(pkg.name);
+    const directory = path.join(output, baseName.replace(/[^a-zA-Z0-9_-]/g, '_'));
     fs.rmSync(directory, { recursive: true, force: true });
     const result = spawnSync('pnpm', ['exec', 'jest', '--ci', '--watch=false', '--runInBand',
       '--coverage', '--coverageProvider=babel', '--coverageReporters=json-summary',
@@ -46,10 +53,16 @@ function main() {
       '--collectCoverageFrom=!src/**/{__tests__,__mocks__,test}/**',
     ], { cwd: pkg.path, stdio: 'inherit' });
     if (result.status !== 0) throw new Error(`Coverage tests failed for ${pkg.name}`);
-    summaries.push(JSON.parse(fs.readFileSync(path.join(directory, 'coverage-summary.json'), 'utf8')));
+    const raw = JSON.parse(fs.readFileSync(path.join(directory, 'coverage-summary.json'), 'utf8'));
+    summaries.push(raw);
+    const file = path.join(path.basename(directory), 'bench-summary.json');
+    fs.writeFileSync(path.join(output, file), JSON.stringify(aggregate([raw]), null, 2));
+    const suite = SUITES[pkg.name] ?? baseName;
+    reports.push({ suite: `dataviz/${suite}`, package: pkg.name, file });
   }
   fs.mkdirSync(output, { recursive: true });
   fs.writeFileSync(path.join(output, 'coverage-summary.json'), JSON.stringify(aggregate(summaries), null, 2));
+  fs.writeFileSync(path.join(output, 'reports.json'), JSON.stringify(reports));
 }
 
 main();
