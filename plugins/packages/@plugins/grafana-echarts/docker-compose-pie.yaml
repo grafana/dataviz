@@ -3,6 +3,9 @@ services:
     extends:
       file: .config/docker-compose-base.yaml
       service: grafana
+    build:
+      args:
+        grafana_version: ${GRAFANA_VERSION:-13.3.0}
     # Keep this production artifact separate from the default development stack.
     container_name: ${GRAFANA_CONTAINER_NAME:-grafana-echarts-panel-pie-${GRAFANA_PORT:-4015}}
     ports: !override
@@ -15,4 +18,4 @@ services:
       - ./dist:/var/lib/grafana/plugins/grafana-echarts-panel
       - ./provisioning/datasources:/etc/grafana/provisioning/datasources
       - ./provisioning/dashboards/default.yaml:/etc/grafana/provisioning/dashboards/default.yaml
-      - ./provisioning/dashboards/part-to-whole:/etc/grafana/provisioning/dashboards/part-to-whole
+      - ./standalone/pie/dashboards:/etc/grafana/provisioning/dashboards/pie:ro

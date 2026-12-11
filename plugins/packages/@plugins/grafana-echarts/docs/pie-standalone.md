@@ -6,10 +6,10 @@ Run commands from `plugins/`:
 
 ```sh
 pnpm --filter @plugins/grafana-echarts run package:standalone pie
-GRAFANA_PORT=4015 GRAFANA_CONTAINER_NAME=pie-434-4015 GRAFANA_VERSION=13.3.0 pnpm --filter @plugins/grafana-echarts run server:standalone pie
+GRAFANA_PORT=4015 GRAFANA_CONTAINER_NAME=pie-434-4015 pnpm --filter @plugins/grafana-echarts run server:standalone pie
 ```
 
-Choose a free port and a unique container name. The stack mounts the standalone build and enables it through the mounted Grafana ini file. Open the parity dashboard and inspect its two panels with type `piechart`. Verify slices, legend, tooltip, and editor options. Build again before browser checks. Do not run app or Relations builds while this stack uses `dist`.
+Choose a free port and a unique container name. The stack mounts the standalone build and enables it through the mounted Grafana ini file. The stack defaults to Grafana 13.3.0. Set `GRAFANA_VERSION` to override it. Open the **Standalone Pie** dashboard and inspect its Pie and Donut panels. Verify slices, legend, tooltip, and editor options. Build again before browser checks. Do not run app or Relations builds while this stack uses `dist`.
 
 The archive contains one directory named after the plugin ID and a SHA-256 checksum. Packaging rejects an app or Relations build and missing required files.
 
