@@ -258,11 +258,8 @@ not release it yet: a person sets the version and starts `npm-publish.yml`.
 
 1. A PR changes `version` in the `package.json` of the package. npm rejects a version that it already has.
 2. After the merge, start the workflow on `main`: `gh workflow run npm-publish.yml --repo grafana/dataviz --ref main`.
-3. The job tests and builds the package, packs it with `pnpm pack`, and stages the tarball with
-   `npm stage publish`. The version is not public yet.
-4. A maintainer of the package opens the Staged Packages tab on npmjs.com, makes sure that the files are
-   correct, and approves the version with two-factor authentication. The version is then public, with a
-   provenance statement.
+3. The job tests and builds the package, packs it with `pnpm pack`, and publishes the tarball with
+   `npm publish`. The version is then public, with a provenance statement.
 
 **There is no npm token.** The job logs in with its GitHub OIDC token
 ([npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers)). npm accepts the token because the
@@ -270,9 +267,11 @@ package has a trusted publisher that names this repo, the workflow file name and
 publisher cannot be changed. If the workflow file or the environment gets a new name, delete the trusted
 publisher on npmjs.com and add a new one.
 
-**The job stages and does not publish.** A token-free publish from CI has no proof that a person is there.
-[Staged publishing](https://docs.npmjs.com/staged-publishing) puts that proof back: the approval needs
-two-factor authentication. The trusted publisher does not have the permission for `npm publish`.
+**The job publishes, with no approval step on npmjs.com.** npm also has
+[staged publishing](https://docs.npmjs.com/staged-publishing), where a maintainer approves each version with
+two-factor authentication. It does not fit here: the only maintainer of the package is the shared bot
+account, so each approval would need its login. The approvals are on GitHub: a PR changes the version, and
+only `main` can deploy to the `npm-publish` environment.
 
 **The published `package.json` is not the one in the repo.** In the repo, `exports` and `types` point at
 `src/`, so the workspace packages compile the source and need no build. `publishConfig` has the same fields
@@ -283,9 +282,9 @@ do this and publishes paths that the tarball does not have. Always pack with pnp
 
 1. On GitHub, add the environment `npm-publish` and let only the branch `main` deploy to it.
 2. On npmjs.com, in the settings of the package, add a trusted publisher for GitHub Actions: organization
-   `grafana`, repository `dataviz`, workflow filename `npm-publish.yml`, environment `npm-publish`. Do not
-   allow `npm publish` or `npm dist-tag`. All fields are case-sensitive, and npm does not check them until
-   the first run.
+   `grafana`, repository `dataviz`, workflow filename `npm-publish.yml`, environment `npm-publish`. Allow
+   `npm publish`. Do not allow `npm dist-tag`. All fields are case-sensitive, and npm does not check them
+   until the first run.
 3. Start the workflow in the next 2 days. A new trusted publisher that has no successful publish in that
    time expires, and then you must delete it and add it again.
 4. Keep "Publishing access" of the package at "Require two-factor authentication and disallow tokens".
@@ -367,7 +366,7 @@ the grant also requires `workflow_ref` (the workflow file on `main`) and `event_
 | Catalog publish token | `plugin-publish.yml`, inside `cd.yml`'s publish job | same as the signing token | same as the signing token |
 | Google credentials (GCS upload, dev and ops catalog APIs) | `plugin-publish.yml`, inside `cd.yml` | Google workload identity | `repository_owner` is `grafana`, and attributes such as `repository_id` and `job_workflow_ref`; not `sub` |
 | `GITHUB_TOKEN`, `contents: write` | `release-please.yml` attach job (upload to the draft release, then publish it) | GitHub | none |
-| npm login, to stage a version of `@grafana/table` | `npm-publish.yml` | npm Trusted Publishing, see [The npm package](#the-npm-package) | the repository, the workflow file name and the environment, as the trusted publisher on npmjs.com has them |
+| npm login, to publish a version of `@grafana/table` | `npm-publish.yml` | npm Trusted Publishing, see [The npm package](#the-npm-package) | the repository, the workflow file name and the environment, as the trusted publisher on npmjs.com has them |
 
 Only the GitHub App token checks `sub` against a value set for this repo, so it is the only credential the
 immutable subject affects. A token-step failure with `claim "sub" does not match any associated bound claim
