@@ -25,6 +25,13 @@ This repository contains a **Grafana plugin**. You must Read @./.config/AGENTS/i
 - Assume data frames are square (all fields have the same number of values) and the frame length matches the value
   length.
 - Don't update the jest snapshots in `*.canvas.test.*` tests!
+- Show each canvas snapshot that a change adds or fails as an image in the PR description:
+  - Render the changed or new snapshots with `node scripts/canvas-shots.mjs`. Add `--failing` for the changed ones,
+    or no flag for all.
+  - Add each PNG to the PR description with the name of its test. A changed snapshot shows Expected, Actual and
+    Diff; a new snapshot shows Actual only.
+  - If you cannot upload images to GitHub, give the PNG paths to the contributor, who adds them.
+  - See [docs/agent-debugging.md](docs/agent-debugging.md#reviewing-canvas-snapshot-changes).
 - One kind of test per file, by name. `*.canvas.test.*`: **only** jest-canvas-mock
   baselines — every test asserts `toMatchCanvasSnapshot` and nothing else belongs there
   (`src/test/suiteShape.test.ts` fails the build otherwise). `*.integration.test.*`:

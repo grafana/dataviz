@@ -18,7 +18,7 @@
 
 ## Reviewing canvas snapshot changes
 
-Verify canvas output as images, and show them to the user when reviewing the task — never by reading draw-call JSON.
+Verify canvas output as images, never by reading draw-call JSON. The author renders each changed or new snapshot before opening the PR, and adds the images to its description with the name of each test. The reviewer does the same steps again when a snapshot changed.
 
 1. `npx jest-canvas-mock-compare-viewer`, from this package directory (viewer on :5173, any port-5173 instance works —
    it takes an absolute `--root`, so one instance serves every worktree)
