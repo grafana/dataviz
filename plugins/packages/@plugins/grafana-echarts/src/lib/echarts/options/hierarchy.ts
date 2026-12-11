@@ -176,7 +176,8 @@ const HIERARCHY_LABEL_LINE_HEIGHT = 15;
 function hierarchyLabel(
   data: HierarchyData,
   ctx: HierarchySeriesContext,
-  separator = '\n'
+  // A treemap header: one line, and always the name first, because the header names the parent.
+  header = false
 ): { show?: boolean; lineHeight?: number; formatter?: (params: CallbackDataParams) => string } | undefined {
   // A saved panel can hold one value or a list (see `PIE_LABELS_DEFAULT`).
   const selected = [ctx.options.displayLabels ?? PIE_LABELS_DEFAULT].flat();
@@ -192,7 +193,7 @@ function hierarchyLabel(
     ...(selected.length > 1 && { lineHeight: HIERARCHY_LABEL_LINE_HEIGHT }),
     formatter: ({ name, value }) => {
       const parts: string[] = [];
-      if (selected.includes('name')) {
+      if (header || selected.includes('name')) {
         parts.push(name);
       }
       if (selected.includes('value')) {
@@ -201,7 +202,7 @@ function hierarchyLabel(
       if (selected.includes('percent')) {
         parts.push(formatPieShare(typeof value === 'number' ? value : undefined, total));
       }
-      return parts.join(separator);
+      return parts.join(header ? ' ' : '\n');
     },
   };
 }
@@ -214,8 +215,8 @@ function hierarchyLabel(
  */
 export function getTreemapSeries(data: HierarchyData, ctx: HierarchySeriesContext): TreemapSeriesOption {
   const label = hierarchyLabel(data, ctx);
-  // A header has one line, and it stays when the Labels option has no part: a click on it drills down.
-  const headerFormatter = hierarchyLabel(data, ctx, ' ')?.formatter;
+  // A header always shows the name, and it stays when the Labels option has no part: a click on it drills down.
+  const headerFormatter = hierarchyLabel(data, ctx, true)?.formatter;
   const sort = ctx.options.sort ?? SortOrder.Descending;
   return {
     type: 'treemap',

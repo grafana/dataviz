@@ -47,18 +47,18 @@ with a missing field or a level jump gives a data issue with the steps to correc
 
 ## Panel options
 
-| Option (path)                          | Treemap  | Sunburst | Notes                                                                                                                                                                                                             |
-| -------------------------------------- | -------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chart type (`seriesType`)              | Yes      | Yes      | `treemap` (default) or `sunburst`.                                                                                                                                                                                |
-| Levels (`hierarchyLevels`)             | Yes      | Yes      | Names of text fields or labels, top level first. Empty (default): each text field is a level. Does nothing for a flame graph frame.                                                                               |
-| Levels shown (`hierarchyLeafDepth`)    | Yes      | **None** | ECharts `leafDepth`, default 5. The treemap shows this number of levels. A click on a parent shows the levels below it. The editor hides it for the sunburst.                                                     |
-| Sort (`sort`)                          | Yes      | Yes      | ECharts `sort`. Descending (default), Ascending, or None: the nodes keep the order of the data. The same path and values as the pie option.                                                                       |
-| Labels (`displayLabels`)               | Yes      | Yes      | ECharts `label.formatter`. Name (default), Value, Percent. The value has the unit of the field. The percent is the share of the total. No selection hides the labels. The same path and values as the pie option. |
-| Legend: Visibility, Mode, Placement    | Yes      | Yes      | The legend lists the top-level nodes only.                                                                                                                                                                        |
-| Legend: Limit (`legend.limit`)         | Yes      | Yes      | The shared legend component applies it.                                                                                                                                                                           |
-| Legend: Values (`legend.calcs`)        | **None** | **None** | A node has one value, so the legend has no calculation. Table mode shows the names only.                                                                                                                          |
-| Tooltip mode (`tooltip.mode`)          | Yes      | Yes      | Single or Hidden. A hover is always one node, so the editor does not show All.                                                                                                                                    |
-| Tooltip max width (`tooltip.maxWidth`) | Yes      | Yes      | The shared tooltip applies it.                                                                                                                                                                                    |
+| Option (path)                          | Treemap  | Sunburst | Notes                                                                                                                                                                                                                                                           |
+| -------------------------------------- | -------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chart type (`seriesType`)              | Yes      | Yes      | `treemap` (default) or `sunburst`.                                                                                                                                                                                                                              |
+| Levels (`hierarchyLevels`)             | Yes      | Yes      | Names of text fields or labels, top level first. Empty (default): each text field is a level. Does nothing for a flame graph frame.                                                                                                                             |
+| Levels shown (`hierarchyLeafDepth`)    | Yes      | **None** | ECharts `leafDepth`, default 5. The treemap shows this number of levels. A click on a parent shows the levels below it. The editor hides it for the sunburst.                                                                                                   |
+| Sort (`sort`)                          | Yes      | Yes      | ECharts `sort`. Descending (default), Ascending, or None: the nodes keep the order of the data. The same path and values as the pie option.                                                                                                                     |
+| Labels (`displayLabels`)               | Yes      | Yes      | ECharts `label.formatter`. Name (default), Value, Percent. The value has the unit of the field. The percent is the share of the total. No selection hides the labels. A treemap header always shows the name first. The same path and values as the pie option. |
+| Legend: Visibility, Mode, Placement    | Yes      | Yes      | The legend lists the top-level nodes only.                                                                                                                                                                                                                      |
+| Legend: Limit (`legend.limit`)         | Yes      | Yes      | The shared legend component applies it.                                                                                                                                                                                                                         |
+| Legend: Values (`legend.calcs`)        | **None** | **None** | A node has one value, so the legend has no calculation. Table mode shows the names only.                                                                                                                                                                        |
+| Tooltip mode (`tooltip.mode`)          | Yes      | Yes      | Single or Hidden. A hover is always one node, so the editor does not show All.                                                                                                                                                                                  |
+| Tooltip max width (`tooltip.maxWidth`) | Yes      | Yes      | The shared tooltip applies it.                                                                                                                                                                                                                                  |
 
 ### Why these three ECharts options
 
@@ -127,9 +127,10 @@ flat frame. A by-value color scheme comes from the value field of the first fram
 - **Sunburst deep rings fade to white** (grafana/dataviz#625). Each ring is 25% lighter than its parent.
 - **The treemap shows 5 levels at one time** by default (the Levels shown option). Drill down to see the deeper
   levels.
-- **Sunburst labels with three parts are hard to read** on a small panel. The text of an inner ring can go across
-  the arcs. Use one or two parts.
-- **A small treemap tile cuts its label.** ECharts shows `...` when the text does not fit.
+- **Label text can overlap on a small node** (grafana/dataviz#740). The text of a thin sunburst arc or of an inner
+  ring can go across the arcs. A small treemap tile cuts its label with `...`. Use one or two parts on a small panel.
+- **The treemap breadcrumb shows an empty button at the top level** (grafana/dataviz#741). After a drill down, the
+  empty first item goes back to the top level.
 - **The color is the size.** The first number field gives the size and the by-value color. A second number field for
   the color is in grafana/dataviz#726.
 - **Tooltip percent.** "Of total" is the share of the visible top-level nodes. "Of parent" is the share of the parent

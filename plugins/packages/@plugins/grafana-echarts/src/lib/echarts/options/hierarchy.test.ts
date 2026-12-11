@@ -461,6 +461,24 @@ describe('hierarchy ECharts options', () => {
     expect(getSunburstSeries(data, withOptions({ displayLabels: ['value'] })).label).not.toHaveProperty('lineHeight');
   });
 
+  it('Labels: a treemap header always starts with the name', () => {
+    expect(labelText(getTreemapSeries(data, withOptions({ displayLabels: ['percent'] })).upperLabel)).toBe(
+      'render 46%'
+    );
+    expect(labelText(getTreemapSeries(data, withOptions({ displayLabels: ['value'] })).upperLabel)).toBe('render 60');
+    // The tile label has only the selected part.
+    expect(labelText(getTreemapSeries(data, withOptions({ displayLabels: ['percent'] })).label)).toBe('46%');
+  });
+
+  it('Labels: the percent is the share of the nodes that the legend does not hide', () => {
+    // The legend hides `io` (30), so the total is 100 and not 130.
+    const options = { ...withOptions({ displayLabels: ['percent'] }), hiddenRoots: new Set(['io']) };
+
+    expect(labelText(getTreemapSeries(data, options).label)).toBe('60%');
+    expect(labelText(getTreemapSeries(data, options).upperLabel)).toBe('render 60%');
+    expect(labelText(getSunburstSeries(data, options).label)).toBe('60%');
+  });
+
   it('Labels: no part hides the labels and keeps the treemap headers', () => {
     const series = getTreemapSeries(data, withOptions({ displayLabels: [] }));
 

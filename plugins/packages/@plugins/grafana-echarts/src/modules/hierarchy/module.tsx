@@ -78,7 +78,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
       showIf: (options) => options.seriesType !== 'sunburst',
     });
 
-    // The same paths and values as the pie options, so a panel keeps them when it changes type.
+    // The same paths, values and defaults as the pie options: one option shape for Sort and Labels in the plugin.
     builder.addSelect({
       path: pieSortPath,
       name: 'Sort',
