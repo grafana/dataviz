@@ -3,6 +3,7 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "references": [
     { "path": "./packages/@shared/core" },
+    { "path": "./packages/@grafana/table" },
     { "path": "./packages/@plugins/grafana-workspace-panel" }
   ]
 }

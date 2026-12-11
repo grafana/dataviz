@@ -1,6 +1,7 @@
 packages:
   - "packages/*"
   - "packages/@shared/*"
+  - "packages/@grafana/*"
   - "packages/@plugins/*"
 allowBuilds:
   '@parcel/watcher': true
