@@ -1,6 +1,6 @@
 // The test App of the TableNG sandbox check (`tests-renderer/table.spec.ts`). Not shipped.
-// It draws `TableNG` of `@grafana/table` with the peers of the harness, and with no Renderer: the Renderer has no table
-// adapter yet. The page gives the options in `<script type="application/json" id="viz-spec">`.
+// It draws `TableNG` of `@grafana/table` with the peers of the harness, and with no Renderer: the Renderer has only
+// the Table view spike, with no filter, no pagination and no cell inspector. The page gives the options in `<script type="application/json" id="viz-spec">`.
 // https://github.com/grafana/dataviz/issues/266
 import './storageShim.mjs';
 import { applyFieldOverrides, FieldType, getThemeById, toDataFrame } from '@grafana/data';

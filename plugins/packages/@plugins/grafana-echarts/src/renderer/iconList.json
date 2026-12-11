@@ -7,6 +7,8 @@
     "unicons/angle-left",
     "unicons/angle-right",
     "unicons/angle-up",
+    "unicons/arrow-down",
+    "unicons/arrow-up",
     "unicons/calendar-alt",
     "unicons/clipboard-alt",
     "unicons/clock-nine",
@@ -21,6 +23,7 @@
     "unicons/search-plus",
     "unicons/spinner",
     "unicons/sync",
+    "unicons/table",
     "unicons/times"
   ]
 }

@@ -1,0 +1,45 @@
+import { getFrameDisplayName } from '@grafana/data';
+import { t } from '@grafana/i18n';
+import { TableNG } from '@grafana/table';
+import { Combobox, useTheme2 } from '@grafana/ui';
+import React, { useEffect, useState } from 'react';
+import { type AdapterProps } from '../../adapter';
+
+/**
+ * The frames of a viz spec as a table. With more than one frame, a frame picker is below the table, as in the Table
+ * panel of Grafana. Spike: https://github.com/grafana/dataviz/issues/670
+ * https://github.com/grafana/grafana/blob/v13.3.0/public/app/plugins/panel/table/TablePanel.tsx
+ */
+export const TableView = ({ data, width, height, onReady }: AdapterProps) => {
+  const theme = useTheme2();
+  // shortcut: the selected frame lives in this component, so a toggle to the chart and back starts at the first
+  // frame. Keep it by `PrepareInput.session` when this spike becomes #670.
+  const [selected, setSelected] = useState(0);
+  // No dependency list: the table is DOM, so each commit is a complete draw (`state.1`).
+  useEffect(onReady);
+
+  const frames = data.series;
+  // A new viz spec can have fewer frames.
+  const index = Math.min(selected, frames.length - 1);
+  if (frames.length < 2) {
+    return <TableNG data={frames[index]} width={width} height={height} />;
+  }
+  // The height of the picker and the space around it, as the Table panel of Grafana has them.
+  const tableHeight = Math.max(0, height - theme.spacing.gridSize * (theme.components.height.md + 2));
+  return (
+    <>
+      {/* The grid of `TableNG` fills the height of its parent, not its `height` prop, so the parent has the height. */}
+      <div style={{ height: tableHeight }}>
+        <TableNG data={frames[index]} width={width} height={tableHeight} />
+      </div>
+      <div style={{ padding: theme.spacing(1) }}>
+        <Combobox
+          aria-label={t('renderer.table-view-frame', 'Frame')}
+          options={frames.map((frame, value) => ({ label: getFrameDisplayName(frame, value), value }))}
+          value={index}
+          onChange={(option) => setSelected(option.value)}
+        />
+      </div>
+    </>
+  );
+};

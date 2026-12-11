@@ -13,6 +13,15 @@ The source code has two parts.
 
 `src/renderer/adapters/index.ts` is the list of the adapters of the bundle, by `panel.type`. `index.ts` gives this list to the shell. `src/renderer/adapters/echarts/` has the ECharts adapters: the series type, the `series-truncated` cut, the legend changes of the user and the geo notices. To add a visualization, add a directory in `src/renderer/adapters/` and add its adapters to the list.
 
+### Table view (spike)
+
+`src/renderer/adapters/table/` is a spike for [issue 670](https://github.com/grafana/dataviz/issues/670). The toolbar has a Table view button. It shows a frame of the viz spec in `TableNG` of `@grafana/table` in place of the chart, for each panel type, and then the chart again. With more than one frame, a frame picker is below the table, as in the Table panel of Grafana. The App gets no request, and `update` keeps the view. These are its limits:
+
+- The button shows only when the toolbar shows: with `onRefresh`, or with a `toolbarStart` element. The contract has no rule for the button.
+- The frame picker starts at the first frame again after a toggle to the chart and back.
+- The bundle now imports `TableNG`, so the App must replace `localStorage` before the peers load, and the App is larger. [renderer-table.md](renderer-table.md) gives the details.
+- The table has the standard field options only (unit, decimals, value mappings, thresholds). It has no filter, no cell inspector and no pagination.
+
 ## The module
 
 The module has three exports. Their types are in `renderer-api.d.ts` of the contract package (`@grafana/viz-contract/renderer-api`).
