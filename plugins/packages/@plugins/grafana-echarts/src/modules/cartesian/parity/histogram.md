@@ -126,9 +126,9 @@ The field Min and Max are the x range, not the range of the count axis (see Fiel
   negative values have negative buckets. The Prometheus data source copies each bucket to `yMin` and `yMax`. On the
   linear x axis, the small exponential buckets were too thin to read: with buckets from 0.001 to 64, one zero
   bucket put 8 of 16 buckets in about 2 px at the left edge. The symlog axis gives each exponential bucket one
-  width. The zero bucket is 1 px wide when its bounds are smaller than the threshold. The threshold is the smallest
-  nonzero bound of the exponential buckets, so the default Prometheus zero threshold (2^-128) does not compress
-  the axis.
+  width. A bound below the threshold maps to its value divided by the threshold, so a zero bucket that extends
+  below the threshold keeps its width. The threshold is the smallest nonzero bound of the exponential buckets.
+  The default Prometheus zero threshold (2^-128) is much smaller than that bound, so its zero bucket is 1 px wide.
 - A histogram with a bucket that starts at 0 and exponential buckets above 1 also uses a symlog x axis. Core keeps
   a linear axis for this frame.
 - Gradient mode Scheme draws the color at the fill opacity. Core draws a gradient of the color scheme on the

@@ -498,20 +498,20 @@ function getSymlogScale({
   }
   const min = toSymlog(bucketRange.min, threshold, factor);
   const max = toSymlog(bucketRange.max, threshold, factor);
-  // A tick sits on each bucket factor. The min rounds to a whole step, and the max stays on its bound, so ECharts
-  // shows the last bound as the last label.
-  const axisMin = Math.abs(min) < 1 ? 0 : Math.floor(round(min));
+  // A tick sits on each bucket factor. The min rounds down to a whole step, including the linear part below the
+  // threshold, and the max stays on its bound, so ECharts shows the last bound as the last label.
+  const axisMin = Math.floor(round(min));
   if (!(Number.isFinite(axisMin) && Number.isFinite(max)) || max <= axisMin) {
     return undefined;
   }
   return { range: { min: axisMin, max }, threshold, factor };
 }
 
-/** The symlog position of a bound. A bound below the threshold is in the linear part of the axis, at 0. */
+/** The symlog position of a bound. A bound below the threshold is in the linear part, relative to the threshold. */
 function toSymlog(value: number, threshold: number, factor: number): number {
   const magnitude = Math.abs(value);
   if (magnitude < threshold) {
-    return 0;
+    return value / threshold;
   }
   return (value < 0 ? -1 : 1) * (1 + Math.log(magnitude / threshold) / Math.log(factor));
 }
@@ -559,7 +559,11 @@ function getXLabelFormatter(model: HistogramModel, bounds: BucketBounds, theme: 
   }
   const display = getDisplay(model.xMin, theme);
   if (scale.type === 'symlog') {
-    return (value: number) => formattedValueToString(display(fromSymlog(value, scale.threshold, scale.factor)));
+    return (value: number) => {
+      const bound = fromSymlog(value, scale.threshold, scale.factor);
+      // The inverse transform has float error at the power bounds. Twelve significant digits round it away.
+      return formattedValueToString(display(Number(bound.toPrecision(12))));
+    };
   }
   return (value: number) => formattedValueToString(display(value));
 }
@@ -609,9 +613,10 @@ function toNumbers(field: Field): number[] {
   return field.values.map((value: unknown) => Number(value));
 }
 
-/** Round away the float error of a subtraction, as core `roundDecimals(…, 9)`. */
+/** Round away the float error of a subtraction, as core `roundDecimals(…, 9)`, and normalize -0 to 0. */
 function round(value: number): number {
-  return Math.round(value * 1e9) / 1e9;
+  const rounded = Math.round(value * 1e9) / 1e9;
+  return rounded === 0 ? 0 : rounded;
 }
 
 /** The display processor of a field. Frames from a data source can have no `display` yet. */

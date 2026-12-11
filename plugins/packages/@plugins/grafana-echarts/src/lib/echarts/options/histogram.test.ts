@@ -202,12 +202,16 @@ describe('buildHistogramOption', () => {
       isGrafanaLegend: true,
       plotWidth: 400,
     });
-    // The tiny zero bound maps to 0, and the positive buckets start at 1, so each bucket spans one axis unit.
+    // The tiny zero bounds map to almost 0, and the positive buckets start at 1, so each bucket spans one axis unit.
     expect(option.xAxis).toMatchObject({ type: 'value', min: 0 });
     const maxBound = yMax[yMax.length - 1];
     expect((option.xAxis as { max: number }).max).toBeCloseTo(1 + Math.log2(maxBound / 0.001), 10);
     const rows = rowsOf(option.series as CustomSeriesOption[])[0] as number[][];
-    expect(rows[0]).toEqual([0, 0, 0, 40, 40]);
+    expect(rows[0].slice(2)).toEqual([0, 40, 40]);
+    expect(rows[0][0]).toBeLessThan(0);
+    expect(rows[0][1]).toBeGreaterThan(0);
+    expect(rows[0][0]).toBeCloseTo(0, 10);
+    expect(rows[0][1]).toBeCloseTo(0, 10);
     expect(rows[1]).toEqual([1, 2, 0, 1, 1]);
     for (const [min, max] of rows.slice(1)) {
       expect(max - min).toBeCloseTo(1, 10);
@@ -275,7 +279,42 @@ describe('buildHistogramOption', () => {
       expect(rows[i].slice(2)).toEqual([0, count, count]);
     }
     const { axisLabel } = option.xAxis as { axisLabel: { formatter: (value: number) => string } };
-    expect([-7, 0, 7].map(axisLabel.formatter)).toEqual(['-8.00', '0', '8.00']);
+    expect([-7, 0, 7].map(axisLabel.formatter)).toEqual(['-8', '0', '8']);
+  });
+
+  it('keeps the width of a zero bucket that is below the symlog threshold', () => {
+    const cellsFor = (positiveMins: number[]) =>
+      toDataFrame({
+        meta: { type: DataFrameType.HeatmapCells },
+        fields: [
+          { name: 'xMax', type: FieldType.time, values: positiveMins.map(() => 1) },
+          { name: 'yMin', type: FieldType.number, values: [-0.001, ...positiveMins] },
+          { name: 'yMax', type: FieldType.number, values: [0.001, ...positiveMins.map((value) => value * 2)] },
+          { name: 'count', type: FieldType.number, values: [40, ...positiveMins.map((_, i) => i + 1)] },
+        ],
+      });
+    const optionForCells = (positiveMins: number[]) =>
+      buildHistogramOption({
+        model: buildHistogramModel([cellsFor(positiveMins)], {}, theme)!,
+        theme,
+        options: { legend } as unknown as PanelOptions,
+        fieldConfig: noOverrides,
+        isGrafanaLegend: true,
+        plotWidth: 400,
+      });
+
+    // The first present positive bucket is 0.004, so the zero bucket is below the threshold and keeps 0.5 axis units.
+    const gap = optionForCells([0.004, 0.008]);
+    expect(gap.xAxis).toMatchObject({ type: 'value', min: -1, max: 3 });
+    const gapRows = rowsOf(gap.series as CustomSeriesOption[])[0] as number[][];
+    expect(gapRows[0][0]).toBeCloseTo(-0.25, 10);
+    expect(gapRows[0][1]).toBeCloseTo(0.25, 10);
+
+    // Adding the bucket 0.001 to 0.002 lowers the threshold to 0.001, so the same zero bucket is 2 axis units wide.
+    const adjacent = optionForCells([0.001, 0.004, 0.008]);
+    const adjacentRows = rowsOf(adjacent.series as CustomSeriesOption[])[0] as number[][];
+    expect(adjacentRows[0][0]).toBeCloseTo(-1, 10);
+    expect(adjacentRows[0][1]).toBeCloseTo(1, 10);
   });
 
   it('draws exponential buckets that start at 0 on a symlog x axis', () => {
