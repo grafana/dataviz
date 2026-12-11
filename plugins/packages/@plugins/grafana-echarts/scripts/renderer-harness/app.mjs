@@ -80,6 +80,14 @@ addEventListener('message', (event) => {
     applyGlobalStyles(event.data.spec);
     handle.update(event.data.spec);
   }
+  // `toReport`: the chart report, or the error of the promise (`renderer.102`, `renderer.110`).
+  if (event.data?.type === 'toReport') {
+    const { id } = event.data;
+    handle.toReport().then(
+      (report) => post({ type: 'report', id, report }),
+      (error) => post({ type: 'report', id, error: String(error) })
+    );
+  }
   // `toImage`, and then `update` or `destroy` in the same task if the test asks for it (`renderer.94`).
   if (event.data?.type === 'toImage') {
     const { id, then } = event.data;

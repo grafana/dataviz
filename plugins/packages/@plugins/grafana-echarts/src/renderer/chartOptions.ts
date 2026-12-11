@@ -372,7 +372,7 @@ function toOption(
 export const isAtOrInside = (path: string, start: string) => path === start || path.startsWith(`${start}.`);
 
 /**
- * The options of a chart row, as the panel reads them. The `histogram` row of the contract 1.23.0 has the
+ * The options of a chart row, as the panel reads them. The `histogram` row of the contract 1.31.0 has the
  * `histogram` switch, and the Renderer draws it as the `histogram` series type (`preparePanel`).
  */
 export const rowOptions = (row: (typeof chartTypes.charts)[number]): Record<string, unknown> =>

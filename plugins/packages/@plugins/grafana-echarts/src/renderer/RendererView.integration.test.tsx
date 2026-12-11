@@ -31,6 +31,7 @@ describe('RendererView', () => {
           onPanelError={noop}
           onRenderError={noop}
           onChartInit={noop}
+          onReportSource={noop}
         />
       </Probe>
     );
