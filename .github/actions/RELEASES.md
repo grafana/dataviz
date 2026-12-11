@@ -258,8 +258,9 @@ not release it yet: a person sets the version and starts `npm-publish.yml`.
 
 1. A PR changes `version` in the `package.json` of the package. npm rejects a version that it already has.
 2. After the merge, start the workflow on `main`: `gh workflow run npm-publish.yml --repo grafana/dataviz --ref main`.
-3. The job tests and builds the package, packs it with `pnpm pack`, and publishes the tarball with
-   `npm publish`. The version is then public, with a provenance statement.
+3. The job tests and builds the package, packs it with `pnpm pack`, fails if the tarball has no
+   `dist/index.js` or `dist/index.d.ts`, and then publishes the tarball with `npm publish`. The version is
+   then public, with a provenance statement.
 
 **There is no npm token.** The job logs in with its GitHub OIDC token
 ([npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers)). npm accepts the token because the
