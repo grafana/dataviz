@@ -25,6 +25,13 @@ When the first two buckets have different sizes, the x axis is a log axis with b
 exponential buckets of a Prometheus native histogram (a sparse heatmap-cells frame) are such buckets. The range is
 the range of core `uPlot.rangeLog`: the min rounds down and the max rounds up to a power of 2.
 
+When the exponential buckets have a zero or negative bound, a log axis cannot draw them. The x axis is then a
+log-linear symlog axis. The threshold is the smallest nonzero bound of the exponential buckets, not the edge of the
+zero bucket. The threshold maps to 1, each bucket factor is one axis unit, and a bound below the threshold maps
+to 0. Thus the exponential buckets have equal widths, and the ticks sit on their bounds. Uniform buckets stay
+linear, even when their ratios are close to 1. ECharts has no symlog axis, so the panel uses a value axis with the
+transformed bounds.
+
 Buckets with names (heatmap-rows `le` buckets, from `getHistogramFields`) go on an ordinal x axis, as core
 `isOrdinalX`. Bucket `i` is from position `i` to `i + 1`. Each position has a tick with the name of the lower bound
 of its bucket. The axis ends at the lower bound of the last bucket, the empty `+Inf` bucket that core adds.
@@ -49,17 +56,17 @@ gdev Histogram dashboard next to a core Histogram twin. The tests are
 
 ## Field config
 
-| Core Grafana setting        | ECharts equivalent                                                              | Status    |
-| --------------------------- | ------------------------------------------------------------------------------- | --------- |
-| Unit, decimals of the field | The x axis labels and the tooltip header                                        | Supported |
-| Color scheme                | Classic palette over the count fields, as core `prepConfig`                     | Supported |
-| Stacking (field)            | `custom.stacking`: Off, Normal and 100%, with the stacking groups of core       | Supported |
-| Fill opacity                | `custom.fillOpacity` of each field                                              | Supported |
-| Line width                  | `custom.lineWidth` of each field: the width of the border of the bars           | Supported |
-| Gradient mode               | `custom.gradientMode`: None, Opacity and Hue. Scheme draws a solid fill         | Partial   |
-| Hide in area                | The legend toggle hides the bars. The hidden field still counts for the buckets | Supported |
-| Min, max (x range)          | The x range, rounded to the bucket size, as core                                | Supported |
-| X scale (not an option)     | Linear. Log 2 when the first two buckets have different sizes, as core          | Supported |
+| Core Grafana setting        | ECharts equivalent                                                                                              | Status    |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------- | --------- |
+| Unit, decimals of the field | The x axis labels and the tooltip header                                                                        | Supported |
+| Color scheme                | Classic palette over the count fields, as core `prepConfig`                                                     | Supported |
+| Stacking (field)            | `custom.stacking`: Off, Normal and 100%, with the stacking groups of core                                       | Supported |
+| Fill opacity                | `custom.fillOpacity` of each field                                                                              | Supported |
+| Line width                  | `custom.lineWidth` of each field: the width of the border of the bars                                           | Supported |
+| Gradient mode               | `custom.gradientMode`: None, Opacity and Hue. Scheme draws a solid fill                                         | Partial   |
+| Hide in area                | The legend toggle hides the bars. The hidden field still counts for the buckets                                 | Supported |
+| Min, max (x range)          | The x range, rounded to the bucket size, as core                                                                | Supported |
+| X scale (not an option)     | Linear. Log 2 for different bucket sizes, as core. Symlog for exponential buckets with a zero or negative bound | Supported |
 
 The field settings Stacking, Fill opacity, Line width and Gradient mode have no default value in the cartesian
 panel. A field with no setting uses the panel options `stacking` and `barFillOpacity`, and then the core defaults
@@ -110,15 +117,19 @@ The field Min and Max are the x range, not the range of the count axis (see Fiel
   gap between two values. An offset that is not a finite number is removed. Core gives `NaN` buckets for it.
 - The panel shows an error view for more than 10000 buckets (`MAX_HISTOGRAM_BUCKETS`). Core has no limit.
 - The x axis has 50 ticks or fewer before the plot width is known.
-- Buckets of different sizes with a lower bound of 0 or less stay on a linear x axis, because a log axis cannot
-  draw them. Core sets the log axis for them.
-- For a native histogram (a heatmap-cells frame) with a bucket that starts below 0, the panel draws each bucket of
-  the data on a linear x axis. Core draws an empty plot, because `getHistogramFields` of `@grafana/data` gives 1000
-  buckets that go between the two bounds of the first bucket, and no other bucket. Prometheus gives such a frame:
-  the zero bucket is from the negative zero threshold to the positive zero threshold, and negative values have
-  negative buckets. The Prometheus data source copies each bucket to `yMin` and `yMax`. On the linear x axis, the
-  small exponential buckets are too thin to read: with buckets from 0.001 to 64, one zero bucket puts 8 of 16
-  buckets in about 2 px at the left edge. A bar is 1 px wide or more, so the zero bucket shows with the default
-  zero threshold (2^-128) also.
+- Buckets of different sizes that are not exponential, with a lower bound of 0 or less, stay on a linear x axis,
+  because a log axis cannot draw them. Core sets the log axis for them.
+- Exponential buckets with a zero or negative bound use a symlog x axis. Core draws an empty plot for a native
+  histogram (a heatmap-cells frame) with a bucket that starts below 0, because `getHistogramFields` of
+  `@grafana/data` gives 1000 buckets between the two bounds of the first bucket, and no other bucket. Prometheus
+  gives such a frame: the zero bucket is from the negative zero threshold to the positive zero threshold, and
+  negative values have negative buckets. The Prometheus data source copies each bucket to `yMin` and `yMax`. On the
+  linear x axis, the small exponential buckets were too thin to read: with buckets from 0.001 to 64, one zero
+  bucket put 8 of 16 buckets in about 2 px at the left edge. The symlog axis gives each exponential bucket one
+  width. A bound below the threshold maps to its value divided by the threshold, so a zero bucket that extends
+  below the threshold keeps its width. The threshold is the smallest nonzero bound of the exponential buckets.
+  The default Prometheus zero threshold (2^-128) is much smaller than that bound, so its zero bucket is 1 px wide.
+- A histogram with a bucket that starts at 0 and exponential buckets above 1 also uses a symlog x axis. Core keeps
+  a linear axis for this frame.
 - Gradient mode Scheme draws the color at the fill opacity. Core draws a gradient of the color scheme on the
   count axis.
