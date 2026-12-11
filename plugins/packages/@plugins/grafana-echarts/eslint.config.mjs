@@ -48,6 +48,18 @@ export default defineConfig([
       // with the `no-duplicate-imports` rule.
       // https://typescript-eslint.io/rules/consistent-type-imports/
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
+      // The table comes from `@grafana/table`, so that its source can change in one place (grafana/dataviz#805).
+      // This entry replaces the one of the base config, so `moment` is here again.
+      // https://eslint.org/docs/latest/rules/no-restricted-imports
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            'moment',
+            { name: '@grafana/ui/unstable', importNames: ['TableNG'], message: 'Import TableNG from @grafana/table.' },
+          ],
+        },
+      ],
     },
   },
   {

@@ -56,6 +56,51 @@ importers:
         specifier: 5.10.0
         version: 5.10.0
 
+  packages/@grafana/table:
+    devDependencies:
+      '@grafana/data':
+        specifier: 13.3.2
+        version: 13.3.2(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+      '@grafana/ui':
+        specifier: 13.3.2
+        version: 13.3.2(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/search@6.7.2)(@codemirror/theme-one-dark@6.1.3)(@types/react@19.3.3)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+      '@swc/core':
+        specifier: 1.16.30
+        version: 1.16.30(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 0.2.39
+        version: 0.2.39(@swc/core@1.16.30(@swc/helpers@0.5.24))
+      '@testing-library/react':
+        specifier: 16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/jest':
+        specifier: 30.0.0
+        version: 30.0.0
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      identity-obj-proxy:
+        specifier: 3.0.0
+        version: 3.0.0
+      jest:
+        specifier: 30.5.2
+        version: 30.5.2(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(supports-color@8.1.1)(ts-node@10.9.2(@swc/core@1.16.30(@swc/helpers@0.5.24))(@types/node@24.19.4)(typescript@5.9.3))
+      jest-environment-jsdom:
+        specifier: 30.5.2
+        version: 30.5.2(supports-color@8.1.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
   packages/@plugins/grafana-clock-panel:
     dependencies:
       '@emotion/css':
@@ -318,6 +363,9 @@ importers:
       '@grafana/sign-plugin':
         specifier: 3.3.3
         version: 3.3.3(supports-color@8.1.1)
+      '@grafana/table':
+        specifier: workspace:*
+        version: link:../../@grafana/table
       '@grafana/tsconfig':
         specifier: 2.0.1
         version: 2.0.1
@@ -8969,8 +9017,8 @@ snapshots:
       react-window: 1.8.11(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       rxjs: 7.8.1
       slate: 0.47.9(immutable@5.1.5)(supports-color@8.1.1)
-      slate-plain-serializer: 0.7.13(immutable@5.1.5)(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1))
-      slate-react: 0.22.10(immutable@5.1.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1))(supports-color@8.1.1)
+      slate-plain-serializer: 0.7.13(immutable@5.1.5)(slate@0.47.9(immutable@5.1.5)(supports-color@8.1.1))
+      slate-react: 0.22.10(immutable@5.1.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(slate@0.47.9(immutable@5.1.5)(supports-color@8.1.1))(supports-color@8.1.1)
       tinycolor2: 1.6.0
       tslib: 2.8.1
       uplot: 1.6.31
@@ -15326,6 +15374,11 @@ snapshots:
 
   slash@4.0.0: {}
 
+  slate-base64-serializer@0.2.115(slate@0.47.9(immutable@5.1.5)(supports-color@8.1.1)):
+    dependencies:
+      isomorphic-base64: 1.0.2
+      slate: 0.47.9(immutable@5.1.5)(supports-color@8.1.1)
+
   slate-base64-serializer@0.2.115(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1)):
     dependencies:
       isomorphic-base64: 1.0.2
@@ -15340,25 +15393,31 @@ snapshots:
       is-hotkey: 0.1.4
       slate-dev-environment: 0.2.5
 
-  slate-plain-serializer@0.7.13(immutable@5.1.5)(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1)):
+  slate-plain-serializer@0.7.13(immutable@5.1.5)(slate@0.47.9(immutable@5.1.5)(supports-color@8.1.1)):
     dependencies:
       immutable: 5.1.5
-      slate: 0.47.9(immutable@5.1.9)(supports-color@8.1.1)
+      slate: 0.47.9(immutable@5.1.5)(supports-color@8.1.1)
 
   slate-plain-serializer@0.7.13(immutable@5.1.9)(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1)):
     dependencies:
       immutable: 5.1.9
       slate: 0.47.9(immutable@5.1.9)(supports-color@8.1.1)
 
-  slate-prop-types@0.5.44(immutable@5.1.5)(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1)):
+  slate-prop-types@0.5.44(immutable@5.1.5)(slate@0.47.9(immutable@5.1.5)(supports-color@8.1.1)):
     dependencies:
       immutable: 5.1.5
-      slate: 0.47.9(immutable@5.1.9)(supports-color@8.1.1)
+      slate: 0.47.9(immutable@5.1.5)(supports-color@8.1.1)
 
   slate-prop-types@0.5.44(immutable@5.1.9)(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1)):
     dependencies:
       immutable: 5.1.9
       slate: 0.47.9(immutable@5.1.9)(supports-color@8.1.1)
+
+  slate-react-placeholder@0.2.9(react@18.3.1)(slate-react@0.22.10(immutable@5.1.9)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1))(supports-color@8.1.1))(slate@0.47.9(immutable@5.1.5)(supports-color@8.1.1)):
+    dependencies:
+      react: 18.3.1
+      slate: 0.47.9(immutable@5.1.5)(supports-color@8.1.1)
+      slate-react: 0.22.10(immutable@5.1.9)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1))(supports-color@8.1.1)
 
   slate-react-placeholder@0.2.9(react@18.3.1)(slate-react@0.22.10(immutable@5.1.9)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1))(supports-color@8.1.1))(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1)):
     dependencies:
@@ -15372,7 +15431,7 @@ snapshots:
       slate: 0.47.9(immutable@5.1.9)(supports-color@8.1.1)
       slate-react: 0.22.10(immutable@5.1.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1))(supports-color@8.1.1)
 
-  slate-react@0.22.10(immutable@5.1.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1))(supports-color@8.1.1):
+  slate-react@0.22.10(immutable@5.1.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(slate@0.47.9(immutable@5.1.5)(supports-color@8.1.1))(supports-color@8.1.1):
     dependencies:
       debug: 3.2.7(supports-color@8.1.1)
       get-window: 1.1.2
@@ -15385,13 +15444,13 @@ snapshots:
       react-dom: 18.3.1(react@18.3.1)
       react-immutable-proptypes: 2.2.0(immutable@5.1.5)
       selection-is-backward: 1.0.0
-      slate: 0.47.9(immutable@5.1.9)(supports-color@8.1.1)
-      slate-base64-serializer: 0.2.115(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1))
+      slate: 0.47.9(immutable@5.1.5)(supports-color@8.1.1)
+      slate-base64-serializer: 0.2.115(slate@0.47.9(immutable@5.1.5)(supports-color@8.1.1))
       slate-dev-environment: 0.2.5
       slate-hotkeys: 0.2.11
-      slate-plain-serializer: 0.7.13(immutable@5.1.5)(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1))
-      slate-prop-types: 0.5.44(immutable@5.1.5)(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1))
-      slate-react-placeholder: 0.2.9(react@18.3.1)(slate-react@0.22.10(immutable@5.1.9)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1))(supports-color@8.1.1))(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1))
+      slate-plain-serializer: 0.7.13(immutable@5.1.5)(slate@0.47.9(immutable@5.1.5)(supports-color@8.1.1))
+      slate-prop-types: 0.5.44(immutable@5.1.5)(slate@0.47.9(immutable@5.1.5)(supports-color@8.1.1))
+      slate-react-placeholder: 0.2.9(react@18.3.1)(slate-react@0.22.10(immutable@5.1.9)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(slate@0.47.9(immutable@5.1.9)(supports-color@8.1.1))(supports-color@8.1.1))(slate@0.47.9(immutable@5.1.5)(supports-color@8.1.1))
       tiny-invariant: 1.3.3
       tiny-warning: 0.0.3
     transitivePeerDependencies:

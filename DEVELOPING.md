@@ -14,6 +14,7 @@ dataViz/                    # git root
     ├── .shared/              # shared tsconfig/webpack config
     ├── packages/
     │   ├── @shared/core/               # @shared/core — shared utilities package
+    │   ├── @grafana/table/             # @grafana/table — the Grafana table (TableNG of @grafana/ui/unstable for now)
     │   └── @plugins/
     │       ├── grafana-workspace-panel/  # template/example panel plugin (this monorepo's build system)
     │       └── grafana-clock-panel/      # imported from grafana/clock-panel (own toolchain, see below)
@@ -63,7 +64,7 @@ Each invocation is its own Docker Compose project (namespaced by `GRAFANA_CONTAI
 
 - **Ejected build system** — no `@grafana/create-plugin` abstraction. Webpack, TypeScript project references, and Turborepo task graph are all hand-maintained under `plugins/.shared/` and per-package `webpack.config.mjs`/`tsconfig.json`.
 - **Turborepo** orchestrates tasks (`build`, `test`, `lint`, `type-check`, etc.) across packages per `plugins/turbo.json`; `build` and `build-types` depend on upstream packages' same task (`^build`).
-- **pnpm workspace** covers `packages/*`, `packages/@shared/*`, `packages/@plugins/*`, and the relations publish directory `packages/@plugins/grafana-echarts/src/modules/relations` (see `plugins/pnpm-workspace.yaml` and "`grafana-echarts` is a special case too").
+- **pnpm workspace** covers `packages/*`, `packages/@shared/*`, `packages/@grafana/*`, `packages/@plugins/*`, and the relations publish directory `packages/@plugins/grafana-echarts/src/modules/relations` (see `plugins/pnpm-workspace.yaml` and "`grafana-echarts` is a special case too").
 - **Cross-package imports** use workspace aliases, e.g. `import { something } from '@shared/core'` — backed by `workspace:*` deps plus TS path aliases and webpack aliases in `.shared/webpack-shared.mjs`.
 - **Panel plugin entry point** convention (see `grafana-workspace-panel`): `src/module.ts` exports the `PanelPlugin` + options builder, `src/components/<Name>.tsx` is the main render component (`PanelProps`, `useTheme2`), `src/types.ts` holds panel options, `src/plugin.json` holds metadata (`type: panel`).
 - **Biome** (not ESLint/Prettier) lints and formats packages built on this monorepo's own toolchain: tabs, single quotes, semicolons, 120 col width, `noExplicitAny`/`noUnusedImports`/`useHookAtTopLevel` etc. as errors. Config at `plugins/biome.json`.
