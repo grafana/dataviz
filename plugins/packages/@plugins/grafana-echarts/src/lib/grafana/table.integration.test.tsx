@@ -3,15 +3,6 @@ import { TableNG } from '@grafana/table';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 
-// The grid reads the size of its viewport from the client box. `jest-setup.js` gives the inline pixel size, and the
-// grid has none, so the grid draws no rows.
-beforeAll(() => {
-  Object.defineProperties(HTMLElement.prototype, {
-    clientWidth: { configurable: true, value: 800 },
-    clientHeight: { configurable: true, value: 600 },
-  });
-});
-
 // This package imports the table only from `@grafana/table`, not from `@grafana/ui/unstable`.
 // https://github.com/grafana/dataviz/issues/805
 describe('@grafana/table', () => {
