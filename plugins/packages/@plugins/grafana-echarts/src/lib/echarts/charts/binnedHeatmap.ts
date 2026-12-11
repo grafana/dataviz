@@ -52,6 +52,9 @@ import {
   type EChartSingleValueCartesianSeries,
 } from './types';
 
+/** The canvas layer of the cells and the axes in large mode. It is below the default layer. */
+const LARGE_MODE_ZLEVEL = -1;
+
 /** A single entry in the binned heatmap composite series (custom cells + cartesian overlays). */
 type BinnedHeatmapSeries = Exclude<NonNullable<EChartBinnedHeatmapOption['series']>, unknown[]>;
 
@@ -159,7 +162,15 @@ export function buildBinnedHeatmapOption(
   // shortcut: with a cartesian overlay, the cell layer keeps one element for each cell, because the All
   // tooltip of ECharts reads the value of the nearest item. Upgrade if a large heatmap with an overlay is slow.
   const large = cartSeries.length === 0 && heatmap.cells.length >= HEATMAP_LARGE_THRESHOLD;
-  const series = buildSeries(heatmap, ctx, options, cartSeries, overlayAxes, large ? visualMap : undefined, {
+  // In large mode, the cells and the axes are on a canvas layer below the default layer. Each hover of a cell
+  // moves the axis pointer and the marker of the color scale. On the layer of the cells, each move paints all
+  // cells again, which takes 60 ms at 500,000 cells. The axes go with the cells, so their split lines stay
+  // below the cells.
+  // https://echarts.apache.org/en/option.html#series-custom.zlevel
+  const layered: PanelOptions = large
+    ? { ...options, zLevel: { series: LARGE_MODE_ZLEVEL, axis: LARGE_MODE_ZLEVEL, ...options.zLevel } }
+    : options;
+  const series = buildSeries(heatmap, ctx, layered, cartSeries, overlayAxes, large ? visualMap : undefined, {
     theme,
     timeZone,
     formatValue: formatCellValue,
@@ -168,9 +179,9 @@ export function buildBinnedHeatmapOption(
     formatY: getBinnedHeatmapYFormatter(options.yAxis),
     colorOf: (value) => getHeatmapColorAt(visualMap, value),
   });
-  const yAxis = buildYAxisOption(heatmap, axisStyle, options, overlayAxes, plotHeight);
+  const yAxis = buildYAxisOption(heatmap, axisStyle, layered, overlayAxes, plotHeight);
   const grid = buildGridOption(isGrafanaLegend, options, overlayAxes, placement);
-  const xAxis = buildXAxisOption(heatmap, ctx, axisStyle, plotWidth);
+  const xAxis = buildXAxisOption(heatmap, ctx, axisStyle, plotWidth, large ? layered.zLevel?.axis : undefined);
 
   return { ...cartesianTimeDefaultOptions, grid, xAxis, yAxis, series, visualMap };
 }
@@ -229,7 +240,8 @@ const buildXAxisOption = (
   heatmap: BinnedHeatmapData | null,
   ctx: ChartContext<HeatmapSeriesType>,
   axisStyle: CartesianAxisOption | TimeAxisBaseOption,
-  plotWidth: number | undefined
+  plotWidth: number | undefined,
+  zlevel?: number
 ) => {
   const xAxisIsTime = heatmap?.xIsTime ?? true;
 
@@ -247,7 +259,7 @@ const buildXAxisOption = (
     ? getTimeAxisOptions()
     : getCategoricalAxisOption();
 
-  return mergeAxisStyle<XAXisOption>(cartesianTimeDefaultOptions.xAxis, axisStyle, heatmapAxisExtras);
+  return mergeAxisStyle<XAXisOption>(cartesianTimeDefaultOptions.xAxis, axisStyle, { ...heatmapAxisExtras, zlevel });
 };
 
 const buildGridOption = (

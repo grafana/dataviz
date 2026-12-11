@@ -1,5 +1,6 @@
 import { type DataFrame, DataFrameType, FieldType, toDataFrame } from '@grafana/data';
 import { HEATMAP_LARGE_THRESHOLD } from 'lib/echarts/options/constants';
+import { readCanvasLayer } from 'test/canvas';
 import { cellRects, renderHeatmap } from 'test/heatmapCanvas';
 import { defaultTimeRange } from 'test/panel';
 import { dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
@@ -72,6 +73,27 @@ describe('binned heatmap in large mode', () => {
     const fills = events.filter((event) => event.type === 'fill').length;
     expect(fills).toBeGreaterThan(200);
     expect(fills).toBeLessThanOrEqual(256);
+  });
+
+  it('does not paint the cells again on a hover', async () => {
+    const chart = await renderTooltipPanel({ frames: [cellsFrame()], seriesType: 'heatmap', family: 'heatmap' });
+    // The cells and the axes are on the canvas layer -1. The axis pointer and the color scale, which change on
+    // a hover, are on the default layer.
+    const cellRectsDrawn = () =>
+      readCanvasLayer(chart.getDom(), 'canvas[data-zr-dom-id^="zr_-1"]').filter((event) => event.type === 'rect')
+        .length;
+    const drawn = cellRectsDrawn();
+    expect(drawn).toBeGreaterThanOrEqual(HEATMAP_LARGE_THRESHOLD);
+
+    for (const center of [
+      [START + 10.5 * STEP, 7.5],
+      [START + 30.5 * STEP, 20.5],
+    ]) {
+      const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, center);
+      await dispatch(chart, 'mousemove', x, y);
+      expect(tooltipText()).not.toBe('');
+    }
+    expect(cellRectsDrawn()).toBe(drawn);
   });
 
   it('shows the tooltip of the cell below the pointer', async () => {
