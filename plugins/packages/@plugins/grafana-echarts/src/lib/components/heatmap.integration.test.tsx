@@ -3,6 +3,7 @@ import {
   cellHeights,
   cellRects,
   denseCellsFrame,
+  heatmapCanvasOptions,
   largestCell,
   leRowsFrame,
   manyLeRowsFrame,
@@ -15,7 +16,7 @@ import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { TooltipActionContext } from 'lib/components/tooltip/tooltipActionContext';
 import React from 'react';
-import { getChart } from 'test/canvas';
+import { getChart, readCanvasLayer, SERIES_LAYER_SELECTOR } from 'test/canvas';
 import { getComponent, waitForFinished } from 'test/panel';
 import { clickAt, dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
 import { askInChat } from '../../renderer/pointMessage';
@@ -24,6 +25,27 @@ import { type PanelOptions } from 'types';
 // Heatmap core-parity claims, stated as counts and as differences between two
 // renders. No baselines here: the drawn geometry is pinned next door in
 // `heatmap.canvas.test.tsx`. See `test/heatmapCanvas.tsx` for the fixtures.
+
+// `setOption` and the action that arms the time brush each updated and painted the chart (`useChartOption`).
+// The fix relies on ECharts: the action runs the update that a lazy `setOption` left pending.
+describe('heatmap paint count', () => {
+  it('draws each cell one time for one option', async () => {
+    const chart = await renderTooltipPanel({
+      frames: [leRowsFrame],
+      seriesType: 'heatmap',
+      family: 'heatmap',
+      options: heatmapCanvasOptions(),
+    });
+    // A second paint comes in the next animation frame.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const events = readCanvasLayer(chart.getDom(), SERIES_LAYER_SELECTOR);
+    const rects = events.filter((event) => event.type === 'rect');
+
+    expect(rects.length).toBeGreaterThan(0);
+    // `cellRects` reads the last paint only.
+    expect(rects).toHaveLength(cellRects(events).length);
+  });
+});
 
 describe('heatmap Y bucket scale for le rows', () => {
   it('draws every le bucket at the same height by default (core "Auto")', async () => {
