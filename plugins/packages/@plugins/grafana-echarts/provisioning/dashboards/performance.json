@@ -690,8 +690,8 @@
     {
       "id": 18,
       "type": "row",
-      "title": "Heatmap: no fast path reaches the cell layer",
-      "description": "The heatmap is the family none of the levers help. The cell layer is a custom series with inline data, so showSymbol/sampling/large do not apply to it, and animation is off by default like everywhere else. Kept as the honest counter-example: a large grid is slow and this branch does not fix that. Compare load feel against the core heatmap.",
+      "title": "Heatmap: large mode from 3,000 cells",
+      "description": "The cartesian levers do not reach the heatmap. The cell layer is a custom series with inline data, so showSymbol/sampling/large do not apply to it, and animation is off by default like everywhere else. The cell layer has its own fast path: from 3,000 cells it draws in large mode, where the cells of one color are one path. The two panels of this row calculate 200 x 100 buckets from 64 series, which gives more than 3,000 cells with a value. Compare the load, a resize and the tooltip against the core heatmap.",
       "collapsed": true,
       "gridPos": {
         "h": 1,
@@ -703,8 +703,8 @@
         {
           "id": 16,
           "type": "grafana-echartsheatmap-panel",
-          "title": "ECharts heatmap - 64 series (no lever applies)",
-          "description": "64 series x 200 points. None of the cartesian fast-path props reach the cell layer; only the cartesian overlay series (there is none here) would receive them.",
+          "title": "ECharts heatmap - 64 series (large mode)",
+          "description": "64 series x 200 points, calculated into 200 x 100 buckets. More than 3,000 buckets have a value, so the cell layer draws in large mode: one path for each color, and not one element for each cell. None of the cartesian fast-path props reach the cell layer; only a cartesian overlay series (there is none here) would receive them.",
           "datasource": {
             "type": "grafana-testdata-datasource"
           },
@@ -728,6 +728,22 @@
             },
             "heatmapColorScale": {
               "placement": "right"
+            },
+            "calculate": true,
+            "calculation": {
+              "xBuckets": {
+                "mode": "count",
+                "value": "200"
+              },
+              "yBuckets": {
+                "mode": "count",
+                "value": "100"
+              }
+            },
+            "color": {
+              "mode": "scheme",
+              "scheme": "Spectral",
+              "steps": 64
             }
           },
           "fieldConfig": {
@@ -772,6 +788,16 @@
               "yHistogram": false
             },
             "calculate": true,
+            "calculation": {
+              "xBuckets": {
+                "mode": "count",
+                "value": "200"
+              },
+              "yBuckets": {
+                "mode": "count",
+                "value": "100"
+              }
+            },
             "color": {
               "mode": "scheme",
               "scheme": "Spectral",

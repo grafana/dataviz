@@ -114,8 +114,11 @@ All standard options in this module are only meaningful for a cartesian
     marker on the color scale shows a value of the hovered color, which is not always the value of the cell.
   - The pixels on the edge of a cell can differ from the per-cell mode by a small quantity of color, because
     the browser smooths the edge of one large path with less precision.
+  - Cells that have one position draw in the order of their colors, not in the order of the frames. The cell
+    on top can then be a different cell from the per-cell mode. This occurs when several frames give cells
+    to one row, for example time series frames with one number field each and no "Calculate from data".
 
-  The cells, their colors and the tooltip are the same as in the per-cell mode. The measurements are in
+  For cells that do not overlap, the cells, their colors and the tooltip are the same as in the per-cell mode. The measurements are in
   [docs/performance.md](../../../docs/performance.md), section "Heatmap against core Heatmap".
 
 ## ECharts API support
