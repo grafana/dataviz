@@ -47,3 +47,37 @@ describe('getHierarchyIssue', () => {
     expect(getHierarchyIssue([frame])?.reason).toBe('number-field-has-text');
   });
 });
+
+describe('getHierarchyIssue (Calculation)', () => {
+  const series = () =>
+    toDataFrame({
+      fields: [
+        { name: 'Time', type: FieldType.time, values: [1, 2] },
+        { name: 'Value', type: FieldType.number, values: [4, 6] },
+      ],
+    });
+  const table = () =>
+    toDataFrame({
+      fields: [
+        { name: 'name', type: FieldType.string, values: ['a', 'b'] },
+        { name: 'size', type: FieldType.number, values: [1, 2] },
+      ],
+    });
+
+  it.each(['uniqueValues', 'allValues', 'allIsNull'])('names a calculation that gives no number: %s', (calc) => {
+    expect(getHierarchyIssue([series()], { calcs: [calc] })).toEqual({
+      reason: 'calc-not-a-number',
+      message: HIERARCHY_ISSUE_MESSAGES['calc-not-a-number'],
+    });
+  });
+
+  it.each(['lastNotNull', 'mean', 'count'])('gives no issue for a calculation that gives a number: %s', (calc) => {
+    expect(getHierarchyIssue([series()], { calcs: [calc] })).toBeUndefined();
+  });
+
+  it('gives no issue when no node uses the calculation', () => {
+    expect(getHierarchyIssue([table()], { calcs: ['uniqueValues'] })).toBeUndefined();
+    expect(getHierarchyIssue([series()], { calcs: ['uniqueValues'], values: true })).toBeUndefined();
+    expect(getHierarchyIssue([series()], { calcs: [] })).toBeUndefined();
+  });
+});

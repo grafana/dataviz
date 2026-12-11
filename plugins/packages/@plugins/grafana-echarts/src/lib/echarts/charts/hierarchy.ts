@@ -41,7 +41,7 @@ export const hierarchyChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
 
   getDataIssue(ctx) {
-    return getHierarchyIssue(ctx.frames);
+    return getHierarchyIssue(ctx.frames, ctx.options.reduceOptions);
   },
 
   buildOption(ctx: HierarchyChartContext, _base): EChartTreemapSeriesOption | EChartSunburstSeriesOption | null {

@@ -211,6 +211,9 @@ export function getSunburstSeries(data: HierarchyData, ctx: HierarchySeriesConte
     // ECharts draws them white in both themes.
     // https://echarts.apache.org/en/option.html#series-sunburst.itemStyle
     itemStyle: { borderColor: ctx.theme.colors.background.primary },
+    // A suggestion card is small: long series names go across the chart and out of it.
+    // https://echarts.apache.org/en/option.html#series-sunburst.label.show
+    ...(ctx.options.isPreview && { label: { show: false } }),
     zlevel: ctx.options.zLevel?.series,
     data: withContrastLabels(
       toTreeData(

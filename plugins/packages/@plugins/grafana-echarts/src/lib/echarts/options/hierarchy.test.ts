@@ -425,3 +425,14 @@ describe('hierarchy tooltip modes', () => {
     expect(text).toContain('io');
   });
 });
+
+describe('sunburst labels on a suggestion card', () => {
+  const data: HierarchyData = { roots: [{ name: 'a-long-series-name{job="api"}', value: 1 }] };
+
+  it('hides the labels for a preview and keeps them for a panel', () => {
+    const preview = { ...ctx(noOverrides), options: { ...panelOptions(TooltipDisplayMode.Single), isPreview: true } };
+
+    expect(getSunburstSeries(data, preview).label).toEqual({ show: false });
+    expect(getSunburstSeries(data, ctx(noOverrides)).label).toBeUndefined();
+  });
+});

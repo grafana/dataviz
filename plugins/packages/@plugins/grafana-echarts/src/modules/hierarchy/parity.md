@@ -51,7 +51,7 @@ with a missing field or a level jump gives a data issue with the steps to correc
 | -------------------------------------- | -------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Chart type (`seriesType`)              | Yes      | Yes      | `treemap` (default) or `sunburst`.                                                                                                  |
 | Levels (`hierarchyLevels`)             | Yes      | Yes      | Names of text fields or labels, top level first. Empty (default): each text field is a level. Does nothing for a flame graph frame. |
-| Value options: Show, Limit             | Yes      | Yes      | Calculate (default): one node for each time series. All values: one node for each row, up to Limit (default 25).                    |
+| Value options: Show, Limit             | Yes      | Yes      | Calculate (default): one node for each time series. All values: one node for each row, up to Limit (default 25, time series only).  |
 | Value options: Calculation             | Yes      | Yes      | The value of a time series. Default Last \*, as core Stat. Does nothing for a table frame or a flame graph frame.                   |
 | Value options: Fields                  | Yes      | Yes      | The number fields that give the values. Empty (default): the number fields. Does nothing for a flame graph frame.                   |
 | Legend: Visibility, Mode, Placement    | Yes      | Yes      | The legend lists the top-level nodes only.                                                                                          |
@@ -108,7 +108,11 @@ flat frame. A by-value color scheme comes from the value field of the first fram
 - **A row with an empty name on the last level** is a leaf with the name of the number field, below its parent.
 - **A name in Levels that the data does not have** gives an empty name on that level. When the data has none of the
   names, each text field is a level, as with an empty option.
-- **Show: All values with an empty Limit shows 25 rows**, as core Stat does. Rows after the limit are not drawn.
+- **Show: All values with an empty Limit shows the first 25 rows of the time series**, as core Stat does. The rows
+  after the limit are not drawn, and the panel shows no notice. A table frame has no default limit: each row is
+  drawn until the Limit option has a value.
+- **A Calculation that gives no number** (for example All unique values) gives a data issue with the steps to
+  correct it, when the data has a time series.
 - **Sunburst deep rings fade to white** (grafana/dataviz#625). Each ring is 25% lighter than its parent.
 - **The treemap shows 5 levels at one time** (`leafDepth: 5`). Drill down to see the deeper levels.
 - **The color is the size.** The first number field gives the size and the by-value color. A second number field for

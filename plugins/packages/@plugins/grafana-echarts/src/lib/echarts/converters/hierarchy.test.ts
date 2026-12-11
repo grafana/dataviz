@@ -507,6 +507,22 @@ describe('frameToHierarchy (Value options)', () => {
     expect(leaves({ calcs: [], limit: 1 })).toHaveLength(2);
   });
 
+  it('Limit: keeps each row of a table frame until the option has a value', () => {
+    const rows = Array.from({ length: 30 }, (_, row) => row);
+    const long = () =>
+      toDataFrame({
+        fields: [
+          { name: 'city', type: FieldType.string, values: rows.map((row) => `city-${row}`) },
+          { name: 'requests', type: FieldType.number, values: rows },
+        ],
+      });
+
+    expect(leaves({ calcs: [], values: true }, [long()])).toHaveLength(30);
+    expect(leaves({ calcs: [], values: true, limit: 10 }, [long()])).toHaveLength(10);
+    // The rows of the table do not use the default limit of the time series after it.
+    expect(leaves({ calcs: [], values: true }, [long(), series('api', rows)])).toHaveLength(55);
+  });
+
   it('Fields: selects the number field that gives the value', () => {
     expect(leaves({ calcs: [], fields: '/^profit$/' }, [table()])).toEqual([
       ['EU', 1],

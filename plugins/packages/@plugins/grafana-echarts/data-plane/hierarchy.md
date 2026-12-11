@@ -182,7 +182,10 @@ value:
   to one value. The default is Last \* (the last value that is not null), as in
   core Stat.
 - **Show: All values.** Each row of the series is one leaf. The Limit option is
-  the maximum number of rows of all the frames. The default is 25, as in core.
+  the maximum number of rows of all the frames. With an empty Limit, the
+  default of core (25 rows) applies to the time series frames only. A frame
+  that is not a time series keeps each row, so All values does not remove rows
+  of a table.
 - **Fields** selects the number fields that give the values. For a frame that
   is not a time series, the first number field that matches gives the value.
 

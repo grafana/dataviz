@@ -86,7 +86,7 @@ export function getHierarchyValueFields(frames: DataFrame[], reduceOptions?: Red
 }
 
 /** A frame that is one or more series: a time field and no string field. Each number field is one series. */
-const isTimeSeries = (frame: DataFrame) => frame.fields.some(isTimeField) && !findCategoryField(frame);
+export const isTimeSeries = (frame: DataFrame) => frame.fields.some(isTimeField) && !findCategoryField(frame);
 
 /**
  * The value fields of flat frames, each with its frame, in frame order. `fields` is the Fields option
@@ -215,7 +215,8 @@ function resolveLevels(
  *   `isTimeSeries`) is one leaf, and `calcs[0]` gives its value. The default is
  *   the last value that is not null, as in core Stat.
  * - All values: each row of a time series is one leaf too. `limit` is the
- *   maximum number of rows of all the frames, with the default of core.
+ *   maximum number of rows of all the frames. With no `limit`, the default of
+ *   core applies to the time series frames only.
  * - `fields` selects the value fields.
  *
  * Returns `null` when no usable data can be derived, so callers can render a
@@ -255,8 +256,11 @@ export function frameToHierarchy(
     const reduced = !allValues && isTimeSeries(frame);
     // A reduced leaf has no row of its own. Its data links use the row of the last value that is not null.
     const firstRow = reduced ? field.values.reduce((last, value, row) => (value != null ? row : last), 0) : 0;
-    const endRow = reduced ? firstRow + 1 : Math.min(frame.length, rowsLeft);
-    rowsLeft -= endRow - firstRow;
+    // The default limit is for the rows of a time series only. A frame of rows has no limit until the
+    // Limit option has a value, so All values does not remove rows of a table with no sign.
+    const limited = allValues && (isTimeSeries(frame) || Boolean(reduceOptions?.limit));
+    const endRow = reduced ? firstRow + 1 : limited ? Math.min(frame.length, rowsLeft) : frame.length;
+    rowsLeft -= limited ? endRow - firstRow : 0;
     // A calculation that does not give a number (for example All values) gives no value.
     // https://grafana.com/docs/grafana/latest/panels-visualizations/query-transform-data/calculation-types/
     const calcValue: unknown = reduced ? reduceField({ field, reducers: [calc] })[calc] : null;

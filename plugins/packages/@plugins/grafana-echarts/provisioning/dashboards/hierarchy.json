@@ -1074,7 +1074,7 @@
     },
     {
       "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
-      "description": "The same three time series. Show is All values: each row of a series is one node. Limit is empty, so the panel shows the first 25 rows, as core Stat does. All 25 rows are from the first series.",
+      "description": "The same three time series. Show is All values: each row of a series is one node. Limit is empty, so the panel shows the first 25 rows of the time series, as core Stat does. All 25 rows are from the first series. A table frame has no default limit.",
       "gridPos": { "h": 10, "w": 6, "x": 6, "y": 64 },
       "id": 22,
       "options": {
