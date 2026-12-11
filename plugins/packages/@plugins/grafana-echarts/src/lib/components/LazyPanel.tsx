@@ -48,6 +48,9 @@ export const makeLazyPanel = (family: ChartFamily, preload?: () => Promise<void>
     Ready = m.default;
     return m;
   });
+  // Grafana can load the entry file and render no panel, for example for suggestions. Then nothing reads
+  // `loading`, and a chunk that does not load is an unhandled rejection. A panel that renders gets the error.
+  loading.catch(() => undefined);
   const Lazy = lazy(() => loading);
   const LazyPanel = (props: PanelProps<PanelOptions>) => {
     // A ready panel renders with no fallback. The first render selects the component, so the panel mounts one time.

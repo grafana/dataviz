@@ -82,4 +82,30 @@ describe('LazyPanel render error', () => {
     expect(container.querySelector('[data-viz-state="error"]')).toBeNull();
     consoleError.mockRestore();
   });
+
+  // The chunk load and `preload` are one promise, so a `preload` that rejects is a chunk that does not load.
+  const failedLoad = () => Promise.reject(new Error('Loading chunk echarts failed'));
+
+  it('leaves no unhandled rejection when the panel code does not load and no panel renders', async () => {
+    // Grafana can load the entry file and render no panel, for example for suggestions.
+    const LazyPanel = makeLazyPanel('cartesian', failedLoad);
+    // Jest fails a test that leaves a rejection with no handler. Node reports it after the current task.
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(LazyPanel).toBeInstanceOf(Function);
+  });
+
+  it('shows the error view when the panel code does not load, and logs the error', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const LazyPanel = makeLazyPanel('cartesian', failedLoad);
+
+    const { container } = render(<LazyPanel {...panelProps('good')} />);
+
+    expect(await screen.findByText(renderErrorMessage('cartesian'))).toBeInTheDocument();
+    expect(container.querySelector('[data-viz-state="error"]')).not.toBeNull();
+    expect(consoleError).toHaveBeenCalledWith(
+      'ECharts panel render error',
+      expect.objectContaining({ message: 'Loading chunk echarts failed' })
+    );
+    consoleError.mockRestore();
+  });
 });
