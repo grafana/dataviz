@@ -3,3 +3,5 @@ import { type Adapter } from '../adapter';
 import { ECHARTS_ADAPTERS } from './echarts';
 
 export const ADAPTERS: Record<string, Adapter> = { ...ECHARTS_ADAPTERS };
+
+export { TABLE_VIEW } from './table';

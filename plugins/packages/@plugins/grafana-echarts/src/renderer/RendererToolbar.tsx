@@ -5,6 +5,7 @@ import { useStyles2 } from '@grafana/ui';
 import React from 'react';
 import { TOOLBAR_HEIGHT_PX } from './layout';
 import { RefreshButton } from './RefreshButton';
+import { TableViewButton, type TableViewOptions } from './TableViewButton';
 import { type RefreshCause, type RefreshStatus } from './refresh';
 import { TimePicker } from './TimePicker';
 import { type TimeRangeCause } from './timeRangeRequest';
@@ -20,6 +21,8 @@ export interface RefreshOptions {
 interface Props {
   /** The Refresh and time picker controls. Only when the App gives `onRefresh` (`refresh.1`). */
   refresh?: RefreshOptions;
+  /** The Table view button. It is not in the `fieldset`, so it works while a refresh is busy. */
+  tableView?: TableViewOptions;
   /** `toolbarStart` of the App (`renderer.81`). */
   start?: HTMLElement;
   /** The box of the bar, so the view can measure its height (`renderer.83`). */
@@ -35,7 +38,7 @@ interface Props {
  * `disabled` prop, so a disabled `fieldset` disables their buttons. The element of the App is not in the `fieldset`.
  * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/fieldset#disabled
  */
-export const RendererToolbar = ({ refresh, start, barRef, timeRange, timeZone }: Props) => {
+export const RendererToolbar = ({ refresh, tableView, start, barRef, timeRange, timeZone }: Props) => {
   const styles = useStyles2(getStyles);
   return (
     <div className={styles.bar} ref={barRef} {...{ [TOOLBAR_ATTRIBUTE]: '' }}>
@@ -43,6 +46,7 @@ export const RendererToolbar = ({ refresh, start, barRef, timeRange, timeZone }:
       <span className={styles.message} role="status" title={refresh?.status.message}>
         {refresh?.status.message}
       </span>
+      {tableView && <TableViewButton {...tableView} />}
       {refresh && (
         <fieldset className={styles.controls} disabled={refresh.status.busy} aria-busy={refresh.status.busy}>
           {timeRange && <TimePicker value={timeRange} timeZone={timeZone} onPick={refresh.onPick} />}
