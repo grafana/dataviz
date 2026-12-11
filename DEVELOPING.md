@@ -29,7 +29,7 @@ This monorepo is scoped to **panel and app plugins only** — no Go backend plug
 Install and validation commands live in [AGENTS.md](AGENTS.md#every-change).
 
 ```bash
-pnpm build          # turbo build (production, all packages)
+pnpm build          # turbo build (production, all packages but grafana-relations-panel)
 pnpm build:dev      # turbo build:dev
 pnpm dev            # turbo dev (watch mode)
 pnpm test           # turbo test
@@ -42,7 +42,7 @@ pnpm type-check     # turbo type-check (tsc --build, project references)
 
 Use the focused validation command in AGENTS.md for a single package. `pnpm test` watches for changes.
 
-**Every package uses Jest.** There is no Vitest in this repo — each package has its own `jest.config.js` (`@swc/jest` transform, jsdom for the panel plugins, node for `@shared/core`). Panel plugin configs must set `jsc.transform.react.runtime: 'automatic'` to match webpack; source files import React as a type only, so the classic runtime fails at test time with `React is not defined`.
+**Every package uses Jest.** There is no Vitest in this repo — each package has its own `jest.config.js` (except `grafana-relations-panel`, which holds no tests: the echarts tests cover its source) (`@swc/jest` transform, jsdom for the panel plugins, node for `@shared/core`). Panel plugin configs must set `jsc.transform.react.runtime: 'automatic'` to match webpack; source files import React as a type only, so the classic runtime fails at test time with `React is not defined`.
 
 ### Local dev stack (Docker, two terminals)
 
@@ -63,7 +63,7 @@ Each invocation is its own Docker Compose project (namespaced by `GRAFANA_CONTAI
 
 - **Ejected build system** — no `@grafana/create-plugin` abstraction. Webpack, TypeScript project references, and Turborepo task graph are all hand-maintained under `plugins/.shared/` and per-package `webpack.config.mjs`/`tsconfig.json`.
 - **Turborepo** orchestrates tasks (`build`, `test`, `lint`, `type-check`, etc.) across packages per `plugins/turbo.json`; `build` and `build-types` depend on upstream packages' same task (`^build`).
-- **pnpm workspace** covers `packages/*`, `packages/@shared/*`, `packages/@plugins/*` (see `plugins/pnpm-workspace.yaml`).
+- **pnpm workspace** covers `packages/*`, `packages/@shared/*`, `packages/@plugins/*`, and the relations publish directory `packages/@plugins/grafana-echarts/src/modules/relations` (see `plugins/pnpm-workspace.yaml` and "`grafana-echarts` is a special case too").
 - **Cross-package imports** use workspace aliases, e.g. `import { something } from '@shared/core'` — backed by `workspace:*` deps plus TS path aliases and webpack aliases in `.shared/webpack-shared.mjs`.
 - **Panel plugin entry point** convention (see `grafana-workspace-panel`): `src/module.ts` exports the `PanelPlugin` + options builder, `src/components/<Name>.tsx` is the main render component (`PanelProps`, `useTheme2`), `src/types.ts` holds panel options, `src/plugin.json` holds metadata (`type: panel`).
 - **Biome** (not ESLint/Prettier) lints and formats packages built on this monorepo's own toolchain: tabs, single quotes, semicolons, 120 col width, `noExplicitAny`/`noUnusedImports`/`useHookAtTopLevel` etc. as errors. Config at `plugins/biome.json`.

@@ -89,8 +89,8 @@ jobs:
   # release-please.yml publishes grafana-relations-panel with plugin-ci-workflows'
   # cd.yml, which sets up pnpm and Node from the plugin directory, runs
   # `pnpm install` there, then that directory's scripts. This job does the same,
-  # so a pnpm or workspace change that breaks the publish fails here, before
-  # merge. A job of its own: the check job's full install would hide an install
+  # so a pnpm or workspace change that breaks the publish fails on the PR. It
+  # blocks a merge only as a required check of main. A job of its own: the check job's full install would hide an install
   # here that sets up nothing. See "grafana-echarts is a special case too" in
   # DEVELOPING.md.
   relations-publish-directory:

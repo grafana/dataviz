@@ -29,7 +29,9 @@ function main() {
     cwd: workspace, encoding: 'utf8',
   });
   if (listed.status !== 0) throw new Error(listed.stderr || 'Could not list workspace packages');
-  const packages = JSON.parse(listed.stdout).filter((pkg) => pkg.path !== workspace && pkg.name !== 'grafana-workspace');
+  // grafana-relations-panel holds no tests: the echarts run covers its source (see DEVELOPING.md).
+  const skipped = new Set(['grafana-workspace', 'grafana-relations-panel']);
+  const packages = JSON.parse(listed.stdout).filter((pkg) => pkg.path !== workspace && !skipped.has(pkg.name));
   const summaries = [];
   for (const pkg of packages) {
     if (!fs.existsSync(path.join(pkg.path, 'jest.config.js'))) {
