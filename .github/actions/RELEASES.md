@@ -126,6 +126,11 @@ for each config:
   would stop the release PRs of the others for that run.
 - **`changelog-sections` is a copy in each config.** `.github/tests/release-matrix.test.ts` fails when the
   copies differ or when two configs have the same label.
+- **A release-please run that fails does not stop the others.** Each run has `continue-on-error`, so the
+  releases that the other runs created are still built, attached and published. The `release-please-result`
+  job then fails the workflow. Fix the cause, then start a new run of `release-please.yml` on `main`, or wait
+  for the next push to `main`. Do not use "Re-run all jobs": a release of that run is not reported again, so
+  its build does not run.
 - The lockfile (`plugins/pnpm-lock.yaml`) is outside the package, so a change only there opens no panel
   release PR.
 
