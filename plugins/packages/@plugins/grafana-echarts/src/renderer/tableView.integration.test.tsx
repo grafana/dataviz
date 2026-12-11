@@ -1,8 +1,12 @@
 // The Table view of the Renderer. Spike: https://github.com/grafana/dataviz/issues/670
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { stubIntersectionObserver } from 'test/intersectionObserver';
 import { fixtureSpec } from 'test/rendererFixtures';
 import { render } from './index';
+
+// jsdom has no `IntersectionObserver`, which the list of the frame picker (`Combobox`) uses.
+stubIntersectionObserver();
 
 describe('the Table view', () => {
   // As in `handle.integration.test.tsx`: `render` draws outside `act`, and React logs that.
@@ -25,6 +29,13 @@ describe('the Table view', () => {
     expect(screen.getAllByRole('columnheader').length).toBeGreaterThan(1);
     expect(el.querySelector('canvas')).toBeNull();
     await ready();
+
+    // The set has one frame for each series: the frame picker shows the second one.
+    const headers = () => screen.getAllByRole('columnheader').map((header) => header.textContent);
+    expect(headers()).toEqual(['Time', 'api-0']);
+    await userEvent.click(screen.getByRole('combobox', { name: 'Frame' }));
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await waitFor(() => expect(headers()).toEqual(['Time', 'api-1']));
 
     // `update` keeps the view.
     act(() => handle.update(fixtureSpec('smoke-barchart')));

@@ -16,6 +16,14 @@ test('the Table view button shows the frames as a table, and then the chart agai
   await expect(app.locator('canvas')).toHaveCount(0);
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 
+  // The set has one frame for each series: the frame picker shows the second one. Its list is in a portal.
+  await expect(app.getByRole('columnheader')).toHaveText(['Time', 'api-0']);
+  await app.getByRole('combobox', { name: 'Frame' }).click();
+  await app.getByRole('option').nth(1).click();
+  await expect(app.getByRole('columnheader')).toHaveText(['Time', 'api-1']);
+  // The table and the picker fit in `el`: a taller view scrolls the document, and the toolbar goes out of view.
+  await expect(button).toBeInViewport({ ratio: 1 });
+
   await button.click();
   await expect(app.locator('canvas').first()).toBeVisible();
   await expect(app.getByRole('grid')).toHaveCount(0);

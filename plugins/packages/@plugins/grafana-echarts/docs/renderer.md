@@ -15,10 +15,10 @@ The source code has two parts.
 
 ### Table view (spike)
 
-`src/renderer/adapters/table/` is a spike for [issue 670](https://github.com/grafana/dataviz/issues/670). The toolbar has a Table view button. It shows the first frame of the viz spec in `TableNG` of `@grafana/table` in place of the chart, for each panel type, and then the chart again. The App gets no request, and `update` keeps the view. These are its limits:
+`src/renderer/adapters/table/` is a spike for [issue 670](https://github.com/grafana/dataviz/issues/670). The toolbar has a Table view button. It shows a frame of the viz spec in `TableNG` of `@grafana/table` in place of the chart, for each panel type, and then the chart again. With more than one frame, a frame picker is below the table, as in the Table panel of Grafana. The App gets no request, and `update` keeps the view. These are its limits:
 
 - The button shows only when the toolbar shows: with `onRefresh`, or with a `toolbarStart` element. The contract has no rule for the button.
-- Only the first frame shows. The spike has no frame picker.
+- The frame picker starts at the first frame again after a toggle to the chart and back.
 - The bundle now imports `TableNG`, so the App must replace `localStorage` before the peers load, and the App is larger. [renderer-table.md](renderer-table.md) gives the details.
 - The table has the standard field options only (unit, decimals, value mappings, thresholds). It has no filter, no cell inspector and no pagination.
 
