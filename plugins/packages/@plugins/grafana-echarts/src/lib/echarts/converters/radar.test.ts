@@ -109,6 +109,53 @@ describe('radarToEChartsOption', () => {
       expect(result!.indicator.map((i) => i.name)).toEqual(['Budget', 'Actual', 'Forecast']);
     });
 
+    it('sets the bounds of one indicator from the Min and Max of its field only', () => {
+      const frame = tableFrame();
+      frame.fields[2].config = { min: 5, max: 100 };
+      // A cleared Max is saved as `null`: the data max applies.
+      frame.fields[3].config = { min: 0, max: null };
+
+      expect(radarToEChartsOption([frame], theme)!.indicator).toStrictEqual([
+        { name: 'Budget', max: 43 },
+        { name: 'Actual', min: 5, max: 100 },
+        { name: 'Forecast', min: 0, max: 30 },
+      ]);
+    });
+
+    it('draws a value outside Min or Max at the nearest bound of its axis', () => {
+      const frame = tableFrame();
+      // Budget [43, 10], Actual [50, 14]
+      frame.fields[1].config = { min: 20 };
+      frame.fields[2].config = { max: 30 };
+
+      const result = radarToEChartsOption([frame], theme)!;
+
+      expect(result.data.map((polygon) => polygon.value)).toEqual([
+        [43, 30, 30],
+        [20, 14, 28],
+      ]);
+      // The source row keeps the field values, for the tooltip.
+      expect(result.items[1].values).toEqual([10, 14, 28]);
+    });
+
+    it('keeps the indicator max above Min when Min is set and no visible value is above Min', () => {
+      const frame = tableFrame();
+      // Budget [43, 10]: each value is below Min.
+      frame.fields[1].config = { min: 100 };
+      // Actual [50, 14]: with Sales hidden, the largest visible value (14) is below Min.
+      frame.fields[2].config = { min: 20 };
+
+      expect(radarToEChartsOption([frame], theme)!.indicator.slice(0, 2)).toStrictEqual([
+        { name: 'Budget', min: 100, max: 200 },
+        { name: 'Actual', min: 20, max: 50 },
+      ]);
+
+      const hidden = radarToEChartsOption([frame], theme, hide('Sales'))!;
+      expect(hidden.indicator[1]).toStrictEqual({ name: 'Actual', min: 20, max: 40 });
+      // The one visible polygon draws at the center of both axes.
+      expect(hidden.data.map((polygon) => polygon.value)).toEqual([[100, 20, 28]]);
+    });
+
     it('leaves the indicator max unset on an axis with no value', () => {
       const frame = toDataFrame({
         fields: [

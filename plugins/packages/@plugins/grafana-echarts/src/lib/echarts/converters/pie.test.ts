@@ -282,6 +282,19 @@ describe('resolvePieSlices', () => {
       expect(slices.find((slice) => slice.value === 43)?.color).toBe('#abcdef');
     });
 
+    // The help text of "Hide in area" in the part-to-whole module states these two cases.
+    it('hides a row slice that a name override names, and no slice for another matcher', () => {
+      const named = resolvePieSlices([rowsFrame()], theme, hideByName('Sales'), allValues(), noopReplace);
+      expect(named.filter((slice) => slice.hidden).map((slice) => slice.name)).toEqual(['Sales']);
+
+      const byRegexp: FieldConfigSource = {
+        defaults: {},
+        overrides: [{ ...hideByName('B').overrides[0], matcher: { id: 'byRegexp', options: 'B' } }],
+      };
+      const matched = resolvePieSlices([wideFrame()], theme, byRegexp, calculate('sum'), noopReplace);
+      expect(matched.every((slice) => slice.hidden === false)).toBe(true);
+    });
+
     it('does not alias by the shared value-field name in All values mode', () => {
       // Every row shares the 'value' field name; a byName 'value' override must
       // not hide (or recolor) every row.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test, type TestContext } from 'node:test';
-import { DISCOVER, SCRIPTS, bash, errors, outputFile, readOutputs, tempDir, writeJson, writeText } from './helpers.ts';
+import { DISCOVER, REPO, SCRIPTS, bash, errors, outputFile, readOutputs, tempDir, writeJson, writeText } from './helpers.ts';
 
 const SCRIPT = join(SCRIPTS, 'release-matrix.sh');
 
@@ -229,6 +229,76 @@ describe('scripts/release-matrix.sh', () => {
 		const matrix = runReleaseMatrix(t, {});
 		assert.equal(matrix.status, 0, matrix.stderr);
 		assert.deepEqual(matrix.releases, []);
+	});
+});
+
+// Panels that compile the same shared code have one config each, with the same package path.
+describe('one release-please config for each plugin', () => {
+	const echartsPath = 'plugins/packages/@plugins/grafana-echarts';
+	const pieTarget = { ...targets[0], id: 'piechart', script: 'build:pie' };
+
+	const relationsOutputs = releaseOutputs({ [echartsPath]: { tag: 'grafana-relations-panel/v0.4.0', sha: 'abc123', version: '0.4.0' } });
+	const pieOutputs = releaseOutputs({ [echartsPath]: { tag: 'piechart/v0.3.0', sha: 'def456', version: '0.3.0' } });
+
+	/** Runs the script with a config for the Relations panel, then one for the Pie panel, and these outputs. */
+	function runBothPanels(t: TestContext, outputs: unknown[]) {
+		const dir = tempDir(t);
+		const configs = ['grafana-relations-panel', 'piechart'].map((component) => {
+			const file = join(dir, `${component}.json`);
+			writeJson(file, { packages: { [echartsPath]: { component } } });
+			return file;
+		});
+		const githubOutput = outputFile(t);
+		const matrix = bash(SCRIPT, [], {
+			env: {
+				RELEASE_OUTPUTS: JSON.stringify(outputs),
+				CONFIG: configs.join(' '),
+				TARGETS: JSON.stringify([...targets, pieTarget]),
+				GITHUB_OUTPUT: githubOutput,
+			},
+		});
+		return { matrix, githubOutput };
+	}
+
+	test('fails when the outputs are in another order than the configs, so no tag gets the build of the other panel', (t) => {
+		const { matrix, githubOutput } = runBothPanels(t, [pieOutputs, relationsOutputs]);
+		assert.equal(matrix.status, 1);
+		assert.match(errors(matrix.stdout)[0], /released 'piechart\/v0\.3\.0', which is not a tag of component 'grafana-relations-panel'/);
+		assert.equal(readOutputs(githubOutput).releases, undefined);
+	});
+
+	test('fails when a config has no outputs entry', (t) => {
+		const { matrix } = runBothPanels(t, [relationsOutputs]);
+		assert.equal(matrix.status, 1);
+		assert.match(errors(matrix.stdout)[0], /RELEASE_OUTPUTS has 1 entries, but CONFIG names 2 configs/);
+	});
+
+	test('reads each config with the outputs of its own run', (t) => {
+		const { matrix, githubOutput } = runBothPanels(t, [relationsOutputs, pieOutputs]);
+		assert.equal(matrix.status, 0, matrix.stderr);
+		assert.deepEqual(
+			JSON.parse(readOutputs(githubOutput).plugins).map((release: { id: string; tag: string; sha: string }) => [release.id, release.tag, release.sha]),
+			[
+				['grafana-relations-panel', 'grafana-relations-panel/v0.4.0', 'abc123'],
+				['piechart', 'piechart/v0.3.0', 'def456'],
+			]
+		);
+	});
+
+	// release-please has no shared config, and a merged release PR with one config's pending label stops that
+	// config from opening release PRs. So the sections are copies, and no two configs have the same labels.
+	test('the configs of this repo have the same changelog sections and their own labels', () => {
+		const workflow = readFileSync(join(REPO, '.github/workflows/release-please.yml'), 'utf8');
+		const files = [...new Set(workflow.match(/release-please-config[\w.-]*\.json/g))];
+		assert.equal(files.length, 3, files.join(' '));
+		const configs = files.map((file) => JSON.parse(readFileSync(join(REPO, file), 'utf8')));
+		for (const config of configs) {
+			assert.deepEqual(config['changelog-sections'], configs[0]['changelog-sections']);
+		}
+		for (const key of ['label', 'release-label']) {
+			const labels = configs.map((config) => config[key]);
+			assert.equal(new Set(labels).size, labels.length, `${key}: ${labels.join(', ')}`);
+		}
 	});
 });
 

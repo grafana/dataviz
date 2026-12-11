@@ -29,7 +29,6 @@
       "changelog-path": "plugins/packages/@plugins/grafana-echarts/src/renderer/CHANGELOG.md",
       "bump-minor-pre-major": true,
       "exclude-paths": [
-        ".releases",
         ".github",
         ".claude",
         "contribute",
@@ -45,29 +44,6 @@
         "plugins/packages/@plugins/grafana-echarts/lgtm",
         "plugins/packages/@plugins/grafana-echarts/provisioning",
         "plugins/packages/@plugins/grafana-echarts/data-plane"
-      ]
-    },
-    "plugins/packages/@plugins/grafana-echarts/src/modules/relations": {
-      "release-type": "node",
-      "component": "grafana-relations-panel",
-      "package-name": "grafana-relations-panel"
-    },
-    ".releases/piechart": {
-      "release-type": "simple",
-      "component": "piechart",
-      "package-name": "piechart",
-      "version-file": "metadata/version.txt",
-      "changelog-path": "/plugins/packages/@plugins/grafana-echarts/src/modules/part-to-whole/CHANGELOG.md",
-      "bump-minor-pre-major": true,
-      "exclude-paths": [
-        ".releases/piechart/metadata"
-      ],
-      "extra-files": [
-        {
-          "type": "json",
-          "path": "/plugins/packages/@plugins/grafana-echarts/src/modules/part-to-whole/package.json",
-          "jsonpath": "$.version"
-        }
       ]
     }
   }

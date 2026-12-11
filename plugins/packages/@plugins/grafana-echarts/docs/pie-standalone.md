@@ -17,8 +17,8 @@ The archive contains one directory named after the plugin ID and a SHA-256 check
 
 `plugin-ci.json` declares the standalone distribution ID `piechart` and its name and description overrides. Webpack resolves that manifest before selecting public paths, banners, and copied metadata. The shared source manifest retains its original identity for the app and renderer contract. Never rewrite only the manifest in a completed ZIP.
 
-`src/modules/part-to-whole/package.json` owns the standalone version. Release Please uses the `piechart` component and watches `.releases/piechart` impact records rather than the source module. Version metadata alone is excluded from release attribution; catalog publishing and provisioned rollout are separate policies. Release validation must still pass before assets are published. No release, signing operation, or deployment is performed by changing this configuration.
+The dedicated `release-please-config.part-to-whole.json` tracks Pie and shared ECharts code. A `feat` or `fix` commit that touches an included path counts toward the Pie release. Release Please updates `src/modules/part-to-whole/package.json` and creates tags named `piechart/vVERSION`.
 
-For a releasable Pie change, include a Markdown file outside `.releases/piechart/metadata/` in the same conventional commit as the source change. For example, a `fix(pie): preserve slice colors` commit can add `.releases/piechart/preserve-slice-colors.md` with the text “Preserve slice colors after a data refresh.” Release Please uses the changed path to attribute the commit and the commit message to determine the bump.
+The dedicated manifest starts at 0.3.0, the version of the previous standalone tag, `grafana-echartsparttowhole-panel/v0.3.0`. Check the version and changelog in the first `piechart` release PR before merging.
 
-The previous standalone tag is `grafana-echartsparttowhole-panel/v0.3.0`. Check that the first `piechart` release exceeds 0.3.0 before merging its release PR.
+For manual signing, build first, run the package sign script with the approved signing credentials, then run `archive:standalone pie` to include the signature. See [release prerequisites](../../../../../.github/actions/RELEASES.md).

@@ -139,6 +139,9 @@ Differences worth knowing:
   `grafana-relations-panel`). The standalone panel is versioned on its own: its `%VERSION%` comes from
   `src/modules/relations/package.json` (not a workspace package; release-please bumps it) and it ships
   `src/modules/relations/CHANGELOG.md`. The app keeps the package's own `package.json` and CHANGELOG.
+  Each standalone panel has a release-please config of its own, so a change in shared code counts for it;
+  a new directory in `src/modules` must go into their `exclude-paths` (see "One config for each plugin" in
+  `.github/actions/RELEASES.md`).
   That `package.json` is also the plugin directory `plugin-publish.yml` hands to plugin-ci-workflows'
   `cd.yml`: its `lint`/`typecheck`/`test:ci`/`build` scripts delegate to the echarts package, and its
   `packageManager` and the `.nvmrc` beside it must stay synced to the workspace root, like clock-panel's. Both use the reserved link names from `plugin-metadata.md`. The other

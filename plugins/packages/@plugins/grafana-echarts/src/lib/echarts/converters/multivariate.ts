@@ -86,6 +86,15 @@ export function frameToMultivariate(
 }
 
 /**
+ * The value to draw: the nearest bound of the axis when the value is outside the Min and Max of its
+ * field. ECharts does not clip a radar polygon or a parallel line to the axis range. The tooltip
+ * shows the value of the field (see `getTooltipValueFormatter` in `charts/multivariate.ts`).
+ */
+export function clampToAxis(value: number | null, { min, max }: { min?: number; max?: number }): number | null {
+  return value === null ? null : Math.max(min ?? -Infinity, Math.min(max ?? Infinity, value));
+}
+
+/**
  * Most cells (axes x rows) of the wide frame that `seriesToWideFrame` builds. Series with different metric
  * names and different label sets give one axis and one row each, so the cell count is the square of the
  * series count. This is a render bound, and it is not one of the suggestion limits.
