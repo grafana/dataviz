@@ -2,15 +2,15 @@
 // (`renderer.3`).
 import { type GrafanaTheme2, type TimeRange } from '@grafana/data';
 import { type Notice, type RenderError } from '@grafana/viz-contract/renderer-api';
+import { type Adapter } from './adapter';
 import { hasNoRows } from './computeState';
 import { LOG_PREFIX } from './log';
 import { errorMessage } from './messages';
 import { allNotices } from './notices';
-import { PANELS } from './panels';
 import { isObject, parseSpec } from './parseSpec';
 import { panelType } from './registry';
 import { toTimeRange } from './toPanelData';
-import { type LegendHook, preparePanel, type SpecPanelProps, themeOf } from './toPanelProps';
+import { preparePanel, type SpecPanelProps, themeOf } from './toPanelProps';
 
 export type Prepared = {
   theme: GrafanaTheme2;
@@ -22,10 +22,16 @@ export type Prepared = {
 } & (
   | { kind: 'error'; error: RenderError }
   | { kind: 'no-data'; notices: Notice[]; noValue?: string }
-  | { kind: 'chart'; props: SpecPanelProps; notices: Notice[]; panelName: string }
+  | { kind: 'chart'; props: SpecPanelProps; notices: Notice[]; panelName: string; adapter: Adapter }
 );
 
-export function prepare(input: unknown, legend?: LegendHook): Prepared {
+/** `adapters` has one adapter for each panel type. `session` and `redraw` go to the adapter (`PrepareInput`). */
+export function prepare(
+  input: unknown,
+  adapters: Record<string, Adapter>,
+  session?: object,
+  redraw?: () => void
+): Prepared {
   const parsed = parseSpec(input);
   if (!parsed.ok) {
     // `renderer.3`: the error also goes to the console. A spec that is not correct can still name its theme.
@@ -49,12 +55,14 @@ export function prepare(input: unknown, legend?: LegendHook): Prepared {
   // `state.6`: `<panelName>` is the `name` of the panel row.
   const panelName = panelType(spec.panel.type)?.name ?? spec.panel.type;
   try {
-    const { props, omittedSeries } = preparePanel(spec, PANELS[spec.panel.type], legend);
-    const notices = allNotices(spec, omittedSeries);
+    const adapter = adapters[spec.panel.type];
+    const panel = preparePanel(spec, adapter, session, redraw);
+    const { props } = panel;
+    const notices = allNotices(spec, panel.notices);
     if (hasNoRows(props.data.series)) {
       return { ...base, kind: 'no-data', notices, noValue: props.fieldConfig.defaults.noValue };
     }
-    return { ...base, kind: 'chart', props, notices, panelName };
+    return { ...base, kind: 'chart', props, notices, panelName, adapter };
   } catch (error) {
     // `state.6`: the raw message goes to the console only.
     console.error(LOG_PREFIX, error);
