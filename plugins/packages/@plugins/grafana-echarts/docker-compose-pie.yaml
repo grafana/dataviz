@@ -18,4 +18,4 @@ services:
       - ./dist:/var/lib/grafana/plugins/grafana-echarts-panel
       - ./provisioning/datasources:/etc/grafana/provisioning/datasources
       - ./provisioning/dashboards/default.yaml:/etc/grafana/provisioning/dashboards/default.yaml
-      - ./standalone/pie/dashboards:/etc/grafana/provisioning/dashboards/pie:ro
+      - ./provisioning/standalone/pie:/etc/grafana/provisioning/dashboards/pie:ro
