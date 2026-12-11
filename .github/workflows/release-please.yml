@@ -175,6 +175,7 @@ jobs:
       - name: Validate
         uses: $/.github/actions/plugin-validator
         with:
+          plugin-id: ${{ matrix.release.id }}
           plugin-directory: ${{ matrix.release.dir }}
           zip: release-assets/${{ steps.package.outputs.zip }}
           # The relations version lives in src/modules/relations, not in the

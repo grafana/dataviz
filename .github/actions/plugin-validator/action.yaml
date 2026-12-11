@@ -11,6 +11,10 @@ inputs:
   zip:
     description: Path to the packaged plugin zip.
     required: true
+  plugin-id:
+    description: Release target ID used to scope the core Pie ID exception.
+    required: false
+    default: ''
   source-version:
     description: |
       Version to put in the copied source's package.json. Needed when the
@@ -31,5 +35,6 @@ runs:
         PLUGIN_DIRECTORY: ${{ inputs.plugin-directory }}
         ZIP: ${{ inputs.zip }}
         VALIDATOR_VERSION: ${{ inputs.validator-version }}
+        RELEASE_PLUGIN_ID: ${{ inputs.plugin-id }}
         SOURCE_VERSION: ${{ inputs.source-version }}
       run: bash "$GITHUB_ACTION_PATH/validate.sh" "$PLUGIN_DIRECTORY" "$ZIP"

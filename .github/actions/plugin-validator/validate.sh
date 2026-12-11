@@ -32,11 +32,35 @@ mkdir -p "$workspace/dist-artifacts"
 cp "$zip" "$workspace/dist-artifacts/"
 cp "$(dirname "$0")/config.yaml" "$workspace/.plugin-validator.yaml"
 
-docker run --rm --pull=always --platform=linux/amd64 \
-	-e SKIP_CLAMAV=1 \
-	-v "$workspace:/workspace:ro" \
-	"grafana/plugin-validator-cli:$VALIDATOR_VERSION" \
-	-ghaOutput \
-	-config=/workspace/.plugin-validator.yaml \
-	-sourceCodeUri=file:///workspace \
-	"/workspace/dist-artifacts/$(basename "$zip")"
+run_validator() {
+	docker run --rm --pull=always --platform=linux/amd64 \
+		-e SKIP_CLAMAV=1 \
+		-v "$workspace:/workspace:ro" \
+		"grafana/plugin-validator-cli:$VALIDATOR_VERSION" \
+		"$1" \
+		-config=/workspace/.plugin-validator.yaml \
+		-sourceCodeUri=file:///workspace \
+		"/workspace/dist-artifacts/$(basename "$zip")"
+}
+
+if [[ ${RELEASE_PLUGIN_ID:-} != piechart ]]; then
+	run_validator -ghaOutput
+	exit 0
+fi
+
+# Core Pie keeps its historical ID. Accept only that specific schema finding.
+report="$(mktemp)"
+trap 'rm -rf "$workspace"; rm -f "$report"' EXIT
+status=0
+run_validator -jsonOutput >"$report" || status=$?
+cat "$report"
+if [[ $status == 1 ]] && jq -se --arg title "plugin.json: id: Does not match pattern '^[0-9a-z]+\\-([0-9a-z]+\\-)?(app|panel|datasource)\$'" '
+	length == 1 and (.[0] | .id == "piechart" and
+		([.["plugin-validator"] | to_entries[] | .key as $analyzer |
+			.value[] | select(.Severity == "error") | [$analyzer, .Name, .Title]] ==
+		 [["metadatavalid", "invalid-metadata", $title]]))
+' "$report" >/dev/null; then
+	echo "Accepted the core piechart ID schema exception."
+	exit 0
+fi
+exit "$status"
