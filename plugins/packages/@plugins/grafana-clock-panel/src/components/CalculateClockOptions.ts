@@ -9,7 +9,6 @@ import {
   DescriptionSource,
   QueryCalculation,
 } from 'types';
-import { getMoment } from 'utils';
 
 type QueryRow = {
   time: Moment;
@@ -59,7 +58,14 @@ export function CalculateClockOptions({
       if (!userInputTime) {
         return [now, descriptionText, clockNoValueText];
       }
-      targetTime = moment(replaceVariables(userInputTime)).utcOffset(getMoment(timezone).format('Z'), true);
+      // The typed date is a wall time in the selected zone, placed there rather than parsed in it: the box takes
+      // free text ("07/01/2027 00:00"), and moment.tz applies the zone only to ISO strings without an offset. Placing
+      // the wall time in the zone uses the offset of the target date's own date, so a target across a daylight
+      // saving change is not one hour early or late.
+      const zoneName = timezone && timezone !== 'browser' ? replaceVariables(timezone) : moment.tz.guess();
+      const zone = moment.tz.zone(zoneName) ? zoneName : moment.tz.guess();
+      const wallTime = moment(replaceVariables(userInputTime)).format('YYYY-MM-DDTHH:mm:ss.SSS');
+      targetTime = moment.tz(wallTime, zone);
       break;
     case ClockSource.query:
       const isDataReady = data.state === 'Done' && data.series.length !== 0;
