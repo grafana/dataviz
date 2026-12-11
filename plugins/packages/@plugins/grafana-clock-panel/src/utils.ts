@@ -44,10 +44,10 @@ export function getTimeZoneNames(): string[] {
 }
 
 export function getMoment(tz?: string): Moment {
-  if (!tz) {
+  tz = tz ? getTemplateSrv().replace(tz) : '';
+  // The dashboard zone is the word `browser` for "Browser time". It is not an IANA zone, so the guess replaces it.
+  if (!tz || tz === 'browser') {
     tz = (moment as any).tz.guess();
-  } else {
-    tz = getTemplateSrv().replace(tz);
   }
   return (moment() as any).tz(tz);
 }

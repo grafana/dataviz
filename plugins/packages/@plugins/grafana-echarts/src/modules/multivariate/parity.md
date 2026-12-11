@@ -51,7 +51,7 @@ same data.
 
 Radar derives a per-indicator `max` (each axis's outer bound) from the visible rows;
 parallel omits it so every axis auto-scales independently (each `parallelAxis` is a
-value axis).
+value axis). The standard Min and Max options of a field replace these bounds on its axis.
 
 ### Shaping your query
 
@@ -88,7 +88,11 @@ the wrong chart with no error.
 Keeps the full standard field-config set (Color, Unit, Decimals, Min, Max,
 Display name, No value, Thresholds, Value mappings, Data links), customizing only
 Color (PaletteClassic, byValue + bySeries). Unit and Decimals apply to each axis,
-because each axis is one field. Min/Max do not set the axis range yet. Each row
+because each axis is one field. Min and Max set the range of each axis: a `byName`
+override on one field sets the bounds of that axis only. On radar, Min is the center
+and Max is the outer ring. A value outside the range draws at the nearest end of the axis, and the tooltip shows the value of the field. When Max
+is not set, radar uses the largest visible value, and parallel auto-scales. When that
+largest value is not above Min, each polygon draws at the center of that radar axis. Each row
 takes the classic palette color of its row index, or a `byName` fixed-color override
 on its name. A "Hide in area" (`custom.hideFrom.viz`) override on a number field has
 no effect, because that field is an axis, not a polygon. Hide a row from the legend

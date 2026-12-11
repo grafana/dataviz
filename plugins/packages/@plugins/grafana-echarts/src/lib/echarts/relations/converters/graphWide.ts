@@ -89,7 +89,7 @@ export function frameToGraphWide(
     return null;
   }
 
-  fillPaletteColors(nodes, theme);
+  fillPaletteColors(nodes, links, theme);
   // Preserve endpoint labels for tooltip filters.
   const endpointLabels = resolveEndpointLabelKeys(roles.edgesFrames);
   return { nodes, links, ...(endpointLabels ? { endpointLabels } : {}) };

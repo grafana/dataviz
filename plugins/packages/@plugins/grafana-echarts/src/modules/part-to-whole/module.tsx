@@ -6,6 +6,7 @@ import { isPieVariant } from 'editor/funnel';
 import { PIE_CALC_DEFAULT, partToWholeSeriesTypeOptions } from 'editor/pie';
 import { type EChartsFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { describeOption } from 'lib/grafana/editor/common/describeOption';
 import { addEditorModeOption } from 'lib/grafana/editor/common/editor-mode';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
@@ -66,6 +67,12 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
     // the hidden set by name (see `lib/grafana/fields/seriesConfig.ts`).
     useCustomConfig: (builder) => {
       commonOptionsBuilder.addHideFrom(builder);
+      // The pie reads the override by name (`resolvePieSlices`), so the help text says which override hides a slice.
+      describeOption(
+        builder,
+        'hideFrom',
+        'Viz hides a slice only when a "Fields with name" override names the slice. The name is the display name of the slice, or the name of its field when only one slice comes from that field. A default, or an override with another matcher, hides nothing.'
+      );
     },
   })
   .setPanelOptions((builder) => {

@@ -70,12 +70,12 @@ export interface RelationsMarks {
   adjacency?: ReadonlyMap<string, RelationsAdjacentEdge[]>;
   nodeFilterLabels?: ReadonlyMap<string, NodeFilterLabels>;
   endpointLabels?: GraphEndpointKeys;
-  /** True when any edge enables ad hoc filters. */
-  endpointsFilterable?: boolean;
 }
 
 /** Label keys used to include or exclude a node. */
 export interface NodeFilterLabels {
   sources: string[];
   targets: string[];
+  /** True when an edge that touches the node enables ad hoc filters. The keys then come from those edges only. */
+  filterable: boolean;
 }

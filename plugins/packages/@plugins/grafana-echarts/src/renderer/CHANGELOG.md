@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.24.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.24.0...grafana-echarts-renderer/v0.24.1) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **gauge:** fit the gauges to the new size after a panel resize ([#696](https://github.com/grafana/dataviz/issues/696)) ([fb9e402](https://github.com/grafana/dataviz/commit/fb9e4024cab86d7c73b60b4ba31b98f62dae11c6))
+* **renderer:** add the info-circle and spinner icons to icons.json ([#672](https://github.com/grafana/dataviz/issues/672)) ([#686](https://github.com/grafana/dataviz/issues/686)) ([852c428](https://github.com/grafana/dataviz/commit/852c4283a58eddfc097f3a45f9bff1809bb1147f))
+
 ## [0.24.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.23.1...grafana-echarts-renderer/v0.24.0) (2026-12-10)
 
 
