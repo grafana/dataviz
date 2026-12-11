@@ -450,3 +450,36 @@ describe('frameToBinnedHeatmap - no usable data', () => {
     expect(frameToBinnedHeatmap([frame])).toBeNull();
   });
 });
+
+describe('frameToBinnedHeatmap - one number field per frame', () => {
+  // grafana/dataviz#798: each frame gave its single field the row [0, 1), so
+  // every frame drew in the same row.
+  const oneFieldFrame = (name: string, values: number[]): DataFrame =>
+    toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1, 2] },
+        { name, type: FieldType.number, values },
+      ],
+    });
+
+  it('gives each frame its own row', () => {
+    const result = frameToBinnedHeatmap([oneFieldFrame('A-series', [1, 2]), oneFieldFrame('B-series', [3, 4])]);
+
+    expect(result).not.toBeNull();
+    expect(result!.yBuckets.map((bucket) => bucket.label)).toEqual(['A-series', 'B-series']);
+    expect(result!.yBuckets.map((bucket) => bucket.start)).toEqual([0, 1]);
+    // Two rows x two timestamps, no cell sharing a position with another frame.
+    expect(result!.cells).toHaveLength(4);
+    expect(findCell(result!.cells, 1, 0)).toMatchObject({ value: 1 });
+    expect(findCell(result!.cells, 1, 1)).toMatchObject({ value: 3 });
+    expect(new Set(result!.cells.map((cell) => `${cell.yStart}`)).size).toBe(2);
+  });
+
+  it('keeps the single frame layout', () => {
+    const result = frameToBinnedHeatmap([oneFieldFrame('A-series', [1, 2])]);
+
+    expect(result!.yBuckets.map((bucket) => bucket.start)).toEqual([0]);
+    expect(findCell(result!.cells, 1, 0)).toMatchObject({ yStart: 0, yEnd: 1, value: 1 });
+  });
+});

@@ -198,7 +198,10 @@ function rowsToCells(
   series: DataFrame[],
   keep: (value: number | null) => boolean,
   rowsScale: BinnedHeatmapRowsScale = { type: 'auto' },
-  valueName?: string
+  valueName?: string,
+  // Rows already used by earlier frames: a series per frame must not overlap
+  // the rows of the frame before it (grafana/dataviz#798).
+  rowOffset = 0
 ): FrameHeatmap {
   const xField = frame.fields[0];
   if (!xField || (xField.type !== FieldType.time && xField.type !== FieldType.number)) {
@@ -261,11 +264,12 @@ function rowsToCells(
       const prevRatio = r > 1 ? rows[r - 1].upper / rows[r - 2].upper : logBase;
       yEnd = Number.isFinite(upper) ? upper : yStart * prevRatio;
     } else {
-      yStart = r === 0 ? 0 : rows[r - 1].upper;
+      yStart = rowOffset + (r === 0 ? 0 : rows[r - 1].upper);
       // An open-ended (+Inf) top bucket reuses the previous bucket's height so it
       // stays visible rather than spanning to infinity.
       const prevHeight = r === 0 ? 1 : rows[r - 1].upper - (r === 1 ? 0 : rows[r - 2].upper);
-      yEnd = Number.isFinite(upper) ? upper : yStart + prevHeight;
+      yEnd = Number.isFinite(upper) ? upper : yStart - rowOffset + prevHeight;
+      yEnd += rowOffset;
     }
 
     // With `le` labels the bucket label is the upper bound (the original `le`
@@ -611,13 +615,17 @@ export function frameToBinnedHeatmap(
   let valueField: Field<number> | undefined;
   // Numeric Y scale of the first frame that has one; source buckets otherwise.
   let yScale: BinnedHeatmapYScale | undefined;
+  // Rows used so far by frames whose rows are labelled by field name. Each such
+  // frame gets its own block of rows, so 64 one-field frames show 64 rows
+  // (grafana/dataviz#798); `le` buckets keep their numeric bounds and overlap.
+  let namedRows = 0;
 
   for (const frame of frames) {
     const frameHeatmap =
       frame.meta?.type === 'heatmap-cells'
         ? cellsToCells(frame, keep, rowsScale, sparseLog, denseFits)
         : // heatmap-rows (and timeseries-wide reused as rows).
-          rowsToCells(frame, series, keep, rowsScale, rowsValueName);
+          rowsToCells(frame, series, keep, rowsScale, rowsValueName, namedRows);
 
     if (frameHeatmap.cells.length === 0) {
       continue;
@@ -635,6 +643,9 @@ export function frameToBinnedHeatmap(
     valueField ??= frameHeatmap.valueField;
     xIsTime = xIsTime && frameXIsTime(frame);
     labelsAtBounds = labelsAtBounds && frameHeatmap.labelsAtBounds;
+    if (!frameHeatmap.labelsAtBounds) {
+      namedRows += frameHeatmap.buckets.length;
+    }
     for (const bucket of frameHeatmap.buckets) {
       const key = `${bucket.start}:${bucket.end}`;
       if (!bucketByKey.has(key)) {
