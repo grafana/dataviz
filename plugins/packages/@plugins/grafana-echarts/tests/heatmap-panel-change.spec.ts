@@ -10,8 +10,13 @@ const CORE_PANEL = { fileName: 'heatmap-core-parity-colors.json', panelId: 5 };
 test('a change from core Heatmap to ECharts Heatmap saves the core options', async ({
   copyPanel,
   gotoPanelEditPage,
+  page,
   selectors,
 }) => {
+  // Open the visualization picker on "All visualizations" (`VisualizationSelectPaneTab.Visualizations` is 0).
+  // The default "Suggestions" tab draws a core Histogram preview. That preview fails on this frame
+  // (Grafana 13.1: `xMin` and no `xMax`), and the error page replaces the panel editor.
+  await page.addInitScript(() => sessionStorage.setItem('VisualizationSelectPane.ListMode', '0'));
   const copy = await copyPanel(CORE_PANEL);
   const before = await copy.readSavedVersion();
   const panelEditPage = await gotoPanelEditPage({ dashboard: { uid: copy.uid }, id: copy.panelId });
