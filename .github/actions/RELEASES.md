@@ -258,8 +258,8 @@ not release it yet: a person sets the version and starts `npm-publish.yml`.
 
 1. A PR changes `version` in the `package.json` of the package. npm rejects a version that it already has.
 2. After the merge, start the workflow on `main`: `gh workflow run npm-publish.yml --repo grafana/dataviz --ref main`.
-3. The job tests and builds the package, packs it with `pnpm pack`, and stages the tarball with
-   `npm stage publish`. The version is not public yet.
+3. The job tests and builds the package, packs it with `pnpm pack`, fails if the tarball has no
+   `dist/index.js` or `dist/index.d.ts`, and stages the tarball with `npm stage publish`. The version is not public yet.
 4. A maintainer of the package opens the Staged Packages tab on npmjs.com, makes sure that the files are
    correct, and approves the version with two-factor authentication. The version is then public, with a
    provenance statement.

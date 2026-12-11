@@ -61,6 +61,15 @@ jobs:
         working-directory: plugins/packages/@grafana/table
         run: pnpm pack --pack-destination "$RUNNER_TEMP/npm-pack"
 
+      # `pnpm pack` exits 0 when dist/ is missing, and npm never lets a version
+      # number be used again.
+      - name: Check the tarball
+        run: |
+          files=$(tar -tzf "$RUNNER_TEMP"/npm-pack/grafana-table-*.tgz)
+          for file in package/dist/index.js package/dist/index.d.ts; do
+            grep -qxF "$file" <<<"$files" || { echo "::error::$file is not in the tarball"; exit 1; }
+          done
+
       # Needs npm 11.15.0 or later, which the Node of plugins/.nvmrc has.
       # npm fails here when package.json has a version that npm already has.
       - name: Stage on npm
