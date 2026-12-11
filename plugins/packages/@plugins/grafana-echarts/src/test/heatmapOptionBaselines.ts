@@ -1,6 +1,6 @@
 import { type DataFrame } from '@grafana/data';
 import { LegendDisplayMode } from '@grafana/schema';
-import { leRowsFrame, matrixFrame } from 'test/heatmapCanvas';
+import { denseCellsFrame, leRowsFrame, matrixFrame } from 'test/heatmapCanvas';
 import { type PanelOptions } from 'types';
 
 /**
@@ -49,16 +49,23 @@ export const HEATMAP_OPTION_BASELINES: Record<string, Record<Layout, Entry>> = {
   'rowsFrame.yBucketScale': binnedOnly(parity('le rows Y bucket scale linear')),
   'yAxis.unit': binnedOnly(parity('long unit labels on the Y axis')),
   'yAxis.decimals': binnedOnly(parity('long unit labels on the Y axis')),
-  'yAxis.min': binnedOnly({ baseline: { frame: leRowsFrame, options: { yAxis: { min: 2 } } } }),
-  'yAxis.max': binnedOnly({ baseline: { frame: leRowsFrame, options: { yAxis: { max: 10 } } } }),
+  // The frame has a numeric Y axis, where the bounds are values. On `le` bucket rows, the bounds are row numbers.
+  'yAxis.min': binnedOnly({ baseline: { frame: denseCellsFrame(), options: { yAxis: { min: 2 } } } }),
+  'yAxis.max': binnedOnly({ baseline: { frame: denseCellsFrame(), options: { yAxis: { max: 6 } } } }),
   'yAxis.reverse': binnedOnly(parity('bucket axis labels at the bucket bounds, reversed')),
   'color.mode': binnedOnly(parity('opacity mode, exponential scale, fixed color range')),
   'color.fill': binnedOnly(parity('opacity mode, exponential scale, fixed color range')),
   'color.scale': binnedOnly(parity('opacity mode, exponential scale, fixed color range')),
-  'color.exponent': binnedOnly(parity('opacity mode, exponential scale, fixed color range')),
+  // The parity baseline uses the default exponent (0.5) and the data minimum, so it does not depend on these two options.
+  'color.exponent': binnedOnly({
+    baseline: {
+      frame: leRowsFrame,
+      options: { color: { mode: 'opacity', fill: 'blue', scale: 'exponential', exponent: 0.2 } },
+    },
+  }),
   'color.steps': binnedOnly(parity('core scheme with few steps, reversed')),
   'color.reverse': binnedOnly(parity('core scheme with few steps, reversed')),
-  'color.min': binnedOnly(parity('opacity mode, exponential scale, fixed color range')),
+  'color.min': binnedOnly({ baseline: { frame: leRowsFrame, options: { color: { min: 4 } } } }),
   'color.max': binnedOnly(parity('opacity mode, exponential scale, fixed color range')),
   cellGap: binnedOnly(parity('cell gap with hidden empty cells')),
   'rowsFrame.value': binnedOnly(noDrawing),
