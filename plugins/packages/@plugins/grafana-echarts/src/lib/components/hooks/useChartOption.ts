@@ -241,8 +241,11 @@ export function useChartOption(
     // leave stale components behind. Replacing in place also keeps the instance
     // warm for transitions, unlike a full chart.clear() + setOption reset.
     // https://echarts.apache.org/en/api.html#echartsInstance.setOption
-    // `lazyUpdate` delays the layout until the positions are on the new series model.
-    chart.setOption(option, keepForceLayout ? { notMerge: true, lazyUpdate: true } : { notMerge: true });
+    // `lazyUpdate` delays the layout until the positions are on the new series model. With a brush, it leaves
+    // the update to the brush action below. Without it, `setOption` and the action each update and paint
+    // the chart, which draws each element two times.
+    const lazyUpdate = keepForceLayout || brushChart.current != null;
+    chart.setOption(option, lazyUpdate ? { notMerge: true, lazyUpdate: true } : { notMerge: true });
     if (keepForceLayout) {
       restoreForcePositions(chart, option, forceLayout.positions);
     }
@@ -251,7 +254,9 @@ export function useChartOption(
     // `notMerge` recreates the brush component, so arm it after each brush rebuild.
     // Removing the component disposes its controller and releases the pan mutex.
     if (brushChart.current) {
-      chart.dispatchAction(brushAction.current);
+      // `flush` paints in this task, as `setOption` does when it runs the update.
+      // https://echarts.apache.org/en/api.html#echartsInstance.dispatchAction
+      chart.dispatchAction(brushAction.current, { flush: true });
     }
     // `notMerge` also resets the treemap view root, so set the drilled-down root again.
     const treemapRoot = treemapRootRef?.current;

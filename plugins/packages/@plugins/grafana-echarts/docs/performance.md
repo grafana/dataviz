@@ -469,51 +469,60 @@ No performance lever reaches the heatmap cell layer. This section records how th
 
 `pnpm run bench:heatmap-vs-core` opens each panel alone in a running Grafana. The two panels have equal options and get the same generated frame. The command and the definition of each measure are in [scripts/bench/README.md](../scripts/bench/README.md#benchheatmap-vs-core).
 
-The reference operation was on 2026-12-04 with Grafana Enterprise 13.3.0, ECharts 6.1.0, the production build of the plugin, and headless Chromium 159.0.8154.6 on an Apple M4 Pro. The viewport was 1200 by 700 pixels. Each number is the median of five pages after one warmup page.
-
-The rows for 1,000 and 10,000 cells are from a second operation on 2026-12-10, after the panel started to load its script files before the data arrives. The first draw in the rows for 100,000 and 500,000 cells is from 2026-12-04, and it includes approximately 300 ms that the panel no longer adds.
+The reference operation was on 2026-12-11 with Grafana Enterprise 13.3.0, ECharts 6.1.0, the production build of the plugin, and headless Chromium 159.0.8154.6 on an Apple M4 Pro. The viewport was 1200 by 700 pixels. Each number is the median of five pages after one warmup page.
 
 The times have a resolution of one animation frame, which is approximately 17 ms. Absolute numbers depend on the machine. Compare the ratios.
 
 ## Results
 
-| Shape  |   Cells | Panel   | First draw |    Resize | Time range |  Hover |   Heap |
-| ------ | ------: | ------- | ---------: | --------: | ---------: | -----: | -----: |
-| dense  |   1,000 | Core    |      32 ms |     17 ms |      11 ms |  16 ms |  28 MB |
-| dense  |   1,000 | ECharts |      73 ms |     33 ms |      28 ms |  17 ms |  33 MB |
-| dense  |   1,000 | Ratio   |       2.3x |      2.0x |       2.5x |   1.0x |   1.2x |
-| dense  |  10,000 | Core    |      45 ms |     19 ms |      15 ms |  16 ms |  29 MB |
-| dense  |  10,000 | ECharts |     459 ms |    416 ms |     406 ms |  16 ms |  50 MB |
-| dense  |  10,000 | Ratio   |      10.1x |     22.2x |      26.5x |   1.1x |   1.7x |
-| dense  | 100,000 | Core    |      87 ms |     69 ms |      43 ms |  13 ms |  39 MB |
-| dense  | 100,000 | ECharts |   4,985 ms |  4,407 ms |   4,390 ms |  51 ms | 151 MB |
-| dense  | 100,000 | Ratio   |      57.4x |     63.5x |     103.1x |   3.9x |   3.9x |
-| dense  | 500,000 | Core    |     333 ms |    245 ms |     169 ms |  16 ms |  69 MB |
-| dense  | 500,000 | ECharts |  96,592 ms | 74,312 ms |  74,202 ms | 184 ms | 699 MB |
-| dense  | 500,000 | Ratio   |     290.5x |    303.5x |     440.1x |  11.3x |  10.1x |
-| sparse |   1,000 | Core    |      25 ms |     17 ms |      11 ms |  16 ms |  28 MB |
-| sparse |   1,000 | ECharts |      70 ms |     33 ms |      31 ms |  17 ms |  33 MB |
-| sparse |   1,000 | Ratio   |       2.8x |      2.0x |       2.7x |   1.1x |   1.2x |
-| sparse |  10,000 | Core    |      46 ms |     18 ms |      16 ms |  16 ms |  29 MB |
-| sparse |  10,000 | ECharts |     451 ms |    416 ms |     407 ms |  17 ms |  51 MB |
-| sparse |  10,000 | Ratio   |       9.8x |     22.7x |      25.6x |   1.1x |   1.7x |
-| sparse | 100,000 | Core    |      98 ms |     81 ms |      46 ms |  15 ms |  39 MB |
-| sparse | 100,000 | ECharts |   4,775 ms |  4,342 ms |   4,345 ms |  49 ms | 157 MB |
-| sparse | 100,000 | Ratio   |      48.7x |     53.6x |      94.9x |   3.1x |   4.0x |
-| sparse | 500,000 | Core    |     427 ms |    317 ms |     214 ms |  16 ms |  77 MB |
-| sparse | 500,000 | ECharts | 113,329 ms | 83,647 ms |  80,963 ms | 195 ms | 784 MB |
-| sparse | 500,000 | Ratio   |     265.7x |    263.7x |     378.0x |  12.4x |  10.2x |
+| Shape  |   Cells | Panel   | First draw | Resize | Time range |  Hover |  Heap |
+| ------ | ------: | ------- | ---------: | -----: | ---------: | -----: | ----: |
+| dense  |   1,000 | Core    |      32 ms |  17 ms |      12 ms |  17 ms | 28 MB |
+| dense  |   1,000 | ECharts |      50 ms |  33 ms |      16 ms |  17 ms | 33 MB |
+| dense  |   1,000 | Ratio   |       1.6x |   2.0x |       1.3x |   1.0x |  1.2x |
+| dense  |  10,000 | Core    |      41 ms |  17 ms |      13 ms |  16 ms | 29 MB |
+| dense  |  10,000 | ECharts |      62 ms |  33 ms |      28 ms |  17 ms | 33 MB |
+| dense  |  10,000 | Ratio   |       1.5x |   1.9x |       2.2x |   1.0x |  1.1x |
+| dense  | 100,000 | Core    |      93 ms |  68 ms |      48 ms |  14 ms | 38 MB |
+| dense  | 100,000 | ECharts |      98 ms |  89 ms |      73 ms |  37 ms | 40 MB |
+| dense  | 100,000 | Ratio   |       1.1x |   1.3x |       1.5x |   2.7x |  1.1x |
+| dense  | 500,000 | Core    |     346 ms | 256 ms |     176 ms |  17 ms | 68 MB |
+| dense  | 500,000 | ECharts |     344 ms | 436 ms |     346 ms | 112 ms | 74 MB |
+| dense  | 500,000 | Ratio   |       1.0x |   1.7x |       2.0x |   6.8x |  1.1x |
+| sparse |   1,000 | Core    |      33 ms |  16 ms |      10 ms |  16 ms | 28 MB |
+| sparse |   1,000 | ECharts |      54 ms |  33 ms |      23 ms |  17 ms | 34 MB |
+| sparse |   1,000 | Ratio   |       1.6x |   2.1x |       2.2x |   1.0x |  1.2x |
+| sparse |  10,000 | Core    |      44 ms |  19 ms |      19 ms |  16 ms | 29 MB |
+| sparse |  10,000 | ECharts |      61 ms |  33 ms |      22 ms |  17 ms | 33 MB |
+| sparse |  10,000 | Ratio   |       1.4x |   1.7x |       1.2x |   1.1x |  1.1x |
+| sparse | 100,000 | Core    |     109 ms |  78 ms |      51 ms |  17 ms | 39 MB |
+| sparse | 100,000 | ECharts |     111 ms |  81 ms |      79 ms |  29 ms | 45 MB |
+| sparse | 100,000 | Ratio   |       1.0x |   1.0x |       1.6x |   1.8x |  1.2x |
+| sparse | 500,000 | Core    |     470 ms | 338 ms |     244 ms |  16 ms | 76 MB |
+| sparse | 500,000 | ECharts |     418 ms | 468 ms |     420 ms | 110 ms | 99 MB |
+| sparse | 500,000 | Ratio   |       0.9x |   1.4x |       1.7x |   6.7x |  1.3x |
 
-The sparse ECharts row at 500,000 cells is the median of two pages, because the operation was stopped there.
+The calculate-from-data shape was measured only at 1,000 cells, where it agrees with the dense shape: 35 ms (core) and 69 ms (ECharts) for the first draw, 16 ms and 33 ms for a resize, 13 ms and 26 ms for a time range, 16 ms and 16 ms for hover, and 28 MB and 34 MB of heap. The larger `calculate-*` cases were not measured. The panel calculates the buckets with the core transformer, which gives one dense cells frame, so the cell layer does the same work as for the dense shape.
 
-The calculate-from-data shape was measured only at 1,000 cells, where it agrees with the dense shape: 34 ms (core) and 77 ms (ECharts) for the first draw, 17 ms and 33 ms for a resize, 10 ms and 31 ms for a time range, 16 ms and 17 ms for hover, and 28 MB and 34 MB of heap. The larger `calculate-*` cases were not measured. The panel calculates the buckets with the core transformer, which gives one dense cells frame, so the cell layer does the same work as for the dense shape.
+Two results are not related to the frame shape:
 
-Three results are not related to the frame shape:
-
-- The first draw of the ECharts panel is approximately 40 ms longer than its redraw at 1,000 and 10,000 cells. This is a fixed cost that does not come from the cells.
+- The first draw of the ECharts panel is approximately 20 ms to 30 ms longer than its redraw at 1,000 and 10,000 cells. This is a fixed cost that does not come from the cells.
   The panel loads its script files (`echarts.js`, 871 KiB, and four other chunks) when its entry file loads, which is before the data arrives. Grafana first renders the panel when the data arrives. A panel that is ready at that time renders with no Suspense fallback. This is necessary because React holds the content back for 300 ms after it shows a fallback.
-- The ECharts draw time increases faster than the number of cells. Five times the cells (100,000 to 500,000) take 17 times the time.
 - The dense shape and the sparse shape are almost equal at each size.
+
+## How the panel draws the cells
+
+Below 3,000 cells (`HEATMAP_LARGE_THRESHOLD`), each cell is one element of an ECharts custom series. One element takes approximately 5 µs to update and paint. One cell of core takes approximately 0.5 µs. Thus this mode is in budget only for some thousand cells.
+
+From 3,000 cells, the panel draws in large mode: the cells of one color are one path (`getLargeBinnedHeatmapSeries`), and the path finds the cell below the pointer for the tooltip. A heatmap with a cartesian overlay does not use the large mode. The differences that a user can see are in the [parity notes of the Heatmap module](../src/modules/heatmap/parity.md#notes--known-limitations).
+
+Before the large mode, on 2026-12-04, a resize took 416 ms at 10,000 cells, 4,407 ms at 100,000 cells and 74,312 ms at 500,000 cells. The heap was 699 MB at 500,000 cells. There were three causes:
+
+- From 3,000 items, ECharts paints 400 items of a series in each animation frame (`progressive`). 10,000 cells took 25 frames.
+- For each new option, the panel made two updates and two paints of the chart: one for `setOption`, and one for the action that arms the time brush. `useChartOption` now leaves the update to that action. This applies to each chart that has a time brush, not only to the heatmap.
+- Each cell was one element, at 500,000 cells also.
+
+A resize paints the chart two times: zrender paints the elements at the new size, and then ECharts updates and paints them. Thus a resize takes longer than a time range change at 500,000 cells.
 
 ## Budgets
 
@@ -533,8 +542,8 @@ These cells are over the budget, for the dense shape and the sparse shape:
 
 | Measure    | 1,000 | 10,000 | 100,000 | 500,000 |
 | ---------- | ----- | ------ | ------- | ------- |
-| First draw | In    | Over   | Over    | Over    |
-| Resize     | In    | Over   | Over    | Over    |
-| Time range | In    | Over   | Over    | Over    |
+| First draw | In    | In     | In      | In      |
+| Resize     | In    | In     | In      | In      |
+| Time range | In    | In     | In      | In      |
 | Hover      | In    | In     | In      | Over    |
-| Heap       | In    | In     | Over    | Over    |
+| Heap       | In    | In     | In      | In      |
