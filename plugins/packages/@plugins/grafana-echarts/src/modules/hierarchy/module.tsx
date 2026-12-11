@@ -45,6 +45,18 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
       },
     });
 
+    // The levels of a flat frame (see `frameToHierarchy`). A flame graph frame has its own levels.
+    // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/add-panel-options
+    builder.addStringArray({
+      path: 'hierarchyLevels',
+      name: 'Levels',
+      description:
+        'The fields or labels that make the levels, top level first. Empty: each text field is a level, in field order.',
+      category: ['Hierarchy'],
+      defaultValue: [],
+      settings: { placeholder: 'Field or label name' },
+    });
+
     commonOptionsBuilder.addLegendOptions(builder);
     // `singleOnly`: a hierarchy hover is always one node, so "All" has nothing to
     // list. Note `hierarchyChartModule` does *not* set `singleTooltipOnly`, so a

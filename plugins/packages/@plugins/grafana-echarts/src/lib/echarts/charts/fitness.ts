@@ -410,11 +410,10 @@ export const scorePartToWhole = (summary: PanelDataSummary): VisualizationSugges
  * supplier used to do, in a copy that had already drifted).
  *
  * **It cannot share part-to-whole's shape tolerance, though.** This family has no
- * `reduceOptions`: the flat path of `frameToHierarchy` emits one node per *row* of
- * each frame, labelled by the string field or the name of the series. So where
- * a pie reduces a five-series time series to five slices, a treemap over the same
- * data would draw one node per timestamp, each with the name of its series — hence the explicit
- * `isSnapshotShape` gate here, which keeps a time dimension out.
+ * `reduceOptions`: the flat path of `frameToHierarchy` reduces a time series to its
+ * last value that is not null, and the user cannot select another calculation. So
+ * the explicit `isSnapshotShape` gate here keeps a time dimension out until the
+ * panel has the standard Value options (grafana/dataviz#721).
  *
  * Both flame-graph signals are checked. `meta.preferredVisualisationType` is
  * Grafana's canonical one and the summary surfaces it directly; the nested-set

@@ -899,6 +899,128 @@
           }
         ]
       }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 52 },
+      "id": 16,
+      "panels": [],
+      "title": "Levels from fields and labels (#712)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "A table with three text fields. Each text field is one level, in field order. The Levels option is empty.",
+      "gridPos": { "h": 10, "w": 8, "x": 0, "y": 53 },
+      "id": 17,
+      "options": {
+        "seriesType": "treemap",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "region,country,city,requests\nEurope,Germany,Berlin,420\nEurope,Germany,Munich,310\nEurope,France,Paris,510\nEurope,France,Lyon,120\nEurope,Spain,Madrid,260\nAmericas,USA,New York,640\nAmericas,USA,Chicago,280\nAmericas,USA,Seattle,190\nAmericas,Brazil,Sao Paulo,330\nAsia,Japan,Tokyo,560\nAsia,Japan,Osaka,210\nAsia,India,Mumbai,450"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": { "fields": {}, "conversions": [{ "targetField": "requests", "destinationType": "number" }] }
+        }
+      ],
+      "title": "Treemap: table with three text fields",
+      "type": "grafana-echartshierarchy-panel",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "The same table. The Levels option is country, city, so the region is not a level.",
+      "gridPos": { "h": 10, "w": 8, "x": 8, "y": 53 },
+      "id": 18,
+      "options": {
+        "seriesType": "sunburst",
+        "hierarchyLevels": ["country", "city"],
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "region,country,city,requests\nEurope,Germany,Berlin,420\nEurope,Germany,Munich,310\nEurope,France,Paris,510\nEurope,France,Lyon,120\nEurope,Spain,Madrid,260\nAmericas,USA,New York,640\nAmericas,USA,Chicago,280\nAmericas,USA,Seattle,190\nAmericas,Brazil,Sao Paulo,330\nAsia,Japan,Tokyo,560\nAsia,Japan,Osaka,210\nAsia,India,Mumbai,450"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": { "fields": {}, "conversions": [{ "targetField": "requests", "destinationType": "number" }] }
+        }
+      ],
+      "title": "Sunburst: Levels option (country, city)",
+      "type": "grafana-echartshierarchy-panel",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Five time series with the labels namespace and pod. Each series is one node: its last value. The Levels option is namespace, pod.",
+      "gridPos": { "h": 10, "w": 8, "x": 16, "y": 53 },
+      "id": 19,
+      "options": {
+        "seriesType": "treemap",
+        "hierarchyLevels": ["namespace", "pod"],
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "labels": "namespace=prod,pod=api-1",
+          "min": 40,
+          "max": 90
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "B",
+          "scenarioId": "random_walk",
+          "labels": "namespace=prod,pod=api-2",
+          "min": 40,
+          "max": 90
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "C",
+          "scenarioId": "random_walk",
+          "labels": "namespace=prod,pod=db-1",
+          "min": 20,
+          "max": 60
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "D",
+          "scenarioId": "random_walk",
+          "labels": "namespace=dev,pod=api-1",
+          "min": 10,
+          "max": 30
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "E",
+          "scenarioId": "random_walk",
+          "labels": "namespace=dev,pod=db-1",
+          "min": 5,
+          "max": 20
+        }
+      ],
+      "title": "Treemap: time series with labels (namespace, pod)",
+      "type": "grafana-echartshierarchy-panel",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] }
     }
   ],
   "refresh": "",
