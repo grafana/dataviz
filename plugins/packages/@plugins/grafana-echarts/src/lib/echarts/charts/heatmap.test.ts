@@ -13,6 +13,8 @@ import { AxisPlacement, LegendDisplayMode, type VizLegendOptions } from '@grafan
 import { type YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { seriesTypePath } from 'editor/constants';
 import { AXIS_OFFSET_STEP } from 'lib/echarts/axes/yAxes';
+import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
+import { ANNOTATION_SERIES_ID } from 'lib/echarts/options/annotations';
 import {
   COLOR_SCHEMES,
   HEATMAP_VALUE_DIM,
@@ -384,6 +386,42 @@ describe('heatmapChartModule.buildOption series composition', () => {
     // Bucket axis is index 0, so unit axes start at 1 (bytes) and 2 (percent).
     expect(series[1]).toMatchObject({ yAxisIndex: 1 });
     expect(series[2]).toMatchObject({ yAxisIndex: 2 });
+  });
+
+  // A point and a region in the time range of the panel.
+  const annotations = [
+    toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1783139000000, 1783143000000] },
+        { name: 'timeEnd', type: FieldType.time, values: [null, 1783145500000] },
+        { name: 'isRegion', type: FieldType.boolean, values: [false, true] },
+      ],
+    }),
+  ];
+
+  it('appends the annotation lines and markers after the cells, with no region band (core Heatmap)', () => {
+    const series = seriesOf(
+      buildHeatmapOption({ ...makeContext([heatmapFrame()]), annotations }, { isGrafanaLegend: true })
+    );
+    expect(series.map((entry) => entry.id)).toEqual([undefined, ANNOTATION_SERIES_ID, ANNOTATION_MARKER_SERIES_ID]);
+    // One line for the point and one for each edge of the region.
+    expect(series[1]).toMatchObject({ markLine: { data: { length: 3 } }, markArea: { data: [] } });
+    expect(series[2]).toMatchObject({ data: { length: 2 } });
+  });
+
+  it('keeps the annotations on the empty plot, when a legend click hides each series', () => {
+    // The legend strips the number fields of a hidden series, so the frame has no cell.
+    const hidden = toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [{ name: 'time', type: FieldType.time, values: [1783137094497, 1783140694497] }],
+    });
+    const series = seriesOf(buildHeatmapOption({ ...makeContext([hidden]), annotations }, { isGrafanaLegend: true }));
+    expect(series.map((entry) => entry.id)).toEqual([ANNOTATION_SERIES_ID, ANNOTATION_MARKER_SERIES_ID]);
+  });
+
+  it('draws no annotations on a value x axis', () => {
+    const numericX = { ...makeContext([numericXHeatmapFrame()]), annotations };
+    expect(seriesOf(buildHeatmapOption(numericX, { isGrafanaLegend: true }))).toHaveLength(1);
   });
 });
 

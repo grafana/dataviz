@@ -1,7 +1,8 @@
 import { type DataFrame } from '@grafana/data';
-import { screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { getChart } from 'test/canvas';
 import { gaugeFieldConfig, gaugeFrame, gaugeOptions, renderGauge } from 'test/gaugeCanvas';
-import { height, width } from 'test/panel';
+import { getComponent, height, waitForFinished, width } from 'test/panel';
 import { clickAt, renderTooltipPanel } from 'test/tooltipPointer';
 
 // Data links of the gauge panel: a click on a gauge, through the real pointer pipeline of ZRender. The claims
@@ -74,6 +75,26 @@ describe('gauge data links', () => {
     await clickAt(chart, width / 4, height / 2);
     expect(hrefs).toEqual([]);
     await clickAt(chart, (width * 3) / 4, height / 2);
+    expect(hrefs).toEqual(['example.com/1']);
+  });
+
+  it('moves the pointer targets to the new cells after a panel resize', async () => {
+    const frame = gaugeFrame({ cpu: [72], memory: [35] });
+    // The second value has the link. After the resize, its cell is the right half of the wider panel.
+    frame.fields[1].config = linkedConfig(1);
+    const start = getComponent([frame], 'gauge', gaugeOptions(), undefined, undefined, 'gauge');
+    const { container, rerender } = render(start);
+    const { chart } = getChart(container);
+    await waitForFinished(chart);
+    // The same data and options, so only the size changes.
+    const props = { ...start.props.children.props, width: width * 2 };
+    rerender(getComponent([frame], 'gauge', undefined, undefined, props, 'gauge'));
+    await waitForFinished(chart);
+
+    // The right half of the old panel is now in the cell of the first value.
+    await clickAt(chart!, (width * 3) / 4, height / 2);
+    expect(hrefs).toEqual([]);
+    await clickAt(chart!, (width * 3) / 2, height / 2);
     expect(hrefs).toEqual(['example.com/1']);
   });
 

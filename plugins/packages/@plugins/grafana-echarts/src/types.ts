@@ -191,7 +191,7 @@ export interface PanelOptions
   [editorModePath]?: EditorMode;
   heatmapColorScheme?: HeatmapColorScheme;
 
-  /** The core annotation options of the cartesian panel (`OptionsWithAnnotations` in @grafana/schema). */
+  /** The core annotation options of the cartesian and heatmap panels (`OptionsWithAnnotations` in @grafana/schema). */
   annotations?: VizAnnotations;
 
   /** The core "Time zone" option of Time series. The chart uses the first zone (`resolveTimeZone`). */

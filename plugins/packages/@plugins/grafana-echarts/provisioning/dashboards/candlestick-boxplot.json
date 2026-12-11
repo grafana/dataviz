@@ -335,6 +335,54 @@
       ],
       "title": "ECharts Boxplot — five-number summary from CSV content",
       "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Two queries draw two boxplot series side by side, with one legend item for each. The series name is the frame name, then the refId. Query B has no Wed row, so the second series has a gap in that category.",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 19
+      },
+      "id": 6,
+      "options": {
+        "seriesType": "boxplot",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "Category,min,q1,median,q3,max\nMon,2,5,7,9,14\nTue,3,6,8,11,15\nWed,1,4,6,8,12\nThu,4,7,10,13,18\nFri,2,6,9,12,16"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "B",
+          "scenarioId": "csv_content",
+          "csvContent": "Category,min,q1,median,q3,max\nMon,4,6,9,11,13\nTue,2,5,7,10,17\nThu,5,8,11,12,15\nFri,1,3,5,8,11"
+        }
+      ],
+      "title": "ECharts Boxplot — two queries side by side, one missing category",
+      "type": "grafana-echartscartesian-panel"
     }
   ],
   "refresh": "",

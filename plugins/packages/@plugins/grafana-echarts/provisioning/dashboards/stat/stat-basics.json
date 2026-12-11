@@ -5089,6 +5089,118 @@
         "wideLayout": true,
         "showPercentChange": false
       }
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"schema\":{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"config\":{\"interval\":180000}},{\"name\":\"cpu\",\"type\":\"number\"}]},\"data\":{\"values\":[[1785283200000,1785283380000,1785283560000,1785283740000,1785283920000,1785284100000,1785284280000,1785284460000,1785284640000,1785284820000,1785285000000,1785285180000,1785285360000,1785285540000,1785285720000,1785285900000,1785286080000,1785286260000,1785286440000,1785286620000,1785286800000,1785286980000,1785287160000,1785287340000,1785287520000,1785287700000,1785287880000,1785288060000,1785288240000,1785288420000,1785288600000,1785288780000,1785288960000,1785289140000,1785289320000,1785289500000,1785289680000,1785289860000,1785290040000,1785290220000,1785290400000,1785290760000,1785290580000,1785290940000,1785291120000,1785291300000,1785291480000,1785291660000,1785291840000,1785292020000,1785292200000,1785292380000,1785292560000,1785292740000,1785292920000,1785293100000,1785293280000,1785293460000,1785293640000,1785293820000,1785294000000,1785294180000,1785294360000,1785294540000,1785294720000,1785294900000,1785295080000,1785295260000,1785295440000,1785295620000,1785295800000,1785295980000,1785296160000,1785296340000,1785296520000,1785296700000,1785296880000,1785297060000,1785297240000,1785297420000,1785297600000,1785297780000,1785297960000,1785298140000,1785298320000,1785298500000,1785298680000,1785298860000,1785299040000,1785299220000,1785299400000,1785299580000,1785299760000,1785299940000,1785300120000,1785300300000,1785300480000,1785300660000,1785300840000,1785301020000],[50,54,57,60,63,65,66,67,67,67,66,65,64,63,62,62,62,62,63,64,65,66,67,67,67,67,65,63,61,58,55,51,47,44,41,38,36,35,34,34,34,35,34,36,37,38,38,38,38,37,36,35,34,33,32,32,33,34,36,38,41,45,48,52,55,58,61,63,65,66,66,66,65,65,64,63,62,62,62,62,63,64,65,66,67,68,68,68,67,65,62,60,56,53,49,46,42,40,37,36]]}}]",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          }
+        }
+      ],
+      "id": 77,
+      "type": "grafana-echartsstat-panel",
+      "title": "ECharts: Sparkline rows swapped in a long series",
+      "description": "The time field has an interval of 3 minutes. The frame has 100 rows in time order, except the rows at 02:03 and 02:06, which are swapped. The sparkline draws one line with no gap.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 252
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "stat",
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "panelId": 77,
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          }
+        }
+      ],
+      "id": 78,
+      "type": "stat",
+      "pluginVersion": "13.3.0",
+      "title": "Core: Sparkline rows swapped in a long series",
+      "description": "The core Stat panel with the data of the ECharts panel and the same options, for comparison.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 252
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
     }
   ],
   "refresh": "",

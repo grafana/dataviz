@@ -1,13 +1,20 @@
-import { type DataFrame, type Field, type GrafanaTheme2, type TimeRange } from '@grafana/data';
+import {
+  type DataFrame,
+  type Field,
+  formatLabels,
+  type GrafanaTheme2,
+  outerJoinDataFrames,
+  type TimeRange,
+} from '@grafana/data';
 import { type BoxplotSeriesOption, type CandlestickSeriesOption } from 'echarts';
 import { type EChartsFieldConfig, type MultiValueSeriesType } from 'editor/types';
 import { type ChartContext, type ChartDataIssue, type MultiValueCartesianOption } from 'lib/echarts/charts/types';
 import { findCategoricalFrame, framesHaveTimeField, resolveCategoriesFromFrame } from 'lib/echarts/converters/frames';
 import { type CategoryCartesianData } from 'lib/echarts/converters/types';
 import { getSeriesColor } from 'lib/echarts/style';
-import { getSeriesColorOverride } from 'lib/grafana/fields/seriesConfig';
+import { getHiddenSeriesNames, getSeriesColorOverride } from 'lib/grafana/fields/seriesConfig';
 import { filterUnsupportedFields } from 'lib/grafana/filtering';
-import { isNumberField, isTimeField } from 'lib/grafana/narrowing';
+import { isNumberField, isStringField, isTimeField } from 'lib/grafana/narrowing';
 import { type FieldTypedDataFrame } from 'lib/grafana/types';
 
 // Multi-value cartesian series carry several aligned dimensions per x position
@@ -42,7 +49,7 @@ function frameHasNumericFieldsNamed(frame: DataFrame, names: string[]): boolean 
  * multi-series frame (e.g. four metric columns) must never be mistaken for a
  * candlestick/boxplot. The names mirror what `buildCandlestick`/`buildBoxplot`
  * map, so detection and rendering stay in agreement. Only the first frame with a
- * numeric field is inspected, matching the converter's single-frame model.
+ * numeric field is inspected.
  */
 export function resolveMultiValueSeriesType(frames: DataFrame[]): MultiValueSeriesType | undefined {
   const frame = findCategoricalFrame(frames);
@@ -63,9 +70,10 @@ export function framesLookMultiValue(frames: DataFrame[]): boolean {
   return resolveMultiValueSeriesType(frames) !== undefined;
 }
 
-/** Positional dimension array for one row: `field.values[row] ?? null` per field. */
-function rowValues(fields: Array<Field<number>>, row: number) {
-  return fields.map((field) => field.values[row] ?? null);
+/** Positional dimension array for one row: `field.values[row] ?? null` per field. No row gives all `null` (a gap). */
+function rowValues(fields: Array<Field<number>>, row: number | undefined) {
+  // Index -1 has no value, so a missing row reads as `null` in the same way as a missing value.
+  return fields.map((field) => field.values[row ?? -1] ?? null);
 }
 
 /**
@@ -149,21 +157,123 @@ export function resolveMultiValueFields(
  * data (dimension) order and `rows[dataIndex]` giving the frame row each item
  * was built from. The row indirection matters because time-based frames drop
  * rows outside the dashboard range (see `resolveRowIndices`), so `dataIndex` is
- * not the frame row. Consumed by the tooltip footer to resolve data links.
+ * not the frame row. A boxplot item of a category that its frame does not have
+ * has no row. Consumed by the tooltip footer to resolve data links.
  */
 export interface MultiValueSourceMapping {
   fields: Array<Field<number>>;
-  rows: number[];
+  rows: Array<number | undefined>;
 }
 
-/** {@link MultiValueSourceMapping} for a context, or `null` when unavailable. */
-export function resolveMultiValueSources(ctx: ChartContext<MultiValueSeriesType>): MultiValueSourceMapping | null {
-  const frame = findCategoricalFrame(filterUnsupportedFields(ctx.frames));
-  if (!frame) {
-    return null;
+/** One {@link MultiValueSourceMapping} for each drawn series, in series order. Empty when unavailable. */
+export function resolveMultiValueSources(ctx: ChartContext<MultiValueSeriesType>): MultiValueSourceMapping[] {
+  const frames = filterUnsupportedFields(ctx.frames);
+  if (ctx.seriesType === 'boxplot') {
+    // A series hidden with the legend is not drawn, so it has no series index (see `buildMultiValueOption`).
+    const { series } = resolveBoxplotSeries(frames, ctx.timeRange);
+    const hidden = getHiddenSeriesNames(
+      ctx.fieldConfig,
+      series.map(({ name }) => name)
+    );
+    return series.filter(({ name }) => !hidden.has(name));
   }
-  const fields = resolveMultiValueFields(frame, ctx.seriesType);
-  return fields ? { fields, rows: resolveRowIndices(frame, ctx.timeRange) } : null;
+  const frame = findCategoricalFrame(frames);
+  const fields = frame && resolveMultiValueFields(frame, ctx.seriesType);
+  return frame && fields ? [{ fields, rows: resolveRowIndices(frame, ctx.timeRange) }] : [];
+}
+
+/** The time or category field of a frame: the x value of each row. */
+const isXField = (field: Field) => isTimeField(field) || isStringField(field);
+
+/**
+ * The frames a boxplot draws, one series for each. Each frame with a full field set is one series. If no frame
+ * has the full set, the frames are joined on their time or category field, and the joined frame is the one series.
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/transformations/transformers/joinDataFrames.ts
+ */
+function resolveBoxplotFrames(frames: DataFrame[]): DataFrame[] {
+  const full = frames.filter((frame) => resolveMultiValueFields(frame, 'boxplot') !== null);
+  if (full.length > 0 || frames.length < 2 || !frames.every((frame) => frame.fields.some(isXField))) {
+    return full;
+  }
+  const joined = outerJoinDataFrames({ frames, joinBy: isXField });
+  return joined && frameHasNumericFieldsNamed(joined, BOXPLOT_FIELDS) ? [joined] : [];
+}
+
+/**
+ * The name of each boxplot series: the frame name, then the refId. A legend item and a color override act on a
+ * name, so each name is unique. One query can return several frames with the same name (for example, one for each
+ * host), so a name that repeats gets the labels of the frame. A name that still repeats gets a number, from 2.
+ * A number never makes the name of another frame, so a frame keeps the name that it has without the numbers.
+ */
+function boxplotSeriesNames(frames: DataFrame[]): string[] {
+  const base = frames.map((frame) => seriesName(frame, frame.refId ?? 'Boxplot'));
+  const names = frames.map((frame, index) => {
+    const repeats = base.indexOf(base[index]) !== base.lastIndexOf(base[index]);
+    const labels = repeats ? resolveMultiValueFields(frame, 'boxplot')?.[2].labels : undefined;
+    return labels ? `${base[index]} ${formatLabels(labels)}` : base[index];
+  });
+  // The names of the frames are taken before a number is added to a name that repeats.
+  const taken = new Set(names);
+  return names.map((name, index) => {
+    if (names.indexOf(name) === index) {
+      return name;
+    }
+    let count = 2;
+    while (taken.has(`${name} ${count}`)) {
+      count++;
+    }
+    taken.add(`${name} ${count}`);
+    return `${name} ${count}`;
+  });
+}
+
+/** One boxplot series: its legend name and how its items map back to the frame. */
+interface BoxplotSeriesSource extends MultiValueSourceMapping {
+  name: string;
+}
+
+/**
+ * The boxplot series of the frames and the categories they share. The x-axis has the categories of all frames in
+ * the order they are first seen (time categories are in time order). `rows` has one entry for each category.
+ */
+function resolveBoxplotSeries(
+  frames: DataFrame[],
+  timeRange?: TimeRange
+): { categories: string[]; series: BoxplotSeriesSource[] } {
+  const drawn = resolveBoxplotFrames(frames);
+  const names = boxplotSeriesNames(drawn);
+  const parts = drawn.map((frame, index) => {
+    const rows = resolveRowIndices(frame, timeRange);
+    return {
+      name: names[index],
+      // `resolveBoxplotFrames` returns only frames with a full field set.
+      fields: resolveMultiValueFields(frame, 'boxplot')!,
+      rows,
+      labels: resolveMultiValueCategories(frame, rows),
+      hasTime: frame.fields.some(isTimeField),
+    };
+  });
+  if (parts.length === 1) {
+    return { categories: parts[0].labels, series: parts };
+  }
+  // shortcut: with several frames, a category that repeats in one frame keeps only its last row. Upgrade when a
+  // user needs repeated categories across queries.
+  const categories = [...new Set(parts.flatMap((part) => part.labels))];
+  if (parts.every((part) => part.hasTime)) {
+    // The ISO labels sort in time order. The time brush needs the categories in time order.
+    categories.sort();
+  }
+  const categoryIndex = new Map(categories.map((category, index) => [category, index]));
+  return {
+    categories,
+    series: parts.map(({ name, fields, rows, labels }) => {
+      const categoryRows = new Array<number | undefined>(categories.length).fill(undefined);
+      labels.forEach((label, i) => {
+        categoryRows[categoryIndex.get(label)!] = rows[i];
+      });
+      return { name, fields, rows: categoryRows };
+    }),
+  };
 }
 
 /** The fix steps for each candlestick data issue (#931). Rows are numbered from 1. */
@@ -208,44 +318,55 @@ export function getCandlestickDataIssue(ctx: ChartContext): ChartDataIssue | und
 export const BOXPLOT_ISSUE_MESSAGES = {
   'boxplot-fields-missing': (name: string) =>
     `Field ${name} is missing. A boxplot needs the number fields min, q1, median, q3 and max. Rename a field with Organize fields, or select another series type.`,
-  'boxplot-out-of-order': (row: number, lower: string, upper: string) =>
-    `Row ${row} has ${lower} above ${upper}. Each row needs min, q1, median, q3 and max in this order.`,
+  /** `series` names the series of the row when the boxplot has more than one. */
+  'boxplot-out-of-order': (row: number, lower: string, upper: string, series?: string) =>
+    `Row ${row}${series ? ` of ${series}` : ''} has ${lower} above ${upper}. Each row needs min, q1, median, q3 and max in this order.`,
 };
 
 /**
  * The data issue of a boxplot, or `undefined` when the data fits. A boxplot needs the number fields min, q1,
- * median, q3 and max (or five number fields). The named fields must be in order in each row.
+ * median, q3 and max (or five number fields) in one frame, or across frames that join. The named fields must be
+ * in order in each row of each drawn frame.
  */
 export function getBoxplotDataIssue(ctx: ChartContext): ChartDataIssue | undefined {
   if (ctx.seriesType !== 'boxplot') {
     return undefined;
   }
-  const frame = findCategoricalFrame(filterUnsupportedFields(ctx.frames));
-  if (!frame || !resolveMultiValueFields(frame, 'boxplot')) {
+  const frames = filterUnsupportedFields(ctx.frames);
+  const drawn = resolveBoxplotFrames(frames);
+  if (drawn.length === 0) {
+    const frame = findCategoricalFrame(frames);
     const missing = BOXPLOT_FIELDS.find((name) => !frame || !findNumericFieldByName(frame, name)) ?? BOXPLOT_FIELDS[0];
     return { reason: 'boxplot-fields-missing', message: BOXPLOT_ISSUE_MESSAGES['boxplot-fields-missing'](missing) };
   }
-  // Only the named fields have an order to check. Five other number fields are drawn as they are.
-  const named = BOXPLOT_FIELDS.map((name) => findNumericFieldByName(frame, name));
-  if (named.some((field) => field === undefined)) {
-    return undefined;
-  }
-  for (let row = 0; row < frame.length; row++) {
-    for (let i = 0; i < named.length - 1; i++) {
-      const lower = named[i]!.values[row];
-      const upper = named[i + 1]!.values[row];
-      if (lower != null && upper != null && lower > upper) {
-        return {
-          reason: 'boxplot-out-of-order',
-          message: BOXPLOT_ISSUE_MESSAGES['boxplot-out-of-order'](row + 1, BOXPLOT_FIELDS[i], BOXPLOT_FIELDS[i + 1]),
-        };
+  for (const frame of drawn) {
+    // Only the named fields have an order to check. Five other number fields are drawn as they are.
+    const named = BOXPLOT_FIELDS.map((name) => findNumericFieldByName(frame, name));
+    if (named.some((field) => field === undefined)) {
+      continue;
+    }
+    for (let row = 0; row < frame.length; row++) {
+      for (let i = 0; i < named.length - 1; i++) {
+        const lower = named[i]!.values[row];
+        const upper = named[i + 1]!.values[row];
+        if (lower != null && upper != null && lower > upper) {
+          return {
+            reason: 'boxplot-out-of-order',
+            message: BOXPLOT_ISSUE_MESSAGES['boxplot-out-of-order'](
+              row + 1,
+              BOXPLOT_FIELDS[i],
+              BOXPLOT_FIELDS[i + 1],
+              drawn.length > 1 ? boxplotSeriesNames(drawn)[drawn.indexOf(frame)] : undefined
+            ),
+          };
+        }
       }
     }
   }
   return undefined;
 }
 
-/** Frame display name for the single multi-value series, or a type fallback. */
+/** Frame display name for a multi-value series, or a fallback. */
 function seriesName(frame: DataFrame, fallback: string): string {
   return frame.name?.trim() ? frame.name : fallback;
 }
@@ -280,40 +401,39 @@ function buildCandlestick(
 }
 
 /**
- * Boxplot series from five aligned numeric fields. Boxplot has no Grafana-native
- * field convention, so fields are resolved by this plugin's name convention
- * (`min`/`q1`/`median`/`q3`/`max`, case-insensitive) and otherwise fall back to
- * the first five numeric fields in order. Returns `null` with fewer than five.
+ * Boxplot series, one for each frame with five aligned numeric fields (see `resolveBoxplotSeries`). Boxplot has no
+ * Grafana-native field convention, so fields are resolved by this plugin's name convention
+ * (`min`/`q1`/`median`/`q3`/`max`, case-insensitive) and otherwise fall back to the first five numeric fields in
+ * order. ECharts puts the series side by side in each category. The name is the frame name, then the refId.
+ * https://echarts.apache.org/en/option.html#series-boxplot
  */
-function buildBoxplot(
-  frame: DataFrame,
-  theme: GrafanaTheme2,
-  rows: number[],
+function buildBoxplots(
+  series: BoxplotSeriesSource[],
+  ctx: ChartContext<MultiValueSeriesType>,
   zlevel: number | undefined
-): BoxplotSeriesOption | null {
-  const fields = resolveMultiValueFields(frame, 'boxplot');
-  if (!fields) {
-    return null;
-  }
-
-  return {
-    name: seriesName(frame, 'Boxplot'),
+): BoxplotSeriesOption[] {
+  return series.map(({ name, fields, rows }) => ({
+    name,
     type: 'boxplot',
     zlevel,
     // ECharts types boxplot values as `number | '-'`, but the plugin uses `null` for gaps
     // we might get runtime values of null for missing values within echarts, but the types are on the input from grafana
     data: rows.map((row) => rowValues(fields, row)),
-    // Colored from the median field for a representative series color.
-    itemStyle: { color: getSeriesColor(fields[2], theme) },
-  };
+    // A series maps to a legend item by name, so a fixed-color override is read by name. Without one, the
+    // median field gives a representative series color.
+    itemStyle: {
+      color: getSeriesColorOverride(ctx.fieldConfig, name, ctx.theme) ?? getSeriesColor(fields[2], ctx.theme),
+    },
+  }));
 }
 
 /**
  * Convert Grafana frames into an ECharts multi-value cartesian chart: candlestick / boxplot.
  *
  * Each x position carries multiple aligned numeric dimensions instead of the
- * single value of line/bar. Only the first frame with a numeric field is used
- * (single-frame limitation shared with the categorical model), and the context's
+ * single value of line/bar. A candlestick uses only the first frame with a numeric
+ * field (single-frame limitation shared with the categorical model). A boxplot
+ * draws one series for each frame. The context's
  * `seriesType` selects both the field mapping and the ECharts series type.
  *
  * The frame's `zLevel.series` (from `options`) is applied to the built series so
@@ -329,6 +449,12 @@ export function multiValueCartesianToEChartsOption(
 ): CategoryCartesianData<MultiValueCartesianOption['series']> | null {
   const { frames: unfilteredFrames, theme, seriesType, timeRange, options } = ctx;
   const frames = filterUnsupportedFields(unfilteredFrames);
+  const zlevel = options.zLevel?.series;
+
+  if (seriesType === 'boxplot') {
+    const { categories, series } = resolveBoxplotSeries(frames, timeRange);
+    return series.length > 0 ? { categories, series: buildBoxplots(series, ctx, zlevel) } : null;
+  }
 
   const frame = findCategoricalFrame(frames);
   if (!frame) {
@@ -338,12 +464,8 @@ export function multiValueCartesianToEChartsOption(
   // Time-based frames are constrained to the dashboard range; categorical frames
   // keep every row (see resolveRowIndices).
   const rows = resolveRowIndices(frame, timeRange);
-  const zlevel = options.zLevel?.series;
 
-  const built =
-    seriesType === 'candlestick'
-      ? buildCandlestick(frame, theme, rows, zlevel)
-      : buildBoxplot(frame, theme, rows, zlevel);
+  const built = buildCandlestick(frame, theme, rows, zlevel);
   if (!built) {
     return null;
   }

@@ -139,6 +139,9 @@ export const gaugeChartModule: ChartModule = {
   // A gauge shows its name in its center, so the panel has no legend.
   legend: { ...DEFAULT_CHART_LEGEND, showLegend: false },
 
+  // The center and the radius of each gauge are in pixels of the plot.
+  rebuildOnResize: true,
+
   getDataIssue(ctx) {
     return getGaugeIssue(ctx.frames);
   },
