@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/grafana/dataviz/compare/grafana-echartsparttowhole-panel/v0.3.0...grafana-echartsparttowhole-panel/v0.3.1) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **part-to-whole:** say what Hide in area hides on a pie ([#182](https://github.com/grafana/dataviz/issues/182)) ([#700](https://github.com/grafana/dataviz/issues/700)) ([ad023f3](https://github.com/grafana/dataviz/commit/ad023f3d90b57f7fd3d0f004a8be3f70e70dde00))
+
 ## [0.3.0](https://github.com/grafana/dataviz/compare/grafana-echartsparttowhole-panel/v0.2.0...grafana-echartsparttowhole-panel/v0.3.0) (2026-12-09)
 
 
