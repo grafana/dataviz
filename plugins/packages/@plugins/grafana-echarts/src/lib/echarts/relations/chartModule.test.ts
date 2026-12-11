@@ -699,26 +699,11 @@ describe('relationsChartModule', () => {
   });
 
   describe('getLegendHighlightTargets', () => {
-    it('emphasises the hovered node and every link touching it', () => {
+    // The node's adjacency focus brings in its links, as on a hover.
+    it('emphasises only the hovered node', () => {
       const targets = relationsChartModule.getLegendHighlightTargets?.(ctx([nodesFrame, edgesFrame]), 'Gateway');
 
-      expect(targets).toEqual([
-        { dataType: 'node', dataIndex: [0] },
-        { dataType: 'edge', dataIndex: [0] },
-      ]);
-    });
-
-    it('matches a node with no links to just itself', () => {
-      const isolated = toDataFrame({
-        name: 'nodes',
-        fields: [
-          { name: 'id', type: FieldType.string, values: ['a', 'b', 'c'] },
-          { name: 'title', type: FieldType.string, values: ['Gateway', 'API', 'Orphan'] },
-        ],
-      });
-      const targets = relationsChartModule.getLegendHighlightTargets?.(ctx([isolated, edgesFrame]), 'Orphan');
-
-      expect(targets).toEqual([{ dataType: 'node', dataIndex: [2] }]);
+      expect(targets).toEqual([{ dataType: 'node', dataIndex: [0] }]);
     });
 
     it('returns nothing for a label that matches no node', () => {

@@ -1,6 +1,7 @@
 import { DataHoverClearEvent, DataHoverEvent, type EventBus } from '@grafana/data';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { type EChartsType } from 'lib/echarts/echarts';
+import { revealEdgeLabelsFor } from 'lib/echarts/relations/edgeLabels/reveal';
 import { type RefObject, useCallback, useEffect, useRef } from 'react';
 
 /**
@@ -21,7 +22,7 @@ import { type RefObject, useCallback, useEffect, useRef } from 'react';
  * bus exists for.
  *
  * Which marks light up is the chart family's business — a relations row means
- * "this node plus every link touching it" — so the targets come from
+ * "this node", and its adjacency focus brings in its links — so the targets come from
  * {@link ChartModule.getLegendHighlightTargets}. A family that does not implement
  * it never subscribes.
  *
@@ -46,6 +47,9 @@ export function useLegendHighlight(
       for (const target of activeRef.current) {
         chart.dispatchAction({ type: 'downplay', seriesIndex: 0, ...target });
       }
+      if (activeRef.current.length > 0) {
+        revealEdgeLabelsFor(chart.getZr(), null);
+      }
     }
     activeRef.current = [];
   }, [chartRef]);
@@ -61,6 +65,11 @@ export function useLegendHighlight(
       const targets = chartModule.getLegendHighlightTargets?.(chartContext, label) ?? [];
       for (const target of targets) {
         chart.dispatchAction({ type: 'highlight', seriesIndex: 0, ...target });
+      }
+      // Show the hidden relations edge values of the first mark, as a hover on it does. Other charts have none.
+      const [first] = targets;
+      if (first != null) {
+        revealEdgeLabelsFor(chart.getZr(), { seriesIndex: 0, dataType: first.dataType, dataIndex: first.dataIndex[0] });
       }
       activeRef.current = targets;
     },

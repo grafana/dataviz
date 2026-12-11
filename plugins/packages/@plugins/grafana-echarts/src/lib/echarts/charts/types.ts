@@ -335,7 +335,8 @@ export interface ChartNotice {
  * Chart items to emphasise while a legend row is hovered, as an ECharts
  * `highlight`/`downplay` payload. One entry per data table involved: graph-like
  * series (graph / sankey / chord) keep nodes and edges in two tables addressed by
- * `dataType`, so emphasising a node *and its links* takes two.
+ * `dataType`. Each `highlight` blurs again from its own first mark, so give one
+ * entry when the series focus already reaches the other marks.
  * https://echarts.apache.org/en/api.html#action.highlight
  */
 export interface LegendHighlightTarget {
