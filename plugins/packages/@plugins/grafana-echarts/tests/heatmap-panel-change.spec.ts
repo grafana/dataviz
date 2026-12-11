@@ -10,8 +10,14 @@ const CORE_PANEL = { fileName: 'heatmap-core-parity-colors.json', panelId: 5 };
 test('a change from core Heatmap to ECharts Heatmap saves the core options', async ({
   copyPanel,
   gotoPanelEditPage,
+  page,
   selectors,
 }) => {
+  // Open the visualization picker on "All visualizations" (`VisualizationSelectPaneTab.Visualizations` is 0).
+  // The default "Suggestions" tab draws a core Histogram preview. That preview fails on a heatmap-cells frame
+  // with no `yMax` field, and the error page replaces the panel editor. Remove this line when the oldest tested
+  // Grafana release has the fix: https://github.com/grafana/grafana/pull/137992
+  await page.addInitScript(() => sessionStorage.setItem('VisualizationSelectPane.ListMode', '0'));
   const copy = await copyPanel(CORE_PANEL);
   const before = await copy.readSavedVersion();
   const panelEditPage = await gotoPanelEditPage({ dashboard: { uid: copy.uid }, id: copy.panelId });
