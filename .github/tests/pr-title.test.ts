@@ -14,7 +14,7 @@ function check(title: string, bypass = 'false') {
 describe('scripts/pr-title.sh', () => {
 	for (const title of [
 		'fix(relations): keep the legend order',
-		'feat: add a panel',
+		'chore: tidy the scripts',
 		'feat(renderer)!: drop the old option',
 		'chore(main): release grafana-echarts-renderer 0.17.0',
 	]) {
@@ -29,6 +29,9 @@ describe('scripts/pr-title.sh', () => {
 		'fix:no space',
 		'fix(ui):',
 		'feature(relations): wrong type',
+		// No scope: a panel changelog shows only some scopes, so no panel would list it.
+		'feat: add a panel',
+		'fix!: drop the old option',
 	]) {
 		test(`fails "${title}" and says how to fix it`, () => {
 			const script = check(title);
@@ -44,7 +47,7 @@ describe('scripts/pr-title.sh', () => {
 		const types: string[] = config['changelog-sections'].map((section: { type: string }) => section.type);
 		assert.ok(types.length > 0);
 		for (const type of types) {
-			assert.equal(check(`${type}: a change`).status, 0, type);
+			assert.equal(check(`${type}(ui): a change`).status, 0, type);
 		}
 	});
 

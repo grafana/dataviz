@@ -36,7 +36,8 @@ changelog entry and no version bump. So:
 
 - `pr-title.yml` fails a PR whose title is not `type(scope): summary`. The types are the ones in
   `release-please-config.json`; only `feat` and `fix` show in the changelog. A panel changelog shows only
-  some scopes: see [One config for each plugin](#one-config-for-each-plugin).
+  some scopes (see [One config for each plugin](#one-config-for-each-plugin)), so a `feat` or `fix` title
+  with no scope fails too. The other types can have no scope.
 - **Always squash-merge.** "Create a merge commit" puts `Merge pull request #N from …` on `main`, which
   release-please cannot read, even when the title is valid (#299 was merged that way).
 - To leave a change out of the changelog on purpose, add the `no-changelog` label. The check then passes with
@@ -121,13 +122,15 @@ for each config:
 
   | panel | scopes |
   |---|---|
-  | `grafana-relations-panel` | `relations`, `echarts`, `ECharts` |
-  | `grafana-echartsparttowhole-panel` | `parttowhole`, `part-to-whole`, `pie`, `echarts`, `ECharts` |
+  | `grafana-relations-panel` | `relations`, `echarts`, `ECharts`, `deps` |
+  | `grafana-echartsparttowhole-panel` | `parttowhole`, `part-to-whole`, `pie`, `echarts`, `ECharts`, `deps` |
 
-  The scope must be the same text, with the same case. A commit with another scope or with no scope
-  (`fix(gauge)`, `fix(deps)`, `fix:`) is not in the panel changelog, and commits of only such scopes open no
-  release PR. So give a change in shared code that a panel ships the scope `echarts`, not the scope of the
-  chart type it was made for. Three limits:
+  The scope must be the same text, with the same case. A commit with another scope (`fix(gauge)`) is not in
+  the panel changelog, and commits of only such scopes open no release PR. So give a change in shared code
+  that a panel ships the scope `echarts`, not the scope of the chart type it was made for. `deps` is the
+  scope that Renovate gives to an update of a runtime dependency (`fix(deps): ...`). Four limits:
+  - Renovate gives a security update the title `fix(security/<severity>/<path>): ...`. That scope is not
+    in the list. Change the scope of the PR title to `deps` before the merge.
   - A breaking change (`!` or a `BREAKING CHANGE` footer) is in the changelog with any scope.
   - The version bump still counts every commit that passes the path filter. A `feat(gauge)` and a
     `fix(relations)` together give a minor version, with only the fix in the changelog.
@@ -144,7 +147,9 @@ for each config:
   would stop the release PRs of the others for that run.
 - **`changelog-sections` is a copy in each config,** apart from the entries with a `scope` and the `hidden`
   flag. `.github/tests/release-matrix.test.ts` fails when the entries without a scope differ, when a scope
-  has a `feat` entry and no `fix` entry, or when two configs have the same label.
+  has a `feat` entry and no `fix` entry, or when two configs have the same label. The first entry that
+  matches a commit wins, so in a panel config the `feat` and `fix` entries with no scope must be hidden and
+  must come after the scoped entries. The test fails when they are not.
 - **A release-please run that fails does not stop the others.** Each run has `continue-on-error`, so the
   releases that the other runs created are still built, attached and published. The `release-please-result`
   job then fails the workflow. Fix the cause, then start a new run of `release-please.yml` on `main`, or wait

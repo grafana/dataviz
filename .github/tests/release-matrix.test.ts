@@ -302,6 +302,15 @@ describe('one release-please config for each plugin', () => {
 			assert.deepEqual(unscoped(config), unscoped(configs[0]));
 			// A scope with feat and no fix (or the reverse) would drop half of its entries.
 			assert.deepEqual(scopes(config, 'feat'), scopes(config, 'fix'));
+			// The first entry that matches a commit wins. So the entry with no scope must come after the
+			// scoped ones, or it takes every commit, and it must be hidden, or it shows every commit.
+			const sections: Array<Section & { hidden?: boolean }> = config['changelog-sections'];
+			for (const type of scopes(config, 'feat').length > 0 ? ['feat', 'fix'] : []) {
+				const rest = sections.findIndex((entry) => !entry.scope && entry.type === type);
+				const lastScoped = sections.map((entry) => Boolean(entry.scope) && entry.type === type).lastIndexOf(true);
+				assert.ok(rest > lastScoped, `${type}: the entry with no scope must come after the scoped entries`);
+				assert.equal(sections[rest].hidden, true, `${type}: the entry with no scope must be hidden`);
+			}
 		}
 		for (const key of ['label', 'release-label']) {
 			const labels = configs.map((config) => config[key]);
