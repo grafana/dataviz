@@ -69,11 +69,16 @@ that the option is broken.
 | Tooltip: sort                                     | none                                                                                                                                   | Not supported\* | n/a                                                                                                                                                                                                     | n/a                                                                  |
 | Legend: visibility, mode, placement, width        | Grafana legend via `addLegendOptions` (reducer "Values" stats-picker dropped)                                                          | Supported       | [unit: useLegend — placement, display mode, hidden][use-legend]; the rendered DOM legend needs e2e                                                                                                      | [pie-parity.json][db-parity] · [#4 live][live-parity-4]              |
 | Legend: slice show/hide + color (interactive)     | Per-slice toggle; converter reads the `hideSeriesFrom` (visibility) and `byName` (color) overrides by name                             | Supported       | [canvas: byName fixed-color override][canvas], [unit: byName parity][pie-conv], [unit: hides just the clicked item][use-legend]; the click path needs e2e                                               | [legend-visibility-color.json][db-legvis] · [#2 live][live-legvis-2] |
+| Hide in area: Viz                                 | `custom.hideFrom.viz` hides a slice only when a `byName` override names the slice or its field                                         | Supported\*\*   | [unit: byName parity][pie-conv], [unit: draws every slice when the value field has hideFrom.viz][panel-opt]                                                                                             | —                                                                    |
 | Legend values (Percent / Value)                   | `legend.values` multi-select in the "Legend" category; rendered by `buildPieLegendItems`                                               | Supported       | [unit: buildPieLegendItems][legend-items]; the rendered columns need e2e                                                                                                                                | —                                                                    |
 
 \* Tooltip sort currently follows slice sorting. Independent tooltip ordering is required by
 [#438](https://github.com/grafana/dataviz/issues/438); the pinned core implementation also omits it.
 This is a known behavior gap, not an accepted parity exception.
+
+\*\* A default, or an override with another matcher, hides nothing. Core hides each field that has the flag.
+Thus core draws a blank pie for a default, and for an override on the one value field of All values.
+This panel draws every slice (issue [#182](https://github.com/grafana/dataviz/issues/182)).
 
 ## Advanced pie options (ECharts-only)
 
@@ -162,6 +167,7 @@ registered runtime surface.
 [canvas-funnel]: ../../lib/components/part-to-whole-funnel.canvas.test.tsx
 [pie-opts]: ../../lib/echarts/options/pie.test.ts
 [pie-conv]: ../../lib/echarts/converters/pie.test.ts
+[panel-opt]: ../../lib/echarts/options/panelOption.test.ts
 [pie-tip]: ../../lib/echarts/tooltip/pie.test.ts
 [legend-items]: ../../lib/echarts/options/legendItems.test.ts
 [use-legend]: ../../lib/components/hooks/useLegend.test.tsx
