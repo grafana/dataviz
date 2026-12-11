@@ -500,7 +500,7 @@ function getSymlogScale({
   const max = toSymlog(bucketRange.max, threshold, factor);
   // A tick sits on each bucket factor. The min rounds to a whole step, and the max stays on its bound, so ECharts
   // shows the last bound as the last label.
-  const axisMin = Math.abs(min) < 1 ? 0 : Math.floor(min);
+  const axisMin = Math.abs(min) < 1 ? 0 : Math.floor(round(min));
   if (!(Number.isFinite(axisMin) && Number.isFinite(max)) || max <= axisMin) {
     return undefined;
   }

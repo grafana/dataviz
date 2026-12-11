@@ -214,15 +214,31 @@ describe('buildHistogramOption', () => {
     }
   });
 
-  it('draws negative and positive exponential buckets on a symlog x axis', () => {
-    // A native histogram with negative buckets, a zero bucket from -0.001 to 0.001, and positive buckets.
+  it('draws six negative and six positive exponential buckets on a symlog x axis', () => {
+    // Real Prometheus bounds for schema 1: 2 ** (k / 2), with six buckets on each side and a zero bucket.
+    const yMin: number[] = [];
+    const yMax: number[] = [];
+    const count: number[] = [];
+    for (let i = 5; i >= 0; i--) {
+      yMin.push(-(2 ** ((i + 1) / 2)));
+      yMax.push(-(2 ** (i / 2)));
+      count.push(6 - i);
+    }
+    yMin.push(-1);
+    yMax.push(1);
+    count.push(40);
+    for (let i = 0; i < 6; i++) {
+      yMin.push(2 ** (i / 2));
+      yMax.push(2 ** ((i + 1) / 2));
+      count.push(i + 1);
+    }
     const cells = toDataFrame({
       meta: { type: DataFrameType.HeatmapCells },
       fields: [
-        { name: 'xMax', type: FieldType.time, values: [1, 1, 1, 1, 1, 1] },
-        { name: 'yMin', type: FieldType.number, values: [-0.008, -0.004, -0.002, -0.001, 0.001, 0.002] },
-        { name: 'yMax', type: FieldType.number, values: [-0.004, -0.002, -0.001, 0.001, 0.002, 0.004] },
-        { name: 'count', type: FieldType.number, values: [1, 2, 3, 40, 5, 6] },
+        { name: 'xMax', type: FieldType.time, values: yMin.map(() => 1) },
+        { name: 'yMin', type: FieldType.number, values: yMin },
+        { name: 'yMax', type: FieldType.number, values: yMax },
+        { name: 'count', type: FieldType.number, values: count },
       ],
     });
     const option = buildHistogramOption({
@@ -233,26 +249,60 @@ describe('buildHistogramOption', () => {
       isGrafanaLegend: true,
       plotWidth: 800,
     });
-    expect(option.xAxis).toMatchObject({ type: 'value', min: -4, max: 3, interval: 1 });
+    // The lowest bound is close to -7 after the transform. Its float error must not add an empty step at -8.
+    expect(option.xAxis).toMatchObject({ type: 'value', min: -7, interval: 2 });
+    expect(option.xAxis).not.toHaveProperty('logBase');
+    const rows = rowsOf(option.series as CustomSeriesOption[])[0] as number[][];
+    const expectedRows = [
+      [-7, -6, 1],
+      [-6, -5, 2],
+      [-5, -4, 3],
+      [-4, -3, 4],
+      [-3, -2, 5],
+      [-2, -1, 6],
+      [-1, 1, 40],
+      [1, 2, 1],
+      [2, 3, 2],
+      [3, 4, 3],
+      [4, 5, 4],
+      [5, 6, 5],
+      [6, 7, 6],
+    ];
+    expect(rows).toHaveLength(expectedRows.length);
+    for (const [i, [min, max, count]] of expectedRows.entries()) {
+      expect(rows[i][0]).toBeCloseTo(min, 10);
+      expect(rows[i][1]).toBeCloseTo(max, 10);
+      expect(rows[i].slice(2)).toEqual([0, count, count]);
+    }
+    const { axisLabel } = option.xAxis as { axisLabel: { formatter: (value: number) => string } };
+    expect([-7, 0, 7].map(axisLabel.formatter)).toEqual(['-8.00', '0', '8.00']);
+  });
+
+  it('draws exponential buckets that start at 0 on a symlog x axis', () => {
+    const cells = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMax', type: FieldType.time, values: [1, 1, 1, 1] },
+        { name: 'yMin', type: FieldType.number, values: [0, 1, 2, 4] },
+        { name: 'yMax', type: FieldType.number, values: [1, 2, 4, 8] },
+        { name: 'count', type: FieldType.number, values: [1, 2, 3, 4] },
+      ],
+    });
+    const option = buildHistogramOption({
+      model: buildHistogramModel([cells], {}, theme)!,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 400,
+    });
+    expect(option.xAxis).toMatchObject({ type: 'value', min: 0, max: 4, interval: 1 });
     expect(option.xAxis).not.toHaveProperty('logBase');
     expect(rowsOf(option.series as CustomSeriesOption[])[0]).toEqual([
-      [-4, -3, 0, 1, 1],
-      [-3, -2, 0, 2, 2],
-      [-2, -1, 0, 3, 3],
-      [-1, 1, 0, 40, 40],
-      [1, 2, 0, 5, 5],
-      [2, 3, 0, 6, 6],
-    ]);
-    const { axisLabel } = option.xAxis as { axisLabel: { formatter: (value: number) => string } };
-    expect([-4, -3, -2, -1, 0, 1, 2, 3].map(axisLabel.formatter)).toEqual([
-      '-0.00800',
-      '-0.00400',
-      '-0.00200',
-      '-0.00100',
-      '0',
-      '0.00100',
-      '0.00200',
-      '0.00400',
+      [0, 1, 0, 1, 1],
+      [1, 2, 0, 2, 2],
+      [2, 3, 0, 3, 3],
+      [3, 4, 0, 4, 4],
     ]);
   });
 
