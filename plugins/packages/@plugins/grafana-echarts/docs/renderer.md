@@ -234,6 +234,8 @@ The sandbox test is in `tests-renderer/`. It draws the Renderer in `<iframe sand
 
 The test App fills the icon cache from `icons.json` before `render`, as the App does. Then the test draws each fixture set in the states of `delivery.8`: with and with no `onRefresh`, 480 px wide, with `toolbarStart` with and with no `onRefresh`, with a tooltip open and pinned, with the color picker of a legend series open, and with the time picker open on the calendar of its Absolute tab. The zoom controls show with no interaction. The test fails on each icon request, and names the icon: add it to `src/renderer/iconList.json`. Two more tests draw a notice of the App and a busy Refresh button. The test finds only the icons of these states.
 
+`tests-renderer/table.spec.ts` draws `TableNG` of `@grafana/table` in the same sandbox, with its own test App and no Renderer. [renderer-table.md](renderer-table.md) gives the results.
+
 `pnpm run renderer:shots` writes a PNG of each fixture set to `.renderer-shots/`. Use it to look at the charts. It is not a test.
 
 The `Renderer` workflow (`.github/workflows/renderer.yml`) runs `check:contract-rules`, `check:renderer` and the sandbox test when a change touches this package. `ci.yml` runs the Jest tests.

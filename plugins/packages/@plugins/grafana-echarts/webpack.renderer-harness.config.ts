@@ -15,7 +15,11 @@ const uiInlineSvgDir = () =>
 
 const config = (): Configuration => ({
   mode: 'production',
-  entry: path.resolve(process.cwd(), 'scripts/renderer-harness/app.mjs'),
+  // `table`: the test App of the TableNG sandbox check, with no Renderer.
+  entry: {
+    app: path.resolve(process.cwd(), 'scripts/renderer-harness/app.mjs'),
+    table: path.resolve(process.cwd(), 'scripts/renderer-harness/table.mjs'),
+  },
   target: 'web',
   plugins: [
     new webpack.NormalModuleReplacementPlugin(/^\.\/fonts\.mjs$/, (resource) => {
@@ -28,11 +32,20 @@ const config = (): Configuration => ({
     rules: [
       // `@grafana/ui` imports CSS. `style-loader` adds it as `<style>`, which `style-src 'unsafe-inline'` allows.
       { test: /\.css$/, use: ['style-loader', 'css-loader'] },
+      // The `.mjs` files of TableNG in `@grafana/ui` import `ol/format/WKT` and `prismjs/components/prism-json` with no
+      // file extension. https://webpack.js.org/configuration/module/#resolvefullyspecified
+      { test: /\.mjs$/, resolve: { fullySpecified: false } },
+      // `@grafana/table` is a workspace package that exports its TypeScript source.
+      {
+        test: /\.ts$/,
+        exclude: /node_modules/,
+        use: { loader: 'swc-loader', options: { jsc: { parser: { syntax: 'typescript' } } } },
+      },
     ],
   },
   output: {
     path: path.resolve(process.cwd(), 'dist-renderer-harness'),
-    filename: 'app.js',
+    filename: '[name].js',
     publicPath: '',
     asyncChunks: false,
     clean: true,
@@ -40,7 +53,7 @@ const config = (): Configuration => ({
   optimization: { splitChunks: false },
   performance: { hints: false },
   resolve: {
-    extensions: ['.js', '.mjs'],
+    extensions: ['.js', '.mjs', '.ts'],
     // The App fills the icon cache of the `react-inlinesvg` that its `@grafana/ui` imports (`renderer.15`). This
     // package has no dependency on it. The alias pins that copy for `react-inlinesvg` only, so the harness cannot fill
     // the cache of a second copy. A folder alias reads `module` of its package.json, the file that `exports` gives to
