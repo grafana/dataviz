@@ -18,7 +18,7 @@ panel. Each bucket is one bar from its lower bound to its upper bound, on a line
 `custom` series (`lib/echarts/options/histogram.ts`). A field override of the Series type has no effect.
 
 The panel has no migration from the older `histogram` switch, because the panel plugin is not released. The
-Renderer reads `histogram: true` of a viz spec as the Series type `histogram` (`src/renderer/histogramOption.ts`),
+Renderer reads `histogram: true` of a viz spec as the Series type `histogram` (`src/renderer/adapters/echarts/histogramOption.ts`),
 because the `histogram` chart row of the contract sets it.
 
 When the first two buckets have different sizes, the x axis is a log axis with base 2, as core `useLogScale`. The

@@ -6,7 +6,7 @@
 // https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/drawImage
 import { type GrafanaTheme2 } from '@grafana/data';
 import { type ChartImage } from '@grafana/viz-contract/renderer-api';
-import { getInstanceByDom } from 'lib/echarts/echarts';
+import { type Adapter } from './adapter';
 import { IMAGE_SCALE, MAX_IMAGE_SIDE_PX } from './registry';
 
 /** The attribute of the toolbar, which the image does not show (`renderer.91`). */
@@ -34,8 +34,14 @@ function documentCss(): string {
 /**
  * The image of `view`, the root element of the Renderer, without its toolbar. `message` is the message of a refresh
  * that failed. The chart shows it in the toolbar, so the image shows it above the chart (`renderer.91`).
+ * `canvasImage` is the one of the adapter that drew `view`.
  */
-export async function toImage(view: HTMLElement, theme: GrafanaTheme2, message?: string): Promise<ChartImage> {
+export async function toImage(
+  view: HTMLElement,
+  theme: GrafanaTheme2,
+  message?: string,
+  canvasImage?: Adapter['canvasImage']
+): Promise<ChartImage> {
   // `renderer.93`: the size on screen of the title and the chart, in CSS pixels.
   const width = view.clientWidth;
   const height = view.clientHeight - (view.querySelector<HTMLElement>(`[${TOOLBAR_ATTRIBUTE}]`)?.offsetHeight ?? 0);
@@ -64,16 +70,11 @@ export async function toImage(view: HTMLElement, theme: GrafanaTheme2, message?:
       element.style.paddingRight = `${parseFloat(paddingRight) + scrollbar}px`;
     }
   });
-  // A copy of a canvas is empty, so an image of the canvas replaces it. ECharts draws its chart again at `scale`,
-  // so the chart is sharp on a screen with a lower pixel ratio. A chart with more than one canvas gets the full
-  // image for each one, which shows the same.
-  // https://echarts.apache.org/en/api.html#echartsInstance.getDataURL
+  // A copy of a canvas is empty, so an image of the canvas replaces it. The adapter can give that image at `scale`.
   const canvases = view.querySelectorAll('canvas');
   copy.querySelectorAll('canvas').forEach((canvas, index) => {
-    const host = canvases[index].closest<HTMLElement>('[_echarts_instance_]');
-    const chart = host ? getInstanceByDom(host) : undefined;
     const img = document.createElement('img');
-    img.src = chart ? chart.getDataURL({ type: 'png', pixelRatio: scale }) : canvases[index].toDataURL();
+    img.src = canvasImage?.(canvases[index], scale) ?? canvases[index].toDataURL();
     img.style.cssText = canvas.style.cssText;
     canvas.replaceWith(img);
   });

@@ -3,13 +3,11 @@ import { SeriesVisibilityChangeMode } from '@grafana/ui';
 import {
   changeSeriesColorConfig,
   getHiddenSeriesNames,
-  type LegendOverrides,
-  mergeLegendOverrides,
   setMarkPositionsConfig,
   toggleSeriesVisibilityConfig,
 } from 'lib/grafana/fields/seriesConfig';
 import { fixtureSets, fixtureSpec, fixtureState } from 'test/rendererFixtures';
-import { PANELS } from './panels';
+import { ADAPTERS } from './adapters';
 import { parseSpec } from './parseSpec';
 import { withoutCallOuts } from './callOuts';
 import { preparePanel, type SpecPanelProps, themeOf, toPanelProps } from './toPanelProps';
@@ -29,7 +27,7 @@ const withFieldConfig = (fieldConfig: unknown) => {
   return parse(spec);
 };
 
-const cartesian = PANELS['grafana-echartscartesian-panel'];
+const cartesian = ADAPTERS['grafana-echartscartesian-panel'];
 const numberFields = (spec: VizSpec) =>
   toPanelProps(spec, cartesian).data.series.flatMap((f) => f.fields.filter((field) => field.type === FieldType.number));
 
@@ -42,7 +40,6 @@ describe('toPanelProps', () => {
       legend: expect.any(Object),
       tooltip: expect.any(Object),
     });
-    expect(props.family).toBe('cartesian');
   });
 
   it('applies the field config to the frames: unit, and display', () => {
@@ -144,7 +141,7 @@ describe('toPanelProps for each fixture set', () => {
 
   it.each(sets)('%s: builds the props with the frames of the spec', (set) => {
     const spec = parse(fixtureSpec(set));
-    const props = toPanelProps(spec, PANELS[spec.panel.type]);
+    const props = toPanelProps(spec, ADAPTERS[spec.panel.type]);
     const rows = props.data.series.reduce((sum, frame) => sum + frame.length, 0);
     expect(rows > 0).toBe(fixtureState(set).state !== 'no-data');
     for (const frame of props.data.series) {
@@ -183,21 +180,27 @@ describe('preparePanel: the series-truncated cut', () => {
     };
   };
 
+  /** The notices of the adapter when the cut leaves out `omitted` series. */
+  const cutNotices = (omitted: number) =>
+    omitted === 0
+      ? []
+      : [{ code: 'series-truncated', message: `${omitted} series are not shown. The first 50 series are drawn.` }];
+
   // contract-rule: state.19
   it('draws the first 50 series of a cartesian panel and counts the rest', () => {
-    const { props, omittedSeries } = preparePanel(wide('grafana-echartscartesian-panel', 53), cartesian);
-    expect(omittedSeries).toBe(3);
+    const { props, notices } = preparePanel(wide('grafana-echartscartesian-panel', 53), cartesian);
+    expect(notices).toEqual(cutNotices(3));
     const names = props.data.series[0].fields.filter((field) => field.type === FieldType.number).map((f) => f.name);
     expect(names).toHaveLength(50);
     expect(names.at(-1)).toBe('s49');
   });
 
   it('does not cut at 50 series, and does not cut the other families', () => {
-    expect(preparePanel(wide('grafana-echartscartesian-panel', 50), cartesian).omittedSeries).toBe(0);
-    const heatmap = PANELS['grafana-echartsheatmap-panel'];
-    expect(preparePanel(wide('grafana-echartsheatmap-panel', 60), heatmap).omittedSeries).toBe(0);
-    const stream = PANELS['grafana-echartsstream-panel'];
-    expect(preparePanel(wide('grafana-echartsstream-panel', 60), stream).omittedSeries).toBe(10);
+    expect(preparePanel(wide('grafana-echartscartesian-panel', 50), cartesian).notices).toEqual(cutNotices(0));
+    const heatmap = ADAPTERS['grafana-echartsheatmap-panel'];
+    expect(preparePanel(wide('grafana-echartsheatmap-panel', 60), heatmap).notices).toEqual(cutNotices(0));
+    const stream = ADAPTERS['grafana-echartsstream-panel'];
+    expect(preparePanel(wide('grafana-echartsstream-panel', 60), stream).notices).toEqual(cutNotices(10));
   });
 
   // contract-rule: state.19
@@ -205,11 +208,11 @@ describe('preparePanel: the series-truncated cut', () => {
     ['gauge', 'grafana-echartsgauge-panel'],
     ['stat', 'grafana-echartsstat-panel'],
   ])('cuts the %s panel to 50 number fields: one value for each', (_name, type) => {
-    const { props, omittedSeries } = preparePanel(wide(type, 53), PANELS[type]);
-    expect(omittedSeries).toBe(3);
+    const { props, notices } = preparePanel(wide(type, 53), ADAPTERS[type]);
+    expect(notices).toEqual(cutNotices(3));
     const numbers = props.data.series[0].fields.filter((field) => field.type === FieldType.number);
     expect(numbers).toHaveLength(50);
-    expect(preparePanel(wide(type, 10), PANELS[type]).omittedSeries).toBe(0);
+    expect(preparePanel(wide(type, 10), ADAPTERS[type]).notices).toEqual(cutNotices(0));
   });
 
   // contract-rule: state.19
@@ -235,7 +238,7 @@ describe('preparePanel: the series-truncated cut', () => {
       },
     });
     const frames = Array.from({ length: 11 }, (_, i) => ohlc(`F${i}`));
-    const { props, omittedSeries } = preparePanel(
+    const { props, notices } = preparePanel(
       {
         ...spec,
         panel: { ...spec.panel, options: { ...spec.panel.options, seriesType: 'Auto' } },
@@ -243,7 +246,7 @@ describe('preparePanel: the series-truncated cut', () => {
       },
       cartesian
     );
-    expect(omittedSeries).toBe(0);
+    expect(notices).toEqual(cutNotices(0));
     expect(props.data.series).toHaveLength(11);
   });
 
@@ -254,7 +257,7 @@ describe('preparePanel: the series-truncated cut', () => {
       schema: { refId, fields: ['min', 'q1', 'median', 'q3', 'max'].map((name) => ({ name, type: FieldType.number })) },
       data: { values: [[1], [2], [3], [4], [5]] },
     });
-    const { props, omittedSeries } = preparePanel(
+    const { props, notices } = preparePanel(
       {
         ...spec,
         panel: { ...spec.panel, options: { ...spec.panel.options, seriesType: 'boxplot' } },
@@ -262,7 +265,7 @@ describe('preparePanel: the series-truncated cut', () => {
       },
       cartesian
     );
-    expect(omittedSeries).toBe(3);
+    expect(notices).toEqual(cutNotices(3));
     expect(props.data.series).toHaveLength(50);
   });
 });
@@ -278,16 +281,10 @@ describe('the legend state in preparePanel', () => {
     return parse(spec);
   };
 
-  /** The state of one Renderer: each draw reads it, and each legend action merges into it. */
+  /** One Renderer: the adapter keeps the legend state of its session, and each legend action merges into it. */
   const renderer = () => {
-    let state: LegendOverrides | undefined;
-    const hook = () => ({
-      overrides: state,
-      onChange: (change: LegendOverrides) => {
-        state = mergeLegendOverrides(state, change);
-      },
-    });
-    return { draw: (spec: VizSpec) => preparePanel(spec, cartesian, hook()).props };
+    const session = {};
+    return { draw: (spec: VizSpec) => preparePanel(spec, cartesian, session).props };
   };
 
   const colorOf = (props: SpecPanelProps, name: string) =>
@@ -365,10 +362,12 @@ describe('the legend state in preparePanel', () => {
     expect(colorOf(draw(spec()), KEPT)).toEqual(fixed('red'));
   });
 
-  it('gives no legend change for a write that is not one, as the positions of a relations drag', () => {
-    const onChange = jest.fn();
-    const { props } = preparePanel(specWith([]), cartesian, { onChange });
+  it('draws again for a legend change only, and not for the positions of a relations drag', () => {
+    const redraw = jest.fn();
+    const { props } = preparePanel(specWith([]), cartesian, {}, redraw);
     props.onFieldConfigChange(setMarkPositionsConfig(props.fieldConfig, new Map([[KEPT, { x: 999, y: 999 }]])));
-    expect(onChange).not.toHaveBeenCalled();
+    expect(redraw).not.toHaveBeenCalled();
+    props.onFieldConfigChange(changeSeriesColorConfig(props.fieldConfig, KEPT, 'blue'));
+    expect(redraw).toHaveBeenCalledTimes(1);
   });
 });

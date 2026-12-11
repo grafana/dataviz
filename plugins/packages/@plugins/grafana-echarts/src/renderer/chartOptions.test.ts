@@ -20,7 +20,7 @@ import {
   registeredPanelOptions,
   rowOptions,
 } from './chartOptions';
-import { PANELS } from './panels';
+import { ADAPTERS } from './adapters';
 import { parseSpec } from './parseSpec';
 import { preparePanel } from './toPanelProps';
 
@@ -100,7 +100,7 @@ describe('chartOptions.json', () => {
       if (!parsed.ok) {
         throw new Error(parsed.error.message);
       }
-      const drawn = preparePanel(parsed.spec, PANELS[row.panel]).props.options;
+      const drawn = preparePanel(parsed.spec, ADAPTERS[row.panel]).props.options;
       expect(drawn.editorMode).toBe('advanced');
       const { seriesType } = rowOptions(row);
       if (seriesType !== undefined) {
