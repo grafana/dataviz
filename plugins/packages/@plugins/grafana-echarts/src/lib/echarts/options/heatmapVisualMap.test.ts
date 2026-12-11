@@ -1,7 +1,12 @@
 import { createTheme, type DisplayProcessor } from '@grafana/data';
 import { interpolateOranges, interpolateSpectral } from 'd3-scale-chromatic';
 import { COLOR_SCHEMES, CORE_HEATMAP_SCHEMES, getCoreHeatmapColors } from './constants';
-import { getHeatmapColorAt, getHeatmapVisualMap, type HeatmapVisualMapParams } from './heatmapVisualMap';
+import {
+  getHeatmapColorAt,
+  getHeatmapColorGroup,
+  getHeatmapVisualMap,
+  type HeatmapVisualMapParams,
+} from './heatmapVisualMap';
 
 const dark = createTheme({ colors: { mode: 'dark' } });
 const light = createTheme({ colors: { mode: 'light' } });
@@ -131,5 +136,33 @@ describe('getHeatmapColorAt', () => {
   it('gives no color when the scale has no stops or the value is not a number', () => {
     expect(getHeatmapColorAt({ type: 'continuous', min: 0, max: 10 }, 5)).toBeUndefined();
     expect(getHeatmapColorAt(continuous, NaN)).toBeUndefined();
+  });
+});
+
+describe('getHeatmapColorGroup', () => {
+  it('gives one group to the values of one piece of a core scheme', () => {
+    // Four pieces of the width 2 from 0 to 8. The end pieces have no outer limit.
+    const map = visualMap({ scheme: 'Oranges', color: { steps: 4 } });
+    const groups = [-1, 0, 1.9, 2, 3, 100].map((value) => getHeatmapColorGroup(map, value));
+    expect(groups[0]).toBe(groups[1]);
+    expect(groups[1]).toBe(groups[2]);
+    expect(groups[3]).toBe(groups[4]);
+    expect(new Set(groups).size).toBe(3);
+    // Values of one group have one color.
+    expect(getHeatmapColorAt(map, 0)).toBe(getHeatmapColorAt(map, 1.9));
+  });
+
+  it('gives 256 groups to the range of a continuous scale, and one group to each side out of the range', () => {
+    const map = { type: 'continuous' as const, min: 0, max: 256 };
+    expect([0, 0.9, 1, 255.5, 256].map((value) => getHeatmapColorGroup(map, value))).toEqual([0, 0, 1, 255, 255]);
+    const [below, above] = [getHeatmapColorGroup(map, -1), getHeatmapColorGroup(map, 257)];
+    expect(below).not.toBe(above);
+    expect([below, above].every((group) => group < 0 || group > 255)).toBe(true);
+  });
+
+  it('gives one group to the cells with no value', () => {
+    const map = { type: 'continuous' as const, min: 0, max: 10 };
+    expect(getHeatmapColorGroup(map, null)).toBe(getHeatmapColorGroup(map, NaN));
+    expect(getHeatmapColorGroup(map, null)).not.toBe(getHeatmapColorGroup(map, 0));
   });
 });

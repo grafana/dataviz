@@ -1,0 +1,127 @@
+import { type DataFrame, DataFrameType, FieldType, toDataFrame } from '@grafana/data';
+import { HEATMAP_LARGE_THRESHOLD } from 'lib/echarts/options/constants';
+import { type CellRect, cellRects, renderHeatmap } from 'test/heatmapCanvas';
+import { defaultTimeRange } from 'test/panel';
+import { dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
+import { type PanelOptions } from 'types';
+
+// The large mode of the binned heatmap (`getLargeBinnedHeatmapSeries`): from `HEATMAP_LARGE_THRESHOLD` cells,
+// the cells of one color are one path. The frame has exactly that count of cells, over the full time range.
+const [COLUMNS, ROWS] = [60, 50];
+const START = defaultTimeRange.from.valueOf();
+const STEP = (defaultTimeRange.to.valueOf() - START) / COLUMNS;
+/** Seven values, so the color scale has seven colors and many cells have the color of an adjacent cell. */
+const countOf = (column: number, row: number) => ((column * 3 + row * 5) % 7) + 1;
+
+/** The cells of each frame. `skip` removes one cell, which puts the frame below the threshold. */
+const gridCells = (skip?: number) =>
+  Array.from({ length: COLUMNS * ROWS }, (_, index) => ({
+    column: Math.floor(index / ROWS),
+    row: index % ROWS,
+  })).filter((_, index) => index !== skip);
+
+/** Dense heatmap-cells: the lower bound of each cell on each axis. */
+const cellsFrame = (skip?: number): DataFrame => {
+  const cells = gridCells(skip);
+  return toDataFrame({
+    meta: { type: DataFrameType.HeatmapCells },
+    fields: [
+      { name: 'xMin', type: FieldType.time, values: cells.map(({ column }) => START + column * STEP) },
+      { name: 'yMin', type: FieldType.number, values: cells.map(({ row }) => row) },
+      { name: 'Count', type: FieldType.number, values: cells.map(({ column, row }) => countOf(column, row)) },
+    ],
+  });
+};
+
+/** Sparse heatmap-cells: the two Y bounds of each cell. The buckets grow by a constant ratio, on a log scale. */
+const sparseFrame = (skip?: number): DataFrame => {
+  const cells = gridCells(skip);
+  return toDataFrame({
+    meta: { type: DataFrameType.HeatmapCells },
+    fields: [
+      { name: 'xMax', type: FieldType.time, values: cells.map(({ column }) => START + (column + 1) * STEP) },
+      { name: 'yMin', type: FieldType.number, values: cells.map(({ row }) => 1.1 ** row) },
+      { name: 'yMax', type: FieldType.number, values: cells.map(({ row }) => 1.1 ** (row + 1)) },
+      { name: 'Count', type: FieldType.number, values: cells.map(({ column, row }) => countOf(column, row)) },
+    ],
+  });
+};
+
+describe('binned heatmap in large mode', () => {
+  it('has a frame at the threshold', () => {
+    expect(COLUMNS * ROWS).toBe(HEATMAP_LARGE_THRESHOLD);
+  });
+
+  // The cell gap changes the size of each rect. The Y limits clip the cells at the grid. The sparse frame has
+  // its own bounds for each cell, which the pixel cache of the large mode reads.
+  it.each<[string, (skip?: number) => DataFrame, Partial<PanelOptions>]>([
+    ['dense cells', cellsFrame, {}],
+    ['a cell gap', cellsFrame, { cellGap: 2 }],
+    ['Y limits', cellsFrame, { yAxis: { min: 10, max: 40 } }],
+    ['sparse cells', sparseFrame, {}],
+  ])('draws each cell as the per-cell mode does, with one fill for each color: %s', async (_, frame, options) => {
+    const large = (await renderHeatmap([frame()], options)).seriesEvents;
+    // The frame with no cell 1234 (column 24, row 34) is below the threshold.
+    const perCell = (await renderHeatmap([frame(1234)], options)).seriesEvents;
+    // Columns are more than 1 px apart, and the two modes give one position to 0.001 px. A cell that the Y
+    // limit clips has the position of the cell below it, so the height puts the two in one order.
+    const byPosition = (a: CellRect, b: CellRect) => {
+      if (Math.abs(a.x - b.x) > 0.01) {
+        return a.x - b.x;
+      }
+      return Math.abs(a.y - b.y) > 0.01 ? a.y - b.y : a.height - b.height;
+    };
+    const largeCells = cellRects(large).sort(byPosition);
+    const perCellCells = cellRects(perCell).sort(byPosition);
+
+    expect(perCellCells.length).toBeGreaterThan(1000);
+    expect(largeCells).toHaveLength(perCellCells.length + 1);
+    // The large frame has one more cell. Each other cell has the rect and the color of the per-cell mode.
+    let extra = 0;
+    perCellCells.forEach((cell, index) => {
+      const candidate = largeCells[index];
+      if (extra === 0 && (Math.abs(candidate.x - cell.x) > 0.01 || Math.abs(candidate.y - cell.y) > 0.01)) {
+        extra = 1;
+      }
+      const largeCell = largeCells[index + extra];
+      expect(largeCell.fillStyle).toBe(cell.fillStyle);
+      expect(largeCell.x).toBeCloseTo(cell.x, 3);
+      expect(largeCell.y).toBeCloseTo(cell.y, 3);
+      expect(largeCell.width).toBeCloseTo(cell.width, 3);
+      expect(largeCell.height).toBeCloseTo(cell.height, 3);
+    });
+
+    const fills = (events: typeof large) => events.filter((event) => event.type === 'fill').length;
+    expect(fills(perCell)).toBe(perCellCells.length);
+    expect(fills(large)).toBe(7);
+  });
+
+  it('draws no more than 256 colors when each cell has a different value', async () => {
+    const frame = cellsFrame();
+    frame.fields[2].values = frame.fields[2].values.map((_, index) => index);
+    const events = (await renderHeatmap([frame])).seriesEvents;
+
+    expect(cellRects(events)).toHaveLength(HEATMAP_LARGE_THRESHOLD);
+    const fills = events.filter((event) => event.type === 'fill').length;
+    expect(fills).toBeGreaterThan(200);
+    expect(fills).toBeLessThanOrEqual(256);
+  });
+
+  it('shows the tooltip of the cell below the pointer', async () => {
+    const chart = await renderTooltipPanel({ frames: [cellsFrame()], seriesType: 'heatmap', family: 'heatmap' });
+    // The first two cells have one value, so they are in one path: the pointer moves in one element. They
+    // have different rows, so the tooltip of the first cell is not correct for the second cell.
+    const cells = [
+      [10, 7],
+      [11, 5],
+      [40, 33],
+    ];
+    expect(countOf(10, 7)).toBe(countOf(11, 5));
+    for (const [column, row] of cells) {
+      const center = [START + (column + 0.5) * STEP, row + 0.5];
+      const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, center);
+      await dispatch(chart, 'mousemove', x, y);
+      expect(tooltipText()).toContain(`Count${countOf(column, row)}Bucket${row}-${row + 1}`);
+    }
+  });
+});

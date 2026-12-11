@@ -127,6 +127,14 @@ export function getCoreHeatmapColors(
 }
 /** Dimension index of the cell value within the encoded heatmap data tuple. */
 export const HEATMAP_VALUE_DIM = 4;
+/**
+ * From this count of cells, the binned cell layer draws in large mode: one path for each color, and not one
+ * element for each cell. It is the `progressiveThreshold` default of ECharts, so a heatmap below it draws
+ * in one frame. See `getLargeBinnedHeatmapSeries`.
+ */
+export const HEATMAP_LARGE_THRESHOLD = 3000;
+/** The name of the registered shape that draws the cells of one color. See `registerHeatmapCellsShape`. */
+export const HEATMAP_CELLS_SHAPE = 'heatmapCells';
 /** Dimension index of the value within a matrix cell tuple `[xIndex, yIndex, value]`. */
 export const MATRIX_VALUE_DIM = 2;
 /** Reserved width (px) for the vertical visualMap color scale on the right. */

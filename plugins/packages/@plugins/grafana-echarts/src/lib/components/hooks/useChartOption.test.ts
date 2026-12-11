@@ -90,12 +90,14 @@ describe('useChartOption', () => {
 
   it('arms the time-brush cursor when the option carries a brush', () => {
     buildOption.mockReturnValue({ brush: {} });
-    const { chart, dispatched } = createFakeChart();
+    const { chart, dispatched, setOptionCalls } = createFakeChart();
 
     renderHook(() => useChartOption(chart, ctx, options));
 
     // `notMerge` recreates the brush component, so the cursor is re-armed here.
     expect(dispatched).toEqual([ENABLE_TIME_BRUSH_ACTION]);
+    // The brush action runs the update, so `setOption` does not: the chart draws one time.
+    expect(setOptionCalls[0].opts).toEqual({ notMerge: true, lazyUpdate: true });
   });
 
   it('does not dispatch a cursor action for a graph-like option', () => {
