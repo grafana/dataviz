@@ -137,14 +137,19 @@ Differences worth knowing:
 - **Two `plugin.json`s ship on their own:** `src/plugin.json` (the app) and
   `src/modules/relations/plugin.json` (`build:standalone relations` publishes it standalone as
   `grafana-relations-panel`). The standalone panel is versioned on its own: its `%VERSION%` comes from
-  `src/modules/relations/package.json` (not a workspace package; release-please bumps it) and it ships
+  `src/modules/relations/package.json` (release-please bumps it) and it ships
   `src/modules/relations/CHANGELOG.md`. The app keeps the package's own `package.json` and CHANGELOG.
   Each standalone panel has a release-please config of its own, so a change in shared code counts for it;
   a new directory in `src/modules` must go into their `exclude-paths` (see "One config for each plugin" in
   `.github/actions/RELEASES.md`).
   That `package.json` is also the plugin directory `plugin-publish.yml` hands to plugin-ci-workflows'
   `cd.yml`: its `lint`/`typecheck`/`test:ci`/`build` scripts delegate to the echarts package, and its
-  `packageManager` and the `.nvmrc` beside it must stay synced to the workspace root, like clock-panel's. Both use the reserved link names from `plugin-metadata.md`. The other
+  `packageManager` and the `.nvmrc` beside it must stay synced to the workspace root, like clock-panel's. Both use the reserved link names from `plugin-metadata.md`.
+  That directory is a workspace package (`plugins/pnpm-workspace.yaml`) with no dependencies. `cd.yml` runs
+  `pnpm install --frozen-lockfile` in it, and pnpm 11.29 installs the workspace only from a workspace package.
+  From any other directory it installs nothing, and the `lint` step fails with `eslint: not found`.
+  The root `build`, `lint`, `test:ci` and `check` scripts pass `--filter=!grafana-relations-panel` to Turbo,
+  because the package's scripts run the echarts tasks a second time. The other
   `src/modules/*/plugin.json` ship only inside the app.
 - **The Renderer is a third release, and its release-please package is the repo root.** `grafana-echarts-renderer`
   is an ES module, not a plugin: `plugin-ci.json` `releases` declares it, and `release-please.yml` attaches the

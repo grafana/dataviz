@@ -2,7 +2,7 @@
   "name": "grafana-relations-panel",
   "version": "0.4.0",
   "private": true,
-  "description": "The standalone grafana-relations-panel build. Not a workspace package: it carries the panel's version (release-please bumps it) and the scripts plugin-ci-workflows' cd.yml runs in a plugin directory, which delegate to the echarts package.",
+  "description": "The standalone grafana-relations-panel build. A workspace package with no dependencies, so cd.yml's pnpm install in this directory installs the workspace. It carries the panel's version (release-please bumps it) and the scripts plugin-ci-workflows' cd.yml runs in a plugin directory, which delegate to the echarts package. The root Turbo scripts filter it out. See DEVELOPING.md.",
   "packageManager": "pnpm@11.29.0",
   "scripts": {
     "lint": "pnpm --dir ../../.. run lint",

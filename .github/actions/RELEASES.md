@@ -88,8 +88,9 @@ Each plugin's version is the `version` in **its own `package.json`**, which its 
 `<name>/v<version>` form `grafana/plugin-ci-workflows` uses for its own releases.
 
 `grafana-echarts` publishes two plugins, so the relations panel has a `package.json` of its own in
-`src/modules/relations/`, next to its own `CHANGELOG.md`. It is not a workspace package; it only carries
-the panel's version. The app keeps the echarts package's `package.json`.
+`src/modules/relations/`, next to its own `CHANGELOG.md`. It carries the panel's version and no dependencies.
+It is a workspace package only so that `cd.yml` can install the workspace from its directory (see
+DEVELOPING.md). The app keeps the echarts package's `package.json`.
 
 ### One config for each plugin
 
