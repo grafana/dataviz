@@ -50,7 +50,9 @@ jobs:
         run: |
           pnpm --filter @grafana/table run test:ci
           pnpm --filter @grafana/table run type-check
-          pnpm --filter @grafana/table run build
+          # Not `build`: turbo runs a `build` script before each plugin build
+          # that depends on this package, and the plugins read src/, not dist/.
+          pnpm --filter @grafana/table run build:npm
 
       # pnpm writes the `publishConfig` entries (`exports`, `types`) into the
       # package.json of the tarball, so the published package points at dist/

@@ -27,7 +27,7 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build:npm": "tsc -p tsconfig.build.json",
     "lint": "biome lint src",
     "lint:fix": "biome lint --write src",
     "format": "biome format src",

@@ -9,6 +9,7 @@
     "declaration": true,
     "emitDeclarationOnly": false,
     "sourceMap": false,
+    "jsx": "react-jsx",
     "rootDir": "./src",
     "outDir": "./dist"
   }
