@@ -7,7 +7,7 @@ import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarke
 import { SERIES_ZLEVEL } from 'test/canvas';
 import { leRowsFrame } from 'test/heatmapCanvas';
 import { getCanvasEvents, getComponent } from 'test/panel';
-import { clickAt, dispatch, renderTooltipPanel, tooltipEl, tooltipText } from 'test/tooltipPointer';
+import { clickAt, DISPATCH_SETTLE_MS, dispatch, renderTooltipPanel, tooltipEl, tooltipText } from 'test/tooltipPointer';
 
 // Claims about the annotation markers under the plot, as core `AnnotationMarker`: the drawn
 // primitives, and the hover driven through zrender's real pointer pipeline (see
@@ -366,10 +366,10 @@ describe('annotation marker tooltip', () => {
       return chart;
     };
 
-    /** A pointer move, then the 50 ms wait of `dispatch` in fake time. */
+    /** A pointer move, then the wait of `dispatch` (50 ms) in fake time. */
     const move = async (chart: EChartsType, x: number, y: number) => {
       const settled = dispatch(chart, 'mousemove', x, y);
-      await jest.advanceTimersByTimeAsync(50);
+      await jest.advanceTimersByTimeAsync(DISPATCH_SETTLE_MS);
       await settled;
     };
 

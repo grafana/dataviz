@@ -45,9 +45,12 @@ export const dispatch = async (
     // keys reach the handlers as a real press gives them.
     handler.dispatch(type, { zrX: x, zrY: y, offsetX: x, offsetY: y, preventDefault: () => undefined, ...modifiers });
     // Let ECharts' tooltip timers and the hook's rAF flush settle.
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, DISPATCH_SETTLE_MS));
   });
 };
+
+/** The wait of `dispatch` after each event. A test on fake timers advances the clock by this time. */
+export const DISPATCH_SETTLE_MS = 50;
 
 /** The modifier keys of a pointer event, for the ctrl/cmd annotation gestures. */
 export type Modifiers = Partial<Pick<MouseEvent, 'ctrlKey' | 'metaKey'>>;
