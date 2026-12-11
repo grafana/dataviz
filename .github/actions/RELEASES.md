@@ -103,7 +103,7 @@ for each config:
 |---|---|---|
 | `grafana-echarts-renderer` | `release-please-config.json` | `.release-please-manifest.json` |
 | `grafana-relations-panel` | `release-please-config.relations.json` | `.release-please-manifest.relations.json` |
-| `grafana-echartsparttowhole-panel` | `release-please-config.part-to-whole.json` | `.release-please-manifest.part-to-whole.json` |
+| `piechart` | `release-please-config.part-to-whole.json` | `.release-please-manifest.part-to-whole.json` |
 
 - **The package of a panel config is the `grafana-echarts` directory**, and `exclude-paths` removes the
   directories the panel does not compile: the other modules, the Renderer, the tests and the docs. A `feat`

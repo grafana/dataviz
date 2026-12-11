@@ -64,6 +64,28 @@ describe('discover-plugins/discover.sh', () => {
 			]);
 		});
 
+		test('an explicit sourceId preserves the distribution id and build arguments', (t) => {
+			const root = tempDir(t);
+			mkPkg(root, 'pie', {
+				id: 'nested-pie-panel',
+				pluginCi: { targets: [{ id: 'piechart', sourceId: 'nested-pie-panel', script: 'build', args: ['piechart'], pluginJson: 'src/plugin.json' }] },
+			});
+			assert.deepEqual(ok(discover(root)).targets, [{ dir: join(root, 'pie'), pkg: '@t/pie', id: 'piechart', script: 'build', args: ['piechart'], plugin_json: 'src/plugin.json', touched: true }]);
+		});
+
+		for (const sourceId of ['wrong-panel', '', null, false, 42, {}, 'Bad ID']) {
+			test(`rejects invalid or mismatched sourceId ${JSON.stringify(sourceId)}`, (t) => {
+				const root = tempDir(t);
+				mkPkg(root, 'pie', {
+					id: 'nested-pie-panel',
+					pluginCi: { targets: [{ id: 'piechart', sourceId, script: 'build', pluginJson: 'src/plugin.json' }] },
+				});
+				const result = discover(root);
+				assert.notEqual(result.status, 0);
+				assert.match(result.stderr, /sourceId|has id/);
+			});
+		}
+
 		test('declared targets replace the implicit one', (t) => {
 			const root = tempDir(t);
 			const dir = mkPkg(root, 'echarts', {

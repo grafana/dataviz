@@ -235,15 +235,15 @@ describe('scripts/release-matrix.sh', () => {
 // Panels that compile the same shared code have one config each, with the same package path.
 describe('one release-please config for each plugin', () => {
 	const echartsPath = 'plugins/packages/@plugins/grafana-echarts';
-	const pieTarget = { ...targets[0], id: 'grafana-echartsparttowhole-panel', script: 'build:pie' };
+	const pieTarget = { ...targets[0], id: 'piechart', script: 'build:pie' };
 
 	const relationsOutputs = releaseOutputs({ [echartsPath]: { tag: 'grafana-relations-panel/v0.4.0', sha: 'abc123', version: '0.4.0' } });
-	const pieOutputs = releaseOutputs({ [echartsPath]: { tag: 'grafana-echartsparttowhole-panel/v0.3.0', sha: 'def456', version: '0.3.0' } });
+	const pieOutputs = releaseOutputs({ [echartsPath]: { tag: 'piechart/v0.3.0', sha: 'def456', version: '0.3.0' } });
 
 	/** Runs the script with a config for the Relations panel, then one for the Pie panel, and these outputs. */
 	function runBothPanels(t: TestContext, outputs: unknown[]) {
 		const dir = tempDir(t);
-		const configs = ['grafana-relations-panel', 'grafana-echartsparttowhole-panel'].map((component) => {
+		const configs = ['grafana-relations-panel', 'piechart'].map((component) => {
 			const file = join(dir, `${component}.json`);
 			writeJson(file, { packages: { [echartsPath]: { component } } });
 			return file;
@@ -263,7 +263,7 @@ describe('one release-please config for each plugin', () => {
 	test('fails when the outputs are in another order than the configs, so no tag gets the build of the other panel', (t) => {
 		const { matrix, githubOutput } = runBothPanels(t, [pieOutputs, relationsOutputs]);
 		assert.equal(matrix.status, 1);
-		assert.match(errors(matrix.stdout)[0], /released 'grafana-echartsparttowhole-panel\/v0\.3\.0', which is not a tag of component 'grafana-relations-panel'/);
+		assert.match(errors(matrix.stdout)[0], /released 'piechart\/v0\.3\.0', which is not a tag of component 'grafana-relations-panel'/);
 		assert.equal(readOutputs(githubOutput).releases, undefined);
 	});
 
@@ -280,7 +280,7 @@ describe('one release-please config for each plugin', () => {
 			JSON.parse(readOutputs(githubOutput).plugins).map((release: { id: string; tag: string; sha: string }) => [release.id, release.tag, release.sha]),
 			[
 				['grafana-relations-panel', 'grafana-relations-panel/v0.4.0', 'abc123'],
-				['grafana-echartsparttowhole-panel', 'grafana-echartsparttowhole-panel/v0.3.0', 'def456'],
+				['piechart', 'piechart/v0.3.0', 'def456'],
 			]
 		);
 	});
@@ -332,4 +332,12 @@ test('preserves positional arguments for artifact releases', (t) => {
   }), { releaseConfig: rendererConfig, releaseArtifacts: [{ ...artifacts[0], args: ['--profile'] }] });
   assert.equal(matrix.status, 0, matrix.stderr);
   assert.deepEqual(matrix.artifacts[0].args, ['--profile']);
+});
+
+// Unregistered packages must not reach signing, attachment, or catalog publishing.
+test('rejects outputs from a release-disabled package', (t) => {
+	const matrix = runReleaseMatrix(t, { paths_released: JSON.stringify(['disabled/pie']) });
+	assert.notEqual(matrix.status, 0);
+	assert.ok(matrix.stdout.includes("release-please reported unregistered package 'disabled/pie'"), matrix.stdout);
+	assert.equal(matrix.releases, undefined);
 });

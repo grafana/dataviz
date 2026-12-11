@@ -25,8 +25,8 @@
   "packages": {
     "plugins/packages/@plugins/grafana-echarts": {
       "release-type": "simple",
-      "component": "grafana-echartsparttowhole-panel",
-      "package-name": "grafana-echartsparttowhole-panel",
+      "component": "piechart",
+      "package-name": "piechart",
       "changelog-path": "src/modules/part-to-whole/CHANGELOG.md",
       "extra-files": [{ "type": "json", "path": "src/modules/part-to-whole/package.json", "jsonpath": "$.version" }],
       "exclude-paths": [
