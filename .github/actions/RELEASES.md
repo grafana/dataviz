@@ -249,6 +249,47 @@ commit of `main` before the first run of this configuration. It needs no GitHub 
 to check its attestation and hash. A draft release is visible only with write access, so a consumer can
 download it after the `attach` job publishes it.
 
+## The npm package
+
+`@grafana/table` (`plugins/packages/@grafana/table`) goes to npm, not to a GitHub release. release-please does
+not release it yet: a person sets the version and starts `npm-publish.yml`.
+
+**How a version goes to npm:**
+
+1. A PR changes `version` in the `package.json` of the package. npm rejects a version that it already has.
+2. After the merge, start the workflow on `main`: `gh workflow run npm-publish.yml --repo grafana/dataviz --ref main`.
+3. The job tests and builds the package, packs it with `pnpm pack`, and stages the tarball with
+   `npm stage publish`. The version is not public yet.
+4. A maintainer of the package opens the Staged Packages tab on npmjs.com, makes sure that the files are
+   correct, and approves the version with two-factor authentication. The version is then public, with a
+   provenance statement.
+
+**There is no npm token.** The job logs in with its GitHub OIDC token
+([npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers)). npm accepts the token because the
+package has a trusted publisher that names this repo, the workflow file name and the environment. A trusted
+publisher cannot be changed. If the workflow file or the environment gets a new name, delete the trusted
+publisher on npmjs.com and add a new one.
+
+**The job stages and does not publish.** A token-free publish from CI has no proof that a person is there.
+[Staged publishing](https://docs.npmjs.com/staged-publishing) puts that proof back: the approval needs
+two-factor authentication. The trusted publisher does not have the permission for `npm publish`.
+
+**The published `package.json` is not the one in the repo.** In the repo, `exports` and `types` point at
+`src/`, so the workspace packages compile the source and need no build. `publishConfig` has the same fields
+for `dist/`, and `pnpm pack` writes them into the tarball. `npm publish` in the package directory does not
+do this and publishes paths that the tarball does not have. Always pack with pnpm.
+
+**Setup, one time:**
+
+1. On GitHub, add the environment `npm-publish` and let only the branch `main` deploy to it.
+2. On npmjs.com, in the settings of the package, add a trusted publisher for GitHub Actions: organization
+   `grafana`, repository `dataviz`, workflow filename `npm-publish.yml`, environment `npm-publish`. Do not
+   allow `npm publish` or `npm dist-tag`. All fields are case-sensitive, and npm does not check them until
+   the first run.
+3. Start the workflow in the next 2 days. A new trusted publisher that has no successful publish in that
+   time expires, and then you must delete it and add it again.
+4. Keep "Publishing access" of the package at "Require two-factor authentication and disallow tokens".
+
 ## Publishing to dev or ops
 
 Every release does this for dev and ops automatically (`release-please.yml`, `publish` job). It passes the tag
@@ -326,6 +367,7 @@ the grant also requires `workflow_ref` (the workflow file on `main`) and `event_
 | Catalog publish token | `plugin-publish.yml`, inside `cd.yml`'s publish job | same as the signing token | same as the signing token |
 | Google credentials (GCS upload, dev and ops catalog APIs) | `plugin-publish.yml`, inside `cd.yml` | Google workload identity | `repository_owner` is `grafana`, and attributes such as `repository_id` and `job_workflow_ref`; not `sub` |
 | `GITHUB_TOKEN`, `contents: write` | `release-please.yml` attach job (upload to the draft release, then publish it) | GitHub | none |
+| npm login, to stage a version of `@grafana/table` | `npm-publish.yml` | npm Trusted Publishing, see [The npm package](#the-npm-package) | the repository, the workflow file name and the environment, as the trusted publisher on npmjs.com has them |
 
 Only the GitHub App token checks `sub` against a value set for this repo, so it is the only credential the
 immutable subject affects. A token-step failure with `claim "sub" does not match any associated bound claim

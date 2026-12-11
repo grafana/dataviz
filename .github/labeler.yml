@@ -112,6 +112,7 @@ area/release:
           - .release-please-manifest*.json
           - .github/workflows/release-*.yml
           - .github/workflows/plugin-publish.yml
+          - .github/workflows/npm-publish.yml
           - .github/actions/release-please/**
           - .github/actions/RELEASES.md
 
