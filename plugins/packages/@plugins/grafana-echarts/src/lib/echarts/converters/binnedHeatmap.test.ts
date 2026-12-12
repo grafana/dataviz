@@ -508,6 +508,28 @@ describe('frameToBinnedHeatmap - one number field per frame with le labels', () 
     expect(findCell(result!.cells, 1, 2)).toMatchObject({ yStart: 2, value: 3 });
   });
 
+  it('keeps the row of a frame whose every cell the default filter hides', () => {
+    // grafana/dataviz#799: core keeps an empty `zero` row. The frame was skipped
+    // before its row was counted, so the panel drew two rows instead of three.
+    const oneFieldFrame = (name: string, values: number[]): DataFrame =>
+      toDataFrame({
+        meta: { type: DataFrameType.HeatmapRows },
+        fields: [
+          { name: 'time', type: FieldType.time, values: values.map((_, index) => index + 1) },
+          { name, type: FieldType.number, values },
+        ],
+      });
+    const result = frameToBinnedHeatmap(
+      [oneFieldFrame('zero', [0, 0]), oneFieldFrame('middle', [1, 1]), oneFieldFrame('top', [2, 2])],
+      undefined,
+      { filter: { le: 1e-9 } }
+    );
+
+    expect(result).not.toBeNull();
+    expect(result!.yBuckets.map((bucket) => bucket.label)).toEqual(['zero', 'middle', 'top']);
+    expect(result!.cells.map((cell) => cell.value)).toEqual([1, 1, 2, 2]);
+  });
+
   it('still shares the bounds of one histogram frame with several le buckets', () => {
     const frame = toDataFrame({
       meta: { type: DataFrameType.HeatmapRows },

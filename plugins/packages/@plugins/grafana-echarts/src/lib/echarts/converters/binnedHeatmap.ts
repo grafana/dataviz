@@ -632,7 +632,11 @@ export function frameToBinnedHeatmap(
         : // heatmap-rows (and timeseries-wide reused as rows).
           rowsToCells(frame, series, keep, rowsScale, rowsValueName, namedRows);
 
-    if (frameHeatmap.cells.length === 0) {
+    // A frame whose cells the filter removed still owns its rows: core keeps an
+    // empty row for a series that is all 0, so skipping the frame would drop that
+    // row from the axis (grafana/dataviz#799). Only a frame with neither cells nor
+    // buckets contributes nothing.
+    if (frameHeatmap.cells.length === 0 && frameHeatmap.buckets.length === 0) {
       continue;
     }
 
