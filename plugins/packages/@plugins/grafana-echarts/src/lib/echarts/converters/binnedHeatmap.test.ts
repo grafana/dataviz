@@ -450,3 +450,98 @@ describe('frameToBinnedHeatmap - no usable data', () => {
     expect(frameToBinnedHeatmap([frame])).toBeNull();
   });
 });
+
+describe('frameToBinnedHeatmap - one number field per frame', () => {
+  // grafana/dataviz#798: each frame gave its single field the row [0, 1), so
+  // every frame drew in the same row.
+  const oneFieldFrame = (name: string, values: number[]): DataFrame =>
+    toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1, 2] },
+        { name, type: FieldType.number, values },
+      ],
+    });
+
+  it('gives each frame its own row', () => {
+    const result = frameToBinnedHeatmap([oneFieldFrame('A-series', [1, 2]), oneFieldFrame('B-series', [3, 4])]);
+
+    expect(result).not.toBeNull();
+    expect(result!.yBuckets.map((bucket) => bucket.label)).toEqual(['A-series', 'B-series']);
+    expect(result!.yBuckets.map((bucket) => bucket.start)).toEqual([0, 1]);
+    // Two rows x two timestamps, no cell sharing a position with another frame.
+    expect(result!.cells).toHaveLength(4);
+    expect(findCell(result!.cells, 1, 0)).toMatchObject({ value: 1 });
+    expect(findCell(result!.cells, 1, 1)).toMatchObject({ value: 3 });
+    expect(new Set(result!.cells.map((cell) => `${cell.yStart}`)).size).toBe(2);
+  });
+
+  it('keeps the single frame layout', () => {
+    const result = frameToBinnedHeatmap([oneFieldFrame('A-series', [1, 2])]);
+
+    expect(result!.yBuckets.map((bucket) => bucket.start)).toEqual([0]);
+    expect(findCell(result!.cells, 1, 0)).toMatchObject({ yStart: 0, yEnd: 1, value: 1 });
+  });
+});
+
+describe('frameToBinnedHeatmap - one number field per frame with le labels', () => {
+  // grafana/dataviz#798 follow-up: six Random Walk series, each frame one field
+  // with `le=$seriesIndex`, must draw six rows like core, not one row at 0.
+  const leFrame = (le: string, value: number): DataFrame =>
+    toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1] },
+        { name: 'value', type: FieldType.number, values: [value], labels: { le } },
+      ],
+    });
+
+  it('gives each one-field le frame its own row', () => {
+    const frames = ['0', '1', '2', '3', '4', '5'].map((le, i) => leFrame(le, i + 1));
+    const result = frameToBinnedHeatmap(frames);
+
+    expect(result).not.toBeNull();
+    expect(result!.yBuckets).toHaveLength(6);
+    expect(result!.yBuckets.map((bucket) => bucket.label)).toEqual(['0', '1', '2', '3', '4', '5']);
+    expect(result!.yBuckets.map((bucket) => bucket.start)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(new Set(result!.cells.map((cell) => cell.yStart)).size).toBe(6);
+    expect(findCell(result!.cells, 1, 2)).toMatchObject({ yStart: 2, value: 3 });
+  });
+
+  it('keeps the row of a frame whose every cell the default filter hides', () => {
+    // grafana/dataviz#799: core keeps an empty `zero` row. The frame was skipped
+    // before its row was counted, so the panel drew two rows instead of three.
+    const oneFieldFrame = (name: string, values: number[]): DataFrame =>
+      toDataFrame({
+        meta: { type: DataFrameType.HeatmapRows },
+        fields: [
+          { name: 'time', type: FieldType.time, values: values.map((_, index) => index + 1) },
+          { name, type: FieldType.number, values },
+        ],
+      });
+    const result = frameToBinnedHeatmap(
+      [oneFieldFrame('zero', [0, 0]), oneFieldFrame('middle', [1, 1]), oneFieldFrame('top', [2, 2])],
+      undefined,
+      { filter: { le: 1e-9 } }
+    );
+
+    expect(result).not.toBeNull();
+    expect(result!.yBuckets.map((bucket) => bucket.label)).toEqual(['zero', 'middle', 'top']);
+    expect(result!.cells.map((cell) => cell.value)).toEqual([1, 1, 2, 2]);
+  });
+
+  it('still shares the bounds of one histogram frame with several le buckets', () => {
+    const frame = toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1] },
+        { name: 'b0', type: FieldType.number, values: [1], labels: { le: '0' } },
+        { name: 'b1', type: FieldType.number, values: [2], labels: { le: '1' } },
+      ],
+    });
+    const result = frameToBinnedHeatmap([frame]);
+
+    expect(result!.yBuckets.map((bucket) => bucket.start)).toEqual([0, 1]);
+    expect(result!.yBuckets.map((bucket) => bucket.label)).toEqual(['0', '1']);
+  });
+});
