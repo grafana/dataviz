@@ -17,13 +17,14 @@ import { createRoot, type Root } from 'react-dom/client';
 import { AnnotateController } from './annotate';
 import { computeState } from './computeState';
 import { LOG_PREFIX } from './log';
+import { parseSpec } from './parseSpec';
 import { errorMessage } from './messages';
 import { type Prepared, prepare } from './prepare';
 import { type RefreshCause, RefreshController } from './refresh';
 import { DEFAULT_HEIGHT_PX } from './registry';
 import { RendererView } from './RendererView';
 import { StateReporter } from './stateReporter';
-import { toAbsoluteTimeRange, toTimeRangeRequest } from './timeRangeRequest';
+import { type TimeRangeCause, toAbsoluteTimeRange, toTimeRangeRequest } from './timeRangeRequest';
 import { toImage } from './toImage';
 import { toTimeRange } from './toPanelData';
 import { type LegendHook } from './toPanelProps';
@@ -69,6 +70,9 @@ class Renderer {
   /** `toolbarStart`, if it is an element (`renderer.85`). */
   private readonly toolbarStart: HTMLElement | undefined;
   private localRange: TimeRange | undefined;
+  private resetRange: TimeRangeCause | undefined;
+  private atResetRange = true;
+  private requestReturnsToReset = false;
 
   constructor(
     private readonly el: HTMLElement,
@@ -93,12 +97,20 @@ class Renderer {
       return;
     }
     this.reporter.rendering();
+    if (this.updates === 0) {
+      const parsed = parseSpec(spec);
+      if (parsed.ok) {
+        this.resetRange = toTimeRangeRequest(parsed.spec.timeRange ?? parsed.spec.data.range);
+      }
+    }
     this.updates++;
     this.signals = newSignals();
     this.spec = spec;
     this.localRange = undefined;
     this.prepared = prepare(spec, this.legendHook());
-    this.refresh?.updated();
+    if (this.refresh?.updated() && this.requestReturnsToReset) {
+      this.atResetRange = true;
+    }
     this.draw();
   }
 
@@ -275,9 +287,31 @@ class Renderer {
     });
   };
 
+  private readonly onPick = (cause: TimeRangeCause) => {
+    if (this.destroyed || !this.refresh || this.refresh.current.busy) {
+      return;
+    }
+    this.resetRange = cause;
+    this.requestReturnsToReset = true;
+    this.atResetRange = false;
+    this.refresh.request(cause);
+  };
+
+  private readonly onReset = () => {
+    if (this.destroyed || !this.refresh || this.refresh.current.busy || this.atResetRange || !this.resetRange) {
+      return;
+    }
+    this.requestReturnsToReset = true;
+    this.refresh.request(this.resetRange);
+  };
+
   private readonly onRefreshRequest = (cause: RefreshCause) => {
     if (this.destroyed || !this.refresh || this.refresh.current.busy) {
       return;
+    }
+    this.requestReturnsToReset = false;
+    if (cause.cause === 'timeRange') {
+      this.atResetRange = false;
     }
     this.refresh.request(cause);
   };
@@ -344,7 +378,8 @@ class Renderer {
             ? {
                 status: this.refresh.current,
                 onRequest: this.onRefreshRequest,
-                onPick: this.onRefreshRequest,
+                onPick: this.onPick,
+                reset: this.resetRange ? { disabled: this.atResetRange, onClick: this.onReset } : undefined,
               }
             : undefined
         }

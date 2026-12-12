@@ -1,7 +1,7 @@
 import { css } from '@emotion/css';
 import { type GrafanaTheme2, type TimeRange } from '@grafana/data';
 import { type TimeZone } from '@grafana/schema';
-import { useStyles2 } from '@grafana/ui';
+import { Button, useStyles2 } from '@grafana/ui';
 import React from 'react';
 import { TOOLBAR_HEIGHT_PX } from './layout';
 import { RefreshButton } from './RefreshButton';
@@ -13,6 +13,7 @@ import { ToolbarSlot } from './ToolbarSlot';
 
 export interface RefreshOptions {
   status: RefreshStatus;
+  reset?: { disabled: boolean; onClick: () => void };
   onRequest: (cause: RefreshCause) => void;
   onPick: (cause: TimeRangeCause) => void;
 }
@@ -46,6 +47,17 @@ export const RendererToolbar = ({ refresh, start, barRef, timeRange, timeZone }:
       {refresh && (
         <fieldset className={styles.controls} disabled={refresh.status.busy} aria-busy={refresh.status.busy}>
           {timeRange && <TimePicker value={timeRange} timeZone={timeZone} onPick={refresh.onPick} />}
+          {refresh.reset && (
+            <Button
+              variant="secondary"
+              aria-label="Reset time range"
+              data-viz-control="reset-with-refresh"
+              disabled={refresh.reset.disabled}
+              onClick={refresh.reset.onClick}
+            >
+              Reset
+            </Button>
+          )}
           <RefreshButton busy={refresh.status.busy} onRequest={refresh.onRequest} />
         </fieldset>
       )}

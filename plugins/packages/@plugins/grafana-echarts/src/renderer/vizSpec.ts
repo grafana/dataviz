@@ -15,6 +15,7 @@ export interface SpecTimeRange {
 }
 
 export interface VizSpec {
+  timeRange?: SpecTimeRange;
   specVersion: number;
   panel: {
     type: string;

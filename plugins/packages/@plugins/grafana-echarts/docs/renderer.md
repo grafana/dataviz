@@ -24,12 +24,10 @@ The module has three exports. Their types are in `renderer-api.d.ts` of the cont
 
 Drag across the plot to zoom in. Double-click the plot to zoom out. Drag the time axis labels to pan. The time axis moves during the drag. Pan sends one request when the drag ends. If the request fails, the time axis goes back. The Renderer ignores time range actions while a request runs.
 
-The renderer omits Reset time range in both toolbar and chart-only views. Without `onRefresh`, zoom and pan
-stay within the supplied data; double-click zooms out within that data.
-
-Contract 1.17.0 permits these omissions. The renderer exports `optionalControls = []`.
-Reset-only rules (`renderer.76`, `renderer.77`) and the reset use of `spec.17` do not apply.
-The delivery checks verify that no optional control is shown, and exercise the required chart gestures.
+The renderer exports `optionalControls = ['reset-with-refresh']`. With `onRefresh`, Reset appears in the
+same toolbar row as the time picker and Refresh. It restores the initial `timeRange` (or `data.range`), or the
+latest time picker selection. Relative ranges stay relative. Reset is disabled while busy or while the chart
+shows the reset range. Failed requests can be retried. Without `onRefresh`, Reset is omitted.
 
 The user can hide, show and color the items of the legend. The Renderer keeps these legend overrides in memory until `destroy`, and draws each new viz spec with them (`renderer.34` to `renderer.37`). A legend override finds an item by its name, so it stays for a name that is not in the new data. The Renderer keeps what the user chose, not the difference to the viz spec, and it draws the legend overrides after the overrides of the viz spec, so they win whatever the order of those. It does not change the viz spec, and the App does not get it. A new `render` starts with none.
 

@@ -152,7 +152,12 @@ test('the manifest gives the version and the specVersions of the built bundle', 
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   const { of } = await draw(page, fixtureSpec('smoke-timeseries'));
   expect(of('module')).toEqual([
-    { type: 'module', version: manifest.version, specVersions: manifest.specVersions, optionalControls: [] },
+    {
+      type: 'module',
+      version: manifest.version,
+      specVersions: manifest.specVersions,
+      optionalControls: ['reset-with-refresh'],
+    },
   ]);
 });
 
