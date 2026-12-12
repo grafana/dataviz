@@ -245,6 +245,11 @@ function rowsToCells(
   const logFits = rows.every((row) => !Number.isFinite(row.upper) || row.upper > 0);
   const logBase = hasLe && rowsScale.type === 'log' && logFits ? rowsScale.log : undefined;
   const ordinal = hasLe && (rowsScale.type === 'auto' || (rowsScale.type === 'log' && !logBase));
+  // A frame with one number field is one series: it owns a row of its own, even
+  // when that row carries an `le` label. Real histograms (several numeric
+  // fields) still share their bounds (grafana/dataviz#798).
+  const ownsRows = numericFields.length === 1 || !hasLe;
+  const offset = ownsRows ? rowOffset : 0;
 
   const cells: BinnedHeatmapCell[] = [];
   const buckets: BinnedHeatmapBucket[] = [];
@@ -253,8 +258,8 @@ function rowsToCells(
     let yStart: number;
     let yEnd: number;
     if (ordinal) {
-      yStart = r;
-      yEnd = r + 1;
+      yStart = offset + r;
+      yEnd = offset + r + 1;
     } else if (logBase) {
       // A log scale has no 0: the first bucket starts one ratio below its
       // bound, and an open (+Inf) top bucket ends one ratio above its start.
@@ -264,12 +269,12 @@ function rowsToCells(
       const prevRatio = r > 1 ? rows[r - 1].upper / rows[r - 2].upper : logBase;
       yEnd = Number.isFinite(upper) ? upper : yStart * prevRatio;
     } else {
-      yStart = rowOffset + (r === 0 ? 0 : rows[r - 1].upper);
+      yStart = offset + (r === 0 ? 0 : rows[r - 1].upper);
       // An open-ended (+Inf) top bucket reuses the previous bucket's height so it
       // stays visible rather than spanning to infinity.
       const prevHeight = r === 0 ? 1 : rows[r - 1].upper - (r === 1 ? 0 : rows[r - 2].upper);
-      yEnd = Number.isFinite(upper) ? upper : yStart - rowOffset + prevHeight;
-      yEnd += rowOffset;
+      yEnd = Number.isFinite(upper) ? upper : yStart - offset + prevHeight;
+      yEnd += offset;
     }
 
     // With `le` labels the bucket label is the upper bound (the original `le`
@@ -643,7 +648,8 @@ export function frameToBinnedHeatmap(
     valueField ??= frameHeatmap.valueField;
     xIsTime = xIsTime && frameXIsTime(frame);
     labelsAtBounds = labelsAtBounds && frameHeatmap.labelsAtBounds;
-    if (!frameHeatmap.labelsAtBounds) {
+    const numericFields = frame.fields.filter((field, index) => index > 0 && field.type === FieldType.number);
+    if (!frameHeatmap.labelsAtBounds || numericFields.length === 1) {
       namedRows += frameHeatmap.buckets.length;
     }
     for (const bucket of frameHeatmap.buckets) {

@@ -483,3 +483,43 @@ describe('frameToBinnedHeatmap - one number field per frame', () => {
     expect(findCell(result!.cells, 1, 0)).toMatchObject({ yStart: 0, yEnd: 1, value: 1 });
   });
 });
+
+describe('frameToBinnedHeatmap - one number field per frame with le labels', () => {
+  // grafana/dataviz#798 follow-up: six Random Walk series, each frame one field
+  // with `le=$seriesIndex`, must draw six rows like core, not one row at 0.
+  const leFrame = (le: string, value: number): DataFrame =>
+    toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1] },
+        { name: 'value', type: FieldType.number, values: [value], labels: { le } },
+      ],
+    });
+
+  it('gives each one-field le frame its own row', () => {
+    const frames = ['0', '1', '2', '3', '4', '5'].map((le, i) => leFrame(le, i + 1));
+    const result = frameToBinnedHeatmap(frames);
+
+    expect(result).not.toBeNull();
+    expect(result!.yBuckets).toHaveLength(6);
+    expect(result!.yBuckets.map((bucket) => bucket.label)).toEqual(['0', '1', '2', '3', '4', '5']);
+    expect(result!.yBuckets.map((bucket) => bucket.start)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(new Set(result!.cells.map((cell) => cell.yStart)).size).toBe(6);
+    expect(findCell(result!.cells, 1, 2)).toMatchObject({ yStart: 2, value: 3 });
+  });
+
+  it('still shares the bounds of one histogram frame with several le buckets', () => {
+    const frame = toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1] },
+        { name: 'b0', type: FieldType.number, values: [1], labels: { le: '0' } },
+        { name: 'b1', type: FieldType.number, values: [2], labels: { le: '1' } },
+      ],
+    });
+    const result = frameToBinnedHeatmap([frame]);
+
+    expect(result!.yBuckets.map((bucket) => bucket.start)).toEqual([0, 1]);
+    expect(result!.yBuckets.map((bucket) => bucket.label)).toEqual(['0', '1']);
+  });
+});
