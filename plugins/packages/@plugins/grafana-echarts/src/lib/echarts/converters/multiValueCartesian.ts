@@ -1,4 +1,5 @@
 import {
+  colorManipulator,
   type DataFrame,
   type Field,
   formatLabels,
@@ -401,6 +402,20 @@ function buildCandlestick(
 }
 
 /**
+ * Boxplot fill: the series color at 30% opacity. A series color with its own alpha keeps that alpha, so a
+ * transparent color stays hidden. A color that does not parse is returned unchanged.
+ */
+function getBoxplotFillColor(color: string): string {
+  try {
+    const values: unknown = colorManipulator.decomposeColor(color).values;
+    const alpha = Array.isArray(values) && values.length > 3 ? Number(values[3]) : 1;
+    return alpha < 1 ? color : colorManipulator.alpha(color, 0.3);
+  } catch {
+    return color;
+  }
+}
+
+/**
  * Boxplot series, one for each frame with five aligned numeric fields (see `resolveBoxplotSeries`). Boxplot has no
  * Grafana-native field convention, so fields are resolved by this plugin's name convention
  * (`min`/`q1`/`median`/`q3`/`max`, case-insensitive) and otherwise fall back to the first five numeric fields in
@@ -412,19 +427,26 @@ function buildBoxplots(
   ctx: ChartContext<MultiValueSeriesType>,
   zlevel: number | undefined
 ): BoxplotSeriesOption[] {
-  return series.map(({ name, fields, rows }) => ({
-    name,
-    type: 'boxplot',
-    zlevel,
-    // ECharts types boxplot values as `number | '-'`, but the plugin uses `null` for gaps
-    // we might get runtime values of null for missing values within echarts, but the types are on the input from grafana
-    data: rows.map((row) => rowValues(fields, row)),
+  return series.map(({ name, fields, rows }) => {
     // A series maps to a legend item by name, so a fixed-color override is read by name. Without one, the
     // median field gives a representative series color.
-    itemStyle: {
-      color: getSeriesColorOverride(ctx.fieldConfig, name, ctx.theme) ?? getSeriesColor(fields[2], ctx.theme),
-    },
-  }));
+    const color = getSeriesColorOverride(ctx.fieldConfig, name, ctx.theme) ?? getSeriesColor(fields[2], ctx.theme);
+    return {
+      name,
+      type: 'boxplot',
+      zlevel,
+      // ECharts types boxplot values as `number | '-'`, but the plugin uses `null` for gaps
+      // we might get runtime values of null for missing values within echarts, but the types are on the input from grafana
+      data: rows.map((row) => rowValues(fields, row)),
+      // Boxplot draws its box border, whiskers and median with the stroke, and the
+      // tooltip chip reads the stroke too. The fill is the same series color at lower
+      // opacity so the solid median line stays visible on top of the box.
+      itemStyle: {
+        color: getBoxplotFillColor(color),
+        borderColor: color,
+      },
+    };
+  });
 }
 
 /**

@@ -212,6 +212,25 @@ test('a control character in the title does not stop the image', async ({ page }
   expect(pngSize(image!.data)).toEqual({ width: image!.width, height: image!.height });
 });
 
+test('a lone surrogate in the title does not stop the image', async ({ page }) => {
+  // contract-rule: renderer.90
+  // The first half of 😀 (U+1F600) without the second half, for example in a label that a data source cut in the
+  // middle of an emoji. `encodeURIComponent` throws a `URIError` for it.
+  const spec = fixtureSpec('prometheus-line');
+  (spec.panel as Record<string, unknown>).title = 'Requests \uD83D';
+  await draw(page, spec, NO_TOOLBAR);
+  // The title on screen has the lone surrogate. Thus the test does not pass because the page removed it.
+  const title = await page
+    .frameLocator('#app')
+    .locator('h2')
+    .first()
+    .evaluate((element) => element.textContent);
+  expect(title).toContain('\uD83D');
+  const { image, error } = await toImage(page);
+  expect(error).toBeUndefined();
+  expect(pngSize(image!.data)).toEqual({ width: image!.width, height: image!.height });
+});
+
 test('toImage rejects for an el with no size', async ({ page }) => {
   // contract-rule: renderer.90
   await draw(page, fixtureSpec('prometheus-line'), { onRefresh: false, size: { width: 0, height: 0 } });

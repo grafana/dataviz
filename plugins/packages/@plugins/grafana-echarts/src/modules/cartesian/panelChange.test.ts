@@ -41,6 +41,32 @@ describe('cartesianPanelChangeHandler', () => {
     ]);
   });
 
+  it('keeps the options of a suggestion under the mapped core Time series options', () => {
+    const target = panel();
+    target.options = { keep: true, suggestion: 'kept', lineWidth: 99 };
+    const options = cartesianPanelChangeHandler(
+      target,
+      'timeseries',
+      { legend: { displayMode: 'table', placement: 'right', showLegend: true, calcs: [] } },
+      { defaults: { custom: { drawStyle: 'bars', lineWidth: 2 } }, overrides: [] }
+    );
+    expect(options).toMatchObject({ keep: true, suggestion: 'kept', seriesType: 'bar', lineWidth: 2 });
+  });
+
+  it('keeps the series type of a suggestion card over the mapped core Time series series type', () => {
+    const target = panel();
+    target.options = { seriesType: 'bar' };
+    const options = cartesianPanelChangeHandler(target, 'timeseries', {}, { defaults: {}, overrides: [] });
+    expect(options).toMatchObject({ seriesType: 'bar' });
+  });
+
+  it('maps the core series type when the panel series type is the default Auto', () => {
+    const target = panel();
+    target.options = { seriesType: 'Auto' };
+    const options = cartesianPanelChangeHandler(target, 'timeseries', {}, { defaults: {}, overrides: [] });
+    expect(options).toMatchObject({ seriesType: 'line' });
+  });
+
   it('turns on Histogram mode and keeps the core Histogram options and field settings', () => {
     const target = panel();
     const state = target.fieldConfig;

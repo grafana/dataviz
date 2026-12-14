@@ -471,30 +471,32 @@ No performance lever reaches the heatmap cell layer. This section records how th
 
 The reference operation was on 2026-12-04 with Grafana Enterprise 13.3.0, ECharts 6.1.0, the production build of the plugin, and headless Chromium 159.0.8154.6 on an Apple M4 Pro. The viewport was 1200 by 700 pixels. Each number is the median of five pages after one warmup page.
 
+The rows for 1,000 and 10,000 cells are from a second operation on 2026-12-10, after the panel started to load its script files before the data arrives. The first draw in the rows for 100,000 and 500,000 cells is from 2026-12-04, and it includes approximately 300 ms that the panel no longer adds.
+
 The times have a resolution of one animation frame, which is approximately 17 ms. Absolute numbers depend on the machine. Compare the ratios.
 
 ## Results
 
 | Shape  |   Cells | Panel   | First draw |    Resize | Time range |  Hover |   Heap |
 | ------ | ------: | ------- | ---------: | --------: | ---------: | -----: | -----: |
-| dense  |   1,000 | Core    |      34 ms |     16 ms |      12 ms |  16 ms |  28 MB |
-| dense  |   1,000 | ECharts |     385 ms |     33 ms |      32 ms |  16 ms |  34 MB |
-| dense  |   1,000 | Ratio   |      11.4x |      2.0x |       2.7x |   1.0x |   1.2x |
-| dense  |  10,000 | Core    |      43 ms |     19 ms |      19 ms |  13 ms |  29 MB |
-| dense  |  10,000 | ECharts |     770 ms |    416 ms |     405 ms |  17 ms |  50 MB |
-| dense  |  10,000 | Ratio   |      18.1x |     21.5x |      21.9x |   1.3x |   1.7x |
+| dense  |   1,000 | Core    |      32 ms |     17 ms |      11 ms |  16 ms |  28 MB |
+| dense  |   1,000 | ECharts |      73 ms |     33 ms |      28 ms |  17 ms |  33 MB |
+| dense  |   1,000 | Ratio   |       2.3x |      2.0x |       2.5x |   1.0x |   1.2x |
+| dense  |  10,000 | Core    |      45 ms |     19 ms |      15 ms |  16 ms |  29 MB |
+| dense  |  10,000 | ECharts |     459 ms |    416 ms |     406 ms |  16 ms |  50 MB |
+| dense  |  10,000 | Ratio   |      10.1x |     22.2x |      26.5x |   1.1x |   1.7x |
 | dense  | 100,000 | Core    |      87 ms |     69 ms |      43 ms |  13 ms |  39 MB |
 | dense  | 100,000 | ECharts |   4,985 ms |  4,407 ms |   4,390 ms |  51 ms | 151 MB |
 | dense  | 100,000 | Ratio   |      57.4x |     63.5x |     103.1x |   3.9x |   3.9x |
 | dense  | 500,000 | Core    |     333 ms |    245 ms |     169 ms |  16 ms |  69 MB |
 | dense  | 500,000 | ECharts |  96,592 ms | 74,312 ms |  74,202 ms | 184 ms | 699 MB |
 | dense  | 500,000 | Ratio   |     290.5x |    303.5x |     440.1x |  11.3x |  10.1x |
-| sparse |   1,000 | Core    |      35 ms |     16 ms |      10 ms |  15 ms |  28 MB |
-| sparse |   1,000 | ECharts |     394 ms |     34 ms |      36 ms |  17 ms |  34 MB |
-| sparse |   1,000 | Ratio   |      11.2x |      2.1x |       3.8x |   1.2x |   1.2x |
-| sparse |  10,000 | Core    |      42 ms |     25 ms |      18 ms |  12 ms |  29 MB |
-| sparse |  10,000 | ECharts |     770 ms |    417 ms |     413 ms |  20 ms |  51 MB |
-| sparse |  10,000 | Ratio   |      18.4x |     17.0x |      22.9x |   1.6x |   1.7x |
+| sparse |   1,000 | Core    |      25 ms |     17 ms |      11 ms |  16 ms |  28 MB |
+| sparse |   1,000 | ECharts |      70 ms |     33 ms |      31 ms |  17 ms |  33 MB |
+| sparse |   1,000 | Ratio   |       2.8x |      2.0x |       2.7x |   1.1x |   1.2x |
+| sparse |  10,000 | Core    |      46 ms |     18 ms |      16 ms |  16 ms |  29 MB |
+| sparse |  10,000 | ECharts |     451 ms |    416 ms |     407 ms |  17 ms |  51 MB |
+| sparse |  10,000 | Ratio   |       9.8x |     22.7x |      25.6x |   1.1x |   1.7x |
 | sparse | 100,000 | Core    |      98 ms |     81 ms |      46 ms |  15 ms |  39 MB |
 | sparse | 100,000 | ECharts |   4,775 ms |  4,342 ms |   4,345 ms |  49 ms | 157 MB |
 | sparse | 100,000 | Ratio   |      48.7x |     53.6x |      94.9x |   3.1x |   4.0x |
@@ -504,12 +506,12 @@ The times have a resolution of one animation frame, which is approximately 17 ms
 
 The sparse ECharts row at 500,000 cells is the median of two pages, because the operation was stopped there.
 
-The calculate-from-data shape was measured only at 1,000 cells, where it agrees with the dense shape: 27 ms (core) and 400 ms (ECharts) for the first draw, 17 ms and 32 ms for a resize, 12 ms and 40 ms for a time range, 17 ms and 17 ms for hover, and 28 MB and 34 MB of heap. The larger `calculate-*` cases were not measured. The panel calculates the buckets with the core transformer, which gives one dense cells frame, so the cell layer does the same work as for the dense shape.
+The calculate-from-data shape was measured only at 1,000 cells, where it agrees with the dense shape: 34 ms (core) and 77 ms (ECharts) for the first draw, 17 ms and 33 ms for a resize, 10 ms and 31 ms for a time range, 16 ms and 17 ms for hover, and 28 MB and 34 MB of heap. The larger `calculate-*` cases were not measured. The panel calculates the buckets with the core transformer, which gives one dense cells frame, so the cell layer does the same work as for the dense shape.
 
 Three results are not related to the frame shape:
 
-- The first draw of the ECharts panel is approximately 350 ms longer than its redraw at 1,000 and 10,000 cells. This is a fixed cost that does not come from the cells.
-  The panel loads its script files (`echarts.js`, 871 KiB, and four other chunks) after the first data arrives. The core panel loads no script file after the data arrives. The files finish loading within 50 ms after the data arrives, but the first draw ends at 385 ms. The cause of most of that time is not known.
+- The first draw of the ECharts panel is approximately 40 ms longer than its redraw at 1,000 and 10,000 cells. This is a fixed cost that does not come from the cells.
+  The panel loads its script files (`echarts.js`, 871 KiB, and four other chunks) when its entry file loads, which is before the data arrives. Grafana first renders the panel when the data arrives. A panel that is ready at that time renders with no Suspense fallback. This is necessary because React holds the content back for 300 ms after it shows a fallback.
 - The ECharts draw time increases faster than the number of cells. Five times the cells (100,000 to 500,000) take 17 times the time.
 - The dense shape and the sparse shape are almost equal at each size.
 
@@ -531,7 +533,7 @@ These cells are over the budget, for the dense shape and the sparse shape:
 
 | Measure    | 1,000 | 10,000 | 100,000 | 500,000 |
 | ---------- | ----- | ------ | ------- | ------- |
-| First draw | Over  | Over   | Over    | Over    |
+| First draw | In    | Over   | Over    | Over    |
 | Resize     | In    | Over   | Over    | Over    |
 | Time range | In    | Over   | Over    | Over    |
 | Hover      | In    | In     | In      | Over    |

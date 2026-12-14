@@ -130,7 +130,6 @@ flat frame. A by-value color scheme comes from the value field of the first fram
   drawn until the Limit option has a value.
 - **A Calculation that gives no number** (for example All unique values) gives a data issue with the steps to
   correct it, when the data has a time series.
-- **Sunburst deep rings fade to white** (grafana/dataviz#625). Each ring is 25% lighter than its parent.
 - **The treemap shows 5 levels at one time** by default (the Levels shown option). Drill down to see the deeper
   levels.
 - **Label text can overlap on a small node** (grafana/dataviz#740). The text of a thin sunburst arc or of an inner

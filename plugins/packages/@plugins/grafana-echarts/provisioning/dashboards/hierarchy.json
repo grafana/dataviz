@@ -262,6 +262,45 @@
       "type": "grafana-echartshierarchy-panel"
     },
     {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Sunburst from Grafana TestData's built-in Flame Graph scenario — a deep tree. Every ring keeps its top-level color, so the outer rings stay visible on the panel background and match the legend.",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "id": 29,
+      "options": {
+        "seriesType": "sunburst",
+        "displayLabels": [],
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "flame_graph"
+        }
+      ],
+      "title": "Sunburst (TestData flame graph)",
+      "type": "grafana-echartshierarchy-panel"
+    },
+    {
       "type": "row",
       "title": "Color schemes (#197)",
       "id": 6,

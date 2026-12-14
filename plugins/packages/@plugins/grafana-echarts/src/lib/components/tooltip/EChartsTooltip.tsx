@@ -190,6 +190,12 @@ function groupedLabelFilters(
  * row per packed dimension, each backed by its own field, and those rows all
  * share the item's series index — so all of them match and the footer shows the
  * union of their links.
+ *
+ * A pin without a chart item (`pinnedItem` null, for example when only ZRender's
+ * click fired) still resolves when every row belongs to one series: the rows'
+ * shared index is the only series the tooltip describes, as a single focused
+ * radar polygon or multi-value Single tooltip. Rows spanning several series keep
+ * the footer empty because no one of them was clicked.
  */
 function resolveActiveSources(state: EChartsTooltipState): TooltipSource[] {
   const { model, pinnedItem } = state;
@@ -199,11 +205,19 @@ function resolveActiveSources(state: EChartsTooltipState): TooltipSource[] {
   if (model.source != null) {
     return [model.source];
   }
-  const seriesIndex = pinnedItem?.seriesIndex;
+  const seriesIndex = pinnedItem?.seriesIndex ?? singleRowSeriesIndex(model.rows);
   if (seriesIndex == null) {
     return [];
   }
   return model.rows.flatMap((row) => (row.seriesIndex === seriesIndex && row.source != null ? [row.source] : []));
+}
+
+function singleRowSeriesIndex(rows: TooltipRow[]): number | undefined {
+  const [first] = rows;
+  if (first?.seriesIndex == null || !rows.every((row) => row.seriesIndex === first.seriesIndex)) {
+    return undefined;
+  }
+  return first.seriesIndex;
 }
 
 /**
