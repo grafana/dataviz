@@ -217,6 +217,7 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
       'custom.transform',
       'custom.lineStyle',
       'custom.spanNulls',
+      'custom.insertNulls',
       'custom.fillBelowTo',
       'custom.lineInterpolation',
       'custom.barAlignment',

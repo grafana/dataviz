@@ -321,6 +321,8 @@ export interface EChartsFieldConfig extends HideableFieldConfig {
   // Core "Connect null values" of line series: `true`, `false`, or the longest gap (x units, ms on a
   // time axis) to connect over. See `lib/echarts/converters/spanNulls.ts`.
   spanNulls?: boolean | number;
+  // Core "Disconnect values": the longest time (ms) between two rows that the line joins. See `lib/grafana/insertNulls.ts`.
+  insertNulls?: boolean | number;
   // Core "Line interpolation" of line series. See `getLineInterpolation` in `lib/echarts/options/cartesian.ts`.
   lineInterpolation?: LineInterpolation;
   // Core "Bar alignment" of bar series on a time axis. See `resolveFieldBarAlignment`.
