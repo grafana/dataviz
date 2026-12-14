@@ -32,6 +32,11 @@ const config = (): Configuration => ({
         resource.request = path.resolve(process.cwd(), 'scripts/renderer-harness/fonts.mjs');
       }
     }),
+    // TableNG imports the cell inspector, which imports the Monaco code editor: 3.5 MB in a one-file App, and it does
+    // not work in the sandbox. https://github.com/grafana/dataviz/issues/831
+    new webpack.NormalModuleReplacementPlugin(/\/Monaco\/CodeEditor\.mjs$/, (resource) => {
+      resource.request = path.resolve(process.cwd(), 'scripts/renderer-harness/codeEditor.mjs');
+    }),
   ],
   module: {
     rules: [
@@ -63,7 +68,9 @@ const config = (): Configuration => ({
     // package has no dependency on it. The alias pins that copy for `react-inlinesvg` only, so the harness cannot fill
     // the cache of a second copy. A folder alias reads `module` of its package.json, the file that `exports` gives to
     // the `import` of `@grafana/ui`. https://webpack.js.org/configuration/resolve/#resolvealias
-    alias: { 'react-inlinesvg$': uiInlineSvgDir() },
+    // `false` gives an empty module. The index of `@grafana/ui` exports the lazy Monaco editors, and a build with no
+    // chunks keeps the target of each `import()`.
+    alias: { 'react-inlinesvg$': uiInlineSvgDir(), 'monaco-editor': false, '@monaco-editor/react': false },
   },
 });
 
