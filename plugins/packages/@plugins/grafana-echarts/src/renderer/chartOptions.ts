@@ -13,6 +13,7 @@ import {
 // `@grafana/schema` of `coreVersion`: the values that the core panels accept.
 import { FieldColorModeId, SpecialValueMatch } from '@grafana/schema-core';
 import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
+import { AXIS_PATHS_HIDDEN_IN_HISTOGRAM } from 'lib/grafana/editor/cartesian/histogram';
 import { migrateHistogramOption } from './histogramOption';
 import { PANELS } from './panels';
 
@@ -199,6 +200,8 @@ const AXIS = [
   'custom.axisSoftMax',
   'custom.hideFrom',
 ];
+/** The Axis field option IDs that histogram mode does not apply to the count axis. */
+const HISTOGRAM_HIDDEN_AXIS = new Set(AXIS_PATHS_HIDDEN_IN_HISTOGRAM.map((path) => `custom.${path}`));
 
 /**
  * The options of each chart that its core panel has too, in Grafana of `coreVersion` (`delivery.25`). An item is
@@ -241,10 +244,17 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
     ],
     fieldConfig: AXIS,
   },
-  // `lib/grafana/fields/histogramStyle.ts` reads the field options as core Histogram does.
+  // `lib/grafana/fields/histogramStyle.ts` reads the field options as core Histogram does. The count axis does
+  // not apply the Axis options that `hideAxisConfigInHistogram` hides.
   histogram: {
     options: ['bucketCount', 'bucketSize', 'bucketOffset', 'combine', ...LEGEND, 'legend.calcs', ...TOOLTIP],
-    fieldConfig: [...AXIS, 'custom.stacking', 'custom.lineWidth', 'custom.fillOpacity', 'custom.gradientMode'],
+    fieldConfig: [
+      ...AXIS.filter((path) => !HISTOGRAM_HIDDEN_AXIS.has(path)),
+      'custom.stacking',
+      'custom.lineWidth',
+      'custom.fillOpacity',
+      'custom.gradientMode',
+    ],
   },
   candlestick: { options: [...LEGEND, 'legend.calcs', ...TOOLTIP], fieldConfig: AXIS },
   // `reduceOptions.values` has no item: the preset of the core row sets it.
@@ -397,6 +407,24 @@ export function registeredPanelOptions(row: (typeof chartTypes.charts)[number]) 
 export const registeredFieldOptions = (row: (typeof chartTypes.charts)[number]): FieldConfigPropertyItem[] =>
   PANELS[row.panel].plugin.fieldConfigRegistry.list();
 
+/**
+ * The registered field options that the panel editor shows for a chart row, with the row options.
+ * An option that is hidden by the row options is left out. An option that is hidden without panel options,
+ * such as an override-only option that needs a field series type, stays in the list.
+ */
+export function shownFieldOptions(row: (typeof chartTypes.charts)[number]): FieldConfigPropertyItem[] {
+  const { plugin } = PANELS[row.panel];
+  const options = { ...plugin.defaults, ...rowOptions(row) };
+  const shows = (item: FieldConfigPropertyItem, panelOptions?: Record<string, unknown>) => {
+    const context = { data: [], ...(panelOptions && { options: panelOptions }) };
+    return (
+      (item.showIf === undefined || item.showIf({}, [], [], context) !== false) &&
+      (item.showIfOverride === undefined || item.showIfOverride(context) !== false)
+    );
+  };
+  return registeredFieldOptions(row).filter((item) => shows(item, options) || !shows(item));
+}
+
 /** The `charts` of `chart-options.json`. It throws when a registered option has no schema. */
 export function chartOptions(): Record<string, ChartOptionLists> {
   const problems: string[] = [];
@@ -410,7 +438,7 @@ export function chartOptions(): Record<string, ChartOptionLists> {
           ? []
           : [toOption(item.path, item, tier, problems, coreOf('options', item.path, row.name))]
       );
-      const fieldConfig = registeredFieldOptions(row).flatMap((item) =>
+      const fieldConfig = shownFieldOptions(row).flatMap((item) =>
         item.id in LEFT_OUT
           ? []
           : [toOption(item.id, item, 'default', problems, coreOf('fieldConfig', item.id, row.name))]

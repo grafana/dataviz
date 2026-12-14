@@ -8,6 +8,7 @@ import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
 import Ajv2020 from 'ajv/dist/2020';
 import { type SeriesType } from 'editor/types';
 import { applyEditorModeDefaults } from 'lib/echarts/options/editorMode';
+import { AXIS_PATHS_HIDDEN_IN_HISTOGRAM } from 'lib/grafana/editor/cartesian/histogram';
 import { heatmapAdapter } from 'lib/grafana/panelChange/heatmap';
 import { fixtureSpec } from 'test/rendererFixtures';
 import {
@@ -19,6 +20,7 @@ import {
   registeredFieldOptions,
   registeredPanelOptions,
   rowOptions,
+  shownFieldOptions,
 } from './chartOptions';
 import { PANELS } from './panels';
 import { parseSpec } from './parseSpec';
@@ -58,6 +60,7 @@ describe('chartOptions.json', () => {
   describe.each(chartTypes.charts)('$name', (row) => {
     const { options, fieldConfig } = charts[row.name];
     const registered = registeredPanelOptions(row);
+    const shownFields = shownFieldOptions(row);
     const rowPaths = Object.keys(rowOptions(row));
 
     // contract-rule: delivery.19. A registered option that the builder shows is in the file or has a reason.
@@ -84,11 +87,26 @@ describe('chartOptions.json', () => {
     });
 
     // contract-rule: delivery.19. A path of the `fieldConfig` list is the id of a registered field option.
-    it('has each registered field option, by its id', () => {
-      const ids = registeredFieldOptions(row)
-        .map((item) => item.id)
-        .filter((id) => !(id in LEFT_OUT));
+    it('has each shown field option, by its id', () => {
+      const ids = shownFields.map((item) => item.id).filter((id) => !(id in LEFT_OUT));
       expect(fieldConfig.map((option) => option.path)).toEqual(ids);
+    });
+
+    // contract-rule: delivery.19. `shownFieldOptions` leaves out only the field options that the editor hides
+    // for the chart row. Histogram mode hides the Axis options that do not apply to the count axis and the line
+    // options; each other chart has no hidden field option.
+    it('hides only the field options that the editor hides for the chart', () => {
+      const shownIds = new Set(shownFields.map((item) => item.id));
+      const hidden = registeredFieldOptions(row)
+        .map((item) => item.id)
+        .filter((id) => !shownIds.has(id) && !(id in LEFT_OUT));
+      if (row.name === 'histogram') {
+        const hiddenAxis = AXIS_PATHS_HIDDEN_IN_HISTOGRAM.map((path) => `custom.${path}`);
+        expect(hidden.filter((id) => hiddenAxis.includes(id))).toEqual(hiddenAxis);
+        expect(hidden).toEqual([...hiddenAxis, 'custom.lineStyle', 'custom.spanNulls', 'custom.lineInterpolation']);
+      } else {
+        expect(hidden).toEqual([]);
+      }
     });
 
     // contract-rule: renderer.68. In the Default editor mode the panel draws each `advanced` option with its

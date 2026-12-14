@@ -1789,34 +1789,6 @@
         "core": { "root": "fieldConfig", "path": "custom.axisBorderShow" }
       },
       {
-        "path": "custom.scaleDistribution",
-        "description": "Axis: Scale",
-        "tier": "default",
-        "default": { "type": "linear" },
-        "schema": {
-          "type": "object",
-          "properties": { "type": { "enum": ["linear", "log"] }, "log": { "enum": [2, 10] } },
-          "required": ["type"],
-          "additionalProperties": false
-        },
-        "core": { "root": "fieldConfig", "path": "custom.scaleDistribution" }
-      },
-      {
-        "path": "custom.axisCenteredZero",
-        "description": "Axis: Centered zero",
-        "tier": "default",
-        "default": false,
-        "schema": { "type": "boolean" },
-        "core": { "root": "fieldConfig", "path": "custom.axisCenteredZero" }
-      },
-      {
-        "path": "custom.axisSoftMin",
-        "description": "Axis: Soft min",
-        "tier": "default",
-        "schema": { "type": "number" },
-        "core": { "root": "fieldConfig", "path": "custom.axisSoftMin" }
-      },
-      {
         "path": "custom.axisSoftMax",
         "description": "Axis: Soft max",
         "tier": "default",
@@ -1830,37 +1802,10 @@
         "schema": { "enum": ["negative-Y"] }
       },
       {
-        "path": "custom.lineStyle",
-        "description": "Draw the line solid, dashed or dotted. Applies to line series.",
-        "tier": "default",
-        "schema": {
-          "type": "object",
-          "properties": {
-            "fill": { "enum": ["solid", "dash", "dot"] },
-            "dash": { "type": "array", "items": { "type": "number" } }
-          },
-          "additionalProperties": false
-        }
-      },
-      {
-        "path": "custom.spanNulls",
-        "description": "Draw the line across null values. Applies to line series.",
-        "tier": "default",
-        "default": false,
-        "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] }
-      },
-      {
         "path": "custom.fillBelowTo",
         "description": "Fill the area between this series and another series. Applies to line series on a time axis.",
         "tier": "default",
         "schema": { "type": "string" }
-      },
-      {
-        "path": "custom.lineInterpolation",
-        "description": "The shape of the line between two points: linear, smooth, step before or step after.",
-        "tier": "default",
-        "default": "linear",
-        "schema": { "enum": ["linear", "smooth", "stepBefore", "stepAfter"] }
       },
       {
         "path": "custom.barAlignment",

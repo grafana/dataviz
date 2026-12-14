@@ -132,7 +132,7 @@ To add an icon:
 The `charts` come from the checked-in `src/renderer/chartOptions.json`. `src/renderer/chartOptions.ts` makes that content from the options builder of each panel:
 
 - The `options` list has each panel option that the builder shows when the panel has its default options and the `options` of the chart row. An option that shows only in the Advanced editor mode has the `tier` `advanced`, and each other option has the `tier` `default`. The Renderer applies the options of each tier: it draws each panel in the Advanced editor mode, and ignores the `editorMode` of the viz spec (`renderer.68`). An option that shows only after a change of another option is not in the list.
-- The `fieldConfig` list has each registered field option, with its id as the `path`.
+- The `fieldConfig` list has each field option that the panel editor shows for the chart row, or in a field override, with its id as the `path`. The builder asks each field option's `showIf` and `showIfOverride` with the panel options of the row. An option that the row options hide is left out: the `histogram` row has no line options and no Axis options that do not apply to the count axis. An option that shows only in a field override stays in the list.
 - The `schema` comes from the editor of the option: a switch is a `boolean`, a select or a radio is an `enum` of its values, and a number input or a slider is a number with its limits.
 - The `description` is the description of the option in the editor. An option with no description gets its category and its name.
 - `LEFT_OUT` lists each registered option that the file leaves out, with the reason (`delivery.17`). The file also leaves out the options that the chart row sets.

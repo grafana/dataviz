@@ -11,6 +11,17 @@ import { type PanelOptions } from 'types';
 /** The group name of a field with no `custom.stacking.group`, as core `defaultHistogramConfig`. */
 const DEFAULT_STACKING_GROUP = 'A';
 
+/**
+ * The value of each Axis field setting that histogram mode does not apply to its count axis: Scale, Centered
+ * zero and Soft min. The editor hides these Axis options (`hideAxisConfigInHistogram`), the count axis field
+ * clears them (`getCountAxisField`), and `chartOptions` lists no Axis option that the editor hides.
+ */
+export const HISTOGRAM_COUNT_AXIS_OMITTED = {
+  scaleDistribution: undefined,
+  axisCenteredZero: false,
+  axisSoftMin: undefined,
+} as const;
+
 /** The style of the bars of one count field. */
 export interface HistogramFieldStyle {
   stacking: StackingMode;

@@ -19,6 +19,7 @@ import { type GradientStop, getHueGradientStops, getOpacityGradientStops } from 
 import {
   getHistogramFieldStyles,
   getHistogramStackingGroups,
+  HISTOGRAM_COUNT_AXIS_OMITTED,
   type HistogramFieldStyle,
   type HistogramStackingGroup,
 } from 'lib/grafana/fields/histogramStyle';
@@ -184,12 +185,12 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
 /**
  * The field that `buildCartesianYAxes` reads for the count axis. The field min and max are the x range of a
  * histogram, so they do not go to the count axis. A log axis cannot draw a bar from 0, and a count is never
- * negative, so Scale, Centered zero and Soft min are removed (the editor hides them, see
+ * negative, so Scale, Centered zero and Soft min are not applied to the count axis (the editor hides them, see
  * `hideAxisConfigInHistogram`). `unit` is the unit of the first count field, so all fields are on one axis.
  */
 function getCountAxisField(field: Field, unit: string | undefined): Field {
   const { min: _min, max: _max, ...config } = getFieldConfigFromField(field);
-  const custom = { ...config.custom, scaleDistribution: undefined, axisCenteredZero: false, axisSoftMin: undefined };
+  const custom = { ...config.custom, ...HISTOGRAM_COUNT_AXIS_OMITTED };
   return { ...field, config: { ...config, unit, custom } };
 }
 

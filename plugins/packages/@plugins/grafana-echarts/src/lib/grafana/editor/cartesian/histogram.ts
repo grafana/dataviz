@@ -3,6 +3,7 @@ import { commonOptionsBuilder } from '@grafana/ui';
 import { histogramCategoryName } from 'editor/cartesian';
 import { seriesTypePath } from 'editor/constants';
 import { type EChartsGraphFieldConfig } from 'editor/types';
+import { HISTOGRAM_COUNT_AXIS_OMITTED } from 'lib/grafana/fields/histogramStyle';
 import { type PanelOptions } from 'types';
 
 const isHistogram = (options: PanelOptions) => options[seriesTypePath] === 'histogram';
@@ -51,8 +52,8 @@ export function addCartesianHistogramOptions(builder: PanelOptionsEditorBuilder<
     });
 }
 
-/** The Axis options that the histogram mode does not use: Scale (with Log base and Linear threshold), Centered zero and Soft min. */
-const AXIS_PATHS_HIDDEN_IN_HISTOGRAM = ['scaleDistribution', 'axisCenteredZero', 'axisSoftMin'];
+/** The IDs of the Axis options that histogram mode does not apply to the count axis: Scale, Centered zero and Soft min. */
+export const AXIS_PATHS_HIDDEN_IN_HISTOGRAM: readonly string[] = Object.keys(HISTOGRAM_COUNT_AXIS_OMITTED);
 
 /** True for the panel options of the histogram mode. The editor context gives the options as `unknown`. */
 const isHistogramContext = (options: unknown) =>
