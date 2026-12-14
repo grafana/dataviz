@@ -34,7 +34,7 @@ import { stripHiddenValueFields } from 'lib/grafana/fields/fieldConfig';
  */
 export function buildPanelChartOption(
   rawCtx: ChartContext,
-  { isGrafanaLegend, plotWidth, plotHeight, tooltipSink }: BaseOptionParts & { tooltipSink?: TooltipSink }
+  { isGrafanaLegend, plotWidth, plotHeight, viewRoot, tooltipSink }: BaseOptionParts & { tooltipSink?: TooltipSink }
 ): ECBasicOption | null {
   const chartModule = resolveChartModule(rawCtx.seriesType);
   if (!chartModule) {
@@ -103,7 +103,7 @@ export function buildPanelChartOption(
   // No option means "nothing to draw from this data" — an empty response, or one
   // whose shape carries no chart. Every other family already falls back to the
   // no-data view for that, so this does too rather than throwing.
-  const echartOption = chartModule.buildOption(ctx, { isGrafanaLegend, plotWidth, plotHeight });
+  const echartOption = chartModule.buildOption(ctx, { isGrafanaLegend, plotWidth, plotHeight, viewRoot });
   if (!echartOption) {
     debug('No chart option resolved', LOG_LEVELS.debug, ctx);
     return null;

@@ -74,9 +74,9 @@ Verdicts use exactly four buckets:
 
 ### Counts
 
-Resolving the constituent arrays of `supportedChartSeriesTypes` gives **22
-routing tokens** — 20 ECharts series types and the `histogram` and `stat`
-tokens:
+Resolving the constituent arrays of `supportedChartSeriesTypes` gives **23
+routing tokens** — 20 ECharts series types and the `histogram`, `flamegraph` and
+`stat` tokens:
 
 | Array                      | Defined in                          | Members                                       |
 | -------------------------- | ----------------------------------- | --------------------------------------------- |
@@ -87,15 +87,15 @@ tokens:
 | `multivariateSeriesTypes`  | `src/editor/radar.ts`               | `radar`, `parallel` (2)                       |
 | `partToWholeSeriesTypes`   | `src/editor/pie.ts`                 | `pie` + `funnel` (2)                          |
 | `gaugeSeriesTypes`         | `src/editor/gauge.ts`               | `gauge` (1)                                   |
-| `hierarchySeriesTypes`     | `src/editor/constants.ts`           | `treemap`, `sunburst` (2)                     |
+| `hierarchySeriesTypes`     | `src/editor/constants.ts`           | `treemap`, `sunburst`, `flamegraph` (3)       |
 | `relationsSeriesTypes`     | `src/editor/relations/constants.ts` | `graph`, `sankey`, `chord` (3)                |
 | `streamSeriesTypes`        | `src/editor/stream.ts`              | `themeRiver` (1)                              |
 | `timelineSeriesTypes`      | `src/editor/timeline.ts`            | `custom` (1)                                  |
 | `geoSeriesTypes`           | `src/editor/geo.ts`                 | `map` (1)                                     |
 | `statSeriesTypes`          | `src/editor/stat.ts`                | `stat` (1)                                    |
 
-4 + 2 + 1 + 1 + 2 + 2 + 1 + 2 + 3 + 1 + 1 + 1 + 1 = **22**. The remaining 3 of the
-25 `SeriesType` members — `tree`, `lines`, `pictorialBar` — throw from
+4 + 2 + 1 + 1 + 2 + 2 + 1 + 3 + 3 + 1 + 1 + 1 + 1 = **23**. The remaining 3 of the
+26 `SeriesType` members — `tree`, `lines`, `pictorialBar` — throw from
 `resolveChartModule`.
 
 The **relations** family is complete: `graph`, `sankey` and `chord` all consume

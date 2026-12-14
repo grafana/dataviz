@@ -158,8 +158,8 @@ function visibleTotal(data: HierarchyData, ctx: HierarchySeriesContext): number 
   return data.roots.reduce((sum, root) => (ctx.hiddenRoots?.has(root.name) ? sum : sum + (root.value ?? 0)), 0);
 }
 
-/** The tooltip of both series. */
-function hierarchyTooltip(data: HierarchyData, ctx: HierarchySeriesContext) {
+/** The tooltip of each series. */
+export function hierarchyTooltip(data: HierarchyData, ctx: HierarchySeriesContext) {
   return seriesTooltip(buildHierarchyTooltipModel({ ...ctx, total: visibleTotal(data, ctx) }), ctx.tooltipSink);
 }
 
@@ -177,12 +177,14 @@ const HIERARCHY_LABEL_LINE_HEIGHT = 15;
  * https://echarts.apache.org/en/option.html#series-treemap.label.formatter
  * https://echarts.apache.org/en/option.html#series-sunburst.label.formatter
  */
-function hierarchyLabel(
+export function hierarchyLabel(
   data: HierarchyData,
   ctx: HierarchySeriesContext,
   // A treemap header: one line, and always the name first, because the header names the parent.
   header = false
-): { show?: boolean; lineHeight?: number; formatter?: (params: CallbackDataParams) => string } | undefined {
+):
+  | { show?: boolean; lineHeight?: number; formatter?: (params: Pick<CallbackDataParams, 'name' | 'value'>) => string }
+  | undefined {
   // A saved panel can hold one value or a list (see `PIE_LABELS_DEFAULT`).
   const selected = [ctx.options.displayLabels ?? PIE_LABELS_DEFAULT].flat();
   if (selected.length === 0) {

@@ -11,18 +11,17 @@ data frame in a **nested set model**.
 
 > **Implemented.** This plugin consumes these frames: `frameToHierarchy`
 > (`src/lib/echarts/converters/hierarchy.ts`) rebuilds the call tree from the
-> nested set and renders it as a **treemap** or **sunburst** — see
+> nested set and renders it as a **treemap**, **sunburst** or **flame graph** — see
 > [hierarchy.md](./hierarchy.md). This doc describes the **input frame format**;
 > the hierarchy doc describes the tree model and the charts. ECharts has no native
-> flame/icicle series, so the classic left-aligned stacked-bar layout (a `custom`
-> `renderItem` series) remains unbuilt. The plugin does not include a custom flame
-> renderer.
+> flame graph series, so the flame graph is a `custom` series
+> (`src/lib/echarts/options/flameGraph.ts`).
 
 Live examples ship in `provisioning/dashboards/hierarchy.json` ("ECharts
 Hierarchy treemap and sunburst"): _Treemap (flame-graph nested set)_ and
 _Sunburst (flame-graph nested set)_ build the frame from TestData CSV content and
-are detected by field shape, while _Treemap (TestData flame graph)_ uses
-TestData's built-in `flame_graph` scenario, which carries the real
+are detected by field shape, while _Treemap (TestData flame graph)_ and
+_Flame graph (TestData flame graph)_ use TestData's built-in `flame_graph` scenario, which carries the real
 `meta.preferredVisualisationType` signal and an enum `label` field.
 
 Field names below come from Grafana's flame graph data transform

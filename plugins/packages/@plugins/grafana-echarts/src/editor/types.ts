@@ -19,6 +19,7 @@ export type SeriesType =
   | 'tree'
   | 'treemap'
   | 'sunburst'
+  | 'flamegraph'
   | 'boxplot'
   | 'candlestick'
   | 'heatmap'
@@ -58,7 +59,7 @@ export type MultiValueSeriesType = Extract<SeriesType, 'candlestick' | 'boxplot'
 export type HeatmapSeriesType = Extract<SeriesType, 'heatmap'>;
 // Hierarchy charts (treemap/sunburst) render a value-weighted tree rather than a
 // cartesian axis. See echarts/converters/hierarchy.ts.
-export type HierarchySeriesType = Extract<SeriesType, 'treemap' | 'sunburst'>;
+export type HierarchySeriesType = Extract<SeriesType, 'treemap' | 'sunburst' | 'flamegraph'>;
 /** Funnel render type of the part-to-whole family. Reuses the pie slice model. */
 export type FunnelSeriesType = Extract<SeriesType, 'funnel'>;
 /** The routing token of the geo family. */

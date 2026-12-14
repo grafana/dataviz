@@ -2,6 +2,7 @@ import { getHierarchyIssue } from './hierarchyIssue';
 import { type VizLegendItem } from '@grafana/ui';
 import { type FieldConfigSource } from '@grafana/data';
 import { frameToHierarchy, getHierarchyValueFields, type HierarchyData } from 'lib/echarts/converters/hierarchy';
+import { getFlameGraphSeries, getFlameGraphViewport } from 'lib/echarts/options/flameGraph';
 import {
   getSunburstSeries,
   getTreemapSeries,
@@ -10,9 +11,11 @@ import {
   makeHierarchyColorResolver,
 } from 'lib/echarts/options/hierarchy';
 import { DEFAULT_CHART_LEGEND } from 'lib/echarts/options/legend';
+import { getValueFormatter } from 'lib/echarts/style';
 import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
 import {
   type ChartModule,
+  type EChartFlameGraphOption,
   type EChartSunburstSeriesOption,
   type EChartTreemapSeriesOption,
   type HierarchyChartContext,
@@ -31,11 +34,11 @@ function getHiddenRootNames(data: HierarchyData, fieldConfig: FieldConfigSource)
 }
 
 /**
- * Hierarchy chart family: treemap and sunburst built from a value-weighted tree.
+ * Hierarchy chart family: treemap, sunburst and flame graph built from a value-weighted tree.
  *
  * The tree is reconstructed from either a flame-graph nested-set frame or a flat
- * categorical frame (see echarts/converters/hierarchy.ts). Both render variants
- * share the same model; `ctx.seriesType` selects treemap vs sunburst.
+ * categorical frame (see echarts/converters/hierarchy.ts). The render variants
+ * share the same model; `ctx.seriesType` selects one.
  */
 export const hierarchyChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
@@ -44,19 +47,35 @@ export const hierarchyChartModule: ChartModule = {
     return getHierarchyIssue(ctx.frames, ctx.options.reduceOptions);
   },
 
-  buildOption(ctx: HierarchyChartContext, _base): EChartTreemapSeriesOption | EChartSunburstSeriesOption | null {
+  getViewport(ctx, viewRoot) {
+    const data =
+      ctx.seriesType === 'flamegraph'
+        ? frameToHierarchy(ctx.frames, ctx.theme, ctx.options.hierarchyLevels, ctx.options.reduceOptions)
+        : null;
+    return data ? getFlameGraphViewport(data, getHiddenRootNames(data, ctx.fieldConfig), viewRoot) : undefined;
+  },
+
+  buildOption(
+    ctx: HierarchyChartContext,
+    { plotWidth = 0, viewRoot }
+  ): EChartTreemapSeriesOption | EChartSunburstSeriesOption | EChartFlameGraphOption | null {
     const data = frameToHierarchy(ctx.frames, ctx.theme, ctx.options.hierarchyLevels, ctx.options.reduceOptions);
     if (!data) {
       return null;
     }
 
+    const valueFields = getHierarchyValueFields(ctx.frames, ctx.options.reduceOptions);
     const seriesCtx: HierarchySeriesContext = {
       ...ctx,
-      valueFields: getHierarchyValueFields(ctx.frames, ctx.options.reduceOptions),
+      valueFields,
+      formatValue: valueFields[0] ? getValueFormatter(valueFields[0], ctx.theme, ctx.timeZone) : ctx.formatValue,
       // A legend click hides a top-level node, as a core pie hides a slice.
       hiddenRoots: getHiddenRootNames(data, ctx.fieldConfig),
     };
 
+    if (ctx.seriesType === 'flamegraph') {
+      return { ...hierarchyDefaultOptions, series: [getFlameGraphSeries(data, seriesCtx, plotWidth, viewRoot)] };
+    }
     if (ctx.seriesType === 'sunburst') {
       return { ...hierarchyDefaultOptions, series: [getSunburstSeries(data, seriesCtx)] };
     }

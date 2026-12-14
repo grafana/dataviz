@@ -1295,6 +1295,34 @@
       "title": "Sunburst: Fields (errors)",
       "type": "grafana-echartshierarchy-panel",
       "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] }
+    },
+    {
+      "type": "row",
+      "title": "Flame graph (#707)",
+      "id": 30,
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 85 },
+      "panels": []
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Click a frame to focus it. Click the focused frame to pin its tooltip. Click a frame above it, or Reset zoom, to go back. Scroll to see the deeper levels.",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 86 },
+      "id": 31,
+      "options": {
+        "seriesType": "flamegraph",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "flame_graph"
+        }
+      ],
+      "title": "Flame graph (TestData flame graph)",
+      "type": "grafana-echartshierarchy-panel"
     }
   ],
   "refresh": "",

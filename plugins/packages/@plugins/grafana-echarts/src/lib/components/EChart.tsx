@@ -27,6 +27,7 @@ import { DataLinksMenu } from './DataLinksMenu';
 import { useDataLinkClicks } from './hooks/useDataLinkClicks';
 import { type PlacedAnnotationDraft, useAnnotationGestures } from './hooks/useAnnotationGestures';
 import { useTreemapDrillDown } from './hooks/useTreemapDrillDown';
+import { useFlameGraphZoom } from './hooks/useFlameGraphZoom';
 import { useBrushTimeZoom } from './hooks/useBrushTimeZoom';
 import { useTimeAxisPan } from './hooks/useTimeAxisPan';
 import { useDoubleClickZoomOut } from './hooks/useDoubleClickZoomOut';
@@ -38,6 +39,7 @@ import { type ReplacedChartState, readReplacedChartState, useChartOption } from 
 import { useChartResize } from './hooks/useChartResize';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useRelationsPersistence } from './hooks/useRelationsPersistence';
+import { ResetZoomButton } from './ResetZoomButton';
 import { EChartsTooltip } from './tooltip/EChartsTooltip';
 import { useEChartsTooltip } from './tooltip/useEChartsTooltip';
 
@@ -167,6 +169,20 @@ export const EChart: React.FC<Props> = ({
   }, [instanceRef, onChartInit, devicePixelRatio]);
 
   const treemapRoot = useTreemapDrillDown(isPreview ? null : chart);
+  const { viewRoot, resetZoom } = useFlameGraphZoom(isPreview ? null : chart);
+  const viewport = useMemo(
+    () => chartModule.getViewport?.(chartContext, viewRoot),
+    [chartContext, chartModule, viewRoot]
+  );
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrollbarWidth, setScrollbarWidth] = useState(0);
+  const plotWidth = width - scrollbarWidth;
+  const plotHeight = Math.max(height, viewport?.minHeight ?? 0);
+  const scrolls = plotHeight > height;
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    setScrollbarWidth(scrolls && box ? Math.max(0, box.offsetWidth - box.clientWidth) : 0);
+  }, [width, height, scrolls]);
   const pan = useContext(TimeDragContext);
   // Add an annotation from the chart, as core Time series: ctrl/cmd + click or drag, or the
   // tooltip's "Add annotation" button. Only when the dashboard lets the user add annotations
@@ -182,9 +198,10 @@ export const EChart: React.FC<Props> = ({
     // With no pan (a busy host), the brush stays for the ctrl/cmd drag of an annotation.
     brushEnabled: pan !== null || canAnnotate,
     isGrafanaLegend,
-    plotWidth: width,
-    plotHeight: height,
-    rebuildOnResize: chartModule.rebuildOnResize,
+    plotWidth,
+    plotHeight,
+    rebuildOnResize: chartModule.rebuildOnResize || viewport !== undefined,
+    viewRoot,
     tooltipSink,
     reportTooltipTrigger,
     relationsViewRef,
@@ -192,7 +209,7 @@ export const EChart: React.FC<Props> = ({
     replacedStateRef,
   });
 
-  useChartResize(chart, width, height, {
+  useChartResize(chart, plotWidth, plotHeight, {
     enabled: !isPreview,
     strategy: resizeStrategy,
     getSettledOption: getSettledResizeOption,
@@ -321,18 +338,25 @@ export const EChart: React.FC<Props> = ({
   const content = (
     <>
       <div
-        ref={panelDOMRef}
-        // A vertical swipe scrolls the page. On a pinned chart with pin navigation, every drag moves the pin.
-        // https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action
-        style={{
-          width,
-          height,
-          touchAction: touch ? (tooltipState.pinned && touchNav ? 'none' : 'pan-y') : undefined,
-        }}
-        role={accessibleText === undefined ? undefined : 'img'}
-        aria-label={accessibleText}
-      />
+        ref={scrollRef}
+        style={{ width, height, overflow: scrolls ? 'hidden auto' : undefined }}
+        onScroll={dismissTooltip}
+      >
+        <div
+          ref={panelDOMRef}
+          // A vertical swipe scrolls the page. On a pinned chart with pin navigation, every drag moves the pin.
+          // https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action
+          style={{
+            width: plotWidth,
+            height: plotHeight,
+            touchAction: touch ? (tooltipState.pinned && touchNav ? 'none' : 'pan-y') : undefined,
+          }}
+          role={accessibleText === undefined ? undefined : 'img'}
+          aria-label={accessibleText}
+        />
+      </div>
       {cells && <ChartCells cells={cells} />}
+      {viewport?.isZoomed && <ResetZoomButton onClick={resetZoom} />}
       {!isPreview && (
         <EChartsTooltip
           state={tooltipState}
