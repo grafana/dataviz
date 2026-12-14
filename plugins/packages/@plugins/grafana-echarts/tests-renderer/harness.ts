@@ -7,7 +7,8 @@ import path from 'node:path';
 import { sandboxDocument } from '../scripts/renderer-harness/sandbox.mjs';
 
 const PACKAGE_DIR = path.join(__dirname, '..');
-const app = () => fs.readFileSync(path.join(PACKAGE_DIR, 'dist-renderer-harness', 'app.js'), 'utf8');
+const bundleText = (bundle: string) =>
+  fs.readFileSync(path.join(PACKAGE_DIR, 'dist-renderer-harness', `${bundle}.js`), 'utf8');
 
 // The Jest tests read the fixture sets with the same functions.
 export { fixtureSets, fixtureSpec, fixtureState } from '../src/test/rendererFixtures';
@@ -23,6 +24,10 @@ export interface HarnessOptions {
   onAnnotate?: boolean;
   /** The App gives `toolbarStart`, an element with one button. */
   toolbarStart?: boolean;
+  /** The test App: `table` is `scripts/renderer-harness/table.mjs`, and `spec` is its options. */
+  bundle?: 'app' | 'table';
+  /** `false`: the `table` App does not replace `localStorage`. */
+  storageShim?: boolean;
 }
 
 /** The outer page: it records the messages of the iframe in `window.messages`. */
@@ -35,9 +40,12 @@ export function harnessPage(
     onAnnotate,
     toolbarStart,
     globalStyles,
+    bundle = 'app',
+    storageShim,
   }: HarnessOptions = {}
 ) {
-  const inner = sandboxDocument(spec, app(), { size, onRefresh, onMessage, onAnnotate, toolbarStart, globalStyles });
+  const options = { size, onRefresh, onMessage, onAnnotate, toolbarStart, globalStyles, storageShim };
+  const inner = sandboxDocument(spec, bundleText(bundle), options);
   const srcdoc = inner.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   return `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
 <script>window.messages = []; addEventListener('message', (e) => window.messages.push(e.data));</script>

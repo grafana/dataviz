@@ -1,7 +1,8 @@
 import { type FieldConfigSource, FieldType, LoadingState, type PanelData, toDataFrame } from '@grafana/data';
 import { LegendDisplayMode } from '@grafana/schema';
+import { type PanelContext, PanelContextProvider } from '@grafana/ui';
 import { screen } from '@testing-library/react';
-import { type ChartModule } from 'lib/echarts/charts/types';
+import { type ChartModule, type ChartNotice } from 'lib/echarts/charts/types';
 import { relationsChartModule } from 'lib/echarts/relations/chartModule';
 import { writeFieldConfig } from 'lib/grafana/panelChange/fieldConfigWrite';
 import React, { Children, cloneElement, type ReactElement } from 'react';
@@ -10,6 +11,7 @@ import { type PanelComponentProps } from './types';
 
 const mockGetDataIssue = jest.fn();
 const mockGetTimeline = jest.fn();
+const mockGetNotices = jest.fn((): ChartNotice[] => []);
 const mockEChart = jest.fn(({ width }: { width: number }) => (
   <div data-testid="chart" data-width={width}>
     Chart
@@ -21,6 +23,7 @@ const mockChartModule: ChartModule = {
   buildLegendItems: () => [],
   getDataIssue: mockGetDataIssue,
   getTimeline: mockGetTimeline,
+  getNotices: mockGetNotices,
 };
 let activeChartModule: ChartModule = mockChartModule;
 const mockPanelDataErrorView = jest.fn(({ message }: { message?: string }) => <div>{message ?? 'No data'}</div>);
@@ -106,6 +109,8 @@ describe('Panel empty view', () => {
     activeChartModule = mockChartModule;
     mockGetDataIssue.mockReset();
     mockGetTimeline.mockReset();
+    mockGetNotices.mockReset();
+    mockGetNotices.mockReturnValue([]);
     mockEChart.mockClear();
     mockPanelDataErrorView.mockClear();
     mockGetTimeline.mockReturnValue([100, 200]);
@@ -398,6 +403,52 @@ describe('Panel empty view', () => {
     ).toBeInTheDocument();
     expect(screen.queryByTestId('chart')).not.toBeInTheDocument();
     expect(mockEChart).not.toHaveBeenCalled();
+  });
+});
+
+describe('Panel notices', () => {
+  beforeEach(() => {
+    activeChartModule = mockChartModule;
+    mockGetNotices.mockReset();
+    mockGetNotices.mockReturnValue([{ severity: 'warning', text: '1 link hidden to remove cycles' }]);
+  });
+
+  it('shows the fallback badge in the chart area when PanelContext has no notices API', () => {
+    renderWithGrafana(getComponent([graphFrame()], 'graph', undefined, undefined, undefined, 'relations'));
+
+    expect(screen.getByRole('note')).toHaveAttribute('aria-label', '1 link hidden to remove cycles');
+  });
+
+  it('sends notices to the panel header and hides the fallback badge when PanelContext has a notices API', () => {
+    const source = { set: jest.fn(), dispose: jest.fn() };
+    const notices = { createSource: jest.fn(() => source) };
+    const context = { notices } as unknown as PanelContext;
+    const { unmount } = renderWithGrafana(
+      <PanelContextProvider value={context}>
+        {getComponent([graphFrame()], 'graph', undefined, undefined, undefined, 'relations')}
+      </PanelContextProvider>
+    );
+
+    expect(notices.createSource).toHaveBeenCalledTimes(1);
+    expect(source.set).toHaveBeenCalledWith([
+      { id: expect.any(String), severity: 'warning', text: '1 link hidden to remove cycles' },
+    ]);
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+
+    unmount();
+
+    expect(source.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the fallback badge when notices has no createSource function', () => {
+    const context = { notices: {} } as unknown as PanelContext;
+    renderWithGrafana(
+      <PanelContextProvider value={context}>
+        {getComponent([graphFrame()], 'graph', undefined, undefined, undefined, 'relations')}
+      </PanelContextProvider>
+    );
+
+    expect(screen.getByRole('note')).toHaveAttribute('aria-label', '1 link hidden to remove cycles');
   });
 });
 

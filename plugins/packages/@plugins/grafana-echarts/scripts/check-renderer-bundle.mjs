@@ -34,7 +34,7 @@ import {
   templateProblems,
   writeRendererPackage,
 } from './renderer-manifest.mjs';
-import { bundleImports } from './bundle-imports.mjs';
+import { scriptImports } from './bundle-imports.mjs';
 import { CHART_OPTIONS_FILE, chartOptionsFile, chartOptionsProblems, coreProblems } from './renderer-chart-options.mjs';
 import { iconProblems, writeIcons } from './renderer-icons.mjs';
 
@@ -175,7 +175,8 @@ check('renderer.9', problems.length === 0, `renderer.package.json ${problems.joi
 
 // contract-rule: renderer.9. The bundle imports only the peers, and the generated package.json lists each one.
 // The bundle imports react, so no imports means that the scan did not find them.
-const imports = bundleImports(code);
+const { staticImports, reexports, dynamicImports } = scriptImports(code);
+const imports = [...staticImports, ...reexports];
 const notPeers = imports.filter(
   (specifier) => !Object.hasOwn(packageJson.peerDependencies ?? {}, packageName(specifier))
 );
@@ -192,8 +193,12 @@ check(
   `peerDependencies ${JSON.stringify(packageJson.peerDependencies)} are those of renderer.package.json`
 );
 // A dynamic import loads a file, which the sandbox cannot do (`renderer.7`).
-const dynamicImports = code.match(/(?<![\w$.])import\s*\(/g) ?? [];
-check('renderer.9', dynamicImports.length === 0, `${dynamicImports.length} dynamic imports`);
+const computedImports = dynamicImports.filter((specifier) => specifier === null).length;
+check(
+  'renderer.9',
+  dynamicImports.length === 0,
+  `${dynamicImports.length} dynamic imports${computedImports ? `, ${computedImports} with a computed target` : ''}`
+);
 
 // contract-rule: delivery.5. Report the gzip size. Fail only when the contract gives a limit.
 const gzipBytes = gzipSync(readFileSync(bundlePath)).length;

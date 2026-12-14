@@ -12,10 +12,10 @@ function isCellRects(value: unknown): value is HeatmapCellRects {
   );
 }
 
-/** The cell rects of a shape. `shape` is not typed: ECharts does not keep the type of a registered shape. */
-function cellRectsOf(shape: unknown): Float32Array | undefined {
+/** The cells of a shape. `shape` is not typed: ECharts does not keep the type of a registered shape. */
+function cellsOf(shape: unknown): HeatmapCellRects | undefined {
   const cells: unknown = typeof shape === 'object' && shape !== null && 'cells' in shape ? shape.cells : undefined;
-  return isCellRects(cells) ? cells.rects : undefined;
+  return isCellRects(cells) ? cells : undefined;
 }
 
 /**
@@ -28,9 +28,10 @@ export function registerHeatmapCellsShape(): void {
     type: HEATMAP_CELLS_SHAPE,
     shape: { cells: null },
     buildPath(ctx, shape: unknown) {
-      const rects = cellRectsOf(shape) ?? [];
+      const cells = cellsOf(shape);
+      const rects = cells?.rects ?? [];
       for (let at = 0; at < rects.length; at += 4) {
-        if (rects[at + 2] > 0) {
+        if (rects[at + 2] > 0 && !cells?.hidden?.[at / 4]) {
           ctx.rect(rects[at], rects[at + 1], rects[at + 2], rects[at + 3]);
         }
       }

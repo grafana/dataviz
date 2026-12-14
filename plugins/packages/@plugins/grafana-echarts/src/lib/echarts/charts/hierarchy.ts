@@ -45,7 +45,7 @@ export const hierarchyChartModule: ChartModule = {
   },
 
   buildOption(ctx: HierarchyChartContext, _base): EChartTreemapSeriesOption | EChartSunburstSeriesOption | null {
-    const data = frameToHierarchy(ctx.frames, ctx.theme);
+    const data = frameToHierarchy(ctx.frames, ctx.theme, ctx.options.hierarchyLevels);
     if (!data) {
       return null;
     }
@@ -64,7 +64,7 @@ export const hierarchyChartModule: ChartModule = {
   },
 
   buildLegendItems(ctx): VizLegendItem[] {
-    const data = frameToHierarchy(ctx.frames, ctx.theme);
+    const data = frameToHierarchy(ctx.frames, ctx.theme, ctx.options.hierarchyLevels);
     if (!data) {
       return [];
     }

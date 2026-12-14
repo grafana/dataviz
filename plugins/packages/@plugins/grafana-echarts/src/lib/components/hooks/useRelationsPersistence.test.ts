@@ -216,6 +216,69 @@ describe('useRelationsPersistence', () => {
         },
       ]);
     });
+
+    it('keeps both dragged nodes when a second drag starts within the debounce', () => {
+      const fake = createFakeChart({ data: [{ id: 'gateway' }, { id: 'db' }] });
+      const { onFieldConfigChange } = render(fake, context({ seriesType: 'sankey' }));
+
+      act(() => {
+        fake.emit('dragnode', { dataIndex: 0, localX: 0.1, localY: 0.2 });
+        fake.emit('dragnode', { dataIndex: 1, localX: 0.25, localY: 0.5 });
+        jest.runAllTimers();
+      });
+
+      expect(onFieldConfigChange).toHaveBeenCalledTimes(1);
+      expect(onFieldConfigChange.mock.calls[0][0].overrides).toEqual([
+        {
+          matcher: { id: 'byName', options: 'gateway' },
+          properties: [
+            { id: 'custom.fixedX', value: 0.1 },
+            { id: 'custom.fixedY', value: 0.2 },
+          ],
+        },
+        {
+          matcher: { id: 'byName', options: 'db' },
+          properties: [
+            { id: 'custom.fixedX', value: 0.25 },
+            { id: 'custom.fixedY', value: 0.5 },
+          ],
+        },
+      ]);
+    });
+
+    it('saves the dragged node and the view when a roam follows the drag', () => {
+      const fake = createFakeChart({
+        type: 'sankey',
+        zoom: 2.5,
+        center: [10, 20],
+        data: [{ id: 'gateway' }, { id: 'db' }],
+      });
+      const { onFieldConfigChange, onOptionsChange } = render(
+        fake,
+        context({ seriesType: 'sankey', options: options({ relationsDraggable: true, relationsRememberView: true }) })
+      );
+
+      act(() => {
+        fake.emit('dragnode', { dataIndex: 1, localX: 0.25, localY: 0.5 });
+        fake.emit('sankeyroam', {});
+        jest.runAllTimers();
+      });
+
+      expect(onFieldConfigChange).toHaveBeenCalledTimes(1);
+      expect(onFieldConfigChange.mock.calls[0][0].overrides).toEqual([
+        {
+          matcher: { id: 'byName', options: 'db' },
+          properties: [
+            { id: 'custom.fixedX', value: 0.25 },
+            { id: 'custom.fixedY', value: 0.5 },
+          ],
+        },
+      ]);
+      expect(onOptionsChange).toHaveBeenCalledTimes(1);
+      expect(onOptionsChange).toHaveBeenCalledWith(
+        expect.objectContaining({ relationsViewZoom: 2.5, relationsViewCenter: [10, 20] })
+      );
+    });
   });
 
   describe('view state', () => {
@@ -263,6 +326,29 @@ describe('useRelationsPersistence', () => {
       });
 
       expect(onOptionsChange).toHaveBeenCalledWith(expect.objectContaining({ relationsViewZoom: 2.5 }));
+    });
+
+    it('writes nothing when Remember view is turned off before the timer runs', () => {
+      const fake = createFakeChart(roamed);
+      const onFieldConfigChange = jest.fn();
+      const onOptionsChange = jest.fn();
+      const first = context({ options: options({ relationsRememberView: true }) });
+      const { rerender } = renderHook(
+        ({ ctx }) => useRelationsPersistence(fake.chart, { chartContext: ctx, onFieldConfigChange, onOptionsChange }),
+        { initialProps: { ctx: first } }
+      );
+
+      act(() => {
+        fake.emit('graphroam', {});
+      });
+      act(() => {
+        rerender({ ctx: context({ options: options({ relationsRememberView: false }) }) });
+      });
+      act(() => {
+        jest.runAllTimers();
+      });
+
+      expect(onOptionsChange).not.toHaveBeenCalled();
     });
   });
 });

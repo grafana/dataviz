@@ -56,8 +56,9 @@ Tempo's OTLP ingest is published too (`4317` gRPC / `4318` HTTP,
 `TEMPO_OTLP_GRPC_PORT` / `TEMPO_OTLP_HTTP_PORT`), so you can push traces from
 something on the host as well.
 
-Image versions come from `GRAFANA_VERSION` (`.env`), `LOKI_VERSION`,
-`TEMPO_VERSION`, `PROMETHEUS_VERSION` and `ALLOY_VERSION`.
+Image versions come from `GRAFANA_VERSION` (the compose files hold the default; a
+`.env` or the environment overrides it), `LOKI_VERSION`, `TEMPO_VERSION`,
+`PROMETHEUS_VERSION` and `ALLOY_VERSION`.
 
 ## Dashboards and datasources
 
@@ -93,6 +94,15 @@ database or a JSON API with the necessary shape:
   inline in the query. Grafana downloads the Infinity plugin at startup
   (`GF_PLUGINS_PREINSTALL` in `docker-compose-lgtm.yaml`, which pins the version). With no network, the
   stack starts, and only this panel has no data.
+
+**`dashboards/hierarchy-use-cases.json`** shows the hierarchy panel (treemap,
+sunburst) on the queries that users write. It has one panel for each query shape
+in [hierarchy/parity.md](../src/modules/hierarchy/parity.md#query-shapes) that a
+service of the stack can give: a Prometheus instant query with Format: Table and
+with Format: Time series, a Prometheus range query, a Loki instant metric query,
+SQL `GROUP BY` (a Grafana SQL expression on a Prometheus query), and a TraceQL
+metrics query. No panel has a transformation. The stack has no profiles, so no
+panel shows a flame graph frame.
 
 ### `dashboards/lgtm-relations/` — real frames into the relations charts
 

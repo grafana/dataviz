@@ -7,6 +7,7 @@ import { ENABLE_TIME_BRUSH_ACTION } from 'lib/echarts/timeBrush';
 import { Children, cloneElement, type ReactElement } from 'react';
 import { clearMockedCanvasEvents, getChart, normalizeCanvasEvents, SERIES_LAYER_SELECTOR } from 'test/canvas';
 import { getComponent, getSeriesCanvasEvents } from 'test/panel';
+import { seedMathRandom } from 'test/random';
 import { crowdedEdgesFrame, crowdedNodesFrame, edgesFrame, nodesFrame, slackEdgesFrame } from 'test/relations';
 import { asPipelineWould, canvasOptions, labelTexts, renderRelations } from 'test/relationsCanvas';
 
@@ -98,6 +99,8 @@ const renderForceGraph = async (frames: Parameters<typeof asPipelineWould>[0], w
 
 describe('relations layout', () => {
   describe('force', () => {
+    afterEach(() => jest.restoreAllMocks());
+
     it('releases brush state when a full replacement switches to a roaming graph', () => {
       const element = document.createElement('div');
       Object.assign(element.style, { width: '400px', height: '300px' });
@@ -165,6 +168,8 @@ describe('relations layout', () => {
     });
 
     it('keeps one mounted graph inside the final rectangle after a resize burst', async () => {
+      // Force nodes start at random points. One seed gives the same layout in every run.
+      seedMathRandom();
       const frames = asPipelineWould([crowdedNodesFrame, crowdedEdgesFrame]);
       const options = canvasOptions({
         relationsLayout: 'force',

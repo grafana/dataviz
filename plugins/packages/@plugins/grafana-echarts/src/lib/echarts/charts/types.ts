@@ -413,6 +413,9 @@ export interface ChartModule {
    */
   getAccessibleText?(ctx: ChartContext): string | undefined;
 
+  /** True when `buildOption` calculates its layout in pixels from the plot size. A panel resize then builds the option again. */
+  rebuildOnResize?: boolean;
+
   /** Return the resize behavior for the current chart context. */
   getResizeStrategy?(ctx: ChartContext): ChartResizeStrategy;
 
