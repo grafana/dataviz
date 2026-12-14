@@ -108,4 +108,34 @@ describe('LazyPanel render error', () => {
     );
     consoleError.mockRestore();
   });
+
+  // The early load fails and settles before a panel renders, as with no network when Grafana loads the entry file.
+  const settledFailure = async (preload: () => Promise<void>) => {
+    const LazyPanel = makeLazyPanel('cartesian', preload);
+    await new Promise((resolve) => setTimeout(resolve));
+    return LazyPanel;
+  };
+
+  it('loads the panel code again for the first panel when the early load failed', async () => {
+    const preload = jest.fn<Promise<void>, []>().mockResolvedValue(undefined).mockImplementationOnce(failedLoad);
+    const LazyPanel = await settledFailure(preload);
+
+    const { container } = render(<LazyPanel {...panelProps('good')} />);
+
+    expect(await screen.findByText('Chart')).toBeInTheDocument();
+    expect(container.querySelector('[data-viz-state="error"]')).toBeNull();
+    expect(preload).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the error view when the second load also fails', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const preload = jest.fn(failedLoad);
+    const LazyPanel = await settledFailure(preload);
+
+    render(<LazyPanel {...panelProps('good')} />);
+
+    expect(await screen.findByText(renderErrorMessage('cartesian'))).toBeInTheDocument();
+    expect(preload).toHaveBeenCalledTimes(2);
+    consoleError.mockRestore();
+  });
 });
