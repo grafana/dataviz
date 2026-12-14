@@ -215,5 +215,3 @@ Grafana applies the migration of core Stat before the change (see "Change from c
   the pointer.
 - **Data links: native tooltips.** Core shows a browser tooltip on a cell: the title of the link on a cell with
   one link, and the name or the value that the text mode hides on a cell with no link. This panel shows none.
-- **Suggestions.** Core Stat has cards for a table of text and for one value for each row. This panel has one
-  card, for data with a number field.
