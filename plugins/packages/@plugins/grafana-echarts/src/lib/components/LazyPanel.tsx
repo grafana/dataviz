@@ -36,7 +36,7 @@ const logRenderError = (error: Error) => console.error('ECharts panel render err
 /**
  * Build the lazy panel entry for a nested plugin, binding its chart `family`.
  * `preload` runs in parallel with the chunk load and delays the first render
- * until it settles. It must not reject.
+ * until it settles. It must not reject. It runs again if the first panel loads the code again.
  * `GrafanaPanelServices` gives the tag search of the Grafana API and the Grafana error view. The Renderer renders
  * `Panel`, not this entry, and its build replaces `GrafanaPanelServices` with a file that gives no service.
  */
@@ -44,14 +44,21 @@ export const makeLazyPanel = (family: ChartFamily, preload?: () => Promise<void>
   // The load starts with the entry file, not on the first render. Grafana first renders the panel when the data
   // arrives. A Suspense fallback at that time holds the chart back for 300 ms (the fallback throttle of React).
   let Ready: React.ComponentType<PanelComponentProps> | undefined;
-  const loading = Promise.all([loadPanel(), preload?.()]).then(([m]) => {
-    Ready = m.default;
-    return m;
-  });
+  const load = () =>
+    Promise.all([loadPanel(), preload?.()]).then(([m]) => {
+      Ready = m.default;
+      return m;
+    });
+  const loading = load();
   // Grafana can load the entry file and render no panel, for example for suggestions. Then nothing reads
-  // `loading`, and a chunk that does not load is an unhandled rejection. A panel that renders gets the error.
-  loading.catch(() => undefined);
-  const Lazy = lazy(() => loading);
+  // `loading`, and a chunk that does not load is an unhandled rejection.
+  let failed = false;
+  loading.catch(() => {
+    failed = true;
+  });
+  // React calls this for the first panel that renders. If the early load failed before that, for example with
+  // no network, the panel loads the code one more time. webpack requests a chunk again after a failed load.
+  const Lazy = lazy(() => (failed ? load() : loading));
   const LazyPanel = (props: PanelProps<PanelOptions>) => {
     // A ready panel renders with no fallback. The first render selects the component, so the panel mounts one time.
     const [Loaded] = useState(() => Ready ?? Lazy);
