@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.25.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.24.1...grafana-echarts-renderer/v0.25.0) (2026-12-14)
+
+
+### 🎉 Features
+
+* **hierarchy:** Labels, Sort and Levels shown options ([#725](https://github.com/grafana/dataviz/issues/725)) ([#742](https://github.com/grafana/dataviz/issues/742)) ([9ecea4e](https://github.com/grafana/dataviz/commit/9ecea4e620497dfb334b4ed31f72dab625ffa3cb))
+* **hierarchy:** levels from text fields and labels ([#712](https://github.com/grafana/dataviz/issues/712)) ([#729](https://github.com/grafana/dataviz/issues/729)) ([2f22b6f](https://github.com/grafana/dataviz/commit/2f22b6f0c328488830c8e3662093984d809ebb90))
+* **multivariate:** use field Min and Max for the axis range ([#695](https://github.com/grafana/dataviz/issues/695)) ([de16f9f](https://github.com/grafana/dataviz/commit/de16f9f043ec3862e1066ea9fcd4d35ce49c56b1))
+* **table:** add @grafana/table as a thin wrapper over the published TableNG ([#806](https://github.com/grafana/dataviz/issues/806)) ([140dc3d](https://github.com/grafana/dataviz/commit/140dc3d33884b73bfbde425c59ef1b492f05dbe7))
+
+
+### 🐛 Bug Fixes
+
+* **histogram:** draw zero and negative native histogram buckets on a symlog x axis ([#716](https://github.com/grafana/dataviz/issues/716)) ([be17199](https://github.com/grafana/dataviz/commit/be17199d436588473243732239121ffcaa091e12))
+* **part-to-whole:** say what Hide in area hides on a pie ([#182](https://github.com/grafana/dataviz/issues/182)) ([#700](https://github.com/grafana/dataviz/issues/700)) ([ad023f3](https://github.com/grafana/dataviz/commit/ad023f3d90b57f7fd3d0f004a8be3f70e70dde00))
+* **relations:** color derived nodes by name under the by-name palette ([#766](https://github.com/grafana/dataviz/issues/766)) ([e115cda](https://github.com/grafana/dataviz/commit/e115cda7c181e0d1f06ed394b9f7b1c40836d207))
+* **relations:** keep the chord gradient on each ribbon after a resize ([#697](https://github.com/grafana/dataviz/issues/697)) ([999490e](https://github.com/grafana/dataviz/commit/999490e88c4fde8ab7a000bbdc0d0605709e6fc6))
+* **relations:** offer filters on a derived node only from the edges that touch it ([#767](https://github.com/grafana/dataviz/issues/767)) ([d3af866](https://github.com/grafana/dataviz/commit/d3af866be4acfd2445d2926fc5a396d319e0cc70))
+
+## [0.24.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.24.0...grafana-echarts-renderer/v0.24.1) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **gauge:** fit the gauges to the new size after a panel resize ([#696](https://github.com/grafana/dataviz/issues/696)) ([fb9e402](https://github.com/grafana/dataviz/commit/fb9e4024cab86d7c73b60b4ba31b98f62dae11c6))
+* **renderer:** add the info-circle and spinner icons to icons.json ([#672](https://github.com/grafana/dataviz/issues/672)) ([#686](https://github.com/grafana/dataviz/issues/686)) ([852c428](https://github.com/grafana/dataviz/commit/852c4283a58eddfc097f3a45f9bff1809bb1147f))
+
+## [0.24.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.23.1...grafana-echarts-renderer/v0.24.0) (2026-12-10)
+
+
+### 🎉 Features
+
+* **boxplot:** draw several boxplot series side by side ([#495](https://github.com/grafana/dataviz/issues/495)) ([#507](https://github.com/grafana/dataviz/issues/507)) ([ec89906](https://github.com/grafana/dataviz/commit/ec89906ccb8e1774b28e45c673b042671804a8d3))
+* **heatmap:** draw dashboard annotations and add them from the chart ([#602](https://github.com/grafana/dataviz/issues/602)) ([650e9b6](https://github.com/grafana/dataviz/commit/650e9b6c92b9ef7b339131dd05c23a343a8990df))
+
+
+### 🐛 Bug Fixes
+
+* **echarts:** let a touch swipe scroll past heatmap, timeline and parallel charts ([#577](https://github.com/grafana/dataviz/issues/577)) ([a6ffa09](https://github.com/grafana/dataviz/commit/a6ffa098fd9598a594d19fd6f5bba49ffd90d5e2))
+* **histogram:** keep hidden axis overrides from splitting stacks ([#618](https://github.com/grafana/dataviz/issues/618)) ([19acf3d](https://github.com/grafana/dataviz/commit/19acf3d3c0055a9ca501a2f3adc4ad9210d7abc0))
+* **stat:** sort the sparkline rows when two timestamps are swapped ([#701](https://github.com/grafana/dataviz/issues/701)) ([f78dfc0](https://github.com/grafana/dataviz/commit/f78dfc0c28b6a3c27093d800162a846b2459ef5e))
+
 ## [0.23.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.23.0...grafana-echarts-renderer/v0.23.1) (2026-12-09)
 
 

@@ -14,7 +14,7 @@ function check(title: string, bypass = 'false') {
 describe('scripts/pr-title.sh', () => {
 	for (const title of [
 		'fix(relations): keep the legend order',
-		'feat: add a panel',
+		'chore: tidy the scripts',
 		'feat(renderer)!: drop the old option',
 		'chore(main): release grafana-echarts-renderer 0.17.0',
 	]) {
@@ -29,11 +29,24 @@ describe('scripts/pr-title.sh', () => {
 		'fix:no space',
 		'fix(ui):',
 		'feature(relations): wrong type',
+		// No scope: a panel changelog shows only some scopes, so no panel would list it.
+		'feat: add a panel',
+		'fix!: drop the old option',
 	]) {
 		test(`fails "${title}" and says how to fix it`, () => {
 			const script = check(title);
 			assert.equal(script.status, 1);
 			assert.match(script.stdout, /^::error::.*release-please.*no-changelog/);
+			assert.ok(!script.stdout.includes(title), 'the title must not be printed');
+		});
+	}
+
+	// A panel changelog matches a scope case-sensitively, so an uppercase scope matches no panel.
+	for (const title of ['feat(ECharts): add the panel', 'fix(ECharts)!: drop the option']) {
+		test(`fails "${title}" and asks for a lowercase scope`, () => {
+			const script = check(title);
+			assert.equal(script.status, 1);
+			assert.match(script.stdout, /^::error::.*lowercase.*release-please/);
 			assert.ok(!script.stdout.includes(title), 'the title must not be printed');
 		});
 	}
@@ -44,7 +57,7 @@ describe('scripts/pr-title.sh', () => {
 		const types: string[] = config['changelog-sections'].map((section: { type: string }) => section.type);
 		assert.ok(types.length > 0);
 		for (const type of types) {
-			assert.equal(check(`${type}: a change`).status, 0, type);
+			assert.equal(check(`${type}(ui): a change`).status, 0, type);
 		}
 	});
 

@@ -183,6 +183,7 @@ export const EChart: React.FC<Props> = ({
     isGrafanaLegend,
     plotWidth: width,
     plotHeight: height,
+    rebuildOnResize: chartModule.rebuildOnResize,
     tooltipSink,
     reportTooltipTrigger,
     relationsViewRef,

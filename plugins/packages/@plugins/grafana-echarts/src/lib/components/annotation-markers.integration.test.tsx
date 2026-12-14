@@ -7,7 +7,7 @@ import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarke
 import { SERIES_ZLEVEL } from 'test/canvas';
 import { leRowsFrame } from 'test/heatmapCanvas';
 import { getCanvasEvents, getComponent } from 'test/panel';
-import { clickAt, dispatch, renderTooltipPanel, tooltipEl, tooltipText } from 'test/tooltipPointer';
+import { clickAt, DISPATCH_SETTLE_MS, dispatch, renderTooltipPanel, tooltipEl, tooltipText } from 'test/tooltipPointer';
 
 // Claims about the annotation markers under the plot, as core `AnnotationMarker`: the drawn
 // primitives, and the hover driven through zrender's real pointer pipeline (see
@@ -350,48 +350,60 @@ describe('annotation marker tooltip', () => {
     expect(tooltipText()).toContain('Maintenance');
   });
 
-  // Each heatmap cell is a chart element, so the cursor enters an element when it leaves a marker.
-  it('hides the marker tooltip in Hidden mode when the cursor moves onto a heatmap cell', async () => {
-    const chart = await renderTooltipPanel({
-      frames: [leRowsFrame],
-      seriesType: 'heatmap',
-      family: 'heatmap',
-      annotations: [annotationFrame],
-      options: { ...panelOptions, tooltip: { mode: TooltipDisplayMode.None, sort: SortOrder.None } },
-    });
-    const [x, y] = markerCenter(chart, 0);
-    await dispatch(chart, 'mousemove', x, y);
-    expect(tooltipText()).toContain('Deploy');
-    // The top rows have a value in each cell.
-    const cellY = chart.getHeight() * 0.3;
-    await dispatch(chart, 'mousemove', x, cellY);
-    await dispatch(chart, 'mousemove', x + 1, cellY);
-    // The hide waits HIDE_DELAY_MS (120 ms); `dispatch` waits 50 ms each.
-    await dispatch(chart, 'mousemove', x + 2, cellY);
-    expect(tooltipText()).toBe('');
-  });
+  describe('in Hidden mode on a heatmap', () => {
+    afterEach(() => jest.useRealTimers());
 
-  // Core closes the tooltip when the cursor leaves the marker, and a move from cell to cell does not change that.
-  it('hides the marker tooltip in Hidden mode when the cursor crosses into a second heatmap cell', async () => {
-    const chart = await renderTooltipPanel({
-      frames: [leRowsFrame],
-      seriesType: 'heatmap',
-      family: 'heatmap',
-      annotations: [annotationFrame],
-      options: { ...panelOptions, tooltip: { mode: TooltipDisplayMode.None, sort: SortOrder.None } },
+    /** The heatmap panel on fake timers, so that the hide delay does not depend on the speed of the machine. */
+    const renderHeatmap = async () => {
+      const chart = await renderTooltipPanel({
+        frames: [leRowsFrame],
+        seriesType: 'heatmap',
+        family: 'heatmap',
+        annotations: [annotationFrame],
+        options: { ...panelOptions, tooltip: { mode: TooltipDisplayMode.None, sort: SortOrder.None } },
+      });
+      jest.useFakeTimers();
+      return chart;
+    };
+
+    /** A pointer move, then the wait of `dispatch` (50 ms) in fake time. */
+    const move = async (chart: EChartsType, x: number, y: number) => {
+      const settled = dispatch(chart, 'mousemove', x, y);
+      await jest.advanceTimersByTimeAsync(DISPATCH_SETTLE_MS);
+      await settled;
+    };
+
+    // Each heatmap cell is a chart element, so the cursor enters an element when it leaves a marker.
+    it('hides the marker tooltip in Hidden mode when the cursor moves onto a heatmap cell', async () => {
+      const chart = await renderHeatmap();
+      const [x, y] = markerCenter(chart, 0);
+      await move(chart, x, y);
+      expect(tooltipText()).toContain('Deploy');
+      // The top rows have a value in each cell.
+      const cellY = chart.getHeight() * 0.3;
+      await move(chart, x, cellY);
+      await move(chart, x + 1, cellY);
+      // The hide waits HIDE_DELAY_MS (120 ms); `move` waits 50 ms each.
+      await move(chart, x + 2, cellY);
+      expect(tooltipText()).toBe('');
     });
-    const [x, y] = markerCenter(chart, 0);
-    await dispatch(chart, 'mousemove', x, y);
-    expect(tooltipText()).toContain('Deploy');
-    // The top row, then the row under it: two cells with a value. The second move is 50 ms after
-    // the first, which is before the hide (HIDE_DELAY_MS, 120 ms).
-    await dispatch(chart, 'mousemove', x, chart.getHeight() * 0.13);
-    const secondCellY = chart.getHeight() * 0.33;
-    await dispatch(chart, 'mousemove', x, secondCellY);
-    expect(tooltipText()).toContain('Deploy');
-    await dispatch(chart, 'mousemove', x + 1, secondCellY);
-    await dispatch(chart, 'mousemove', x + 2, secondCellY);
-    expect(tooltipText()).toBe('');
+
+    // Core closes the tooltip when the cursor leaves the marker, and a move from cell to cell does not change that.
+    it('hides the marker tooltip in Hidden mode when the cursor crosses into a second heatmap cell', async () => {
+      const chart = await renderHeatmap();
+      const [x, y] = markerCenter(chart, 0);
+      await move(chart, x, y);
+      expect(tooltipText()).toContain('Deploy');
+      // The top row, then the row under it: two cells with a value. The second move is 50 ms after
+      // the first, which is before the hide (HIDE_DELAY_MS, 120 ms).
+      await move(chart, x, chart.getHeight() * 0.13);
+      const secondCellY = chart.getHeight() * 0.33;
+      await move(chart, x, secondCellY);
+      expect(tooltipText()).toContain('Deploy');
+      await move(chart, x + 1, secondCellY);
+      await move(chart, x + 2, secondCellY);
+      expect(tooltipText()).toBe('');
+    });
   });
 
   it('shows the data links of the annotation frame at the row of the event, as core', async () => {

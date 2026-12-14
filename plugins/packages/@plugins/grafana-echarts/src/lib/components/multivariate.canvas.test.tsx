@@ -181,6 +181,25 @@ describe('multivariate (parallel) canvas renders', () => {
     });
   });
 
+  describe('field Min and Max', () => {
+    // Speed runs 0 to 75, so its lines cross lower on that axis only. Team A (80) is
+    // above Max and crosses at the top end of the axis.
+    it('sets the range of one axis and keeps a value above Max on the axis', async () => {
+      const frame = toDataFrame({
+        fields: teamsFrame.fields.map((field) =>
+          field.name === 'Speed' ? { ...field, config: { min: 0, max: 75 } } : field
+        ),
+      });
+
+      const { defaultEvents, seriesEvents } = await renderParallel([frame]);
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+        width,
+        height,
+      });
+    });
+  });
+
   describe('edge cases', () => {
     // One row → a single polyline across the axes.
     it('single line (one row)', async () => {
@@ -243,6 +262,25 @@ describe('multivariate (radar) canvas renders', () => {
   it('one polygon per row, filling the canvas', async () => {
     const { container } = render(
       getComponent([teamsFrame], 'radar', canvasOptions(), undefined, undefined, 'multivariate', undefined)
+    );
+    const { defaultEvents, seriesEvents } = await getSeriesCanvasEvents(container);
+
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
+  // Speed runs 70 to 160, so its vertices are near the center on that axis only.
+  // Team B (60) is below Min and draws at the center, not on the opposite side.
+  it('field Min and Max set the range of one axis and keep a value below Min at the center', async () => {
+    const frame = toDataFrame({
+      fields: teamsFrame.fields.map((field) =>
+        field.name === 'Speed' ? { ...field, config: { min: 70, max: 160 } } : field
+      ),
+    });
+    const { container } = render(
+      getComponent([frame], 'radar', canvasOptions(), undefined, undefined, 'multivariate', undefined)
     );
     const { defaultEvents, seriesEvents } = await getSeriesCanvasEvents(container);
 

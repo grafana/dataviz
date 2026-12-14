@@ -69,7 +69,7 @@ export function buildRelationsTooltipModel(
         header: { label: `${data.source} → ${data.target}`, value: '' },
         rows,
         source: mark?.source,
-        ...(markFilterable(mark, marks)
+        ...(markFilterable(mark)
           ? {
               filters: edgeFilters(
                 data,
@@ -113,7 +113,7 @@ export function buildRelationsTooltipModel(
       rows,
       source: mark?.source,
       // Do not create filters for an unknown hover item.
-      ...(node != null && markFilterable(mark, marks)
+      ...(node != null && markFilterable(mark, marks?.nodeFilterLabels?.get(node.id)?.filterable)
         ? {
             filters: nodeFilters(
               node,

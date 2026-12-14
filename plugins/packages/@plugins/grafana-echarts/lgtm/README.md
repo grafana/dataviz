@@ -56,8 +56,9 @@ Tempo's OTLP ingest is published too (`4317` gRPC / `4318` HTTP,
 `TEMPO_OTLP_GRPC_PORT` / `TEMPO_OTLP_HTTP_PORT`), so you can push traces from
 something on the host as well.
 
-Image versions come from `GRAFANA_VERSION` (`.env`), `LOKI_VERSION`,
-`TEMPO_VERSION`, `PROMETHEUS_VERSION` and `ALLOY_VERSION`.
+Image versions come from `GRAFANA_VERSION` (the compose files hold the default; a
+`.env` or the environment overrides it), `LOKI_VERSION`, `TEMPO_VERSION`,
+`PROMETHEUS_VERSION` and `ALLOY_VERSION`.
 
 ## Dashboards and datasources
 

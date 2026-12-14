@@ -260,8 +260,9 @@ flat path sums the leaves into each parent. The one case that leans on it is a n
 row whose `value` is null — `toTreeData` maps `null` to `undefined`, and ECharts
 then fills the tile from the children.
 
-The plugin sets `leafDepth: 5` and `nodeClick: 'zoomToNode'`, so at most five
-levels are drawn at once and deeper nodes are reachable only by drilling down.
+The plugin sets `leafDepth` from the Levels shown option (default 5) and
+`nodeClick: false`, so at most that number of levels is drawn at one time. The
+deeper nodes are reachable only by a drill down (`useTreemapDrillDown`).
 
 ### `series.sunburst.data`
 
@@ -344,8 +345,9 @@ ECharts surface.
   scheme colors the parent from that sum.
 - **Field `config.unit` and display processing** apply to the tooltip via the
   panel's `formatValue`, but node labels drawn inside the chart are ECharts'
-  own — the plugin does not set `label.formatter` for either variant.
-- **Depth is capped visually.** `leafDepth: 5` means a profile deeper than five
+  own, until the Labels option has Value or Percent. Then the plugin sets
+  `label.formatter`, and the value has the unit of the field.
+- **Depth is capped visually.** `leafDepth` (default 5) means a profile deeper than five
   levels is only partly visible until the user drills in; sunburst has no
   equivalent cap but thin outer rings become unreadable.
 - **The legend lists top-level nodes only** (`buildLegendItems` in

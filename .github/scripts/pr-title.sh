@@ -14,11 +14,20 @@ if [ "${BYPASS:-false}" = true ]; then
 	exit 0
 fi
 
-pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^()]+\))?!?: [^ ]'
+# A panel changelog matches a scope case-sensitively, and the scopes it shows
+# are lowercase. release-please never matches `feat(ECharts)`.
+if [[ "${PR_TITLE:?PR_TITLE is not set}" =~ ^(feat|fix)\([^()]*[A-Z][^()]*\)!?: ]]; then
+	echo "::error::The scope of a feat or fix PR title must be lowercase, so release-please can match it to a panel changelog. Write 'feat(echarts): ...', not 'feat(ECharts): ...'. Then squash-merge, which uses the PR title as the commit message. To leave the change out of the changelog on purpose, add the no-changelog label. See .github/actions/RELEASES.md."
+	exit 1
+fi
+
+# feat and fix need a scope: a panel changelog shows only some scopes, so a
+# feat or fix with no scope would be in no panel changelog.
+pattern='^((feat|fix)\([^()]+\)|(docs|style|refactor|perf|test|build|ci|chore|revert)(\([^()]+\))?)!?: [^ ]'
 if [[ "${PR_TITLE:?PR_TITLE is not set}" =~ $pattern ]]; then
 	echo "The PR title is a Conventional Commit."
 	exit 0
 fi
 
-echo "::error::The PR title is not a Conventional Commit, so release-please would leave this change out of the changelog. Rename the PR to 'type(scope): summary', for example 'fix(relations): keep the legend order'. Allowed types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert. Then squash-merge, which uses the PR title as the commit message. To leave the change out of the changelog on purpose, add the no-changelog label. See .github/actions/RELEASES.md."
+echo "::error::The PR title is not a Conventional Commit, so release-please would leave this change out of the changelog. Rename the PR to 'type(scope): summary', for example 'fix(relations): keep the legend order'. Allowed types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert. A feat or fix title needs a scope, because a panel changelog shows only some scopes. Then squash-merge, which uses the PR title as the commit message. To leave the change out of the changelog on purpose, add the no-changelog label. See .github/actions/RELEASES.md."
 exit 1

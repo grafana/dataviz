@@ -69,7 +69,7 @@ import { LabelLayout, LegacyGridContainLabel } from 'echarts/features';
 import { CanvasRenderer } from 'echarts/renderers';
 
 import { registerLinePlotGradients } from 'lib/echarts/plotGradient';
-import { registerChordLiteralFill } from 'lib/echarts/relations/chordFill/register';
+import { registerChordFill } from 'lib/echarts/relations/chordFill/register';
 import { registerEdgeLabelFadeIn, registerEdgeLabelLayout } from 'lib/echarts/relations/edgeLabels/register';
 // Before `use`, unlike `registerEdgeLabelLayout` below: this one has to set its flag before
 // `LabelLayout`'s stage reads it, and hooks run in registration order.
@@ -134,7 +134,7 @@ registerEChartsModules([
 // After `use`, because it repairs what `LabelLayout` does and lifecycle hooks run in
 // registration order. See `registerEdgeLabelLayout`.
 registerEdgeLabelLayout();
-registerChordLiteralFill();
+registerChordFill();
 // The core gradient modes of line series: a gradient over the plot area. See `plotGradient.ts`.
 registerLinePlotGradients();
 

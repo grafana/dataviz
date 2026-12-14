@@ -7,6 +7,8 @@ permissions: {}
 jobs:
   coverage:
     runs-on: ubuntu-latest
+    outputs:
+      reports: ${{ steps.reports.outputs.matrix }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -20,6 +22,9 @@ jobs:
         env:
           COVERAGE_OUTPUT: ${{ runner.temp }}/bench-coverage
         run: node .github/scripts/coverage-report.mjs "$COVERAGE_OUTPUT"
+      - name: List package reports
+        id: reports
+        run: echo "matrix=$(jq -c . "$RUNNER_TEMP/bench-coverage/reports.json")" >> "$GITHUB_OUTPUT"
       - name: Upload coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -30,6 +35,10 @@ jobs:
 
   report:
     needs: coverage
+    strategy:
+      fail-fast: false
+      matrix:
+        report: ${{ fromJSON(needs.coverage.outputs.reports) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -46,12 +55,15 @@ jobs:
           version: v1.2.1
       - name: Report squad coverage
         env:
+          SUITE: ${{ matrix.report.suite }}
+          PACKAGE: ${{ matrix.report.package }}
+          REPORT_FILE: ${{ matrix.report.file }}
           TESTED_SHA: ${{ github.sha }}
         run: |
           grafana-bench report \
             --report-input jscoverage --report-output log --prometheus-metrics \
             --service dataviz --service-version "$TESTED_SHA" --suite-revision "$TESTED_SHA" \
-            --suite-name dataviz/coverage --run-stage ci \
+            --suite-name "$SUITE" --run-stage ci \
             --js-coverage-codeowner '@grafana/dataviz-squad' \
-            --js-coverage-package '@grafana/dataviz' \
-            results/coverage-summary.json
+            --js-coverage-package "$PACKAGE" \
+            "results/$REPORT_FILE"

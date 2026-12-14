@@ -219,6 +219,25 @@ test('the icons load with no network request', async ({ page }) => {
   await expect(page.frameLocator('#app').getByTestId('icon-sync').locator('path')).not.toHaveCount(0);
 });
 
+test('the icon of a notice of the App loads with no network request', async ({ page }) => {
+  // contract-rule: renderer.7
+  const spec = fixtureSpec('smoke-timeseries');
+  spec.notices = [{ code: 'options-dropped', message: 'Some options were dropped.' }];
+  await draw(page, spec);
+  await expect(page.frameLocator('#app').getByTestId('icon-info-circle').locator('path')).not.toHaveCount(0);
+  expect(await iconRequests(page)).toEqual([]);
+});
+
+test('the icon of a busy Refresh button loads with no network request', async ({ page }) => {
+  // contract-rule: renderer.7
+  await draw(page, fixtureSpec('smoke-timeseries'));
+  const app = page.frameLocator('#app');
+  // The harness App does not answer the refresh, so the button stays busy.
+  await app.getByRole('button', { name: 'Refresh' }).click();
+  await expect(app.getByTestId('icon-spinner').locator('path')).not.toHaveCount(0);
+  expect(await iconRequests(page)).toEqual([]);
+});
+
 test('a label with HTML comment and script markup gets to the Renderer as text', async ({ page }) => {
   // The page puts the spec in a `<script>` element, so its escapes must give back the same JSON.
   const label = '<!-- </script><script>alert(5)</script> -->';

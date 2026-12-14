@@ -73,6 +73,21 @@ adapter ([panelChange/heatmap.ts](../../lib/grafana/panelChange/heatmap.ts)). Th
 | `legend` (other keys)                                                                 | `legend`                      | Not copied. The Grafana legend of this panel is for the overlay series only.                                                                                                |
 | Each option with the status "Not supported" in the table above                        | none                          | Not copied                                                                                                                                                                  |
 
+The tests are [panelChange.test.ts](./panelChange.test.ts), with one case for each key of the capability file, and
+[heatmap-panel-change.spec.ts](../../../tests/heatmap-panel-change.spec.ts), which changes the type in a browser.
+
+## Change to core Heatmap
+
+Core Heatmap has no panel change handler for this panel, so no option goes to core. This is the result of a
+change in Grafana 13.3.0, from a saved ECharts Heatmap with each setting below set.
+
+| Setting of the ECharts Heatmap                                                        | After the change to core Heatmap                       |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Each panel option, also an option with the same path in core (for example `cellGap`)  | Dropped. Core Heatmap has its default options.         |
+| `unit` and `links`, in the field defaults and in an override                          | Kept                                                   |
+| `decimals`, `min`, `max`, `displayName`, `noValue`, `mappings`, `thresholds`, `color` | Dropped. Core Heatmap disables these standard options. |
+| `custom.seriesType`, in the field defaults and in an override                         | Dropped. Core Heatmap sets its own `custom` defaults.  |
+
 ## Standard (field-config) options
 
 | Option         | Core Heatmap                | ECharts Heatmap                                       |
