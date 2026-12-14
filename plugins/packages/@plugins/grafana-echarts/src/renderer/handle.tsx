@@ -64,11 +64,15 @@ class Renderer {
   /** `toolbarStart`, if it is an element (`renderer.85`). */
   private readonly toolbarStart: HTMLElement | undefined;
   private localRange: TimeRange | undefined;
+  /** The Table view is on (grafana/dataviz#670). It stays on for each `update`, until `destroy`. */
+  private showsTable = false;
 
   constructor(
     private readonly el: HTMLElement,
     private readonly options: RenderOptions | undefined,
-    private readonly adapters: Record<string, Adapter>
+    private readonly adapters: Record<string, Adapter>,
+    /** The adapter of the Table view. With none, the toolbar has no Table view button. */
+    private readonly tableView: Adapter | undefined
   ) {
     this.reporter = new StateReporter(el, options?.onState);
     this.setDefaultHeight();
@@ -93,9 +97,13 @@ class Renderer {
     this.signals = newSignals();
     this.spec = spec;
     this.localRange = undefined;
-    this.prepared = prepare(spec, this.adapters, this.session, this.redraw);
+    this.prepared = this.prepareSpec(spec);
     this.refresh?.updated();
     this.draw();
+  }
+
+  private prepareSpec(spec: unknown): Prepared {
+    return prepare(spec, this.adapters, this.session, this.redraw, this.showsTable ? this.tableView : undefined);
   }
 
   setRefreshed(id: string, ok: boolean, error?: string): void {
@@ -228,7 +236,21 @@ class Renderer {
     if (this.destroyed || this.spec === undefined) {
       return;
     }
-    this.prepared = prepare(this.spec, this.adapters, this.session, this.redraw);
+    this.prepared = this.prepareSpec(this.spec);
+    this.draw();
+  };
+
+  /**
+   * Draws the last viz spec as a table, or as its panel again. The App gets no request. The new view gives its own
+   * ready signal, so the signals start again.
+   */
+  private readonly onTableViewChange = (on: boolean) => {
+    if (this.destroyed || this.spec === undefined) {
+      return;
+    }
+    this.showsTable = on;
+    this.signals = newSignals();
+    this.prepared = this.prepareSpec(this.spec);
     this.draw();
   };
 
@@ -338,6 +360,7 @@ class Renderer {
               }
             : undefined
         }
+        tableView={this.tableView ? { on: this.showsTable, onChange: this.onTableViewChange } : undefined}
       />
     );
   }
@@ -365,16 +388,17 @@ function toolbarElement(el: HTMLElement, start: unknown): HTMLElement | undefine
 
 /**
  * Draws `spec` into `el` and returns the handle at once (`renderer.2`). A second `render` into the same element
- * destroys the first one. `adapters` has one adapter for each panel type.
+ * destroys the first one. `adapters` has one adapter for each panel type, and `tableView` is the one of the Table view.
  */
 export function createRenderer(
   el: HTMLElement,
   spec: unknown,
   options: RenderOptions | undefined,
-  adapters: Record<string, Adapter>
+  adapters: Record<string, Adapter>,
+  tableView?: Adapter
 ): RenderHandle {
   renderers.get(el)?.destroy();
-  const renderer = new Renderer(el, options, adapters);
+  const renderer = new Renderer(el, options, adapters, tableView);
   renderers.set(el, renderer);
   renderer.update(spec);
   return {
