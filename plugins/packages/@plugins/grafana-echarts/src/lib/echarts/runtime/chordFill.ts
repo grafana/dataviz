@@ -1,4 +1,4 @@
-import { graphic, registerUpdateLifecycle } from 'echarts/core';
+import type * as core from 'echarts/core';
 import { type ChordPathShape } from 'echarts/types/src/chart/chord/ChordEdge';
 import { type ChordEdgeItemOption, type ChordEdgeLineStyleOption } from 'echarts/types/src/chart/chord/ChordSeries';
 import { type Path } from 'echarts/types/src/util/graphic';
@@ -48,7 +48,7 @@ function isRibbonLayout(layout: unknown): layout is Pick<ChordPathShape, 's1' | 
  * A ribbon with emphasis paints a copy of the gradient, so the ribbon leaves its states for the correction.
  * ECharts makes the copy again from the corrected gradient when the states return.
  */
-function alignGradientAxis(ribbon: Path, layout: unknown): void {
+function alignGradientAxis(ribbon: Path, layout: unknown, graphic: typeof core.graphic): void {
   const states = ribbon.currentStates ?? [];
   // A fill animation that still runs holds the old axis in its keyframes.
   for (const animator of ribbon.animators) {
@@ -76,7 +76,7 @@ function alignGradientAxis(ribbon: Path, layout: unknown): void {
  * A `gradient` fill gets its axis from the geometry of the previous render.
  * https://github.com/apache/echarts/blob/master/src/chart/chord/ChordEdge.ts
  */
-export function registerChordFill(): void {
+export function registerChordFill({ registerUpdateLifecycle, graphic }: typeof core): void {
   registerUpdateLifecycle('series:afterupdate', (ecModel) => {
     ecModel.eachSeriesByType('chord', (seriesModel) => {
       const edgeData = seriesModel.getData().graph?.edgeData;
@@ -98,7 +98,7 @@ export function registerChordFill(): void {
         if (typeof color === 'string' && !CHORD_FILL_MODES.has(color)) {
           setRibbonFill(ribbon, color);
         } else if (fillMode === 'gradient') {
-          alignGradientAxis(ribbon, edgeData.getItemLayout(dataIndex));
+          alignGradientAxis(ribbon, edgeData.getItemLayout(dataIndex), graphic);
         }
       }
     });

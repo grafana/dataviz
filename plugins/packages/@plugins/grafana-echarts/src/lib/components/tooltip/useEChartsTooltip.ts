@@ -16,7 +16,7 @@ import {
   type TooltipAnchor,
 } from './types';
 
-import { revealEdgeLabelsFor } from 'lib/echarts/relations/edgeLabels/reveal';
+import { revealEdgeLabelsFor } from 'lib/echarts/runtime/reveal';
 /**
  * A chart item addressed for highlight/pin: the series, the row within it, and —
  * for graph-like series (graph / sankey / chord) — which of the series' two data

@@ -1,5 +1,5 @@
 import { type LinearGradientObject } from 'echarts';
-import { registerUpdateLifecycle } from 'echarts/core';
+import type * as core from 'echarts/core';
 
 // A gradient over the plot area of a line series. Core draws the gradient of a series from the top to the bottom of
 // the plot (`plot.bbox`), so each series shows a part of one gradient. ECharts sizes a gradient that is not `global`
@@ -38,7 +38,7 @@ function isColorStyle(style: unknown): style is { color?: unknown } {
  * https://echarts.apache.org/en/option.html#series-line.lineStyle.color
  * https://echarts.apache.org/en/option.html#series-line.areaStyle.color
  */
-export function registerLinePlotGradients(): void {
+export function registerLinePlotGradients({ registerUpdateLifecycle }: typeof core): void {
   registerUpdateLifecycle('series:beforeupdate', (ecModel) => {
     ecModel.eachSeriesByType('line', (seriesModel) => {
       const plot = seriesModel.coordinateSystem?.getArea?.();

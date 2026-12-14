@@ -26,7 +26,7 @@ import {
 } from 'test/relationsCanvas';
 
 import { GRAPH_EDGES_WIDE } from 'lib/echarts/relations/converters/contract';
-import { revealEdgeLabelsFor } from 'lib/echarts/relations/edgeLabels/reveal';
+import { revealEdgeLabelsFor } from 'lib/echarts/runtime/reveal';
 
 /** Build a crowded graph with 12 nodes. */
 const renderCrowdedGraph = (options: Parameters<typeof renderRelations>[0]['options']) =>

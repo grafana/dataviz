@@ -1,8 +1,8 @@
-import { type LabelText } from 'lib/echarts/relations/edgeLabels/geometry';
+import { type LabelText } from './geometry';
 
 /** Show the hidden edge values that belong to `focus`. */
 export function revealEdgeLabelsFor(zr: object, focus: FocusedMark | null): void {
-  const state = charts.get(zr);
+  const state = (zr as Chart)[chartState];
   if (state == null) {
     return;
   }
@@ -41,7 +41,8 @@ interface ChartState {
 }
 
 /** Per chart, keyed by its ZRender instance. */
-const charts = new WeakMap<object, ChartState>();
+const chartState = Symbol.for('@grafana/echarts-initializer/edge-labels/v1');
+type Chart = { [chartState]?: ChartState };
 
 export const markKey = (seriesIndex: number, dataType: 'node' | 'edge', dataIndex: number) =>
   `${seriesIndex}:${dataType}:${dataIndex}`;
@@ -52,8 +53,8 @@ export const markKey = (seriesIndex: number, dataType: 'node' | 'edge', dataInde
  * Without this step, a data refresh hides a pinned value because the pinned node sends no new cursor event.
  */
 export function setRevealIndex(zr: object, revealed: RevealIndex): void {
-  const state: ChartState = { revealed, shown: [], shownFor: charts.get(zr)?.shownFor ?? null };
-  charts.set(zr, state);
+  const state: ChartState = { revealed, shown: [], shownFor: (zr as Chart)[chartState]?.shownFor ?? null };
+  (zr as Chart)[chartState] = state;
   applyReveal(state);
 }
 
