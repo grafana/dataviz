@@ -90,6 +90,11 @@ the Limit option. All values are data items of one series, so a panel with 200 v
 Regression tests: [integration: draws the name of each of %s values, and no name is cut][integration],
 [layout.test.ts][layout]. Demo panels: [50 values, 200 values][db-basics].
 
+Each value also has one DOM element above the canvas (see "Text for assistive tools"), and each resize of the
+panel gives all of them a new position. With 200 values, a resize has no long task. With 2000 values, one
+resize blocks the page for 0.8 to 0.9 s with no data link, and for 1.2 to 1.9 s with a data link, in a browser
+check in Grafana 13.3.0. The time is the style work of the browser. Core Stat with links is in the same range.
+
 ## Text for assistive tools
 
 Core Stat draws each cell as DOM text, which a screen reader reads. A canvas has no text. Each cell of this
@@ -100,9 +105,12 @@ from cell to cell, as in core. The name and the value are in the text in each te
 [integration: gives each cell the name and the value of its value as text for a screen reader][integration],
 [accessibleText.test.ts](../../lib/grafana/stat/accessibleText.test.ts).
 
-A cell with no data link has a browser tooltip, as in core: the name or the value that the text mode hides.
-Regression tests:
+A cell has a browser tooltip, as in core: the name or the value that the text mode hides. A cell with data
+links has this tooltip also, because core Stat does not give `hasLinks` to `BigValue`. A cell with one link
+shows the title of the link only when the text mode hides nothing. Regression tests:
 [integration: gives the name that the text mode hides as the tooltip of a value with no link][data-links],
+[integration: gives the name that the text mode hides, and not the title of the link, as the tooltip of a value with one link][data-links],
+[integration: gives the name that the text mode hides as the tooltip of a value with two links][data-links],
 [layout.test.ts][layout].
 
 No check with a real screen reader is recorded. The checks are the tests above and the accessibility tree of

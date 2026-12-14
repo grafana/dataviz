@@ -6,9 +6,8 @@ import { getStatSeries } from 'lib/echarts/options/stat';
 import { getNoTooltipOption } from 'lib/echarts/tooltip/option';
 import { getDisplayLinks } from 'lib/grafana/dataLinks';
 import { resolveFieldDisplays } from 'lib/grafana/fieldDisplays';
-import { layoutRepeaterCells } from 'lib/grafana/repeater/layout';
 import { describeValue } from 'lib/grafana/stat/accessibleText';
-import { getStatTooltip, layoutStatCells, resolveStatTextMode, STAT_CELL_SPACING } from 'lib/grafana/stat/layout';
+import { getStatTooltip, layoutStatBoxes, layoutStatCells, resolveStatTextMode } from 'lib/grafana/stat/layout';
 import { applyGlobalFieldRange } from 'lib/grafana/stat/range';
 import { getStatIssue } from './statIssue';
 import { type ChartContext, type ChartModule, type EChartStatOption } from './types';
@@ -57,17 +56,11 @@ export const statChartModule: ChartModule = {
   // Core Stat has no tooltip.
   getTooltipOption: getNoTooltipOption,
 
-  // One DOM element for each cell, with the box that `layoutStatCells` gives the cell on the canvas.
+  // One DOM element for each cell, with the box of the cell on the canvas (`layoutStatBoxes`).
   getCells(ctx, { plotWidth, plotHeight }) {
     const values = resolveStatDisplays(ctx);
     const { orientation, textMode } = resolveRenderOptions(ctx);
-    return layoutRepeaterCells({
-      width: plotWidth,
-      height: plotHeight,
-      count: values.length,
-      spacing: STAT_CELL_SPACING,
-      orientation,
-    }).map((cell, index) => ({
+    return layoutStatBoxes(plotWidth, plotHeight, values.length, orientation).map((cell, index) => ({
       ...cell,
       text: describeValue(values[index]),
       tooltip: getStatTooltip(values[index].display, textMode, values.length),

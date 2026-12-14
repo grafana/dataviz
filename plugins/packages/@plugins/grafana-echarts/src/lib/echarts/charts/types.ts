@@ -392,7 +392,7 @@ export interface SettledResizeDimensions {
 export interface ChartCell extends RepeaterCell {
   /** The text of the cell for a screen reader. */
   text: string;
-  /** The browser tooltip of a cell with no data link. */
+  /** The browser tooltip of the cell. With no tooltip, a cell with one data link shows the title of the link. */
   tooltip?: string;
   getLinks: DataLinkSupplier;
 }

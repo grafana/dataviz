@@ -1,3 +1,4 @@
+import { VizOrientation } from '@grafana/data';
 import { BigValueTextMode } from '@grafana/schema';
 import { fireEvent, screen } from '@testing-library/react';
 import { height, width } from 'test/panel';
@@ -34,8 +35,13 @@ describe('stat cells', () => {
   });
 
   it('gives the title of the link as the tooltip of a value with one link', async () => {
-    await renderPanel([linkedFrame(1)], { textMode: BigValueTextMode.Value });
+    await renderPanel([linkedFrame(1)], { textMode: BigValueTextMode.ValueAndName });
     expect(screen.getByRole('link', { name: 'cpu: 72%' }).title).toBe('Link 1');
+  });
+
+  it('gives the name that the text mode hides, and not the title of the link, as the tooltip of a value with one link', async () => {
+    await renderPanel([linkedFrame(1)], { textMode: BigValueTextMode.Value });
+    expect(screen.getByRole('link', { name: 'cpu: 72%' }).title).toBe('cpu');
   });
 
   it('opens a menu with each link of a value with two links on a click', async () => {
@@ -53,8 +59,13 @@ describe('stat cells', () => {
     expect(screen.getByText('Data links')).toBeDefined();
   });
 
-  it('gives no tooltip to a value with two links', async () => {
+  it('gives the name that the text mode hides as the tooltip of a value with two links', async () => {
     await renderPanel([linkedFrame(2)], { textMode: BigValueTextMode.Value });
+    expect(screen.getByRole('button', { name: 'cpu: 72%' }).title).toBe('cpu');
+  });
+
+  it('gives no tooltip to a value with two links that shows its name and its value', async () => {
+    await renderPanel([linkedFrame(2)], { textMode: BigValueTextMode.ValueAndName });
     expect(screen.getByRole('button', { name: 'cpu: 72%' }).title).toBe('');
   });
 
@@ -93,6 +104,16 @@ describe('stat cells', () => {
     expect(parseFloat(boxes[0].left)).toBe(0);
     expect(parseFloat(boxes[1].left)).toBeGreaterThan(width / 2);
     expect(parseFloat(boxes[1].left) + parseFloat(boxes[1].width)).toBe(width);
+  });
+
+  it('puts each element on its cell in the horizontal orientation: one value is below the other', async () => {
+    await renderPanel([seriesFrame(2)], { orientation: VizOrientation.Horizontal });
+    const boxes = ['server-1: 22', 'server-2: 11'].map((text) => screen.getByText(text).parentElement!.style);
+    expect(boxes.map((box) => box.left)).toEqual(['0px', '0px']);
+    expect(boxes.map((box) => box.width)).toEqual([`${width}px`, `${width}px`]);
+    expect(parseFloat(boxes[0].top)).toBe(0);
+    expect(parseFloat(boxes[1].top)).toBeGreaterThan(height / 2);
+    expect(parseFloat(boxes[1].top) + parseFloat(boxes[1].height)).toBe(height);
   });
 
   it('draws a value with links as a value with no link', async () => {

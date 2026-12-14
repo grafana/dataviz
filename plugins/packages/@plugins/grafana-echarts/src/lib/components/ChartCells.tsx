@@ -12,8 +12,8 @@ interface Props {
 
 /**
  * One DOM element above each cell of the canvas, as the `DataLinksContextMenu` and the `BigValue` of core: an
- * `<a>` for a value with one data link, a menu button for more, and a plain element with a browser tooltip
- * for none. The browser gives the keyboard focus, Enter and Space, and the tooltip. The element paints nothing
+ * `<a>` for a value with one data link, a menu button for more, and a plain element for none. Each has the
+ * browser tooltip of the cell. The browser gives the keyboard focus, Enter and Space, and the tooltip. The element paints nothing
  * but its focus ring, and its text is for a screen reader. The parent element must have a CSS position.
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/DataLinks/DataLinksContextMenu.tsx
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/BigValue/BigValue.tsx
@@ -37,7 +37,8 @@ export const ChartCells: React.FC<Props> = ({ cells }) => {
               style={style}
               href={link.href}
               target={link.target}
-              title={link.title}
+              // Core has the tooltip of the cell in the link, and the browser shows the inner one.
+              title={cell.tooltip ?? link.title}
               onClick={link.onClick}
             >
               {text}
@@ -50,6 +51,7 @@ export const ChartCells: React.FC<Props> = ({ cells }) => {
               key={index}
               type="button"
               aria-haspopup="menu"
+              title={cell.tooltip}
               className={cx(styles.cell, styles.menuButton)}
               style={style}
               onClick={(event) => {

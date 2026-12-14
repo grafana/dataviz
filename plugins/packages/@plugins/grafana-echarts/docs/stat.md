@@ -85,13 +85,16 @@ value with one link shows the title of the link as a browser tooltip.
 The panel has no limit for the number of values. The cells get smaller as the number of values increases, and
 a small cell draws no sparkline. A panel with 200 values draws in one ECharts series.
 
+Each value also has one DOM element above the canvas, for the keyboard and the screen reader. With thousands of
+values, a resize of the panel is slow, as in the Stat panel: 1 to 2 seconds for 2000 values.
+
 ## Assistive tools
 
 A screen reader reads each cell as text: the name and the value of the cell, with the percent change when the
 panel shows one, for example "cpu: 72%, change 106%".
 
-When the text mode hides the name or the value of a cell with no link, the cell shows the hidden part as a
-browser tooltip.
+When the text mode hides the name or the value of a cell, the cell shows the hidden part as a browser tooltip.
+On a value with one link, this tooltip replaces the title of the link.
 
 ## Differences from the Stat panel
 

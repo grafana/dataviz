@@ -15,6 +15,7 @@ import {
   getDisplayValueAlignmentFactors,
   type GrafanaTheme2,
   type TimeRange,
+  type VizOrientation,
 } from '@grafana/data';
 import { BigValueColorMode, BigValueJustifyMode, BigValueTextMode } from '@grafana/schema';
 import { type StatRenderOptions } from 'editor/stat';
@@ -166,7 +167,8 @@ function resolveCellTextMode(textMode: BigValueTextMode, count: number): BigValu
 }
 
 /**
- * The browser tooltip of a cell with no data link, as core Stat: the name or the value that the text mode hides.
+ * The browser tooltip of a cell, as core Stat: the name or the value that the text mode hides. Core Stat does
+ * not give `hasLinks` to `BigValue`, so a cell with data links has this tooltip also.
  * `undefined` when the cell shows the two.
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/BigValue/BigValueLayout.tsx
  */
@@ -555,18 +557,25 @@ function layoutCell(
 }
 
 /**
+ * The box of each cell, in row order. The cells of the canvas and the DOM elements above them (`ChartCells`)
+ * get their boxes from this function, so a DOM element is always on the cell of its value.
+ */
+export function layoutStatBoxes(
+  width: number,
+  height: number,
+  count: number,
+  orientation: VizOrientation | undefined
+): RepeaterCell[] {
+  return layoutRepeaterCells({ width, height, count, spacing: STAT_CELL_SPACING, orientation });
+}
+
+/**
  * The cells of the panel, one for each value, in row order. All cells use the font sizes that fit the longest
  * name and the longest value of the panel, so the cells look the same.
  */
 export function layoutStatCells(input: StatLayoutInput): StatCell[] {
   const { width, height, values } = input;
-  const cells = layoutRepeaterCells({
-    width,
-    height,
-    count: values.length,
-    spacing: STAT_CELL_SPACING,
-    orientation: input.options.orientation,
-  });
+  const cells = layoutStatBoxes(width, height, values.length, input.options.orientation);
   const factors = getDisplayValueAlignmentFactors(values);
   return cells.map((cell, index) => layoutCell(cell, values[index], factors, input));
 }
