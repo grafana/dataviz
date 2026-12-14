@@ -2,6 +2,7 @@ import * as core from 'echarts/core';
 import { LabelLayout } from 'echarts/features';
 
 import { initializeECharts } from './runtime';
+import type * as runtimeModule from './runtime';
 
 function makeRuntime() {
   const calls: string[] = [];
@@ -24,7 +25,7 @@ describe('initializeECharts', () => {
     const second = makeRuntime();
     initializeECharts(first.runtime);
     jest.isolateModules(() => {
-      const other = jest.requireActual<typeof import('./runtime')>('./runtime');
+      const other = jest.requireActual<typeof runtimeModule>('./runtime');
       expect(other.initializeECharts).not.toBe(initializeECharts);
       other.initializeECharts({ ...first.runtime });
     });
