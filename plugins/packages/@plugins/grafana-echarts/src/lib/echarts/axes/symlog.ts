@@ -14,11 +14,15 @@ export function fromSymlog(position: number, threshold: number): number {
   return Number((Math.sinh(position) * threshold).toPrecision(12));
 }
 
+/** The editor has the bases 2 and 10. A base of 1 or less in the panel JSON has no powers, so it is 2. */
+const validBase = (base: number) => (base > 1 ? base : 2);
+
 /**
  * The range of a symlog axis for a data extent, as `uPlot.rangeAsinh` with full magnitudes: each end moves to a
  * power of the base, away from the data. An end at zero stays at zero.
  */
-export function getSymlogRange(min: number, max: number, base: number): [number, number] {
+export function getSymlogRange(min: number, max: number, logBase: number): [number, number] {
+  const base = validBase(logBase);
   if (min === max) {
     [min, max] = min < 0 ? [min * base, max / base] : [min / base, max * base];
   }
@@ -33,7 +37,8 @@ export function getSymlogRange(min: number, max: number, base: number): [number,
  * of zero. ECharts draws only the ticks in the range of the axis.
  * shortcut: a base of 10 has no ticks between the powers (core has 2 to 9 with no label), add them if a user asks.
  */
-export function getSymlogTicks(threshold: number, base: number): number[] {
+export function getSymlogTicks(threshold: number, logBase: number): number[] {
+  const base = validBase(logBase);
   const ticks = [0];
   for (let power = base ** Math.ceil(Math.log(threshold) / Math.log(base) - 1e-9); power < Infinity; power *= base) {
     ticks.push(power, -power);

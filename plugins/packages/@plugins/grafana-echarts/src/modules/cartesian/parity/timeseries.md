@@ -122,6 +122,10 @@ byValue + bySeries).
 
 ## Notes / gaps
 
+- Axis scale: the fields of one unit share one axis, and the first field of the unit sets its scale. Core gives a
+  field with a different scale its own axis. Thus an override that sets Symlog or Logarithmic on only the second
+  field of a unit has no effect. A symlog axis with a base of 10 has no ticks between the powers of 10 (core has
+  the ticks 2 to 9 with no label). Percent stacking keeps the percent axis, with no symlog scale.
 - ECharts-only: a single panel can mix cartesian render types per field (e.g. one
   field as `bar` over others as `line`) via the `seriesType` override.
 - Bar alignment: each x axis draws its own cursor line in the All tooltip mode. The lines are at the same time when

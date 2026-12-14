@@ -220,9 +220,12 @@ export function findColorByField(
 export function buildCartesianData(input: CartesianDataInput): LineSeriesOption['data'] {
   const { xs, drawn, values, horizontal, colors, radius = 0, barFillOpacity } = input;
   const connected = new Set(input.connected);
+  // A category series has one form: ECharts reads a plain value between `[index, value]` items as the first
+  // category. A time point always has its x, so only a transformed point adds the field value.
+  const seriesTransformed = !xs && drawn.some((value, i) => value !== (values[i] ?? null));
   return drawn.map((value, i) => {
     const raw = values[i] ?? null;
-    const transformed = value !== raw;
+    const transformed = seriesTransformed || value !== raw;
     let point: OptionDataValue | OptionDataValue[];
     if (xs) {
       point = transformed ? [xs[i], value, raw] : [xs[i], value];

@@ -396,8 +396,9 @@ export function getAxisRange(params: {
 }): AxisRange {
   const { custom, includeZero, percent, symlog } = params;
   if (symlog != null && !percent) {
-    // "Centered zero" and a bar axis change the data extent. Then the range comes from the Min and Max, or from the
-    // extent, as core (`uPlot.rangeAsinh`). An axis with no data has the range of 0 to 1.
+    // "Centered zero" and a bar axis change the data extent. Then each end of the extent moves to a power of the
+    // base (`getSymlogRange`). A Min or Max is the end as set, with no move: core Time series draws Min 5 and
+    // Max 5000 as 5 to 5000. An axis with no data has the range of 0 to 1.
     const ends = (extent: { min: number; max: number }) => {
       let [min, max] =
         extent.max >= extent.min ? [fromSymlog(extent.min, symlog), fromSymlog(extent.max, symlog)] : [0, 1];
@@ -407,11 +408,11 @@ export function getAxisRange(params: {
       } else if (includeZero) {
         [min, max] = [Math.min(min, 0), Math.max(max, 0)];
       }
-      return getSymlogRange(params.min ?? min, params.max ?? max, custom.scaleDistribution?.log ?? 2);
+      return getSymlogRange(min, max, custom.scaleDistribution?.log ?? 2);
     };
     return {
-      min: (extent) => toSymlog(ends(extent)[0], symlog),
-      max: (extent) => toSymlog(ends(extent)[1], symlog),
+      min: params.min != null ? toSymlog(params.min, symlog) : (extent) => toSymlog(ends(extent)[0], symlog),
+      max: params.max != null ? toSymlog(params.max, symlog) : (extent) => toSymlog(ends(extent)[1], symlog),
     };
   }
   const log = custom.scaleDistribution?.type === ScaleDistribution.Log;

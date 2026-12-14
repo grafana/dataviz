@@ -183,7 +183,8 @@
       "note": "Disconnect values is not supported."
     },
     "custom.scaleDistribution.type": {
-      "status": "supported"
+      "status": "supported",
+      "note": "The fields of one unit share one axis. The first field of the unit sets the scale of the axis."
     },
     "custom.thresholdsStyle.mode": {
       "status": "supported",

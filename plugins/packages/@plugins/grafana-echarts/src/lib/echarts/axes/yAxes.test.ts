@@ -373,7 +373,26 @@ describe('getAxisRange', () => {
     });
     expect(range).not.toHaveProperty('type');
     const ends = [range.min, range.max].map((value) => (typeof value === 'function' ? value(symlogExtent) : value));
-    expect(ends.map((position) => fromSymlog(position ?? NaN, 1))).toEqual([-10, 10000]);
+    // The end with no Max or Min moves to a power of the base. The Max stays as set, as core.
+    expect(ends.map((position) => fromSymlog(position ?? NaN, 1))).toEqual([-10, 5000]);
+  });
+
+  it('centers zero and includes the zero of a bar axis on a symlog axis', () => {
+    const symlogExtent = { min: toSymlog(3, 1), max: toSymlog(900, 1) };
+    const ends = (custom: object, includeZero: boolean) => {
+      const range = getAxisRange({
+        custom: { scaleDistribution: { type: ScaleDistribution.Symlog, log: 10 }, ...custom },
+        includeZero,
+        percent: false,
+        symlog: 1,
+      });
+      return [range.min, range.max].map((value) =>
+        fromSymlog(typeof value === 'function' ? value(symlogExtent) : NaN, 1)
+      );
+    };
+    expect(ends({}, false)).toEqual([1, 1000]);
+    expect(ends({ axisCenteredZero: true }, false)).toEqual([-1000, 1000]);
+    expect(ends({}, true)).toEqual([0, 1000]);
   });
 });
 

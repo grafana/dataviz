@@ -151,6 +151,14 @@ describe('buildCartesianData', () => {
     expect(buildCartesianData({ xs: [10], drawn: [0.5], values: [4], horizontal: false })).toEqual([[10, 0.5, 4]]);
   });
 
+  it('gives each point of a transformed series its index, also a point that the transform does not change', () => {
+    // A zero is at zero on a symlog axis. As a plain `0`, ECharts draws it at the first category.
+    expect(buildCartesianData({ drawn: [-2, 0], values: [-9, 0], horizontal: false })).toEqual([
+      [0, -2, -9],
+      [1, 0, 0],
+    ]);
+  });
+
   it('sets the per-bar color and the value-end radius on the item', () => {
     expect(
       buildCartesianData({ drawn: [3, -3], values: [3, -3], horizontal: false, colors: ['#ff0000'], radius: 4 })

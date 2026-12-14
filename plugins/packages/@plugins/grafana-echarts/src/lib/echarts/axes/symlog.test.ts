@@ -35,4 +35,10 @@ describe('getSymlogTicks', () => {
     expect(ticks.every(Number.isFinite)).toBe(true);
     expect(getSymlogTicks(5, 2).slice(0, 3)).toEqual([0, 8, -8]);
   });
+
+  it('uses base 2 for a base that is not above 1, so the tick list ends', () => {
+    expect(getSymlogTicks(1, 0.5)).toEqual(getSymlogTicks(1, 2));
+    expect(getSymlogTicks(1, 0)).toEqual(getSymlogTicks(1, 2));
+    expect(getSymlogRange(3, 5, 1)).toEqual([2, 8]);
+  });
 });
