@@ -97,6 +97,22 @@ describe('statSuggestionsSupplier', () => {
     expect(suggest(...rows(STAT_MAX_VALUES + 1).map(() => timeFrame(1)))).toBeUndefined();
   });
 
+  it('suggests nothing for a time series above the limit of number fields', () => {
+    expect(names(timeFrame(STAT_MAX_VALUES))).toEqual(LAST_VALUE_NAMES);
+    expect(suggest(timeFrame(STAT_MAX_VALUES + 1))).toBeUndefined();
+  });
+
+  it('suggests the last value for a frame with a time field, a text field and a number field', () => {
+    const frame = createDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1000, 2000] },
+        { name: 'host', type: FieldType.string, values: ['a', 'b'] },
+        { name: 'total', type: FieldType.number, values: [1, 2] },
+      ],
+    });
+    expect(names(frame)).toEqual(LAST_VALUE_NAMES);
+  });
+
   it('gives the score Good to a numeric data plane frame', () => {
     const frame = tableFrame(2);
     frame.meta = { type: DataFrameType.NumericLong };

@@ -42,7 +42,7 @@ const SINGLE_STRING_CARDS: StatCard[] = [
 ];
 
 // Visualization Suggestions for the stat family. The data gates, the cards, and their options are those of core
-// Stat. The score is `scoreStat` (see charts/fitness.ts).
+// Stat, plus a limit of number fields for the last-value cards. The score is `scoreStat` (see charts/fitness.ts).
 // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/stat/suggestions.ts
 // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/add-suggestions-support
 export const statSuggestionsSupplier: VisualizationSuggestionsSupplier<PanelOptions, EChartsFieldConfig> = (
@@ -66,6 +66,12 @@ export const statSuggestionsSupplier: VisualizationSuggestionsSupplier<PanelOpti
   } else if (hasString && hasNumber && dataSummary.frameCount === 1) {
     // A table of text and numbers: one cell for each row, unless the rows are too many to read.
     cards = smallTable ? EACH_ROW_CARDS : LAST_VALUE_CARDS;
+  }
+
+  // Each number field is one cell of a last-value card. Core has no limit of fields, but the cells of this panel
+  // draw no text when the card has too many of them (see parity.md).
+  if (cards === LAST_VALUE_CARDS && dataSummary.fieldCountByType(FieldType.number) > STAT_MAX_VALUES) {
+    return;
   }
 
   return cards?.map(({ name, options }) => ({
