@@ -23,7 +23,11 @@ describe('initializeECharts', () => {
     const first = makeRuntime();
     const second = makeRuntime();
     initializeECharts(first.runtime);
-    initializeECharts({ ...first.runtime });
+    jest.isolateModules(() => {
+      const other = jest.requireActual<typeof import('./runtime')>('./runtime');
+      expect(other.initializeECharts).not.toBe(initializeECharts);
+      other.initializeECharts({ ...first.runtime });
+    });
     initializeECharts(second.runtime);
     const expected = [
       'series:layoutlabels',
