@@ -83,6 +83,25 @@ the wrong chart with no error.
 | Parallel style (Default: Smooth; Advanced: Layout, Line width, Line opacity)      | `series.smooth`, `parallel.layout`, `series.lineStyle.width`, `series.lineStyle.opacity`              | Shown only when Parallel is selected. Omitted at their defaults except Line opacity, which defaults to fully opaque rather than ECharts' faint 0.45                                                                          |
 | Animation                                                                         | `animation.enabled` (Advanced)                                                                        | **Off by default** for every family; opt in via the Advanced switch or panel JSON                                                                                                                                            |
 
+## Presets
+
+Open Presets in the panel editor to select a starting point ([presets.ts](./presets.ts)). Each preset sets
+`seriesType` and these style options: `radarFillArea`, `radarShape`, `radarLineWidth`, `parallelSmooth`,
+`parallelLayout`, `parallelLineOpacity`. A preset does not change the field config.
+
+| Preset          | Options                                         | Data rule                                    |
+| --------------- | ----------------------------------------------- | -------------------------------------------- |
+| Filled radar    | Radar, Fill area on                             | 3 axes or more, and 5 rows or fewer          |
+| Line radar      | Radar, all style options at their defaults      | 3 axes or more, and 12 rows or fewer         |
+| Circle radar    | Radar, Shape: Circle, Advanced editor mode      | 3 axes or more, and 12 rows or fewer         |
+| Smooth parallel | Parallel, Smooth on                             | Data with a number field                     |
+| Dense parallel  | Parallel, Line opacity 40, Advanced editor mode | More than 12 rows. It is then the first card |
+
+The axes and rows are those of the [shared data model](#shared-data-model). Data with no number field, or with
+more cells than `MULTIVARIATE_MAX_CELLS`, has no presets. Circle radar and Dense parallel set Advanced editor
+mode, because Default editor mode resets Shape and Line opacity. [The preset unit tests](./presets.test.ts) pin
+these rules.
+
 ## Standard (field-config) options
 
 Keeps the full standard field-config set (Color, Unit, Decimals, Min, Max,
