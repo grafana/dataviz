@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/grafana/dataviz/compare/grafana-relations-panel/v0.4.0...grafana-relations-panel/v0.5.0) (2026-12-14)
+
+
+### 🐛 Bug Fixes
+
+* **relations:** keep pending node positions and view across saves ([#839](https://github.com/grafana/dataviz/issues/839)) ([e03a622](https://github.com/grafana/dataviz/commit/e03a622a9a481bdbfc309dbf12c7af346e3145dc))
+
 ## [0.4.0](https://github.com/grafana/dataviz/compare/grafana-relations-panel/v0.3.0...grafana-relations-panel/v0.4.0) (2026-12-11)
 
 
