@@ -4,7 +4,7 @@ import { isTimeField } from 'lib/grafana/narrowing';
 
 /**
  * Core Time series "Disconnect values" (`custom.insertNulls`): where the time between two rows is more
- * than the threshold (milliseconds), add a null row, so the line breaks there. As core
+ * than the threshold (milliseconds, ascending or descending rows), add a null row, so the line breaks there. As core
  * `applyNullInsertThreshold`, with two differences: one null row for each gap, so the work does not grow
  * with the length of the gap, and `config.interval` of the time field is not a threshold.
  * https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/transformations/transformers/nulls/nullInsertThreshold.ts
@@ -24,7 +24,8 @@ export function insertNullRows(frames: DataFrame[]): DataFrame[] {
     // The source row of each new row. -1 is an added null row.
     const rows: number[] = [];
     for (let row = 0; row < time.values.length; row++) {
-      if (row > 0 && time.values[row] - time.values[row - 1] > threshold) {
+      // The absolute time, because the rows can be in descending time order.
+      if (row > 0 && Math.abs(time.values[row] - time.values[row - 1]) > threshold) {
         rows.push(-1);
       }
       rows.push(row);
@@ -41,9 +42,16 @@ export function insertNullRows(frames: DataFrame[]): DataFrame[] {
           if (row >= 0) {
             return field.values[row];
           }
-          // The time of an added row is one threshold after the row before it, as core.
-          return field === time ? time.values[rows[i - 1]] + threshold : null;
+          if (field !== time) {
+            return null;
+          }
+          // The time of an added row is one threshold from the row before it, toward the next row, as core.
+          const before = time.values[rows[i - 1]];
+          return before + Math.sign(time.values[rows[i + 1]] - before) * threshold;
         }),
+        // A data link reads the row of the source frame, as core `regenerateLinksSupplier`.
+        getLinks:
+          field.getLinks && ((config) => field.getLinks!({ ...config, valueRowIndex: rows[config.valueRowIndex!] })),
       })),
     };
   });

@@ -70,7 +70,8 @@ threshold. The fields of one frame share their rows, so the smallest threshold o
 frame, where core ignores different thresholds in one frame. Connect null values then decides if the line connects
 across the new null row, as in core. Dashboard:
 [cartesian-disconnect-values.json](../../../../provisioning/dashboards/cartesian/cartesian-disconnect-values.json)
-(ECharts and core pairs). Tests: `insertNulls.test.ts`, `insert-nulls.integration.test.tsx`.
+(ECharts and core pairs). Tests: `insertNulls.test.ts`, `insert-nulls.integration.test.tsx`,
+`insert-nulls.canvas.test.tsx`.
 
 Gradient mode follows core `UPlotSeriesBuilder` and `gradientFills.ts`. Opacity fills the area with a gradient from
 the series color at the fill opacity to transparent, and the line is solid. Hue draws the line and the fill with a
