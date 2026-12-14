@@ -1,5 +1,6 @@
 {
-  "name": "@grafana/echarts-initializer",
+  "name": "@grafana/viz-ui",
+  "description": "Shared Grafana visualization components and utilities",
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
