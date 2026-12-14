@@ -48,9 +48,6 @@ import {
 // the shared runtime can route any family, so under-registering would break
 // rendering. Narrowing this per panel is a follow-up once the registry dispatch
 // is collapsed.
-//
-// `use` is aliased to avoid the react-hooks lint rule mistaking ECharts' `use()`
-// for the React `use` hook.
 import type * as core from 'echarts/core';
 // In ECharts 6 `grid.containLabel` is a no-op unless this legacy feature is
 // registered; without it axis labels overflow the grid. Registering it restores
@@ -77,7 +74,7 @@ const initialization = Symbol.for('@grafana/echarts-initializer');
 const revision = 1;
 type Registration = { revision: number; ready: boolean };
 
-export function initializeECharts(runtime: typeof core): void {
+export function initializeECharts(runtime: Pick<typeof core, 'use' | 'registerUpdateLifecycle' | 'graphic'>): void {
   const owner: typeof core.use & { [initialization]?: Registration } = runtime.use;
   const previous = owner[initialization];
   if (previous) {

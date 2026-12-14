@@ -38,7 +38,9 @@ import { markKey, type RevealIndex, setRevealIndex } from './reveal';
  * Graph reuses label hosts, but the same setting is safe there.
  * https://echarts.apache.org/en/option.html#animationDuration
  */
-export function registerEdgeLabelFadeIn({ registerUpdateLifecycle }: typeof core): void {
+export function registerEdgeLabelFadeIn({
+  registerUpdateLifecycle,
+}: Pick<typeof core, 'registerUpdateLifecycle'>): void {
   registerUpdateLifecycle('series:layoutlabels', (ecModel) => {
     ecModel.eachSeries((seriesModel) => {
       // Graph and sankey expose the same graph model.
@@ -60,7 +62,9 @@ export function registerEdgeLabelFadeIn({ registerUpdateLifecycle }: typeof core
  * Restore local edge-label transforms, remove overlaps, and index hidden labels for focus.
  * https://echarts.apache.org/en/option.html#series-graph.labelLayout
  */
-export function registerEdgeLabelLayout({ registerUpdateLifecycle }: typeof core): void {
+export function registerEdgeLabelLayout({
+  registerUpdateLifecycle,
+}: Pick<typeof core, 'registerUpdateLifecycle'>): void {
   registerUpdateLifecycle('series:layoutlabels', (ecModel, api) => {
     const revealed: RevealIndex = new Map();
     ecModel.eachSeries((seriesModel) => {

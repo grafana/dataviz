@@ -4,10 +4,21 @@ import { LabelLayout } from 'echarts/features';
 import { initializeECharts } from './runtime';
 import type * as runtimeModule from './runtime';
 
+import * as edgeLabels from './runtime/edgeLabels';
+import * as reveal from './runtime/reveal';
+
+jest.mock('./runtime/edgeLabels', () => {
+  const actual = jest.requireActual<typeof edgeLabels>('./runtime/edgeLabels');
+  return {
+    registerEdgeLabelFadeIn: jest.fn(actual.registerEdgeLabelFadeIn),
+    registerEdgeLabelLayout: jest.fn(actual.registerEdgeLabelLayout),
+  };
+});
+
 function makeRuntime() {
   const calls: string[] = [];
   const runtime = {
-    ...core,
+    graphic: core.graphic,
     registerUpdateLifecycle: jest.fn((stage: string) => {
       calls.push(stage);
     }),
@@ -39,6 +50,27 @@ describe('initializeECharts', () => {
     ];
     expect(first.calls).toEqual(expected);
     expect(second.calls).toEqual(expected);
+  });
+
+  it('registers fade-in before LabelLayout and edge-label layout after it', () => {
+    const fade = jest.mocked(edgeLabels.registerEdgeLabelFadeIn).mockClear();
+    const layout = jest.mocked(edgeLabels.registerEdgeLabelLayout).mockClear();
+    const { runtime } = makeRuntime();
+    initializeECharts(runtime);
+    const [useOrder] = runtime.use.mock.invocationCallOrder;
+    expect(fade.mock.invocationCallOrder[0]).toBeLessThan(useOrder);
+    expect(layout.mock.invocationCallOrder[0]).toBeGreaterThan(useOrder);
+  });
+
+  it('reveals labels indexed by another module instance', () => {
+    const chart = {};
+    const label = { ignore: true, markRedraw: jest.fn(), getBoundingRect: jest.fn(), getComputedTransform: jest.fn() };
+    reveal.setRevealIndex(chart, new Map([[reveal.markKey(0, 'node', 1), [label]]]));
+    jest.isolateModules(() => {
+      const other = jest.requireActual<typeof reveal>('./runtime/reveal');
+      other.revealEdgeLabelsFor(chart, { seriesIndex: 0, dataType: 'node', dataIndex: 1 });
+    });
+    expect(label.ignore).toBe(false);
   });
 
   it('rejects a second attempt after a partial registration', () => {

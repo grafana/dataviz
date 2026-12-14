@@ -38,7 +38,9 @@ function isColorStyle(style: unknown): style is { color?: unknown } {
  * https://echarts.apache.org/en/option.html#series-line.lineStyle.color
  * https://echarts.apache.org/en/option.html#series-line.areaStyle.color
  */
-export function registerLinePlotGradients({ registerUpdateLifecycle }: typeof core): void {
+export function registerLinePlotGradients({
+  registerUpdateLifecycle,
+}: Pick<typeof core, 'registerUpdateLifecycle'>): void {
   registerUpdateLifecycle('series:beforeupdate', (ecModel) => {
     ecModel.eachSeriesByType('line', (seriesModel) => {
       const plot = seriesModel.coordinateSystem?.getArea?.();
