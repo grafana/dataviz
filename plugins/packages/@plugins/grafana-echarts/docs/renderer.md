@@ -19,7 +19,8 @@ The source code has two parts.
 
 - The button shows only when the toolbar shows: with `onRefresh`, or with a `toolbarStart` element. The contract has no rule for the button.
 - The frame picker starts at the first frame again after a toggle to the chart and back.
-- The bundle now imports `TableNG`, so the App must replace `localStorage` before the peers load, and the App is larger. [renderer-table.md](renderer-table.md) gives the details.
+- The bundle now imports `TableNG`, so the App must replace `localStorage` before the peers load, and the App is larger. An App that does not replace it draws nothing, also for a chart, and gets no `onState` call. Rule `renderer.112` of the viz contract 1.35.0 gives this step to the App. This package uses contract 1.23.0, which does not have the rule. [renderer-table.md](renderer-table.md) gives the details.
+- The bundle now imports `@grafana/ui/unstable`, so each App needs that entry, also an App that shows only charts. `TableNG` of `@grafana/ui` 13.4.0 does not build, and the peer range `^13.3.0` permits 13.4.0. So an App with `@grafana/ui` 13.4.0 cannot build with this bundle. This was not tested: 13.4.0 is not installed here. [Issue 665](https://github.com/grafana/dataviz/issues/665) removes the cause.
 - The table has the standard field options only (unit, decimals, value mappings, thresholds). It has no filter, no cell inspector and no pagination.
 
 ## The module
