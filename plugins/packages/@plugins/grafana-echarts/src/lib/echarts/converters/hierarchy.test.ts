@@ -452,6 +452,20 @@ describe('frameToHierarchy (Value options)', () => {
     ]);
   });
 
+  it('Calculate: reduces a series with Step, which needs more than one sample', () => {
+    expect(leaves({ calcs: ['step'] }, [series('api', [1, 4, 9])])).toEqual([['api', 3]]);
+  });
+
+  it('Calculate: makes no node for a time series with no row', () => {
+    const data = [series('empty', []), series('api', [1, 2, 6])];
+
+    // The node of the populated series keeps the index of its value field.
+    expect(frameToHierarchy(data, theme, undefined, { calcs: ['mean'] })).toEqual({
+      roots: [{ name: 'api', value: 3, sourceRowIndex: 2, sourceFieldIndex: 1 }],
+    });
+    expect(frameToHierarchy(data, theme, undefined, { calcs: ['mean'], values: true })?.roots).toHaveLength(3);
+  });
+
   it('Calculate: makes one node for each number field of a wide time series frame', () => {
     const wide = toDataFrame({
       fields: [

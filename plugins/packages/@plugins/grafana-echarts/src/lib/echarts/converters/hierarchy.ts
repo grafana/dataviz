@@ -248,6 +248,10 @@ export function frameToHierarchy(
   const parents = new Map<string, HierarchyNode>();
   // The order is the order of `getHierarchyValueFields`, so `fieldIndex` is the field index.
   valueFields.forEach(({ frame, field }, fieldIndex) => {
+    // A frame with no row gives no leaf. A reduced leaf must not refer to a row that the frame does not have.
+    if (frame.length === 0) {
+      return;
+    }
     const rowLevels = resolveLevels(frame, field, levels);
     // A frame with no level is one series, so its nodes get the name of the series, as in
     // core Pie chart (`getSmartDisplayNameForRow` in @grafana/data). The name is thus the same for

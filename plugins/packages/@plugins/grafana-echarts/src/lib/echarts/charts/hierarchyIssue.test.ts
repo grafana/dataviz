@@ -1,4 +1,4 @@
-import { FieldType, toDataFrame } from '@grafana/data';
+import { fieldReducers, FieldType, toDataFrame } from '@grafana/data';
 import { getHierarchyIssue, HIERARCHY_ISSUE_MESSAGES } from './hierarchyIssue';
 
 const flame = (levels: number[]) =>
@@ -73,6 +73,28 @@ describe('getHierarchyIssue (Calculation)', () => {
 
   it.each(['lastNotNull', 'mean', 'count'])('gives no issue for a calculation that gives a number: %s', (calc) => {
     expect(getHierarchyIssue([series()], { calcs: [calc] })).toBeUndefined();
+  });
+
+  // Step needs two samples for an interval, so one sample gives no number.
+  it('gives no issue for Step, which needs more than one sample', () => {
+    const steps = toDataFrame({
+      fields: [
+        { name: 'Time', type: FieldType.time, values: [1, 2, 3] },
+        { name: 'Value', type: FieldType.number, values: [1, 4, 9] },
+      ],
+    });
+
+    expect(getHierarchyIssue([steps], { calcs: ['step'] })).toBeUndefined();
+  });
+
+  // Each calculation of Grafana is in one group: a number, or a list or boolean that the panel rejects.
+  it('rejects only the calculations that give a list or a boolean', () => {
+    const rejected = fieldReducers
+      .list()
+      .map((reducer) => reducer.id)
+      .filter((calc) => getHierarchyIssue([series()], { calcs: [calc] }) !== undefined);
+
+    expect(rejected.sort()).toEqual(['allIsNull', 'allIsZero', 'allValues', 'uniqueValues']);
   });
 
   it('gives no issue when no node uses the calculation', () => {

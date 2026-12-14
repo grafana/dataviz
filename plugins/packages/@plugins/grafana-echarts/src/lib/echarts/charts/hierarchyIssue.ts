@@ -63,12 +63,13 @@ export function getHierarchyIssue(frames: DataFrame[], reduceOptions?: ReduceDat
 }
 
 /**
- * True when the calculation gives a number for a field with one number. Some calculations give a list
- * (All values) or a boolean (All nulls), which cannot set the size of a node.
+ * True when the calculation gives a number for a field of numbers. Some calculations give a list
+ * (All values) or a boolean (All nulls), which cannot set the size of a node. The field has three
+ * values that are different, because some calculations need more than one (Step: the interval of two).
  * https://grafana.com/docs/grafana/latest/panels-visualizations/query-transform-data/calculation-types/
  */
 function givesNumber(calc: string): boolean {
-  const field: Field = { name: '', type: FieldType.number, config: {}, values: [1] };
+  const field: Field = { name: '', type: FieldType.number, config: {}, values: [1, 2, 4] };
   const value: unknown = reduceField({ field, reducers: [calc] })[calc];
   return typeof value === 'number';
 }
