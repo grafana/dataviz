@@ -1,6 +1,8 @@
 import { type DataFrame, DataFrameType, FieldType, toDataFrame } from '@grafana/data';
 import { HEATMAP_LARGE_THRESHOLD } from 'lib/echarts/options/constants';
-import { type CellRect, cellRects, renderHeatmap } from 'test/heatmapCanvas';
+import { act } from '@testing-library/react';
+import { readCanvasLayer, SERIES_LAYER_SELECTOR } from 'test/canvas';
+import { type CellRect, cellRects, heatmapCanvasOptions, renderHeatmap } from 'test/heatmapCanvas';
 import { defaultTimeRange } from 'test/panel';
 import { dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
@@ -123,5 +125,57 @@ describe('binned heatmap in large mode', () => {
       await dispatch(chart, 'mousemove', x, y);
       expect(tooltipText()).toContain(`Count${countOf(column, row)}Bucket${row}-${row + 1}`);
     }
+  });
+
+  // The handles of a continuous color scale select a value range, and ECharts hides each series item that has
+  // a value out of the range. One item of the large mode is a group of cells that can have different values.
+  it('hides only the cells out of the range of the color scale when a handle divides a color group', async () => {
+    // Values 0 to 1,000: more than 256 values, so a group is one of 256 color levels. The values 98 to 101
+    // have one level, and the cell with 98 is the first cell of the group.
+    const frame = cellsFrame();
+    const values = frame.fields[2].values.map((_, index) => index % 1001);
+    frame.fields[2].values = values;
+    const chart = await renderTooltipPanel({
+      frames: [frame],
+      seriesType: 'heatmap',
+      family: 'heatmap',
+      options: heatmapCanvasOptions(),
+    });
+    /** The fill of the cell that the last paint drew at the cell with this index in the frame. */
+    const fillOf = (index: number) => {
+      const center = [START + (Math.floor(index / ROWS) + 0.5) * STEP, (index % ROWS) + 0.5];
+      const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, center);
+      return drawn().find((cell) => x > cell.x && x < cell.x + cell.width && y > cell.y && y < cell.y + cell.height)
+        ?.fillStyle;
+    };
+    const drawn = () => cellRects(readCanvasLayer(chart.getDom(), SERIES_LAYER_SELECTOR));
+    const [fill100, fill101] = [fillOf(100), fillOf(101)];
+    expect(fill100).toBeDefined();
+    expect(fill101).toBe(fill100);
+
+    // The lower handle of the color scale goes to 101.
+    // https://echarts.apache.org/en/api.html#action.visualMap.selectDataRange
+    const action = { type: 'selectDataRange', visualMapIndex: 0, selected: [101, 1000] };
+    act(() => chart.dispatchAction(action, { flush: true }));
+
+    expect(fillOf(101)).toBe(fill101);
+    expect(fillOf(100)).toBeUndefined();
+    expect(drawn()).toHaveLength(values.filter((value) => value >= 101).length);
+
+    // The per-cell mode shows the same cells: it gives a hidden cell a transparent fill. Its frame has no
+    // cell 1234, which has the value 233.
+    const perCellFrame = cellsFrame(1234);
+    perCellFrame.fields[2].values = gridCells(1234).map(({ column, row }) => (column * ROWS + row) % 1001);
+    const perCell = await renderTooltipPanel({
+      frames: [perCellFrame],
+      seriesType: 'heatmap',
+      family: 'heatmap',
+      options: heatmapCanvasOptions(),
+    });
+    act(() => perCell.dispatchAction(action, { flush: true }));
+    const shown = cellRects(readCanvasLayer(perCell.getDom(), SERIES_LAYER_SELECTOR)).filter(
+      (cell) => cell.fillStyle !== 'rgba(0, 0, 0, 0)'
+    );
+    expect(shown).toHaveLength(drawn().length - 1);
   });
 });
