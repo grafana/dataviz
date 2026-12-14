@@ -98,6 +98,27 @@ on its name. A "Hide in area" (`custom.hideFrom.viz`) override on a number field
 no effect, because that field is an axis, not a polygon. Hide a row from the legend
 instead.
 
+## Options reviewed and not added
+
+The spike [grafana/dataviz#861](https://github.com/grafana/dataviz/issues/861) compared
+the editor with ECharts and with radar and parallel charts in other tools. These
+options are not in the editor, each for the reason given.
+
+| Option                                    | ECharts API                                                                                              | Reason                                                                                                                           |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Axis expand (parallel)                    | [`parallel.axisExpandable`](https://echarts.apache.org/en/option.html#parallel.axisExpandable)           | It is for 15 or more axes, and it uses a click, which the tooltip pin uses. Remove axes with the Organize fields transformation. |
+| Axis selection style or switch (parallel) | [`parallelAxis.areaSelectStyle`](https://echarts.apache.org/en/option.html#parallelAxis.areaSelectStyle) | The selection is always on. A switch or a style option adds nothing.                                                             |
+| Show or hide the axis names (radar)       | [`radar.axisName.show`](https://echarts.apache.org/en/option.html#radar.axisName.show)                   | A radar with no axis names cannot be read.                                                                                       |
+| Split area switch (radar)                 | [`radar.splitArea.show`](https://echarts.apache.org/en/option.html#radar.splitArea.show)                 | The bands are part of the web, as the rings are.                                                                                 |
+| Symbol shape (radar)                      | [`series-radar.symbol`](https://echarts.apache.org/en/option.html#series-radar.symbol)                   | Symbol size sets or hides the points, and color separates the rows.                                                              |
+| Value labels (radar)                      | [`series-radar.label`](https://echarts.apache.org/en/option.html#series-radar.label)                     | Too many labels with more than two polygons. The tooltip shows the values.                                                       |
+| Start angle and direction (radar)         | [`radar.startAngle`](https://echarts.apache.org/en/option.html#radar.startAngle), `radar.clockwise`      | No effect on how the data reads.                                                                                                 |
+| Sort the rows                             | None                                                                                                     | The order changes only the draw order and the legend order. Use the Sort by transformation.                                      |
+| Row limit                                 | None                                                                                                     | Use the Limit transformation. The panel stops at 10,000 cells (`MULTIVARIATE_MAX_CELLS`).                                        |
+| String fields as category axes (parallel) | [`parallelAxis.type`](https://echarts.apache.org/en/option.html#parallelAxis.type) `category`            | The string fields name the rows, so this changes the data model.                                                                 |
+| Log axes (parallel)                       | `parallelAxis.type` `log`                                                                                | No use case yet.                                                                                                                 |
+| Drag to change the axis order (parallel)  | None                                                                                                     | ECharts has no support. The Organize fields transformation sets the order.                                                       |
+
 ## Notes / gaps
 
 - Data model: see [Shared data model](#shared-data-model) — radar and parallel
@@ -184,6 +205,8 @@ registered runtime surface.
 | `animation`                                                                       | Supported       | Off by default for every family; opt in via the Advanced switch or `animation.enabled` in panel JSON.                                                                                           |
 | `color` / `textStyle`                                                             | Supported       | Derived from the Grafana theme.                                                                                                                                                                 |
 | `grid` / `xAxis` / `yAxis`                                                        | Not implemented | Radar and parallel use their own coordinate systems, not cartesian.                                                                                                                             |
-| `visualMap` / `markLine` / `markArea` / `axisPointer` / `brush` / `dataZoom`      | Not implemented | Cartesian-oriented components; N/A here.                                                                                                                                                        |
+| `parallelAxis.areaSelectStyle` (axis range selection)                             | Supported       | On by default in ECharts. A drag on an axis selects a range, and the lines out of the range fade. The panel sets no style for it, and a refresh removes the selection.                          |
+| `visualMap`                                                                       | Not implemented | ECharts can color the lines of a parallel chart by one axis with it. The panel does not use it.                                                                                                 |
+| `markLine` / `markArea` / `axisPointer` / `brush` / `dataZoom`                    | Not implemented | Components for cartesian coordinates (`brush` also for geo). Not applicable here.                                                                                                               |
 | `toolbox` / `dataset` / `title` / `graphic` / `timeline` / `aria`                 | Not implemented | Not registered.                                                                                                                                                                                 |
 | Other coordinate systems (`polar` / `singleAxis` / `geo` / `calendar` / `matrix`) | Not implemented | —                                                                                                                                                                                               |
