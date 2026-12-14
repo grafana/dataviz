@@ -1,7 +1,10 @@
 import type * as core from 'echarts/core';
-import { type ChordPathShape } from 'echarts/types/src/chart/chord/ChordEdge';
-import { type ChordEdgeItemOption, type ChordEdgeLineStyleOption } from 'echarts/types/src/chart/chord/ChordSeries';
-import { type Path } from 'echarts/types/src/util/graphic';
+import type { ChordSeriesOption } from 'echarts/charts';
+
+type ChordEdgeItemOption = NonNullable<ChordSeriesOption['edges']>[number];
+type ChordEdgeLineStyleOption = NonNullable<ChordEdgeItemOption['lineStyle']>;
+type Path = ReturnType<typeof core.graphic.makePath>;
+type RibbonLayout = Record<'s1' | 's2' | 't1' | 't2', number[]>;
 
 const CHORD_FILL_MODES = new Set(['source', 'target', 'gradient']);
 const CHORD_EDGE_STATES = ['emphasis', 'blur', 'select'] as const;
@@ -30,7 +33,7 @@ function isPath(element: unknown): element is Path {
 }
 
 /** ECharts gives the edge layout as `any`. An edge that is not drawn has no layout. */
-function isRibbonLayout(layout: unknown): layout is Pick<ChordPathShape, 's1' | 's2' | 't1' | 't2'> {
+function isRibbonLayout(layout: unknown): layout is RibbonLayout {
   return (
     typeof layout === 'object' &&
     layout !== null &&
