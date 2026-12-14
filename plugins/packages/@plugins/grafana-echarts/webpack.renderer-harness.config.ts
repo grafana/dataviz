@@ -68,9 +68,7 @@ const config = (): Configuration => ({
     // package has no dependency on it. The alias pins that copy for `react-inlinesvg` only, so the harness cannot fill
     // the cache of a second copy. A folder alias reads `module` of its package.json, the file that `exports` gives to
     // the `import` of `@grafana/ui`. https://webpack.js.org/configuration/resolve/#resolvealias
-    // `false` gives an empty module. The index of `@grafana/ui` exports the lazy Monaco editors, and a build with no
-    // chunks keeps the target of each `import()`.
-    alias: { 'react-inlinesvg$': uiInlineSvgDir(), 'monaco-editor': false, '@monaco-editor/react': false },
+    alias: { 'react-inlinesvg$': uiInlineSvgDir() },
   },
 });
 

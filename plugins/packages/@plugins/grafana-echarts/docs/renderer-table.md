@@ -57,9 +57,8 @@ Each line is an assertion of the test, but the `@grafana/runtime` line. The harn
 3. **Bundle `@grafana/ui/unstable` and its lazy imports into the one file.** The App build must resolve `ol/format/WKT` and `prismjs/components/prism-json`, which the `.mjs` files of `@grafana/ui` import with no file extension. webpack needs `resolve.fullySpecified: false` for `.mjs` files (`webpack.renderer-harness.config.ts`). The App of mcp-grafana uses Vite: this check did not build with Vite.
 4. **Replace the Monaco code editor in the build.** `TableNG` imports the cell inspector, and the cell inspector imports `components/Monaco/CodeEditor` of `@grafana/ui`. In the sandbox, Monaco asks for its icon font (a `.ttf` file), which `default-src 'none'` blocks, and it throws two `Unexpected usage` errors, because it cannot start its worker. In a build with one file, Monaco is also 3.5 MB. `webpack.renderer-harness.config.ts` shows the workaround ([issue 831](https://github.com/grafana/dataviz/issues/831)):
    - It replaces `components/Monaco/CodeEditor` with `scripts/renderer-harness/codeEditor.mjs`, which shows the value in a `<pre>` element. The Code editor tab of the inspector then has no line numbers and no colors.
-   - It replaces `monaco-editor` and `@monaco-editor/react` with an empty module, because the index of `@grafana/ui` also exports the lazy Monaco editors.
 
-   With the replacement, the minified test App of the table is 2.7 MB. Without it, it is 6.2 MB. This step stays until `@grafana/table` has no Monaco import ([issue 665](https://github.com/grafana/dataviz/issues/665)).
+   With the replacement, the minified test App of the table is 2.7 MB. Without it, it is 6.2 MB. This step stays until `@grafana/table` has no Monaco import ([issue 831](https://github.com/grafana/dataviz/issues/831)).
 
 ## Blockers
 
