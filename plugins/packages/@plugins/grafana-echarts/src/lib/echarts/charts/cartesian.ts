@@ -13,7 +13,8 @@ import {
   type MultiValueSeriesType,
   type SeriesType,
 } from 'editor/types';
-import { buildCartesianYAxes, getAxisGridSpacing } from 'lib/echarts/axes/yAxes';
+import { toSymlog } from 'lib/echarts/axes/symlog';
+import { buildCartesianYAxes, getAxisGridSpacing, getSymlogThresholds } from 'lib/echarts/axes/yAxes';
 import { isCartesianSingleValueSeriesType, isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
 import { categoryCartesianToEChartsOption, categoryPoints } from 'lib/echarts/converters/categoryCartesian';
 import { categoryCartesianFields } from 'lib/echarts/converters/categoryCartesianModel';
@@ -355,7 +356,7 @@ function getBarLabelSpace(
 }
 
 /**
- * Bar fields for the value axes: every bar field (its axis includes zero, unless `barsIncludeZero` is `false`) and,
+ * The symlog threshold of each field, and the bar fields for the value axes: every bar field (its axis includes zero, unless `barsIncludeZero` is `false`) and,
  * in percent stacking, the stacked ones (they share a 0% to 100% axis). On a
  * time axis (`stackLines`), stacked line fields share the percent axis too.
  */
@@ -363,15 +364,17 @@ function getBarFieldSets(
   fields: Field[],
   ctx: CartesianContext,
   stackLines = false
-): { barFields: Set<Field>; percentFields: Set<Field> } {
+): { barFields: Set<Field>; percentFields: Set<Field>; symlog: Array<number | undefined> } {
   const types = fields.map((field) => resolveFieldSeriesType(field, ctx.seriesType));
-  const percent = resolvePanelStacking(ctx.options) === StackingMode.Percent;
+  const stacking = resolvePanelStacking(ctx.options);
+  const percent = stacking === StackingMode.Percent;
   const stacks = (field: Field, i: number) =>
     (types[i] === 'bar' || (stackLines && types[i] === 'line')) && resolveFieldStack(field, true);
   return {
     // Core Bar chart includes zero. Core Time series fits the data (`uPlot.rangeNum`), so its import sets `false`.
     barFields: new Set(ctx.options.barsIncludeZero === false ? [] : fields.filter((_, i) => types[i] === 'bar')),
     percentFields: new Set(percent ? fields.filter(stacks) : []),
+    symlog: getSymlogThresholds(fields, stacking),
   };
 }
 
@@ -560,7 +563,10 @@ function cartesianThresholdMarks(ctx: CartesianContext, horizontal: boolean): Th
     return undefined;
   }
 
-  return buildThresholdMarks(steps, display, horizontal);
+  // The marks are on the axis of the first series. On a symlog axis, they are at the symlog positions of the steps.
+  const [symlog] = getSymlogThresholds(cartesianSeriesFields(ctx), resolvePanelStacking(ctx.options));
+  const marks = symlog == null ? steps : steps.map((step) => ({ ...step, value: toSymlog(step.value, symlog) }));
+  return buildThresholdMarks(marks, display, horizontal);
 }
 
 /**

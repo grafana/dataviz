@@ -54,7 +54,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Stack series                                                               | panel `stacking` (none/normal/percent), per-field `stackSeries` and `stackGroup` (bars; lines on a time axis)         | Supported     |
 | Axis placement                                                             | per-field `axisPlacement`                                                                                             | Supported     |
 | Axis: label, width, soft min/max, centered zero, color, border, grid lines | `commonOptionsBuilder.addAxisConfig`, read in `buildCartesianYAxes`                                                   | Supported     |
-| Axis: scale (linear, log)                                                  | per-field `scaleDistribution`; symlog draws as linear                                                                 | Partial       |
+| Axis: scale (linear, log, symlog)                                          | per-field `scaleDistribution`; symlog draws symlog positions on a value axis (`axes/symlog.ts`)                       | Supported     |
 | Show thresholds (thresholds style)                                         | per-field `thresholdsStyle.mode`; the `series` mode does not color the series                                         | Partial       |
 | Hide in area (viz/legend/tooltip)                                          | `custom.hideFrom` (via `addHideFrom`)                                                                                 | Supported     |
 
@@ -126,8 +126,7 @@ byValue + bySeries).
   field as `bar` over others as `line`) via the `seriesType` override.
 - Bar alignment: each x axis draws its own cursor line in the All tooltip mode. The lines are at the same time when
   the series have the same times, so they look as one line. Series with different times can show two lines.
-- The remaining gaps are the gradient mode Scheme, Disconnect values,
-  the symlog scale, Show values on points, annotation clustering and annotation edit/delete.
+- The remaining gaps are the gradient mode Scheme, Disconnect values, Show values on points, annotation clustering and annotation edit/delete.
   The source of truth for a switch from core Time series is
   [capabilities/timeseries.json](../../../lib/grafana/panelChange/capabilities/timeseries.json).
 - **Time zone** differs from core in three ways:

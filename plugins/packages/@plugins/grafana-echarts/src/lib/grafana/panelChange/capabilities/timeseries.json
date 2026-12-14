@@ -183,11 +183,7 @@
       "note": "Disconnect values is not supported."
     },
     "custom.scaleDistribution.type": {
-      "status": "supported",
-      "values": {
-        "symlog": "cosmetic"
-      },
-      "note": "A symlog axis draws as a linear axis."
+      "status": "supported"
     },
     "custom.thresholdsStyle.mode": {
       "status": "supported",

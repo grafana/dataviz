@@ -1,9 +1,11 @@
 import { createTheme, FieldColorModeId, FieldType, MappingType, toDataFrame, type ValueFormatter } from '@grafana/data';
-import { GraphTransform, StackingMode } from '@grafana/schema';
+import { GraphTransform, ScaleDistribution, StackingMode } from '@grafana/schema';
+import { toSymlog } from 'lib/echarts/axes/symlog';
 import {
   buildCartesianData,
   getBarLabelTexts,
   getPerBarColors,
+  resolveDrawnPositions,
   resolveDrawnValues,
   resolveSeriesValues,
 } from 'lib/echarts/converters/cartesianValues';
@@ -50,6 +52,20 @@ describe('resolveDrawnValues', () => {
       StackingMode.None
     );
     expect(drawn).toEqual([[-2]]);
+  });
+
+  it('draws the symlog positions on a symlog axis, and a stack ends at the position of its total', () => {
+    const custom = { scaleDistribution: { type: ScaleDistribution.Symlog, linearThreshold: 2 } };
+    const sources = [
+      source([10, -4], { custom }, { stacked: true }),
+      source([90, -6], { custom }, { stacked: true }),
+      source([7, 0], { custom }),
+    ];
+    expect(resolveDrawnValues(sources, StackingMode.Normal)[2]).toEqual([toSymlog(7, 2), 0]);
+    const positions = resolveDrawnPositions(sources, StackingMode.Normal);
+    expect(positions[0][0]).toBeCloseTo(toSymlog(10, 2), 9);
+    expect(positions[1][0]).toBeCloseTo(toSymlog(100, 2), 9);
+    expect(positions[1][1]).toBeCloseTo(toSymlog(-10, 2), 9);
   });
 });
 

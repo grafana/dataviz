@@ -54,6 +54,18 @@ describe('bar value axis', () => {
     expect(ticks((await renderBars([logFrame])).axis)).toEqual(expect.arrayContaining([1, 10, 100, 1000, 10000]));
   });
 
+  it('draws a symlog axis with "Scale: Symlog": powers of the base on the two sides of zero', async () => {
+    const symlogFrame = categoryFrame([
+      {
+        name: 'A',
+        values: [-40, 0, 3, 9000],
+        config: custom({ scaleDistribution: { type: ScaleDistribution.Symlog, log: 10, linearThreshold: 1 } }),
+      },
+    ]);
+    const { axis } = await renderBars([symlogFrame], { seriesType: 'line' });
+    expect(ticks(axis).sort((a, b) => a - b)).toEqual([-100, -10, -1, 0, 1, 10, 100, 1000, 10000]);
+  });
+
   it('ignores the soft max on a log axis, as core uPlot.rangeLog (#564)', async () => {
     const logFrame = categoryFrame([
       {
