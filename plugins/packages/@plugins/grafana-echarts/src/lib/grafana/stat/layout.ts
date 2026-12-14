@@ -191,7 +191,7 @@ function getStatTexts(
   count: number
 ): StatTexts {
   const mode = resolveCellTextMode(textMode, count);
-  const text =`${value.prefix ?? ''}${value.text}`;
+  const text = `${value.prefix ?? ''}${value.text}`;
   const valueToAlignTo = formattedValueToString(factors);
 
   switch (mode) {

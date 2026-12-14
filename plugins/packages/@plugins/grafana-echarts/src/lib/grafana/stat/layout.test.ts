@@ -508,7 +508,6 @@ describe('layoutStatCells', () => {
       expect(cell.title!.truncate).toBe(true);
     });
   });
-
 });
 
 describe('getStatTooltip', () => {
