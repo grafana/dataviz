@@ -233,15 +233,9 @@ describe('getStatCellElements', () => {
     expect(getStatCellElements(cell(), FONT)).toEqual([]);
   });
 
-  it('puts the pointer target of a cell with data links above all other parts', () => {
-    const elements = getStatCellElements(cell({ title, value, hasLinks: true }), FONT);
-    expect(elements.map((element) => element.type)).toEqual(['text', 'text', 'rect']);
-    expect(elements[2]).toEqual(getStatHitElement(cell()));
-  });
-
-  it('gives pointer events only to the pointer target', () => {
-    const elements = getStatCellElements(cell({ title, value, sparkline, hasLinks: true }), FONT);
-    expect(elements.filter((element) => element.silent !== true)).toEqual([getStatHitElement(cell())]);
+  it('gives pointer events to no part', () => {
+    const elements = getStatCellElements(cell({ title, value, sparkline }), FONT);
+    expect(elements.filter((element) => element.silent !== true)).toEqual([]);
   });
 });
 

@@ -18,7 +18,6 @@ import {
 } from '@grafana/data';
 import { BigValueColorMode, BigValueJustifyMode, BigValueTextMode } from '@grafana/schema';
 import { type StatRenderOptions } from 'editor/stat';
-import { getDisplayLinks } from 'lib/grafana/dataLinks';
 import { fitFontSize, measureTextWidth } from 'lib/grafana/fitFontSize';
 import { layoutRepeaterCells, type RepeaterCell } from 'lib/grafana/repeater/layout';
 import {
@@ -120,10 +119,8 @@ export interface StatCell extends RepeaterCell {
   title?: StatText;
   value?: StatValueText;
   sparkline?: StatSparkline;
-  /** The value that the cell shows, for data links. */
+  /** The value that the cell shows. */
   display: FieldDisplay;
-  /** The value has one or more data links, so the cell gets pointer events. */
-  hasLinks?: boolean;
 }
 
 export interface StatLayoutInput {
@@ -163,15 +160,38 @@ interface StatTexts {
   valueToAlignTo: string;
 }
 
-/** The texts for a text mode. The automatic mode shows the name only when the panel has more than one value. */
+/** The automatic mode shows the name only when the panel has more than one value. */
+function resolveCellTextMode(textMode: BigValueTextMode, count: number): BigValueTextMode {
+  return textMode === BigValueTextMode.Auto && count === 1 ? BigValueTextMode.Value : textMode;
+}
+
+/**
+ * The browser tooltip of a cell with no data link, as core Stat: the name or the value that the text mode hides.
+ * `undefined` when the cell shows the two.
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/BigValue/BigValueLayout.tsx
+ */
+export function getStatTooltip(value: DisplayValue, textMode: BigValueTextMode, count: number): string | undefined {
+  switch (resolveCellTextMode(textMode, count)) {
+    case BigValueTextMode.Name:
+      return formattedValueToString(value);
+    case BigValueTextMode.Value:
+      return value.title;
+    case BigValueTextMode.None:
+      return `Name: ${value.title}\nValue: ${formattedValueToString(value)}`;
+    default:
+      return undefined;
+  }
+}
+
+/** The texts for a text mode. */
 function getStatTexts(
   value: DisplayValue,
   factors: DisplayValueAlignmentFactors,
   textMode: BigValueTextMode,
   count: number
 ): StatTexts {
-  const mode = textMode === BigValueTextMode.Auto && count === 1 ? BigValueTextMode.Value : textMode;
-  const text = `${value.prefix ?? ''}${value.text}`;
+  const mode = resolveCellTextMode(textMode, count);
+  const text =`${value.prefix ?? ''}${value.text}`;
   const valueToAlignTo = formattedValueToString(factors);
 
   switch (mode) {
@@ -456,9 +476,6 @@ function layoutCell(
   const result: StatCell = { ...cell, display };
   if (colors.background) {
     result.background = colors.background;
-  }
-  if (getDisplayLinks(display).length > 0) {
-    result.hasLinks = true;
   }
 
   if (texts.title && titleItem && titlePosition && titleSize > 0) {
