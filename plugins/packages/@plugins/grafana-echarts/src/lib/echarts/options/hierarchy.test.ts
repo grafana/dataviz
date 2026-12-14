@@ -245,6 +245,39 @@ describe('getTreemapSeries by-series color schemes', () => {
   });
 });
 
+describe('getTreemapSeries label contrast', () => {
+  it('gives each colored node the theme contrast text for its tile color', () => {
+    const [total, io] = nodesOf(getTreemapSeries(data, ctx(fixedColorOverride('io', '#fade2a'))));
+
+    expect(total.label?.color).toBe(theme.colors.getContrastText(getPaletteColorByIndex(0, theme)));
+    expect(io.label?.color).toBe(theme.colors.getContrastText('#fade2a'));
+  });
+
+  it('colors deeper inherited-color labels from their parent color without setting itemStyle', () => {
+    const [total] = nodesOf(
+      getTreemapSeries(data, ctx(noOverrides, TooltipDisplayMode.Single, modeField(FieldColorModeId.Fixed, '#fade2a')))
+    );
+    const render = total.children?.[0];
+
+    expect(render?.itemStyle).toBeUndefined();
+    expect(render?.label?.color).toBe(theme.colors.getContrastText('#fade2a'));
+  });
+
+  it('colors every label from its node with a by-value scheme', () => {
+    const [total] = nodesOf(getTreemapSeries(data, ctx(noOverrides, TooltipDisplayMode.Single, byValueField())));
+    const render = total.children?.[0];
+
+    expect(render?.label?.color).toBe(theme.colors.getContrastText(render?.itemStyle?.color ?? ''));
+  });
+
+  it('keeps the theme primary text color when a tile fill is not a color', () => {
+    const [total, io] = nodesOf(getTreemapSeries(data, ctx(fixedColorOverride('total', 'not-a-color'))));
+
+    expect(total.label?.color).toBe(theme.colors.text.primary);
+    expect(io.label?.color).toBe(theme.colors.getContrastText(getPaletteColorByIndex(1, theme)));
+  });
+});
+
 describe('getSunburstSeries top-level colors', () => {
   it('applies a fixed-color override to the matching top-level node', () => {
     const nodes = nodesOf(getSunburstSeries(data, ctx(fixedColorOverride('io', '#abcdef'))));

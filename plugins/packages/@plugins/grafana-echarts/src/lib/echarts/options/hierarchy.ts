@@ -256,12 +256,17 @@ export function getTreemapSeries(data: HierarchyData, ctx: HierarchySeriesContex
       },
     },
     zlevel: ctx.options.zLevel?.series,
-    data: toTreeData(
-      data.roots,
-      makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, ctx.valueFields?.[0]),
-      0,
-      [],
-      ctx.hiddenRoots
+    data: withContrastLabels(
+      toTreeData(
+        data.roots,
+        makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, ctx.valueFields?.[0]),
+        0,
+        [],
+        ctx.hiddenRoots
+      ),
+      ctx.theme,
+      undefined,
+      false
     ),
     tooltip: hierarchyTooltip(data, ctx),
   };
@@ -308,27 +313,33 @@ export function getSunburstSeries(data: HierarchyData, ctx: HierarchySeriesConte
 const SUNBURST_CHILD_LIGHTEN = 0.25;
 
 /**
- * Give each sunburst node with no resolved color a lighter shade of its parent
- * color, and give every label the theme contrast text for its arc color, as the
- * pie does for inside labels. Without a color, ECharts colors the deeper arcs
- * from its own palette, not from the parent (the treemap keeps the parent color).
+ * Give each hierarchy node a readable theme contrast label for its fill color.
+ * For sunburst (`lightenChildren = true`), deeper nodes with no resolved color
+ * also receive a lighter shade of their parent color (otherwise ECharts picks
+ * from its own palette instead of the parent). For treemap (`lightenChildren = false`),
+ * deeper nodes with no resolved color keep `itemStyle` unset so ECharts keeps
+ * inheriting the parent color while their labels still contrast with it.
  * https://echarts.apache.org/en/option.html#series-sunburst.data.label
+ * https://echarts.apache.org/en/option.html#series-treemap.data.label
  */
 function withContrastLabels(
   items: HierarchyTreeItem[],
   theme: GrafanaTheme2,
-  parentColor?: string
+  parentColor?: string,
+  lightenChildren = true
 ): HierarchyTreeItem[] {
   return items.map((item) => {
-    const color = item.itemStyle?.color ?? (parentColor != null ? lightenColor(parentColor) : undefined);
+    const ownColor = item.itemStyle?.color;
+    const color = ownColor ?? (parentColor != null && lightenChildren ? lightenColor(parentColor) : parentColor);
     if (color == null) {
       return item;
     }
+    const itemStyle = ownColor != null || lightenChildren ? { ...item.itemStyle, color } : item.itemStyle;
     return {
       ...item,
-      itemStyle: { ...item.itemStyle, color },
+      ...(itemStyle && { itemStyle }),
       label: { color: resolveContrastLabelColor(theme, color) },
-      ...(item.children ? { children: withContrastLabels(item.children, theme, color) } : {}),
+      ...(item.children ? { children: withContrastLabels(item.children, theme, color, lightenChildren) } : {}),
     };
   });
 }
