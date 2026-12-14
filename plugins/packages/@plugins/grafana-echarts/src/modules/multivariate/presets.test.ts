@@ -31,24 +31,31 @@ const base = {
 };
 
 describe('multivariatePresetsSupplier', () => {
-  it(`gives all radar presets and smooth parallel up to ${MULTIVARIATE_FILL_MAX_ROWS} rows`, () => {
-    const all = ['Filled radar', 'Line radar', 'Circle radar', 'Smooth parallel'];
-    expect(names(3, 1)).toEqual(all);
-    expect(names(3, MULTIVARIATE_FILL_MAX_ROWS)).toEqual(all);
+  it('gives Radar and Parallel for three axes or more', () => {
+    expect(names(3, 1)).toEqual(['Radar', 'Parallel']);
+    expect(names(3, MULTIVARIATE_MAX_SERIES + 1)).toEqual(['Radar', 'Parallel']);
   });
 
-  it(`gives no filled radar from ${MULTIVARIATE_FILL_MAX_ROWS + 1} to ${MULTIVARIATE_MAX_SERIES} rows`, () => {
-    const lines = ['Line radar', 'Circle radar', 'Smooth parallel'];
-    expect(names(3, MULTIVARIATE_FILL_MAX_ROWS + 1)).toEqual(lines);
-    expect(names(3, MULTIVARIATE_MAX_SERIES)).toEqual(lines);
+  it('gives no Radar for fewer than three axes', () => {
+    expect(names(2, 3)).toEqual(['Parallel']);
   });
 
-  it(`gives only parallel presets, dense first, for more than ${MULTIVARIATE_MAX_SERIES} rows`, () => {
-    expect(names(3, MULTIVARIATE_MAX_SERIES + 1)).toEqual(['Dense parallel', 'Smooth parallel']);
+  it.each([
+    [MULTIVARIATE_FILL_MAX_ROWS, true],
+    [MULTIVARIATE_FILL_MAX_ROWS + 1, false],
+  ])('Radar at %i rows has fill area %s, and all the style options', (rows, radarFillArea) => {
+    const [radar] = presets(3, rows);
+
+    expect(radar.options).toEqual({ ...base, seriesType: 'radar', radarFillArea });
   });
 
-  it('gives no radar preset for fewer than three axes', () => {
-    expect(names(2, 3)).toEqual(['Smooth parallel']);
+  it.each([
+    [MULTIVARIATE_MAX_SERIES, {}],
+    [MULTIVARIATE_MAX_SERIES + 1, { editorMode: 'advanced', parallelLineOpacity: 40 }],
+  ])('Parallel at %i rows is smooth, with faint lines only past the row limit', (rows, dense) => {
+    const [, parallel] = presets(3, rows);
+
+    expect(parallel.options).toEqual({ ...base, seriesType: 'parallel', parallelSmooth: true, ...dense });
   });
 
   it('counts the series shape as one wide frame: each query is one axis, each label set one row', () => {
@@ -65,7 +72,11 @@ describe('multivariatePresetsSupplier', () => {
 
     expect(
       multivariatePresetsSupplier({ dataSummary: getPanelDataSummary(frames) })?.map((preset) => preset.name)
-    ).toEqual(['Line radar', 'Circle radar', 'Smooth parallel']);
+    ).toEqual(['Radar', 'Parallel']);
+    // Six label sets are six rows: no fill area.
+    expect(multivariatePresetsSupplier({ dataSummary: getPanelDataSummary(frames) })?.[0].options?.radarFillArea).toBe(
+      false
+    );
   });
 
   it('gives no preset for no data and for data with no number field', () => {
@@ -75,17 +86,10 @@ describe('multivariatePresetsSupplier', () => {
     expect(multivariatePresetsSupplier({ dataSummary: getPanelDataSummary([text]) })).toEqual([]);
   });
 
-  it.each([
-    ['Filled radar', 3, { seriesType: 'radar', radarFillArea: true }],
-    ['Line radar', 3, { seriesType: 'radar' }],
-    ['Circle radar', 3, { seriesType: 'radar', editorMode: 'advanced', radarShape: 'circle' }],
-    ['Smooth parallel', 3, { seriesType: 'parallel', parallelSmooth: true }],
-    ['Dense parallel', 20, { seriesType: 'parallel', editorMode: 'advanced', parallelLineOpacity: 40 }],
-  ])('%s sets all the style options, and no field config', (name, rows, options) => {
-    const preset = presets(3, rows).find((candidate) => candidate.name === name);
-
-    expect(preset?.options).toEqual({ ...base, ...options });
-    expect(preset?.fieldConfig).toBeUndefined();
-    expect(preset?.cardOptions?.maxRows).toBe(MULTIVARIATE_PREVIEW_MAX_ROWS);
+  it('sets no field config, and limits the rows of the preview card', () => {
+    for (const preset of presets(3, 3)) {
+      expect(preset.fieldConfig).toBeUndefined();
+      expect(preset.cardOptions?.maxRows).toBe(MULTIVARIATE_PREVIEW_MAX_ROWS);
+    }
   });
 });

@@ -89,18 +89,15 @@ Open Presets in the panel editor to select a starting point ([presets.ts](./pres
 `seriesType` and these style options: `radarFillArea`, `radarShape`, `radarLineWidth`, `parallelSmooth`,
 `parallelLayout`, `parallelLineOpacity`. A preset does not change the field config.
 
-| Preset          | Options                                         | Data rule                                    |
-| --------------- | ----------------------------------------------- | -------------------------------------------- |
-| Filled radar    | Radar, Fill area on                             | 3 axes or more, and 5 rows or fewer          |
-| Line radar      | Radar, all style options at their defaults      | 3 axes or more, and 12 rows or fewer         |
-| Circle radar    | Radar, Shape: Circle, Advanced editor mode      | 3 axes or more, and 12 rows or fewer         |
-| Smooth parallel | Parallel, Smooth on                             | Data with a number field                     |
-| Dense parallel  | Parallel, Line opacity 40, Advanced editor mode | More than 12 rows. It is then the first card |
+| Preset   | Options             | Data rule                                                                                 |
+| -------- | ------------------- | ----------------------------------------------------------------------------------------- |
+| Radar    | Radar               | Shown for 3 axes or more. Fill area is on for 5 rows or fewer                             |
+| Parallel | Parallel, Smooth on | Shown for data with a number field. Line opacity is 40 for more than 12 rows, else opaque |
 
 The axes and rows are those of the [shared data model](#shared-data-model). Data with no number field, or with
-more cells than `MULTIVARIATE_MAX_CELLS`, has no presets. Circle radar and Dense parallel set Advanced editor
-mode, because Default editor mode resets Shape and Line opacity. [The preset unit tests](./presets.test.ts) pin
-these rules.
+more cells than `MULTIVARIATE_MAX_CELLS`, has no presets. Parallel sets Advanced editor mode when it sets Line
+opacity, because Default editor mode resets Line opacity. [The preset unit tests](./presets.test.ts) pin these
+rules.
 
 ## Standard (field-config) options
 

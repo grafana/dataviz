@@ -43,30 +43,23 @@ const preset = (name: string, description: string, options: Partial<PanelOptions
   cardOptions,
 });
 
-const filledRadar = preset('Filled radar', 'Radar with a filled area for each row', {
-  [seriesTypePath]: 'radar',
-  radarFillArea: true,
-});
+/** Radar: the area of each row is filled while the rows are few enough to stay readable where they overlap. */
+const radar = (rows: number) =>
+  preset('Radar', 'One polygon for each row', {
+    [seriesTypePath]: 'radar',
+    radarFillArea: rows <= MULTIVARIATE_FILL_MAX_ROWS,
+  });
 
-const lineRadar = preset('Line radar', 'Radar with lines only', { [seriesTypePath]: 'radar' });
-
-// Shape and line opacity are Advanced options: Default editor mode resets them, so these presets set Advanced mode.
-const circleRadar = preset('Circle radar', 'Radar with lines only on a circle grid', {
-  [seriesTypePath]: 'radar',
-  editorMode: 'advanced',
-  radarShape: 'circle',
-});
-
-const smoothParallel = preset('Smooth parallel', 'Parallel coordinates with smooth lines', {
-  [seriesTypePath]: 'parallel',
-  parallelSmooth: true,
-});
-
-const denseParallel = preset('Dense parallel', 'Parallel coordinates with faint lines, for many rows', {
-  [seriesTypePath]: 'parallel',
-  editorMode: 'advanced',
-  parallelLineOpacity: MULTIVARIATE_DENSE_LINE_OPACITY,
-});
+/** Parallel: smooth lines, which are faint past the row limit of the suggestions. */
+const parallel = (rows: number) =>
+  preset('Parallel', 'One smooth line for each row', {
+    [seriesTypePath]: 'parallel',
+    parallelSmooth: true,
+    // Line opacity is an Advanced option: Default editor mode resets it, so the preset sets Advanced mode with it.
+    ...(rows > MULTIVARIATE_MAX_SERIES
+      ? { editorMode: 'advanced', parallelLineOpacity: MULTIVARIATE_DENSE_LINE_OPACITY }
+      : {}),
+  });
 
 export const multivariatePresetsSupplier: VisualizationPresetsSupplier<PanelOptions, EChartsFieldConfig> = ({
   dataSummary,
@@ -81,13 +74,6 @@ export const multivariatePresetsSupplier: VisualizationPresetsSupplier<PanelOpti
   const axes = frame.fields.filter(isNumberField).length;
   const rows = frame.length;
 
-  // Past the row limit of the suggestions, polygons cannot be followed: only parallel, with faint lines first.
-  if (rows > MULTIVARIATE_MAX_SERIES) {
-    return [denseParallel, smoothParallel];
-  }
-  // Fewer axes than a polygon needs: a radar is a line.
-  if (axes < MULTIVARIATE_MIN_AXES) {
-    return [smoothParallel];
-  }
-  return [...(rows <= MULTIVARIATE_FILL_MAX_ROWS ? [filledRadar] : []), lineRadar, circleRadar, smoothParallel];
+  // With fewer axes than a polygon needs, a radar is a line: only parallel.
+  return [...(axes >= MULTIVARIATE_MIN_AXES ? [radar(rows)] : []), parallel(rows)];
 };
