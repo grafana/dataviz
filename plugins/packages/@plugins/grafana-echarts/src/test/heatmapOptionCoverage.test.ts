@@ -15,14 +15,12 @@ jest.mock('@grafana/i18n', () => ({ initPluginTranslations: jest.fn(), t: (key: 
  */
 const COMPONENTS = path.join(__dirname, '../lib/components');
 
-/** Every option path of the module. The options of the legend and the tooltip are one option each. */
+/** Every option path of the module, each legend and tooltip path included. */
 const registeredOptions = async () => {
   const { plugin } = await import('modules/heatmap/module');
   const builder = new PanelOptionsEditorBuilder<PanelOptions>();
   plugin.getPanelOptionsSupplier()(builder, { data: [] } as StandardEditorContext<PanelOptions>);
-  return [
-    ...new Set(builder.getItems().map(({ path }) => (/^(legend|tooltip)\./.test(path) ? path.split('.')[0] : path))),
-  ];
+  return [...new Set(builder.getItems().map(({ path }) => path))];
 };
 
 describe('heatmap option baselines', () => {

@@ -24,6 +24,9 @@ const CORE = 'heatmap.canvas.test.tsx';
 const PARITY = 'heatmap core parity canvas';
 const matrixHidden: Entry = { none: 'The Matrix layout hides this option.' };
 const noDrawing: Entry = { none: 'The option changes the tooltip only. The tooltip is DOM, not canvas.' };
+const legendDom: Entry = {
+  none: 'The Grafana legend is DOM, not canvas, and it governs the overlay series. Only legend.showLegend changes the canvas of the cells.',
+};
 const hostCalculation: Entry = {
   none: 'Core Heatmap draws the buckets with the transformer of the host. Jest has no host transformer, so a baseline would pin a fake. The call with the options is in calculate.test.ts.',
 };
@@ -78,16 +81,31 @@ export const HEATMAP_OPTION_BASELINES: Record<string, Record<Layout, Entry>> = {
   }),
   'filterValues.le': binnedOnly(parity('cell gap with hidden empty cells')),
   'filterValues.ge': binnedOnly({ baseline: { frame: leRowsFrame, options: { filterValues: { ge: 6 } } } }),
+  // The default layer draws the color scale and its labels, so a lost or misplaced scale fails the baseline.
   'heatmapColorScale.placement': {
-    binned: { baseline: { frame: leRowsFrame, options: { heatmapColorScale: { placement: 'bottom' } } } },
-    matrix: { baseline: { frame: matrixFrame, options: { heatmapColorScale: { placement: 'bottom' } } } },
+    binned: {
+      baseline: { frame: leRowsFrame, options: { heatmapColorScale: { placement: 'bottom' } }, layer: 'default' },
+    },
+    matrix: {
+      baseline: { frame: matrixFrame, options: { heatmapColorScale: { placement: 'bottom' } }, layer: 'default' },
+    },
   },
-  // `legend.showLegend` moves the grid. The other legend options govern the overlay series.
-  legend: {
+  'legend.showLegend': {
     binned: { baseline: { frame: leRowsFrame, options: legendHidden } },
     matrix: { baseline: { frame: matrixFrame, options: legendHidden } },
   },
-  tooltip: { binned: noDrawing, matrix: noDrawing },
+  ...Object.fromEntries(
+    ['displayMode', 'placement', 'width', 'overflow', 'limit', 'calcs'].map((option) => [
+      `legend.${option}`,
+      { binned: legendDom, matrix: legendDom },
+    ])
+  ),
+  ...Object.fromEntries(
+    ['mode', 'sort', 'hideZeros', 'maxWidth', 'maxHeight'].map((option) => [
+      `tooltip.${option}`,
+      { binned: noDrawing, matrix: noDrawing },
+    ])
+  ),
   'annotations.multiLane': binnedOnly(parity('annotations: a point and a region in two rows, with lines and no band')),
   annotations: binnedOnly(parity('annotations: a point and a region in two rows, with lines and no band')),
 };
