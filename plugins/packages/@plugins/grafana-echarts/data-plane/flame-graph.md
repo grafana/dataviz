@@ -76,11 +76,13 @@ top table show baseline, comparison, and diff values.
 Both diff fields must be present together — supplying only one is a malformed
 frame.
 
-> **Spec only.** `valueRight` and `selfRight` are documented here for
-> completeness but are **not read anywhere in `src/`**: `flameGraphToRoots`
-> (`src/lib/echarts/converters/hierarchy.ts`) resolves only `level`, `value`,
-> `self`, and `label`, so a diff profile currently renders as its baseline side
-> alone.
+> **Read as core reads them.** In a diff profile, `value` and `self` are the
+> values of the baseline profile. When the frame has both diff fields,
+> `flameGraphToRoots` (`src/lib/echarts/converters/hierarchy.ts`) adds
+> `valueRight` and `selfRight` to them, as core Flame graph does, so each chart
+> draws the sum of both profiles. The flame graph also colors each frame by the
+> change of its share, and its tooltip shows the baseline, the comparison and
+> the change.
 
 ## Example
 

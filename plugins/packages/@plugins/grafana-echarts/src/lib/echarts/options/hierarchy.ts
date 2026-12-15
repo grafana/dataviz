@@ -158,9 +158,14 @@ function visibleTotal(data: HierarchyData, ctx: HierarchySeriesContext): number 
   return data.roots.reduce((sum, root) => (ctx.hiddenRoots?.has(root.name) ? sum : sum + (root.value ?? 0)), 0);
 }
 
-/** The tooltip of each series. */
+/** The tooltip of each series. A diff profile also gives the part of the total of its comparison profile. */
 export function hierarchyTooltip(data: HierarchyData, ctx: HierarchySeriesContext) {
-  return seriesTooltip(buildHierarchyTooltipModel({ ...ctx, total: visibleTotal(data, ctx) }), ctx.tooltipSink);
+  const roots = data.roots.filter((root) => !ctx.hiddenRoots?.has(root.name));
+  const totalRight = roots.some((root) => root.valueRight != null)
+    ? roots.reduce((sum, root) => sum + (root.valueRight ?? 0), 0)
+    : undefined;
+  const model = buildHierarchyTooltipModel({ ...ctx, total: visibleTotal(data, ctx), totalRight });
+  return seriesTooltip(model, ctx.tooltipSink);
 }
 
 /**

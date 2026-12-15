@@ -291,6 +291,11 @@ profile. A new width or a new zoom calculates the bars again.
 The items have the order of the data, so the Sort option does not apply. Each item
 has the path of its names as its `id`, which is also the zoom state.
 
+A canvas that is larger than the browser can draw stays blank, so the chart
+stops at the levels that fit at the width and the pixel ratio of the panel, with
+a notice (`getFlameGraphViewport`). The Color by option (`makeFlameGraphColor`)
+colors a frame by its package, as core, or by the color scheme of the field.
+
 ### `series.tree.data` — why there is no tree chart
 
 Two reasons, both about the series rather than the frame:
@@ -343,9 +348,9 @@ ECharts surface.
   (see the stack walk above), not as an error or a no-data view.
 - **`self` is decorative.** It is carried onto the ECharts item and printed in
   the tooltip, and nothing else. The diff-profile fields documented in the
-  [flame graph spec](./flame-graph.md), `valueRight` and `selfRight`, are
-  **unimplemented**. Neither name occurs anywhere in `src/`. Comparison
-  profiles render as their baseline side only.
+  [flame graph spec](./flame-graph.md), `valueRight` and `selfRight`, are added
+  to `value` and `self`, as core does, so each chart draws the sum of both
+  profiles. Only the flame graph shows the change of each frame.
 - **First numeric field only** on the flat path, matching pie. Extra numeric
   fields are dropped rather than becoming a second level or a second series.
 - **Levels come from names, not from frame metadata.** The data plane has no

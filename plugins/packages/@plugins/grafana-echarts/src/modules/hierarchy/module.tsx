@@ -1,7 +1,13 @@
 import { PanelPlugin, type SelectFieldConfigSettings } from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 import { commonOptionsBuilder } from '@grafana/ui';
-import { HIERARCHY_LEAF_DEPTH_DEFAULT, hierarchySeriesTypeOptions, seriesTypePath } from 'editor/constants';
+import {
+  FLAME_GRAPH_COLOR_BY_DEFAULT,
+  flameGraphColorByOptions,
+  HIERARCHY_LEAF_DEPTH_DEFAULT,
+  hierarchySeriesTypeOptions,
+  seriesTypePath,
+} from 'editor/constants';
 import {
   PIE_LABELS_DEFAULT,
   PIE_SORT_DEFAULT,
@@ -77,6 +83,17 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
       defaultValue: HIERARCHY_LEAF_DEPTH_DEFAULT,
       settings: { integer: true, min: 1, max: 10 },
       showIf: (options) => options.seriesType !== 'sunburst' && options.seriesType !== 'flamegraph',
+    });
+
+    // The colors of the frames (see `makeFlameGraphColor`). A diff profile shows the change of each frame.
+    builder.addRadio({
+      path: 'flameGraphColorBy',
+      name: 'Color by',
+      description: 'The colors of the frames. A diff profile shows the change of each frame, as core Flame graph.',
+      category: ['Hierarchy'],
+      defaultValue: FLAME_GRAPH_COLOR_BY_DEFAULT,
+      settings: { options: flameGraphColorByOptions },
+      showIf: (options) => options.seriesType === 'flamegraph',
     });
 
     // The same paths, values and defaults as the pie options: one option shape for Sort and Labels in the plugin.

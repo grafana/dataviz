@@ -32,6 +32,7 @@ interface Options {
   plotHeight: number;
   /** True for a family with a layout in pixels of the plot (`ChartModule.rebuildOnResize`). */
   rebuildOnResize?: boolean;
+  /** The frame that the user zoomed into, for a chart with `ChartModule.getViewport` (`useFlameGraphZoom`). */
   viewRoot?: string;
   /** Receives hovered tooltip content; threaded into the option's formatters. */
   tooltipSink: TooltipSink;

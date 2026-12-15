@@ -46,6 +46,7 @@ import {
   type CartesianShowValues,
   type CartesianValueLabelPosition,
   type EditorMode,
+  type FlameGraphColorBy,
   type FunnelAlign,
   type FunnelLabelPosition,
   type FunnelOrient,
@@ -721,6 +722,13 @@ export interface PanelOptions
    * and `sort` (see `getTreemapSeries`).
    */
   hierarchyLeafDepth?: number;
+
+  /**
+   * Flame graph colors ("Hierarchy" category): `package` (the package of each frame, as core Flame graph) or
+   * `scheme` (the color scheme of the value field, as the treemap). A diff profile shows the change of each
+   * frame. Defaults to `FLAME_GRAPH_COLOR_BY_DEFAULT`. See `makeFlameGraphColor`.
+   */
+  flameGraphColorBy?: FlameGraphColorBy;
 
   /**
    * Stream (single-axis) render variant ("Stream" category): `river` (stacked

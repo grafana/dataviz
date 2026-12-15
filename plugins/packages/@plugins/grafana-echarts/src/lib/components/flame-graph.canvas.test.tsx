@@ -14,7 +14,11 @@ const profile = (rows: Array<[level: number, value: number, label: string]>): Da
   });
 
 const renderFlameGraph = (frame: DataFrame) => {
-  const options = { zLevel: { series: SERIES_ZLEVEL }, animation: { enabled: false } };
+  const options = {
+    zLevel: { series: SERIES_ZLEVEL },
+    animation: { enabled: false },
+    flameGraphColorBy: 'scheme' as const,
+  };
   const { container } = render(getComponent([frame], 'flamegraph', options, undefined, undefined, 'hierarchy'));
   return getSeriesCanvasEvents(container);
 };

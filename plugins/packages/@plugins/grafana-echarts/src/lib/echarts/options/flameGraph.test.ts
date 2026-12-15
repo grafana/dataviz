@@ -3,12 +3,16 @@ import { SortOrder } from '@grafana/schema';
 import { type HierarchyData, type HierarchyNode } from 'lib/echarts/converters/hierarchy';
 import { type HierarchyTreeItem } from 'lib/echarts/tooltip/types';
 import { type PanelOptions } from 'types';
-import { getFlameGraphSeries, getFlameGraphViewport } from './flameGraph';
+import { type FlameGraphView, getFlameGraphSeries, getFlameGraphViewport } from './flameGraph';
+import { getPackageColor } from './flameGraphColors';
 import { type HierarchySeriesContext } from './hierarchy';
 
 const theme = createTheme();
+const scheme = { flameGraphColorBy: 'scheme' } as PanelOptions;
 
 const node = (name: string, value: number | null, children?: HierarchyNode[]) => ({ name, value, children });
+const chain = (levels: number) =>
+  Array.from({ length: levels - 1 }).reduce<HierarchyNode>((child) => node('call', 1, [child]), node('leaf', 1));
 
 const profile: HierarchyData = {
   roots: [node('total', 100, [node('render', 60, [node('draw', 40)]), node('io', 30), node('idle', 0)])],
@@ -27,7 +31,7 @@ function draw({ roots }: HierarchyData, overrides: Partial<HierarchySeriesContex
     fieldConfig: { defaults: {}, overrides: [] },
     ...overrides,
   } as HierarchySeriesContext;
-  const series = getFlameGraphSeries({ roots }, ctx, 1000, viewRoot);
+  const series = getFlameGraphSeries({ roots }, ctx, { width: 1000, viewRoot });
   return (series.data as HierarchyTreeItem[]).map(({ id, name }, dataIndex) => {
     const element = series.renderItem?.({ dataIndex } as never, {} as never) as unknown as DrawnRect & {
       children?: [DrawnRect, { style: { text: string; fill: string } }];
@@ -40,6 +44,7 @@ function draw({ roots }: HierarchyData, overrides: Partial<HierarchySeriesContex
 
 const boxes = (...args: Parameters<typeof draw>) => draw(...args).map(({ name, box }) => [name, ...box]);
 const idOf = (data: HierarchyData, name: string, nth = 0) => draw(data).filter((frame) => frame.name === name)[nth].id;
+const view = (overrides: Partial<FlameGraphView> = {}) => ({ width: 1000, pixelRatio: 1, ...overrides });
 
 describe('flame graph layout', () => {
   it('gives each frame the place and the width that core gives it', () => {
@@ -80,14 +85,28 @@ describe('flame graph layout', () => {
     ]);
   });
 
-  it('is 22 px high for each level, up to the height that a canvas can draw', () => {
-    const deep = Array.from({ length: 2000 }).reduce<HierarchyNode>(
-      (child) => node('call', 1, [child]),
-      node('leaf', 1)
-    );
-    expect(getFlameGraphViewport(profile).minHeight).toBe(66);
-    expect(getFlameGraphViewport({ roots: [deep] }).minHeight).toBe(16_000);
-    expect(draw({ roots: [deep] })).toHaveLength(2001);
+  it('draws a profile with more levels than the call stack', () => {
+    expect(draw({ roots: [chain(20_000)] })).toHaveLength(20_000);
+  });
+});
+
+describe('flame graph height', () => {
+  it('is 22 px high for each level', () => {
+    expect(getFlameGraphViewport(profile, view())).toEqual({ minHeight: 66, isZoomed: false, notices: [] });
+  });
+
+  it.each([
+    ['pixel ratio 1', 1000, 1, 1489],
+    ['pixel ratio 2', 1000, 2, 744],
+    ['pixel ratio 3, a panel 1,900 px wide', 1900, 3, 496],
+    ['pixel ratio 3, a panel 3,000 px wide', 3000, 3, 451],
+  ])('stops at the levels that a canvas can draw, at %s, and tells the user', (_, width, pixelRatio, shown) => {
+    const { minHeight, notices } = getFlameGraphViewport({ roots: [chain(2500)] }, view({ width, pixelRatio }));
+    expect(minHeight).toBe(shown * 22);
+    expect(Math.ceil(width * pixelRatio) * minHeight * pixelRatio).toBeLessThanOrEqual(16_384 * 16_384);
+    expect(minHeight * pixelRatio).toBeLessThanOrEqual(32_767);
+    const text = `The chart shows ${shown} of 2500 levels. A browser cannot draw a higher chart.`;
+    expect(notices).toEqual([{ severity: 'warning', text }]);
   });
 });
 
@@ -100,7 +119,7 @@ describe('flame graph zoom', () => {
       ['draw', 0.5, 44, 665.667],
     ]);
     expect(draw(profile, {}, id).map(({ opacity }) => opacity)).toEqual([0.6, 1, 1]);
-    expect(getFlameGraphViewport(profile, undefined, id).isZoomed).toBe(true);
+    expect(getFlameGraphViewport(profile, view({ viewRoot: id })).isZoomed).toBe(true);
   });
 
   it('tells two frames with one name and one parent apart', () => {
@@ -115,7 +134,16 @@ describe('flame graph zoom', () => {
     ['has the value 0', '["total",0]["idle",0]'],
   ])('shows the full graph when the focused frame %s', (_, id) => {
     expect(boxes(profile, {}, id)).toEqual(boxes(profile));
-    expect(getFlameGraphViewport(profile, undefined, id).isZoomed).toBe(false);
+    expect(getFlameGraphViewport(profile, view({ viewRoot: id })).isZoomed).toBe(false);
+  });
+
+  it('gives the label of a dimmed frame the contrast of the color that the panel shows', () => {
+    const light = createTheme({ colors: { mode: 'light' } });
+    const [total] = draw(profile, { theme: light, options: scheme });
+    const [dimmed] = draw(profile, { theme: light, options: scheme }, idOf(profile, 'render'));
+    // White text on the green of the light theme, and dark text on the light green that the panel shows at 60%.
+    expect([dimmed.fill, dimmed.opacity]).toEqual([total.fill, 0.6]);
+    expect([total.textFill, dimmed.textFill]).toEqual([theme.colors.text.maxContrast, light.colors.text.maxContrast]);
   });
 });
 
@@ -130,9 +158,36 @@ describe('flame graph labels and colors', () => {
     expect(texts({ roots: [node('a', 959), node('b', 21), node('c', 20)] })).toEqual(['a', 'b', undefined]);
   });
 
-  it('gives a frame the color of its root with contrast text, and one color to the frames up to 10 px', () => {
+  it('gives the functions of one package one color, and one color to the frames up to 10 px', () => {
+    const roots = [
+      node('main.main', 1000, [
+        node('net/http.(*conn).serve', 500, [node('net/http.serverHandler.ServeHTTP', 490), node('io.Copy', 10)]),
+        node('runtime.mcall', 490),
+        node('runtime.gcBgMarkWorker', 10),
+      ]),
+    ];
+    const fills = Object.fromEntries(draw({ roots }).map(({ name, fill }) => [name, fill]));
+    expect(fills['net/http.serverHandler.ServeHTTP']).toBe(fills['net/http.(*conn).serve']);
+    expect(fills['net/http.(*conn).serve']).toBe(getPackageColor('net/http.', theme));
+    expect(fills['runtime.mcall']).toBe(getPackageColor('runtime.', theme));
+    expect(fills['io.Copy']).toBe(fills['runtime.gcBgMarkWorker']);
+    expect(new Set(Object.values(fills)).size).toBe(4);
+  });
+
+  it('gives a frame the fixed color of its name over the color of its package', () => {
+    const overrides = [
+      {
+        matcher: { id: 'byName', options: 'render' },
+        properties: [{ id: 'color', value: { mode: FieldColorModeId.Fixed, fixedColor: 'red' } }],
+      },
+    ];
+    const [, render] = draw(profile, { fieldConfig: { defaults: {}, overrides } });
+    expect(render.fill).toBe(theme.visualization.getColorByName('red'));
+  });
+
+  it('gives a frame the color of its root with contrast text, with the color scheme', () => {
     const root = (name: string) => node(name, 500, [node(`${name} wide`, 490), node(`${name} narrow`, 10)]);
-    const [a, aWide, aNarrow, b, bWide, bNarrow] = draw({ roots: [root('a'), root('b')] });
+    const [a, aWide, aNarrow, b, bWide, bNarrow] = draw({ roots: [root('a'), root('b')] }, { options: scheme });
     expect([aWide.fill, bWide.fill]).toEqual([a.fill, b.fill]);
     expect(aNarrow.fill).toBe(bNarrow.fill);
     expect(new Set([a.fill, b.fill, aNarrow.fill]).size).toBe(3);
@@ -145,7 +200,18 @@ describe('flame graph labels and colors', () => {
       fields: [{ name: 'value', type: FieldType.number, values: [0, 100], config }],
     }).fields;
     const display = getDisplayProcessor({ field, theme });
-    const fills = draw(profile, { valueFields: [{ ...field, display }] }).map(({ fill }) => fill);
+    const fills = draw(profile, { options: scheme, valueFields: [{ ...field, display }] }).map(({ fill }) => fill);
     expect(fills).toEqual([100, 60, 40, 30].map((value) => display(value).color));
+  });
+
+  it('colors a diff profile by the change of the share of each frame, with any Color by option', () => {
+    const diff = (name: string, value: number, valueRight: number, children?: HierarchyNode[]) => ({
+      ...node(name, value, children),
+      valueRight,
+    });
+    const roots = [diff('total', 200, 100, [diff('less', 60, 20), diff('same', 40, 20), diff('more', 60, 40)])];
+    const colors = ['rgb(148, 142, 142)', 'rgb(74, 156, 71)', 'rgb(148, 142, 142)', 'rgb(200, 0, 0)'];
+    expect(draw({ roots }).map(({ fill }) => fill)).toEqual(colors);
+    expect(draw({ roots }, { options: scheme }).map(({ fill }) => fill)).toEqual(colors);
   });
 });

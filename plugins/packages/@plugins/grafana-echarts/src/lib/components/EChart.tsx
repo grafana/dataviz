@@ -3,7 +3,7 @@ import { TooltipDisplayMode } from '@grafana/schema';
 import { usePanelContext } from '@grafana/ui';
 import { timeAtPixel } from 'lib/echarts/annotationGestures';
 import { isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
-import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
+import { type ChartContext, type ChartModule, type ChartNotice } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
 import { hasTimeAxis, hasTimeBrush } from 'lib/echarts/options/panelOption';
 import { shouldUseProximity } from 'lib/echarts/tooltip/proximity';
@@ -70,6 +70,8 @@ interface Props {
   instanceRef?: RefObject<EChartsType | null>;
   /** Keeps an interacted Relations view while empty states replace this chart. */
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
+  /** Receives the notices of the plot (`ChartViewport.notices`), which depend on the size of the panel. */
+  onViewportNotices?: (notices: ChartNotice[]) => void;
 }
 
 /**
@@ -88,6 +90,7 @@ export const EChart: React.FC<Props> = ({
   height,
   instanceRef,
   relationsViewRef,
+  onViewportNotices,
 }) => {
   const panelDOMRef = useRef<HTMLDivElement>(null);
   const isPreview = chartContext.options.isPreview === true;
@@ -170,12 +173,22 @@ export const EChart: React.FC<Props> = ({
 
   const treemapRoot = useTreemapDrillDown(isPreview ? null : chart);
   const { viewRoot, resetZoom } = useFlameGraphZoom(isPreview ? null : chart);
+  // A plot that is higher than the panel (`ChartModule.getViewport`) scrolls in a box as large as the panel.
   const viewport = useMemo(
-    () => chartModule.getViewport?.(chartContext, viewRoot),
-    [chartContext, chartModule, viewRoot]
+    () => chartModule.getViewport?.(chartContext, { viewRoot, width, pixelRatio: devicePixelRatio }),
+    [chartContext, chartModule, viewRoot, width, devicePixelRatio]
   );
+  const viewportNotices = viewport?.notices;
+  useEffect(() => {
+    if (viewportNotices?.length) {
+      onViewportNotices?.(viewportNotices);
+      return () => onViewportNotices?.([]);
+    }
+    return undefined;
+  }, [onViewportNotices, viewportNotices]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollbarWidth, setScrollbarWidth] = useState(0);
+  // A classic scrollbar takes space in the box, so the plot is narrower by its width and the bars stay visible.
   const plotWidth = width - scrollbarWidth;
   const plotHeight = Math.max(height, viewport?.minHeight ?? 0);
   const scrolls = plotHeight > height;
@@ -337,6 +350,7 @@ export const EChart: React.FC<Props> = ({
 
   const content = (
     <>
+      {/* A scroll moves the chart under the tooltip, so the tooltip closes. */}
       <div
         ref={scrollRef}
         style={{ width, height, overflow: scrolls ? 'hidden auto' : undefined }}

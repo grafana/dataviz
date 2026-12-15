@@ -7,6 +7,11 @@ interface Props {
   onClick: () => void;
 }
 
+/**
+ * The button that shows the full flame graph again after a zoom (`useFlameGraphZoom`). It is in the lower right
+ * corner of the panel, above the chart.
+ * https://developers.grafana.com/ui/latest/index.html?path=/docs/inputs-iconbutton--docs
+ */
 export const ResetZoomButton: React.FC<Props> = ({ onClick }) => {
   const styles = useStyles2(getStyles);
   return (
