@@ -103,7 +103,7 @@ export function resolveDrawnValues(
 
 /**
  * The y position where each source draws each point: the drawn value (see `resolveDrawnValues`), plus the
- * values below it for a source in a stack.
+ * values below it for a source in a stack. A "Constant" source has the position of its line at each point.
  */
 export function resolveDrawnPositions(
   sources: CartesianValueSource[],
@@ -115,7 +115,14 @@ export function resolveDrawnPositions(
     const tops = stack.map((values, k) => values.map((_, point) => stackTop(stack, k, point)));
     indexes.forEach((index, k) => (positions[index] = tops[k]));
   }
-  return positions;
+  // The line of a "Constant" series is at its one drawn value at each point, so the hover finds the line there.
+  return positions.map((values, i) => {
+    if (!isConstant(sources[i].field, sources[i].isBar)) {
+      return values;
+    }
+    const line = values.find((value) => value != null) ?? null;
+    return values.map(() => line);
+  });
 }
 
 /**
@@ -136,6 +143,26 @@ export function getStacks(sources: CartesianValueSource[]): Map<string, number[]
 /** Core Time series / Bar chart `custom.transform: negative-Y`: the series draws below zero. */
 export function isNegativeY(field: Field): boolean {
   return getFieldConfigFromField(field).custom?.transform === GraphTransform.NegativeY;
+}
+
+/**
+ * Core Time series `custom.transform: constant`: the series draws a line across the plot at its first value
+ * (see `constantLine` of `resolveSeriesValues`). A bar series ignores it.
+ */
+export function isConstant(field: Field, isBar: boolean): boolean {
+  return !isBar && getFieldConfigFromField(field).custom?.transform === GraphTransform.Constant;
+}
+
+/**
+ * The values of a "Constant" series. The series draws only its first value, as core `preparePlotData2`. The
+ * tooltip shows the first value at each point, as core.
+ */
+export function constantValues(values: Array<number | null>) {
+  const first = values.findIndex((value) => value != null);
+  return {
+    values: values.map(() => values[first] ?? null),
+    drawnValues: values.map((value, i) => (i === first ? value : null)),
+  };
 }
 
 /**
@@ -299,7 +326,11 @@ export function resolveSeriesValues(
       connected: source.connected,
     });
     if (!source.isBar) {
-      return { data };
+      // The drawn value, so the line of a "Constant" series is at the symlog position on a symlog axis.
+      const constant = isConstant(source.field, false) ? drawn[i].find((value) => value != null) : undefined;
+      return constant == null
+        ? { data }
+        : { data, constantLine: layout.horizontal ? { xAxis: constant } : { yAxis: constant } };
     }
     return { data, labelTexts: labelTexts[i], labelFontSize, barGaps };
   });

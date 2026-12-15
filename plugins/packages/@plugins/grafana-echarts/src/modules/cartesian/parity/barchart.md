@@ -50,7 +50,7 @@ The rendered tests of each option are in
 | Line width                              | `lineWidth`: bar border width, default 1 px                                           | Supported     |
 | Gradient mode                           | none                                                                                  | Not supported |
 | Transform: negative Y                   | `custom.transform`: the bar draws below zero; labels and tooltip show the field value | Supported     |
-| Transform: constant                     | none                                                                                  | Not supported |
+| Transform: constant                     | none: the Transform option has Constant, and a bar series ignores it                  | Not supported |
 | Show thresholds (thresholds style)      | per-field `thresholdsStyle.mode` (vertical marks on horizontal bars)                  | Supported     |
 | Axis placement                          | per-field `axisPlacement`                                                             | Partial       |
 | Axis: label, width, grid, color, border | `addAxisConfig`: axis `name`, label `width`, `splitLine`, series color, `axisLine`    | Supported     |

@@ -3,6 +3,8 @@
 // the built Renderer (`dist-renderer/renderer.js`), as `delivery.1` says the App build adds the Renderer to `app.html`.
 // The page gives the viz spec in `<script type="application/json" id="viz-spec">`, the harness options in
 // `<script type="application/json" id="harness-options">`, and reads the messages.
+// `delivery.8`, `renderer.112`: first define the `localStorage` property, as the App does.
+import './storageShim.mjs';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';

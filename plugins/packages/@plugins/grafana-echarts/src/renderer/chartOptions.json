@@ -425,7 +425,7 @@
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] },
+        "schema": { "enum": ["constant", "negative-Y"] },
         "core": { "root": "fieldConfig", "path": "custom.transform" }
       },
       {
@@ -1189,7 +1189,7 @@
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] }
+        "schema": { "enum": ["constant", "negative-Y"] }
       },
       {
         "path": "custom.lineStyle",
@@ -1855,7 +1855,7 @@
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] }
+        "schema": { "enum": ["constant", "negative-Y"] }
       },
       {
         "path": "custom.lineStyle",
@@ -2604,7 +2604,7 @@
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] }
+        "schema": { "enum": ["constant", "negative-Y"] }
       },
       {
         "path": "custom.lineStyle",
@@ -3328,7 +3328,7 @@
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] }
+        "schema": { "enum": ["constant", "negative-Y"] }
       },
       {
         "path": "custom.lineStyle",

@@ -13,7 +13,13 @@ import {
   resolveFieldStack,
   resolveFieldStyleOptions,
 } from 'lib/echarts/converters/fieldOverrides';
-import { findColorByField, resolveDrawnPositions, resolveSeriesValues } from 'lib/echarts/converters/cartesianValues';
+import {
+  findColorByField,
+  constantValues,
+  isConstant,
+  resolveDrawnPositions,
+  resolveSeriesValues,
+} from 'lib/echarts/converters/cartesianValues';
 import { forEachTimeSeriesField, type TimeSeriesFieldRef } from 'lib/echarts/converters/frames';
 import { isSpanNullsThreshold, spannedRows } from 'lib/echarts/converters/spanNulls';
 import { type DrawnSeries, stackedLineSeries } from 'lib/echarts/converters/stackedLines';
@@ -215,7 +221,10 @@ function getTimeSeriesSources(ctx: CartesianContextWithOverlay) {
  * Time series. The field override wins over the panel Stacking option (`resolveFieldStack`).
  */
 export function isTimeSeriesStacked(field: Field, type: SeriesType, stackAll: boolean): boolean {
-  return (type === 'bar' || type === 'line') && resolveFieldStack(field, stackAll);
+  // A "Constant" series is one line across the plot, so it is not in a stack.
+  return (
+    (type === 'bar' || type === 'line') && !isConstant(field, type === 'bar') && resolveFieldStack(field, stackAll)
+  );
 }
 
 /**
@@ -261,7 +270,8 @@ export function getDrawnSeries(
         ? spannedRows(timeField.values, field.values, spanNulls)
         : Array.from(field.values, (_, row) => row);
     const values: ArrayLike<number | null | undefined> = field.values;
-    return { rows, values: rows.map((row) => values[row] ?? null) };
+    const drawn = rows.map((row) => values[row] ?? null);
+    return isConstant(field, type === 'bar') ? { rows, ...constantValues(drawn) } : { rows, values: drawn };
   });
 }
 

@@ -83,6 +83,28 @@ the wrong chart with no error.
 | Parallel style (Default: Smooth; Advanced: Layout, Line width, Line opacity)      | `series.smooth`, `parallel.layout`, `series.lineStyle.width`, `series.lineStyle.opacity`              | Shown only when Parallel is selected. Omitted at their defaults except Line opacity, which defaults to fully opaque rather than ECharts' faint 0.45                                                                          |
 | Animation                                                                         | `animation.enabled` (Advanced)                                                                        | **Off by default** for every family; opt in via the Advanced switch or panel JSON                                                                                                                                            |
 
+## Presets
+
+Open Presets in the panel editor to select a starting point ([presets.ts](./presets.ts)). Each preset sets
+`seriesType` and all the style options: `radarFillArea`, `radarShape`, `radarLineWidth`, `radarSymbolSize`,
+`radarSplitNumber`, `parallelSmooth`, `parallelLayout`, `parallelLineWidth`, `parallelLineOpacity`. A preset
+does not change the field config or the animation option.
+
+| Preset   | Options             | Data rule                                                                       |
+| -------- | ------------------- | ------------------------------------------------------------------------------- |
+| Radar    | Radar               | Shown for 3 axes or more. Fill area is on for 5 rows or fewer                   |
+| Parallel | Parallel, Smooth on | Shown for 2 axes or more. Line opacity is 40 for more than 30 rows, else opaque |
+
+The axes and rows are those of the [shared data model](#shared-data-model). A card shows only when the panel
+draws its chart: the supplier asks `getMultivariateIssue`, the data issue function of the panel. Thus data with
+no number field, with no rows, with only empty values, or with more cells than `MULTIVARIATE_MAX_CELLS`, has no
+presets. Parallel sets Advanced editor mode when it sets Line opacity, because Default editor mode resets Line
+opacity. [The preset unit tests](./presets.test.ts) pin these rules. The dashboard
+[presets.json](../../../provisioning/dashboards/multivariate/presets.json) has one panel for each data rule
+that gives a card. The dashboard
+[multivariate-invalid-frames.json](../../../provisioning/dashboards/multivariate/multivariate-invalid-frames.json)
+has the data that gives no card: one axis, and all values empty.
+
 ## Standard (field-config) options
 
 Keeps the full standard field-config set (Color, Unit, Decimals, Min, Max,
