@@ -12,7 +12,7 @@ import {
 } from 'editor/radar';
 import { type RadarShape } from 'editor/types';
 import { type RadarIndicator } from 'lib/echarts/converters/radar';
-import { AXIS_FONT_SIZE, createBaseOptions, getThemeTextStyle } from 'lib/echarts/options/base';
+import { AXIS_FONT_SIZE, createBaseOptions, getThemeTextStyle, getUPlotGridColor } from 'lib/echarts/options/base';
 import { applyAdvancedDefaults } from 'lib/echarts/options/editorMode';
 import { type PanelOptions } from 'types';
 
@@ -107,11 +107,12 @@ const RADAR_AXIS_NAME_GAP = 8;
 
 /**
  * The ECharts `radar` coordinate component: the data-derived `indicator` axes,
- * the web radius and themed indicator names, plus the Advanced "Shape"
+ * the web radius, the themed web and indicator names, plus the Advanced "Shape"
  * (`polygon` default / `circle`) and "Rings" (`splitNumber`). The two Advanced
- * keys are still omitted at their defaults; radius and name styling are always
- * written, because ECharts' defaults for those are what left the web small and
- * its labels a muted grey unlike every other panel's.
+ * keys are still omitted at their defaults; radius, web colors and name styling
+ * are always written, because ECharts' defaults for those are what left the web
+ * small, its labels a muted grey, and the web in its light-theme colors on every
+ * panel.
  * https://echarts.apache.org/en/option.html#radar
  */
 export function getRadarComponent(
@@ -128,6 +129,13 @@ export function getRadarComponent(
     radius: hasNativeLegend ? RADAR_OUTER_RADIUS_WITH_LEGEND : RADAR_OUTER_RADIUS,
     axisNameGap: RADAR_AXIS_NAME_GAP,
     axisName: { ...getThemeTextStyle(theme), fontSize: AXIS_FONT_SIZE },
+    // Match the parallel axes: rings use the uPlot grid color and spokes the theme
+    // border. ECharts uses the same light-theme greys in both themes.
+    splitLine: { show: true, lineStyle: { color: getUPlotGridColor(theme) } },
+    axisLine: { show: true, lineStyle: { color: theme.colors.border.medium } },
+    // ECharts alternates filled bands between the rings. No core Grafana panel has
+    // them, and they add no reading aid, so they are off. There is no editor option.
+    splitArea: { show: false },
     ...(shape === 'circle' ? { shape: 'circle' } : {}),
     ...(splitNumber != null && splitNumber > 0 ? { splitNumber } : {}),
   };
