@@ -86,18 +86,20 @@ the wrong chart with no error.
 ## Presets
 
 Open Presets in the panel editor to select a starting point ([presets.ts](./presets.ts)). Each preset sets
-`seriesType` and these style options: `radarFillArea`, `radarShape`, `radarLineWidth`, `parallelSmooth`,
-`parallelLayout`, `parallelLineOpacity`. A preset does not change the field config.
+`seriesType` and all the style options: `radarFillArea`, `radarShape`, `radarLineWidth`, `radarSymbolSize`,
+`radarSplitNumber`, `parallelSmooth`, `parallelLayout`, `parallelLineWidth`, `parallelLineOpacity`. A preset
+does not change the field config or the animation option.
 
 | Preset   | Options             | Data rule                                                                                 |
 | -------- | ------------------- | ----------------------------------------------------------------------------------------- |
 | Radar    | Radar               | Shown for 3 axes or more. Fill area is on for 5 rows or fewer                             |
-| Parallel | Parallel, Smooth on | Shown for data with a number field. Line opacity is 40 for more than 12 rows, else opaque |
+| Parallel | Parallel, Smooth on | Shown for data with a number field. Line opacity is 40 for more than 30 rows, else opaque |
 
-The axes and rows are those of the [shared data model](#shared-data-model). Data with no number field, or with
-more cells than `MULTIVARIATE_MAX_CELLS`, has no presets. Parallel sets Advanced editor mode when it sets Line
-opacity, because Default editor mode resets Line opacity. [The preset unit tests](./presets.test.ts) pin these
-rules.
+The axes and rows are those of the [shared data model](#shared-data-model). Data with no number field, with no
+rows, or with more cells than `MULTIVARIATE_MAX_CELLS`, has no presets. Parallel sets Advanced editor mode when
+it sets Line opacity, because Default editor mode resets Line opacity. [The preset unit tests](./presets.test.ts)
+pin these rules. The dashboard
+[presets.json](../../../provisioning/dashboards/multivariate/presets.json) has one panel for each data rule.
 
 ## Standard (field-config) options
 
