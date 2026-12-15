@@ -271,6 +271,30 @@ describe('multivariate (radar) canvas renders', () => {
     });
   });
 
+  // The web and the indicator names paint on the default layer, while the polygons
+  // are on SERIES_ZLEVEL. Render without the split, as a dashboard does, so one
+  // baseline commits the themed web. The series baselines above still pin the
+  // polygon geometry.
+  it('themes the web on the default layer', async () => {
+    const { container } = render(
+      getComponent(
+        [teamsFrame],
+        'radar',
+        canvasOptions({ zLevel: undefined }),
+        undefined,
+        undefined,
+        'multivariate',
+        undefined
+      )
+    );
+    const { defaultEvents } = await getSeriesCanvasEvents(container);
+
+    expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], {
+      width,
+      height,
+    });
+  });
+
   // Speed runs 70 to 160, so its vertices are near the center on that axis only.
   // Team B (60) is below Min and draws at the center, not on the opposite side.
   it('field Min and Max set the range of one axis and keep a value below Min at the center', async () => {

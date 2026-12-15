@@ -24,13 +24,17 @@ import { EChartsPanel } from './EChartsPanel';
 import { prepareECharts } from './prepareECharts';
 
 /**
- * ECharts draws its chart again at `scale`, so the image is sharp on a screen with a lower pixel ratio. A chart with
- * more than one canvas gets the full image for each one, which shows the same.
+ * ECharts draws its chart again at `scale`, so the image is sharp on a screen with a lower pixel ratio. That image
+ * has all the canvas layers of the chart, so only the first canvas of a chart gets it.
  * https://echarts.apache.org/en/api.html#echartsInstance.getDataURL
  */
 const canvasImage = (canvas: HTMLCanvasElement, scale: number) => {
   const host = canvas.closest<HTMLElement>('[_echarts_instance_]');
-  return host ? getInstanceByDom(host)?.getDataURL({ type: 'png', pixelRatio: scale }) : undefined;
+  const chart = host ? getInstanceByDom(host) : undefined;
+  if (!host || !chart) {
+    return undefined;
+  }
+  return host.querySelector('canvas') === canvas ? chart.getDataURL({ type: 'png', pixelRatio: scale }) : null;
 };
 
 /**

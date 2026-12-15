@@ -555,4 +555,10 @@ describe('hierarchy ECharts options', () => {
     expect(getTreemapSeries(data, withOptions({})).leafDepth).toBe(5);
     expect(getTreemapSeries(data, withOptions({ hierarchyLeafDepth: 2 })).leafDepth).toBe(2);
   });
+
+  it('names the virtual root All and hides the treemap breadcrumb at the top level', () => {
+    expect(getTreemapSeries(data, withOptions({})).name).toBe('All');
+    expect(getTreemapSeries(data, withOptions({})).breadcrumb).toMatchObject({ show: false });
+    expect(getSunburstSeries(data, withOptions({})).name).toBe('All');
+  });
 });

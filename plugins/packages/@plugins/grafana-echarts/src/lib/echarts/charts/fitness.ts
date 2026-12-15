@@ -409,11 +409,9 @@ export const scorePartToWhole = (summary: PanelDataSummary): VisualizationSugges
  * part-to-whole's slice bounds rather than restating them (which is what the
  * supplier used to do, in a copy that had already drifted).
  *
- * **It cannot share part-to-whole's shape tolerance, though.** This family has no
- * `reduceOptions`: the flat path of `frameToHierarchy` reduces a time series to its
- * last value that is not null, and the user cannot select another calculation. So
- * the explicit `isSnapshotShape` gate here keeps a time dimension out until the
- * panel has the standard Value options (grafana/dataviz#721).
+ * It shares part-to-whole's shape tolerance too: the panel has the standard Value
+ * options, so the flat path of `frameToHierarchy` reduces each time series to one
+ * node with the selected calculation.
  *
  * Both flame-graph signals are checked. `meta.preferredVisualisationType` is
  * Grafana's canonical one and the summary surfaces it directly; the nested-set
@@ -423,9 +421,6 @@ export const scorePartToWhole = (summary: PanelDataSummary): VisualizationSugges
 export const scoreHierarchy = (summary: PanelDataSummary): VisualizationSuggestionScore | undefined => {
   if (summary.hasPreferredVisualisationType('flamegraph') || framesOf(summary).some(isFlameGraphFrame)) {
     return VisualizationSuggestionScore.Best;
-  }
-  if (!isSnapshotShape(summary)) {
-    return undefined;
   }
   return scorePartToWhole(summary);
 };
