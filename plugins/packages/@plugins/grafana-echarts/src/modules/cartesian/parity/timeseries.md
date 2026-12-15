@@ -55,7 +55,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Axis placement                                                             | per-field `axisPlacement`                                                                                             | Supported |
 | Axis: label, width, soft min/max, centered zero, color, border, grid lines | `commonOptionsBuilder.addAxisConfig`, read in `buildCartesianYAxes`                                                   | Supported |
 | Axis: scale (linear, log, symlog)                                          | per-field `scaleDistribution`; symlog draws symlog positions on a value axis (`axes/symlog.ts`)                       | Supported |
-| Show thresholds (thresholds style)                                         | per-field `thresholdsStyle.mode`; the `series` mode does not color the series                                         | Partial   |
+| Show thresholds (thresholds style)                                         | per-field `thresholdsStyle.mode`; the schema value `series` draws nothing, as in core (no option, no renderer)        | Supported |
 | Hide in area (viz/legend/tooltip)                                          | `custom.hideFrom` (via `addHideFrom`)                                                                                 | Supported |
 
 Connect null values follows core `nullToUndefThreshold`. A threshold leaves the connected null rows out of the
