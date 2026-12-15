@@ -185,7 +185,7 @@ The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candl
 - `custom.stacking` in a `timeseries`, a `barchart` and a `candlestick`: nobody compared how the panel reads it with the core panel.
 - `custom.thresholdsStyle.mode`: the core option is `custom.thresholdsStyle`, an object.
 - `custom.pointSize`: with no value, the Renderer and core Time series draw points of different sizes. The other core panels do not have it.
-- The bar options in a `timeseries` and a `candlestick`: `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.
+- The bar options in a `timeseries` and a `candlestick`: `xField`, `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.
 - `barWidth`, `barRadius` and `xTickRotate` in a `barchart`: core Bar chart has other units or another name, and nobody compared them.
 - `xTickRotate` in a `histogram`: core Histogram does not have it.
 - The line options in a `barchart`, a `histogram` and a `candlestick`: `custom.transform`, `custom.lineStyle`, `custom.spanNulls`, `custom.fillBelowTo`, `custom.lineInterpolation`, `custom.showPoints` and `custom.showValues`. Core Bar chart and core Histogram do not have them, and nobody compared them with core Candlestick.
@@ -290,6 +290,8 @@ These differences are not rules of the `pending` list:
 - The Add annotation form (`renderer.61`): the form opens at the cursor, as the tooltip does, and not at its time on the plot area. After an `update`, it stays at that position. It does not move to the nearest edge of the plot area when its point or range is not in the new time range.
 
 - Add annotation on a streamgraph (`renderer.49`): the stream panel has a time axis, but it has no Add annotation UI. The Ctrl and Cmd gestures use the time brush of the chart, and the stream chart has none (`disableTimeBrush` in `src/lib/echarts/charts/stream.ts`). `annotate.integration.test.tsx` has the test.
+
+- `xField` in a `barchart` (`delivery.25`): the entry has a `core`, but with no value the two panels can draw different x-axes. If a frame has a time field and a string field, the Renderer draws the time axis and core Bar chart draws the string field. With a value, the two draw the same categories.
 
 - The check of the core panels (`delivery.27`) reads the types of `@grafana/schema` of `coreVersion`. The types do not give the standard field options that a core panel registers, so the check does not compare them with the `fieldOptions` of a row of `core-panels.json` ([grafana/viz-contract#139](https://github.com/grafana/viz-contract/issues/139)). The `FieldConfig` type also has no `fieldMinMax`: the check reads that option as a boolean. The check does not read the parts of an object schema that lists no parts, for example the `options` of a value map in `mappings`. The check also does not fail when an object schema has a key that the core type does not have, because TypeScript accepts an object with more keys. No schema has such a key now.
 
