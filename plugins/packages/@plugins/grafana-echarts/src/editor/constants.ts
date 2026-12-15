@@ -125,8 +125,8 @@ export const heatmapFrameTypes: string[] = [DataFrameType.HeatmapRows, DataFrame
  * standard options already provide the threshold *steps* editor; this select
  * chooses how they are drawn (lines and/or filled regions), mirroring core
  * Grafana's time series "Show thresholds" option. The option list itself comes
- * from `@grafana/ui`'s `graphFieldOptions.thresholdsDisplayModes` (which already
- * omits the out-of-scope per-value `Series` mode); see the cartesian module.
+ * from `@grafana/ui`'s `graphFieldOptions.thresholdsDisplayModes` (which omits
+ * the schema value `series`, which core does not draw); see the cartesian module.
  */
 export const thresholdsCategoryName = 'Thresholds';
 export const thresholdsStyleModePath = 'thresholdsStyle.mode';

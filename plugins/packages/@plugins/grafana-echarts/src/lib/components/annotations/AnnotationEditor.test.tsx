@@ -44,6 +44,36 @@ const saveWith = async (user: ReturnType<typeof userEvent.setup>, description: s
   await waitFor(() => expect(dismiss).toHaveBeenCalled());
 };
 
+describe('AnnotationEditor edit', () => {
+  it('starts with the text and the tags of a saved annotation, and sends the update with its id', async () => {
+    const user = userEvent.setup();
+    const onAnnotationCreate = jest.fn();
+    const onAnnotationUpdate = jest.fn().mockResolvedValue(undefined);
+    const dismiss = jest.fn();
+    render(
+      <PanelContextProvider value={{ onAnnotationCreate, onAnnotationUpdate } as unknown as PanelContext}>
+        <AnnotationEditor
+          draft={{ ...draft, to: 2000, saved: { id: '7', description: 'Deploy', tags: ['release'] } }}
+          timeZone="utc"
+          dismiss={dismiss}
+        />
+      </PanelContextProvider>
+    );
+
+    expect(screen.getByText('Edit annotation')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Deploy');
+    await saveWith(user, ' v2', dismiss);
+    expect(onAnnotationUpdate).toHaveBeenCalledWith({
+      id: '7',
+      from: 1000,
+      to: 2000,
+      description: 'Deploy v2',
+      tags: ['release'],
+    });
+    expect(onAnnotationCreate).not.toHaveBeenCalled();
+  });
+});
+
 describe('AnnotationEditor tags', () => {
   it('suggests the tags of the search, and keeps the editor open on a click on a suggestion', async () => {
     const user = userEvent.setup();

@@ -1,7 +1,7 @@
 import { getDuplicateFieldIssue, getFieldShapeIssue, getTextNumberIssue } from './dataShape';
 import { type Field } from '@grafana/data';
 import { BarAlignment, StackingMode } from '@grafana/schema';
-import { type BarSeriesOption } from 'echarts';
+import { type BarSeriesOption, type MarkLineComponentOption } from 'echarts';
 import {
   type CartesianAxisOption,
   type XAXisOption,
@@ -13,7 +13,8 @@ import {
   type MultiValueSeriesType,
   type SeriesType,
 } from 'editor/types';
-import { buildCartesianYAxes, getAxisGridSpacing } from 'lib/echarts/axes/yAxes';
+import { toSymlog } from 'lib/echarts/axes/symlog';
+import { buildCartesianYAxes, getAxisGridSpacing, getSymlogThresholds } from 'lib/echarts/axes/yAxes';
 import { isCartesianSingleValueSeriesType, isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
 import { categoryCartesianToEChartsOption, categoryPoints } from 'lib/echarts/converters/categoryCartesian';
 import { categoryCartesianFields } from 'lib/echarts/converters/categoryCartesianModel';
@@ -52,7 +53,7 @@ import { isHorizontalBars, resolvePanelStacking } from 'lib/echarts/options/bars
 import {
   cartesianCategoryDefaultOptions,
   cartesianTimeDefaultOptions,
-  getBarWidthPercent,
+  getAlignmentBarWidth,
   getCartesianAxisStyle,
   getTimeAxisBounds,
   getXTickRotate,
@@ -142,25 +143,25 @@ function buildTimeOption(
   const alignmentAxes = getBarAlignmentAxes(timeCtx);
   const alignmentBar = (axis: number) => ({
     xAxisIndex: axis + 1,
-    barWidth: `${getBarWidthPercent(options.barWidth)}%`,
+    // The column and its empty column have one width: the width of the first series of the axis.
+    barWidth: getAlignmentBarWidth(cartSeries[alignmentAxes[axis].seriesIndexes[0]]),
     barGap: alignmentAxes[axis].alignment === BarAlignment.Before ? '0%' : '-200%',
   });
+  // A Center axis has a bar with its own width ("Bar width factor"). It is alone on its axis, so ECharts draws
+  // it at the center of its time, and it needs no empty column.
+  const isCenter = (axis: number) => alignmentAxes[axis].alignment === BarAlignment.Center;
   const indexedSeries = cartSeries.map((cartesian, i) => {
     const axis = alignmentAxes.findIndex(({ seriesIndexes }) => seriesIndexes.includes(i));
     return {
       ...cartesian,
       yAxisIndex: axes.seriesYAxisIndex[i] ?? 0,
-      ...(axis >= 0 ? alignmentBar(axis) : {}),
+      ...(axis < 0 ? {} : isCenter(axis) ? { xAxisIndex: axis + 1 } : alignmentBar(axis)),
     };
   });
   // The empty second columns. They go after the data series, as the annotation series.
-  const alignmentSeries = alignmentAxes.map((_, axis): BarSeriesOption => ({
-    type: 'bar',
-    data: [],
-    silent: true,
-    tooltip: { show: false },
-    ...alignmentBar(axis),
-  }));
+  const alignmentSeries = alignmentAxes.flatMap((_, axis): BarSeriesOption[] =>
+    isCenter(axis) ? [] : [{ type: 'bar', data: [], silent: true, tooltip: { show: false }, ...alignmentBar(axis) }]
+  );
   const thresholdSeries = attachThresholdMarks(indexedSeries, cartesianThresholdMarks(ctx, false));
   // The annotation series go last, so the index of each data series stays its field index
   // (see `cartesianSeriesFields`): the lines and bands, then the markers under the plot.
@@ -355,7 +356,7 @@ function getBarLabelSpace(
 }
 
 /**
- * Bar fields for the value axes: every bar field (its axis includes zero, unless `barsIncludeZero` is `false`) and,
+ * The symlog threshold of each field, and the bar fields for the value axes: every bar field (its axis includes zero, unless `barsIncludeZero` is `false`) and,
  * in percent stacking, the stacked ones (they share a 0% to 100% axis). On a
  * time axis (`stackLines`), stacked line fields share the percent axis too.
  */
@@ -363,15 +364,17 @@ function getBarFieldSets(
   fields: Field[],
   ctx: CartesianContext,
   stackLines = false
-): { barFields: Set<Field>; percentFields: Set<Field> } {
+): { barFields: Set<Field>; percentFields: Set<Field>; symlog: Array<number | undefined> } {
   const types = fields.map((field) => resolveFieldSeriesType(field, ctx.seriesType));
-  const percent = resolvePanelStacking(ctx.options) === StackingMode.Percent;
+  const stacking = resolvePanelStacking(ctx.options);
+  const percent = stacking === StackingMode.Percent;
   const stacks = (field: Field, i: number) =>
     (types[i] === 'bar' || (stackLines && types[i] === 'line')) && resolveFieldStack(field, true);
   return {
     // Core Bar chart includes zero. Core Time series fits the data (`uPlot.rangeNum`), so its import sets `false`.
     barFields: new Set(ctx.options.barsIncludeZero === false ? [] : fields.filter((_, i) => types[i] === 'bar')),
     percentFields: new Set(percent ? fields.filter(stacks) : []),
+    symlog: getSymlogThresholds(fields, stacking),
   };
 }
 
@@ -560,18 +563,30 @@ function cartesianThresholdMarks(ctx: CartesianContext, horizontal: boolean): Th
     return undefined;
   }
 
-  return buildThresholdMarks(steps, display, horizontal);
+  // The marks are on the axis of the first series. On a symlog axis, they are at the symlog positions of the steps.
+  const [symlog] = getSymlogThresholds(cartesianSeriesFields(ctx), resolvePanelStacking(ctx.options));
+  const marks = symlog == null ? steps : steps.map((step) => ({ ...step, value: toSymlog(step.value, symlog) }));
+  return buildThresholdMarks(marks, display, horizontal);
 }
 
 /**
  * Attach threshold overlays to the first series so the horizontal lines/regions
  * paint once on the shared y-axis rather than being duplicated per series.
  */
-function attachThresholdMarks<T>(series: T[], marks: ThresholdMarks | undefined): T[] {
+function attachThresholdMarks<T extends object>(series: T[], marks: ThresholdMarks | undefined): T[] {
   if (!marks || series.length === 0) {
     return series;
   }
-  return [{ ...series[0], ...marks }, ...series.slice(1)];
+  // The first series keeps the line of its "Constant" transform, and the layer of that line (see
+  // `buildCartesianSeries`).
+  const first: { markLine?: MarkLineComponentOption } = series[0];
+  const constant = first.markLine?.data ?? [];
+  const markLine = marks.markLine && {
+    ...marks.markLine,
+    ...first.markLine,
+    data: [...constant, ...(marks.markLine.data ?? [])],
+  };
+  return [{ ...series[0], ...marks, ...(markLine ? { markLine } : {}) }, ...series.slice(1)];
 }
 
 export const cartesianChartModule: ChartModule = {

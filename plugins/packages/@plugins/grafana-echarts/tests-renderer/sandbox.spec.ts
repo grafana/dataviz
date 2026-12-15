@@ -115,6 +115,69 @@ for (const set of fixtureSets()) {
   });
 }
 
+// `delivery.41`: the check of `delivery.31` with `toolbarEnd`, on one set with a time range.
+for (const set of ['prometheus-line']) {
+  test(`${set}: with a wide toolbarEnd at 480 px, it keeps its width at the end and toolbarStart gives up width`, async ({
+    page,
+  }) => {
+    // contract-rule: renderer.113
+    // contract-rule: delivery.41
+    await draw(page, fixtureSpec(set), { toolbarStart: true, toolbarEnd: 350, size: NARROW });
+    const frame = (await page.locator('#app').boundingBox())!;
+    const app = page.frameLocator('#app');
+    const refresh = (await app.getByRole('button', { name: /refresh/i }).boundingBox())!;
+    const end = (await app.getByTestId('app-Save').boundingBox())!;
+    const start = (await app.getByTestId('renderer-toolbar-start').boundingBox())!;
+    expect(end.width).toBe(350);
+    expect(end.x).toBeGreaterThanOrEqual(refresh.x + refresh.width);
+    expect(end.x + end.width).toBeLessThanOrEqual(frame.x + frame.width);
+    expect(refresh.x).toBeGreaterThanOrEqual(frame.x);
+    expect(start.width).toBeLessThan(frame.width - 350);
+  });
+
+  test(`${set}: with a toolbarEnd wider than el, the time controls show in full on one row`, async ({ page }) => {
+    // contract-rule: renderer.113
+    // contract-rule: delivery.41
+    await draw(page, fixtureSpec(set), { toolbarStart: true, toolbarEnd: 700, size: NARROW });
+    const frame = (await page.locator('#app').boundingBox())!;
+    const app = page.frameLocator('#app');
+    const refresh = (await app.getByRole('button', { name: /refresh/i }).boundingBox())!;
+    const picker = (await app.getByTestId(/TimePicker Open Button/i).boundingBox())!;
+    const end = (await app.getByTestId('renderer-toolbar-end').boundingBox())!;
+    expect(picker.x).toBeGreaterThanOrEqual(frame.x);
+    expect(refresh.x + refresh.width).toBeLessThanOrEqual(frame.x + frame.width);
+    expect(end.x).toBeGreaterThanOrEqual(refresh.x + refresh.width);
+    expect(end.x + end.width).toBeLessThanOrEqual(frame.x + frame.width);
+    // One row: the controls and the slot share a line.
+    expect(Math.abs(refresh.y + refresh.height / 2 - (end.y + end.height / 2))).toBeLessThan(2);
+  });
+
+  test(`${set}: with a wide toolbarEnd, the message of a failed refresh keeps a part of its width`, async ({
+    page,
+  }) => {
+    // contract-rule: renderer.113
+    // contract-rule: delivery.41
+    await draw(page, fixtureSpec(set), { toolbarStart: true, toolbarEnd: 350, size: NARROW });
+    const app = page.frameLocator('#app');
+    const status = app.getByRole('status');
+    await app.getByRole('button', { name: /refresh/i }).click();
+    const refresh = async () => (await readMessages(page)).find((m) => m.type === 'refresh');
+    await expect.poll(refresh).toBeDefined();
+    const { id } = (await refresh())!.request as { id: string };
+    await page.evaluate(
+      (message) => document.querySelector<HTMLIFrameElement>('#app')!.contentWindow!.postMessage(message, '*'),
+      { type: 'setRefreshed', id, ok: false, error: 'boom' }
+    );
+    await expect(status).toHaveText('Refresh failed: boom');
+    const message = (await status.boundingBox())!;
+    const full = await status.evaluate((node) => node.scrollWidth);
+    const end = (await app.getByTestId('renderer-toolbar-end').boundingBox())!;
+    // The message gives up width together with `toolbarEnd`, not before it.
+    expect(message.width).toBeGreaterThan(full / 2);
+    expect(end.width).toBeLessThan(350);
+  });
+}
+
 test('the delivery.8 interactions reach their states', async ({ page }) => {
   // The test above passes with no icon request if an interaction opens nothing. This set has each control.
   await draw(page, fixtureSpec('prometheus-line'), { onMessage: true });
@@ -158,7 +221,8 @@ test('the manifest gives the version and the specVersions of the built bundle', 
 
 test('localStorage is blocked in the sandbox, and the chart still draws', async ({ page }) => {
   // contract-rule: renderer.8
-  const { of, states } = await draw(page, fixtureSpec('smoke-timeseries'));
+  // With no shim, as an App that does not follow `renderer.112`.
+  const { of, states } = await draw(page, fixtureSpec('smoke-timeseries'), { storageShim: false });
   expect(of('storage')).toEqual([{ type: 'storage', readable: false, name: 'SecurityError' }]);
   expect(states.at(-1)).toEqual({ state: 'ready', notices: [] });
 });

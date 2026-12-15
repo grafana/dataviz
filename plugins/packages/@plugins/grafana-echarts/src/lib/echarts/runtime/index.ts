@@ -65,6 +65,7 @@ import type * as core from 'echarts/core';
 import { LabelLayout, LegacyGridContainLabel } from 'echarts/features';
 import { CanvasRenderer } from 'echarts/renderers';
 
+import { registerHeatmapCellsShape } from './heatmapCellsShape';
 import { registerLinePlotGradients } from './plotGradient';
 import { registerChordFill } from './chordFill';
 import { registerEdgeLabelFadeIn, registerEdgeLabelLayout } from './edgeLabels';
@@ -74,7 +75,9 @@ const initialization = Symbol.for('@grafana/echarts-initializer');
 const revision = 1;
 type Registration = { revision: number; ready: boolean };
 
-export function initializeECharts(runtime: Pick<typeof core, 'use' | 'registerUpdateLifecycle' | 'graphic'>): void {
+export function initializeECharts(
+  runtime: Pick<typeof core, 'helper' | 'use' | 'registerUpdateLifecycle' | 'graphic'>
+): void {
   const owner: typeof core.use & { [initialization]?: Registration } = runtime.use;
   const previous = owner[initialization];
   if (previous) {
@@ -148,5 +151,6 @@ export function initializeECharts(runtime: Pick<typeof core, 'use' | 'registerUp
   registerChordFill(runtime);
   // The core gradient modes of line series: a gradient over the plot area. See `plotGradient.ts`.
   registerLinePlotGradients(runtime);
+  registerHeatmapCellsShape(runtime.graphic);
   state.ready = true;
 }

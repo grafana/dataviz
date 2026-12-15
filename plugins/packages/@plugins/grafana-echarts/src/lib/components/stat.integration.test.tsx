@@ -57,15 +57,17 @@ describe('stat panel', () => {
     expect(drawnTexts(seriesEvents).join('')).toBe('35');
   });
 
-  it('gives the chart the name and the value of each cell as its accessible name', async () => {
+  it('gives each cell the name and the value of its value as text for a screen reader', async () => {
     await renderStat([seriesFrame(2)]);
-    expect(screen.getByRole('img', { name: 'server-1: 22; server-2: 11' })).toBeDefined();
+    expect(screen.getByText('server-1: 22')).toBeDefined();
+    expect(screen.getByText('server-2: 11')).toBeDefined();
+    expect(screen.queryByRole('img')).toBeNull();
   });
 
-  it('gives the name of the value in the accessible name when the text mode hides it', async () => {
+  it('gives the name of the value in the text of the cell when the text mode hides it', async () => {
     const { seriesEvents } = await renderStat([cpuFrame], { textMode: BigValueTextMode.Value });
     expect(drawnTexts(seriesEvents)).not.toContain('cpu');
-    expect(screen.getByRole('img', { name: 'cpu: 72%' })).toBeDefined();
+    expect(screen.getByText('cpu: 72%')).toBeDefined();
   });
 
   it('draws the last value of each update while the data streams', async () => {

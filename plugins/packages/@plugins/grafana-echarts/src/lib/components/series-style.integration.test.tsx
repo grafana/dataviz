@@ -40,11 +40,32 @@ describe('cartesian per-field series style', () => {
       { pointSize: 12, showPoints: 'always' },
       { pointSize: 12, performance: { showPoints: 'always' } },
     ],
+    [
+      'Show values',
+      { showValues: true, showPoints: 'always' },
+      { showValues: 'always', performance: { showPoints: 'always' } },
+    ],
   ] as const)('draws the field %s as the panel option', async (_, custom, option) => {
     const fromField = await seriesEvents(custom, PANEL);
     const fromPanel = await seriesEvents({}, { ...PANEL, ...option } as Partial<PanelOptions>);
     expect(fromField).toEqual(fromPanel);
     // The field value changes the render.
     expect(fromField).not.toEqual(await seriesEvents({}, PANEL));
+  });
+
+  // Core Time series draws the values only where it draws the points (#127).
+  const texts = async (custom: Record<string, unknown>, options: Partial<PanelOptions>) =>
+    (await seriesEvents(custom, options)).filter((event) => event.type === 'fillText').map((event) => event.props.text);
+
+  it('labels each point of a field with Show values on', async () => {
+    expect(await texts({ showValues: true, showPoints: 'always' }, PANEL)).toEqual(['1', '3', '2', '4']);
+  });
+
+  it('draws no value labels on a line with no points', async () => {
+    expect(await texts({ showValues: true }, PANEL)).toEqual([]);
+  });
+
+  it('draws no value labels for a field with Show values off', async () => {
+    expect(await texts({ showValues: false, showPoints: 'always' }, { ...PANEL, showValues: 'always' })).toEqual([]);
   });
 });

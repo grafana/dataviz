@@ -3,6 +3,8 @@
 // the built Renderer (`dist-renderer/renderer.js`), as `delivery.1` says the App build adds the Renderer to `app.html`.
 // The page gives the viz spec in `<script type="application/json" id="viz-spec">`, the harness options in
 // `<script type="application/json" id="harness-options">`, and reads the messages.
+// `delivery.8`, `renderer.112`: first define the `localStorage` property, as the App does.
+import './storageShim.mjs';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
@@ -45,14 +47,18 @@ applyGlobalStyles(spec);
 // have run, and so have their requests and CSP reports.
 // https://developer.mozilla.org/en-US/docs/Web/API/Window/requestIdleCallback
 let drawn = false;
-// An element of the App with one control, as `toolbarStart` (`renderer.81`).
-const toolbarStart = () => {
-  const start = document.createElement('div');
+// An element of the App with one control, as `toolbarStart` (`renderer.81`) or `toolbarEnd` (`renderer.113`).
+const appElement = (label, width) => {
+  const element = document.createElement('div');
+  element.dataset.testid = `app-${label}`;
   const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = 'Chart: Time series';
-  start.appendChild(button);
-  return start;
+  button.textContent = label;
+  if (width) {
+    button.style.width = `${width}px`;
+  }
+  element.appendChild(button);
+  return element;
 };
 const handle = render(document.getElementById('root'), spec, {
   onState: (state) => {
@@ -65,7 +71,9 @@ const handle = render(document.getElementById('root'), spec, {
   ...(options.onRefresh === false ? {} : { onRefresh: (request) => post({ type: 'refresh', request }) }),
   ...(options.onMessage && { onMessage: (request) => post({ type: 'message', request }) }),
   ...(options.onAnnotate && { onAnnotate: (request) => post({ type: 'annotate', request }) }),
-  ...(options.toolbarStart && { toolbarStart: toolbarStart() }),
+  ...(options.toolbarStart && { toolbarStart: appElement('Chart: Time series') }),
+  // `toolbarEnd`: the width in px of its button.
+  ...(options.toolbarEnd && { toolbarEnd: appElement('Save', options.toolbarEnd) }),
 });
 // The test sends `setRefreshed` or `update` to answer a refresh, `setAnnotated` to answer an annotation save, and
 // `{ type: 'ping', id }` to wait until the work of an interaction is done (`pong` comes in the same way as `idle`).
@@ -79,6 +87,20 @@ addEventListener('message', (event) => {
   if (event.data?.type === 'update') {
     applyGlobalStyles(event.data.spec);
     handle.update(event.data.spec);
+  }
+  // `toReport`: the chart report, or the error of the promise (`renderer.102`, `renderer.110`).
+  if (event.data?.type === 'toReport') {
+    const { id } = event.data;
+    handle.toReport().then(
+      (report) => post({ type: 'report', id, report }),
+      (error) => post({ type: 'report', id, error: String(error) })
+    );
+    if (event.data.then === 'update') {
+      handle.update(spec);
+    }
+    if (event.data.then === 'destroy') {
+      handle.destroy();
+    }
   }
   // `toImage`, and then `update` or `destroy` in the same task if the test asks for it (`renderer.94`).
   if (event.data?.type === 'toImage') {

@@ -19,6 +19,7 @@ import { addRadarShapeOptions } from 'lib/grafana/editor/radar/shape-select';
 import { addRadarSplitNumberOptions } from 'lib/grafana/editor/radar/split-number';
 import { addRadarSymbolSizeOptions } from 'lib/grafana/editor/radar/symbol-size';
 import { type PanelOptions } from 'types';
+import { multivariatePresetsSupplier } from './presets';
 import { multivariateSuggestionsSupplier } from './suggestions';
 
 // Initialize i18n before the option builders below call `t()`. Every module is
@@ -95,4 +96,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
     return builder;
   })
   // Advertise fitness for multi-metric numeric data (opts in via `"suggestions": true`).
-  .setSuggestionsSupplier(multivariateSuggestionsSupplier);
+  .setSuggestionsSupplier(multivariateSuggestionsSupplier)
+  // Grafana shows panel presets in the panel editor.
+  // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/stat/presets.ts
+  .setPresetsSupplier(multivariatePresetsSupplier);

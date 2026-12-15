@@ -104,6 +104,25 @@ describe('getRadarComponent', () => {
       fontSize: 12,
     });
   });
+
+  // ECharts uses the same light-theme web colors in both themes. The rings take
+  // the uPlot grid color and the spokes the theme border, as the parallel axes do.
+  it.each([
+    ['dark', 'rgba(240, 250, 255, 0.09)'],
+    ['light', 'rgba(0, 10, 23, 0.09)'],
+  ] as const)('themes the web for the %s theme', (mode, gridColor) => {
+    const modeTheme = createTheme({ colors: { mode } });
+    const component = getRadarComponent(indicator, 'polygon', undefined, modeTheme);
+
+    expect(component.splitLine).toMatchObject({ show: true, lineStyle: { color: gridColor } });
+    expect(component.axisLine).toMatchObject({ show: true, lineStyle: { color: modeTheme.colors.border.medium } });
+  });
+
+  // ECharts alternates a fill between the rings. No core Grafana panel has that
+  // decoration, and the issue asks for no editor option to bring it back.
+  it('removes the alternating bands', () => {
+    expect(getRadarComponent(indicator, 'polygon', undefined, theme).splitArea).toEqual({ show: false });
+  });
 });
 
 describe('applyRadarEditorModeDefaults', () => {

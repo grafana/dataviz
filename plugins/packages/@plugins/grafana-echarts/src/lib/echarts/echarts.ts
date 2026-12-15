@@ -1,8 +1,8 @@
-import { graphic, registerUpdateLifecycle, use } from 'echarts/core';
+import { graphic, helper, registerUpdateLifecycle, use } from 'echarts/core';
 
 import { initializeECharts } from './runtime';
 
-initializeECharts({ graphic, registerUpdateLifecycle, use });
+initializeECharts({ graphic, helper, registerUpdateLifecycle, use });
 
 // `init` creates a chart instance bound to a DOM node. This module is imported
 // statically by Panel.tsx, which is itself React.lazy-loaded (see

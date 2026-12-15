@@ -7,6 +7,7 @@ import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
 import { hasTimeAxis, hasTimeBrush } from 'lib/echarts/options/panelOption';
 import { shouldUseProximity } from 'lib/echarts/tooltip/proximity';
+import { type AnnotationTooltipContent } from 'lib/echarts/tooltip/types';
 import { type NavPoints } from 'lib/echarts/touchNav';
 import React, {
   type RefObject,
@@ -22,6 +23,7 @@ import { type PanelOptions } from 'types';
 import { type InteractedRelationsView } from 'lib/echarts/relations/options/view';
 import { AnnotationEditor } from './annotations/AnnotationEditor';
 import { AnnotationFormHostContext } from './annotations/annotationFormHostContext';
+import { ChartCells } from './ChartCells';
 import { DataLinksMenu } from './DataLinksMenu';
 import { useDataLinkClicks } from './hooks/useDataLinkClicks';
 import { type PlacedAnnotationDraft, useAnnotationGestures } from './hooks/useAnnotationGestures';
@@ -165,7 +167,7 @@ export const EChart: React.FC<Props> = ({
     };
   }, [instanceRef, onChartInit, devicePixelRatio]);
 
-  const treemapRootRef = useTreemapDrillDown(isPreview ? null : chart);
+  const treemapRoot = useTreemapDrillDown(isPreview ? null : chart);
   const pan = useContext(TimeDragContext);
   // Add an annotation from the chart, as core Time series: ctrl/cmd + click or drag, or the
   // tooltip's "Add annotation" button. Only when the dashboard lets the user add annotations
@@ -187,7 +189,7 @@ export const EChart: React.FC<Props> = ({
     tooltipSink,
     reportTooltipTrigger,
     relationsViewRef,
-    treemapRootRef,
+    treemapRoot,
     replacedStateRef,
   });
 
@@ -199,7 +201,7 @@ export const EChart: React.FC<Props> = ({
   const [annotationDraft, setAnnotationDraft] = useState<PlacedAnnotationDraft | null>(null);
   // A chart that cannot add an annotation closes the form, for example a new chart with no time axis.
   // https://react.dev/reference/react/useState#storing-information-from-previous-renders
-  if (!canAnnotate && annotationDraft != null) {
+  if (!canAnnotate && annotationDraft != null && annotationDraft.saved == null) {
     setAnnotationDraft(null);
   }
   const annotationHost = useContext(AnnotationFormHostContext);
@@ -237,6 +239,17 @@ export const EChart: React.FC<Props> = ({
       openAnnotationEditor({ from: time, to: time, position });
     }
   }, [chart, openAnnotationEditor]);
+  // The "Edit" button of an annotation tooltip opens the editor with the text and the tags of the annotation, as core.
+  const editAnnotationFromTooltip = useCallback(
+    ({ saved, text, tags }: AnnotationTooltipContent) => {
+      const position = tooltipPositionRef.current;
+      if (saved != null && position != null) {
+        const { id, from, to } = saved;
+        openAnnotationEditor({ from, to, position, saved: { id, description: text ?? '', tags } });
+      }
+    },
+    [openAnnotationEditor]
+  );
 
   // With no pan, the brush is only for an annotation drag: the handler clears the selection and does not zoom.
   useBrushTimeZoom(
@@ -303,16 +316,21 @@ export const EChart: React.FC<Props> = ({
     touchNav
   );
   useRelationsPersistence(isPreview ? null : chart, { chartContext, onFieldConfigChange, onOptionsChange });
-  // Data links on a click of a value, for a family with no tooltip (stat).
+  // Data links on a click of a value, for a family with no tooltip (gauge).
   const dataLinks = useMemo(() => chartModule.getDataLinks?.(chartContext), [chartModule, chartContext]);
   const { menu: dataLinksMenu, closeMenu: closeDataLinksMenu } = useDataLinkClicks(isPreview ? null : chart, dataLinks);
-  // The text of the chart for assistive tools, for a family whose values are text in the core panel (stat).
+  // The text of the chart for assistive tools, for a family whose values are text in the core panel (gauge).
   const accessibleText = useMemo(
     () => (isPreview ? undefined : chartModule.getAccessibleText?.(chartContext)),
     [chartModule, chartContext, isPreview]
   );
+  // The cells of the chart as DOM elements, for a family whose cells are DOM elements in the core panel (stat).
+  const cells = useMemo(
+    () => (isPreview ? undefined : chartModule.getCells?.(chartContext, { plotWidth: width, plotHeight: height })),
+    [chartModule, chartContext, isPreview, width, height]
+  );
 
-  return (
+  const content = (
     <>
       <div
         ref={panelDOMRef}
@@ -326,11 +344,13 @@ export const EChart: React.FC<Props> = ({
         role={accessibleText === undefined ? undefined : 'img'}
         aria-label={accessibleText}
       />
+      {cells && <ChartCells cells={cells} />}
       {!isPreview && (
         <EChartsTooltip
           state={tooltipState}
           dismiss={dismissTooltip}
           annotate={canAnnotate ? annotateFromTooltip : undefined}
+          editAnnotation={editAnnotationFromTooltip}
           mode={tooltipMode}
           maxWidth={chartContext.options.tooltip?.maxWidth}
           maxHeight={chartContext.options.tooltip?.maxHeight}
@@ -338,8 +358,16 @@ export const EChart: React.FC<Props> = ({
       )}
       {dataLinksMenu != null && <DataLinksMenu menu={dataLinksMenu} onClose={closeDataLinksMenu} />}
       {annotationDraft != null && (
-        <AnnotationEditor draft={annotationDraft} timeZone={chartContext.timeZone} dismiss={closeAnnotationEditor} />
+        <AnnotationEditor
+          // A new form for each annotation, so that the text of one annotation does not stay for the next.
+          key={annotationDraft.saved?.id ?? 'new'}
+          draft={annotationDraft}
+          timeZone={chartContext.timeZone}
+          dismiss={closeAnnotationEditor}
+        />
       )}
     </>
   );
+  // The cells are at their positions in this element.
+  return cells ? <div style={{ position: 'relative' }}>{content}</div> : content;
 };

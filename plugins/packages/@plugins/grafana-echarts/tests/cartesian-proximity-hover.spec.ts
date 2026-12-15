@@ -25,6 +25,16 @@ const cases = [
     order: ['a', 'b'],
     times: { a: '00:15:00', b: '00:22:30' },
   },
+  // The column is on the second timestamp of `b`. `a` draws a point there with no field value, which shows no
+  // tooltip. The plot width sets if the nearest point of `a` is in the limit of the search across a gap, so the
+  // test reads only the last series.
+  {
+    id: '9',
+    title: 'Two stacked queries, unequal timestamps, at a timestamp of b',
+    order: ['b'],
+    times: { a: '00:15:00', b: '00:22:30' },
+    onTimestampOfB: true,
+  },
   // `b` draws below zero.
   { id: '5', title: 'Negative Y', order: ['a', 'b'] },
 ];
@@ -61,7 +71,7 @@ function timestampsOfB(canvas: Locator): Promise<number[]> {
   });
 }
 
-for (const { id, title, order, times } of cases) {
+for (const { id, title, order, times, onTimestampOfB } of cases) {
   test(`${title}: the tooltip shows the series that draws at the cursor`, async ({
     gotoPanelEditPage,
     readProvisionedDashboard,
@@ -89,10 +99,11 @@ for (const { id, title, order, times } of cases) {
         expect(second).toBeGreaterThan(first);
         // The timestamps of `a` and `b` alternate. In the middle of two of them, each field has a point
         // less than 15 px from the cursor, which is the limit of the search across a gap.
-        x = box.x + second - (second - first) / 4;
+        x = box.x + second - (onTimestampOfB ? 0 : (second - first) / 4);
       }
       const seen: string[] = [];
-      for (let y = box.y; y < box.y + box.height; y += STEP_PX) {
+      // The point of `a` is some pixels high, so the scan on a timestamp of `b` has a small step.
+      for (let y = box.y; y < box.y + box.height; y += onTimestampOfB ? 2 : STEP_PX) {
         await page.mouse.move(x, y);
         // The tooltip state updates in the frame after the mouse event.
         await nextFrame();
@@ -109,7 +120,7 @@ for (const { id, title, order, times } of cases) {
           seen.push(name);
         }
       }
-      expect(seen).toEqual(order);
+      expect(onTimestampOfB ? seen.slice(-1) : seen).toEqual(order);
     }).toPass();
   });
 }

@@ -1,0 +1,178 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Edit a panel. Open Panel styles. The description of each panel gives the cards to expect and the options that each card sets.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "liveNow": false,
+  "refresh": "",
+  "schemaVersion": 39,
+  "tags": ["echarts", "multivariate", "presets"],
+  "templating": { "list": [] },
+  "time": { "from": "now-6h", "to": "now" },
+  "timepicker": {},
+  "timezone": "utc",
+  "title": "ECharts Multivariate — presets",
+  "uid": "a1b2c3d4-0007-4007-8007-mvpresets007",
+  "version": 1,
+  "weekStart": "",
+  "panels": [
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "3 rows and 5 axes. Expect the cards Radar and Parallel. Radar has Fill area on. Parallel has smooth, opaque lines.",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] },
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "seriesType": "radar"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "team,Speed,Power,Range,Durability,Precision\nTeam A,80,70,60,90,55\nTeam B,60,90,50,70,80\nTeam C,70,50,85,60,95"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "Speed", "destinationType": "number" },
+              { "targetField": "Power", "destinationType": "number" },
+              { "targetField": "Range", "destinationType": "number" },
+              { "targetField": "Durability", "destinationType": "number" },
+              { "targetField": "Precision", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "3 rows: Radar with fill area",
+      "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "6 rows and 5 axes. Expect the cards Radar and Parallel. Radar has Fill area off, because more than 5 filled polygons hide each other.",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] },
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 0 },
+      "id": 2,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "seriesType": "radar"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "team,Speed,Power,Range,Durability,Precision\nTeam A,80,70,60,90,55\nTeam B,60,90,50,70,80\nTeam C,70,50,85,60,95\nTeam D,45,65,75,85,40\nTeam E,90,40,55,50,70\nTeam F,55,80,95,45,60"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "Speed", "destinationType": "number" },
+              { "targetField": "Power", "destinationType": "number" },
+              { "targetField": "Range", "destinationType": "number" },
+              { "targetField": "Durability", "destinationType": "number" },
+              { "targetField": "Precision", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "6 rows: Radar with no fill area",
+      "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "40 rows and 4 axes. Expect the cards Radar and Parallel. Parallel sets Line opacity to 40 and Editor mode to Advanced, because more than 30 opaque lines hide each other.",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] },
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 9 },
+      "id": 3,
+      "options": {
+        "legend": { "showLegend": false, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "seriesType": "parallel"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "host,CPU,Memory,Disk,Network\nhost-01,50,84,5,76\nhost-02,95,8,81,37\nhost-03,39,57,48,48\nhost-04,8,86,23,67\nhost-05,72,9,94,21\nhost-06,86,54,10,89\nhost-07,19,88,67,6\nhost-08,22,10,64,95\nhost-09,89,50,12,10\nhost-10,68,89,95,81\nhost-11,7,12,20,31\nhost-12,43,47,51,55\nhost-13,95,91,78,60\nhost-14,45,14,6,26\nhost-15,6,44,89,85\nhost-16,66,92,34,8\nhost-17,90,16,35,95\nhost-18,24,41,89,7\nhost-19,17,93,6,86\nhost-20,85,18,79,25\nhost-21,74,37,50,62\nhost-22,9,94,21,53\nhost-23,37,20,94,33\nhost-24,94,34,11,80\nhost-25,52,95,65,11\nhost-26,5,23,66,94\nhost-27,60,31,10,6\nhost-28,92,95,94,90\nhost-29,29,26,22,19\nhost-30,13,28,48,69\nhost-31,80,95,80,46\nhost-32,79,29,5,39\nhost-33,12,26,88,74\nhost-34,30,95,37,15\nhost-35,93,32,32,92\nhost-36,59,23,90,5\nhost-37,5,95,6,93\nhost-38,53,35,77,14\nhost-39,94,20,53,75\nhost-40,36,94,19,39"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "CPU", "destinationType": "number" },
+              { "targetField": "Memory", "destinationType": "number" },
+              { "targetField": "Disk", "destinationType": "number" },
+              { "targetField": "Network", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "40 rows: Parallel with faint lines",
+      "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "3 rows and 2 axes. Expect the card Parallel only, because a radar needs 3 axes or more.",
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] },
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 9 },
+      "id": 4,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "seriesType": "parallel"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "team,Speed,Power\nTeam A,80,70\nTeam B,60,90\nTeam C,70,50"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "Speed", "destinationType": "number" },
+              { "targetField": "Power", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "2 axes: Parallel only",
+      "type": "grafana-echartsmultivariate-panel"
+    }
+  ]
+}

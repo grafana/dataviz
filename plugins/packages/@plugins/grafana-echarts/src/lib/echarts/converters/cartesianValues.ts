@@ -11,6 +11,8 @@ import {
 import { GraphTransform, StackingMode } from '@grafana/schema';
 import { type LineSeriesOption } from 'echarts';
 import { type OptionDataValue } from 'echarts/types/src/util/types';
+import { toSymlog } from 'lib/echarts/axes/symlog';
+import { getSymlogThresholds } from 'lib/echarts/axes/yAxes';
 import { getBarRadius } from 'lib/echarts/options/cartesian';
 import { connectStackedLines, stackTop } from 'lib/echarts/converters/stackedLines';
 import {
@@ -37,8 +39,8 @@ import { type PanelOptions } from 'types';
 /**
  * The drawn values, label texts and data items of the cartesian series, shared by
  * the time and the category converter. A drawn value differs from the field
- * value for percent stacking (the share of the stack) and for the "Negative Y"
- * transform. Then each data item carries the field value last, where the tooltip
+ * value for percent stacking (the share of the stack), for the "Negative Y"
+ * transform and on a symlog axis. Then each data item carries the field value last, where the tooltip
  * and the value labels read it (see `unwrapEChartsValue`).
  */
 
@@ -60,9 +62,31 @@ export function resolveDrawnValues(
       stackedIndexes.forEach((index, i) => (drawn[index] = shares[i]));
     }
   }
-  const result = drawn.map((values, index) =>
+  const negated = drawn.map((values, index) =>
     isNegativeY(sources[index].field) ? values.map((value) => (value == null ? null : -value)) : values
   );
+  // A symlog axis is a value axis of symlog positions (`lib/echarts/axes/symlog.ts`). A series in a stack draws the
+  // distance from the position of the stack below it to the position of its top, because ECharts adds these values.
+  const symlog = getSymlogThresholds(
+    sources.map((source) => source.field),
+    stacking
+  );
+  const result = negated.map((values, index) => {
+    const threshold = symlog[index];
+    if (threshold == null) {
+      return values;
+    }
+    const indexes = sources[index].stacked ? [...stacks.values()].find((stack) => stack.includes(index)) : undefined;
+    const stack = indexes?.map((member) => negated[member]) ?? [values];
+    const k = indexes?.indexOf(index) ?? 0;
+    return values.map((value, point) => {
+      if (value == null) {
+        return null;
+      }
+      const top = stackTop(stack, k, point);
+      return toSymlog(top, threshold) - toSymlog(top - value, threshold);
+    });
+  });
   for (const lines of stacks.values()) {
     const xs = sources[lines[0]]?.xs;
     if (!sources[lines[0]].isBar && xs && lines.some((index) => sources[index].connected)) {
@@ -79,7 +103,7 @@ export function resolveDrawnValues(
 
 /**
  * The y position where each source draws each point: the drawn value (see `resolveDrawnValues`), plus the
- * values below it for a source in a stack.
+ * values below it for a source in a stack. A "Constant" source has the position of its line at each point.
  */
 export function resolveDrawnPositions(
   sources: CartesianValueSource[],
@@ -91,7 +115,14 @@ export function resolveDrawnPositions(
     const tops = stack.map((values, k) => values.map((_, point) => stackTop(stack, k, point)));
     indexes.forEach((index, k) => (positions[index] = tops[k]));
   }
-  return positions;
+  // The line of a "Constant" series is at its one drawn value at each point, so the hover finds the line there.
+  return positions.map((values, i) => {
+    if (!isConstant(sources[i].field, sources[i].isBar)) {
+      return values;
+    }
+    const line = values.find((value) => value != null) ?? null;
+    return values.map(() => line);
+  });
 }
 
 /**
@@ -112,6 +143,26 @@ export function getStacks(sources: CartesianValueSource[]): Map<string, number[]
 /** Core Time series / Bar chart `custom.transform: negative-Y`: the series draws below zero. */
 export function isNegativeY(field: Field): boolean {
   return getFieldConfigFromField(field).custom?.transform === GraphTransform.NegativeY;
+}
+
+/**
+ * Core Time series `custom.transform: constant`: the series draws a line across the plot at its first value
+ * (see `constantLine` of `resolveSeriesValues`). A bar series ignores it.
+ */
+export function isConstant(field: Field, isBar: boolean): boolean {
+  return !isBar && getFieldConfigFromField(field).custom?.transform === GraphTransform.Constant;
+}
+
+/**
+ * The values of a "Constant" series. The series draws only its first value, as core `preparePlotData2`. The
+ * tooltip shows the first value at each point, as core.
+ */
+export function constantValues(values: Array<number | null>) {
+  const first = values.findIndex((value) => value != null);
+  return {
+    values: values.map(() => values[first] ?? null),
+    drawnValues: values.map((value, i) => (i === first ? value : null)),
+  };
 }
 
 /**
@@ -196,9 +247,12 @@ export function findColorByField(
 export function buildCartesianData(input: CartesianDataInput): LineSeriesOption['data'] {
   const { xs, drawn, values, horizontal, colors, radius = 0, barFillOpacity } = input;
   const connected = new Set(input.connected);
+  // A category series has one form: ECharts reads a plain value between `[index, value]` items as the first
+  // category. A time point always has its x, so only a transformed point adds the field value.
+  const seriesTransformed = !xs && drawn.some((value, i) => value !== (values[i] ?? null));
   return drawn.map((value, i) => {
     const raw = values[i] ?? null;
-    const transformed = value !== raw;
+    const transformed = seriesTransformed || value !== raw;
     let point: OptionDataValue | OptionDataValue[];
     if (xs) {
       point = transformed ? [xs[i], value, raw] : [xs[i], value];
@@ -215,6 +269,11 @@ export function buildCartesianData(input: CartesianDataInput): LineSeriesOption[
     };
     if (connected.has(i)) {
       return { value: point, symbol: 'none' };
+    }
+    if (raw == null && value != null) {
+      // The point draws with no field value (a stack adds 0), so the hover of its symbol shows no item tooltip.
+      // https://echarts.apache.org/en/option.html#series-line.data.tooltip
+      return { value: point, tooltip: { show: false } };
     }
     return Object.keys(itemStyle).length > 0 ? { value: point, itemStyle } : point;
   });
@@ -267,7 +326,11 @@ export function resolveSeriesValues(
       connected: source.connected,
     });
     if (!source.isBar) {
-      return { data };
+      // The drawn value, so the line of a "Constant" series is at the symlog position on a symlog axis.
+      const constant = isConstant(source.field, false) ? drawn[i].find((value) => value != null) : undefined;
+      return constant == null
+        ? { data }
+        : { data, constantLine: layout.horizontal ? { xAxis: constant } : { yAxis: constant } };
     }
     return { data, labelTexts: labelTexts[i], labelFontSize, barGaps };
   });

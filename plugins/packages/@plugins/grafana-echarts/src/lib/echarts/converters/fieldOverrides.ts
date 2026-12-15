@@ -120,7 +120,8 @@ export function resolveFieldLineDash(field: Field): { lineDash: number[]; lineRo
 
 /**
  * The panel options of one series, with the series style of its field: `custom.lineWidth`,
- * `custom.fillOpacity`, `custom.pointSize` and `custom.showPoints`. A field value wins over the panel
+ * `custom.fillOpacity`, `custom.pointSize`, `custom.showPoints`, `custom.barWidthFactor` and `custom.showValues`. A
+ * field value wins over the panel
  * option, as in core Time series. A field with no value keeps the panel option.
  * Core: https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/time-series/#graph-styles
  */
@@ -131,11 +132,25 @@ export function resolveFieldStyleOptions(field: Field, options: PanelOptions): P
   const fillOpacity = number(custom.fillOpacity);
   const pointSize = number(custom.pointSize);
   const showPoints = SHOW_POINTS.find((mode) => mode === custom.showPoints);
-  if (lineWidth === undefined && fillOpacity === undefined && pointSize === undefined && showPoints === undefined) {
+  // Core `custom.barWidthFactor` is a part of the band (0 to 1). The panel "Bar width" is a percent of the band.
+  const factor = number(custom.barWidthFactor);
+  const barWidth = factor !== undefined && factor > 0 ? Math.min(100, factor * 100) : undefined;
+  // Core "Show values" is a switch for each field. On: the labels of `always`. Off: no labels.
+  const showValues = typeof custom.showValues === 'boolean' ? custom.showValues : undefined;
+  if (
+    lineWidth === undefined &&
+    fillOpacity === undefined &&
+    pointSize === undefined &&
+    showPoints === undefined &&
+    barWidth === undefined &&
+    showValues === undefined
+  ) {
     return options;
   }
   return {
     ...options,
+    ...(barWidth !== undefined ? { barWidth } : {}),
+    ...(showValues !== undefined ? { showValues: showValues ? ('always' as const) : ('never' as const) } : {}),
     ...(lineWidth !== undefined ? { lineWidth } : {}),
     ...(fillOpacity !== undefined ? { fillOpacity } : {}),
     ...(pointSize !== undefined ? { pointSize } : {}),

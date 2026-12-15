@@ -127,8 +127,7 @@ export const SCHEMAS: Record<string, ValueSchema> = {
   // Custom field options.
   'custom.scaleDistribution': object({ type: { enum: ['linear', 'log'] }, log: { enum: [2, 10] } }, ['type']),
   'custom.lineStyle': object({ fill: { enum: ['solid', 'dash', 'dot'] }, dash: { type: 'array', items: number } }),
-  // The editor also has `scheme`, and the Renderer draws no gradient for it (`getLineGradientColors`).
-  'custom.gradientMode': { enum: ['none', 'opacity', 'hue'] },
+  'custom.gradientMode': { enum: ['none', 'opacity', 'hue', 'scheme'] },
   'custom.spanNulls': booleanOrThreshold,
   'custom.insertNulls': booleanOrThreshold,
   'custom.fillBelowTo': string,
@@ -217,6 +216,7 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
       'custom.transform',
       'custom.lineStyle',
       'custom.spanNulls',
+      'custom.insertNulls',
       'custom.fillBelowTo',
       'custom.lineInterpolation',
       'custom.barAlignment',
@@ -224,6 +224,7 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
       'custom.fillOpacity',
       'custom.gradientMode',
       'custom.showPoints',
+      'custom.showValues',
     ],
   },
   barchart: {
@@ -372,7 +373,7 @@ function toOption(
 export const isAtOrInside = (path: string, start: string) => path === start || path.startsWith(`${start}.`);
 
 /**
- * The options of a chart row, as the panel reads them. The `histogram` row of the contract 1.23.0 has the
+ * The options of a chart row, as the panel reads them. The `histogram` row of the contract 1.38.0 has the
  * `histogram` switch, and the Renderer draws it as the `histogram` series type (`preparePanel`).
  */
 export const rowOptions = (row: (typeof chartTypes.charts)[number]): Record<string, unknown> =>

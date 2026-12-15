@@ -19,6 +19,7 @@ function makeRuntime() {
   const calls: string[] = [];
   const runtime = {
     graphic: core.graphic,
+    helper: core.helper,
     registerUpdateLifecycle: jest.fn((stage: string) => {
       calls.push(stage);
     }),

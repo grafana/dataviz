@@ -28,9 +28,9 @@ benchmark that needs Grafana, because the core panel does not exist outside Graf
 2. Start Grafana: `GRAFANA_PORT=<port> GRAFANA_CONTAINER_NAME=echarts-<task>-<port> pnpm run server`.
 3. Run `GRAFANA_PORT=<port> pnpm run bench:heatmap-vs-core`.
 
-The full operation takes approximately 3 hours, because one ECharts draw at 500k cells takes more than one minute.
-To measure only some cases, give a regular expression for the case name. For example,
-`pnpm run bench:heatmap-vs-core 'dense-(1000|10000|100000)$'` takes approximately 15 minutes.
+The dense cases and the sparse cases take approximately 40 minutes. The time of the calculate cases above 1k cells
+is not known. To measure only some cases, give a regular expression for the case name. For example,
+`pnpm run bench:heatmap-vs-core 'dense-(1000|10000|100000)$'` takes approximately 10 minutes.
 
 The command saves one temporary dashboard through the Grafana HTTP API and deletes it at the end. The dashboard has a
 core panel and an ECharts panel with equal options for each case. A case is one frame shape (dense cells, sparse cells,
