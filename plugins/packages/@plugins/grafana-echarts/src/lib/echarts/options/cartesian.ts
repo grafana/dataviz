@@ -187,11 +187,12 @@ export function getBarWidth(barWidth: number | undefined): string | undefined {
 }
 
 /**
- * The width of a time-axis bar, as a percent of its band: the "Bar width", or the slot width of the bar spacing
- * (`getOverlapBarGaps`) when it is not set.
+ * The width of a time-axis bar series of "Bar alignment": its `barWidth`, or the slot width of the bar spacing
+ * (`getOverlapBarGaps`) when it has none.
+ * https://echarts.apache.org/en/option.html#series-bar.barWidth
  */
-export function getBarWidthPercent(barWidth: number | undefined): number {
-  return barWidth != null && barWidth > 0 ? barWidth : CARTESIAN_SLOT_WIDTH * 100;
+export function getAlignmentBarWidth(series: { type?: string; barWidth?: string | number }): string | number {
+  return (series.type === 'bar' && series.barWidth) || `${CARTESIAN_SLOT_WIDTH * 100}%`;
 }
 
 /**

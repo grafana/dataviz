@@ -73,6 +73,7 @@ const PATHS_HIDDEN_IN_HISTOGRAM = [
   thresholdsStyleModePath,
   'pointSize',
   'showPoints',
+  'barWidthFactor',
 ];
 
 /** True for the panel options of the histogram mode. The editor context gives the options as `unknown`. */

@@ -45,6 +45,7 @@ describe('Cartesian plugin module', () => {
           'axisCenteredZero',
           'axisSoftMin',
           'barAlignment',
+          'barWidthFactor',
           'fillBelowTo',
           'lineInterpolation',
           'lineStyle',

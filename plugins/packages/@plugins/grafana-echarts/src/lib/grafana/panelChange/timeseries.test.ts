@@ -137,6 +137,13 @@ describe('timeseriesAdapter.translate', () => {
       expect(translate(panel).options.barWidth).toBe(30);
     });
 
+    // #128: the cartesian panel reads the factor of each field.
+    it('keeps an override of barWidthFactor', () => {
+      const properties = [{ id: 'custom.barWidthFactor', value: 0.2 }];
+      const overrides = [{ matcher: { id: 'byName', options: 'a' }, properties }];
+      expect(translate({ fieldConfig: { overrides } }).fieldConfig.overrides[0].properties).toEqual(properties);
+    });
+
     it('writes no bar width when no series draws bars', () => {
       expect(translate({ fieldConfig: { defaults: { custom: { barWidthFactor: 0.5 } } } }).options).not.toHaveProperty(
         'barWidth'
@@ -365,9 +372,7 @@ describe('timeseriesAdapter.translate', () => {
   it('removes an override that has no property of the cartesian panel', () => {
     const panel = {
       fieldConfig: {
-        overrides: [
-          { matcher: { id: 'byName', options: 'a' }, properties: [{ id: 'custom.barWidthFactor', value: 1 }] },
-        ],
+        overrides: [{ matcher: { id: 'byName', options: 'a' }, properties: [{ id: 'custom.barMaxWidth', value: 1 }] }],
       },
     };
     expect(translate(panel).fieldConfig.overrides).toEqual([]);

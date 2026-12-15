@@ -45,6 +45,7 @@ const PASSTHROUGH_CUSTOM_KEYS = [
  */
 const OVERRIDE_CUSTOM_KEYS = [
   ...PASSTHROUGH_CUSTOM_KEYS,
+  'barWidthFactor',
   'lineInterpolation',
   'fillOpacity',
   'lineWidth',
@@ -106,7 +107,7 @@ const translateOtherProperty = (id: string, value: unknown) => {
 /**
  * The overrides with the properties that the cartesian panel has. The other properties have a diagnostic
  *, or an `ignored` status. An override of `lineWidth`, `fillOpacity`,
- * `pointSize` or `showPoints` is kept: the cartesian panel reads these settings per field.
+ * `pointSize`, `showPoints` or `barWidthFactor` is kept: the cartesian panel reads these settings per field.
  */
 const translateOverrides = (overrides: CoreOverride[], panelMode: string): FieldConfigSource['overrides'] =>
   overrides.flatMap((override) => {
@@ -153,8 +154,8 @@ const CORE_BAR_WIDTH_FACTOR = 0.6;
 /**
  * The cartesian "Bar width" (`barWidth`, a percent) from `custom.barWidthFactor` of the defaults, when the defaults
  * or an override draw bars. Core sizes a bar as the factor times the smallest gap between two points (uPlot
- * `paths.bars` `size`). ECharts sizes a time-axis bar percent from the same gap. The cartesian panel has no bar width
- * for each field, so an override of the factor has the `cosmetic` override status.
+ * `paths.bars` `size`). ECharts sizes a time-axis bar percent from the same gap. An override keeps the factor
+ * (`OVERRIDE_CUSTOM_KEYS`): the cartesian panel reads it per field.
  * Core: https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/config/UPlotSeriesBuilder.ts
  * uPlot: https://github.com/leeoniya/uPlot/blob/master/src/paths/bars.js
  * ECharts: https://echarts.apache.org/en/option.html#series-bar.barWidth

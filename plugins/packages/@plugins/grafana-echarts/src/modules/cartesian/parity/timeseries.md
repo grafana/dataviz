@@ -47,6 +47,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Gradient mode                                                              | per-field `gradientMode`: None, Opacity and Hue on line series. Scheme draws as None; bars draw no gradient           | Partial   |
 | Fill below to                                                              | per-field `fillBelowTo` (override only): a band of two hidden stacked line series; not for stacked series or two axes | Partial   |
 | Bar alignment                                                              | per-field `barAlignment`: a bar series of Before or After is on a hidden x axis, moved by the ECharts `barGap`        | Supported |
+| Bar width factor                                                           | panel `barWidth` (a percent); per-field `barWidthFactor` (override only) -> `series.barWidth` of the field            | Supported |
 | Transform (Negative Y)                                                     | per-field `transform`; Constant is not supported                                                                      | Partial   |
 | Connect null values                                                        | per-field `spanNulls` (Default tier): `true` -> `connectNulls`; a threshold (ms) spans shorter gaps                   | Supported |
 | Disconnect values                                                          | per-field `insertNulls`: a threshold (ms) adds a null row at each longer gap between two rows (`insertNullRows`)      | Supported |

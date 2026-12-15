@@ -125,3 +125,30 @@ describe('bar style', () => {
     expect(Math.abs(after.x - time)).toBeLessThan(1);
   });
 });
+
+// Core Time series "Bar width factor" (#128): the factor of a field wins over the panel "Bar width".
+describe('bar width factor of a field', () => {
+  it('draws the bars of the field with its factor and the other bars with the panel width', async () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: timeFrame('A', [1, 2, 3], []).fields[0].values },
+        { name: 'narrow', type: FieldType.number, values: [10, 20, 30], config: { custom: { barWidthFactor: 0.2 } } },
+        { name: 'panel', type: FieldType.number, values: [30, 20, 10] },
+      ],
+    });
+    const rects = barRects((await renderBars([frame], { barWidth: 80 })).series);
+    expect(rects[0].width / rects[3].width).toBeCloseTo(0.25, 1);
+  });
+
+  it('keeps the edge of an aligned bar at its time', async () => {
+    const first = async (custom: Record<string, unknown>) => {
+      const frame = timeFrame('A', [1, 2, 3], [10, 20, 30]);
+      frame.fields[1].config = { custom };
+      return barRects((await renderBars([frame], { barWidth: 80 })).series)[0];
+    };
+    const center = await first({});
+    const after = await first({ barAlignment: 1, barWidthFactor: 0.2 });
+    expect(Math.abs(after.x - (center.x + center.width / 2))).toBeLessThan(1);
+    expect(after.width / center.width).toBeCloseTo(0.25, 1);
+  });
+});

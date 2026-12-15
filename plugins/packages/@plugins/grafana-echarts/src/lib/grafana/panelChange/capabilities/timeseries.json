@@ -169,11 +169,9 @@
     },
     "custom.barWidthFactor": {
       "status": "supported",
-      "overrideStatus": "cosmetic",
       "ignoredWhen": {
         "fieldConfig.defaults.custom.drawStyle": [null, "line", "points"]
-      },
-      "note": "The chart draws each bar with the bar width of the panel."
+      }
     },
     "custom.insertNulls": {
       "status": "supported"

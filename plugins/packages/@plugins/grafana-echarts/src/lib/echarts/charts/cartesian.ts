@@ -53,7 +53,7 @@ import { isHorizontalBars, resolvePanelStacking } from 'lib/echarts/options/bars
 import {
   cartesianCategoryDefaultOptions,
   cartesianTimeDefaultOptions,
-  getBarWidthPercent,
+  getAlignmentBarWidth,
   getCartesianAxisStyle,
   getTimeAxisBounds,
   getXTickRotate,
@@ -143,7 +143,8 @@ function buildTimeOption(
   const alignmentAxes = getBarAlignmentAxes(timeCtx);
   const alignmentBar = (axis: number) => ({
     xAxisIndex: axis + 1,
-    barWidth: `${getBarWidthPercent(options.barWidth)}%`,
+    // The column and its empty column have one width: the width of the first series of the axis.
+    barWidth: getAlignmentBarWidth(cartSeries[alignmentAxes[axis].seriesIndexes[0]]),
     barGap: alignmentAxes[axis].alignment === BarAlignment.Before ? '0%' : '-200%',
   });
   const indexedSeries = cartSeries.map((cartesian, i) => {

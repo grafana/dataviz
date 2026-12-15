@@ -29,6 +29,11 @@ describe('resolveFieldStyleOptions', () => {
     });
   });
 
+  it('changes the bar width factor of the field into the bar width percent', () => {
+    expect(resolveFieldStyleOptions(field({ barWidthFactor: 0.25 }), { ...options, barWidth: 60 }).barWidth).toBe(25);
+    expect(resolveFieldStyleOptions(field({ barWidthFactor: 0 }), options)).toBe(options);
+  });
+
   it('ignores a value that is not valid', () => {
     expect(resolveFieldStyleOptions(field({ lineWidth: 'x', showPoints: 'sometimes' }), options)).toBe(options);
   });
