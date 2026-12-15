@@ -148,7 +148,7 @@
       "datasource": {
         "type": "grafana-testdata-datasource"
       },
-      "description": "This Sankey chart uses the same seven links as the Chord chart. It removes the `db -> api` link to break the cycle. A notice at the bottom left reports the removed link.",
+      "description": "This Sankey chart uses the same seven links as the Chord chart. It removes the `db -> api` link to break the cycle. A notice reports the removed link.",
       "fieldConfig": {
         "defaults": {
           "color": {

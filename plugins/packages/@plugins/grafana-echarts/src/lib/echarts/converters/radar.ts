@@ -1,17 +1,19 @@
 import { type DataFrame, type FieldConfigSource, type GrafanaTheme2 } from '@grafana/data';
-import { frameToMultivariate, type MultivariateItem } from 'lib/echarts/converters/multivariate';
+import { clampToAxis, frameToMultivariate, type MultivariateItem } from 'lib/echarts/converters/multivariate';
+import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 
 /**
  * A single radar axis.
  *
- * `name` is the label drawn at the tip of the axis, and `max` (optional) fixes
- * the outer bound of that axis. When `max` is omitted, ECharts auto-scales the
- * axis from the data, which is why we only set it when we actually have data.
+ * `name` is the label drawn at the tip of the axis. `min` and `max` (optional) fix
+ * the center and the outer bound of that axis. When one is omitted, ECharts
+ * auto-scales that side from the data.
  *
  * See https://echarts.apache.org/en/option.html#radar.indicator
  */
 export interface RadarIndicator {
   name: string;
+  min?: number;
   max?: number;
 }
 
@@ -47,8 +49,12 @@ export interface RadarData {
  * A thin adapter over the multivariate model (see `converters/multivariate.ts`):
  * - Each number field is one axis (indicator).
  * - Each visible row is one polygon. A row hidden by the legend toggle draws no polygon.
- * - The `max` of each indicator is the largest value of the visible polygons on that axis,
- *   so the outer ring fits the data. It is not set when the axis has no value (ECharts then auto-scales).
+ * - The `min` and `max` of each indicator are the standard Min and Max options of its field.
+ *   A value outside that range draws at the nearest bound (see `clampToAxis`).
+ * - When Max is not set, `max` is the largest value of the visible polygons on that axis, so the
+ *   outer ring fits the data. When that largest value is not above Min, `max` is a bound above Min,
+ *   so each polygon draws at the center of that axis. It is not set when the axis has no value
+ *   (ECharts then auto-scales).
  *
  * See https://echarts.apache.org/en/option.html#radar
  *
@@ -67,23 +73,30 @@ export function radarToEChartsOption(
 
   const items = model.items.filter((item) => !item.hidden);
 
-  const data: RadarPolygon[] = items.map((item) => ({
-    name: item.name,
-    value: item.values,
-    itemStyle: { color: item.color },
-  }));
-
-  const indicator: RadarIndicator[] = model.axes.map(({ name }, axis) => {
-    let max: number | undefined = undefined;
-    for (const item of items) {
-      const value = item.values[axis];
-      if (value !== null && (max === undefined || value > max)) {
-        max = value;
+  const indicator: RadarIndicator[] = model.axes.map(({ name, field }, axis) => {
+    let { min, max } = getFieldMinMax(field);
+    if (max === undefined) {
+      for (const item of items) {
+        const value = item.values[axis];
+        if (value !== null && (max === undefined || value > max)) {
+          max = value;
+        }
+      }
+      // A data max at or below Min gives an axis with no length, and ECharts alone does not keep Min at
+      // the center. Any bound above Min does: each value is then at or below Min and draws at the center.
+      if (min !== undefined && max !== undefined && max <= min) {
+        max = min + Math.max(1, Math.abs(min));
       }
     }
 
-    return max === undefined ? { name } : { name, max };
+    return { name, ...(min !== undefined && { min }), ...(max !== undefined && { max }) };
   });
+
+  const data: RadarPolygon[] = items.map((item) => ({
+    name: item.name,
+    value: item.values.map((value, axis) => clampToAxis(value, indicator[axis])),
+    itemStyle: { color: item.color },
+  }));
 
   return { indicator, data, items };
 }

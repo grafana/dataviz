@@ -2,14 +2,7 @@
 // The stat panel uses it. This file has no ECharts code.
 // It gives the ranges of the `Sparkline` component of `@grafana/ui`:
 // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/Sparkline/utils.ts
-import {
-  type FieldSparkline,
-  FieldType,
-  guessDecimals,
-  isLikelyAscendingVector,
-  roundDecimals,
-  sortDataFrame,
-} from '@grafana/data';
+import { type FieldSparkline, FieldType, guessDecimals, roundDecimals, sortDataFrame } from '@grafana/data';
 
 /** A closed range `[min, max]`. */
 export type SparklineRange = [number, number];
@@ -27,11 +20,31 @@ export interface SparklineRect {
 /** The sparkline with its rows in ascending x order, as `preparePlotFrame` of core. */
 export function prepareSparkline(sparkline: FieldSparkline): FieldSparkline {
   const { x, y } = sparkline;
-  if (!x || isLikelyAscendingVector(x.values)) {
+  if (!x || isAscending(x.values)) {
     return sparkline;
   }
   const frame = sortDataFrame({ fields: [x, y], length: y.values.length }, 0);
   return { ...sparkline, x: frame.fields[0], y: frame.fields[1] };
+}
+
+/**
+ * Whether each value is larger than the value before it, with empty values skipped. Core uses
+ * `isLikelyAscendingVector`, which checks only some of the values, so it does not see two rows that are swapped
+ * between two of them. This function checks every value.
+ */
+function isAscending(values: ArrayLike<number | null | undefined>): boolean {
+  let previous: number | undefined;
+  for (let i = 0; i < values.length; i++) {
+    const value = values[i];
+    if (value == null) {
+      continue;
+    }
+    if (previous !== undefined && value <= previous) {
+      return false;
+    }
+    previous = value;
+  }
+  return true;
 }
 
 /**

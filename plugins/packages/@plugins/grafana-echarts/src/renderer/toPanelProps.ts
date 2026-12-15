@@ -72,8 +72,9 @@ export const toPanelProps = (spec: VizSpec, entry: PanelEntry): SpecPanelProps =
 
 /**
  * `toPanelProps`, and the number of series that the `series-truncated` cut leaves out (`state.19`). The cut runs
- * before the field overrides, only for the families of `TRUNCATED_FAMILIES`. A candlestick or boxplot is not cut: it
- * draws one series from several number fields of the first frame, as `PanelContent` resolves the series type.
+ * before the field overrides, only for the families of `TRUNCATED_FAMILIES`. A candlestick is not cut: it
+ * draws one series from several number fields of the first frame, as `PanelContent` resolves the series type. A
+ * boxplot draws one series for each frame, so its cut keeps the first frames.
  */
 export function preparePanel(
   spec: VizSpec,
@@ -97,13 +98,17 @@ export function preparePanel(
   // Default mode, the panel draws each `advanced` option with its default (`applyEditorModeDefaults`).
   const options: PanelOptions = { ...specOptions, [editorModePath]: 'advanced' };
   const data = toSpecData(spec, entry);
-  const multiValue = isMultiValueSeriesType(resolveSeriesType(options[seriesTypePath], data.series, entry.family));
-  const cut =
-    TRUNCATED_FAMILIES.has(entry.family) && !multiValue
-      ? truncateSeries(data.series, MAX_SERIES, {
-          keepFramesWithNoNumberField: TEXT_FIELD_FAMILIES.has(entry.family),
-        })
-      : { series: data.series, omitted: 0 };
+  const seriesType = resolveSeriesType(options[seriesTypePath], data.series, entry.family);
+  let cut = { series: data.series, omitted: 0 };
+  if (seriesType === 'boxplot') {
+    // shortcut: this counts each frame as one series, also a frame that the boxplot does not draw. Upgrade when
+    // a viz spec mixes boxplot frames with other frames.
+    cut = { series: data.series.slice(0, MAX_SERIES), omitted: Math.max(0, data.series.length - MAX_SERIES) };
+  } else if (TRUNCATED_FAMILIES.has(entry.family) && !isMultiValueSeriesType(seriesType)) {
+    cut = truncateSeries(data.series, MAX_SERIES, {
+      keepFramesWithNoNumberField: TEXT_FIELD_FAMILIES.has(entry.family),
+    });
+  }
   const series = applyFieldOverrides({
     data: cut.series,
     fieldConfig,

@@ -4,7 +4,7 @@ How every plugin package gets built, checked and tested, and why it is built the
 
 | workflow | runs on | does |
 |---|---|---|
-| `ci.yml` | every PR and push to main | Format, lint, type-check and unit tests for all packages, then builds each plugin the packages publish |
+| `ci.yml` | every PR and push to main | Format, lint, type-check and unit tests for all packages, then builds each plugin the packages publish. A second job installs and builds from the relations publish directory, as `cd.yml` does |
 | `plugin-ci.yml` | every PR and push to main | Grafana API compatibility (levitate) per plugin, and Playwright e2e per package |
 | `plugin-bundle-stats.yml` | every PR and push to main | Bundle size per plugin, compared against main |
 | `renderer.yml` | every PR and push to main | The viz contract Renderer of grafana-echarts: bundle checks and the sandbox test ([docs/renderer.md](../../plugins/packages/@plugins/grafana-echarts/docs/renderer.md)) |
@@ -144,8 +144,9 @@ Non-trivial step logic lives in `.github/scripts/` and `discover-plugins/`, not 
 so it can be tested. Run the tests locally before pushing:
 
 ```bash
+pnpm --dir plugins install
 node --test --test-concurrency=1 '.github/tests/*.test.ts'
-plugins/node_modules/.bin/tsc -p .github/tests   # type-check, after pnpm install in plugins/
+plugins/node_modules/.bin/tsc -p .github/tests   # type-check
 ```
 
 They cover discovery, the scripts (with a fake `pnpm`, so nothing is really built), and security rules for

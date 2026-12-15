@@ -1,5 +1,6 @@
 import { type VisualizationSuggestionsSupplier } from '@grafana/data';
 import { seriesTypePath } from 'editor/constants';
+import { pieLabelsPath } from 'editor/pie';
 import { type EChartsFieldConfig } from 'editor/types';
 import { scoreHierarchy } from 'lib/echarts/charts/fitness';
 import { previewCardOptions } from 'lib/echarts/charts/suggestionCards';
@@ -23,7 +24,8 @@ export const hierarchySuggestionsSupplier: VisualizationSuggestionsSupplier<Pane
     return;
   }
 
-  const cardOptions = previewCardOptions();
+  // No labels on a card, as on the part-to-whole cards: long series names do not fit at card size.
+  const cardOptions = previewCardOptions({ options: { [pieLabelsPath]: [] } });
   return [
     { name: 'Treemap', score, options: { [seriesTypePath]: 'treemap' }, cardOptions },
     { name: 'Sunburst', score, options: { [seriesTypePath]: 'sunburst' }, cardOptions },

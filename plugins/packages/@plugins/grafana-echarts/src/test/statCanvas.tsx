@@ -143,6 +143,14 @@ export const linkedFrame = (count: number) =>
     ],
   });
 
+/** A table with a text field and a number field, and no time field. */
+export const tableFrame = toDataFrame({
+  fields: [
+    { name: 'host', type: FieldType.string, values: ['web-1', 'web-2', 'db-1'] },
+    { name: 'requests', type: FieldType.number, values: [120, 85, 42] },
+  ],
+});
+
 /** `count` series over time, each in one field of one wide frame. */
 export const seriesFrame = (count: number) =>
   toDataFrame({

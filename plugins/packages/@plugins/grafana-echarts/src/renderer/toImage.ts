@@ -16,6 +16,22 @@ export const TOOLBAR_ATTRIBUTE = 'data-viz-toolbar';
 // biome-ignore lint/suspicious/noControlCharactersInRegex: the control characters are what the expression removes.
 const XML_ILLEGAL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g;
 
+/**
+ * One half of a surrogate pair without the other half, for example in a series name that a data source cut in the
+ * middle of an emoji. `encodeURIComponent` throws a `URIError` for it.
+ * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent
+ */
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
+/**
+ * Makes text that an SVG image can contain: removes the characters that XML 1.0 does not allow, and replaces each
+ * lone surrogate with U+FFFD, as `String.prototype.toWellFormed` does.
+ * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/toWellFormed
+ */
+export function toXmlText(text: string): string {
+  return text.replace(XML_ILLEGAL, '').replace(LONE_SURROGATE, '\uFFFD');
+}
+
 /** https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-width */
 const NO_SCROLLBARS = '\n* { scrollbar-width: none !important; }';
 
@@ -65,13 +81,21 @@ export async function toImage(view: HTMLElement, theme: GrafanaTheme2, message?:
     }
   });
   // A copy of a canvas is empty, so an image of the canvas replaces it. ECharts draws its chart again at `scale`,
-  // so the chart is sharp on a screen with a lower pixel ratio. A chart with more than one canvas gets the full
-  // image for each one, which shows the same.
+  // so the chart is sharp on a screen with a lower pixel ratio. That image has all the canvas layers of the chart,
+  // so only the first canvas of a chart gets it. A second copy on top makes each transparent color stronger.
   // https://echarts.apache.org/en/api.html#echartsInstance.getDataURL
   const canvases = view.querySelectorAll('canvas');
+  const drawn = new Set<HTMLElement>();
   copy.querySelectorAll('canvas').forEach((canvas, index) => {
     const host = canvases[index].closest<HTMLElement>('[_echarts_instance_]');
+    if (host && drawn.has(host)) {
+      canvas.remove();
+      return;
+    }
     const chart = host ? getInstanceByDom(host) : undefined;
+    if (host && chart) {
+      drawn.add(host);
+    }
     const img = document.createElement('img');
     img.src = chart ? chart.getDataURL({ type: 'png', pixelRatio: scale }) : canvases[index].toDataURL();
     img.style.cssText = canvas.style.cssText;
@@ -104,9 +128,10 @@ export async function toImage(view: HTMLElement, theme: GrafanaTheme2, message?:
   const rootFontSize = getComputedStyle(document.documentElement).fontSize;
 
   // `XMLSerializer` gives the XHTML that a `foreignObject` needs. It keeps the control characters that XML does not
-  // allow, for example in a label of a data source, and the image does not decode with one.
+  // allow, for example in a label of a data source, and the image does not decode with one. It also keeps lone
+  // surrogates, and `encodeURIComponent` throws for one.
   // https://developer.mozilla.org/en-US/docs/Web/API/XMLSerializer https://www.w3.org/TR/xml/#charsets
-  const xhtml = new XMLSerializer().serializeToString(html).replace(XML_ILLEGAL, '');
+  const xhtml = toXmlText(new XMLSerializer().serializeToString(html));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" style="font-size:${rootFontSize}"><foreignObject width="100%" height="100%">${xhtml}</foreignObject></svg>`;
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;

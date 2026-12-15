@@ -1,4 +1,5 @@
 import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
+import { formatPieShare } from 'lib/echarts/converters/pie';
 import { formatEChartsValue } from 'lib/echarts/style';
 import {
   type HierarchyTooltipContext,
@@ -43,6 +44,13 @@ export function buildHierarchyTooltipModel(
     ];
     if (hovered?.self != null) {
       rows.push({ label: 'Self', value: formatEChartsValue(hovered.self, ctx.formatValue) });
+    }
+    // The share of the node, as the core Pie chart tooltip shows the percent.
+    if (hovered?.value != null && ctx.total) {
+      rows.push({ label: 'Of total', value: formatPieShare(hovered.value, ctx.total) });
+    }
+    if (hovered?.value != null && hovered.parentValue) {
+      rows.push({ label: 'Of parent', value: formatPieShare(hovered.value, hovered.parentValue) });
     }
     // Item chart: the hovered node's name is the header label.
     return { header: { label: hovered?.name ?? String(param?.name ?? ''), value: '' }, rows, source };

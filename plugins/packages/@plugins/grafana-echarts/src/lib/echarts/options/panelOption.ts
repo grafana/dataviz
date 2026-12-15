@@ -82,7 +82,10 @@ export function buildPanelChartOption(
   // (`applyEditorModeDefaults`), so both branches use the normalized `options`.
   // - **histogram** mode of the cartesian panel, because a hidden field still counts for the automatic
   //   bucket size, as core. The histogram hides the bars of the field (see `buildHistogramOption`).
+  // - **boxplot**, because its legend rows are frames, so the override names no field. The strip then removes
+  //   the fields of every frame. The boxplot drops hidden series in `buildMultiValueOption`.
   const hidesItsOwnMarks =
+    rawCtx.seriesType === 'boxplot' ||
     partToWholeSeriesTypes.includes(rawCtx.seriesType) ||
     isRelationsSeriesType(rawCtx.seriesType) ||
     isHierarchySeriesType(rawCtx.seriesType) ||

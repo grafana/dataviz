@@ -84,6 +84,7 @@ export const SCHEMAS: Record<string, ValueSchema> = {
   colorByField: string,
   // The chart uses the first zone: an IANA name, `utc` or `browser` (`resolveTimeZone`).
   timezone: { type: 'array', items: string },
+  hierarchyLevels: { type: 'array', items: string },
   'reduceOptions.fields': string,
   'reduceOptions.calcs': { type: 'array', items: { enum: fieldReducers.list().map((reducer) => reducer.id) } },
   // One label content, or a list of them. The default is one.
@@ -216,6 +217,7 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
       'custom.transform',
       'custom.lineStyle',
       'custom.spanNulls',
+      'custom.insertNulls',
       'custom.fillBelowTo',
       'custom.lineInterpolation',
       'custom.barAlignment',

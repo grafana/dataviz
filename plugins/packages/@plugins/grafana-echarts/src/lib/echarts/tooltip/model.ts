@@ -203,7 +203,9 @@ export function buildTooltipModel(
         resolveField
       )
     );
-    return { header, rows };
+    // The rows have the dimension names, so the header names the series of the one hovered item.
+    const label = items.length === 1 ? getLabel(items[0], header.value) : '';
+    return { header: label ? { ...header, label } : header, rows };
   }
 
   const rows: TooltipRow[] = ordered.flatMap((item) => {

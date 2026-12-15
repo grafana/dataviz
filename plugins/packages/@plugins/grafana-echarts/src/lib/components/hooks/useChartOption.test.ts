@@ -90,12 +90,14 @@ describe('useChartOption', () => {
 
   it('arms the time-brush cursor when the option carries a brush', () => {
     buildOption.mockReturnValue({ brush: {} });
-    const { chart, dispatched } = createFakeChart();
+    const { chart, dispatched, setOptionCalls } = createFakeChart();
 
     renderHook(() => useChartOption(chart, ctx, options));
 
     // `notMerge` recreates the brush component, so the cursor is re-armed here.
     expect(dispatched).toEqual([ENABLE_TIME_BRUSH_ACTION]);
+    // The brush action runs the update, so `setOption` does not: the chart draws one time.
+    expect(setOptionCalls[0].opts).toEqual({ notMerge: true, lazyUpdate: true });
   });
 
   it('does not dispatch a cursor action for a graph-like option', () => {
@@ -187,6 +189,19 @@ describe('useChartOption', () => {
     expect(buildOption).toHaveBeenLastCalledWith(ctx, expect.objectContaining({ plotWidth: 400, plotHeight: 300 }));
     rerender({ plotHeight: 240 });
     expect(buildOption).toHaveBeenCalledTimes(1);
+  });
+
+  it('rebuilds for a panel resize when the family has a layout in pixels', () => {
+    buildOption.mockReturnValue({ series: [] });
+    const { chart } = createFakeChart();
+    const { rerender } = renderHook(
+      ({ plotWidth }) => useChartOption(chart, ctx, { ...options, plotWidth, rebuildOnResize: true }),
+      { initialProps: { plotWidth: 400 } }
+    );
+
+    rerender({ plotWidth: 240 });
+    expect(buildOption).toHaveBeenCalledTimes(2);
+    expect(buildOption).toHaveBeenLastCalledWith(ctx, expect.objectContaining({ plotWidth: 240, plotHeight: 300 }));
   });
 
   it('rebuilds a changed context with the latest plot size', () => {

@@ -9,6 +9,7 @@ import { EChart } from './EChart';
 import { useGeoInstanceState } from './hooks/useGeoInstanceState';
 import { useLegend } from './hooks/useLegend';
 import { useLegendHighlight } from './hooks/useLegendHighlight';
+import { usePanelNotices } from './hooks/usePanelNotices';
 import { type ChartContentProps } from './types';
 
 export const ChartContent: React.FC<ChartContentProps> = ({
@@ -34,6 +35,9 @@ export const ChartContent: React.FC<ChartContentProps> = ({
   // Advisories for renders where the chart had to change the data to draw it
   // (e.g. the sankey cycle policy). Most families supply none.
   const notices = useMemo(() => chartModule.getNotices?.(chartContext) ?? [], [chartModule, chartContext]);
+  // Hosts with `PanelContext.notices` show the notices in the panel header. `ChartNotices`
+  // is the fallback for hosts without the API.
+  const hostNotices = usePanelNotices(notices);
 
   // The roam action the corner zoom buttons dispatch, or `undefined` for a family or a
   // render with no zoomable view. Only relations supplies one — see `ChartZoomControls`
@@ -77,9 +81,9 @@ export const ChartContent: React.FC<ChartContentProps> = ({
         const chartHeight = vizHeight - (timeline != null ? TIME_SLIDER_HEIGHT : 0);
         return (
           <div style={{ width: vizWidth, height: vizHeight, display: 'flex', flexDirection: 'column' }}>
-            {/* Positioned so `ChartNotices` can pin itself to the *chart's* corner —
-                the corner controls anchor to the reduced box, so the zoom buttons and
-                the slider cannot collide. */}
+            {/* Positioned so the fallback `ChartNotices` badge can pin itself to the
+                *chart's* corner — the corner controls anchor to the reduced box, so the
+                zoom buttons and the slider cannot collide. */}
             <div style={{ position: 'relative', width: vizWidth, height: chartHeight }}>
               <EChart
                 chartContext={chartContext}
@@ -93,7 +97,7 @@ export const ChartContent: React.FC<ChartContentProps> = ({
                 instanceRef={chartInstanceRef}
                 relationsViewRef={relationsViewRef}
               />
-              <ChartNotices notices={notices} />
+              {hostNotices === undefined && <ChartNotices notices={notices} />}
               <GeoMarkersLegend legends={markerLegends} />
               <ChartZoomControls
                 action={zoomAction}

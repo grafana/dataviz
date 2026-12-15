@@ -2,6 +2,7 @@ import { getDisplayProcessor } from '@grafana/data';
 import { TooltipDisplayMode } from '@grafana/schema';
 import { type VizLegendItem } from '@grafana/ui';
 import { debug, LOG_LEVELS } from 'development';
+import { type VisualMapComponentOption } from 'echarts/types/dist/shared';
 import type { TimeAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
 import {
   type CartesianAxisOption,
@@ -26,7 +27,9 @@ import {
   getBinnedHeatmapYAxis,
   getBinnedHeatmapYFormatter,
 } from 'lib/echarts/options/binnedHeatmap';
+import { HEATMAP_LARGE_THRESHOLD } from 'lib/echarts/options/constants';
 import { getHeatmapColorAt } from 'lib/echarts/options/heatmapVisualMap';
+import { getLargeBinnedHeatmapSeries } from 'lib/echarts/options/largeBinnedHeatmap';
 import { getValueFormatter } from 'lib/echarts/style';
 import { type BinnedHeatmapTooltipContext } from 'lib/echarts/tooltip/types';
 import {
@@ -41,6 +44,7 @@ import { calculateHeatmapFrames } from 'lib/grafana/heatmap/calculate';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { type EChartsFrame } from 'lib/grafana/types';
 import { type HeatmapColorScalePlacement, type HeatmapYBucketScale, type PanelOptions } from 'types';
+import { buildTimeAnnotationSeries, getAnnotationLaneMargin } from './annotations';
 import {
   type BaseOptionParts,
   type ChartContext,
@@ -48,8 +52,19 @@ import {
   type EChartSingleValueCartesianSeries,
 } from './types';
 
+/** The canvas layer of the cells and the axes in large mode. It is below the default layer. */
+const LARGE_MODE_ZLEVEL = -1;
+
 /** A single entry in the binned heatmap composite series (custom cells + cartesian overlays). */
 type BinnedHeatmapSeries = Exclude<NonNullable<EChartBinnedHeatmapOption['series']>, unknown[]>;
+
+/**
+ * The annotation lines and markers of the time x axis. A region has a line at each edge and no
+ * band, as core Heatmap (`canvasRegionRendering={false}`): a band changes the cell colors.
+ * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/heatmap/HeatmapPanel.tsx
+ */
+const buildAnnotationSeries = (ctx: ChartContext<HeatmapSeriesType>) =>
+  buildTimeAnnotationSeries(ctx, { regionOpacity: 0 });
 
 /**
  * Frames drawn as cartesian overlays (line/bar/scatter) on top of the heatmap cells, selected by the per-field override.
@@ -144,7 +159,18 @@ export function buildBinnedHeatmapOption(
     formatDisplayValue,
   });
 
-  const series = buildSeries(heatmap, ctx, options, cartSeries, overlayAxes, {
+  // shortcut: with a cartesian overlay, the cell layer keeps one element for each cell, because the All
+  // tooltip of ECharts reads the value of the nearest item. Upgrade if a large heatmap with an overlay is slow.
+  const large = cartSeries.length === 0 && heatmap.cells.length >= HEATMAP_LARGE_THRESHOLD;
+  // In large mode, the cells and the axes are on a canvas layer below the default layer. Each hover of a cell
+  // moves the axis pointer and the marker of the color scale. On the layer of the cells, each move paints all
+  // cells again, which takes 60 ms at 500,000 cells. The axes go with the cells, so their split lines stay
+  // below the cells.
+  // https://echarts.apache.org/en/option.html#series-custom.zlevel
+  const layered: PanelOptions = large
+    ? { ...options, zLevel: { series: LARGE_MODE_ZLEVEL, axis: LARGE_MODE_ZLEVEL, ...options.zLevel } }
+    : options;
+  const series = buildSeries(heatmap, ctx, layered, cartSeries, overlayAxes, large ? visualMap : undefined, {
     theme,
     timeZone,
     formatValue: formatCellValue,
@@ -153,9 +179,9 @@ export function buildBinnedHeatmapOption(
     formatY: getBinnedHeatmapYFormatter(options.yAxis),
     colorOf: (value) => getHeatmapColorAt(visualMap, value),
   });
-  const yAxis = buildYAxisOption(heatmap, axisStyle, options, overlayAxes, plotHeight);
+  const yAxis = buildYAxisOption(heatmap, axisStyle, layered, overlayAxes, plotHeight);
   const grid = buildGridOption(isGrafanaLegend, options, overlayAxes, placement);
-  const xAxis = buildXAxisOption(heatmap, ctx, axisStyle, plotWidth);
+  const xAxis = buildXAxisOption(heatmap, ctx, axisStyle, plotWidth, large ? layered.zLevel?.axis : undefined);
 
   return { ...cartesianTimeDefaultOptions, grid, xAxis, yAxis, series, visualMap };
 }
@@ -173,12 +199,9 @@ function buildEmptyBinnedHeatmapOption(
   placement: HeatmapColorScalePlacement,
   plotWidth: number | undefined
 ): EChartBinnedHeatmapOption {
-  const { options, timeRange, timeZone } = ctx;
+  const { options } = ctx;
 
-  const xAxis = mergeAxisStyle<XAXisOption>(cartesianTimeDefaultOptions.xAxis, axisStyle, {
-    ...getTimeAxisBounds(timeRange),
-    ...getTimeXTicks(timeRange, timeZone, plotWidth),
-  });
+  const xAxis = buildXAxisOption(null, ctx, axisStyle, plotWidth);
   const yAxis = mergeAxisStyle<YAXisOption>(cartesianTimeDefaultOptions.yAxis, axisStyle, {
     zlevel: options.zLevel?.axis,
   });
@@ -188,7 +211,7 @@ function buildEmptyBinnedHeatmapOption(
     grid: getHeatmapGrid(placement, isGrafanaLegend ? undefined : options.legend),
     xAxis,
     yAxis,
-    series: [],
+    series: buildAnnotationSeries(ctx),
   };
 }
 
@@ -212,25 +235,31 @@ const buildYAxisOption = (
   return yAxis;
 };
 
+/** The x axis. With no heatmap (each series is hidden), it is the time axis. */
 const buildXAxisOption = (
-  heatmap: BinnedHeatmapData,
+  heatmap: BinnedHeatmapData | null,
   ctx: ChartContext<HeatmapSeriesType>,
   axisStyle: CartesianAxisOption | TimeAxisBaseOption,
-  plotWidth: number | undefined
+  plotWidth: number | undefined,
+  zlevel?: number
 ) => {
   const xAxisIsTime = heatmap?.xIsTime ?? true;
 
-  const getTimeAxisOptions: () => TimeAxisBaseOption = () => ({
-    ...getTimeAxisBounds(ctx.timeRange),
-    ...getTimeXTicks(ctx.timeRange, ctx.timeZone, plotWidth),
-  });
+  const getTimeAxisOptions: () => TimeAxisBaseOption = () => {
+    const ticks = getTimeXTicks(ctx.timeRange, ctx.timeZone, plotWidth);
+    return {
+      ...getTimeAxisBounds(ctx.timeRange),
+      ...ticks,
+      axisLabel: { ...ticks.axisLabel, ...getAnnotationLaneMargin(ctx) },
+    };
+  };
   const getCategoricalAxisOption: () => CartesianAxisOption = () => ({ type: 'value' });
 
   const heatmapAxisExtras: CartesianAxisOption | TimeAxisBaseOption = xAxisIsTime
     ? getTimeAxisOptions()
     : getCategoricalAxisOption();
 
-  return mergeAxisStyle<XAXisOption>(cartesianTimeDefaultOptions.xAxis, axisStyle, heatmapAxisExtras);
+  return mergeAxisStyle<XAXisOption>(cartesianTimeDefaultOptions.xAxis, axisStyle, { ...heatmapAxisExtras, zlevel });
 };
 
 const buildGridOption = (
@@ -251,10 +280,16 @@ const buildSeries = (
   options: PanelOptions,
   cartSeries: EChartSingleValueCartesianSeries[],
   overlayAxes: CartesianYAxes | undefined,
+  /** The color scale, when the cell layer draws in large mode. */
+  largeModeScale: VisualMapComponentOption | undefined,
   tooltipCtx: BinnedHeatmapTooltipContext
 ) => {
   const series: BinnedHeatmapSeries[] = [];
-  series.push(getBinnedHeatmapSeries(heatmap, tooltipCtx, 0, options.zLevel?.series, { cellGap: options.cellGap }));
+  series.push(
+    largeModeScale
+      ? getLargeBinnedHeatmapSeries(heatmap, largeModeScale, tooltipCtx, options.zLevel?.series, options.cellGap)
+      : getBinnedHeatmapSeries(heatmap, tooltipCtx, 0, options.zLevel?.series, { cellGap: options.cellGap })
+  );
   cartSeries.forEach((cartesian, i) => {
     // Overlay series never animate, even when the panel opts in via
     // `animation.enabled`: a series-level `animation` overrides the panel-level
@@ -265,6 +300,10 @@ const buildSeries = (
     // https://echarts.apache.org/en/option.html#series-line.animation
     series.push({ ...cartesian, animation: false, yAxisIndex: (overlayAxes?.seriesYAxisIndex[i] ?? 0) + 1 });
   });
+  // The annotation series go last, so the index of the cells and of each overlay series does not change.
+  if (heatmap.xIsTime) {
+    series.push(...buildAnnotationSeries(ctx));
+  }
   return series;
 };
 

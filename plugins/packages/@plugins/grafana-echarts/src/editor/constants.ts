@@ -103,6 +103,8 @@ export const heatmapSeriesTypes: HeatmapSeriesType[] = ['heatmap'];
  * echarts/converters/hierarchy.ts.
  */
 export const hierarchySeriesTypes: HierarchySeriesType[] = ['treemap', 'sunburst'];
+/** Default of the treemap "Levels shown" option: the levels that the chart shows at one time. */
+export const HIERARCHY_LEAF_DEPTH_DEFAULT = 5;
 /**
  * Hierarchy render types offered by the hierarchy family panel, selected per
  * panel via the panel-level `seriesType`.

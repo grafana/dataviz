@@ -1,3 +1,4 @@
+import { DataTopic, FieldType, toDataFrame } from '@grafana/data';
 import { normalizeCanvasEvents } from 'test/canvas';
 import {
   denseCellsFrame,
@@ -134,6 +135,31 @@ describe('heatmap core parity canvas', () => {
       width,
       height,
     });
+  });
+
+  // Two annotation queries with multi-row markers and the lines on: a line for the point and for each
+  // edge of the region, no band (core Heatmap), a row of markers for each query, and the time labels
+  // under the rows. With no `zLevel`, the chart is on one layer as in a dashboard, so the lines are over the cells.
+  it('annotations: a point and a region in two rows, with lines and no band', async () => {
+    const annotationFrame = (fields: Array<{ name: string; type: FieldType; values: unknown[] }>) =>
+      toDataFrame({ meta: { dataTopic: DataTopic.Annotations }, fields });
+    const { defaultEvents } = await renderHeatmap(
+      [leRowsFrame],
+      { zLevel: undefined, annotations: { multiLane: true, lines: { width: 2 }, regions: { opacity: 0.1 } } },
+      [
+        annotationFrame([
+          { name: 'time', type: FieldType.time, values: [1783139000000] },
+          { name: 'color', type: FieldType.string, values: ['red'] },
+        ]),
+        annotationFrame([
+          { name: 'time', type: FieldType.time, values: [1783143000000] },
+          { name: 'timeEnd', type: FieldType.time, values: [1783145500000] },
+          { name: 'isRegion', type: FieldType.boolean, values: [true] },
+          { name: 'color', type: FieldType.string, values: ['blue'] },
+        ]),
+      ]
+    );
+    expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width, height });
   });
 
   // The bucket (Y) axis: the labels and ticks. The cells and grid are viewer-only context.

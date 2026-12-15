@@ -186,6 +186,35 @@ describe('Panel canvas renders', () => {
           height,
         });
       });
+
+      it('renders two series side by side, with a gap for a missing category', async () => {
+        // The second query has no `Admin` row.
+        const second = toDataFrame({
+          name: 'errors',
+          fields: [
+            { name: 'category', type: FieldType.string, values: ['Sales', 'IT'] },
+            { name: 'min', type: FieldType.number, values: [2, 1] },
+            { name: 'q1', type: FieldType.number, values: [4, 2] },
+            { name: 'median', type: FieldType.number, values: [6, 4] },
+            { name: 'q3', type: FieldType.number, values: [8, 6] },
+            { name: 'max', type: FieldType.number, values: [10, 8] },
+          ],
+        });
+        const { container } = render(
+          getComponent([frame, second], 'boxplot', {
+            zLevel: { series: SERIES_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+          width,
+          height,
+        });
+      });
     });
 
     // Advanced (Bar-chart-parity / ECharts) options. Each case sets one option in

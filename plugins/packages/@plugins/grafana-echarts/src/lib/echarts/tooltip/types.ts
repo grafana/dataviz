@@ -281,6 +281,8 @@ export interface HierarchyTreeItem {
   /** Sunburst only: contrast text for the node color (see `getSunburstSeries`). */
   label?: { color: string };
   children?: HierarchyTreeItem[];
+  /** The value of the parent node, for the share of the parent in the tooltip. */
+  parentValue?: number;
   /** Source row (see `HierarchyNode.sourceRowIndex`) for footer data links. */
   sourceRowIndex?: number;
   /** Source field (see `HierarchyNode.sourceFieldIndex`). An index, because ECharts clones the item. */
@@ -294,6 +296,8 @@ export interface HierarchyTreeItem {
  */
 export interface HierarchyTooltipContext {
   formatValue: ValueFormatter;
+  /** The sum of the visible top-level nodes, for the share of the total. */
+  total?: number;
   /** The numeric fields sizing the nodes; the footer resolves the data links of the field of the node. */
   valueFields?: Field[];
 }

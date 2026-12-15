@@ -66,7 +66,12 @@ const boxplotFrame = (): DataFrame =>
       { name: 'cat', type: FieldType.string, values: ['a', 'b'] },
       { name: 'min', type: FieldType.number, values: [1, 2] },
       { name: 'q1', type: FieldType.number, values: [3, 4] },
-      { name: 'median', type: FieldType.number, values: [5, 6] },
+      {
+        name: 'median',
+        type: FieldType.number,
+        values: [5, 6],
+        config: { color: { mode: 'fixed', fixedColor: '#123456' } },
+      },
       { name: 'q3', type: FieldType.number, values: [7, 8] },
       { name: 'max', type: FieldType.number, values: [9, 10] },
     ],
@@ -275,6 +280,8 @@ describe('tooltip emission through a real ECharts instance', () => {
     expect(emitted).toHaveLength(1);
     const [model] = emitted;
     expect(model.header?.value).toBe('b');
+    // The header names the series, because the rows have the dimension names.
+    expect(model.header?.label).toBe('Boxplot');
     expect(model.rows.map((row) => [row.label, row.value])).toEqual([
       ['Min', '2'],
       ['Q1', '4'],
@@ -282,6 +289,7 @@ describe('tooltip emission through a real ECharts instance', () => {
       ['Q3', '8'],
       ['Max', '10'],
     ]);
+    expect(model.rows.map((row) => row.color)).toEqual(Array(5).fill('#123456'));
     chart.dispose();
   });
 

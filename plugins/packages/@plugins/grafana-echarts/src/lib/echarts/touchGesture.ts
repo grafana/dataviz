@@ -2,7 +2,7 @@ import { type AbsoluteTimeRange } from '@grafana/data';
 import { MIN_PAN_DISTANCE } from 'lib/echarts/timePan';
 import { type NavTarget, type Px, type Rect } from 'lib/echarts/touchNav';
 
-// The decisions of the touch gestures of a cartesian chart (see `useTouchGestures`). They read no chart and no
+// The decisions of the touch gestures of a chart (see `useTouchGestures`). They read no chart and no
 // DOM: the hook gives them the facts of the chart.
 
 /** A move shorter than this is a tap. Longer, the gesture locks to the axis of the move. */
@@ -25,7 +25,10 @@ export type Gesture =
   | { kind: 'pan'; start: Px; perPx: number; clear: Clear; range?: AbsoluteTimeRange }
   | { kind: 'select'; start: Px; axis: 'x' | 'y'; clear: Clear; last: Px; grid: Rect; clearSelection?: Clear }
   // The browser scrolls the page, a pinch ended with a finger still down, or the chart has no use for the drag.
-  | { kind: 'ignore' };
+  | { kind: 'ignore' }
+  // The touch started on an element that ECharts drags (a handle of the heatmap color legend), so ECharts has it.
+  // `id` is the identifier of that touch.
+  | { kind: 'echarts'; id: number };
 
 /** The axis of a drag from `start` to `p`, or `null` for a move shorter than `LOCK_PX`. */
 export function dragAxis(start: Px, p: Px): 'x' | 'y' | null {
@@ -43,6 +46,8 @@ export interface LockFacts {
   msPerPx: number | null;
   /** True for horizontal bars: the data index follows the y axis. */
   horizontalBars: boolean;
+  /** True when a drag on the plot can select a y range: a cartesian chart. */
+  ySelect: boolean;
   /** The pixel of the pinned item, or `null` when the chart does not draw it. */
   pinnedPx: Px | null;
 }
@@ -51,14 +56,14 @@ export interface LockFacts {
 export function lockGesture(
   g: Extract<Gesture, { kind: 'pending' | 'armed' }>,
   axis: 'x' | 'y',
-  { msPerPx, horizontalBars, pinnedPx }: LockFacts
+  { msPerPx, horizontalBars, ySelect, pinnedPx }: LockFacts
 ): Gesture {
   if (g.kind === 'armed') {
     if (g.region === 'xband') {
       return msPerPx !== null ? { kind: 'pan', start: g.start, perPx: msPerPx, clear: g.clear } : { kind: 'ignore' };
     }
     // A time range needs a time x axis. A y range needs a value y axis (not horizontal bars).
-    return (axis === 'x' ? msPerPx !== null : !horizontalBars)
+    return (axis === 'x' ? msPerPx !== null : ySelect && !horizontalBars)
       ? { kind: 'select', start: g.start, axis, clear: g.clear, last: g.start, grid: g.grid }
       : { kind: 'ignore' };
   }

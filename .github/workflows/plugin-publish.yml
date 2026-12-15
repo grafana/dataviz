@@ -8,9 +8,9 @@
 # release-please.yml.
 #
 # Publishing main also deploys: cd.yml triggers the plugins CD Argo Workflow,
-# which bumps the provisioned version in deployment_tools so every stack in
-# that environment gets it. A branch only reaches the catalog, so its
-# <version>+<commit> build can be tried on one stack (a gcom version override)
+# which bumps the provisioned version in the internal deploy configuration, so
+# every stack in that environment gets it. A branch only reaches the catalog, so
+# its <version>+<commit> build can be tried on one stack (a gcom version override)
 # without rolling it out to all of them.
 #
 # Publishing from main uses the version in plugin.json; any other ref publishes
@@ -49,8 +49,7 @@ jobs:
     # Pinned to a tag, not a commit SHA, unlike every other uses: here. cd.yml
     # hard-fails when its caller pins it to a hash, and the GCP workload
     # identity that uploads to GCS and reaches the catalog API trusts cd.yml
-    # only at main or a semver tag (deployment_tools
-    # terraform/modules/gcp_workload_identity_pool/protected-attributes.tf).
+    # only at main or a semver tag (the internal deploy configuration).
     # ci-cd-workflows/v11.3.0 is commit ef2d5f15ea47259e126ed6ea0b63ee3e4c0a73a5.
     uses: grafana/plugin-ci-workflows/.github/workflows/cd.yml@ci-cd-workflows/v11.3.0 # zizmor: ignore[unpinned-uses]
     with:
@@ -61,8 +60,8 @@ jobs:
       # skips the Argo job and reports nothing.
       trigger-argo: ${{ inputs.branch == 'main' }}
       grafana-cloud-deployment-type: provisioned
-      # Defaults: dev and ops deployment_tools PRs auto-merge and auto-approve
-      # once their CI passes. Prod is not an option above.
+      # Defaults: the dev and ops internal deploy configuration PRs auto-merge
+      # and auto-approve once their CI passes. Prod is not an option above.
       disable-github-release: true
       disable-docs-publishing: true
       attestation: true

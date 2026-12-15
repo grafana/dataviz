@@ -246,6 +246,25 @@ describe('preparePanel: the series-truncated cut', () => {
     expect(omittedSeries).toBe(0);
     expect(props.data.series).toHaveLength(11);
   });
+
+  // contract-rule: state.19
+  it('cuts a boxplot by frame, because each frame is one series', () => {
+    const spec = wide('grafana-echartscartesian-panel', 0);
+    const box = (refId: string) => ({
+      schema: { refId, fields: ['min', 'q1', 'median', 'q3', 'max'].map((name) => ({ name, type: FieldType.number })) },
+      data: { values: [[1], [2], [3], [4], [5]] },
+    });
+    const { props, omittedSeries } = preparePanel(
+      {
+        ...spec,
+        panel: { ...spec.panel, options: { ...spec.panel.options, seriesType: 'boxplot' } },
+        data: { ...spec.data, results: { A: { frames: Array.from({ length: 53 }, (_, i) => box(`F${i}`)) } } },
+      },
+      cartesian
+    );
+    expect(omittedSeries).toBe(3);
+    expect(props.data.series).toHaveLength(50);
+  });
 });
 
 // `renderer.35`: the legend state of the user wins over the overrides of each viz spec, and stays until `destroy`.

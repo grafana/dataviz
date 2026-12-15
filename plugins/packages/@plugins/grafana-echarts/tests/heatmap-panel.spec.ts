@@ -1,5 +1,5 @@
 import { expect, test } from '@grafana/plugin-e2e';
-import { type Locator } from '@playwright/test';
+import { huePixels } from './canvasPixels';
 
 // The Heatmap panel in a Grafana instance: only the claims that need the host. The built plugin loads, the frames
 // of real data sources draw cells, a real pointer opens the Grafana tooltip, a drag changes the dashboard time
@@ -26,25 +26,6 @@ const routes = [
   { name: 'calculate from data', fileName: 'heatmap-core-parity-calculate.json', id: '100' },
   { name: 'matrix', fileName: 'heatmap-matrix.json', id: '1' },
 ];
-
-/**
- * The number of pixels with a hue in all canvas layers of the panel. The axes, the grid and the labels are
- * gray, so only the cells and the color scale have a hue.
- */
-function huePixels(panel: Locator): Promise<number> {
-  return panel.locator('canvas').evaluateAll((layers: HTMLCanvasElement[]) =>
-    layers.reduce((count, layer) => {
-      const { data } = layer.getContext('2d')!.getImageData(0, 0, layer.width, layer.height);
-      for (let i = 0; i < data.length; i += 4) {
-        const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
-        if (data[i + 3] > 0 && Math.max(r, g, b) - Math.min(r, g, b) > 40) {
-          count++;
-        }
-      }
-      return count;
-    }, 0)
-  );
-}
 
 /** The time range in the URL, in milliseconds. Grafana writes each bound as an ISO time or as epoch milliseconds. */
 function urlRangeMs(url: string): number {

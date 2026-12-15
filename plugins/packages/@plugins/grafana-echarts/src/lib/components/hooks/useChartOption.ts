@@ -15,7 +15,7 @@ import {
   type RelationsViewState,
 } from 'lib/echarts/relations/options/view';
 import { applyForceLayoutHoverFade } from 'lib/echarts/relations/forceHoverFade';
-import { restoreTreemapRoot } from 'lib/echarts/treemapDrillDown';
+import { applyTreemapBreadcrumb, restoreTreemapRoot } from 'lib/echarts/treemapDrillDown';
 import { DISABLE_TIME_BRUSH_ACTION, ENABLE_TIME_BRUSH_ACTION } from 'lib/echarts/timeBrush';
 import { getTooltipTrigger } from 'lib/echarts/tooltip/option';
 import { type TooltipSink } from 'lib/echarts/tooltip/types';
@@ -30,6 +30,8 @@ interface Options {
   plotWidth: number;
   /** Height in pixels that Grafana allocated to the ECharts plot. */
   plotHeight: number;
+  /** True for a family with a layout in pixels of the plot (`ChartModule.rebuildOnResize`). */
+  rebuildOnResize?: boolean;
   /** Receives hovered tooltip content; threaded into the option's formatters. */
   tooltipSink: TooltipSink;
   /** Told the resolved `trigger` after each rebuild, which drives hide behavior. */
@@ -37,7 +39,7 @@ interface Options {
   /** Keeps an interacted Relations view while empty states replace the chart. */
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
   /** The node id of the treemap view root after a drill down (`useTreemapDrillDown`). */
-  treemapRootRef?: RefObject<string | undefined>;
+  treemapRoot?: string;
   /** The live state of the chart instance that this instance replaced. */
   replacedStateRef?: RefObject<ReplacedChartState | undefined>;
 }
@@ -95,6 +97,7 @@ function applyRelationsView(option: EChartBuildOption, view: RelationsViewState)
  *
  * `chartContext` is memoized upstream (Panel.tsx), so this effect — and the
  * option build inside it — skips incidental hover, legend, and size re-renders.
+ * With `rebuildOnResize`, a new plot size also builds the option again.
  * Building in an effect rather than a `useMemo` keeps the work off the render path.
  */
 export function useChartOption(
@@ -105,13 +108,16 @@ export function useChartOption(
     isGrafanaLegend,
     plotWidth,
     plotHeight,
+    rebuildOnResize = false,
     tooltipSink,
     reportTooltipTrigger,
     relationsViewRef,
-    treemapRootRef,
+    treemapRoot,
     replacedStateRef,
   }: Options
 ): void {
+  // A new size runs the build effect only for a family with a layout in pixels.
+  const sizeKey = rebuildOnResize ? `${plotWidth}x${plotHeight}` : undefined;
   const optionsRef = useRef({ isGrafanaLegend, plotWidth, plotHeight, tooltipSink, reportTooltipTrigger });
   const brushChart = useRef<EChartsType | null>(null);
   const cursorAction = brushEnabled ? ENABLE_TIME_BRUSH_ACTION : DISABLE_TIME_BRUSH_ACTION;
@@ -204,6 +210,8 @@ export function useChartOption(
       return;
     }
 
+    applyTreemapBreadcrumb(option, treemapRoot);
+
     const retained = relationsViewRef.current;
     if (retained != null && retained.variant === variant && retained.view != null) {
       applyRelationsView(option, retained.view);
@@ -235,8 +243,11 @@ export function useChartOption(
     // leave stale components behind. Replacing in place also keeps the instance
     // warm for transitions, unlike a full chart.clear() + setOption reset.
     // https://echarts.apache.org/en/api.html#echartsInstance.setOption
-    // `lazyUpdate` delays the layout until the positions are on the new series model.
-    chart.setOption(option, keepForceLayout ? { notMerge: true, lazyUpdate: true } : { notMerge: true });
+    // `lazyUpdate` delays the layout until the positions are on the new series model. With a brush, it leaves
+    // the update to the brush action below. Without it, `setOption` and the action each update and paint
+    // the chart, which draws each element two times.
+    const lazyUpdate = keepForceLayout || brushChart.current != null;
+    chart.setOption(option, lazyUpdate ? { notMerge: true, lazyUpdate: true } : { notMerge: true });
     if (keepForceLayout) {
       restoreForcePositions(chart, option, forceLayout.positions);
     }
@@ -245,10 +256,11 @@ export function useChartOption(
     // `notMerge` recreates the brush component, so arm it after each brush rebuild.
     // Removing the component disposes its controller and releases the pan mutex.
     if (brushChart.current) {
-      chart.dispatchAction(brushAction.current);
+      // `flush` paints in this task, as `setOption` does when it runs the update.
+      // https://echarts.apache.org/en/api.html#echartsInstance.dispatchAction
+      chart.dispatchAction(brushAction.current, { flush: true });
     }
     // `notMerge` also resets the treemap view root, so set the drilled-down root again.
-    const treemapRoot = treemapRootRef?.current;
     if (treemapRoot != null) {
       restoreTreemapRoot(chart, option, treemapRoot);
     }
@@ -263,7 +275,8 @@ export function useChartOption(
     tooltipSink,
     reportTooltipTrigger,
     replacedStateRef,
-    treemapRootRef,
+    sizeKey,
+    treemapRoot,
     variant,
   ]);
 }

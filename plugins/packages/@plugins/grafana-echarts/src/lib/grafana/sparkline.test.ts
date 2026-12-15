@@ -25,6 +25,32 @@ describe('prepareSparkline', () => {
     expect(y.values).toEqual([1, 2, 3]);
   });
 
+  // A check that samples the timestamps (`isLikelyAscendingVector`) does not see two rows that are swapped
+  // between two samples. The line then goes back in time and splits at the two jumps of 2 intervals.
+  it('sorts the rows when two rows of a long sparkline are swapped', () => {
+    const times = Array.from({ length: 100 }, (_, i) => i * 1000);
+    [times[1], times[2]] = [times[2], times[1]];
+    const x = { ...timeField(times), config: { interval: 1000 } };
+    const prepared = prepareSparkline({ y: numberField(times.map((time) => time / 1000)), x });
+
+    expect(prepared.x?.values).toEqual(Array.from({ length: 100 }, (_, i) => i * 1000));
+    expect(prepared.y.values).toEqual(Array.from({ length: 100 }, (_, i) => i));
+    const segments = layoutSparklineSegments({
+      x: prepared.x?.values,
+      y: prepared.y.values,
+      xRange: [0, 99000],
+      yRange: [0, 99],
+      rect: { x: 0, y: 0, width: 100, height: 10 },
+      maxGap: getSparklineMaxGap(prepared),
+    });
+    expect(segments).toHaveLength(1);
+  });
+
+  it('keeps a sparkline that is already in order', () => {
+    const sparkline = { y: numberField([1, null, 3]), x: timeField([1000, 2000, 3000]) };
+    expect(prepareSparkline(sparkline)).toBe(sparkline);
+  });
+
   // One day with an interval of 1 ms is more than 86 million missing intervals.
   it('adds no row for a missing interval', () => {
     const x = { ...timeField([0, 86400000]), config: { interval: 1 } };

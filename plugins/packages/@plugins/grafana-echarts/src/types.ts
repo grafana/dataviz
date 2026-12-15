@@ -191,7 +191,7 @@ export interface PanelOptions
   [editorModePath]?: EditorMode;
   heatmapColorScheme?: HeatmapColorScheme;
 
-  /** The core annotation options of the cartesian panel (`OptionsWithAnnotations` in @grafana/schema). */
+  /** The core annotation options of the cartesian and heatmap panels (`OptionsWithAnnotations` in @grafana/schema). */
   annotations?: VizAnnotations;
 
   /** Draw the text of each annotation on the chart. Not in `annotations`: that object is the core one. */
@@ -703,6 +703,22 @@ export interface PanelOptions
    * `getFunnelLabel` and `resolveFunnelLabelColor`.
    */
   funnelLabelPosition?: FunnelLabelPosition;
+
+  /**
+   * Hierarchy levels ("Hierarchy" category): the names of the string fields or
+   * labels that make the levels of a flat frame, top level first. Empty: each
+   * string field is a level. See `frameToHierarchy`.
+   */
+  hierarchyLevels?: string[];
+
+  /**
+   * Hierarchy treemap levels shown ("Hierarchy" category): the number of levels
+   * that the treemap shows at one time (ECharts `series-treemap.leafDepth`). A
+   * click on a parent shows the levels below it. Defaults to
+   * `HIERARCHY_LEAF_DEPTH_DEFAULT`. The hierarchy panel also reads `displayLabels`
+   * and `sort` (see `getTreemapSeries`).
+   */
+  hierarchyLeafDepth?: number;
 
   /**
    * Stream (single-axis) render variant ("Stream" category): `river` (stacked

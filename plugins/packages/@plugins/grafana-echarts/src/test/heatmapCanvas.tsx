@@ -19,9 +19,13 @@ export const heatmapCanvasOptions = (extra: Partial<PanelOptions> = {}): Partial
 });
 
 /** Render the heatmap panel and read the cell and axis layers of one paint. */
-export const renderHeatmap = async (frames: DataFrame[], options: Partial<PanelOptions> = {}) => {
+export const renderHeatmap = async (
+  frames: DataFrame[],
+  options: Partial<PanelOptions> = {},
+  annotations?: DataFrame[]
+) => {
   const { container } = render(
-    getComponent(frames, 'heatmap', heatmapCanvasOptions(options), undefined, undefined, 'heatmap')
+    getComponent(frames, 'heatmap', heatmapCanvasOptions(options), { annotations }, undefined, 'heatmap')
   );
   return getAxisCanvasEvents(container);
 };
@@ -40,6 +44,16 @@ export const leRowsFrame = toDataFrame({
     { name: 'b2', type: FieldType.number, values: [5, 0, 7], labels: { le: '4' } },
     { name: 'b3', type: FieldType.number, values: [8, 9, 0], labels: { le: '16' } },
     { name: 'b4', type: FieldType.number, values: [1, 2, 3], labels: { le: '+Inf' } },
+  ],
+});
+
+/** A Matrix layout frame: a string field with the row names, and a numeric field for each column. */
+export const matrixFrame = toDataFrame({
+  fields: [
+    { name: 'row', type: FieldType.string, values: ['a', 'b', 'c'] },
+    { name: 'c1', type: FieldType.number, values: [1, 5, 9] },
+    { name: 'c2', type: FieldType.number, values: [3, 7, 2] },
+    { name: 'c3', type: FieldType.number, values: [8, 4, 6] },
   ],
 });
 

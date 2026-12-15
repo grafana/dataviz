@@ -44,6 +44,7 @@ const fullOptions = () => ({
   legend: { show: true, placement: 'right' },
   tooltip: { mode: 'multi', yHistogram: true, showColorScale: true, maxWidth: 300, maxHeight: 200 },
   exemplars: { color: 'rgba(255,0,255,0.7)' },
+  annotations: { multiLane: true, clustering: 5, lines: { width: 0 }, regions: { opacity: 0 } },
 });
 
 describe('heatmapAdapter.translate', () => {
@@ -75,6 +76,7 @@ describe('heatmapAdapter.translate', () => {
       cellValues: { unit: 'short', decimals: 1 },
       filterValues: { le: 0.5, ge: 100 },
       tooltip: { mode: 'multi', maxWidth: 300, maxHeight: 200 },
+      annotations: { multiLane: true, lines: { width: 0 }, regions: { opacity: 0 } },
       heatmapColorScheme: 'Turbo',
       heatmapColorScale: { placement: 'right' },
     });
@@ -149,6 +151,7 @@ describe('heatmapCapability', () => {
       'rowsFrame.value',
       'color',
       'tooltip',
+      'annotations',
     ];
     for (const key of [...read, 'legend']) {
       expect(heatmapCapability.options[key]).toMatchObject({ status: 'supported' });

@@ -25,13 +25,25 @@ describe('statPanelChangeHandler', () => {
       defaults: { unit: 'short', thresholds: undefined },
       overrides,
     });
-    expect(options).toEqual(prevOptions);
+    expect(options).toEqual({ keep: true, ...prevOptions });
     // Scenes keeps its own field config object, so the handler changes it in place.
     expect(target.fieldConfig).toBe(state);
     // The panel component applies only a write that the handler recorded.
     expect(takeChangedFieldConfig(target.fieldConfig)).toBe(true);
     expect(target.fieldConfig.defaults).toEqual({ unit: 'short' });
     expect(target.fieldConfig.overrides).toEqual(overrides);
+  });
+
+  it('keeps the options of a suggestion under the mapped core Stat options', () => {
+    const target = panel();
+    target.options = { keep: true, suggestion: 'kept', colorMode: 'value' };
+    const options = statPanelChangeHandler(
+      target,
+      'stat',
+      { colorMode: 'background', orientation: 'vertical' },
+      { defaults: {}, overrides: [] }
+    );
+    expect(options).toEqual({ keep: true, suggestion: 'kept', colorMode: 'background', orientation: 'vertical' });
   });
 
   it('adds no range to a percent unit: Grafana ran the migration of core Stat when it loaded the panel', () => {

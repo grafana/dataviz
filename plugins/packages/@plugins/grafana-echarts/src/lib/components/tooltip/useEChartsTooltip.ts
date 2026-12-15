@@ -674,7 +674,10 @@ export function useEChartsTooltip(
     };
 
     const scheduleHide = () => {
-      cancelHide();
+      // A pending hide keeps its time: a move across data elements does not delay the hide of a marker tooltip.
+      if (hideTimerRef.current != null) {
+        return;
+      }
       hideTimerRef.current = setTimeout(() => {
         hideTimerRef.current = null;
         update({ visible: false });
@@ -703,7 +706,11 @@ export function useEChartsTooltip(
       if (latestRef.current.pinned) {
         return;
       }
-      cancelHide();
+      // A data element does not keep a marker tooltip open, as core `AnnotationMarker`: the tooltip of
+      // the element cancels the hide when it shows (`sink`), and a Hidden panel tooltip shows none.
+      if (latestRef.current.model?.annotation == null || isAnnotationMarker(params)) {
+        cancelHide();
+      }
       if (isAnnotationMarker(params)) {
         update({ anchor: liveAnchorRef.current });
       }
