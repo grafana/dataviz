@@ -146,10 +146,16 @@ export function isConstant(field: Field, isBar: boolean): boolean {
   return !isBar && getFieldConfigFromField(field).custom?.transform === GraphTransform.Constant;
 }
 
-/** The values of a "Constant" series: only the first value stays, as core `preparePlotData2`. */
-export function firstValueOnly(values: Array<number | null>): Array<number | null> {
+/**
+ * The values of a "Constant" series. The series draws only its first value, as core `preparePlotData2`. The
+ * tooltip shows the first value at each point, as core.
+ */
+export function constantValues(values: Array<number | null>) {
   const first = values.findIndex((value) => value != null);
-  return values.map((value, i) => (i === first ? value : null));
+  return {
+    values: values.map(() => values[first] ?? null),
+    drawnValues: values.map((value, i) => (i === first ? value : null)),
+  };
 }
 
 /**

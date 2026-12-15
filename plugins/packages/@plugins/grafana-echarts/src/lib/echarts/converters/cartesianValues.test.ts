@@ -3,7 +3,7 @@ import { GraphTransform, ScaleDistribution, StackingMode } from '@grafana/schema
 import { toSymlog } from 'lib/echarts/axes/symlog';
 import {
   buildCartesianData,
-  firstValueOnly,
+  constantValues,
   getBarLabelTexts,
   getPerBarColors,
   resolveDrawnPositions,
@@ -211,9 +211,12 @@ describe('resolveSeriesValues', () => {
   });
 });
 
-describe('firstValueOnly', () => {
-  it('keeps the first value that is not null', () => {
-    expect(firstValueOnly([null, 4, 7, null, 2])).toEqual([null, 4, null, null, null]);
+describe('constantValues', () => {
+  it('draws only the first value that is not null, and shows it at each point', () => {
+    expect(constantValues([null, 4, 7, null, 2])).toEqual({
+      values: [4, 4, 4, 4, 4],
+      drawnValues: [null, 4, null, null, null],
+    });
   });
 
   it('sizes no labels automatically when the plot size is unknown', () => {

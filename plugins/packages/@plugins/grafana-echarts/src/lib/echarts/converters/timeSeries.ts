@@ -15,7 +15,7 @@ import {
 } from 'lib/echarts/converters/fieldOverrides';
 import {
   findColorByField,
-  firstValueOnly,
+  constantValues,
   isConstant,
   resolveDrawnPositions,
   resolveSeriesValues,
@@ -271,7 +271,7 @@ export function getDrawnSeries(
         : Array.from(field.values, (_, row) => row);
     const values: ArrayLike<number | null | undefined> = field.values;
     const drawn = rows.map((row) => values[row] ?? null);
-    return { rows, values: isConstant(field, type === 'bar') ? firstValueOnly(drawn) : drawn };
+    return isConstant(field, type === 'bar') ? { rows, ...constantValues(drawn) } : { rows, values: drawn };
   });
 }
 

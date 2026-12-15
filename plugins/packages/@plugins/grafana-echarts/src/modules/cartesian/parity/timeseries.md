@@ -136,9 +136,10 @@ byValue + bySeries).
   field of a unit has no effect. A symlog axis with a base of 10 has no ticks between the powers of 10 (core has
   the ticks 2 to 9 with no label). Percent stacking keeps the percent axis, with no symlog scale.
 - Transform: Constant draws one line across the plot at the first value of a line or point series, with the
-  color, width and dash of the series. The tooltip shows the series only at the time of that value, as core.
+  color, width and dash of the series. The tooltip shows the first value at each time, as core.
   Differences from core: a bar series ignores Constant, and a Constant series is not in a stack. In core, a bar
-  series draws the line and no bars, and the stack adds the value at one time only.
+  series draws the line and no bars, and the stack adds the value at one time only. Core also shows the value in
+  the tooltip at the times of the other frames. The chart shows it only at the times of the frame of the series.
 - ECharts-only: a single panel can mix cartesian render types per field (e.g. one
   field as `bar` over others as `line`) via the `seriesType` override.
 - Bar alignment: each x axis draws its own cursor line in the All tooltip mode. The lines are at the same time when
