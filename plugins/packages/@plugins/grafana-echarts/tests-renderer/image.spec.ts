@@ -186,6 +186,20 @@ test('each legend item of the image is where it is on screen', async ({ page }, 
   // contract-rule: renderer.91
   // A narrow chart: the legend has more than one row and a scrollbar, so a different text size moves its items.
   await draw(page, fixtureSpec('prometheus-line'), { onRefresh: false, size: { width: 420, height: 300 } });
+  // After a scroll of the legend, the image shows the legend items that the user sees, and not the first ones.
+  const scrolledBy = await page
+    .frameLocator('#app')
+    .locator('[data-testid="series-icon"]')
+    .first()
+    .evaluate((icon) => {
+      let box = icon.parentElement;
+      while (box && box.scrollHeight <= box.clientHeight) {
+        box = box.parentElement;
+      }
+      box?.scrollTo({ top: box.scrollHeight });
+      return box?.scrollTop ?? 0;
+    });
+  expect(scrolledBy).toBeGreaterThan(0);
   // The center and the color of the icon of each legend item that the user sees.
   const icons = await page
     .frameLocator('#app')

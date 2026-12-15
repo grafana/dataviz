@@ -79,6 +79,16 @@ export async function toImage(view: HTMLElement, theme: GrafanaTheme2, message?:
     if (scrollbar > 0) {
       element.style.paddingRight = `${parseFloat(paddingRight) + scrollbar}px`;
     }
+    // A copy has no scroll position. The content of a box that the user scrolled, for example a legend, moves by the
+    // scroll, so the image shows the part that the user sees.
+    // https://developer.mozilla.org/en-US/docs/Web/CSS/translate
+    if (original.scrollTop !== 0 || original.scrollLeft !== 0) {
+      for (const child of element.children) {
+        if (child instanceof HTMLElement) {
+          child.style.translate = `${-original.scrollLeft}px ${-original.scrollTop}px`;
+        }
+      }
+    }
   });
   // A copy of a canvas is empty, so an image of the canvas replaces it. ECharts draws its chart again at `scale`,
   // so the chart is sharp on a screen with a lower pixel ratio. That image has all the canvas layers of the chart,
