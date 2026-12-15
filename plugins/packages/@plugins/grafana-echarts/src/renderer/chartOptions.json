@@ -507,9 +507,9 @@
       },
       {
         "path": "custom.gradientMode",
-        "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
+        "description": "The gradient of line series and of histogram bars. Empty draws no gradient. Scheme is for lines only.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue"] },
+        "schema": { "enum": ["none", "opacity", "hue", "scheme"] },
         "core": { "root": "fieldConfig", "path": "custom.gradientMode" }
       },
       {
@@ -1255,9 +1255,9 @@
       },
       {
         "path": "custom.gradientMode",
-        "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
+        "description": "The gradient of line series and of histogram bars. Empty draws no gradient. Scheme is for lines only.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue"] }
+        "schema": { "enum": ["none", "opacity", "hue", "scheme"] }
       },
       {
         "path": "custom.pointSize",
@@ -1918,9 +1918,9 @@
       },
       {
         "path": "custom.gradientMode",
-        "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
+        "description": "The gradient of line series and of histogram bars. Empty draws no gradient. Scheme is for lines only.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue"] },
+        "schema": { "enum": ["none", "opacity", "hue", "scheme"] },
         "core": { "root": "fieldConfig", "path": "custom.gradientMode" }
       },
       {
@@ -2658,9 +2658,9 @@
       },
       {
         "path": "custom.gradientMode",
-        "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
+        "description": "The gradient of line series and of histogram bars. Empty draws no gradient. Scheme is for lines only.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue"] }
+        "schema": { "enum": ["none", "opacity", "hue", "scheme"] }
       },
       {
         "path": "custom.pointSize",
@@ -3376,9 +3376,9 @@
       },
       {
         "path": "custom.gradientMode",
-        "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
+        "description": "The gradient of line series and of histogram bars. Empty draws no gradient. Scheme is for lines only.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue"] }
+        "schema": { "enum": ["none", "opacity", "hue", "scheme"] }
       },
       {
         "path": "custom.pointSize",

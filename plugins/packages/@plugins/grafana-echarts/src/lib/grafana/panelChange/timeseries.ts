@@ -13,7 +13,7 @@ const TARGET = 'grafana-echartscartesian-panel';
 /**
  * The `custom` keys that the cartesian panel has with the same path and the same values. `spanNulls` is
  * Connect null values: `false`, `true` or a gap threshold in ms (#414, `resolveFieldSpanNulls`). `gradientMode`
- * is Gradient mode: line series draw Opacity and Hue (#120, `resolveFieldGradientMode`). `barAlignment` is Bar
+ * is Gradient mode: line series draw Opacity, Hue and Scheme (#120, #322, `resolveFieldGradientMode`). `barAlignment` is Bar
  * alignment (#122, `resolveFieldBarAlignment`). `insertNulls` is Disconnect values: `false` or a gap threshold
  * in ms (#123, `insertNullRows`).
  */

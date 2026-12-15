@@ -342,7 +342,7 @@
     },
     {
       "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
-      "description": "Known difference. Gradient mode Scheme with the color scheme From thresholds, fill opacity 50. Core colors the lines and the fills by the thresholds. The ECharts panel draws no gradient.",
+      "description": "Gradient mode Scheme with the color scheme From thresholds, fill opacity 50. The lines and the fills have the color of the threshold step at each value of the y axis.",
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "thresholds" },
@@ -376,12 +376,12 @@
           "rawFrameContent": "[{\"fields\": [{\"name\": \"time\", \"type\": \"time\", \"values\": [1767225600000, 1767226500000, 1767227400000, 1767228300000, 1767229200000, 1767230100000, 1767231000000, 1767231900000, 1767232800000, 1767233700000, 1767234600000, 1767235500000, 1767236400000, 1767237300000]}, {\"name\": \"a\", \"type\": \"number\", \"values\": [20, 25, 30, 28, 35, 30, 32, 38, 25, 30, 34, 40, 36, 35]}, {\"name\": \"b\", \"type\": \"number\", \"values\": [5, 8, 6, 9, 4, 7, 5, 6, 8, 6, 7, 9, 5, 9]}]}]"
         }
       ],
-      "title": "ECharts: Scheme (not supported)",
+      "title": "ECharts: Scheme",
       "type": "grafana-echartscartesian-panel"
     },
     {
       "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
-      "description": "Known difference. Gradient mode Scheme with the color scheme From thresholds, fill opacity 50. Core colors the lines and the fills by the thresholds. The ECharts panel draws no gradient.",
+      "description": "Gradient mode Scheme with the color scheme From thresholds, fill opacity 50. The lines and the fills have the color of the threshold step at each value of the y axis.",
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "thresholds" },

@@ -14,9 +14,9 @@ different render type.
 Core Time series exposes the full graph field config (draw style, line width,
 fill, points, stacking, per-axis config) plus the standard field-config set. This
 module keeps the standard field-config set and most of the graph field config:
-axis, line style, line interpolation, line width, fill opacity, gradient mode (Opacity and Hue),
-fill below to, bar alignment, points, stacking, Connect null values and Disconnect values. The gap is the gradient
-mode Scheme (see "Graph styles"). The module also reads the core option paths,
+axis, line style, line interpolation, line width, fill opacity, gradient mode,
+fill below to, bar alignment, points, stacking, Connect null values and Disconnect values. The module also reads the
+core option paths,
 so a switch from core Time series keeps the settings ([panelChange](../../../lib/grafana/panelChange/timeseries.ts)).
 
 ## Panel options
@@ -44,7 +44,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Style (lines/bars/points), line interpolation                              | `seriesType` (line/bar/scatter); per-field `lineInterpolation` -> ECharts `smooth` / `step`                           | Supported |
 | Line width, fill opacity                                                   | `lineWidth`, `fillOpacity` (panel options, Default tier, and per field) -> `lineStyle.width`, `areaStyle.opacity`     | Supported |
 | Line style (solid, dash, dots)                                             | per-field `lineStyle` (`LineStyleEditor`)                                                                             | Supported |
-| Gradient mode                                                              | per-field `gradientMode`: None, Opacity and Hue on line series. Scheme draws as None; bars draw no gradient           | Partial   |
+| Gradient mode                                                              | per-field `gradientMode`: None, Opacity, Hue and Scheme on line series. Bars draw no gradient                         | Partial   |
 | Fill below to                                                              | per-field `fillBelowTo` (override only): a band of two hidden stacked line series; not for stacked series or two axes | Partial   |
 | Bar alignment                                                              | per-field `barAlignment`: a bar series of Before or After is on a hidden x axis, moved by the ECharts `barGap`        | Supported |
 | Transform (Negative Y)                                                     | per-field `transform`; Constant is not supported                                                                      | Partial   |
@@ -77,11 +77,17 @@ Gradient mode follows core `UPlotSeriesBuilder` and `gradientFills.ts`. Opacity 
 the series color at the fill opacity to transparent, and the line is solid. Hue draws the line and the fill with a
 gradient of hues. Each gradient is from the top to the bottom of the plot, so a series shows only a part of it
 (`registerLinePlotGradients`). The points and the tooltip keep the series color. Core draws the points of Hue with
-the gradient. Scheme draws as None, and bars draw no gradient. A Fill below to band has the gradient of its series.
+the gradient. Scheme draws the line and the fill with the colors of the color scheme at values of the y axis, as core
+`getScaleGradientFn`. The color scheme "From thresholds" gives one color band for each threshold step: at the value
+of the step, or at a percent of the gradient range. A continuous color scheme gives its colors, spread evenly over the
+gradient range. The gradient range is the Min and Max of the field, then the soft min and max, then the data range of
+the series on the same y axis. Scheme with a fixed color draws as None, as core, and Scheme on a symlog axis draws as
+None. Bars draw no gradient. A Fill below to band has the gradient of its series.
 With Opacity and no Fill opacity, the band is the series color at 35. Core draws a gradient from 35 to
 transparent. Dashboard:
 [cartesian-gradient-mode.json](../../../../provisioning/dashboards/cartesian/cartesian-gradient-mode.json) (ECharts
-and core pairs). Tests: `gradient-mode.canvas.test.tsx`, `gradient-mode.integration.test.tsx`, `cartesian.test.ts`.
+and core pairs). Tests: `gradient-mode.canvas.test.tsx`, `gradient-mode.integration.test.tsx`, `cartesian.test.ts`,
+`plotGradient.test.ts`, `gradientColors.test.ts`.
 
 Fill below to moves the fill of a line series from the axis to another series, as the uPlot band of core. ECharts has
 no band between two series, so the chart adds two hidden line series in one stack: the values of the target, and the
@@ -139,8 +145,8 @@ byValue + bySeries).
   field as `bar` over others as `line`) via the `seriesType` override.
 - Bar alignment: each x axis draws its own cursor line in the All tooltip mode. The lines are at the same time when
   the series have the same times, so they look as one line. Series with different times can show two lines.
-- The remaining gaps are the gradient mode Scheme, Show values on points, annotation clustering and annotation
-  edit/delete.
+- The remaining gaps are the gradient mode Scheme on a symlog axis, Show values on points, annotation clustering and
+  annotation edit/delete.
   The source of truth for a switch from core Time series is
   [capabilities/timeseries.json](../../../lib/grafana/panelChange/capabilities/timeseries.json).
 - **Time zone** differs from core in three ways:
