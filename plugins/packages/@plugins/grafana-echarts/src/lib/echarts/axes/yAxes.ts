@@ -374,7 +374,8 @@ function getGroupCoreTicks(
 /**
  * Value axis range and scale from the core axis options, as core Bar chart and
  * Time series. Explicit Min/Max pin the ends. "Soft min/max" extend the data
- * range to include them. "Centered zero" makes the range symmetric around 0. A
+ * range to include them. "Centered zero" makes the data range symmetric around 0,
+ * before the soft limits. A
  * bar axis includes zero (core Bar chart sets a soft min and max of 0). A percent axis is 0% to 100%.
  * With fields that do not stack, 0% and 100% are soft limits, as the core `UPlotScaleBuilder` for
  * `StackingMode.Percent`. Else
@@ -428,9 +429,11 @@ export function getAxisRange(params: {
   }
   if (custom.axisCenteredZero && !log) {
     const extent = (value: { min: number; max: number }) => Math.max(Math.abs(value.min), Math.abs(value.max));
+    // Core `UPlotScaleBuilder` makes the data extent symmetric, then applies the soft limits. So a soft
+    // limit farther from zero than the data moves only its own end.
     return {
-      min: params.min ?? ((value) => -extent(value)),
-      max: params.max ?? ((value) => extent(value)),
+      min: params.min ?? ((value) => Math.min(-extent(value), custom.axisSoftMin ?? 0)),
+      max: params.max ?? ((value) => Math.max(extent(value), custom.axisSoftMax ?? 0)),
     };
   }
   // Core `UPlotScaleBuilder` ignores soft limits on a log scale: `uPlot.rangeLog` fits the data only.

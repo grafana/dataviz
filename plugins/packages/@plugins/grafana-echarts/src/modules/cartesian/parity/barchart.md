@@ -67,6 +67,12 @@ only when a field's `seriesType` override is `bar`.
 
 - A bar axis includes zero unless Min or Max is set, as core. A line-only axis
   fits the data, as core Time series.
+- "Soft min" and "Soft max" replace the zero of a bar axis on their end, as core
+  `prepConfig`. "Centered zero" makes the data range symmetric first, then the soft
+  limits apply, as core `UPlotScaleBuilder`: a soft limit farther from zero than
+  the data moves only its own end. Accepted difference: core adds 10% of padding
+  to an end that fits the data. Here that end is the data value or the ECharts
+  tick fit.
 - The classic palette counts only the value fields, as core
   `setClassicPaletteIdxs`. A label column does not move the series colors.
 - Stacked bars from several time frames join on time first, as core, so each

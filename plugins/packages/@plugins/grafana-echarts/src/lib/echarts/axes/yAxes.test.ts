@@ -343,6 +343,13 @@ describe('getAxisRange', () => {
     expect([end(range.min), end(range.max)]).toEqual([-50, 50]);
   });
 
+  // Core `UPlotScaleBuilder`: the soft limits apply after the symmetric extent. A soft min of 20 is in the range.
+  it('applies the soft limits after centered zero, as core', () => {
+    const custom = { axisCenteredZero: true, axisSoftMin: 20, axisSoftMax: 100 };
+    const range = getAxisRange({ custom, includeZero: true, percent: false });
+    expect([end(range.min), end(range.max)]).toEqual([-50, 100]);
+  });
+
   it('draws a log axis, which never includes zero', () => {
     const range = getAxisRange({
       custom: { scaleDistribution: { type: ScaleDistribution.Log, log: 10 } },
