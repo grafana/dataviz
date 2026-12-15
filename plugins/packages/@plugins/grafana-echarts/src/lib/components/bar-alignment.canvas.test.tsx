@@ -40,4 +40,27 @@ describe('cartesian bar alignment', () => {
     const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
+
+  // Core "Bar width factor" (#128): `narrow` is 20% of the band and `panel` is the panel width, 80%. The two have
+  // their middle at their time.
+  it('draws the bars of a field with a bar width factor at the center of each time', async () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: times },
+        { name: 'narrow', type: FieldType.number, values: [6, 5, 8, 7], config: { custom: { barWidthFactor: 0.2 } } },
+        { name: 'panel', type: FieldType.number, values: [3, 4, 2, 5] },
+      ],
+    });
+    const { container } = render(
+      getComponent([frame], 'bar', {
+        barWidth: 80,
+        editorMode: 'advanced',
+        showValues: 'never',
+        zLevel: { series: SERIES_ZLEVEL },
+        animation: { enabled: false },
+      })
+    );
+    const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
 });

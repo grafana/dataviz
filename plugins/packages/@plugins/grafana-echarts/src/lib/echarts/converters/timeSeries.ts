@@ -124,35 +124,45 @@ export function timeSeriesToEChartsOption(
 /** The bar series of one hidden x axis of "Bar alignment": one series, or the series of one bar stack. */
 export interface BarAlignmentAxis {
   seriesIndexes: number[];
-  alignment: BarAlignment.Before | BarAlignment.After;
+  alignment: BarAlignment;
 }
 
 /**
- * Core "Bar alignment": the hidden x axes for the bar series that are not at the center of their time. ECharts
+ * Core "Bar alignment" and "Bar width factor": the hidden x axes for the bar series that are not at the center of
+ * their time, or that have their own bar width. ECharts
  * draws a bar at the center of its x value and has no option to move it. Thus each series of Before or After (or
  * each bar stack of them) is alone on a hidden x axis with the range of the time axis. The option builder puts an
- * empty bar series next to it and moves the bar with the gap between the two (`buildTimeOption`). Each bar keeps
+ * empty bar series next to it and moves the bar with the gap between the two (`buildTimeOption`). The bars of one
+ * x axis with different widths have the same left edge (`getOverlapBarGaps`), so only the last one is at the center
+ * of its time. Thus a Center series with its own width is alone on a hidden x axis too. Each bar keeps
  * its time as its x value, and all the x axes have the same range, so the tooltip reads the same time on each.
  * ECharts: https://echarts.apache.org/en/option.html#series-bar.xAxisIndex
  */
 export function getBarAlignmentAxes(ctx: CartesianContextWithOverlay): BarAlignmentAxis[] {
-  // Most panels have no alignment: do not make the sources for them.
-  if (!ctx.frames.some((frame) => frame.fields.some((field) => resolveFieldBarAlignment(field) !== 0))) {
+  // The field has its own bar width: its "Bar width factor" is not the panel "Bar width".
+  const ownWidth = (field: Field) => resolveFieldStyleOptions(field, ctx.options).barWidth !== ctx.options.barWidth;
+  // Most panels have no alignment and no bar width of a field: do not make the sources for them.
+  if (
+    !ctx.frames.some((frame) => frame.fields.some((field) => resolveFieldBarAlignment(field) !== 0 || ownWidth(field)))
+  ) {
     return [];
   }
-  const axes = new Map<string, BarAlignmentAxis>();
+  const axes = new Map<string, BarAlignmentAxis & { ownWidth: boolean }>();
   getTimeSeriesSources(ctx).sources.forEach((source, i) => {
-    const alignment = resolveFieldBarAlignment(source.field);
-    if (!source.isBar || alignment === BarAlignment.Center) {
+    if (!source.isBar) {
       return;
     }
-    // The bars of one stack are one column, so they are on one axis.
+    const alignment = resolveFieldBarAlignment(source.field);
+    // The bars of one stack are one column, so they are on one axis. ECharts gives the column the width of its
+    // first series (`getAlignmentBarWidth`).
     const key = source.stackId === undefined ? `series ${i}` : `stack ${alignment} ${source.stackId}`;
-    const axis = axes.get(key) ?? { seriesIndexes: [], alignment };
+    const axis = axes.get(key) ?? { seriesIndexes: [], alignment, ownWidth: ownWidth(source.field) };
     axis.seriesIndexes.push(i);
     axes.set(key, axis);
   });
-  return [...axes.values()];
+  return [...axes.values()]
+    .filter((axis) => axis.alignment !== BarAlignment.Center || axis.ownWidth)
+    .map(({ seriesIndexes, alignment }) => ({ seriesIndexes, alignment }));
 }
 
 /**

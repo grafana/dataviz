@@ -147,22 +147,21 @@ function buildTimeOption(
     barWidth: getAlignmentBarWidth(cartSeries[alignmentAxes[axis].seriesIndexes[0]]),
     barGap: alignmentAxes[axis].alignment === BarAlignment.Before ? '0%' : '-200%',
   });
+  // A Center axis has a bar with its own width ("Bar width factor"). It is alone on its axis, so ECharts draws
+  // it at the center of its time, and it needs no empty column.
+  const isCenter = (axis: number) => alignmentAxes[axis].alignment === BarAlignment.Center;
   const indexedSeries = cartSeries.map((cartesian, i) => {
     const axis = alignmentAxes.findIndex(({ seriesIndexes }) => seriesIndexes.includes(i));
     return {
       ...cartesian,
       yAxisIndex: axes.seriesYAxisIndex[i] ?? 0,
-      ...(axis >= 0 ? alignmentBar(axis) : {}),
+      ...(axis < 0 ? {} : isCenter(axis) ? { xAxisIndex: axis + 1 } : alignmentBar(axis)),
     };
   });
   // The empty second columns. They go after the data series, as the annotation series.
-  const alignmentSeries = alignmentAxes.map((_, axis): BarSeriesOption => ({
-    type: 'bar',
-    data: [],
-    silent: true,
-    tooltip: { show: false },
-    ...alignmentBar(axis),
-  }));
+  const alignmentSeries = alignmentAxes.flatMap((_, axis): BarSeriesOption[] =>
+    isCenter(axis) ? [] : [{ type: 'bar', data: [], silent: true, tooltip: { show: false }, ...alignmentBar(axis) }]
+  );
   const thresholdSeries = attachThresholdMarks(indexedSeries, cartesianThresholdMarks(ctx, false));
   // The annotation series go last, so the index of each data series stays its field index
   // (see `cartesianSeriesFields`): the lines and bands, then the markers under the plot.

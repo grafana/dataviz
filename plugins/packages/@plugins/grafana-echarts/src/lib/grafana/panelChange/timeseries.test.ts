@@ -423,6 +423,13 @@ describe('timeseriesAdapter.translate', () => {
 });
 
 describe('timeseriesCapability', () => {
+  // #128: the adapter keeps an override of the factor, so the override has the status of the setting.
+  it('gives no other status to an override of barWidthFactor', () => {
+    const entry = timeseriesCapability.fieldConfig['custom.barWidthFactor'];
+    expect(entry.status).toBe('supported');
+    expect(entry.overrideStatus).toBeUndefined();
+  });
+
   it('gives an entry to each setting that the adapter writes to the cartesian panel', () => {
     const keys = Object.keys(timeseriesCapability.fieldConfig);
     const target = translate(fullPanel);

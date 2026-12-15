@@ -107,6 +107,20 @@ describe('getBarAlignmentAxes', () => {
     ]);
   });
 
+  // Core "Bar width factor" (#128): the bars of one x axis with different widths are not at the center of their time.
+  it('gives one axis to a Center series with its own bar width', () => {
+    const frames = [0.2, undefined, 0.5].map((barWidthFactor, i) => {
+      const frame = multiFrame(`s${i}`, [1000, 2000], [1, 2]);
+      frame.fields[1].config = { custom: { barWidthFactor } };
+      return frame;
+    });
+    // A factor that is the panel "Bar width" needs no axis.
+    expect(getBarAlignmentAxes(makeContext(frames, 'bar', { barWidth: 50 }))).toEqual([
+      { seriesIndexes: [0], alignment: 0 },
+    ]);
+    expect(getBarAlignmentAxes(makeContext(frames, 'line', { barWidth: 50 }))).toEqual([]);
+  });
+
   // The bars of one stack are one column.
   it('gives one axis to the bars of one stack with one alignment', () => {
     expect(axes([-1, -1, 1], 'bar', { stackSeries: true })).toEqual([
