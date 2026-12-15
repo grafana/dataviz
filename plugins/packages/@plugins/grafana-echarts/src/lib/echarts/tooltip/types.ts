@@ -102,6 +102,8 @@ export interface AnnotationTooltipContent {
   tags: string[];
   /** The fields of the annotation frame with data links, at the row of the event. */
   sources?: TooltipSource[];
+  /** Set only for an annotation that Grafana saved: the overlay can then show the edit and delete buttons. */
+  saved?: { id: string; dashboardUID: string; from: number; to: number };
 }
 
 /**
