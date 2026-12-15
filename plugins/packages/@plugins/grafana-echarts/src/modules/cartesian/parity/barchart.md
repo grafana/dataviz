@@ -54,7 +54,7 @@ The rendered tests of each option are in
 | Show thresholds (thresholds style)      | per-field `thresholdsStyle.mode` (vertical marks on horizontal bars)                  | Supported     |
 | Axis placement                          | per-field `axisPlacement`                                                             | Partial       |
 | Axis: label, width, grid, color, border | `addAxisConfig`: axis `name`, label `width`, `splitLine`, series color, `axisLine`    | Supported     |
-| Axis: scale, centered zero, soft limits | log axis (symlog draws linear), symmetric range, `min`/`max` functions                | Partial       |
+| Axis: scale, centered zero, soft limits | log axis, symlog positions on a value axis, symmetric range, `min`/`max` functions    | Supported     |
 | Hide in area                            | `custom.hideFrom`: `viz`, `legend` and `tooltip` each hide the series from that area  | Supported     |
 
 ## Standard (field-config) options

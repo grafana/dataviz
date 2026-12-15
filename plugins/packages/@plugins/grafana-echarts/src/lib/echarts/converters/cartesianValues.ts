@@ -11,6 +11,8 @@ import {
 import { GraphTransform, StackingMode } from '@grafana/schema';
 import { type LineSeriesOption } from 'echarts';
 import { type OptionDataValue } from 'echarts/types/src/util/types';
+import { toSymlog } from 'lib/echarts/axes/symlog';
+import { getSymlogThresholds } from 'lib/echarts/axes/yAxes';
 import { getBarRadius } from 'lib/echarts/options/cartesian';
 import { connectStackedLines, stackTop } from 'lib/echarts/converters/stackedLines';
 import {
@@ -37,8 +39,8 @@ import { type PanelOptions } from 'types';
 /**
  * The drawn values, label texts and data items of the cartesian series, shared by
  * the time and the category converter. A drawn value differs from the field
- * value for percent stacking (the share of the stack) and for the "Negative Y"
- * transform. Then each data item carries the field value last, where the tooltip
+ * value for percent stacking (the share of the stack), for the "Negative Y"
+ * transform and on a symlog axis. Then each data item carries the field value last, where the tooltip
  * and the value labels read it (see `unwrapEChartsValue`).
  */
 
@@ -60,9 +62,31 @@ export function resolveDrawnValues(
       stackedIndexes.forEach((index, i) => (drawn[index] = shares[i]));
     }
   }
-  const result = drawn.map((values, index) =>
+  const negated = drawn.map((values, index) =>
     isNegativeY(sources[index].field) ? values.map((value) => (value == null ? null : -value)) : values
   );
+  // A symlog axis is a value axis of symlog positions (`lib/echarts/axes/symlog.ts`). A series in a stack draws the
+  // distance from the position of the stack below it to the position of its top, because ECharts adds these values.
+  const symlog = getSymlogThresholds(
+    sources.map((source) => source.field),
+    stacking
+  );
+  const result = negated.map((values, index) => {
+    const threshold = symlog[index];
+    if (threshold == null) {
+      return values;
+    }
+    const indexes = sources[index].stacked ? [...stacks.values()].find((stack) => stack.includes(index)) : undefined;
+    const stack = indexes?.map((member) => negated[member]) ?? [values];
+    const k = indexes?.indexOf(index) ?? 0;
+    return values.map((value, point) => {
+      if (value == null) {
+        return null;
+      }
+      const top = stackTop(stack, k, point);
+      return toSymlog(top, threshold) - toSymlog(top - value, threshold);
+    });
+  });
   for (const lines of stacks.values()) {
     const xs = sources[lines[0]]?.xs;
     if (!sources[lines[0]].isBar && xs && lines.some((index) => sources[index].connected)) {
@@ -196,9 +220,12 @@ export function findColorByField(
 export function buildCartesianData(input: CartesianDataInput): LineSeriesOption['data'] {
   const { xs, drawn, values, horizontal, colors, radius = 0, barFillOpacity } = input;
   const connected = new Set(input.connected);
+  // A category series has one form: ECharts reads a plain value between `[index, value]` items as the first
+  // category. A time point always has its x, so only a transformed point adds the field value.
+  const seriesTransformed = !xs && drawn.some((value, i) => value !== (values[i] ?? null));
   return drawn.map((value, i) => {
     const raw = values[i] ?? null;
-    const transformed = value !== raw;
+    const transformed = seriesTransformed || value !== raw;
     let point: OptionDataValue | OptionDataValue[];
     if (xs) {
       point = transformed ? [xs[i], value, raw] : [xs[i], value];

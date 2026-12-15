@@ -180,10 +180,7 @@
     },
     "custom.scaleDistribution.type": {
       "status": "supported",
-      "values": {
-        "symlog": "cosmetic"
-      },
-      "note": "A symlog axis draws as a linear axis."
+      "note": "The fields of one unit share one axis. The first field of the unit sets the scale of the axis."
     },
     "custom.thresholdsStyle.mode": {
       "status": "supported",

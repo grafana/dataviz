@@ -62,6 +62,7 @@ import { type NavPoints } from 'lib/echarts/touchNav';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { type DataLinkSupplier } from 'lib/grafana/dataLinks';
 import { type MarkerLegend } from 'lib/grafana/geo/legend';
+import { type RepeaterCell } from 'lib/grafana/repeater/layout';
 import { type EChartsValueType, type FieldTypedDataFrame } from 'lib/grafana/types';
 import { type PanelOptions } from 'types';
 
@@ -387,6 +388,15 @@ export interface SettledResizeDimensions {
   plotHeight: number;
 }
 
+/** One cell of the chart as a DOM element: its box in pixels of the chart, and what core gives a DOM cell. */
+export interface ChartCell extends RepeaterCell {
+  /** The text of the cell for a screen reader. */
+  text: string;
+  /** The browser tooltip of the cell. With no tooltip, a cell with one data link shows the title of the link. */
+  tooltip?: string;
+  getLinks: DataLinkSupplier;
+}
+
 export interface ChartModule {
   /** Per-chart default legend options; merged under the user's `options.legend`. */
   legend: VizLegendOptions;
@@ -401,17 +411,23 @@ export interface ChartModule {
 
   /**
    * The data links of each data item of the first series, by `dataIndex`. A click on an item opens its link, or
-   * a menu when it has more than one (`useDataLinkClicks`). The stat family sets it: its panel has no tooltip,
+   * a menu when it has more than one (`useDataLinkClicks`). The gauge family sets it: its panel has no tooltip,
    * which shows the links of the other families.
    */
   getDataLinks?(ctx: ChartContext): DataLinkSupplier[];
 
   /**
    * The text of the chart for assistive tools. With a text, the chart element has the role `img` and this text
-   * as its accessible name. The stat family sets it: its values are text in core Stat, and a canvas has no text.
+   * as its accessible name. The gauge family sets it: its values are text in core Gauge, and a canvas has no text.
    * https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/img_role
    */
   getAccessibleText?(ctx: ChartContext): string | undefined;
+
+  /**
+   * The cells of the chart as DOM elements above the canvas (`ChartCells`), for a plot size in pixels. The stat
+   * family sets it: a cell of core Stat is a DOM element with text, keyboard focus and a browser tooltip.
+   */
+  getCells?(ctx: ChartContext, plot: SettledResizeDimensions): ChartCell[];
 
   /** True when `buildOption` calculates its layout in pixels from the plot size. A panel resize then builds the option again. */
   rebuildOnResize?: boolean;

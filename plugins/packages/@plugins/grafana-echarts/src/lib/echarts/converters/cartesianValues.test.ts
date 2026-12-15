@@ -1,9 +1,11 @@
 import { createTheme, FieldColorModeId, FieldType, MappingType, toDataFrame, type ValueFormatter } from '@grafana/data';
-import { GraphTransform, StackingMode } from '@grafana/schema';
+import { GraphTransform, ScaleDistribution, StackingMode } from '@grafana/schema';
+import { toSymlog } from 'lib/echarts/axes/symlog';
 import {
   buildCartesianData,
   getBarLabelTexts,
   getPerBarColors,
+  resolveDrawnPositions,
   resolveDrawnValues,
   resolveSeriesValues,
 } from 'lib/echarts/converters/cartesianValues';
@@ -50,6 +52,20 @@ describe('resolveDrawnValues', () => {
       StackingMode.None
     );
     expect(drawn).toEqual([[-2]]);
+  });
+
+  it('draws the symlog positions on a symlog axis, and a stack ends at the position of its total', () => {
+    const custom = { scaleDistribution: { type: ScaleDistribution.Symlog, linearThreshold: 2 } };
+    const sources = [
+      source([10, -4], { custom }, { stacked: true }),
+      source([90, -6], { custom }, { stacked: true }),
+      source([7, 0], { custom }),
+    ];
+    expect(resolveDrawnValues(sources, StackingMode.Normal)[2]).toEqual([toSymlog(7, 2), 0]);
+    const positions = resolveDrawnPositions(sources, StackingMode.Normal);
+    expect(positions[0][0]).toBeCloseTo(toSymlog(10, 2), 9);
+    expect(positions[1][0]).toBeCloseTo(toSymlog(100, 2), 9);
+    expect(positions[1][1]).toBeCloseTo(toSymlog(-10, 2), 9);
   });
 });
 
@@ -133,6 +149,14 @@ describe('buildCartesianData', () => {
     expect(buildCartesianData({ drawn: [-2], values: [2], horizontal: false })).toEqual([[0, -2, 2]]);
     expect(buildCartesianData({ drawn: [-2], values: [2], horizontal: true })).toEqual([[-2, 0, 2]]);
     expect(buildCartesianData({ xs: [10], drawn: [0.5], values: [4], horizontal: false })).toEqual([[10, 0.5, 4]]);
+  });
+
+  it('gives each point of a transformed series its index, also a point that the transform does not change', () => {
+    // A zero is at zero on a symlog axis. As a plain `0`, ECharts draws it at the first category.
+    expect(buildCartesianData({ drawn: [-2, 0], values: [-9, 0], horizontal: false })).toEqual([
+      [0, -2, -9],
+      [1, 0, 0],
+    ]);
   });
 
   it('sets the per-bar color and the value-end radius on the item', () => {

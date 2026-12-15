@@ -49,7 +49,7 @@ The module has each option of core Stat. `Planned` rows are not written. The use
 | `orientation` auto, horizontal, vertical                          | Supported   | [canvas: Horizontal: one cell for each row of the panel][canvas], [canvas: Vertical: one cell for each column of the panel][canvas], [repeater/layout.test.ts][repeater]                                                                                                                                                                                                                                                                                                                                                                            | [Orientation Horizontal, Orientation Vertical][db-basics]                                                                                                                                                                                                  |
 | `text.titleSize`, `text.valueSize`                                | Supported   | [canvas: a set size for the name and for the value][canvas], [canvas: a set size for the value only, four values in a grid][canvas], [layout.test.ts][layout]                                                                                                                                                                                                                                                                                                                                                                                       | [Text size][db-basics]                                                                                                                                                                                                                                     |
 | `showPercentChange`, `percentChangeColorMode`, `text.percentSize` | Supported   | [canvas: an increase, stacked with a sparkline][canvas], [canvas: wide with no sparkline][canvas], [canvas: four values in a grid, with the text alignment Center][canvas], [canvas: the text mode None][canvas], [canvas: the color mode Inverted][canvas], [canvas: the color mode Same as Value, four values in a grid][canvas], [canvas: a set size for the percent change][canvas], [percentChange.test.ts][percent-change], [flow.test.ts][flow]                                                                                              | [Percent change, Percent change centered inverted colors, Percent change no sparkline same color as the value][db-basics]                                                                                                                                  |
-| Data links and actions                                            | Partial     | [integration: opens the link of a value with one link on a click][data-links], [integration: opens a menu with each link of a value with two links on a click][data-links], [integration: shows the menu cursor on a value with two links][data-links], [dataLinks.test.ts][data-links-unit]                                                                                                                                                                                                                                                        | [Data links, one link, Data links, two links][db-basics]                                                                                                                                                                                                   |
+| Data links and actions                                            | Supported   | [integration: opens the link of a value with one link on a click][data-links], [integration: opens a menu with each link of a value with two links on a click][data-links], [integration: opens the menu on a click from the keyboard, which has no pointer position][data-links], [integration: gives the title of the link as the tooltip of a value with one link][data-links], [dataLinks.test.ts][data-links-unit]                                                                                                                             | [Data links, one link, Data links, two links][db-basics]                                                                                                                                                                                                   |
 | Change of the panel type from core Stat                           | Supported   | [panelChange.test.ts][panel-change], [panelChange/stat.test.ts][import]                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | each core panel of the [dashboard][db-basics]                                                                                                                                                                                                              |
 | Change of the panel type from other panel types                   | Supported   | [panelChange.test.ts][panel-change], [panelChange/singleStat.test.ts][single-stat]                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |                                                                                                                                                                                                                                                            |
 | Presets: the presets of core Stat                                 | Supported   | [presets.test.ts][presets]                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Preset Threshold value, Preset Threshold value with sparkline, Preset Threshold background, Preset Threshold background with sparkline, Preset Wide list, Preset List, Preset Horizontal threshold value, Preset Horizontal threshold value with sparkline |
@@ -61,9 +61,9 @@ value in the color of its threshold. Regression tests: [standardOptions.test.ts]
 [canvas: Value, with the default color scheme of the panel][canvas]. Demo panel:
 [Thresholds, default color scheme][db-basics].
 
-Data links are `Partial`: a click and the cursor are as in core, and the keyboard and the native tooltips are
-not (see "Differences from core"). Field actions are not a difference: core Stat gives only the links of a
-value to its menu, and does not handle actions.
+Data links are as in core: the click, the cursor, the keyboard and the browser tooltip (see "Data links are DOM
+elements above the canvas"). Field actions are not a difference: core Stat gives only the links of a value to
+its menu, and does not handle actions.
 
 [canvas]: ../../lib/components/stat.canvas.test.tsx
 [integration]: ../../lib/components/stat.integration.test.tsx
@@ -90,17 +90,31 @@ the Limit option. All values are data items of one series, so a panel with 200 v
 Regression tests: [integration: draws the name of each of %s values, and no name is cut][integration],
 [layout.test.ts][layout]. Demo panels: [50 values, 200 values][db-basics].
 
+Each value also has one DOM element above the canvas (see "Text for assistive tools"), and each resize of the
+panel gives all of them a new position. With 200 values, a resize has no long task. With 2000 values, one
+resize blocks the page for 0.8 to 0.9 s with no data link, and for 1.2 to 1.9 s with a data link, in a browser
+check in Grafana 13.3.0. The time is the style work of the browser. Core Stat with links is in the same range.
+
 ## Text for assistive tools
 
-Core Stat draws each cell as DOM text, which a screen reader reads. A canvas has no text. The chart element of
-this panel has the role `img`, and its accessible name is the name and the value of each cell, in the order of
-the cells, with the percent change when the panel shows one: "cpu: 72%, change 106%; memory: 65%"
-([accessibleText.ts](../../lib/grafana/stat/accessibleText.ts)). The name and the value are in the text in each
-text mode, as in core, which gives the part that a text mode hides as a tooltip of the cell. Regression tests:
-[integration: gives the chart the name and the value of each cell as its accessible name][integration],
+Core Stat draws each cell as DOM text, which a screen reader reads. A canvas has no text. Each cell of this
+panel has a DOM element above the canvas (`lib/components/ChartCells.tsx`). The element paints nothing, and its
+text is the name and the value of the cell, with the percent change when the panel shows one:
+"cpu: 72%, change 106%" ([accessibleText.ts](../../lib/grafana/stat/accessibleText.ts)). A screen reader moves
+from cell to cell, as in core. The name and the value are in the text in each text mode. Regression tests:
+[integration: gives each cell the name and the value of its value as text for a screen reader][integration],
 [accessibleText.test.ts](../../lib/grafana/stat/accessibleText.test.ts).
 
-The text is one name for the panel. A screen reader does not move from cell to cell, as it does in core.
+A cell has a browser tooltip, as in core: the name or the value that the text mode hides. A cell with data
+links has this tooltip also, because core Stat does not give `hasLinks` to `BigValue`. A cell with one link
+shows the title of the link only when the text mode hides nothing. Regression tests:
+[integration: gives the name that the text mode hides as the tooltip of a value with no link][data-links],
+[integration: gives the name that the text mode hides, and not the title of the link, as the tooltip of a value with one link][data-links],
+[integration: gives the name that the text mode hides as the tooltip of a value with two links][data-links],
+[layout.test.ts][layout].
+
+No check with a real screen reader is recorded. The checks are the tests above and the accessibility tree of
+a browser.
 
 ## Streaming data
 
@@ -170,13 +184,13 @@ Grafana applies the migration of core Stat before the change (see "Change from c
   `lib/echarts/options/stat.ts` has the two paths, and draws one as a `path` element in the color of the text.
   In a wide cell, the bottom of the arrow is on the baseline of the text, which the layout gets from the metrics
   of the Inter font.
-- **Data links are a click on the canvas.** Core puts a cell with links in a DOM element: an `<a>` for one
-  link, and a menu trigger for more. A canvas cell is not a DOM element. A cell with links gets one invisible
-  rectangle that takes pointer events, and ECharts gives the click with the `dataIndex` of the value. For one
-  link, `lib/grafana/dataLinks.ts` makes the `<a>` element of core and clicks it, so the link handler of
-  Grafana opens the link. For more links, `lib/components/DataLinksMenu.tsx` shows the Grafana context menu.
-  Those two files and `useDataLinkClicks` have no stat code, so the gauge panel can use them.
-  [Mouse events](https://echarts.apache.org/en/api.html#events.Mouse%20events)
+- **Data links are DOM elements above the canvas.** Core puts a cell with links in a DOM element: an `<a>` for
+  one link, and a menu trigger for more. A canvas cell is not a DOM element, so `lib/components/ChartCells.tsx`
+  puts the same element above each cell, at the box that the layout gives the cell. The element paints only
+  its focus ring. The browser gives the click, the cursor, the keyboard focus, the Enter and Space keys and the
+  tooltip, and the link handler of Grafana opens the link. For more links,
+  `lib/components/DataLinksMenu.tsx` shows the Grafana context menu. The canvas of the panel gets no pointer
+  event.
 - **Layout code has no ECharts import** (`lib/grafana/stat/layout.ts`), and the option code has no Grafana UI
   import (`lib/echarts/options/stat.ts`). The `StatCell` model is the only type between them.
 
@@ -210,11 +224,8 @@ Grafana applies the migration of core Stat before the change (see "Change from c
 - **A name that is wider than its cell.** Core does not cut a name: a name with a set size that is wider than
   its cell goes out of the cell, or wraps at a space. This panel cuts that name at the width of its box, with
   an ellipsis. A name with no set size is fitted to its cell, and the two panels draw it in full.
-- **Data links: keyboard.** In core, a cell with links takes the keyboard focus, shows a focus ring, and opens
-  its link or its menu with Enter or Space. A canvas cell takes no focus, so this panel opens links only with
-  the pointer.
-- **Data links: native tooltips.** Core shows a browser tooltip on a cell: the title of the link on a cell with
-  one link, and the name or the value that the text mode hides on a cell with no link. This panel shows none.
+- **Focus ring.** The focus ring of a cell with links is 2px in the cell. In core it is 2px out of the cell.
+  The panel cuts what is out of the chart, so a ring out of a cell at the edge of the panel does not show.
 - **Suggestions: many number fields.** The cards are those of core Stat, with one difference. Core has no limit
   of number fields for the "Stat" and "Stat - color background" cards. This panel gives no card for data with
   more than 50 number fields, because the cells of the card preview are then too small for text and the card
