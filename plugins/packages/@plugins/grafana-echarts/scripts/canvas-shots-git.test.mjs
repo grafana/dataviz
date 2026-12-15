@@ -2,10 +2,11 @@
 // https://nodejs.org/api/test.html
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { githubRepo, isSafeBranch, publishImages, shellQuote } from './canvas-shots-git.mjs';
 
 describe('githubRepo', () => {
@@ -110,6 +111,17 @@ describe('publishImages', () => {
   test('refuses a file that is not an image, and two files with one name', () => {
     assert.throws(() => publishImages([{ file: path.join(dir, '.env') }], target), /not a png/);
     assert.throws(() => publishImages([{ file: '/x/c.png' }, { file: '/y/c.png' }], target), /two files/);
+  });
+});
+
+describe('pr-images.mjs', () => {
+  test('prints the usage for no file, for --remote with no value, and for an unknown flag', () => {
+    const script = fileURLToPath(new URL('./pr-images.mjs', import.meta.url));
+    for (const args of [[], ['shot.png', '--remote'], ['shot.png', '--publish']]) {
+      const run = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+      assert.equal(run.status, 1, args.join(' '));
+      assert.match(run.stderr, /^Usage: /, args.join(' '));
+    }
   });
 });
 

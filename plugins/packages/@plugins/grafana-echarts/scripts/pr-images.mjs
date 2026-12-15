@@ -21,7 +21,10 @@ const argv = process.argv.slice(2);
 const at = argv.indexOf('--remote');
 const files = argv.filter((arg, i) => !arg.startsWith('--') && argv[i - 1] !== '--remote');
 
-if (!files.length) {
+// A flag that the script does not know is refused, not ignored: `--publish` is a flag of canvas-shots.mjs.
+const badFlag = argv.some((arg) => arg.startsWith('--') && arg !== '--remote') || (at !== -1 && !argv[at + 1]);
+
+if (!files.length || badFlag) {
   console.error('Usage: node scripts/pr-images.mjs [--remote <git remote>] <image> ...');
   process.exit(1);
 }

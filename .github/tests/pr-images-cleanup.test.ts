@@ -14,6 +14,9 @@ const { appendFileSync } = require('node:fs');
 const args = process.argv.slice(2);
 const fake = JSON.parse(process.env.FAKE_GH);
 appendFileSync(process.env.FAKE_GH_LOG, args.join(' ') + '\\n');
+if (process.env.FAKE_GH_FAIL && args.includes(process.env.FAKE_GH_FAIL)) {
+  process.exit(1);
+}
 const path = args.find((arg) => arg.startsWith('repos/')) ?? '';
 if (args[0] === 'pr') {
   console.log(JSON.stringify(fake.prs[args[args.indexOf('--head') + 1]] ?? []));
@@ -32,6 +35,8 @@ const FAKE = {
 		['refs/pr-images/open-again', 'a1'],
 		['refs/pr-images/closed-last-week', 'a2'],
 		['refs/pr-images/team/echarts/closed-long-ago', 'a3'],
+		// The name of a branch that merged long ago, used again: new images, and the new PR is not open yet.
+		['refs/pr-images/reused-name', 'a7'],
 		['refs/pr-images/no-pr-old', 'a4'],
 		['refs/pr-images/no-pr-new', 'a5'],
 		// The API matches a prefix. A ref of another kind must stay.
@@ -47,12 +52,13 @@ const FAKE = {
 			{ state: 'CLOSED', closedAt: daysAgo(90) },
 			{ state: 'MERGED', closedAt: daysAgo(40) },
 		],
+		'reused-name': [{ state: 'MERGED', closedAt: daysAgo(90) }],
 	},
-	commits: { a4: daysAgo(40), a5: daysAgo(1) },
+	commits: { a3: daysAgo(45), a4: daysAgo(40), a5: daysAgo(1), a7: daysAgo(1) },
 };
 
 /** Runs the script with the fake gh first on PATH; returns its result, the refs it found and the gh calls it made. */
-function cleanup(t: TestContext, retentionDays: string) {
+function cleanup(t: TestContext, retentionDays: string, failOn = '') {
 	const dir = tempDir(t);
 	const log = join(dir, 'gh.log');
 	const output = outputFile(t);
@@ -63,6 +69,7 @@ function cleanup(t: TestContext, retentionDays: string) {
 			PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
 			FAKE_GH: JSON.stringify(FAKE),
 			FAKE_GH_LOG: log,
+			FAKE_GH_FAIL: failOn,
 			GITHUB_OUTPUT: output,
 			REPO: 'o/r',
 			RETENTION_DAYS: retentionDays,
@@ -80,6 +87,19 @@ describe('scripts/pr-images-cleanup.sh', () => {
 		assert.match(run.stdout, /Keep refs\/pr-images\/closed-last-week: not closed for 28 days/);
 		// The script only reads: the job that runs it has no write token.
 		assert.doesNotMatch(run.calls, /DELETE|--method/);
+	});
+
+	test('keeps a ref with a new commit when the last PR of that branch name closed long ago', (t) => {
+		const run = cleanup(t, '28');
+		assert.match(run.stdout, /Keep refs\/pr-images\/reused-name: not closed for 28 days/);
+	});
+
+	test('a request that fails stops the search with a warning, and the refs found so far are written', (t) => {
+		// For example the request limit of the token. Without the list, nothing is deleted and each later run fails too.
+		const run = cleanup(t, '28', 'no-pr-old');
+		assert.equal(run.status, 0, run.stderr);
+		assert.equal(run.refs, '["refs/pr-images/team/echarts/closed-long-ago"]');
+		assert.match(run.stdout, /::warning::.*refs\/pr-images\/no-pr-old/);
 	});
 
 	test('a longer retention time finds no ref, and still writes the output', (t) => {

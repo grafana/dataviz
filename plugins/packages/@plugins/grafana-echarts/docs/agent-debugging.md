@@ -48,14 +48,18 @@ steps again when a snapshot changed.
    files, makes the same commit, and prints the same push command and markdown. It needs only git.
 8. `refs/pr-images/<branch>` is not a branch, so a clone or a fetch does not download it, and GitHub does not show
    it in the branch list. The workflow `pr-images-cleanup.yml` runs each day and deletes the ref 28 days after the
-   last PR of that branch closes (`RETENTION_DAYS` in the workflow). A ref of a branch that never had a PR is
+   last PR of that branch closes (`RETENTION_DAYS` in the workflow). It keeps a ref that got a commit in the last
+   28 days, so a branch name that is used again keeps its new images. A ref of a branch that never had a PR is
    deleted 28 days after its last commit. After the deletion, the images in that PR do not render. The committed
    snapshots stay the record of what the canvas drew. For a PR from a fork, the ref is in the fork, and its author
    deletes it.
 9. Look at each image before the push. The repository is public, so the image is public after the push. Do not
    publish an image that shows a secret, customer data, or an internal host name.
-10. To remove images that must not be public, delete the ref at once:
-    `git push <remote> :refs/pr-images/<branch>`. This removes all the images of that branch. GitHub can still
-    serve the commit by its SHA for some time, so tell a maintainer if an image shows a secret.
+10. To remove images that must not be public, delete the ref at once, on the remote and in your repository:
+    `git push <remote> :refs/pr-images/<branch>`, then `git update-ref -d refs/pr-images/<branch>`. This removes
+    all the images of that branch. Do not skip the second command: the next publish puts its commit on top of the
+    local ref, so the next push sends the removed images to GitHub again. Each person who published or fetched
+    that ref must run the second command too. GitHub can still serve the commit by its SHA for some time, so
+    tell a maintainer if an image shows a secret.
 
 Run it from a checkout with node_modules installed (needs `@playwright/test` + `npx playwright install chromium`).
