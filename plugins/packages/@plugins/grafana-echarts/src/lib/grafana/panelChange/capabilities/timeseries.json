@@ -138,9 +138,10 @@
       "values": {
         "none": "supported",
         "opacity": "supported",
-        "hue": "supported"
+        "hue": "supported",
+        "scheme": "supported"
       },
-      "note": "The chart draws no gradient for the mode Scheme, and no gradient on bars."
+      "note": "The chart draws no gradient on bars, and no gradient for the mode Scheme on a symlog axis."
     },
     "custom.lineStyle.fill": {
       "status": "supported"
@@ -165,11 +166,9 @@
     },
     "custom.barWidthFactor": {
       "status": "supported",
-      "overrideStatus": "cosmetic",
       "ignoredWhen": {
         "fieldConfig.defaults.custom.drawStyle": [null, "line", "points"]
-      },
-      "note": "The chart draws each bar with the bar width of the panel."
+      }
     },
     "custom.insertNulls": {
       "status": "supported"

@@ -31,8 +31,9 @@ interface Props {
 export const ANNOTATION_EDITOR_ATTR = 'data-echarts-annotation-editor';
 
 /**
- * The "Add annotation" form, as core's `AnnotationEditor`: a required description and tags. Save
- * sends the event to `PanelContext.onAnnotationCreate`, and the dashboard stores it. If the save
+ * The "Add annotation" and "Edit annotation" form, as core's `AnnotationEditor`: a required description and tags.
+ * Save sends the event to `PanelContext.onAnnotationCreate`, or to `PanelContext.onAnnotationUpdate` for a draft
+ * with `saved`, and the dashboard stores it. If the save
  * fails, the form stays open and shows the error.
  *
  * Differences from core: core `TagFilter` is not exported. With a tag search in `AnnotationTagsContext` (the
@@ -46,12 +47,12 @@ export const ANNOTATION_EDITOR_ATTR = 'data-echarts-annotation-editor';
  */
 export const AnnotationEditor: React.FC<Props> = ({ draft, timeZone, dismiss }) => {
   const styles = useStyles2(getStyles);
-  const { onAnnotationCreate } = usePanelContext();
+  const { onAnnotationCreate, onAnnotationUpdate } = usePanelContext();
   const searchTags = useContext(AnnotationTagsContext);
   const tagsId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
-  const [description, setDescription] = useState('');
-  const [tags, setTags] = useState<string[]>([]);
+  const [description, setDescription] = useState(draft.saved?.description ?? '');
+  const [tags, setTags] = useState<string[]>(draft.saved?.tags ?? []);
   const [invalid, setInvalid] = useState(false);
   const [saving, setSaving] = useState(false);
   // The message of a failed save. Core keeps the error of `useAsyncFn` in state, and the form
@@ -117,7 +118,8 @@ export const AnnotationEditor: React.FC<Props> = ({ draft, timeZone, dismiss }) 
     setSaveError(null);
     try {
       // The type says `void`, but the dashboard returns a promise; wait for it as core.
-      await onAnnotationCreate?.(toAnnotationEvent(draft, { description, tags }));
+      const event = toAnnotationEvent(draft, { description, tags });
+      await (draft.saved ? onAnnotationUpdate?.({ ...event, id: draft.saved.id }) : onAnnotationCreate?.(event));
       dismiss();
     } catch (error) {
       setSaveError(error instanceof Error && error.message !== '' ? error.message : 'Failed to save the annotation');
@@ -138,7 +140,7 @@ export const AnnotationEditor: React.FC<Props> = ({ draft, timeZone, dismiss }) 
           <Stack justifyContent="space-between" alignItems="center">
             {/* In a narrow form, the time of a range goes below the title. */}
             <Stack gap={0} columnGap={1} wrap="wrap" width="100%" justifyContent="space-between" alignItems="center">
-              <div style={{ whiteSpace: 'nowrap' }}>Add annotation</div>
+              <div style={{ whiteSpace: 'nowrap' }}>{draft.saved ? 'Edit annotation' : 'Add annotation'}</div>
               <div>{formatDraftTime(draft, timeZone)}</div>
             </Stack>
             <IconButton aria-label="Close" name="times" onClick={close} />

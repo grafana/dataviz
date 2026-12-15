@@ -59,6 +59,8 @@ interface Props {
   };
   /** `toolbarStart` of the App, at the start of the toolbar (`renderer.81`). */
   toolbarStart?: HTMLElement;
+  /** `toolbarEnd` of the App, at the end of the toolbar (`renderer.113`). */
+  toolbarEnd?: HTMLElement;
   /** The Refresh and time picker controls. Only when the App gives `onRefresh` (`refresh.1`). */
   refresh?: RefreshOptions;
 }
@@ -88,11 +90,13 @@ export const RendererView = ({
   onReportSource,
   timeNavigation,
   toolbarStart,
+  toolbarEnd,
   refresh,
 }: Props) => {
-  // `renderer.79`, `renderer.82`: with no `onRefresh`, an empty element gives no bar.
+  // `renderer.79`, `renderer.82`, `renderer.114`: with no `onRefresh`, empty elements give no bar.
   const startHasChildNodes = useHasChildNodes(toolbarStart);
-  const hasToolbar = refresh !== undefined || startHasChildNodes;
+  const endHasChildNodes = useHasChildNodes(toolbarEnd);
+  const hasToolbar = refresh !== undefined || startHasChildNodes || endHasChildNodes;
   const [toolbarHeight, toolbarRef] = useBoxHeight(TOOLBAR_HEIGHT_PX);
   // `renderer.10`, `renderer.88`, `renderer.79`, `renderer.83`: the bar, the title and the chart together fill `el`.
   const chartHeight = Math.max(
@@ -152,6 +156,7 @@ export const RendererView = ({
                     <RendererToolbar
                       refresh={refresh}
                       start={toolbarStart}
+                      end={toolbarEnd}
                       barRef={toolbarRef}
                       timeRange={prepared.timeRange}
                       timeZone={prepared.timeZone}

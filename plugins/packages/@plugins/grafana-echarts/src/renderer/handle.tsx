@@ -70,6 +70,8 @@ class Renderer {
   private updates = 0;
   /** `toolbarStart`, if it is an element (`renderer.85`). */
   private readonly toolbarStart: HTMLElement | undefined;
+  /** `toolbarEnd`, if it is an element and not `toolbarStart`, in it, or around it (`renderer.114`, `renderer.115`). */
+  private readonly toolbarEnd: HTMLElement | undefined;
   private localRange: TimeRange | undefined;
   /** What the chart report reads from the last draw (`renderer.102`). */
   private reportSource: ChartReportSource | undefined;
@@ -84,7 +86,8 @@ class Renderer {
     this.root = createRoot(el);
     this.refresh = options?.onRefresh ? new RefreshController(options.onRefresh, () => this.draw()) : undefined;
     this.annotate = options?.onAnnotate ? new AnnotateController(options.onAnnotate, () => this.draw()) : undefined;
-    this.toolbarStart = toolbarElement(el, options?.toolbarStart);
+    this.toolbarStart = toolbarElement(el, options?.toolbarStart, 'toolbarStart');
+    this.toolbarEnd = toolbarEndElement(el, options?.toolbarEnd, this.toolbarStart);
     // `renderer.10`: the chart fills `el`, also after a size change.
     // https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver
     this.resizeObserver = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(this.onResize);
@@ -360,6 +363,7 @@ class Renderer {
         prepared={this.prepared}
         onMessage={this.options?.onMessage}
         toolbarStart={this.toolbarStart}
+        toolbarEnd={this.toolbarEnd}
         annotate={this.annotate}
         savedAnnotations={this.annotate?.frames}
         width={this.size.width}
@@ -390,23 +394,42 @@ class Renderer {
 }
 
 /**
- * `toolbarStart`, if the Renderer can use it (`renderer.85`). `null` and `undefined` mean no element, with no error.
- * An element that is `el` or contains it cannot go into the toolbar: the DOM throws on that move.
+ * An element of the App for the toolbar, if the Renderer can use it (`renderer.85`, `renderer.114`). `null` and
+ * `undefined` mean no element, with no error. An element that is `el` or contains it cannot go into the toolbar: the
+ * DOM throws on that move.
  * https://developer.mozilla.org/en-US/docs/Web/API/Node/appendChild#exceptions
  */
-function toolbarElement(el: HTMLElement, start: unknown): HTMLElement | undefined {
-  if (start === undefined || start === null) {
+function toolbarElement(
+  el: HTMLElement,
+  element: unknown,
+  name: 'toolbarStart' | 'toolbarEnd'
+): HTMLElement | undefined {
+  if (element === undefined || element === null) {
     return undefined;
   }
-  if (!(start instanceof HTMLElement)) {
-    console.error(LOG_PREFIX, new TypeError('toolbarStart is not an HTMLElement'));
+  if (!(element instanceof HTMLElement)) {
+    console.error(LOG_PREFIX, new TypeError(`${name} is not an HTMLElement`));
     return undefined;
   }
-  if (start.contains(el)) {
-    console.error(LOG_PREFIX, new TypeError('toolbarStart is el or contains el'));
+  if (element.contains(el)) {
+    console.error(LOG_PREFIX, new TypeError(`${name} is el or contains el`));
     return undefined;
   }
-  return start;
+  return element;
+}
+
+/**
+ * `toolbarEnd`, if the Renderer can use it. An element can be in one place only, so `toolbarStart` keeps it
+ * (`renderer.115`).
+ */
+function toolbarEndElement(el: HTMLElement, end: unknown, start: HTMLElement | undefined): HTMLElement | undefined {
+  const element = toolbarElement(el, end, 'toolbarEnd');
+  // `renderer.115`: the same element, or one inside the other. Node.contains is true for the node itself.
+  if (element && start && (element.contains(start) || start.contains(element))) {
+    console.error(LOG_PREFIX, new TypeError('toolbarEnd is toolbarStart, or contains it, or is in it'));
+    return undefined;
+  }
+  return element;
 }
 
 /**

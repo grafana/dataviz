@@ -3,6 +3,7 @@ import { GraphTransform, ScaleDistribution, StackingMode } from '@grafana/schema
 import { toSymlog } from 'lib/echarts/axes/symlog';
 import {
   buildCartesianData,
+  constantValues,
   getBarLabelTexts,
   getPerBarColors,
   resolveDrawnPositions,
@@ -17,7 +18,7 @@ const theme = createTheme();
 const formatValue: ValueFormatter = (value) => ({ text: `${value}`, suffix: ' u' });
 
 /** A bar source over `values`, with Grafana's field defaults (and display processor) applied. */
-const source = (values: number[], config: object = {}, extra: Partial<CartesianSeriesSource> = {}) => {
+const source = (values: Array<number | null>, config: object = {}, extra: Partial<CartesianSeriesSource> = {}) => {
   const [frame] = applyGrafanaFieldDefaults([
     toDataFrame({ fields: [{ name: 'v', type: FieldType.number, values, config }] }),
   ]);
@@ -202,6 +203,38 @@ describe('resolveSeriesValues', () => {
     );
     expect(stacked.barGaps).toEqual({ barCategoryGap: '3%', barGap: '3%' });
     expect(line).toEqual({ data: [1] });
+  });
+
+  it('gives a "Constant" line series a line at its first value, and a bar series none', () => {
+    const config = { custom: { transform: GraphTransform.Constant } };
+    const [line, bar] = resolveSeriesValues(
+      [source([null, 4, null], config, { isBar: false }), source([4], config)],
+      layout,
+      {} as PanelOptions,
+      theme
+    );
+    expect(line.constantLine).toEqual({ yAxis: 4 });
+    expect(bar.constantLine).toBeUndefined();
+  });
+
+  // A line field in a bar panel with horizontal bars: the value axis is the x axis.
+  it('puts the line of a "Constant" series on the x axis in a horizontal layout', () => {
+    const [line] = resolveSeriesValues(
+      [source([4, 9], { custom: { transform: GraphTransform.Constant } }, { isBar: false })],
+      { ...layout, horizontal: true },
+      {} as PanelOptions,
+      theme
+    );
+    expect(line.constantLine).toEqual({ xAxis: 4 });
+  });
+});
+
+describe('constantValues', () => {
+  it('draws only the first value that is not null, and shows it at each point', () => {
+    expect(constantValues([null, 4, 7, null, 2])).toEqual({
+      values: [4, 4, 4, 4, 4],
+      drawnValues: [null, 4, null, null, null],
+    });
   });
 
   it('sizes no labels automatically when the plot size is unknown', () => {

@@ -7,6 +7,7 @@ import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
 import { hasTimeAxis, hasTimeBrush } from 'lib/echarts/options/panelOption';
 import { shouldUseProximity } from 'lib/echarts/tooltip/proximity';
+import { type AnnotationTooltipContent } from 'lib/echarts/tooltip/types';
 import { type NavPoints } from 'lib/echarts/touchNav';
 import React, {
   type RefObject,
@@ -200,7 +201,7 @@ export const EChart: React.FC<Props> = ({
   const [annotationDraft, setAnnotationDraft] = useState<PlacedAnnotationDraft | null>(null);
   // A chart that cannot add an annotation closes the form, for example a new chart with no time axis.
   // https://react.dev/reference/react/useState#storing-information-from-previous-renders
-  if (!canAnnotate && annotationDraft != null) {
+  if (!canAnnotate && annotationDraft != null && annotationDraft.saved == null) {
     setAnnotationDraft(null);
   }
   const annotationHost = useContext(AnnotationFormHostContext);
@@ -238,6 +239,17 @@ export const EChart: React.FC<Props> = ({
       openAnnotationEditor({ from: time, to: time, position });
     }
   }, [chart, openAnnotationEditor]);
+  // The "Edit" button of an annotation tooltip opens the editor with the text and the tags of the annotation, as core.
+  const editAnnotationFromTooltip = useCallback(
+    ({ saved, text, tags }: AnnotationTooltipContent) => {
+      const position = tooltipPositionRef.current;
+      if (saved != null && position != null) {
+        const { id, from, to } = saved;
+        openAnnotationEditor({ from, to, position, saved: { id, description: text ?? '', tags } });
+      }
+    },
+    [openAnnotationEditor]
+  );
 
   // With no pan, the brush is only for an annotation drag: the handler clears the selection and does not zoom.
   useBrushTimeZoom(
@@ -338,6 +350,7 @@ export const EChart: React.FC<Props> = ({
           state={tooltipState}
           dismiss={dismissTooltip}
           annotate={canAnnotate ? annotateFromTooltip : undefined}
+          editAnnotation={editAnnotationFromTooltip}
           mode={tooltipMode}
           maxWidth={chartContext.options.tooltip?.maxWidth}
           maxHeight={chartContext.options.tooltip?.maxHeight}
@@ -345,7 +358,13 @@ export const EChart: React.FC<Props> = ({
       )}
       {dataLinksMenu != null && <DataLinksMenu menu={dataLinksMenu} onClose={closeDataLinksMenu} />}
       {annotationDraft != null && (
-        <AnnotationEditor draft={annotationDraft} timeZone={chartContext.timeZone} dismiss={closeAnnotationEditor} />
+        <AnnotationEditor
+          // A new form for each annotation, so that the text of one annotation does not stay for the next.
+          key={annotationDraft.saved?.id ?? 'new'}
+          draft={annotationDraft}
+          timeZone={chartContext.timeZone}
+          dismiss={closeAnnotationEditor}
+        />
       )}
     </>
   );
