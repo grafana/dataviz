@@ -98,3 +98,4 @@ scripts/bench/*
 /grafana-relations-panel-*.zip*
 
 /grafana-echartsparttowhole-panel-*.zip*
+/piechart-*.zip*

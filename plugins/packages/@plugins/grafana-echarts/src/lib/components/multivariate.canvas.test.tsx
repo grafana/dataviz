@@ -28,25 +28,29 @@ const canvasOptions = (extra: Partial<PanelOptions> = {}): Partial<PanelOptions>
   ...extra,
 });
 
-const renderParallel = async (
-  frames: Parameters<typeof getComponent>[0],
-  options: Partial<PanelOptions> = {},
-  fieldConfig?: FieldConfigSource,
-  panelWidth = width
-) => {
-  const { container } = render(
-    getComponent(
-      frames,
-      'parallel',
-      canvasOptions(options),
-      undefined,
-      { width: panelWidth },
-      'multivariate',
-      fieldConfig
-    )
-  );
-  return getSeriesCanvasEvents(container);
-};
+const renderChart =
+  (seriesType: 'parallel' | 'radar') =>
+  async (
+    frames: Parameters<typeof getComponent>[0],
+    options: Partial<PanelOptions> = {},
+    fieldConfig?: FieldConfigSource,
+    panelWidth = width
+  ) => {
+    const { container } = render(
+      getComponent(
+        frames,
+        seriesType,
+        canvasOptions(options),
+        undefined,
+        { width: panelWidth },
+        'multivariate',
+        fieldConfig
+      )
+    );
+    return getSeriesCanvasEvents(container);
+  };
+const renderParallel = renderChart('parallel');
+const renderRadar = renderChart('radar');
 
 describe('multivariate (parallel) canvas renders', () => {
   // Each number field is one axis; each row is one polyline crossing them.
@@ -311,6 +315,96 @@ describe('multivariate (radar) canvas renders', () => {
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
       width,
       height,
+    });
+  });
+
+  // The web and the indicator names paint on the default layer. A test of an option that
+  // changes them renders without the layer split, so the baseline has the full chart.
+  const fullChart: Partial<PanelOptions> = { zLevel: undefined };
+
+  describe('options', () => {
+    it('fill area', async () => {
+      const { defaultEvents, seriesEvents } = await renderRadar([teamsFrame], { radarFillArea: true });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
+    it('shape Circle', async () => {
+      const { defaultEvents } = await renderRadar([teamsFrame], { ...fullChart, radarShape: 'circle' });
+
+      expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width, height });
+    });
+
+    it('line width', async () => {
+      const { defaultEvents, seriesEvents } = await renderRadar([teamsFrame], { radarLineWidth: 4 });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
+    it('symbol size', async () => {
+      const { defaultEvents, seriesEvents } = await renderRadar([teamsFrame], { radarSymbolSize: 12 });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
+    it('rings', async () => {
+      const { defaultEvents } = await renderRadar([teamsFrame], { ...fullChart, radarSplitNumber: 3 });
+
+      expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width, height });
+    });
+  });
+
+  // The byName override names a row, as in the parallel suite.
+  it('byName fixed-color override', async () => {
+    const fieldConfig: FieldConfigSource = {
+      defaults: {},
+      overrides: [
+        {
+          matcher: { id: 'byName', options: 'Team B' },
+          properties: [{ id: 'color', value: { mode: 'fixed', fixedColor: 'red' } }],
+        },
+      ],
+    };
+    const { defaultEvents, seriesEvents } = await renderRadar([teamsFrame], {}, fieldConfig);
+
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
+  // Issue #904: the radar cuts the long names at the edge of the canvas at this width.
+  it('narrow panel, long axis names', async () => {
+    const narrowWidth = 240;
+    const hostsFrame = toDataFrame({
+      fields: [
+        { name: 'host', type: FieldType.string, values: ['web-01', 'db-01'] },
+        { name: 'CPU %', type: FieldType.number, values: [62, 81] },
+        { name: 'Memory %', type: FieldType.number, values: [71, 88] },
+        { name: 'Disk %', type: FieldType.number, values: [34, 77] },
+        { name: 'Network Mbit/s', type: FieldType.number, values: [410, 220] },
+      ],
+    });
+    const { defaultEvents } = await renderRadar([hostsFrame], fullChart, undefined, narrowWidth);
+
+    expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width: narrowWidth, height });
+  });
+
+  describe('edge cases', () => {
+    it('single polygon (one row)', async () => {
+      const singleFrame = toDataFrame({
+        fields: teamsFrame.fields.map((field) => ({ ...field, values: field.values.slice(0, 1) })),
+      });
+      const { defaultEvents, seriesEvents } = await renderRadar([singleFrame]);
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
+    // Issue #920: ECharts draws the vertex of a null value at the center of the web, not a gap.
+    it('null value (the vertex is at the center)', async () => {
+      const gapFrame = toDataFrame({
+        fields: teamsFrame.fields.map((field) => (field.name === 'Power' ? { ...field, values: [null, 90] } : field)),
+      });
+      const { defaultEvents, seriesEvents } = await renderRadar([gapFrame]);
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
     });
   });
 });

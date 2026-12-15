@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.26.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.25.0...grafana-echarts-renderer/v0.26.0) (2026-12-15)
+
+
+### 🎉 Features
+
+* **echarts:** add Disconnect values to the cartesian panel ([#848](https://github.com/grafana/dataviz/issues/848)) ([fb44f2b](https://github.com/grafana/dataviz/commit/fb44f2b6fbf8305454663034ef486ce8603b768a))
+* **echarts:** draw a true symlog axis in the cartesian panel ([#849](https://github.com/grafana/dataviz/issues/849)) ([b164399](https://github.com/grafana/dataviz/commit/b16439969c5e91bfaafb0193dcd06b3cb0510196))
+* **hierarchy:** reduce each series with the standard Value options, default Last ([#721](https://github.com/grafana/dataviz/issues/721)) ([#757](https://github.com/grafana/dataviz/issues/757)) ([c3422ca](https://github.com/grafana/dataviz/commit/c3422cae1ca8d0db53d8f3962d7b678056a2ce62))
+* **notices:** send chart notices to PanelContext.notices ([#855](https://github.com/grafana/dataviz/issues/855)) ([c17593c](https://github.com/grafana/dataviz/commit/c17593c4b7bfb7916a64c809dabfbb987f93c6ab))
+* **renderer:** add the six TableNG icons to icons.json ([#851](https://github.com/grafana/dataviz/issues/851)) ([b1ea3bf](https://github.com/grafana/dataviz/commit/b1ea3bf543f678b29ce12e87589513ae2f664706))
+* **renderer:** give a chart report with toReport (contract 1.31.0) ([8d7f1be](https://github.com/grafana/dataviz/commit/8d7f1beefcbe6e9839c082832d1e09e5d1497683))
+* **renderer:** give a chart report with toReport (contract 1.31.0) ([413fb68](https://github.com/grafana/dataviz/commit/413fb68dd65ac15ea65d1dc66ca53ad043d50573))
+* **stat:** keyboard focus, browser tooltips and screen reader text on each cell ([#836](https://github.com/grafana/dataviz/issues/836)) ([e0c89c3](https://github.com/grafana/dataviz/commit/e0c89c3b169d8ec0cac298aee31562ded8833da1))
+* **stat:** suggestion cards for text tables and for one value for each row ([#834](https://github.com/grafana/dataviz/issues/834)) ([46f0bf7](https://github.com/grafana/dataviz/commit/46f0bf71a224745eb947ef4f602f7048ee256fea))
+
+
+### 🐛 Bug Fixes
+
+* **boxplot:** use the series color for whiskers, median and tooltip chips ([#846](https://github.com/grafana/dataviz/issues/846)) ([3b5b952](https://github.com/grafana/dataviz/commit/3b5b9523ce85a6eb988d585b73ca6f47cb3a5eee))
+* **echarts:** keep suggestion options in panel change handlers ([#838](https://github.com/grafana/dataviz/issues/838)) ([ba9b90a](https://github.com/grafana/dataviz/commit/ba9b90a522bb423d8fcb062d0f8682254ef90b32))
+* **echarts:** keep the top-level color on deep sunburst rings ([#841](https://github.com/grafana/dataviz/issues/841)) ([d15d80d](https://github.com/grafana/dataviz/commit/d15d80ddb75ad121563ef00b3d7b65a8b5311495))
+* **hierarchy:** name the treemap root and hide the top-level breadcrumb ([#854](https://github.com/grafana/dataviz/issues/854)) ([92d837f](https://github.com/grafana/dataviz/commit/92d837ffde19bea7ba770b87f241cc17a6df7c7c))
+* **hierarchy:** use contrast label colors on treemap tiles ([#844](https://github.com/grafana/dataviz/issues/844)) ([f163284](https://github.com/grafana/dataviz/commit/f1632848fe6a54d26d0babda332671917de074a3))
+* **histogram:** hide the field overrides that the histogram does not read ([#768](https://github.com/grafana/dataviz/issues/768)) ([d698e1b](https://github.com/grafana/dataviz/commit/d698e1b31d8b6bdf301448bd0592a911d84e44d2))
+* **multivariate:** theme the radar web and remove the bands ([#892](https://github.com/grafana/dataviz/issues/892)) ([d202c2b](https://github.com/grafana/dataviz/commit/d202c2b4b9fb90aea0322b4d612f1a632379cd10))
+* **pie:** resolve standalone core identity without changing app metadata ([f8b6935](https://github.com/grafana/dataviz/commit/f8b6935343c134c4b4f35adf5764363f802f8382))
+* **relations:** keep pending node positions and view across saves ([#839](https://github.com/grafana/dataviz/issues/839)) ([e03a622](https://github.com/grafana/dataviz/commit/e03a622a9a481bdbfc309dbf12c7af346e3145dc))
+* **renderer:** address the review of the chart report ([180f5f3](https://github.com/grafana/dataviz/commit/180f5f3c0bc586cab54e570516d1504698ec46d2))
+* **renderer:** pair the series and the items of the same name, and give mixed to a candlestick ([086641f](https://github.com/grafana/dataviz/commit/086641f28ce3820e0091f20c968bde46fddd54e2))
+* **renderer:** parse script import scans from the syntax tree ([#852](https://github.com/grafana/dataviz/issues/852)) ([54ce73f](https://github.com/grafana/dataviz/commit/54ce73fd3f6b96a410b5877b8cdf1a8eee186dfc))
+* **renderer:** replace lone surrogates before toImage encodes the SVG ([#824](https://github.com/grafana/dataviz/issues/824)) ([73c3ccc](https://github.com/grafana/dataviz/commit/73c3ccc6d953ba4da3398ad389b569d5c0ad7d5b))
+* **tooltip:** resolve the pinned footer from rows when no item is pinned ([#843](https://github.com/grafana/dataviz/issues/843)) ([c7ea5e0](https://github.com/grafana/dataviz/commit/c7ea5e0d144a35b3a6819df5b8de2f927bf08cce))
+
 ## [0.25.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.24.1...grafana-echarts-renderer/v0.25.0) (2026-12-14)
 
 

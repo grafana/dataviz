@@ -526,6 +526,13 @@
         "core": { "root": "fieldConfig", "path": "custom.showPoints" }
       },
       {
+        "path": "custom.showValues",
+        "description": "On labels each point or bar of the field. Off draws no labels. The panel option sets the default.",
+        "tier": "default",
+        "schema": { "type": "boolean" },
+        "core": { "root": "fieldConfig", "path": "custom.showValues" }
+      },
+      {
         "path": "custom.hideFrom",
         "description": "Series: Hide in area",
         "tier": "default",
@@ -1272,6 +1279,12 @@
         "schema": { "enum": ["auto", "always", "never"] }
       },
       {
+        "path": "custom.showValues",
+        "description": "On labels each point or bar of the field. Off draws no labels. The panel option sets the default.",
+        "tier": "default",
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "custom.hideFrom",
         "description": "Series: Hide in area",
         "tier": "default",
@@ -1934,6 +1947,12 @@
         "description": "Empty uses the panel option.",
         "tier": "default",
         "schema": { "enum": ["auto", "always", "never"] }
+      },
+      {
+        "path": "custom.showValues",
+        "description": "On labels each point or bar of the field. Off draws no labels. The panel option sets the default.",
+        "tier": "default",
+        "schema": { "type": "boolean" }
       },
       {
         "path": "custom.hideFrom",
@@ -2675,6 +2694,12 @@
         "schema": { "enum": ["auto", "always", "never"] }
       },
       {
+        "path": "custom.showValues",
+        "description": "On labels each point or bar of the field. Off draws no labels. The panel option sets the default.",
+        "tier": "default",
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "custom.hideFrom",
         "description": "Series: Hide in area",
         "tier": "default",
@@ -3391,6 +3416,12 @@
         "description": "Empty uses the panel option.",
         "tier": "default",
         "schema": { "enum": ["auto", "always", "never"] }
+      },
+      {
+        "path": "custom.showValues",
+        "description": "On labels each point or bar of the field. Off draws no labels. The panel option sets the default.",
+        "tier": "default",
+        "schema": { "type": "boolean" }
       },
       {
         "path": "custom.hideFrom",

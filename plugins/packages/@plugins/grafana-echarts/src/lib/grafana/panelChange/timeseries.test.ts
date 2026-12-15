@@ -292,6 +292,19 @@ describe('timeseriesAdapter.translate', () => {
     });
   });
 
+  // Show values (#127): the switch of the defaults goes to the panel option, and an override keeps its switch.
+  it('changes custom.showValues true into the panel option always, and keeps an override', () => {
+    const property = { id: 'custom.showValues', value: false };
+    const target = translate({
+      fieldConfig: {
+        defaults: { custom: { showValues: true } },
+        overrides: [{ matcher: { id: 'byName', options: 'a' }, properties: [property] }],
+      },
+    });
+    expect(target.options.showValues).toBe('always');
+    expect(target.fieldConfig.overrides[0].properties).toEqual([property]);
+  });
+
   // Connect null values (#414): the value goes to the same path. A number is a threshold in ms, never `true`.
   it.each([false, true, 3_600_000])('keeps custom.spanNulls %s in the defaults and in an override', (spanNulls) => {
     const panel = {
@@ -425,6 +438,11 @@ describe('timeseriesCapability', () => {
       key === 'custom' ? Object.keys(target.fieldConfig.defaults.custom).map((child) => `custom.${child}`) : [key]
     );
     expect(keys).toEqual(expect.arrayContaining(written));
+  });
+
+  // The cartesian panel reads the switch for each field (#127).
+  it('gives custom.showValues the status supported', () => {
+    expect(timeseriesCapability.fieldConfig['custom.showValues']).toEqual({ status: 'supported' });
   });
 });
 

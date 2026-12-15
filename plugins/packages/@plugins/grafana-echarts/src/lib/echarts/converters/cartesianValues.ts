@@ -243,6 +243,11 @@ export function buildCartesianData(input: CartesianDataInput): LineSeriesOption[
     if (connected.has(i)) {
       return { value: point, symbol: 'none' };
     }
+    if (raw == null && value != null) {
+      // The point draws with no field value (a stack adds 0), so the hover of its symbol shows no item tooltip.
+      // https://echarts.apache.org/en/option.html#series-line.data.tooltip
+      return { value: point, tooltip: { show: false } };
+    }
     return Object.keys(itemStyle).length > 0 ? { value: point, itemStyle } : point;
   });
 }
