@@ -264,6 +264,39 @@ describe('resolvePieSlices', () => {
       expect(slices.find((slice) => slice.value === 25)?.hidden).toBe(false);
     });
 
+    // Each toggle of "Hide in area" sets only its own flag, by the display name and by the raw field name.
+    it.each([
+      ['viz', [true, false, false]],
+      ['legend', [false, true, false]],
+      ['tooltip', [false, false, true]],
+    ])('reads the %s toggle of an override that names the slice', (area, flags) => {
+      const config = (name: string): FieldConfigSource => ({
+        defaults: {},
+        overrides: [
+          {
+            matcher: { id: 'byName', options: name },
+            properties: [
+              {
+                id: 'custom.hideFrom',
+                value: { viz: area === 'viz', legend: area === 'legend', tooltip: area === 'tooltip' },
+              },
+            ],
+          },
+        ],
+      });
+      const slicesOf = (fieldConfig: FieldConfigSource) =>
+        resolvePieSlices(distinctNameFrames(), theme, fieldConfig, calculate('sum'), noopReplace);
+      const displayName = slicesOf(emptyConfig).find((slice) => slice.value === 43)!.name;
+
+      for (const name of ['sales_total', displayName]) {
+        const slices = slicesOf(config(name));
+        const sales = slices.find((slice) => slice.value === 43)!;
+        const admin = slices.find((slice) => slice.value === 25)!;
+        expect([sales.hidden, sales.hideFromLegend, sales.hideFromTooltip]).toEqual(flags);
+        expect([admin.hidden, admin.hideFromLegend, admin.hideFromTooltip]).toEqual([false, false, false]);
+      }
+    });
+
     it('still matches by display name when that is what the override targets', () => {
       const displayName = resolvePieSlices(
         distinctNameFrames(),

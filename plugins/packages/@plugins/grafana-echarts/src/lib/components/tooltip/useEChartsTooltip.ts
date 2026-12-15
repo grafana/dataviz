@@ -4,6 +4,7 @@ import { type EChartsType } from 'lib/echarts/echarts';
 
 import { isAnnotationGesture } from 'lib/echarts/annotationGestures';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
+import { isEmptyTooltipModel } from 'lib/echarts/tooltip/model';
 import { findHoveredPoint } from 'lib/echarts/tooltip/proximity';
 import { treemapDrillDownNodeId } from 'lib/echarts/treemapDrillDown';
 import { type EChartsTooltipTrigger, type TooltipModel, type TooltipSink } from 'lib/echarts/tooltip/types';
@@ -783,8 +784,10 @@ export function useEChartsTooltip(
 
       // Nothing resolved to show (e.g. a click on empty grid after the previous
       // pin was dismissed): stay unpinned rather than freezing a stale tooltip.
+      // An empty model (a mark with `hideFrom.tooltip`) also stays unpinned: the pin
+      // draws nothing, and it stops each hover tooltip until a click in another place.
       const cur = latestRef.current;
-      if (!cur.visible || cur.model == null) {
+      if (!cur.visible || cur.model == null || isEmptyTooltipModel(cur.model)) {
         return;
       }
       update({ pinned: true, pinnedItem: target });

@@ -263,6 +263,11 @@ export interface TooltipModelOptions {
    * items hold only the axis values, so they use `0`.
    */
   multiValueOffset?: number;
+  /**
+   * The overrides of the panel. A multi-value tooltip reads `custom.hideFrom.tooltip` from the
+   * "Fields with name" overrides: one that names the item, or the field of a dimension.
+   */
+  fieldConfig?: FieldConfigSource;
 }
 
 /**

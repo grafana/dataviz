@@ -13,6 +13,7 @@ import { partToWholeSeriesTypes } from 'editor/pie';
 import { type SeriesType } from 'editor/types';
 import { isHierarchySeriesType, isMultiValueSeriesType, isRelationsSeriesType } from 'lib/echarts/charts/narrowing';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
+import { listedLegendItems } from 'lib/echarts/options/legendItems';
 import React, { useCallback, useMemo } from 'react';
 import { useLegendItems } from './useLegendItems';
 import { useSeriesColorChange } from './useSeriesColorChange';
@@ -58,7 +59,9 @@ export function useLegend({
   eventBus,
 }: Options): { items: VizLegendItem[]; renderLegend: () => React.ReactElement<VizLayoutLegendProps> } {
   const panelContext = usePanelContext();
-  const items = useLegendItems(chartModule, chartContext, resolvedLegend, isVizLegend);
+  // The toggle below gets each item, also an item with `hideFrom.legend`. The legend shows the others.
+  const allItems = useLegendItems(chartModule, chartContext, resolvedLegend, isVizLegend);
+  const items = useMemo(() => listedLegendItems(allItems), [allItems]);
   const onSeriesColorChange = useSeriesColorChange(fieldConfig, onFieldConfigChange);
   // A family whose field universe is wider than its legend says so, or the
   // exclude-mode visibility override would hide the fields the legend never listed.
@@ -67,7 +70,7 @@ export function useLegend({
     () => chartModule.getOverrideTargetNames?.(chartContext),
     [chartModule, chartContext]
   );
-  const onToggleSeriesVisibility = useSeriesVisibility(fieldConfig, onFieldConfigChange, items, overrideTargetNames);
+  const onToggleSeriesVisibility = useSeriesVisibility(fieldConfig, onFieldConfigChange, allItems, overrideTargetNames);
 
   const legendContextValue = useMemo(
     () => ({

@@ -10,6 +10,7 @@ import {
   makeHierarchyColorResolver,
 } from 'lib/echarts/options/hierarchy';
 import { DEFAULT_CHART_LEGEND } from 'lib/echarts/options/legend';
+import { unlistedIf } from 'lib/echarts/options/legendItems';
 import { getHiddenSeriesNames, isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 import {
   type ChartModule,
@@ -79,21 +80,16 @@ export const hierarchyChartModule: ChartModule = {
       ctx.fieldConfig,
       getHierarchyValueFields(ctx.frames, ctx.options.reduceOptions)[0]
     );
-    // A "Fields with name" override that names the node sets `hideFrom.legend`: no item. The key stays the root index.
-    return data.roots.flatMap((root, index) =>
-      isSeriesHiddenByName(ctx.fieldConfig, root.name, 'legend')
-        ? []
-        : [
-            {
-              label: root.name,
-              fieldName: root.name,
-              color: resolveColor(root.name, root.value, index, 0),
-              yAxis: 1,
-              disabled: hidden.has(root.name),
-              getItemKey: () => `hierarchy-${index}`,
-              getDisplayValues: () => [],
-            },
-          ]
-    );
+    return data.roots.map((root, index) => ({
+      label: root.name,
+      fieldName: root.name,
+      color: resolveColor(root.name, root.value, index, 0),
+      yAxis: 1,
+      disabled: hidden.has(root.name),
+      // A "Fields with name" override that names the node sets `hideFrom.legend`.
+      data: unlistedIf(isSeriesHiddenByName(ctx.fieldConfig, root.name, 'legend')),
+      getItemKey: () => `hierarchy-${index}`,
+      getDisplayValues: () => [],
+    }));
   },
 };

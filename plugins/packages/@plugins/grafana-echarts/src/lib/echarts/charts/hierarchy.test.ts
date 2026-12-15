@@ -12,6 +12,7 @@ import { SeriesVisibilityChangeMode } from '@grafana/ui';
 import { toggleSeriesVisibilityConfig } from 'lib/grafana/fields/seriesConfig';
 import { seriesTypePath } from 'editor/constants';
 import { type ChartContext } from 'lib/echarts/charts/types';
+import { listedLegendItems } from 'lib/echarts/options/legendItems';
 import { getPaletteColorByIndex } from 'lib/echarts/style';
 import { type TooltipModel } from 'lib/echarts/tooltip/types';
 import { type PanelOptions } from 'types';
@@ -143,7 +144,9 @@ describe('hierarchyChartModule Hide in area by name', () => {
       []
     );
 
-    expect(items.map((item) => [item.label, item.getItemKey?.(), item.disabled])).toEqual([
+    // The builder keeps the item for the visibility toggle. The legend shows the listed items.
+    expect(items.map((item) => item.label)).toEqual(['Sales', 'Admin', 'IT']);
+    expect(listedLegendItems(items).map((item) => [item.label, item.getItemKey?.(), item.disabled])).toEqual([
       ['Sales', 'hierarchy-0', false],
       ['IT', 'hierarchy-2', false],
     ]);

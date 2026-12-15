@@ -3,7 +3,7 @@ import { type VizLegendItem } from '@grafana/ui';
 import { resolveStreamChartType, STREAM_LAYER_SOURCE_DEFAULT, streamLayerSourcePath } from 'editor/stream';
 import { frameToStream, type StreamData, visibleStreamLayers } from 'lib/echarts/converters/stream';
 import { DEFAULT_CHART_LEGEND } from 'lib/echarts/options/legend';
-import { getCalcDisplayValues } from 'lib/echarts/options/legendItems';
+import { getCalcDisplayValues, unlistedIf } from 'lib/echarts/options/legendItems';
 import { getStreamSingleAxis, getThemeRiverSeries, streamDefaultOptions } from 'lib/echarts/options/stream';
 import { getStreamBubbleAxes, getStreamBubbleSeries } from 'lib/echarts/options/streamBubble';
 import {
@@ -110,24 +110,17 @@ export const streamChartModule: ChartModule = {
     // One item per ribbon, in layer order, with the ribbon's own color. Hidden
     // layers are kept (greyed) so they can be toggled back — the series drops
     // them, the legend does not.
-    // A layer with `hideFrom.legend` has no item. The key stays the layer index.
-    return data.layers.flatMap((layer, index) =>
-      layer.hideFromLegend
-        ? []
-        : [
-            {
-              label: layer.name,
-              fieldName: layer.name,
-              color: layer.color,
-              yAxis: 1,
-              disabled: layer.hidden,
-              getItemKey: () => `stream-${index}`,
-              // Calc columns need the source column; long-path layers have no field, so
-              // they show names only (a table legend renders empty cells for them).
-              getDisplayValues: () =>
-                layer.field ? getCalcDisplayValues(calcs, layer.field, ctx.theme, ctx.timeZone) : [],
-            },
-          ]
-    );
+    return data.layers.map((layer, index) => ({
+      label: layer.name,
+      fieldName: layer.name,
+      color: layer.color,
+      yAxis: 1,
+      disabled: layer.hidden,
+      data: unlistedIf(layer.hideFromLegend),
+      getItemKey: () => `stream-${index}`,
+      // Calc columns need the source column; long-path layers have no field, so
+      // they show names only (a table legend renders empty cells for them).
+      getDisplayValues: () => (layer.field ? getCalcDisplayValues(calcs, layer.field, ctx.theme, ctx.timeZone) : []),
+    }));
   },
 };

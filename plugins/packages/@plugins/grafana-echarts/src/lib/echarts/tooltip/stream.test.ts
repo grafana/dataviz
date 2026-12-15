@@ -95,7 +95,8 @@ describe('buildStreamTooltipModel', () => {
     const hidden = layers.map((layer) => ({ ...layer, hideFromTooltip: layer.name === 'error' }));
     const build = buildStreamTooltipModel(hidden, ctx);
 
-    expect(build(param(2, [1000, 3, 'error'], 'error'))).toEqual({ header: { label: '', value: '' }, rows: [] });
+    // ECharts gives the index of the hovered layer as `dataIndex`: 1 is the `error` layer.
+    expect(build(param(1, [2000, 2, 'debug'], 'debug'))).toEqual({ header: { label: '', value: '' }, rows: [] });
     expect(build(param(0, [1000, 1, 'debug'], 'debug')).rows).toHaveLength(1);
   });
 

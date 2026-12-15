@@ -9,6 +9,7 @@ import {
   type ValueFormatter,
 } from '@grafana/data';
 import { type ChartContext } from 'lib/echarts/charts/types';
+import { listedLegendItems } from 'lib/echarts/options/legendItems';
 import { type PanelOptions } from 'types';
 import { streamChartModule } from './stream';
 
@@ -155,7 +156,9 @@ describe('streamChartModule', () => {
       };
       const items = streamChartModule.buildLegendItems(makeContext([wideFrame()], fieldConfig), []);
 
-      expect(items.map((item) => [item.label, item.getItemKey?.(), item.disabled])).toEqual([
+      // The builder keeps the item for the visibility toggle. The legend shows the listed items.
+      expect(items.map((item) => item.label)).toEqual(['debug', 'error']);
+      expect(listedLegendItems(items).map((item) => [item.label, item.getItemKey?.(), item.disabled])).toEqual([
         ['error', 'stream-1', false],
       ]);
     });
