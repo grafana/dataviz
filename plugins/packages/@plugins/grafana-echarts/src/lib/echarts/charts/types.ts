@@ -157,6 +157,11 @@ export interface BaseOptionParts {
   plotWidth?: number;
   /** Height in pixels that Grafana allocated to the ECharts plot. */
   plotHeight?: number;
+  /**
+   * The first pixel of the chart that the plot shows. A chart that is higher than three panels draws only a window
+   * of three panels around the rows in view (see `ChartModule.getViewport`). 0 for each other chart.
+   */
+  plotTop?: number;
   /** The frame that the user zoomed into, in a chart with `ChartModule.getViewport` (`useFlameGraphZoom`). */
   viewRoot?: string;
 }
@@ -402,14 +407,12 @@ export interface ChartCell extends RepeaterCell {
   getLinks: DataLinkSupplier;
 }
 
-/** The plot of a chart that can be higher than its panel (see `ChartModule.getViewport`). */
+/** A chart that can be higher than its panel (see `ChartModule.getViewport`). */
 export interface ChartViewport {
-  /** The height of the plot in px. When the panel is lower, the plot scrolls. */
+  /** The height of the chart in px. When the panel is lower, the chart scrolls. */
   minHeight: number;
   /** True after a zoom. `EChart` then shows the Reset zoom button. */
   isZoomed: boolean;
-  /** Notices that the plot gives, for example about the levels that it cannot show. */
-  notices: ChartNotice[];
 }
 
 export interface ChartModule {
@@ -450,14 +453,8 @@ export interface ChartModule {
    */
   rebuildOnResize?: boolean | ((ctx: ChartContext) => boolean);
 
-  /**
-   * The plot of a chart that can be higher than its panel, or nothing for a chart as high as its panel. `width`
-   * and `pixelRatio` give the largest canvas that the browser can draw. Only the flame graph sets it.
-   */
-  getViewport?(
-    ctx: ChartContext,
-    view: { viewRoot?: string; width: number; pixelRatio: number }
-  ): ChartViewport | undefined;
+  /** A chart that can be higher than its panel, or nothing for a chart as high as its panel. Only the flame graph sets it. */
+  getViewport?(ctx: ChartContext, viewRoot?: string): ChartViewport | undefined;
 
   /** Return the resize behavior for the current chart context. */
   getResizeStrategy?(ctx: ChartContext): ChartResizeStrategy;

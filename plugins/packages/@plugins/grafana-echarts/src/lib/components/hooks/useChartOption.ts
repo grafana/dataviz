@@ -32,6 +32,8 @@ interface Options {
   plotWidth: number;
   /** Height in pixels that Grafana allocated to the ECharts plot. */
   plotHeight: number;
+  /** The first pixel of the chart that the plot shows (`BaseOptionParts.plotTop`). A new value builds the option again. */
+  plotTop?: number;
   /** True for a family with a layout in pixels of the plot (`ChartModule.rebuildOnResize`). */
   rebuildOnResize?: boolean;
   /** The frame that the user zoomed into, for a chart with `ChartModule.getViewport` (`useFlameGraphZoom`). */
@@ -114,6 +116,7 @@ export function useChartOption(
     isGrafanaLegend,
     plotWidth,
     plotHeight,
+    plotTop = 0,
     rebuildOnResize = false,
     viewRoot,
     tooltipSink,
@@ -127,7 +130,15 @@ export function useChartOption(
   // A new size runs the build effect only for a family with a layout in pixels.
   const sizeKey = rebuildOnResize ? `${plotWidth}x${plotHeight}` : undefined;
   const [fontLoadVersion, setFontLoadVersion] = useState(0);
-  const optionsRef = useRef({ isGrafanaLegend, plotWidth, plotHeight, viewRoot, tooltipSink, reportTooltipTrigger });
+  const optionsRef = useRef({
+    isGrafanaLegend,
+    plotWidth,
+    plotHeight,
+    plotTop,
+    viewRoot,
+    tooltipSink,
+    reportTooltipTrigger,
+  });
   const brushChart = useRef<EChartsType | null>(null);
   const cursorAction = brushEnabled ? ENABLE_TIME_BRUSH_ACTION : DISABLE_TIME_BRUSH_ACTION;
   const brushAction = useRef(cursorAction);
@@ -144,8 +155,16 @@ export function useChartOption(
   const geoViewRef = useRef<{ key: string; view: GeoViewState } | undefined>(undefined);
   const geoViewKey = getGeoViewKey(chartContext);
   useEffect(() => {
-    optionsRef.current = { isGrafanaLegend, plotWidth, plotHeight, viewRoot, tooltipSink, reportTooltipTrigger };
-  }, [isGrafanaLegend, plotHeight, plotWidth, reportTooltipTrigger, tooltipSink, viewRoot]);
+    optionsRef.current = {
+      isGrafanaLegend,
+      plotWidth,
+      plotHeight,
+      plotTop,
+      viewRoot,
+      tooltipSink,
+      reportTooltipTrigger,
+    };
+  }, [isGrafanaLegend, plotHeight, plotTop, plotWidth, reportTooltipTrigger, tooltipSink, viewRoot]);
 
   // A size measured before its font loads uses the fallback font. Draw the panel again when the document
   // loads a font, so the fitted text uses the loaded font.
@@ -297,6 +316,7 @@ export function useChartOption(
     fontLoadVersion,
     geoViewKey,
     isGrafanaLegend,
+    plotTop,
     relationsViewRef,
     yAxesRef,
     tooltipSink,

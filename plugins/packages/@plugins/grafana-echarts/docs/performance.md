@@ -566,3 +566,66 @@ A time that is no more than 50 ms (three animation frames) longer than the core 
 Each measure is in budget at each size, for the dense shape and the sparse shape. The smallest margin is the time range at 500,000 dense cells: 1.9x.
 
 For the calculate shape, each measure that has a result is in budget, with one that is at the budget: the time range at 500,000 buckets. Two operations gave 2.0x (189 ms against 95 ms) and 1.85x (196 ms against 106 ms). One animation frame is approximately 0.18 on this ratio, so the measurement cannot show that this measure is below 2x. The hover of the ECharts panel at 100,000 buckets has no result.
+
+# Flame graph against core Flame graph
+
+The flame graph chart type of the Hierarchy panel draws each frame as an element of an ECharts custom series, the
+method that made the first heatmap slow (#610). This section records how it compares with core Flame graph
+(grafana/dataviz#711), and the budget for each measure.
+
+## Method
+
+`pnpm run bench:flame-graph-vs-core` opens each panel alone in a running Grafana, with the method of the heatmap
+benchmark. The cases and the measures are in
+[scripts/bench/README.md](../scripts/bench/README.md#benchflame-graph-vs-core): profiles of 1k, 10k and 100k rows with
+the shape of a CPU profile, and chains of 50, 800 and 2,500 levels.
+
+The reference operation was on 2026-12-16 with Grafana Enterprise 13.3.0, ECharts 6.1.0, the production build of the
+plugin, and headless Chromium 159.0.8154.6 on an Apple M5. The viewport was 1200 by 700 pixels. Each number is the
+median of five pages after one warmup page.
+
+## Results
+
+| Shape  |    Size | Panel   | First draw | Resize | Time range | Hover |  Zoom | Scroll |  Heap | Canvas |
+| ------ | ------: | ------- | ---------: | -----: | ---------: | ----: | ----: | -----: | ----: | -----: |
+| rows   |   1,000 | Core    |      45 ms |  31 ms |       6 ms | 12 ms | 11 ms |  17 ms | 31 MB |   1 MB |
+| rows   |   1,000 | ECharts |       7 ms |  31 ms |       6 ms | 13 ms |  7 ms |  17 ms | 32 MB |   3 MB |
+| rows   |   1,000 | Ratio   |       0.1x |   1.0x |       1.0x |  1.1x |  0.6x |   1.0x |  1.0x |   2.0x |
+| rows   |  10,000 | Core    |      53 ms |  31 ms |       1 ms | 12 ms | 10 ms |  17 ms | 36 MB |   2 MB |
+| rows   |  10,000 | ECharts |      11 ms |  31 ms |       2 ms | 13 ms |  6 ms |  17 ms | 34 MB |   4 MB |
+| rows   |  10,000 | Ratio   |       0.2x |   1.0x |       1.4x |  1.1x |  0.6x |   1.0x |  0.9x |   2.0x |
+| rows   | 100,000 | Core    |     148 ms |  31 ms |       9 ms | 12 ms | 10 ms |  17 ms | 99 MB |   2 MB |
+| rows   | 100,000 | ECharts |      24 ms |  31 ms |      12 ms | 13 ms |  6 ms |  17 ms | 48 MB |   5 MB |
+| rows   | 100,000 | Ratio   |       0.2x |   1.0x |       1.3x |  1.1x |  0.6x |   1.0x |  0.5x |   2.0x |
+| levels |      50 | Core    |      46 ms |  31 ms |       8 ms | 12 ms |   n/a |  17 ms | 30 MB |   2 MB |
+| levels |      50 | ECharts |      10 ms |  31 ms |       7 ms | 13 ms |  7 ms |  17 ms | 31 MB |   5 MB |
+| levels |      50 | Ratio   |       0.2x |   1.0x |       0.9x |  1.1x |   n/a |   1.0x |  1.0x |   2.0x |
+| levels |     800 | Core    |      43 ms |  31 ms |       6 ms | 13 ms |   n/a |  17 ms | 31 MB |  38 MB |
+| levels |     800 | ECharts |       7 ms |  31 ms |       7 ms | 13 ms |  7 ms |  17 ms | 31 MB |   7 MB |
+| levels |     800 | Ratio   |       0.2x |   1.0x |       1.0x |  1.0x |   n/a |   1.0x |  1.0x |   0.2x |
+| levels |   2,500 | Core    |      57 ms |  31 ms |       5 ms | 13 ms |   n/a |  17 ms | 32 MB | 120 MB |
+| levels |   2,500 | ECharts |       6 ms |  31 ms |       5 ms | 13 ms |  7 ms |  17 ms | 31 MB |   7 MB |
+| levels |   2,500 | Ratio   |       0.1x |   1.0x |       0.9x |  1.0x |   n/a |   1.0x |  1.0x |   0.1x |
+
+Core draws a chain of frames with one value as one bar, so a chain has no core zoom (`n/a`). Core shows its top table
+next to the flame graph, so its canvas is about half as wide.
+
+## How the panel draws the frames
+
+- A hover paints nothing, as in core. A frame has no emphasis state (`emphasisDisabled` in `getFlameGraphSeries`).
+  Before, the `highlight` of each hover changed the state of the hovered frame, and ECharts painted all frames again:
+  3,201 canvas calls and a clear of the whole canvas (20.2 million pixels) for each hover of a chain of 800 levels.
+- A chart that is higher than three panels draws only a window of three panels around the rows in view (`EChart`).
+  The box scrolls the window. When the rows in view come to less than half a panel from the edge of the window, the
+  window moves and the chart draws it again. Before, the canvas was as high as the chart, up to the largest canvas of
+  the browser: a resize of a chain of 2,500 levels took 182 ms (core 32 ms), its canvas took 144 MB, and the chart
+  showed 1,489 of the 2,500 levels at a pixel ratio of 1.
+
+## Budgets
+
+The budgets of the heatmap apply: 2x core for the first draw, the resize, the time range, the hover and the heap, or a
+time that is no more than 50 ms longer than the core time.
+
+Each measure is in budget at each size. The zoom, the scroll and the canvas have no budget. The zoom of core is an
+item of a menu, the longest frame of a scroll is one animation frame for both panels, and the canvas memory follows
+the width of the canvas.

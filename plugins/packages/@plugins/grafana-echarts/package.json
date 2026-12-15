@@ -31,6 +31,7 @@
     "bench:force-resize": "node scripts/bench/force-resize.mjs",
     "bench:relations-refresh": "node scripts/bench/relations-refresh.mjs",
     "bench:heatmap-vs-core": "node scripts/bench/heatmap-vs-core.mjs",
+    "bench:flame-graph-vs-core": "node scripts/bench/flame-graph-vs-core.mjs",
     "server": "COMPOSE_PROJECT_NAME=${GRAFANA_CONTAINER_NAME:-grafana-echarts-panel-${GRAFANA_PORT:-3020}} docker compose up --build",
     "e2e:nightly": "GRAFANA_PORT=${GRAFANA_PORT:-4002} playwright test --project=relations",
     "server:lgtm": "pnpm run build && COMPOSE_PROJECT_NAME=${GRAFANA_CONTAINER_NAME:-grafana-echarts-panel-lgtm-${GRAFANA_PORT:-3010}} docker compose -f docker-compose-lgtm.yaml up --build",

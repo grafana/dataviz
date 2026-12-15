@@ -138,11 +138,23 @@ describe('flame graph', () => {
     expect(tooltipText()).toBe('renderValue600 msSelf170 msOf total60%Of parent60%');
   });
 
+  it('paints nothing on a hover, as core, so a deep profile does not paint its whole canvas again', async () => {
+    const { chart } = await renderPanel();
+    const contexts = [...chart.getDom().querySelectorAll('canvas')].map((canvas) => canvas.getContext('2d')!);
+    contexts.forEach((context) => context.__clearDrawCalls());
+
+    await dispatch(chart, 'mousemove', 5, 10);
+    await dispatch(chart, 'mousemove', 5, 32);
+    expect(tooltipText()).toContain('render');
+    // ECharts applies the state of a hovered element in the next frame.
+    await act(() => new Promise((resolve) => setTimeout(resolve, DISPATCH_SETTLE_MS)));
+    expect(contexts.flatMap((context) => context.__getDrawCalls())).toEqual([]);
+  });
+
   it('is as high as its levels in a box that scrolls, only when they do not fit in the panel', async () => {
-    const { chart, refresh } = await renderPanel(chain(40));
+    const { chart, refresh } = await renderPanel(chain(20));
     const box = chart.getDom().parentElement!;
-    expect([chart.getHeight(), box.style.overflow]).toEqual([880, 'hidden auto']);
-    expect(screen.queryByRole('note')).toBeNull();
+    expect([chart.getHeight(), box.style.overflow]).toEqual([440, 'hidden auto']);
 
     await refresh(profile());
     expect([chart.getHeight(), box.style.overflow]).toEqual([parseInt(box.style.height, 10), '']);
@@ -175,14 +187,25 @@ describe('flame graph', () => {
     expect(tooltipText()).toBe('');
   });
 
-  it('tells the user when the browser cannot draw a canvas with each level', async () => {
+  it('draws a window of three panels of a higher chart, and moves it when the rows in view near its edge', async () => {
     const { chart } = await renderPanel(chain(1500));
+    const box = chart.getDom().parentElement!;
+    const { style } = chart.getDom();
+    // The box is as high as each of the 1,500 levels, and the plot is a window of three panels of 260 px.
+    expect([style.marginTop, chart.getHeight(), style.marginBottom]).toEqual(['0px', 780, `${1500 * 22 - 780}px`]);
+    expect(drawnFrames(chart)).toHaveLength(36);
 
-    expect(chart.getHeight()).toBe(1489 * 22);
-    expect(drawnFrames(chart)).toHaveLength(1489);
-    expect(screen.getByRole('note')).toHaveAccessibleName(
-      'The chart shows 1489 of 1500 levels. A browser cannot draw a higher chart.'
-    );
+    // A scroll to the level 1,000 moves the window, so that the rows in view are in its middle.
+    box.scrollTop = 1000 * 22;
+    fireEvent.scroll(box);
+    await waitForFinished(chart);
+    expect([style.marginTop, chart.getHeight()]).toEqual([`${1000 * 22 - 260}px`, 780]);
+    expect(drawnFrames(chart).map(({ y }) => y)).toEqual(Array.from({ length: 36 }, (_, row) => row * 22 - 4));
+
+    // A scroll that keeps the rows in view half a panel from the edge does not move the window.
+    box.scrollTop = 1000 * 22 + 100;
+    fireEvent.scroll(box);
+    expect(style.marginTop).toBe(`${1000 * 22 - 260}px`);
   });
 
   it('draws a profile of 3,000 frames or more in one step, not in the progressive steps of ECharts', async () => {

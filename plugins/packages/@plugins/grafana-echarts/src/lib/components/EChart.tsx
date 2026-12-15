@@ -3,7 +3,7 @@ import { TooltipDisplayMode } from '@grafana/schema';
 import { usePanelContext } from '@grafana/ui';
 import { timeAtPixel } from 'lib/echarts/annotationGestures';
 import { isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
-import { type ChartContext, type ChartModule, type ChartNotice } from 'lib/echarts/charts/types';
+import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
 import { hasTimeAxis, hasTimeBrush } from 'lib/echarts/options/panelOption';
 import { shouldUseProximity } from 'lib/echarts/tooltip/proximity';
@@ -77,8 +77,6 @@ interface Props {
   instanceRef?: RefObject<EChartsType | null>;
   /** Keeps an interacted Relations view while empty states replace this chart. */
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
-  /** Receives the notices of the plot (`ChartViewport.notices`), which depend on the size of the panel. */
-  onViewportNotices?: (notices: ChartNotice[]) => void;
 }
 
 /**
@@ -86,6 +84,18 @@ interface Props {
  * rebuilds, resize, and the time-axis brush handler. Rendered inside
  * VizLayout's render prop so it receives the chart-area size.
  */
+/**
+ * The first pixel of the chart that a window of `plotHeight` shows, for a box of `height` that is scrolled to
+ * `scrollTop`. The window moves when the rows in view come to less than half a panel from its edge, and then has
+ * them in its middle. Thus a scroll draws the chart again after each half panel, and not at each scroll step.
+ */
+function getPlotTop(top: number, scrollTop: number, height: number, plotHeight: number, chartHeight: number): number {
+  const last = chartHeight - plotHeight;
+  const nearEdge = scrollTop < top + height / 2 || scrollTop + height > top + plotHeight - height / 2;
+  const centered = Math.round(Math.min(Math.max(scrollTop - (plotHeight - height) / 2, 0), last));
+  return nearEdge ? centered : Math.min(top, last);
+}
+
 export const EChart: React.FC<Props> = ({
   chartContext,
   chartModule,
@@ -98,7 +108,6 @@ export const EChart: React.FC<Props> = ({
   panelWidth,
   instanceRef,
   relationsViewRef,
-  onViewportNotices,
 }) => {
   const panelDOMRef = useRef<HTMLDivElement>(null);
   const isPreview = chartContext.options.isPreview === true;
@@ -198,25 +207,28 @@ export const EChart: React.FC<Props> = ({
   const { viewRoot, resetZoom } = useFlameGraphZoom(isPreview ? null : chart);
   // A plot that is higher than the panel (`ChartModule.getViewport`) scrolls in a box as large as the panel.
   const viewport = useMemo(
-    () => chartModule.getViewport?.(chartContext, { viewRoot, width, pixelRatio: devicePixelRatio }),
-    [chartContext, chartModule, viewRoot, width, devicePixelRatio]
+    () => chartModule.getViewport?.(chartContext, viewRoot),
+    [chartContext, chartModule, viewRoot]
   );
-  const viewportNotices = viewport?.notices;
-  useEffect(() => {
-    if (viewportNotices?.length) {
-      onViewportNotices?.(viewportNotices);
-      return () => onViewportNotices?.([]);
-    }
-    return undefined;
-  }, [onViewportNotices, viewportNotices]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollbarWidth, setScrollbarWidth] = useState(0);
   // The padding that aligns the plot with the plots of the other panels of the dashboard.
   const gutter = useGutterSync(isPreview ? null : chart, scrollRef, { chartContext, width, height, panelWidth });
   // A classic scrollbar takes space in the box, so the plot is narrower by its width and the bars stay visible.
   const plotWidth = Math.max(0, width - scrollbarWidth - gutter.left - gutter.right);
-  const plotHeight = Math.max(height, viewport?.minHeight ?? 0);
-  const scrolls = plotHeight > height;
+  const chartHeight = Math.max(height, viewport?.minHeight ?? 0);
+  const scrolls = chartHeight > height;
+  // A chart that is higher than three panels draws only a window of three panels around the rows in view, so the
+  // size of the canvas and the frames that a draw paints do not grow with the depth of a profile. The box scrolls
+  // the window, and a scroll near the edge of the window moves it.
+  const plotHeight = Math.min(chartHeight, 3 * height);
+  const [plotTop, setPlotTop] = useState(0);
+  const moveWindow = useCallback(() => {
+    const scrollTop = scrollRef.current?.scrollTop ?? 0;
+    setPlotTop((top) => getPlotTop(top, scrollTop, height, plotHeight, chartHeight));
+  }, [height, plotHeight, chartHeight]);
+  // A new size or a new chart height can leave the rows in view outside the window.
+  useLayoutEffect(moveWindow, [moveWindow]);
   useLayoutEffect(() => {
     const box = scrollRef.current;
     setScrollbarWidth(scrolls && box ? Math.max(0, box.offsetWidth - box.clientWidth) : 0);
@@ -238,6 +250,7 @@ export const EChart: React.FC<Props> = ({
     isGrafanaLegend,
     plotWidth,
     plotHeight,
+    plotTop,
     rebuildOnResize: rebuildOnResize || viewport !== undefined,
     viewRoot,
     tooltipSink,
@@ -392,15 +405,21 @@ export const EChart: React.FC<Props> = ({
       {/* A scroll moves the chart under the tooltip, so the tooltip closes. */}
       <div
         ref={scrollRef}
+        // A move of the window must not move the scroll: the browser keeps the place of the plot in view otherwise.
+        // https://developer.mozilla.org/en-US/docs/Web/CSS/overflow-anchor
         style={{
           width,
           height,
           overflow: scrolls ? 'hidden auto' : undefined,
+          overflowAnchor: 'none',
           boxSizing: 'border-box',
           paddingLeft: gutter.left,
           paddingRight: gutter.right,
         }}
-        onScroll={dismissTooltip}
+        onScroll={() => {
+          dismissTooltip();
+          moveWindow();
+        }}
       >
         <div
           ref={panelDOMRef}
@@ -409,6 +428,9 @@ export const EChart: React.FC<Props> = ({
           style={{
             width: plotWidth,
             height: plotHeight,
+            // The window is at its place in the chart, and the margins make the box as high as the chart.
+            marginTop: plotTop,
+            marginBottom: chartHeight - plotTop - plotHeight,
             touchAction: touch ? (tooltipState.pinned && touchNav ? 'none' : 'pan-y') : undefined,
           }}
           role={accessibleText === undefined ? undefined : 'img'}

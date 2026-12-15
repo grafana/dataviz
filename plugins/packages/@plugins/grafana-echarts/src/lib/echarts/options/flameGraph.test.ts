@@ -3,7 +3,7 @@ import { SortOrder } from '@grafana/schema';
 import { type HierarchyData, type HierarchyNode } from 'lib/echarts/converters/hierarchy';
 import { type HierarchyTreeItem } from 'lib/echarts/tooltip/types';
 import { type PanelOptions } from 'types';
-import { type FlameGraphView, getFlameGraphSeries, getFlameGraphViewport } from './flameGraph';
+import { getFlameGraphSeries, getFlameGraphViewport } from './flameGraph';
 import { getPackageColor } from './flameGraphColors';
 import { type HierarchySeriesContext, makeHierarchyColorResolver } from './hierarchy';
 
@@ -33,7 +33,7 @@ function draw(
   { roots }: HierarchyData,
   overrides: Partial<HierarchySeriesContext> = {},
   viewRoot?: string,
-  height?: number
+  plot: { height?: number; top?: number } = {}
 ) {
   const ctx = {
     theme,
@@ -42,7 +42,7 @@ function draw(
     fieldConfig: { defaults: {}, overrides: [] },
     ...overrides,
   } as HierarchySeriesContext;
-  const series = getFlameGraphSeries({ roots }, ctx, { width: 1000, height, viewRoot });
+  const series = getFlameGraphSeries({ roots }, ctx, { width: 1000, viewRoot, ...plot });
   return (series.data as HierarchyTreeItem[]).map(({ id, name }, dataIndex) => {
     const element = series.renderItem?.({ dataIndex } as never, {} as never) as unknown as DrawnRect & {
       children?: [DrawnRect, { style: { text: string; fill: string } }];
@@ -55,7 +55,6 @@ function draw(
 
 const boxes = (...args: Parameters<typeof draw>) => draw(...args).map(({ name, box }) => [name, ...box]);
 const idOf = (data: HierarchyData, name: string, nth = 0) => draw(data).filter((frame) => frame.name === name)[nth].id;
-const view = (overrides: Partial<FlameGraphView> = {}) => ({ width: 1000, pixelRatio: 1, ...overrides });
 
 describe('flame graph layout', () => {
   it('gives each frame the place and the width that core gives it', () => {
@@ -101,28 +100,20 @@ describe('flame graph layout', () => {
   });
 
   it('makes no data item for a row below the plot, and one for a row that the plot cuts', () => {
-    expect(draw({ roots: [chain(100)] }, {}, undefined, 10 * 22)).toHaveLength(10);
-    expect(draw({ roots: [chain(100)] }, {}, undefined, 10 * 22 + 1)).toHaveLength(11);
+    expect(draw({ roots: [chain(100)] }, {}, undefined, { height: 10 * 22 })).toHaveLength(10);
+    expect(draw({ roots: [chain(100)] }, {}, undefined, { height: 10 * 22 + 1 })).toHaveLength(11);
+  });
+
+  it('draws only the rows of the window of the chart that the plot shows, at their place in the window', () => {
+    const tops = boxes({ roots: [chain(100)] }, {}, undefined, { top: 50 * 22 + 11, height: 220 }).map(([, , y]) => y);
+    expect(tops).toEqual(Array.from({ length: 11 }, (_, row) => row * 22 - 11));
   });
 });
 
 describe('flame graph height', () => {
-  it('is 22 px high for each level', () => {
-    expect(getFlameGraphViewport(profile, view())).toEqual({ minHeight: 66, isZoomed: false, notices: [] });
-  });
-
-  it.each([
-    ['pixel ratio 1', 1000, 1, 1489],
-    ['pixel ratio 2', 1000, 2, 744],
-    ['pixel ratio 3, a panel 1,900 px wide', 1900, 3, 496],
-    ['pixel ratio 3, a panel 3,000 px wide', 3000, 3, 451],
-  ])('stops at the levels that a canvas can draw, at %s, and tells the user', (_, width, pixelRatio, shown) => {
-    const { minHeight, notices } = getFlameGraphViewport({ roots: [chain(2500)] }, view({ width, pixelRatio }));
-    expect(minHeight).toBe(shown * 22);
-    expect(Math.ceil(width * pixelRatio) * minHeight * pixelRatio).toBeLessThanOrEqual(16_384 * 16_384);
-    expect(minHeight * pixelRatio).toBeLessThanOrEqual(32_767);
-    const text = `The chart shows ${shown} of 2500 levels. A browser cannot draw a higher chart.`;
-    expect(notices).toEqual([{ severity: 'warning', text }]);
+  it('is 22 px high for each level, also with more levels than a browser can draw on one canvas', () => {
+    expect(getFlameGraphViewport(profile)).toEqual({ minHeight: 66, isZoomed: false });
+    expect(getFlameGraphViewport({ roots: [chain(2500)] }).minHeight).toBe(2500 * 22);
   });
 });
 
@@ -135,7 +126,7 @@ describe('flame graph zoom', () => {
       ['draw', 0.5, 44, 665.667],
     ]);
     expect(draw(profile, {}, id).map(({ opacity }) => opacity)).toEqual([0.6, 1, 1]);
-    expect(getFlameGraphViewport(profile, view({ viewRoot: id })).isZoomed).toBe(true);
+    expect(getFlameGraphViewport(profile, undefined, id).isZoomed).toBe(true);
   });
 
   it('tells two frames with one name and one parent apart', () => {
@@ -150,7 +141,7 @@ describe('flame graph zoom', () => {
     ['has the value 0', '["total",0]["idle",0]'],
   ])('shows the full graph when the focused frame %s', (_, id) => {
     expect(boxes(profile, {}, id)).toEqual(boxes(profile));
-    expect(getFlameGraphViewport(profile, view({ viewRoot: id })).isZoomed).toBe(false);
+    expect(getFlameGraphViewport(profile, undefined, id).isZoomed).toBe(false);
   });
 
   it('gives the label of a dimmed frame the contrast of the color that the panel shows', () => {

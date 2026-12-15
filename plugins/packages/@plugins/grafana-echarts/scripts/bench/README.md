@@ -17,12 +17,13 @@ pnpm run bench:dirty-rect       # why useDirtyRect is off: the artifact + the no
 pnpm run bench:force-resize     # compare force-graph resize paths
 pnpm run bench:relations-refresh # measure full Relations data refreshes
 pnpm run bench:heatmap-vs-core  # compare the ECharts Heatmap with the core Heatmap (needs a running Grafana)
+pnpm run bench:flame-graph-vs-core # compare the ECharts flame graph with core Flame graph (needs a running Grafana)
 ```
 
 ## `bench:heatmap-vs-core`
 
-This benchmark compares the ECharts Heatmap panel with the core Heatmap panel in a running Grafana. It is the only
-benchmark that needs Grafana, because the core panel does not exist outside Grafana.
+This benchmark compares the ECharts Heatmap panel with the core Heatmap panel in a running Grafana. It needs
+Grafana, because the core panel does not exist outside Grafana. `bench:flame-graph-vs-core` uses the same method.
 
 1. Run `pnpm run build`.
 2. Start Grafana: `GRAFANA_PORT=<port> GRAFANA_CONTAINER_NAME=echarts-<task>-<port> pnpm run server`.
@@ -60,6 +61,31 @@ Read the results with these limits:
 The command writes the result table to stdout, and `results.json` and one PNG for each panel to a new
 `echarts-heatmap-vs-core-*` directory in the system temporary directory. Look at the PNG files to make sure that each
 panel shows the data.
+
+## `bench:flame-graph-vs-core`
+
+This benchmark compares the flame graph chart type of the ECharts Hierarchy panel with core Flame graph in a running
+Grafana (grafana/dataviz#711). It uses the steps, the temporary dashboard, the generated query response, the pages and
+the medians of `bench:heatmap-vs-core`. Run it with `GRAFANA_PORT=<port> pnpm run bench:flame-graph-vs-core`.
+It takes approximately 15 minutes.
+
+The `rows-*` cases are profiles of 1k, 10k and 100k rows with the shape of a CPU profile, 29 to 49 levels deep. The
+`levels-*` cases are chains of 50, 800 and 2,500 levels, as in the issue. The measures of `bench:heatmap-vs-core`
+apply, with these changes:
+
+| Measure | Start                                                       | End                                                            |
+| ------- | ----------------------------------------------------------- | -------------------------------------------------------------- |
+| Hover   | The pointer moves from outside the chart to the first row   | The first animation frame where the tooltip text is different |
+| Zoom    | The click on a frame in the second row                      | The last animation frame that has a canvas draw call           |
+| Scroll  | A scroll of 3,000 px in 25 wheel events, one in each frame  | The result is the longest animation frame                      |
+| Canvas  |                                                             | The memory of the canvases, 4 bytes for each pixel             |
+
+- Core zooms with "Focus block" in the menu of a frame. The time starts at the click on that item.
+- By default, core draws a chain of frames with one value as one bar, a collapsed group. Thus a chain has no frame in
+  the second row of core, and no core zoom sample (`n/a`).
+- Core shows the top table next to the flame graph, so its flame graph is about half as wide as the ECharts flame
+  graph: 571 px and 1,150 px in a viewport of 1,200 px.
+- The canvas memory is not in the heap.
 
 ## `bench:relations-refresh`
 
@@ -181,6 +207,7 @@ from the same benchmark operation.
 | `dirty-rect.mjs`            | Self-contained: `useDirtyRect` artifact repro + timing               |
 | `force-resize.mjs`          | Force-graph resize paths, timing, bounds, hashes, and PNG files       |
 | `heatmap-vs-core.mjs`       | ECharts Heatmap against core Heatmap in a running Grafana             |
+| `flame-graph-vs-core.mjs`   | ECharts flame graph against core Flame graph in a running Grafana     |
 
 `bench.html` builds the option shapes by hand rather than importing the plugin's
 converter, so it has no build step. That is a deliberate trade: it measures the
