@@ -46,6 +46,40 @@ describe('render', () => {
     expect(graph?.data).toHaveLength(3);
   });
 
+  // A Prometheus, Mimir or Loki metric query gives one frame for each series, with the endpoints as labels (#723).
+  describe.each(['sankey', 'chord', 'graph'])('a %s of series with the endpoints in labels', (seriesType) => {
+    it.each([
+      ['source', 'target'],
+      ['client', 'server'],
+      ['src', 'dst'],
+      ['from', 'to'],
+    ])('draws one node for each value of the labels %s and %s', async (sourceKey, targetKey) => {
+      const edge = (source: string, target: string) => ({
+        schema: {
+          refId: 'A',
+          fields: [
+            { name: 'Time', type: 'time' },
+            { name: 'Value', type: 'number', labels: { [sourceKey]: source, [targetKey]: target } },
+          ],
+        },
+        data: { values: [[1790353477294], [5]] },
+      });
+      const spec = fixtureSpec('smoke-sankey') as {
+        panel: { options: { seriesType: string } };
+        data: { results: { A: { frames: unknown[] } } };
+      };
+      spec.panel.options.seriesType = seriesType;
+      spec.data.results.A.frames = [edge('checkout', 'cart'), edge('cart', 'db')];
+      const el = sizedElement();
+      const onState = jest.fn();
+      render(el, spec, { onState });
+      const series = (await chartOf(el)).getOption().series as Series;
+      const nodes = series.find((item) => item.type === seriesType)?.data as Array<{ name: string }>;
+      expect(nodes.map((node) => node.name).sort()).toEqual(['cart', 'checkout', 'db']);
+      await waitFor(() => expect(onState).toHaveBeenLastCalledWith({ state: 'ready', notices: [] }));
+    });
+  });
+
   // contract-rule: renderer.10
   it('sets the height of an element with no height to defaultHeightPx', () => {
     const el = withLayout(document.createElement('div'));

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/grafana/dataviz/compare/grafana-echartsparttowhole-panel/v0.3.0...grafana-echartsparttowhole-panel/v0.4.0) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **echarts:** let a touch swipe scroll past heatmap, timeline and parallel charts ([#577](https://github.com/grafana/dataviz/issues/577)) ([a6ffa09](https://github.com/grafana/dataviz/commit/a6ffa098fd9598a594d19fd6f5bba49ffd90d5e2))
+* **part-to-whole:** say what Hide in area hides on a pie ([#182](https://github.com/grafana/dataviz/issues/182)) ([#700](https://github.com/grafana/dataviz/issues/700)) ([ad023f3](https://github.com/grafana/dataviz/commit/ad023f3d90b57f7fd3d0f004a8be3f70e70dde00))
+
 ## [0.3.0](https://github.com/grafana/dataviz/compare/grafana-echartsparttowhole-panel/v0.2.0...grafana-echartsparttowhole-panel/v0.3.0) (2026-12-09)
 
 

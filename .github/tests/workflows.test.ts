@@ -374,6 +374,33 @@ describe('result jobs cover every job of their workflow', () => {
 	});
 });
 
+// A release that a release-please run creates is never reported again. If a later run failed the job, the matrix
+// step and the build of that release would not run, and the draft would stay empty.
+describe('release-please.yml: a failed release-please run does not stop the builds of the other runs', () => {
+	const all = jobs('.github/workflows/release-please.yml');
+	const runs = steps(all.find((job) => job.name === 'release-please')?.lines ?? []).filter((step) =>
+		step.some((line) => /uses: \S+\/actions\/release-please$/.test(line)),
+	);
+
+	test('each run continues on error', () => {
+		assert.equal(runs.length, 3);
+		for (const run of runs) {
+			assert.ok(run.includes('        continue-on-error: true'), run[0]);
+		}
+	});
+
+	test('the failure of each run reaches the job that fails the workflow', () => {
+		const ids = runs.map((run) => /^ {8}id: (\S+)$/.exec(run.find((line) => /^ {8}id:/.test(line)) ?? '')?.[1]);
+		const failed = all.find((job) => job.name === 'release-please')?.lines.find((line) => /^ {6}failed:/.test(line)) ?? '';
+		for (const id of ids) {
+			assert.ok(id && failed.includes(`steps.${id}.outcome == 'failure'`), `the failed output does not read step '${id}'`);
+		}
+		const result = all.find((job) => job.name === 'release-please-result');
+		assert.ok(result?.lines.includes("    if: needs.release-please.outputs.failed == 'true'"));
+		assert.ok(result?.lines.some((line) => /^\s+exit 1$/.test(line)));
+	});
+});
+
 test('release build steps pass the target arguments to build-target.sh', () => {
 	const builds = jobs('.github/workflows/release-please.yml')
 		.flatMap((job) => steps(job.lines))

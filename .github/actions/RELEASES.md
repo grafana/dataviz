@@ -35,7 +35,9 @@ release-please skips a commit that is not a Conventional Commit: the change is s
 changelog entry and no version bump. So:
 
 - `pr-title.yml` fails a PR whose title is not `type(scope): summary`. The types are the ones in
-  `release-please-config.json`; only `feat` and `fix` show in the changelog.
+  `release-please-config.json`; only `feat` and `fix` show in the changelog. A panel changelog shows only
+  some scopes (see [One config for each plugin](#one-config-for-each-plugin)), so a `feat` or `fix` title
+  with no scope fails too. The other types can have no scope.
 - **Always squash-merge.** "Create a merge commit" puts `Merge pull request #N from …` on `main`, which
   release-please cannot read, even when the title is valid (#299 was merged that way).
 - To leave a change out of the changelog on purpose, add the `no-changelog` label. The check then passes with
@@ -73,7 +75,7 @@ age of the run:
 
 **One plugin or all of them:** every plugin gets its own release PR. Merge one to release that plugin;
 merge several, or all of the open ones, to release them together. A plugin with no releasable changes can
-be forced with a `Release-As: x.y.z` footer on a commit that touches its directory.
+be forced with a `Release-As: x.y.z` footer on a commit that changes a file that counts for it.
 
 Only `feat` and `fix` commits (and breaking changes) open a release PR and appear in its notes. `chore`, `ci`,
 `docs`, `perf` and the other types are hidden in `release-please-config.json`: release-please opens a release
@@ -86,14 +88,89 @@ Each plugin's version is the `version` in **its own `package.json`**, which its 
 `<name>/v<version>` form `grafana/plugin-ci-workflows` uses for its own releases.
 
 `grafana-echarts` publishes two plugins, so the relations panel has a `package.json` of its own in
-`src/modules/relations/`, next to its own `CHANGELOG.md`. It is not a workspace package; it only carries
-the panel's version. The app keeps the echarts package's `package.json`.
+`src/modules/relations/`, next to its own `CHANGELOG.md`. It carries the panel's version and no dependencies.
+It is a workspace package only so that `cd.yml` can install the workspace from its directory (see
+DEVELOPING.md). The app keeps the echarts package's `package.json`.
 
-**Shared code caveat:** release-please decides which plugin a change belongs to by the files it touches,
-using the most specific directory. A change only in echarts' shared `src/lib`, which the relations panel
-also compiles, counts toward no relations release (and toward nothing at all until the app is configured).
-When such a change should ship in relations, the same PR must also touch `src/modules/relations`, for
-example with a line in its CHANGELOG; a `Release-As:` footer only works on a commit that touches it.
+### One config for each plugin
+
+release-please gives each changed file to one package of a config: the package with the longest path that
+contains the file. The standalone panels of `grafana-echarts` compile the same shared code (`src/lib`,
+`src/editor`, `src/types.ts`), so in one config only one of them could get a change there. release-please
+has no option to add paths to a package.
+
+So each of these panels has its own config and manifest, and `release-please.yml` runs release-please once
+for each config:
+
+| release | config | manifest |
+|---|---|---|
+| `grafana-echarts-renderer` | `release-please-config.json` | `.release-please-manifest.json` |
+| `grafana-relations-panel` | `release-please-config.relations.json` | `.release-please-manifest.relations.json` |
+| `grafana-echartsparttowhole-panel` | `release-please-config.part-to-whole.json` | `.release-please-manifest.part-to-whole.json` |
+
+- **The package of a panel config is the `grafana-echarts` directory**, and `exclude-paths` removes the
+  directories the panel does not compile: the other modules, the Renderer, the tests and the docs. A `feat`
+  or `fix` in shared code then counts for each panel, with no extra file to touch. A commit is removed only
+  when all its files in the package are in excluded directories.
+- **`exclude-paths` cannot separate the chart types.** The chart code in `src/lib` is not in one directory
+  for each chart type, and each panel build compiles most of it, so `exclude-paths` cannot make `src/lib`
+  smaller. Files in the package directory (`package.json`, the compose files) and `scripts` (it has
+  `standalone.mjs`, which builds the panels) cannot be excluded. So almost every `feat` and `fix` in
+  `grafana-echarts` passes the path filter of both panels.
+- **The commit scope decides what a panel changelog shows.** In a panel config, `changelog-sections` has a
+  `feat` and a `fix` entry with a `scope` for each scope the panel shows, then a hidden `feat` and `fix`
+  entry for all other scopes:
+
+  | panel | scopes |
+  |---|---|
+  | `grafana-relations-panel` | `relations`, `echarts`, `build`, `deps` |
+  | `grafana-echartsparttowhole-panel` | `parttowhole`, `part-to-whole`, `pie`, `echarts`, `build`, `deps` |
+
+  The scope must be the same text, with the same case. A commit with another scope (`fix(gauge)`) is not in
+  the panel changelog, and commits of only such scopes open no release PR. So give a change in shared code
+  that a panel ships the scope `echarts`, not the scope of the chart type it was made for; a change to the
+  standalone build tooling that both panels ship uses the scope `build`. The scopes are lowercase, and
+  `.github/scripts/pr-title.sh` rejects a `feat` or `fix` title with an uppercase scope. `deps` is the
+  scope that Renovate gives to an update of a runtime dependency (`fix(deps): ...`). An update of a dev
+  dependency uses `chore(deps): ...`, which the panel changelogs hide. Four limits:
+  - Renovate gives a security update the title `fix(security/<severity>/<path>): ...`. That scope is not
+    in the list, and `.github/scripts/pr-title.sh` rejects a `feat` or `fix` title whose scope starts with
+    `security/` with a message to use `fix(deps)` for a runtime dependency or `chore(deps)` for a dev
+    dependency. Change the scope of the PR title before the merge.
+  - A breaking change (`!` or a `BREAKING CHANGE` footer) is in the changelog with any scope.
+  - The version bump still counts every commit that passes the path filter. A `feat(gauge)` and a
+    `fix(relations)` together give a minor version, with only the fix in the changelog.
+  - `scope` is an option of the changelog preset that release-please uses
+    (`conventional-changelog-conventionalcommits`). It is not in the release-please JSON schema, so an
+    editor can show a warning for it.
+- **A new directory in `src/modules` must go into the `exclude-paths` of both panel configs.** Without it,
+  each `feat` and `fix` of that module opens a release PR for both panels.
+- **`release-type` is `simple`,** because the `node` type would write the version into the app's
+  `package.json`. `changelog-path` and `extra-files` point at the panel's `CHANGELOG.md` and `package.json`
+  in `src/modules/<panel>`. release-please logs that `version.txt` does not exist; that is expected.
+- **Each panel config has its own `label` and `release-label`.** release-please opens no release PR while a
+  merged release PR still has its pending label. With one shared label, the merged release PR of one panel
+  would stop the release PRs of the others for that run.
+- **`changelog-sections` is a copy in each config,** apart from the entries with a `scope` and the `hidden`
+  flag. `.github/tests/release-matrix.test.ts` fails when the entries without a scope differ, when a scope
+  has a `feat` entry and no `fix` entry, or when two configs have the same label. The first entry that
+  matches a commit wins, so in a panel config the `feat` and `fix` entries with no scope must be hidden and
+  must come after the scoped entries. The test fails when they are not.
+- **A release-please run that fails does not stop the others.** Each run has `continue-on-error`, so the
+  releases that the other runs created are still built, attached and published. The `release-please-result`
+  job then fails the workflow. Fix the cause, then start a new run of `release-please.yml` on `main`, or wait
+  for the next push to `main`. Do not use "Re-run all jobs": a release of that run is not reported again, so
+  its build does not run.
+- The lockfile (`plugins/pnpm-lock.yaml`) is outside the package, so a change only there opens no panel
+  release PR.
+
+**No release PR opens for a panel.** Check these in order:
+
+1. The commit on `main` is a `feat` or a `fix`, and it was squash-merged.
+2. The commit scope is one of the scopes of that panel (see the table above).
+3. The commit changes a file in `grafana-echarts` that is not in the `exclude-paths` of that panel's config.
+4. No merged release PR of that panel still has its pending label (`autorelease: pending relations`,
+   `autorelease: pending part-to-whole`). The next run of `release-please.yml` tags it and changes the label.
 
 ## What it reuses
 
@@ -109,16 +186,20 @@ into local actions with the same interface plus only what the monorepo needs, so
 
 It also reuses this repo's `discover-plugins`, `setup-workspace` and `scripts/build-target.sh`, which checks
 that the built `plugin.json` carries the tagged version. `scripts/release-matrix.sh` matches each released
-package to its build target: a package's `component` in `release-please-config.json` is its plugin id (or
+package to its build target: a package's `component` in its release-please config is its plugin id (or
 the id of a `plugin-ci.json` release, for the Renderer). The
 draft release and its notes come from release-please. Attaching the zip uses `softprops/action-gh-release`,
 as `cd.yml`'s GitHub release job does; it keeps release-please's notes and the draft state. The next step
 publishes the release with `gh release edit --draft=false`, and refuses if the release has no files.
 
-**Adding a plugin:** a package entry in `release-please-config.json` (`release-type: node`, `component` = the
-plugin id), its current version in `.release-please-manifest.json`, and a `CHANGELOG.md` next to its
-`package.json`. If the new plugin is a new package directory, also add that directory to the `exclude-paths` of
-the Renderer package (`.`). Without it, each `feat` and `fix` of the new plugin opens a Renderer release.
+**Adding a plugin:** a plugin that compiles shared code of another release gets a config and a manifest of
+its own (see [One config for each plugin](#one-config-for-each-plugin)): copy a panel config, change the
+`component`, the paths, the labels and `exclude-paths`, and add a release-please step and the config to
+`CONFIG` in `release-please.yml`, in the same position. A plugin with a package directory of its own needs a
+package entry (`release-type: node`, `component` = the plugin id), its current version in the manifest, and a
+`CHANGELOG.md` next to its `package.json`; it can share one config with other such plugins. If the new plugin
+is a new package directory, also add that directory to the `exclude-paths` of the Renderer package (`.`).
+Without it, each `feat` and `fix` of the new plugin opens a Renderer release.
 
 ## The Renderer
 
@@ -132,8 +213,7 @@ The release is not signed, not zipped and not validated as a plugin, and it is n
 The changelog is `src/renderer/CHANGELOG.md`.
 
 **Which commits count.** The Renderer bundles `src/renderer`, `src/lib` and every module in `src/modules`,
-and it changes with the lockfile. One package directory cannot cover all of that (see the shared code
-caveat above). So its release-please package is the repo root, `.`, which gets every commit, and
+and it changes with the lockfile. One package directory cannot cover all of that. So its release-please package is the repo root, `.`, which gets every commit, and
 `exclude-paths` removes the directories that cannot change the bundle. This has two results:
 
 - A change in `src/lib` or in `src/modules/relations` counts for the Renderer with no extra file to touch.
@@ -174,6 +254,47 @@ commit of `main` before the first run of this configuration. It needs no GitHub 
 **Use a release.** `docs/renderer.md` in the echarts package gives the commands to download a release and
 to check its attestation and hash. A draft release is visible only with write access, so a consumer can
 download it after the `attach` job publishes it.
+
+## The npm package
+
+`@grafana/table` (`plugins/packages/@grafana/table`) goes to npm, not to a GitHub release. release-please does
+not release it yet: a person sets the version and starts `npm-publish.yml`.
+
+**How a version goes to npm:**
+
+1. A PR changes `version` in the `package.json` of the package. npm rejects a version that it already has.
+2. After the merge, start the workflow on `main`: `gh workflow run npm-publish.yml --repo grafana/dataviz --ref main`.
+3. The job tests and builds the package, packs it with `pnpm pack`, fails if the tarball has no
+   `dist/index.js` or `dist/index.d.ts`, and then publishes the tarball with `npm publish`. The version is
+   then public, with a provenance statement.
+
+**There is no npm token.** The job logs in with its GitHub OIDC token
+([npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers)). npm accepts the token because the
+package has a trusted publisher that names this repo, the workflow file name and the environment. A trusted
+publisher cannot be changed. If the workflow file or the environment gets a new name, delete the trusted
+publisher on npmjs.com and add a new one.
+
+**The job publishes, with no approval step on npmjs.com.** npm also has
+[staged publishing](https://docs.npmjs.com/staged-publishing), where a maintainer approves each version with
+two-factor authentication. It does not fit here: the only maintainer of the package is the shared bot
+account, so each approval would need its login. The approvals are on GitHub: a PR changes the version, and
+only `main` can deploy to the `npm-publish` environment.
+
+**The published `package.json` is not the one in the repo.** In the repo, `exports` and `types` point at
+`src/`, so the workspace packages compile the source and need no build. `publishConfig` has the same fields
+for `dist/`, and `pnpm pack` writes them into the tarball. `npm publish` in the package directory does not
+do this and publishes paths that the tarball does not have. Always pack with pnpm.
+
+**Setup, one time:**
+
+1. On GitHub, add the environment `npm-publish` and let only the branch `main` deploy to it.
+2. On npmjs.com, in the settings of the package, add a trusted publisher for GitHub Actions: organization
+   `grafana`, repository `dataviz`, workflow filename `npm-publish.yml`, environment `npm-publish`. Allow
+   `npm publish`. Do not allow `npm dist-tag`. All fields are case-sensitive, and npm does not check them
+   until the first run.
+3. Start the workflow in the next 2 days. A new trusted publisher that has no successful publish in that
+   time expires, and then you must delete it and add it again.
+4. Keep "Publishing access" of the package at "Require two-factor authentication and disallow tokens".
 
 ## Publishing to dev or ops
 
@@ -252,6 +373,7 @@ the grant also requires `workflow_ref` (the workflow file on `main`) and `event_
 | Catalog publish token | `plugin-publish.yml`, inside `cd.yml`'s publish job | same as the signing token | same as the signing token |
 | Google credentials (GCS upload, dev and ops catalog APIs) | `plugin-publish.yml`, inside `cd.yml` | Google workload identity | `repository_owner` is `grafana`, and attributes such as `repository_id` and `job_workflow_ref`; not `sub` |
 | `GITHUB_TOKEN`, `contents: write` | `release-please.yml` attach job (upload to the draft release, then publish it) | GitHub | none |
+| npm login, to publish a version of `@grafana/table` | `npm-publish.yml` | npm Trusted Publishing, see [The npm package](#the-npm-package) | the repository, the workflow file name and the environment, as the trusted publisher on npmjs.com has them |
 
 Only the GitHub App token checks `sub` against a value set for this repo, so it is the only credential the
 immutable subject affects. A token-step failure with `claim "sub" does not match any associated bound claim

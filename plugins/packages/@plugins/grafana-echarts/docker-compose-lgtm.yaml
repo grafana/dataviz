@@ -37,6 +37,11 @@ services:
     extends:
       file: .config/docker-compose-base.yaml
       service: grafana
+    # The base compose defaults to Grafana 13.0.2. Every stack of the package
+    # overrides it; a .env file or the environment can still set GRAFANA_VERSION.
+    build:
+      args:
+        grafana_version: ${GRAFANA_VERSION:-13.3.0}
     container_name: ${GRAFANA_CONTAINER_NAME:-grafana-echarts-panel-lgtm-${GRAFANA_PORT:-3010}}
     labels: *lgtm-labels
     # Default to 3010 so this never fights the e2e stack on 3020.

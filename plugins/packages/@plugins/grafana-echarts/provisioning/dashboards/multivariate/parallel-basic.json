@@ -275,6 +275,54 @@
       ],
       "title": "Data links (click a line to pin)",
       "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Standard Min and Max options. A Min of 0 and a Max of 200 on the Speed field set the range of the Speed axis only, so each line crosses that axis below the middle. The other axes auto-scale.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Speed" },
+            "properties": [
+              { "id": "min", "value": 0 },
+              { "id": "max", "value": 200 }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 9 },
+      "id": 4,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "seriesType": "parallel"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "team,Speed,Power,Range,Durability,Precision\nTeam A,80,70,60,90,55\nTeam B,60,90,50,70,80\nTeam C,70,50,85,60,95"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "Speed", "destinationType": "number" },
+              { "targetField": "Power", "destinationType": "number" },
+              { "targetField": "Range", "destinationType": "number" },
+              { "targetField": "Durability", "destinationType": "number" },
+              { "targetField": "Precision", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "Min and Max override on one axis (Speed)",
+      "type": "grafana-echartsmultivariate-panel"
     }
   ]
 }

@@ -22,6 +22,8 @@ A derived node created inside the panel has no field. It cannot receive field co
 
 A derived node has no measured value. The panel does not use its link count as a value.
 
+A node created inside the panel takes its color from the edge fields. When one edge field uses "Classic palette (by series name)", every such node gets the color that Grafana gives a series with the same name. Without such an edge field, the node gets the palette color for its position.
+
 ## Pre-pass
 
 `deriveNodes.ts` runs before Grafana applies field overrides. It adds a numeric field for each missing endpoint.
@@ -53,7 +55,9 @@ web →        800 ms
 
 The arrow shows the edge direction. Each edge uses its own field format. A self-loop appears once.
 
-The tooltip uses edge fields for ad hoc filters because endpoint labels belong to edges. A declared node uses its own `filterable` value first.
+The tooltip uses edge fields for ad hoc filters because endpoint labels belong to edges. A declared node uses its own `filterable` value first. A node that the panel creates itself, without the pre-pass, has no field. It offers filters only when at least one edge that touches it is `filterable`, and it uses the label keys of those edges. A node at the end of both a filterable edge and an edge that is not filterable still offers filters.
+
+With the pre-pass, each derived node has its own field, and that field uses the panel default. To set `filterable` for one node, add an override that matches the node by name.
 
 ## Fallback
 

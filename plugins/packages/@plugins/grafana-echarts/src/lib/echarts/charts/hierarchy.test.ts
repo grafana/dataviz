@@ -130,3 +130,56 @@ describe('hierarchyChartModule.buildLegendItems visibility', () => {
     ]);
   });
 });
+
+describe('hierarchyChartModule Fields option (#721)', () => {
+  // The Fields option selects `errors`. Its fixed color and its data links must reach the chart.
+  const table = (): DataFrame =>
+    toDataFrame({
+      fields: [
+        { name: 'region', type: FieldType.string, values: ['EU', 'US'] },
+        { name: 'requests', type: FieldType.number, values: [4, 6] },
+        {
+          name: 'errors',
+          type: FieldType.number,
+          values: [1, 2],
+          config: { color: { mode: 'fixed', fixedColor: '#ff0000' } },
+        },
+      ],
+    });
+  const fieldsCtx = (frame: DataFrame): ChartContext => {
+    const base = ctx({ defaults: {}, overrides: [] });
+    return {
+      ...base,
+      frames: [frame],
+      options: { ...base.options, reduceOptions: { calcs: [], fields: '/^errors$/' } },
+    };
+  };
+
+  it('colors the legend from the selected value field', () => {
+    const items = hierarchyChartModule.buildLegendItems(fieldsCtx(table()), []);
+
+    expect(items.map((item) => item.color)).toEqual(['#ff0000', '#ff0000']);
+  });
+
+  it('resolves the tooltip of a node on the selected value field', () => {
+    const frame = table();
+    let model: TooltipModel | undefined;
+    const option = hierarchyChartModule.buildOption(
+      {
+        ...fieldsCtx(frame),
+        tooltipSink: (emitted) => {
+          model = emitted;
+        },
+      },
+      { isGrafanaLegend: true }
+    );
+
+    const [series] = (option?.series ?? []) as Array<{
+      data: Array<{ name: string }>;
+      tooltip: { formatter: (param: unknown) => unknown };
+    }>;
+    series.tooltip.formatter({ name: 'US', data: series.data.find(({ name }) => name === 'US') });
+
+    expect(model?.source).toEqual({ field: frame.fields[2], rowIndex: 1 });
+  });
+});

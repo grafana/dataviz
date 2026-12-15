@@ -1,4 +1,5 @@
 import {
+  colorManipulator,
   createTheme,
   dateTime,
   type DataFrame,
@@ -274,10 +275,63 @@ describe('multiValueCartesianToEChartsOption', () => {
           properties: [{ id: 'color', value: { mode: 'fixed', fixedColor: '#123456' } }],
         },
       ];
-      const series = multiValueCartesianToEChartsOption(ctx)!.series as Array<{ itemStyle?: { color?: unknown } }>;
+      const series = multiValueCartesianToEChartsOption(ctx)!.series as Array<{
+        itemStyle?: { color?: unknown; borderColor?: unknown };
+      }>;
 
-      expect(series[0].itemStyle?.color).not.toBe('#123456');
-      expect(series[1].itemStyle?.color).toBe('#123456');
+      expect(series[0].itemStyle?.borderColor).not.toBe('#123456');
+      expect(series[1].itemStyle).toEqual({
+        color: colorManipulator.alpha('#123456', 0.3),
+        borderColor: '#123456',
+      });
+    });
+
+    it('uses the series color for the stroke and its lighter fill for the box', () => {
+      const ctx = makeContext([queryFrame(['a'], { name: 'api' })], 'boxplot');
+      ctx.fieldConfig.overrides = [
+        {
+          matcher: { id: 'byName', options: 'api' },
+          properties: [{ id: 'color', value: { mode: 'fixed', fixedColor: '#123456' } }],
+        },
+      ];
+      const series = multiValueCartesianToEChartsOption(ctx)!.series as Array<{
+        itemStyle?: { color?: unknown; borderColor?: unknown };
+      }>;
+
+      expect(series[0].itemStyle?.borderColor).toBe('#123456');
+      expect(series[0].itemStyle?.color).toBe(colorManipulator.alpha('#123456', 0.3));
+    });
+
+    it.each([
+      ['its own opacity', 'rgba(255, 0, 0, 0.5)', 'rgba(255, 0, 0, 0.5)'],
+      ['transparent', 'transparent', 'rgba(0,0,0,0)'],
+    ])('keeps a series color with %s for the stroke and the fill', (_name, fixedColor, expected) => {
+      const ctx = makeContext([queryFrame(['a'], { name: 'api' })], 'boxplot');
+      ctx.fieldConfig.overrides = [
+        {
+          matcher: { id: 'byName', options: 'api' },
+          properties: [{ id: 'color', value: { mode: 'fixed', fixedColor } }],
+        },
+      ];
+      const series = multiValueCartesianToEChartsOption(ctx)!.series as Array<{
+        itemStyle?: { color?: unknown; borderColor?: unknown };
+      }>;
+
+      expect(series[0].itemStyle).toEqual({ color: expected, borderColor: expected });
+    });
+
+    it('keeps a series color that is not a color from failing the converter', () => {
+      const ctx = makeContext([queryFrame(['a'], { name: 'api' })], 'boxplot');
+      ctx.fieldConfig.overrides = [
+        {
+          matcher: { id: 'byName', options: 'api' },
+          properties: [{ id: 'color', value: { mode: 'fixed', fixedColor: 'not-a-color' } }],
+        },
+      ];
+      const option = multiValueCartesianToEChartsOption(ctx);
+      const series = option!.series as Array<{ itemStyle?: { color?: unknown; borderColor?: unknown } }>;
+
+      expect(series[0].itemStyle).toEqual({ color: 'not-a-color', borderColor: 'not-a-color' });
     });
 
     it('maps a tooltip item to the row of its series, and skips a series hidden with the legend', () => {
@@ -350,8 +404,8 @@ describe('multiValueCartesianToEChartsOption', () => {
         },
       ];
       const colors = (
-        multiValueCartesianToEChartsOption(ctx)!.series as Array<{ itemStyle?: { color?: unknown } }>
-      ).map((series) => series.itemStyle?.color);
+        multiValueCartesianToEChartsOption(ctx)!.series as Array<{ itemStyle?: { borderColor?: unknown } }>
+      ).map((series) => series.itemStyle?.borderColor);
       expect(colors.filter((color) => color === '#123456')).toHaveLength(1);
       expect(colors[1]).toBe('#123456');
     });

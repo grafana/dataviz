@@ -73,6 +73,21 @@ adapter ([panelChange/heatmap.ts](../../lib/grafana/panelChange/heatmap.ts)). Th
 | `legend` (other keys)                                                                 | `legend`                      | Not copied. The Grafana legend of this panel is for the overlay series only.                                                                                                |
 | Each option with the status "Not supported" in the table above                        | none                          | Not copied                                                                                                                                                                  |
 
+The tests are [panelChange.test.ts](./panelChange.test.ts), with one case for each key of the capability file, and
+[heatmap-panel-change.spec.ts](../../../tests/heatmap-panel-change.spec.ts), which changes the type in a browser.
+
+## Change to core Heatmap
+
+Core Heatmap has no panel change handler for this panel, so no option goes to core. This is the result of a
+change in Grafana 13.3.0, from a saved ECharts Heatmap with each setting below set.
+
+| Setting of the ECharts Heatmap                                                        | After the change to core Heatmap                       |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Each panel option, also an option with the same path in core (for example `cellGap`)  | Dropped. Core Heatmap has its default options.         |
+| `unit` and `links`, in the field defaults and in an override                          | Kept                                                   |
+| `decimals`, `min`, `max`, `displayName`, `noValue`, `mappings`, `thresholds`, `color` | Dropped. Core Heatmap disables these standard options. |
+| `custom.seriesType`, in the field defaults and in an override                         | Dropped. Core Heatmap sets its own `custom` defaults.  |
+
 ## Standard (field-config) options
 
 | Option         | Core Heatmap                | ECharts Heatmap                                       |
@@ -106,6 +121,20 @@ All standard options in this module are only meaningful for a cartesian
 - The default scheme is the `spectral` gradient, and the default of core is `Oranges`. A saved panel keeps its
   gradient, so the default does not change.
 - In opacity mode, core draws `color.steps` opacity levels. This module draws a continuous opacity scale.
+- **Large mode.** From 3,000 cells, the Binned layout draws the cells of one color as one path, and not one
+  element for each cell. A heatmap with a cartesian overlay does not use the large mode. In the large mode:
+  - A hovered cell has no shadow, and a hover of the color scale does not highlight cells.
+  - The cells do not animate, also with `animation.enabled`.
+  - With more than 256 different values in the frame, a continuous color scale has 256 colors, and the
+    marker on the color scale shows a value of the hovered color, which is not always the value of the cell.
+  - The pixels on the edge of a cell can differ from the per-cell mode by a small quantity of color, because
+    the browser smooths the edge of one large path with less precision.
+  - Cells that have one position draw in the order of their colors, not in the order of the frames. The cell
+    on top can then be a different cell from the per-cell mode. This occurs when several frames give cells
+    to one row, for example time series frames with one number field each and no "Calculate from data".
+
+  For cells that do not overlap, the cells, their colors and the tooltip are the same as in the per-cell mode. The measurements are in
+  [docs/performance.md](../../../docs/performance.md), section "Heatmap against core Heatmap".
 
 ## ECharts API support
 

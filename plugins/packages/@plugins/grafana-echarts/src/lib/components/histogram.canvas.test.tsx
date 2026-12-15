@@ -193,6 +193,67 @@ describe('cartesian histogram', () => {
     });
   });
 
+  it('draws the default zero threshold of a native histogram on a symlog x axis', async () => {
+    // The frame of issue 476: 16 exponential buckets from 0.001 and the default zero threshold.
+    const threshold = 2 ** -128;
+    const yMin = [-threshold];
+    const yMax = [threshold];
+    const count = [40];
+    for (let i = 0; i < 16; i++) {
+      yMin.push(0.001 * 2 ** i);
+      yMax.push(0.001 * 2 ** (i + 1));
+      count.push(i + 1);
+    }
+    const frame = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMax', type: FieldType.time, values: yMin.map(() => 1783137600000) },
+        { name: 'yMin', type: FieldType.number, values: yMin },
+        { name: 'yMax', type: FieldType.number, values: yMax },
+        { name: 'count', type: FieldType.number, values: count },
+      ],
+    });
+    const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram([frame]);
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
+  it('draws negative and positive exponential buckets on a symlog x axis', async () => {
+    // Real Prometheus bounds for schema 1: 2 ** (k / 2), with six buckets on each side and a zero bucket.
+    const yMin: number[] = [];
+    const yMax: number[] = [];
+    const count: number[] = [];
+    for (let i = 5; i >= 0; i--) {
+      yMin.push(-(2 ** ((i + 1) / 2)));
+      yMax.push(-(2 ** (i / 2)));
+      count.push(6 - i);
+    }
+    yMin.push(-1);
+    yMax.push(1);
+    count.push(40);
+    for (let i = 0; i < 6; i++) {
+      yMin.push(2 ** (i / 2));
+      yMax.push(2 ** ((i + 1) / 2));
+      count.push(i + 1);
+    }
+    const frame = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMax', type: FieldType.time, values: yMin.map(() => 1783137600000) },
+        { name: 'yMin', type: FieldType.number, values: yMin },
+        { name: 'yMax', type: FieldType.number, values: yMax },
+        { name: 'count', type: FieldType.number, values: count },
+      ],
+    });
+    const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram([frame]);
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
   it('draws the named buckets of a heatmap-rows frame on an ordinal axis', async () => {
     const frame = toDataFrame({
       meta: { type: DataFrameType.HeatmapRows },

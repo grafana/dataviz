@@ -71,6 +71,19 @@ function isRenderable(data: NodeGraphData, seriesType: RelationsChartContext['se
 
 /** Read the graph and apply the visibility rules that the renderer uses. */
 export function getVisibleRelationsGraph(ctx: RelationsChartContext): VisibleRelationsGraphResult {
+  const cached = visibleGraphCache.get(ctx);
+  if (cached != null) {
+    return cached;
+  }
+  const result = computeVisibleRelationsGraph(ctx);
+  visibleGraphCache.set(ctx, result);
+  return result;
+}
+
+/** Cache the visible graph for each context object, which the panel reads many times in one render. */
+const visibleGraphCache = new WeakMap<RelationsChartContext, VisibleRelationsGraphResult>();
+
+function computeVisibleRelationsGraph(ctx: RelationsChartContext): VisibleRelationsGraphResult {
   const result = frameToRelationsGraph(ctx.frames, ctx.theme, ctx.options.reduceOptions, ctx.selectedTime);
   if (result.kind === 'issue') {
     return result;

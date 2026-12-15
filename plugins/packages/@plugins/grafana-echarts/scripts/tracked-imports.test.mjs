@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { scriptImports } from './bundle-imports.mjs';
 
 const PACKAGE_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -18,13 +19,18 @@ const tracked = new Set(
     .filter(Boolean)
 );
 
-/** A relative module path after `from`, after a side-effect `import` or in a dynamic `import()`. */
-const RELATIVE_IMPORT = /(?:\bfrom\s+|\bimport\s*\(?\s*)['"](\.{1,2}\/[^'"]+)['"]/g;
+/** The relative module paths that a script imports, re-exports or loads with a literal dynamic import. */
+const relativeImports = (code) => {
+  const { staticImports, reexports, dynamicImports } = scriptImports(code);
+  return [...staticImports, ...reexports, ...dynamicImports.filter((specifier) => specifier !== null)].filter(
+    (specifier) => specifier.startsWith('./') || specifier.startsWith('../')
+  );
+};
 
 test('each relative import of a tracked script is tracked by git', () => {
   const missing = [];
   for (const file of [...tracked].filter((path) => path.endsWith('.mjs'))) {
-    for (const [, specifier] of readFileSync(join(PACKAGE_DIR, file), 'utf8').matchAll(RELATIVE_IMPORT)) {
+    for (const specifier of relativeImports(readFileSync(join(PACKAGE_DIR, file), 'utf8'))) {
       const target = relative(PACKAGE_DIR, join(PACKAGE_DIR, dirname(file), specifier));
       if (target.startsWith('scripts/') && !tracked.has(target)) {
         missing.push(`${file} imports ${target}`);

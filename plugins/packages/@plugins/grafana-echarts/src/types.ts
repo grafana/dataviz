@@ -702,6 +702,22 @@ export interface PanelOptions
   funnelLabelPosition?: FunnelLabelPosition;
 
   /**
+   * Hierarchy levels ("Hierarchy" category): the names of the string fields or
+   * labels that make the levels of a flat frame, top level first. Empty: each
+   * string field is a level. See `frameToHierarchy`.
+   */
+  hierarchyLevels?: string[];
+
+  /**
+   * Hierarchy treemap levels shown ("Hierarchy" category): the number of levels
+   * that the treemap shows at one time (ECharts `series-treemap.leafDepth`). A
+   * click on a parent shows the levels below it. Defaults to
+   * `HIERARCHY_LEAF_DEPTH_DEFAULT`. The hierarchy panel also reads `displayLabels`
+   * and `sort` (see `getTreemapSeries`).
+   */
+  hierarchyLeafDepth?: number;
+
+  /**
    * Stream (single-axis) render variant ("Stream" category): `river` (stacked
    * ribbons over one shared axis) or `bubble` (a punch-card timeline, one axis per
    * layer). Defaults to `STREAM_CHART_TYPE_DEFAULT` (`river`).

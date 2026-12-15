@@ -155,7 +155,7 @@ export function buildMultiValueCartesianLegendItems(ctx: ChartContext<MultiValue
     return {
       label,
       fieldName: label,
-      color: chartSeries.itemStyle?.color?.toString(),
+      color: (chartSeries.itemStyle?.borderColor ?? chartSeries.itemStyle?.color)?.toString(),
       yAxis: 1,
       disabled: hidden.has(label),
       getItemKey: () => `multiValue-${index}`,

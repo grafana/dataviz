@@ -87,6 +87,8 @@ dataViz/                              # git root
     ├── packages/
     │   ├── @shared/                 # Shared libraries
     │   │   └── core/                # Core utilities package
+    │   ├── @grafana/                # Libraries that are to be published to npm
+    │   │   └── table/               # The Grafana table (@grafana/table)
     │   └── @plugins/                # Grafana plugins
     │       ├── grafana-workspace-panel/  # Example panel plugin (template)
     │       ├── grafana-clock-panel/      # Clock panel, imported with its own toolchain

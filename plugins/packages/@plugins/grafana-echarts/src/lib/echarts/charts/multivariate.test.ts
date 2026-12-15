@@ -63,6 +63,13 @@ describe('multivariateChartModule tooltips', () => {
     expect(resolve({ dataIndex: 0, dimensionIndex: 1 })(12).suffix?.trim()).toBe('%');
   });
 
+  it('shows the field value in the tooltip row, not the drawn value at the axis bound', () => {
+    const resolve = multivariateChartModule.getTooltipValueFormatter!(makeContext());
+
+    // Admin has a Budget of 10. A Min of 20 draws it at 20.
+    expect(resolve({ dataIndex: 1, dimensionIndex: 0 })(20).text).toBe('10');
+  });
+
   it('resolves each axis row to its field at the row of the hovered item', () => {
     const resolve = multivariateChartModule.getTooltipFieldResolver!(makeContext());
 

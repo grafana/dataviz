@@ -6,8 +6,10 @@ import {
   ThresholdsMode,
   toDataFrame,
 } from '@grafana/data';
+import { legacyToWide } from 'lib/echarts/relations/converters/legacyToWide';
 import { normalizeCanvasEvents } from 'test/canvas';
 import { height, width } from 'test/panel';
+import { edgesFrame } from 'test/relations';
 import { type RelationsVariant, renderRelations } from 'test/relationsCanvas';
 
 /** Use one threshold band for each fixture mark. */
@@ -88,6 +90,20 @@ const renderChordColor = (color: FieldConfigSource['defaults']['color']) =>
 describe.each(variants)('relations color (%s)', (variant) => {
   it.each(schemes)('$name', async ({ color }) => {
     const { defaultEvents, seriesEvents } = await renderColor(variant, color);
+
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+});
+
+describe('relations color (derived nodes)', () => {
+  it('by series name (each derived node colored from its name)', async () => {
+    // `legacyToWide` skips the pre-pass, so the nodes have no field and the reader colors them.
+    const { defaultEvents, seriesEvents } = await renderRelations({
+      frames: [edgesFrame],
+      variant: 'graph',
+      fieldConfig: withScheme({ mode: FieldColorModeId.PaletteClassicByName }),
+      prefix: legacyToWide,
+    });
 
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });

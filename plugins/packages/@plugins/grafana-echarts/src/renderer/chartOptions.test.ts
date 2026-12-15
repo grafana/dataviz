@@ -8,10 +8,12 @@ import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
 import Ajv2020 from 'ajv/dist/2020';
 import { type SeriesType } from 'editor/types';
 import { applyEditorModeDefaults } from 'lib/echarts/options/editorMode';
+import { heatmapAdapter } from 'lib/grafana/panelChange/heatmap';
 import { fixtureSpec } from 'test/rendererFixtures';
 import {
   type ChartOptionLists,
   chartOptions,
+  CORE,
   isAtOrInside,
   LEFT_OUT,
   registeredFieldOptions,
@@ -114,5 +116,17 @@ describe('chartOptions.json', () => {
         .filter((path) => path in LEFT_OUT || rowPaths.some((rowPath) => isAtOrInside(path, rowPath)));
       expect(leftOut).toEqual([]);
     });
+  });
+});
+
+// `CORE.heatmap` says that it has the options of the adapter of core Heatmap. A panel change in Grafana uses
+// the adapter, so an item that the adapter does not copy gives a different chart in Grafana and in the Renderer.
+describe('CORE.heatmap', () => {
+  it.each(CORE.heatmap.options)('%s is an option that the adapter of core Heatmap copies', (item) => {
+    const [chartPath, corePath = chartPath] = item.split(' > ');
+    const options = corePath.split('.').reduceRight<unknown>((value, key) => ({ [key]: value }), 'value');
+    const translated = heatmapAdapter.translate({ type: 'heatmap', options: options as Record<string, unknown> });
+    const copied = chartPath.split('.').reduce<unknown>((value, key) => Object(value)[key], translated.options);
+    expect(copied).toBe('value');
   });
 });
