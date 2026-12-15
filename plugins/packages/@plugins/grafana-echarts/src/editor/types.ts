@@ -314,6 +314,7 @@ export interface EChartsFieldConfig extends HideableFieldConfig {
   stackGroup?: string;
   // Per-field y-axis placement. Fields are grouped onto one y-axis per distinct
   // unit; this controls which side that unit's axis renders on (or hides it).
+  // A `Right` field has its own axis, apart from the other fields of its unit.
   // Only `Left`, `Right`, `Hidden`, and `Auto` are meaningful for a y-axis.
   axisPlacement?: AxisPlacement;
   // Core "Transform". The cartesian family draws a `negative-Y` field below zero.

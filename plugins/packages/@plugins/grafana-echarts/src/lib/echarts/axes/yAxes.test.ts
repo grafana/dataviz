@@ -6,6 +6,7 @@ import {
   buildCartesianYAxes,
   getAxisGridSpacing,
   getAxisRange,
+  getFieldAxisSides,
   getSymlogThresholds,
 } from 'lib/echarts/axes/yAxes';
 import { getCartesianAxisStyle } from 'lib/echarts/options/cartesian';
@@ -85,6 +86,16 @@ describe('buildCartesianYAxes', () => {
 
     expect(yAxis[0].position).toBe('right');
     expect(yAxis[1].position).toBe('left');
+  });
+
+  it('gives a Right field its own axis, apart from a field with the same unit', () => {
+    const fields = [field('a', 'bytes', AxisPlacement.Right), field('b', 'bytes'), field('c', 'bytes')];
+    const { yAxis, seriesYAxisIndex } = build(fields);
+
+    expect(seriesYAxisIndex).toEqual([0, 1, 1]);
+    // Auto is the left side, because no axis is on the left before it.
+    expect(yAxis.map((axis) => axis.position)).toEqual(['right', 'left']);
+    expect(getFieldAxisSides(fields)).toEqual(['right', 'left', 'left']);
   });
 
   it('stacks multiple axes on the same side with increasing offsets', () => {
