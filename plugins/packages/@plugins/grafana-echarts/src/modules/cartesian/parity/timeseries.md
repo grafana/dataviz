@@ -139,8 +139,7 @@ byValue + bySeries).
   field as `bar` over others as `line`) via the `seriesType` override.
 - Bar alignment: each x axis draws its own cursor line in the All tooltip mode. The lines are at the same time when
   the series have the same times, so they look as one line. Series with different times can show two lines.
-- The remaining gaps are the gradient mode Scheme, Show values on points, annotation clustering and annotation
-  edit/delete.
+- The remaining gaps are the gradient mode Scheme, Show values on points and annotation clustering.
   The source of truth for a switch from core Time series is
   [capabilities/timeseries.json](../../../lib/grafana/panelChange/capabilities/timeseries.json).
 - **Time zone** differs from core in three ways:
@@ -210,9 +209,21 @@ byValue + bySeries).
   annotations. Tests:
   [integration](../../../lib/components/annotation-create.integration.test.tsx). Tested
   on Grafana 13.2.0. Dashboard: `provisioning/dashboards/cartesian/cartesian-annotations.json`.
+- **Edit and delete an annotation**, as core. A click on a marker pins its tooltip. The header
+  of the pinned tooltip has an "Edit" button when `PanelContext.canEditAnnotations` is true, and
+  a "Delete" button when `PanelContext.canDeleteAnnotations` is true. Only an annotation that
+  Grafana saved has an id, and thus the buttons: an event of an annotation query has none. Edit
+  opens the editor with the text and the tags, and Save sends the event to
+  `PanelContext.onAnnotationUpdate`. Delete calls `PanelContext.onAnnotationDelete` with no
+  confirmation, as core. Differences from core: the buttons show only on the pinned tooltip
+  (core shows them on hover), and the editor cannot change the time. The standalone renderer
+  gives no permission, so it shows no buttons. Tests:
+  [tooltip](../../../lib/components/tooltip/EChartsTooltip.test.tsx),
+  [editor](../../../lib/components/annotations/AnnotationEditor.test.tsx). Dashboard:
+  `provisioning/dashboards/cartesian/cartesian-annotations.json`.
 - Annotations: not supported yet. Clustering (`annotations.clustering`): core joins the
   point markers that are near each other into one region marker. The panel has no
-  clustering switch, and it draws each marker. Edit and delete of an annotation. The
+  clustering switch, and it draws each marker. The
   marker tooltip follows the cursor (core puts it under the marker),
   has no data links, and does not show when the tooltip mode is Hidden (core shows it).
   Its tags are in one theme color, and its time is in the font of the data tooltip header.

@@ -82,6 +82,23 @@ describe('readAnnotations tooltip content', () => {
       { time: 200, color: expect.any(String), tags: [], lane: 0 },
     ]);
   });
+
+  it('reads the id as a string and the dashboard of a saved annotation, and no id for an event of a query', () => {
+    const annotations = readAnnotations(
+      [
+        frame([
+          { name: 'time', type: FieldType.time, values: [100, 200] },
+          { name: 'id', type: FieldType.number, values: [7, null] },
+          { name: 'dashboardUID', type: FieldType.string, values: ['dash', null] },
+        ]),
+      ],
+      theme
+    );
+    expect(annotations.map(({ id, dashboardUID }) => ({ id, dashboardUID }))).toEqual([
+      { id: '7', dashboardUID: 'dash' },
+      { id: undefined, dashboardUID: undefined },
+    ]);
+  });
 });
 
 describe('annotation lanes', () => {
