@@ -81,6 +81,7 @@ const heatmapScale = object({ type: { enum: ['linear', 'log'] }, log: { enum: [2
  */
 export const SCHEMAS: Record<string, ValueSchema> = {
   // Panel options.
+  xField: string,
   colorByField: string,
   // The chart uses the first zone: an IANA name, `utc` or `browser` (`resolveTimeZone`).
   timezone: { type: 'array', items: string },
@@ -230,6 +231,7 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
   },
   barchart: {
     options: [
+      'xField',
       'stacking',
       'orientation',
       'fullHighlight',

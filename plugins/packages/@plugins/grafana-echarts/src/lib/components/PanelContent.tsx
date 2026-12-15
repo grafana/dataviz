@@ -6,6 +6,8 @@ import { resolveChartModule } from 'lib/echarts/charts/registry';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { isLegendVisible, resolveLegendOptions } from 'lib/echarts/options/legend';
 import { resolveTimeZone } from 'lib/grafana/editor/cartesian/TimeZoneEditor';
+import { isSeriesTypesOptionShown } from 'lib/grafana/editor/cartesian/series-types';
+import { applyXField } from 'lib/grafana/fields/xField';
 import { getRepresentativeFormatter } from 'lib/grafana/formatter';
 import { insertNullRows } from 'lib/grafana/insertNulls';
 import React, { type RefObject, useMemo, useState } from 'react';
@@ -69,9 +71,11 @@ export const PanelContent: React.FC<Props> = ({
   // against the timeline below, so a context carrying both would be circular — and would
   // rebuild the whole stop list on every scrub.
   // "Disconnect values" of the cartesian panel. The timeline panels apply theirs in `prepareTimeline`.
+  // "X Axis" applies when the editor shows it: a bar panel, or a bar field override.
+  const xField = isSeriesTypesOptionShown(options, ['bar'], { fieldConfig }) ? options.xField : undefined;
   const frames = useMemo(
-    () => (family === 'cartesian' ? insertNullRows(data.series) : data.series),
-    [family, data.series]
+    () => (family === 'cartesian' ? insertNullRows(applyXField(data.series, xField, theme, timeZone)) : data.series),
+    [family, data.series, xField, theme, timeZone]
   );
 
   const baseContext: ChartContext = useMemo(
