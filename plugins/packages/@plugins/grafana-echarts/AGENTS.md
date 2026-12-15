@@ -32,8 +32,8 @@ This repository contains a **Grafana plugin**. You must Read @./.config/AGENTS/i
   - Render the payloads with `node scripts/canvas-shots.mjs --failing --publish`. It writes one PNG per changed or
     new snapshot, commits them to the branch `canvas-shots/<your branch>`, and prints a `git push` command and the
     PR markdown. GitHub has no API to upload images, so do not try to upload them.
-  - Run the `git push` command, or give it to the contributor if you cannot push. Put the printed markdown in the PR
-    description. It names each test. A changed or new snapshot shows Expected, Actual and Diff. For a new snapshot,
+  - Give the `git push` command to the contributor, or run it after they approve. It is a forced push. Put the
+    printed markdown in the PR description. It names each test. A changed or new snapshot shows Expected, Actual and Diff. For a new snapshot,
     Expected and Actual are the same picture.
   - See [docs/agent-debugging.md](docs/agent-debugging.md#reviewing-canvas-snapshot-changes).
 - One kind of test per file, by name. `*.canvas.test.*`: **only** jest-canvas-mock

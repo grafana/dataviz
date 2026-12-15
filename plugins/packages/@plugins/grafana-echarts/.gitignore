@@ -89,6 +89,9 @@ scripts/*
 !scripts/contract-rules.mjs
 !scripts/contract-rules.test.mjs
 !scripts/tracked-imports.test.mjs
+!scripts/canvas-shots.mjs
+!scripts/canvas-shots-git.mjs
+!scripts/canvas-shots-git.test.mjs
 !scripts/renderer-harness/
 !scripts/bench/
 scripts/bench/*

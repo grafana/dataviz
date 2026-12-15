@@ -24,7 +24,8 @@
  * GitHub has no API to attach an image to a PR description. `--publish` commits the PNGs of this run
  * to the branch `canvas-shots/<current branch>` without a checkout, then prints the `git push` command
  * and the PR markdown (also written to `<out>/pr-images.md`). The image links use the commit SHA, so
- * they render as soon as the push is done.
+ * they render as soon as the push is done. The commit is always signed. The workflow
+ * `canvas-shots-cleanup.yml` deletes the shots branch when the PR closes.
  * The viewer paints each canvas on a fixed dark background, so a light-theme case has dark
  * text on a dark background. Shoot such a case with `--background '#ffffff'`.
  * Run it from a checkout with `node_modules` installed (Playwright + its Chromium:
@@ -35,6 +36,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { githubRepo, isSafeBranch } from './canvas-shots-git.mjs';
 
 // Resolved from the working directory rather than this file, so a git worktree without
 // its own `node_modules` still works when run from a checkout that has them.
@@ -61,6 +63,10 @@ const hideContext = argv.includes('--no-context');
 const publish = argv.includes('--publish');
 const remote = flag('remote', 'origin');
 const requested = argv.filter((arg, i) => !arg.startsWith('--') && !VALUE_FLAGS.has(argv[i - 1]));
+
+const git = (args, input) => execFileSync('git', args, { input, encoding: 'utf8' }).trim();
+// Checked before the browser starts, so a bad remote or branch fails before the screenshots.
+const publishTo = publish ? publishTarget() : undefined;
 
 const listUrl = `${viewer}${PAYLOAD_API}?payloadRoot=${encodeURIComponent(root)}&list=1&meta=1`;
 const index = await fetch(listUrl)
@@ -139,15 +145,18 @@ for (const file of files) {
 
 await browser.close();
 
-if (publish) {
-  publishShots();
+if (publishTo) {
+  publishShots(publishTo);
 }
 
-/** Commits `shots` to `canvas-shots/<branch>` with git plumbing, then prints the push command and the PR markdown. */
-function publishShots() {
-  const git = (args, input) => execFileSync('git', args, { input, encoding: 'utf8' }).trim();
+/** The GitHub repo and the branch to publish to. Throws if either is unusable. */
+function publishTarget() {
+  // Both names go into a printed shell command, so they must not hold shell metacharacters.
+  if (!isSafeBranch(remote)) {
+    throw new Error(`Remote name ${JSON.stringify(remote)} has characters other than letters, digits, . _ / -.`);
+  }
   const url = git(['remote', 'get-url', remote]);
-  const repo = url.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/)?.[1];
+  const repo = githubRepo(url);
   if (!repo) {
     throw new Error(`Remote ${remote} (${url}) is not a GitHub repository. Choose one with --remote <name>.`);
   }
@@ -155,7 +164,14 @@ function publishShots() {
   if (!branch) {
     throw new Error('HEAD is detached. Check out the branch of the PR first.');
   }
+  if (!isSafeBranch(branch)) {
+    throw new Error(`Branch ${JSON.stringify(branch)} has characters other than letters, digits, . _ / -. Rename it.`);
+  }
+  return { repo, branch };
+}
 
+/** Commits `shots` to `canvas-shots/<branch>` with git plumbing, then prints the push command and the PR markdown. */
+function publishShots({ repo, branch }) {
   const tree = git(
     ['mktree'],
     shots.map(({ target }) => `100644 blob ${git(['hash-object', '-w', target])}\t${path.basename(target)}\n`).join('')
@@ -164,9 +180,8 @@ function publishShots() {
   // previous one, so the images of an older PR description stay reachable after the push.
   const localRef = `refs/canvas-shots/${branch}`;
   const parent = git(['for-each-ref', '--format=%(objectname)', localRef]);
-  // commit-tree ignores commit.gpgSign, so sign explicitly when the contributor signs commits.
-  const sign = git(['config', '--type=bool', '--default=false', 'commit.gpgSign']) === 'true' ? ['-S'] : [];
-  const sha = git(['commit-tree', tree, ...sign, ...(parent ? ['-p', parent] : []), '-m', `canvas shots for ${branch}`]);
+  // Always signed: the repo ruleset refuses an unsigned commit on every branch. Without a key, git fails here.
+  const sha = git(['commit-tree', tree, '-S', ...(parent ? ['-p', parent] : []), '-m', `canvas shots for ${branch}`]);
   git(['update-ref', localRef, sha]);
 
   const markdown = shots
@@ -179,6 +194,8 @@ function publishShots() {
   writeFileSync(path.join(out, 'pr-images.md'), markdown);
 
   // shortcut: a forced push, so a shots branch made on another machine is replaced; drop the `+` if two people share one PR.
-  console.log(`\nPush the images:\n\n  git push ${remote} +${sha}:refs/heads/canvas-shots/${branch}\n`);
+  console.log(
+    `\nPush the images (a forced push, get approval first):\n\n  git push ${remote} +${sha}:refs/heads/canvas-shots/${branch}\n`
+  );
   console.log(`Add to the PR description (also in ${path.join(out, 'pr-images.md')}):\n\n${markdown}`);
 }
