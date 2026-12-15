@@ -226,5 +226,7 @@ Grafana applies the migration of core Stat before the change (see "Change from c
   an ellipsis. A name with no set size is fitted to its cell, and the two panels draw it in full.
 - **Focus ring.** The focus ring of a cell with links is 2px in the cell. In core it is 2px out of the cell.
   The panel cuts what is out of the chart, so a ring out of a cell at the edge of the panel does not show.
-- **Suggestions.** Core Stat has cards for a table of text and for one value for each row. This panel has one
-  card, for data with a number field.
+- **Suggestions: many number fields.** The cards are those of core Stat, with one difference. Core has no limit
+  of number fields for the "Stat" and "Stat - color background" cards. This panel gives no card for data with
+  more than 50 number fields, because the cells of the card preview are then too small for text and the card
+  is empty. Demo panel for the cards with one cell for each row: [Table of text and numbers][db-basics].

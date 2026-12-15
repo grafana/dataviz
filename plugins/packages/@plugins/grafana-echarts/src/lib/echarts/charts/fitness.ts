@@ -19,7 +19,6 @@ import {
   MULTIVARIATE_MIN_AXES,
   SLICE_MAX,
   SLICE_MIN,
-  STAT_MAX_VALUES,
   STREAM_MAX_LAYERS,
   STREAM_MIN_LAYERS,
   TIMELINE_NUMBER_FIELDS_LIMIT,
@@ -409,11 +408,9 @@ export const scorePartToWhole = (summary: PanelDataSummary): VisualizationSugges
  * part-to-whole's slice bounds rather than restating them (which is what the
  * supplier used to do, in a copy that had already drifted).
  *
- * **It cannot share part-to-whole's shape tolerance, though.** This family has no
- * `reduceOptions`: the flat path of `frameToHierarchy` reduces a time series to its
- * last value that is not null, and the user cannot select another calculation. So
- * the explicit `isSnapshotShape` gate here keeps a time dimension out until the
- * panel has the standard Value options (grafana/dataviz#721).
+ * It shares part-to-whole's shape tolerance too: the panel has the standard Value
+ * options, so the flat path of `frameToHierarchy` reduces each time series to one
+ * node with the selected calculation.
  *
  * Both flame-graph signals are checked. `meta.preferredVisualisationType` is
  * Grafana's canonical one and the summary surfaces it directly; the nested-set
@@ -423,9 +420,6 @@ export const scorePartToWhole = (summary: PanelDataSummary): VisualizationSugges
 export const scoreHierarchy = (summary: PanelDataSummary): VisualizationSuggestionScore | undefined => {
   if (summary.hasPreferredVisualisationType('flamegraph') || framesOf(summary).some(isFlameGraphFrame)) {
     return VisualizationSuggestionScore.Best;
-  }
-  if (!isSnapshotShape(summary)) {
-    return undefined;
   }
   return scorePartToWhole(summary);
 };
@@ -538,21 +532,17 @@ export const scoreTimeline = (
 };
 
 /**
- * Stat fitness: the data has a number field, and not more than `STAT_MAX_VALUES` frames and number fields,
- * because the panel reduces each number field to one cell. Core Stat also has cards for text fields and for one
- * value for each row. This panel does not suggest them yet.
+ * Stat fitness: the score of core Stat. It is `Good` for a numeric data plane frame type, else `OK`
+ * (`defaultNumericVizOptions`). The supplier selects the cards for the shape of the data.
  * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/stat/suggestions.ts
+ * https://github.com/grafana/grafana/blob/main/public/app/features/panel/suggestions/utils.ts
+ * https://grafana.com/developers/dataplane/numeric
  */
 export const scoreStat = (summary: PanelDataSummary): VisualizationSuggestionScore | undefined => {
-  if (
-    !summary.hasData ||
-    !summary.hasFieldType(FieldType.number) ||
-    summary.frameCount > STAT_MAX_VALUES ||
-    summary.fieldCountByType(FieldType.number) > STAT_MAX_VALUES
-  ) {
+  if (!summary.hasData) {
     return undefined;
   }
-  return VisualizationSuggestionScore.OK;
+  return isNumericFrame(summary) ? VisualizationSuggestionScore.Good : VisualizationSuggestionScore.OK;
 };
 
 /**

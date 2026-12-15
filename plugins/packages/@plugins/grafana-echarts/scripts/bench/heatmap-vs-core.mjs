@@ -201,8 +201,7 @@ const measure = async (context, testCase, panelId, samples, screenshotPath) => {
     await page.route('**/api/ds/query*', async (route) => {
       const { from, to } = route.request().postDataJSON();
       const body = response(testCase, Number(from), Number(to));
-      // The delay lets the dashboard and the core panel code load first. The script files of the ECharts panel
-      // load after the data arrives, so the first draw time of that panel includes them.
+      // The delay lets the dashboard and the code of each panel load first.
       await new Promise((resolve) => setTimeout(resolve, RESPONSE_DELAY_MS));
       return route.fulfill({ contentType: 'application/json', body });
     });

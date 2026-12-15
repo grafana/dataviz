@@ -17,6 +17,7 @@ import {
   renderStat,
   seriesFrame,
   singlePointFrame,
+  tableFrame,
   thresholdsFrame,
   unsortedFrame,
 } from 'test/statCanvas';
@@ -306,6 +307,16 @@ describe('stat canvas snapshots', () => {
       const { defaultEvents, seriesEvents } = await renderStat([cpuFrame], {
         reduceOptions: { values: true, calcs: [] },
         showPercentChange: true,
+      });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
+    // The options of the "Stat - discrete values" suggestion card. Six cells, one for each value of each row:
+    // the three host names and the three numbers.
+    it('All values of all fields: one cell for each text value and for each number', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([tableFrame], {
+        reduceOptions: { values: true, calcs: [], fields: '/.*/' },
       });
 
       expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });

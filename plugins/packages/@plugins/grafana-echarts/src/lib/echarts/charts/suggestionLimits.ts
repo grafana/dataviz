@@ -145,8 +145,9 @@ export const TIMELINE_NUMBER_FIELDS_LIMIT = 30;
 export const STATUS_HISTORY_MAX_ROWS = 100;
 
 /**
- * Most values a stat panel is suggested for: each value is one cell, and past this the cells are too small to
- * read. Core's value (`MAX_STATS` in `stat/suggestions.ts`).
+ * Most frames or number fields of a time series, and most rows of a table, that a stat panel is suggested for:
+ * each one is a cell, and past this the cells are too small to read. Core's value (`MAX_STATS` in
+ * `stat/suggestions.ts`). Core does not apply it to the number fields.
  */
 export const STAT_MAX_VALUES = 50;
 

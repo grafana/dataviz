@@ -51,6 +51,24 @@ describe('scripts/pr-title.sh', () => {
 		});
 	}
 
+	// A Renovate security update scope matches no panel changelog.
+	for (const title of [
+		'fix(security/medium/plugins): update dependency foo to v2',
+		'feat(security/high/plugins): update dependency bar to v3',
+	]) {
+		test(`fails "${title}" and asks for fix(deps) or chore(deps)`, () => {
+			const script = check(title);
+			assert.equal(script.status, 1);
+			assert.match(script.stdout, /^::error::.*fix\(deps\).*chore\(deps\)/);
+			assert.match(script.stdout, /no-changelog/);
+			assert.ok(!script.stdout.includes(title), 'the title must not be printed');
+		});
+	}
+
+	test('passes a scope that only starts with the word security', () => {
+		assert.equal(check('fix(security-tools): update the audit script').status, 0);
+	});
+
 	// The script has its own copy of the type list.
 	test('passes every type in release-please-config.json', () => {
 		const config = JSON.parse(readFileSync(join(REPO, 'release-please-config.json'), 'utf8'));

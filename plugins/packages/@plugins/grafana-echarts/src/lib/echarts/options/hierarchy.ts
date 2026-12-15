@@ -1,5 +1,4 @@
 import {
-  colorManipulator,
   type Field,
   type FieldConfigSource,
   getDisplayProcessor,
@@ -31,6 +30,12 @@ export const hierarchyDefaultOptions: ECBasicOption = {
   ...createBaseOptions(),
 };
 
+/**
+ * The name of the virtual hierarchy root: the first item of the drill-down breadcrumb. A click on it
+ * goes back to the top level. The sunburst drill down (#727) uses the same words.
+ */
+export const HIERARCHY_ROOT_LABEL = 'All';
+
 /** Context needed to build a hierarchy series (colors + tooltip formatting). */
 export interface HierarchySeriesContext extends HierarchyChartContext {
   // The numeric fields sizing the nodes (see `getHierarchyValueFields`). The Color
@@ -57,8 +62,7 @@ export type HierarchyColorResolver = (
  * - any other scheme (single color, shades, gradient, palettes) colors each
  *   top-level node with the Grafana color mode calculator. The node is the series:
  *   its position is the series index and its name the series name. Deeper nodes
- *   are left to the chart: the treemap inherits the parent color, the sunburst
- *   uses lighter shades of it (see `withContrastLabels`).
+ *   inherit the parent color.
  *
  * See https://grafana.com/docs/grafana/latest/panels-visualizations/configure-standard-options/#color-scheme
  */
@@ -220,6 +224,7 @@ export function getTreemapSeries(data: HierarchyData, ctx: HierarchySeriesContex
   const sort = ctx.options.sort ?? SortOrder.Descending;
   return {
     type: 'treemap',
+    name: HIERARCHY_ROOT_LABEL,
     roam: false,
     // The levels that the chart shows at one time. A click on a parent shows the levels below it.
     // https://echarts.apache.org/en/option.html#series-treemap.leafDepth
@@ -242,26 +247,32 @@ export function getTreemapSeries(data: HierarchyData, ctx: HierarchySeriesContex
       ...(headerFormatter && { formatter: headerFormatter }),
     },
     itemStyle: { borderWidth: 1, gapWidth: 1, borderColor: ctx.theme.colors.background.primary },
-    // The first level is the hidden tree root: no header and no border.
+    // The first level is the hidden virtual root: no header, no tile label and no border.
+    // With no visible top-level node, ECharts draws the virtual root as a leaf tile.
     // https://echarts.apache.org/en/option.html#series-treemap.levels
-    levels: [{ upperLabel: { show: false }, itemStyle: { borderWidth: 0 } }],
-    // The trail of the drill down. A click on an item zooms back out, so it is
-    // always shown.
+    levels: [{ upperLabel: { show: false }, label: { show: false }, itemStyle: { borderWidth: 0 } }],
+    // The trail of the drill down. The top level has only the virtual root, so `useChartOption` shows
+    // the breadcrumb only after a drill down.
     // https://echarts.apache.org/en/option.html#series-treemap.breadcrumb
     breadcrumb: {
-      show: true,
+      show: false,
       itemStyle: {
         color: ctx.theme.colors.background.secondary,
         textStyle: { color: ctx.theme.colors.text.primary },
       },
     },
     zlevel: ctx.options.zLevel?.series,
-    data: toTreeData(
-      data.roots,
-      makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, ctx.valueFields?.[0]),
-      0,
-      [],
-      ctx.hiddenRoots
+    data: withContrastLabels(
+      toTreeData(
+        data.roots,
+        makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, ctx.valueFields?.[0]),
+        0,
+        [],
+        ctx.hiddenRoots
+      ),
+      ctx.theme,
+      undefined,
+      false
     ),
     tooltip: hierarchyTooltip(data, ctx),
   };
@@ -278,6 +289,7 @@ export function getSunburstSeries(data: HierarchyData, ctx: HierarchySeriesConte
   const sort = ctx.options.sort ?? SortOrder.Descending;
   return {
     type: 'sunburst',
+    name: HIERARCHY_ROOT_LABEL,
     radius: [0, '95%'],
     nodeClick: false,
     ...(label && { label }),
@@ -304,40 +316,34 @@ export function getSunburstSeries(data: HierarchyData, ctx: HierarchySeriesConte
   };
 }
 
-/** How much lighter each sunburst ring is than its parent (0 to 1). */
-const SUNBURST_CHILD_LIGHTEN = 0.25;
-
 /**
- * Give each sunburst node with no resolved color a lighter shade of its parent
- * color, and give every label the theme contrast text for its arc color, as the
- * pie does for inside labels. Without a color, ECharts colors the deeper arcs
- * from its own palette, not from the parent (the treemap keeps the parent color).
+ * Give each hierarchy node a readable theme contrast label for its fill color.
+ * With `copyParentColor` (sunburst), deeper nodes with no resolved color also
+ * receive their parent color in `itemStyle`; otherwise ECharts picks from its
+ * own palette instead of the parent. Without it (treemap), deeper nodes with no
+ * resolved color keep `itemStyle` unset so ECharts inherits the parent color
+ * while their labels still contrast with it.
  * https://echarts.apache.org/en/option.html#series-sunburst.data.label
+ * https://echarts.apache.org/en/option.html#series-treemap.data.label
  */
 function withContrastLabels(
   items: HierarchyTreeItem[],
   theme: GrafanaTheme2,
-  parentColor?: string
+  parentColor?: string,
+  copyParentColor = true
 ): HierarchyTreeItem[] {
   return items.map((item) => {
-    const color = item.itemStyle?.color ?? (parentColor != null ? lightenColor(parentColor) : undefined);
+    const ownColor = item.itemStyle?.color;
+    const color = ownColor ?? parentColor;
     if (color == null) {
       return item;
     }
+    const itemStyle = ownColor != null || copyParentColor ? { ...item.itemStyle, color } : item.itemStyle;
     return {
       ...item,
-      itemStyle: { ...item.itemStyle, color },
+      ...(itemStyle && { itemStyle }),
       label: { color: resolveContrastLabelColor(theme, color) },
-      ...(item.children ? { children: withContrastLabels(item.children, theme, color) } : {}),
+      ...(item.children ? { children: withContrastLabels(item.children, theme, color, copyParentColor) } : {}),
     };
   });
-}
-
-/** A lighter shade of `color`, or `color` itself when it cannot be parsed. */
-function lightenColor(color: string): string {
-  try {
-    return colorManipulator.lighten(color, SUNBURST_CHILD_LIGHTEN);
-  } catch {
-    return color;
-  }
 }

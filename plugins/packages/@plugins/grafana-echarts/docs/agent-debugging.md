@@ -18,14 +18,20 @@
 
 ## Reviewing canvas snapshot changes
 
-Verify canvas output as images, and show them to the user when reviewing the task — never by reading draw-call JSON.
+Verify canvas output as images, never by reading draw-call JSON. The author renders each changed or new snapshot
+before opening the PR, and adds the images to its description with the name of each test. The reviewer does the same
+steps again when a snapshot changed.
 
-1. `npx jest-canvas-mock-compare-viewer`, from this package directory (viewer on :5173, any port-5173 instance works —
+1. Run the canvas test with `--ci` and `GEN_CANVAS_OUTPUT_ON_PASS=1`, for example
+   `GEN_CANVAS_OUTPUT_ON_PASS=1 npx jest --ci <test file>`. The variable writes the payload of a new snapshot.
+   A new test fails with `--ci` and writes none without it.
+2. `npx jest-canvas-mock-compare-viewer`, from this package directory (viewer on :5173, any port-5173 instance works —
    it takes an absolute `--root`, so one instance serves every worktree)
-2. `node scripts/canvas-shots.mjs --failing` writes one PNG per changed snapshot to `.jest-canvas-mock-compare/shots/`
-   (gitignored). Omit `--failing` for all of them; drop `--root <dir>` in if the payloads are in another worktree. For a
-   light-theme case, add `--background '#ffffff'`: the viewer has a dark background, and dark text is not legible on it.
-3. Read each PNG — a changed snapshot renders Expected | Actual | Diff in one image, so it is the before/after to hand
-   the user. Include the paths in the summary.
+3. `node scripts/canvas-shots.mjs --failing` writes one PNG per changed or new snapshot to
+   `.jest-canvas-mock-compare/shots/` (gitignored). Drop `--root <dir>` in if the payloads are in another worktree.
+   For a light-theme case, add `--background '#ffffff'`: the viewer has a dark background, and dark text is not
+   legible on it.
+4. Read each PNG. A changed or new snapshot renders Expected | Actual | Diff in one image, so it is the before/after
+   to hand the user. Include the paths in the summary.
 
 Run it from a checkout with node_modules installed (needs `@playwright/test` + `npx playwright install chromium`).

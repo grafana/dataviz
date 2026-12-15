@@ -28,7 +28,7 @@ import { addCartesianFillOpacityOptions } from 'lib/grafana/editor/cartesian/fil
 import {
   addCartesianHistogramFieldConfig,
   addCartesianHistogramOptions,
-  hideAxisConfigInHistogram,
+  hideUnreadFieldConfigInHistogram,
 } from 'lib/grafana/editor/cartesian/histogram';
 import { addCartesianSeriesStyleFieldConfig } from 'lib/grafana/editor/cartesian/series-style';
 import { addCartesianLineWidthOptions } from 'lib/grafana/editor/cartesian/line-width';
@@ -36,6 +36,7 @@ import { addCartesianPointSizeOptions } from 'lib/grafana/editor/cartesian/point
 import { showIfBarOption, showIfLineOption } from 'lib/grafana/editor/cartesian/series-types';
 import { addCartesianLineInterpolationFieldConfig } from 'lib/grafana/editor/cartesian/line-interpolation';
 import { addCartesianLineStyleFieldConfig } from 'lib/grafana/editor/cartesian/line-style';
+import { addCartesianInsertNullsFieldConfig } from 'lib/grafana/editor/cartesian/insert-nulls';
 import { addCartesianSpanNullsFieldConfig } from 'lib/grafana/editor/cartesian/span-nulls';
 import { addCartesianValueLabelOptions } from 'lib/grafana/editor/cartesian/value-labels';
 import { addCartesianXTickLabelOptions } from 'lib/grafana/editor/cartesian/x-tick-labels';
@@ -122,9 +123,6 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       // onto one y-axis per distinct unit, so the first field of a unit sets it.
       // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/custom-panel-option-editors
       commonOptionsBuilder.addAxisConfig(builder, {});
-      // The histogram mode draws no log axis, no centered zero and no soft min. See `getCountAxisField`.
-      hideAxisConfigInHistogram(builder);
-
       // Core "Transform: Negative Y": the series draws below zero, and its
       // tooltip and value labels keep the field value. See `isNegativeY`.
       builder.addSelect({
@@ -149,6 +147,9 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
 
       // Core "Connect null values" of line series: Never, Always or a gap threshold.
       addCartesianSpanNullsFieldConfig(builder);
+
+      // Core "Disconnect values" of line series: Never or a gap threshold.
+      addCartesianInsertNullsFieldConfig(builder);
 
       // Core "Fill below to" of line series: the fill stops at another series. Override only.
       addCartesianFillBelowToFieldConfig(builder);
@@ -190,6 +191,10 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       // properties are skipped); the chart then strips fields flagged
       // `hideFrom.viz`. See `lib/grafana/fields/seriesConfig.ts`.
       commonOptionsBuilder.addHideFrom(builder);
+
+      // The histogram mode does not read some options, such as the log axis and the Series type. It runs
+      // last, so it sees every option. See `getCountAxisField`.
+      hideUnreadFieldConfigInHistogram(builder);
     },
   })
   .setPanelOptions((builder) => {
