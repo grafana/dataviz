@@ -15,6 +15,12 @@ import {
   type RelationsViewState,
 } from 'lib/echarts/relations/options/view';
 import { applyForceLayoutHoverFade } from 'lib/echarts/relations/forceHoverFade';
+import {
+  getParallelAxesKey,
+  type ParallelSelectionState,
+  recordParallelSelection,
+  restoreParallelSelections,
+} from 'lib/echarts/parallelSelection';
 import { applyTreemapBreadcrumb, restoreTreemapRoot } from 'lib/echarts/treemapDrillDown';
 import { DISABLE_TIME_BRUSH_ACTION, ENABLE_TIME_BRUSH_ACTION } from 'lib/echarts/timeBrush';
 import { getTooltipTrigger } from 'lib/echarts/tooltip/option';
@@ -130,6 +136,9 @@ export function useChartOption(
     }
   }, [chart, cursorAction]);
   const variant = getViewVariant(chartContext);
+  const isParallel = chartContext.seriesType === 'parallel';
+  const parallelSelectionRef = useRef<ParallelSelectionState | undefined>(undefined);
+  const restoringParallelRef = useRef(false);
   // The geo view after a zoom or a pan of the user, with the view options that it is for. Core Geomap keeps the
   // OpenLayers view across data updates.
   const geoViewRef = useRef<{ key: string; view: GeoViewState } | undefined>(undefined);
@@ -179,6 +188,27 @@ export function useChartOption(
       }
     };
   }, [chart, geoViewKey]);
+
+  useEffect(() => {
+    if (!isParallel) {
+      parallelSelectionRef.current = undefined;
+      return;
+    }
+    if (!chart) {
+      return;
+    }
+    const onAxisAreaSelected = (payload: unknown) => {
+      if (!restoringParallelRef.current && !chart.isDisposed() && parallelSelectionRef.current != null) {
+        recordParallelSelection(parallelSelectionRef.current, payload);
+      }
+    };
+    chart.on('axisareaselected', onAxisAreaSelected);
+    return () => {
+      if (!chart.isDisposed()) {
+        chart.off('axisareaselected', onAxisAreaSelected);
+      }
+    };
+  }, [chart, isParallel]);
 
   useEffect(() => {
     if (!chart) {
@@ -232,6 +262,13 @@ export function useChartOption(
       isPreview: chartContext.options?.isPreview === true,
     });
 
+    const parallelAxesKey = getParallelAxesKey(option);
+    if (parallelAxesKey == null) {
+      parallelSelectionRef.current = undefined;
+    } else if (parallelSelectionRef.current?.axesKey !== parallelAxesKey) {
+      parallelSelectionRef.current = { axesKey: parallelAxesKey, selections: new Map() };
+    }
+
     // Tell the tooltip controller the resolved trigger so it hides item tooltips
     // on `mouseout` but keeps axis ("All") tooltips open across the grid.
     current.reportTooltipTrigger(getTooltipTrigger(option));
@@ -263,6 +300,15 @@ export function useChartOption(
     // `notMerge` also resets the treemap view root, so set the drilled-down root again.
     if (treemapRoot != null) {
       restoreTreemapRoot(chart, option, treemapRoot);
+    }
+    // `notMerge` replaces parallel axis models (`activeIntervals`), so restore kept selections.
+    if (parallelSelectionRef.current && parallelSelectionRef.current.selections.size > 0) {
+      restoringParallelRef.current = true;
+      try {
+        restoreParallelSelections(chart, parallelSelectionRef.current);
+      } finally {
+        restoringParallelRef.current = false;
+      }
     }
     // `tooltipSink`/`reportTooltipTrigger` are stable (see useEChartsTooltip), so
     // this effect still only re-runs on chart, context, size, or legend changes.
