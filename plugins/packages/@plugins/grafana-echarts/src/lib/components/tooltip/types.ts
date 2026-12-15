@@ -47,6 +47,7 @@ export interface EChartsTooltipState {
    * the model from its own mousemove handling, independently of this hook's.
    */
   activeSeriesIndex: number | null;
+  synced?: boolean;
 }
 
 export interface EChartsTooltipOptions {
@@ -76,4 +77,6 @@ export interface EChartsTooltipController {
    * tooltip pins the item that the last hover found.
    */
   pinAt: (target: { seriesIndex: number; dataIndex: number } | null, offset: [number, number]) => void;
+  showSynced: (model: TooltipModel, position: { x: number; y: number }) => void;
+  hideSynced: () => void;
 }

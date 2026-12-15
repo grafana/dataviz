@@ -43,6 +43,7 @@ import {
   getDrawnSeries,
   isTimeSeriesStacked,
   timeSeriesHoverPoints,
+  timeSeriesSyncedSeries,
   timeSeriesToEChartsOption,
 } from 'lib/echarts/converters/timeSeries';
 import { getCartesianGrid, getTimeCartesianGrid, OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
@@ -68,6 +69,7 @@ import {
 import { buildThresholdMarks } from 'lib/echarts/options/thresholds';
 import { getCartesianSeriesColor, getFieldValueFormatters } from 'lib/echarts/style';
 import { indexedFormatterResolver } from 'lib/echarts/tooltip/model';
+import { buildSyncedSeriesTooltip } from 'lib/echarts/tooltip/synced';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
 import {
@@ -666,6 +668,20 @@ export const cartesianChartModule: ChartModule = {
       return undefined;
     }
     return timeSeriesHoverPoints({ ...ctx, seriesType, frames: cartesianTimeFrames(ctx) });
+  },
+
+  getSyncedTooltip(ctx: CartesianContext) {
+    const seriesType = ctx.seriesType;
+    if (isHistogramPanel(ctx) || !isCartesianSingleValueSeriesType(seriesType) || !framesHaveTimeField(ctx.frames)) {
+      return undefined;
+    }
+    return buildSyncedSeriesTooltip(() => ({
+      series: timeSeriesSyncedSeries({ ...ctx, seriesType, frames: cartesianTimeFrames(ctx) }),
+      resolveValueFormatter: cartesianChartModule.getTooltipValueFormatter?.(ctx) ?? (() => ctx.formatValue),
+      resolveField: cartesianChartModule.getTooltipFieldResolver?.(ctx),
+      rowOptions: { sort: ctx.options.tooltip?.sort, hideZeros: ctx.options.tooltip?.hideZeros },
+      timeZone: ctx.timeZone,
+    }));
   },
 
   getNavPoints(ctx: CartesianContext, plot) {

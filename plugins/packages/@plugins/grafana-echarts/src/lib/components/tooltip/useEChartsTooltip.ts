@@ -384,10 +384,27 @@ export function useEChartsTooltip(
         return;
       }
       cancelHide();
-      update({ model, visible: true });
+      update({ model, visible: true, synced: false });
     },
     [cancelHide, latestRef, update]
   );
+
+  const showSynced = useCallback<EChartsTooltipController['showSynced']>(
+    (model, position) => {
+      if (latestRef.current.pinned) {
+        return;
+      }
+      cancelHide();
+      update({ model, position, anchor: null, visible: true, synced: true, activeSeriesIndex: null });
+    },
+    [cancelHide, latestRef, update]
+  );
+
+  const hideSynced = useCallback(() => {
+    if (latestRef.current.synced) {
+      update({ visible: false, synced: false });
+    }
+  }, [latestRef, update]);
 
   /**
    * Records whether the panel's tooltip is item- or axis-triggered, which the
@@ -900,5 +917,5 @@ export function useEChartsTooltip(
     [containerRef]
   );
 
-  return { state, sink, reportTrigger, dismiss, pinAt };
+  return { state, sink, reportTrigger, dismiss, pinAt, showSynced, hideSynced };
 }

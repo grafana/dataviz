@@ -25,6 +25,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------- |
 | Tooltip: mode (Single/All/Hidden)                  | `tooltip.mode`                                                                                         | Supported     |
 | Tooltip: hover sort, hide zeros, max width         | `tooltip.sort`, `tooltip.hideZeros`, `tooltip.maxWidth` (React `VizTooltip`)                           | Supported     |
+| Dashboard Graph tooltip: crosshair, tooltip        | The hover time on the panel event bus, both ways. A synced tooltip has the All rows, as core           | Supported     |
 | Legend: visibility, mode, placement, width, values | Grafana legend via `addLegendOptions`                                                                  | Supported     |
 | Legend: series show/hide + color (interactive)     | `VizLegend` writes `hideFrom`/color field-config overrides                                             | Supported     |
 | Legend: series visibility filter (names, labels)   | `legend.enableFacetedFilter` (`LegendSeriesFilter`). No pin to sidebar, collapsed groups or Select all | Partial       |

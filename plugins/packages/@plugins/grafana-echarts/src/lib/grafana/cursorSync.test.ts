@@ -1,0 +1,194 @@
+import { type BusEvent, DataHoverClearEvent, DataHoverEvent, type EventBus, EventBusSrv } from '@grafana/data';
+import { DashboardCursorSync } from '@grafana/schema';
+import { connectCursorSync } from './cursorSync';
+
+const FRAME_MS = 16;
+const CLEAR_REPEAT_MS = 60;
+
+const setup = (initial = DashboardCursorSync.Tooltip) => {
+  const root = new EventBusSrv();
+  const panel = root.newScopedBus('panel', { onlyLocal: false });
+  const other = root.newScopedBus('other', { onlyLocal: false });
+  const third = root.newScopedBus('third', { onlyLocal: false });
+  const seen: Array<{ type: string; time?: number | null; origin?: EventBus }> = [];
+  root.subscribe(DataHoverEvent, (event) =>
+    seen.push({ type: 'hover', time: event.payload.point.time, origin: event.origin })
+  );
+  root.subscribe(DataHoverClearEvent, (event) => seen.push({ type: 'clear', origin: event.origin }));
+  const handlers = { hover: jest.fn(), clear: jest.fn() };
+  let mode = initial;
+  const cursorSync = connectCursorSync(panel, () => mode, handlers);
+  const published = () => seen.filter((event) => event.origin === panel).map(({ type, time }) => ({ type, time }));
+  return { cursorSync, handlers, other, third, published, setMode: (next: DashboardCursorSync) => (mode = next) };
+};
+
+const hover = (time: number, tags: string[] = []) => new DataHoverEvent({ point: { time } }).setTags(tags);
+const clear = (tags: string[] = []) => new DataHoverClearEvent().setTags(tags);
+
+const hoverUplotPlot = () => {
+  const plot = document.createElement('div');
+  plot.className = 'u-over';
+  document.body.append(plot);
+  jest.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+    return selector === ':hover' && this === plot;
+  });
+  return () => plot.remove();
+};
+
+describe('connectCursorSync', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  describe('publish', () => {
+    it('publishes the last hovered time once in each animation frame', () => {
+      const { cursorSync, published } = setup();
+      cursorSync.hover(1);
+      cursorSync.hover(2);
+      cursorSync.hover(3);
+      expect(published()).toEqual([]);
+
+      jest.advanceTimersByTime(FRAME_MS);
+      expect(published()).toEqual([{ type: 'hover', time: 3 }]);
+    });
+
+    it('publishes one clear after a hover, and no hover after the clear', () => {
+      const { cursorSync, published } = setup();
+      cursorSync.hover(1);
+      jest.advanceTimersByTime(FRAME_MS);
+      cursorSync.hover(2);
+      cursorSync.clear();
+      cursorSync.clear();
+      jest.advanceTimersByTime(FRAME_MS);
+
+      expect(published()).toEqual([{ type: 'hover', time: 1 }, { type: 'clear' }]);
+    });
+
+    it('publishes no clear when no hover was published', () => {
+      const { cursorSync, published } = setup();
+      cursorSync.hover(1);
+      cursorSync.clear();
+      jest.advanceTimersByTime(FRAME_MS);
+
+      expect(published()).toEqual([]);
+    });
+
+    it('publishes nothing when the dashboard does not share the crosshair', () => {
+      const { cursorSync, published } = setup(DashboardCursorSync.Off);
+      cursorSync.hover(1);
+      jest.advanceTimersByTime(FRAME_MS);
+      cursorSync.clear();
+
+      expect(published()).toEqual([]);
+    });
+
+    it('publishes a clear and stops to listen when it is disposed', () => {
+      const { cursorSync, handlers, other, published } = setup();
+      cursorSync.hover(1);
+      jest.advanceTimersByTime(FRAME_MS);
+      cursorSync.dispose();
+      other.publish(hover(2));
+
+      expect(published()).toEqual([{ type: 'hover', time: 1 }, { type: 'clear' }]);
+      expect(handlers.hover).not.toHaveBeenCalled();
+    });
+
+    it('publishes the clear again after the clear window of core panels', () => {
+      const { cursorSync, other, published } = setup();
+      cursorSync.hover(1);
+      jest.advanceTimersByTime(FRAME_MS);
+      cursorSync.clear();
+      other.publish(hover(5, ['uplot']));
+      jest.advanceTimersByTime(CLEAR_REPEAT_MS);
+
+      expect(published()).toEqual([{ type: 'hover', time: 1 }, { type: 'clear' }, { type: 'clear' }]);
+    });
+
+    it('does not publish the clear again when the panel or another panel shows a new time', () => {
+      const { cursorSync, other, published } = setup();
+      cursorSync.hover(1);
+      jest.advanceTimersByTime(FRAME_MS);
+      cursorSync.clear();
+      cursorSync.hover(2);
+      jest.advanceTimersByTime(CLEAR_REPEAT_MS);
+      cursorSync.clear();
+      other.publish(hover(5));
+      jest.advanceTimersByTime(CLEAR_REPEAT_MS);
+
+      expect(published()).toEqual([
+        { type: 'hover', time: 1 },
+        { type: 'clear' },
+        { type: 'hover', time: 2 },
+        { type: 'clear' },
+      ]);
+    });
+  });
+
+  describe('receive', () => {
+    it('gives the time of another panel with the dashboard setting', () => {
+      const { handlers, other } = setup(DashboardCursorSync.Crosshair);
+      other.publish(hover(5));
+
+      expect(handlers.hover).toHaveBeenCalledWith(5, DashboardCursorSync.Crosshair);
+    });
+
+    it('ignores its own events', () => {
+      const { cursorSync, handlers } = setup();
+      cursorSync.hover(1);
+      jest.advanceTimersByTime(FRAME_MS);
+      cursorSync.clear();
+
+      expect(handlers.hover).not.toHaveBeenCalled();
+      expect(handlers.clear).not.toHaveBeenCalled();
+    });
+
+    it('ignores a hover with no time, as the hover of a legend row', () => {
+      const { handlers, other } = setup();
+      const legendHover: BusEvent = { type: DataHoverEvent.type, payload: { dataId: 'cpu' } };
+      other.publish(legendHover);
+
+      expect(handlers.hover).not.toHaveBeenCalled();
+    });
+
+    it('ignores the hover of another panel when the dashboard does not share the crosshair', () => {
+      const { handlers, other, setMode } = setup();
+      setMode(DashboardCursorSync.Off);
+      other.publish(hover(5));
+
+      expect(handlers.hover).not.toHaveBeenCalled();
+    });
+
+    it('ends a hover only with a clear from the panel of the hover', () => {
+      const { handlers, other, third } = setup();
+      other.publish(hover(5));
+      third.publish(clear());
+      expect(handlers.clear).not.toHaveBeenCalled();
+
+      other.publish(clear());
+      expect(handlers.clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores a uPlot event when the pointer is not on a uPlot plot', () => {
+      const { handlers, other, third } = setup();
+      third.publish(hover(5));
+      other.publish(hover(6, ['uplot']));
+      other.publish(clear(['uplot']));
+
+      expect(handlers.hover.mock.calls).toEqual([[5, DashboardCursorSync.Tooltip]]);
+      expect(handlers.clear).not.toHaveBeenCalled();
+    });
+
+    it('follows a uPlot hover while the pointer is on a uPlot plot', () => {
+      const remove = hoverUplotPlot();
+      const { handlers, other, third } = setup();
+      other.publish(hover(6, ['uplot']));
+      third.publish(clear(['uplot']));
+      remove();
+
+      expect(handlers.hover).toHaveBeenCalledWith(6, DashboardCursorSync.Tooltip);
+      expect(handlers.clear).toHaveBeenCalledTimes(1);
+    });
+  });
+});

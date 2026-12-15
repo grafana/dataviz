@@ -53,6 +53,7 @@ import {
   type SeriesType,
 } from 'editor/types';
 import {
+  type SyncedTooltip,
   type TooltipFieldResolver,
   type TooltipSink,
   type TooltipValueFormatterResolver,
@@ -572,6 +573,8 @@ export interface ChartModule {
    * https://echarts.apache.org/en/option.html#tooltip
    */
   getTooltipOption?(ctx: ChartContext): TooltipOption | undefined;
+
+  getSyncedTooltip?(ctx: ChartContext): SyncedTooltip | undefined;
 
   /**
    * The family has no meaningful "All" tooltip, so a persisted

@@ -5,7 +5,7 @@ import { timeAtPixel } from 'lib/echarts/annotationGestures';
 import { isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
 import { type ChartContext, type ChartModule, type ChartNotice } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
-import { hasTimeAxis, hasTimeBrush } from 'lib/echarts/options/panelOption';
+import { buildPanelSyncedTooltip, hasTimeAxis, hasTimeBrush } from 'lib/echarts/options/panelOption';
 import { shouldUseProximity } from 'lib/echarts/tooltip/proximity';
 import { type AnnotationTooltipContent } from 'lib/echarts/tooltip/types';
 import { type NavPoints } from 'lib/echarts/touchNav';
@@ -41,6 +41,7 @@ import { TimeZoomOutContext } from './TimeZoomOutContext';
 import { ChartInitContext } from './chartInitContext';
 import { type ReplacedChartState, readReplacedChartState, useChartOption } from './hooks/useChartOption';
 import { useChartResize } from './hooks/useChartResize';
+import { CURSOR_SYNC_LINE_STYLE, useCursorSync } from './hooks/useCursorSync';
 import { useGutterSync } from './hooks/useGutterSync';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useRelationsPersistence } from './hooks/useRelationsPersistence';
@@ -155,6 +156,8 @@ export const EChart: React.FC<Props> = ({
     state: tooltipState,
     dismiss: dismissTooltip,
     pinAt: pinTooltipAt,
+    showSynced,
+    hideSynced,
   } = useEChartsTooltip(isPreview ? null : chart, panelDOMRef, { series: proximitySeries, noPinAt: onYAxisLabels });
 
   const onChartInit = useContext(ChartInitContext);
@@ -252,6 +255,18 @@ export const EChart: React.FC<Props> = ({
     enabled: !isPreview,
     strategy: resizeStrategy,
     getSettledOption: getSettledResizeOption,
+  });
+  const syncedTooltip = useMemo(
+    () => (timeAxis ? buildPanelSyncedTooltip(chartContext) : undefined),
+    [chartContext, timeAxis]
+  );
+  const cursorSyncLineRef = useRef<HTMLDivElement>(null);
+  useCursorSync(syncedTooltip ? chart : null, panelDOMRef, cursorSyncLineRef, {
+    tooltip: { state: tooltipState, showSynced, hideSynced },
+    syncedTooltip,
+    showTooltip: tooltipMode !== TooltipDisplayMode.None,
+    width,
+    height,
   });
   const [annotationDraft, setAnnotationDraft] = useState<PlacedAnnotationDraft | null>(null);
   // A chart that cannot add an annotation closes the form, for example a new chart with no time axis.
@@ -417,6 +432,7 @@ export const EChart: React.FC<Props> = ({
       </div>
       {cells && <ChartCells cells={cells} />}
       {viewport?.isZoomed && <ResetZoomButton onClick={resetZoom} />}
+      {syncedTooltip && <div ref={cursorSyncLineRef} style={CURSOR_SYNC_LINE_STYLE} />}
       {!isPreview && (
         <EChartsTooltip
           state={tooltipState}

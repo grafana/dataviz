@@ -225,6 +225,8 @@ export type TooltipValueFormatterResolver = (item: {
  */
 export type TooltipSink = (model: TooltipModel) => void;
 
+export type SyncedTooltip = (time: number) => TooltipModel | null;
+
 /**
  * The "All"-mode tooltip options shared with Grafana's common tooltip: hide rows
  * whose value is exactly zero, and order rows by value. Both only apply in Multi
