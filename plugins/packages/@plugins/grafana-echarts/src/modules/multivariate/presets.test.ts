@@ -99,6 +99,18 @@ describe('multivariatePresetsSupplier', () => {
     expect(multivariatePresetsSupplier({ dataSummary: getPanelDataSummary([text]) })).toEqual([]);
   });
 
+  it('gives no preset for one axis, which Parallel does not draw', () => {
+    expect(names(1, 3)).toEqual([]);
+  });
+
+  it('gives no preset when all values are empty, which the panel does not draw', () => {
+    const empty = createDataFrame({
+      fields: ['a', 'b', 'c'].map((name) => ({ name, type: FieldType.number, values: [null, null] })),
+    });
+
+    expect(multivariatePresetsSupplier({ dataSummary: getPanelDataSummary([empty]) })).toEqual([]);
+  });
+
   it('gives no preset for a frame with number fields and no rows', () => {
     expect(presets(3, 0)).toEqual([]);
   });

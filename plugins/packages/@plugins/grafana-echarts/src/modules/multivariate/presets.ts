@@ -1,4 +1,4 @@
-import { type VisualizationPresetsSupplier, type VisualizationSuggestion } from '@grafana/data';
+import { createTheme, type VisualizationPresetsSupplier, type VisualizationSuggestion } from '@grafana/data';
 import { seriesTypePath } from 'editor/constants';
 import {
   PARALLEL_LAYOUT_DEFAULT,
@@ -15,10 +15,10 @@ import {
 } from 'editor/radar';
 import { type EChartsFieldConfig } from 'editor/types';
 import { previewCardOptions } from 'lib/echarts/charts/suggestionCards';
-import { MULTIVARIATE_MIN_AXES, MULTIVARIATE_PREVIEW_MAX_ROWS } from 'lib/echarts/charts/suggestionLimits';
+import { getMultivariateIssue } from 'lib/echarts/charts/multivariateIssue';
+import { MULTIVARIATE_PREVIEW_MAX_ROWS } from 'lib/echarts/charts/suggestionLimits';
 import { findCategoricalFrame } from 'lib/echarts/converters/frames';
 import { seriesToWideFrame } from 'lib/echarts/converters/multivariate';
-import { isNumberField } from 'lib/grafana/narrowing';
 import { type PanelOptions } from 'types';
 
 // Presets for the multivariate family. Core Grafana has no radar or parallel panel, so the presets are our own.
@@ -37,6 +37,9 @@ export const MULTIVARIATE_OPAQUE_MAX_ROWS = 30;
 
 /** The line opacity (0–100) of the preset for many rows. */
 export const MULTIVARIATE_DENSE_LINE_OPACITY = 40;
+
+// `getMultivariateIssue` uses the theme only for row colors, and the issue does not depend on them.
+const ISSUE_THEME = createTheme();
 
 const cardOptions = previewCardOptions({ maxRows: MULTIVARIATE_PREVIEW_MAX_ROWS });
 
@@ -84,17 +87,15 @@ const parallel = (rows: number) =>
 export const multivariatePresetsSupplier: VisualizationPresetsSupplier<PanelOptions, EChartsFieldConfig> = ({
   dataSummary,
 }) => {
-  // The frame that the panel draws: the series shape as one wide frame, else the first frame with a number field.
   const frames = dataSummary?.rawFrames ?? [];
-  const wide = seriesToWideFrame(frames);
-  const frame = wide === 'too-large' ? undefined : (wide ?? findCategoricalFrame(frames));
-  // No presets for data that the panel does not draw: no number field, no rows, or too many cells.
-  if (!frame?.length) {
-    return [];
-  }
-  const axes = frame.fields.filter(isNumberField).length;
-  const rows = frame.length;
+  // A card shows only when the panel draws its chart: the data issue of the renderer decides. The issues are
+  // no number field, too many cells, all values empty, and fewer than 3 axes (radar) or 2 axes (parallel).
+  const draws = (chart: 'radar' | 'parallel') => !getMultivariateIssue(frames, ISSUE_THEME, chart);
 
-  // With fewer axes than a polygon needs, a radar is a line: only parallel.
-  return [...(axes >= MULTIVARIATE_MIN_AXES ? [radar(rows)] : []), parallel(rows)];
+  // The rows of the frame that the panel draws: the series shape as one wide frame, else the first frame with
+  // a number field.
+  const wide = seriesToWideFrame(frames);
+  const rows = (wide === 'too-large' ? undefined : (wide ?? findCategoricalFrame(frames)))?.length ?? 0;
+
+  return [...(draws('radar') ? [radar(rows)] : []), ...(draws('parallel') ? [parallel(rows)] : [])];
 };

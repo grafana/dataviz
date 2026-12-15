@@ -90,16 +90,20 @@ Open Presets in the panel editor to select a starting point ([presets.ts](./pres
 `radarSplitNumber`, `parallelSmooth`, `parallelLayout`, `parallelLineWidth`, `parallelLineOpacity`. A preset
 does not change the field config or the animation option.
 
-| Preset   | Options             | Data rule                                                                                 |
-| -------- | ------------------- | ----------------------------------------------------------------------------------------- |
-| Radar    | Radar               | Shown for 3 axes or more. Fill area is on for 5 rows or fewer                             |
-| Parallel | Parallel, Smooth on | Shown for data with a number field. Line opacity is 40 for more than 30 rows, else opaque |
+| Preset   | Options             | Data rule                                                                       |
+| -------- | ------------------- | ------------------------------------------------------------------------------- |
+| Radar    | Radar               | Shown for 3 axes or more. Fill area is on for 5 rows or fewer                   |
+| Parallel | Parallel, Smooth on | Shown for 2 axes or more. Line opacity is 40 for more than 30 rows, else opaque |
 
-The axes and rows are those of the [shared data model](#shared-data-model). Data with no number field, with no
-rows, or with more cells than `MULTIVARIATE_MAX_CELLS`, has no presets. Parallel sets Advanced editor mode when
-it sets Line opacity, because Default editor mode resets Line opacity. [The preset unit tests](./presets.test.ts)
-pin these rules. The dashboard
-[presets.json](../../../provisioning/dashboards/multivariate/presets.json) has one panel for each data rule.
+The axes and rows are those of the [shared data model](#shared-data-model). A card shows only when the panel
+draws its chart: the supplier asks `getMultivariateIssue`, the data issue function of the panel. Thus data with
+no number field, with no rows, with only empty values, or with more cells than `MULTIVARIATE_MAX_CELLS`, has no
+presets. Parallel sets Advanced editor mode when it sets Line opacity, because Default editor mode resets Line
+opacity. [The preset unit tests](./presets.test.ts) pin these rules. The dashboard
+[presets.json](../../../provisioning/dashboards/multivariate/presets.json) has one panel for each data rule
+that gives a card. The dashboard
+[multivariate-invalid-frames.json](../../../provisioning/dashboards/multivariate/multivariate-invalid-frames.json)
+has the data that gives no card: one axis, and all values empty.
 
 ## Standard (field-config) options
 
