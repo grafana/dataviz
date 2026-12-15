@@ -2,7 +2,8 @@
 // https://nodejs.org/api/test.html
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { githubRepo, isSafeBranch } from './canvas-shots-git.mjs';
+import { execFileSync } from 'node:child_process';
+import { githubRepo, isSafeBranch, shellQuote } from './canvas-shots-git.mjs';
 
 describe('githubRepo', () => {
   test('reads owner/name from HTTPS and SSH URLs', () => {
@@ -39,6 +40,14 @@ describe('isSafeBranch', () => {
   test('refuses shell metacharacters', () => {
     for (const name of ['probe;echo-INJECTED', 'a$(id)', 'a`id`', 'a b', "a'b"]) {
       assert.equal(isSafeBranch(name), false, name);
+    }
+  });
+});
+
+describe('shellQuote', () => {
+  test('a shell reads the quoted word back unchanged', () => {
+    for (const text of ['/Users/a/@plugins/x', "it's", 'a b;echo $(id) `id` "q"', '']) {
+      assert.equal(execFileSync('sh', ['-c', `printf %s ${shellQuote(text)}`], { encoding: 'utf8' }), text, text);
     }
   });
 });

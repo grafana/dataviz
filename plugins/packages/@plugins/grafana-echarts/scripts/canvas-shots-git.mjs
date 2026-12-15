@@ -7,6 +7,11 @@ export function githubRepo(url) {
   )?.[1];
 }
 
+/** A POSIX shell word for any string: single quotes, and each `'` as `'\''`. */
+export function shellQuote(text) {
+  return `'${text.replaceAll("'", "'\\''")}'`;
+}
+
 /** Whether a branch name is safe to print in a shell command without quotes. */
 export function isSafeBranch(name) {
   return /^[\w./-]+$/.test(name);

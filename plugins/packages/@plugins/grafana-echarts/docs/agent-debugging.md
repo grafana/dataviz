@@ -37,7 +37,9 @@ steps again when a snapshot changed.
    `canvas-shots/<current branch>` with git plumbing (no checkout, no change to your branch), and writes the PR
    markdown to `shots/pr-images.md`. The commit is always signed, because the repo refuses unsigned commits on all
    branches. It prints the `git push` command, and the images render after the push. Get approval before the push:
-   it is a forced push. Use `--remote <name>` to push to a fork. A reviewer skips this step.
+   it is a forced push. Use `--remote <name>` to push to a fork. With `--root`, the branch, the remote and the push
+   command come from the worktree of the payloads, not from the current directory. The image links use the push URL
+   of the remote. A reviewer skips this step.
 6. When the PR closes, the workflow `canvas-shots-cleanup.yml` deletes `canvas-shots/<branch>` in this repo. Every
    clone and fetch downloads all branches, so the shots must not stay. After the deletion, the images in that PR
    description do not render. The committed snapshots stay the record of what the canvas drew. For a PR from a fork,

@@ -36,7 +36,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { githubRepo, isSafeBranch } from './canvas-shots-git.mjs';
+import { githubRepo, isSafeBranch, shellQuote } from './canvas-shots-git.mjs';
 
 // Resolved from the working directory rather than this file, so a git worktree without
 // its own `node_modules` still works when run from a checkout that has them.
@@ -64,7 +64,8 @@ const publish = argv.includes('--publish');
 const remote = flag('remote', 'origin');
 const requested = argv.filter((arg, i) => !arg.startsWith('--') && !VALUE_FLAGS.has(argv[i - 1]));
 
-const git = (args, input) => execFileSync('git', args, { input, encoding: 'utf8' }).trim();
+// Run in the payload directory: with `--root`, the payloads, their branch and their remote are in another worktree.
+const git = (args, input) => execFileSync('git', args, { cwd: root, input, encoding: 'utf8' }).trim();
 // Checked before the browser starts, so a bad remote or branch fails before the screenshots.
 const publishTo = publish ? publishTarget() : undefined;
 
@@ -155,7 +156,8 @@ function publishTarget() {
   if (!isSafeBranch(remote)) {
     throw new Error(`Remote name ${JSON.stringify(remote)} has characters other than letters, digits, . _ / -.`);
   }
-  const url = git(['remote', 'get-url', remote]);
+  // The push URL: a remote can fetch from upstream and push to a fork, and the images are where the push goes.
+  const url = git(['remote', 'get-url', '--push', remote]);
   const repo = githubRepo(url);
   if (!repo) {
     throw new Error(`Remote ${remote} (${url}) is not a GitHub repository. Choose one with --remote <name>.`);
@@ -167,11 +169,11 @@ function publishTarget() {
   if (!isSafeBranch(branch)) {
     throw new Error(`Branch ${JSON.stringify(branch)} has characters other than letters, digits, . _ / -. Rename it.`);
   }
-  return { repo, branch };
+  return { repo, branch, worktree: git(['rev-parse', '--show-toplevel']) };
 }
 
 /** Commits `shots` to `canvas-shots/<branch>` with git plumbing, then prints the push command and the PR markdown. */
-function publishShots({ repo, branch }) {
+function publishShots({ repo, branch, worktree }) {
   const tree = git(
     ['mktree'],
     shots.map(({ target }) => `100644 blob ${git(['hash-object', '-w', target])}\t${path.basename(target)}\n`).join('')
@@ -194,8 +196,9 @@ function publishShots({ repo, branch }) {
   writeFileSync(path.join(out, 'pr-images.md'), markdown);
 
   // shortcut: a forced push, so a shots branch made on another machine is replaced; drop the `+` if two people share one PR.
+  // `git -C` pushes from the payload worktree, whatever directory the command runs in.
   console.log(
-    `\nPush the images (a forced push, get approval first):\n\n  git push ${remote} +${sha}:refs/heads/canvas-shots/${branch}\n`
+    `\nPush the images (a forced push, get approval first):\n\n  git -C ${shellQuote(worktree)} push ${remote} +${sha}:refs/heads/canvas-shots/${branch}\n`
   );
   console.log(`Add to the PR description (also in ${path.join(out, 'pr-images.md')}):\n\n${markdown}`);
 }
