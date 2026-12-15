@@ -27,6 +27,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Tooltip: hover sort, hide zeros, max width         | `tooltip.sort`, `tooltip.hideZeros`, `tooltip.maxWidth` (React `VizTooltip`)                           | Supported     |
 | Legend: visibility, mode, placement, width, values | Grafana legend via `addLegendOptions`                                                                  | Supported     |
 | Legend: series show/hide + color (interactive)     | `VizLegend` writes `hideFrom`/color field-config overrides                                             | Supported     |
+| Legend: series visibility filter (names, labels)   | `legend.enableFacetedFilter` (`LegendSeriesFilter`). No pin to sidebar                                 | Partial       |
 | Axis: time zone editor                             | `timezone`: the first zone sets the time axis and the tooltip time. See "Notes / gaps"                 | Partial       |
 | Annotations: points and regions                    | `data.annotations` drawn as a dashed `markLine` (points, region edges) and a `markArea` band (regions) | Partial       |
 | Annotations: markers and tooltip                   | A `custom` series draws the markers under the plot; its item tooltip shows the annotation              | Partial       |

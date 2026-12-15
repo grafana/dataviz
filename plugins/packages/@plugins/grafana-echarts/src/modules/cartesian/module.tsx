@@ -257,6 +257,15 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
     // Standard Core Grafana "Legend" (Visibility, Mode, Placement, Width, Limit,
     // Values) + "Tooltip" options, registered in their own categories.
     addCommonLegendAndTooltip(builder);
+    // Core Time series "Series visibility": the legend filter by series name or label (`LegendSeriesFilter`).
+    // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/timeseries/module.tsx
+    builder.addBooleanSwitch({
+      path: 'legend.enableFacetedFilter',
+      name: 'Series visibility',
+      category: ['Legend'],
+      description: 'Enable filter to display series based on labels or names',
+      showIf: (options) => options.legend.showLegend,
+    });
     // "Text size > Value" sets the bar value label size; unset fits the bars.
     commonOptionsBuilder.addTextSizeOptions(builder, { withTitle: false, withValue: true });
     // Only bar labels read the value size (`converters/cartesianValues.ts`). `addTextSizeOptions` takes no `showIf`.

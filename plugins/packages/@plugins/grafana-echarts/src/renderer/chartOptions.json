@@ -287,6 +287,12 @@
         "core": { "root": "options", "path": "tooltip.maxWidth" }
       },
       {
+        "path": "legend.enableFacetedFilter",
+        "description": "Enable filter to display series based on labels or names",
+        "tier": "default",
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "text.valueSize",
         "description": "The font size of the value text, in pixels. Empty picks a size.",
         "tier": "default",
@@ -1043,6 +1049,12 @@
         "core": { "root": "options", "path": "tooltip.maxWidth" }
       },
       {
+        "path": "legend.enableFacetedFilter",
+        "description": "Enable filter to display series based on labels or names",
+        "tier": "default",
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "text.valueSize",
         "description": "The font size of the value text, in pixels. Empty picks a size.",
         "tier": "default",
@@ -1728,6 +1740,12 @@
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
+      },
+      {
+        "path": "legend.enableFacetedFilter",
+        "description": "Enable filter to display series based on labels or names",
+        "tier": "default",
+        "schema": { "type": "boolean" }
       },
       {
         "path": "animation.enabled",
@@ -2445,6 +2463,12 @@
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
+      },
+      {
+        "path": "legend.enableFacetedFilter",
+        "description": "Enable filter to display series based on labels or names",
+        "tier": "default",
+        "schema": { "type": "boolean" }
       },
       {
         "path": "text.valueSize",
@@ -3178,6 +3202,12 @@
         "description": "The maximum width of the tooltip, in pixels.",
         "tier": "default",
         "schema": { "type": "integer" }
+      },
+      {
+        "path": "legend.enableFacetedFilter",
+        "description": "Enable filter to display series based on labels or names",
+        "tier": "default",
+        "schema": { "type": "boolean" }
       },
       {
         "path": "text.valueSize",
