@@ -31,8 +31,8 @@ interface Props {
  * it must render below the `PanelContextProvider` of `useLegend`.
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/PlotLegend.tsx
  *
- * shortcut: no pin to sidebar and no collapsed label groups, replace this file when `@grafana/ui` exports
- * `FacetedLabelsFilter`.
+ * shortcut: no pin to sidebar, no collapsed label groups and no "Select all" link in a group, replace this file
+ * when `@grafana/ui` exports `FacetedLabelsFilter`.
  */
 export function LegendSeriesFilter({ frames, labels }: Props) {
   const styles = useStyles2(getStyles);
