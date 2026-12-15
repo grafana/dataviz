@@ -6,11 +6,12 @@ import {
   toDataFrame,
   type ValueFormatter,
 } from '@grafana/data';
+import { GraphTransform } from '@grafana/schema';
 import { type LineSeriesOption } from 'echarts';
 import { seriesTypePath } from 'editor/constants';
 import { type CartesianSingleValueSeriesType } from 'editor/types';
 import { type ChartContext } from 'lib/echarts/charts/types';
-import { getBarAlignmentAxes, timeSeriesToEChartsOption } from 'lib/echarts/converters/timeSeries';
+import { getBarAlignmentAxes, isTimeSeriesStacked, timeSeriesToEChartsOption } from 'lib/echarts/converters/timeSeries';
 import { LARGE_MODE_THRESHOLD, SYMBOL_VISIBLE_MAX_TOTAL_POINTS } from 'lib/echarts/performance/constants';
 import { type PanelOptions } from 'types';
 
@@ -117,6 +118,15 @@ describe('getBarAlignmentAxes', () => {
 
   it('gives no axis to a series that is not a bar', () => {
     expect(axes([1], 'line')).toEqual([]);
+  });
+});
+
+describe('isTimeSeriesStacked', () => {
+  it('leaves a "Constant" line series out of the stack', () => {
+    const field = (custom: object) =>
+      toDataFrame({ fields: [{ name: 'v', type: FieldType.number, values: [1], config: { custom } }] }).fields[0];
+    expect(isTimeSeriesStacked(field({}), 'line', true)).toBe(true);
+    expect(isTimeSeriesStacked(field({ transform: GraphTransform.Constant }), 'line', true)).toBe(false);
   });
 });
 

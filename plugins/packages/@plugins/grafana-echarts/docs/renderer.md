@@ -2,7 +2,7 @@
 
 The Renderer is one ES module that draws a viz spec with the panels of this package. A viz spec is a JSON document that holds one panel and the data of its queries. The App of [grafana/mcp-grafana](https://github.com/grafana/mcp-grafana) loads the Renderer in an MCP Apps sandbox iframe. That iframe has no network and no Grafana server.
 
-The rules come from the viz contract 1.17.0, the `@grafana/viz-contract` npm package from [grafana/viz-contract](https://github.com/grafana/viz-contract). The package is a dependency in `package.json`, so `pnpm install` gets it. This repository has no copy of the contract. The source code is in `src/renderer/`.
+The rules come from the viz contract, the `@grafana/viz-contract` npm package from [grafana/viz-contract](https://github.com/grafana/viz-contract). The package is a dependency in `package.json`, and its version is the version of the contract, so `pnpm install` gets it. This repository has no copy of the contract. The source code is in `src/renderer/`.
 
 ## The module
 
@@ -284,6 +284,8 @@ The Renderer does not obey all of the contract yet.
 These are the rules of the `pending` list of `contractRules.json`:
 
 - The log (`renderer.96` to `renderer.101`, `delivery.35`): the Renderer reads no `onLog` and no `logLevel`, and it makes no log entry. The App gets no entry of the Renderer.
+- The end of the toolbar (`renderer.113` to `renderer.115`, `delivery.41`): the Renderer reads no `toolbarEnd`.
+- Presets (`delivery.39`): `chart-options.json` gives no `presets`, so no chart has a preset.
 
 These differences are not rules of the `pending` list:
 
@@ -294,7 +296,7 @@ These differences are not rules of the `pending` list:
 - The check of the core panels (`delivery.27`) reads the types of `@grafana/schema` of `coreVersion`. The types do not give the standard field options that a core panel registers, so the check does not compare them with the `fieldOptions` of a row of `core-panels.json` ([grafana/viz-contract#139](https://github.com/grafana/viz-contract/issues/139)). The `FieldConfig` type also has no `fieldMinMax`: the check reads that option as a boolean. The check does not read the parts of an object schema that lists no parts, for example the `options` of a value map in `mappings`. The check also does not fail when an object schema has a key that the core type does not have, because TypeScript accepts an object with more keys. No schema has such a key now.
 
 - The version of a panel (`delivery.23`): the Renderer build reads the version from the sources of the plugin build, not from a built `plugin.json`, because it does not build the plugins. The check of `delivery.24` reads the built files. For a panel that is released on its own, the version is the version of its standalone build, not of its copy in the app build. `delivery.23` does not say which build to read.
-- The `error-unsupported-panel-type` set of contract 1.31.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
+- The `error-unsupported-panel-type` set of contract 1.38.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
 
 This difference has a test that fails when the difference is fixed:
 

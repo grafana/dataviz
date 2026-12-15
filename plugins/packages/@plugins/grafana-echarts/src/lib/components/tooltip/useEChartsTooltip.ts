@@ -515,7 +515,8 @@ export function useEChartsTooltip(
     const settleFocus = () => {
       // A graph's hidden edge values belong to whichever mark is focused, and this is the one
       // place that knows both halves of that — the cursor, and a pin that outranks it. A
-      // no-op for every chart with no hidden edge values, which is most of them.
+      // no-op for every chart with no hidden edge values, which is most of them. A hovered
+      // legend row replaces these values until its hover ends (`revealEdgeLabelsForLegend`).
       revealEdgeLabelsFor(zr, latestRef.current.pinned ? latestRef.current.pinnedItem : hoveredRef.current);
       if (!latestRef.current.pinned) {
         // Nobody is competing with the cursor, so ECharts' own hover emphasis is the

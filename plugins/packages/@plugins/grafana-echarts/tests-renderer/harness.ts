@@ -26,7 +26,7 @@ export interface HarnessOptions {
   toolbarStart?: boolean;
   /** The test App: `table` is `scripts/renderer-harness/table.mjs`, and `spec` is its options. */
   bundle?: 'app' | 'table';
-  /** `false`: the `table` App does not replace `localStorage`. */
+  /** `false`: the App does not replace `localStorage` (`renderer.112`). */
   storageShim?: boolean;
 }
 

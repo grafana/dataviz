@@ -287,6 +287,12 @@
         "core": { "root": "options", "path": "tooltip.maxWidth" }
       },
       {
+        "path": "legend.enableFacetedFilter",
+        "description": "Enable filter to display series based on labels or names",
+        "tier": "default",
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "text.valueSize",
         "description": "The font size of the value text, in pixels. Empty picks a size.",
         "tier": "default",
@@ -425,7 +431,7 @@
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] },
+        "schema": { "enum": ["constant", "negative-Y"] },
         "core": { "root": "fieldConfig", "path": "custom.transform" }
       },
       {
@@ -1050,6 +1056,12 @@
         "core": { "root": "options", "path": "tooltip.maxWidth" }
       },
       {
+        "path": "legend.enableFacetedFilter",
+        "description": "Enable filter to display series based on labels or names",
+        "tier": "default",
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "text.valueSize",
         "description": "The font size of the value text, in pixels. Empty picks a size.",
         "tier": "default",
@@ -1189,7 +1201,7 @@
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] }
+        "schema": { "enum": ["constant", "negative-Y"] }
       },
       {
         "path": "custom.lineStyle",
@@ -1743,6 +1755,12 @@
         "core": { "root": "options", "path": "tooltip.maxWidth" }
       },
       {
+        "path": "legend.enableFacetedFilter",
+        "description": "Enable filter to display series based on labels or names",
+        "tier": "default",
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "animation.enabled",
         "description": "Advanced. Animate on load and update. Off by default; costly on large datasets",
         "tier": "advanced",
@@ -1855,7 +1873,7 @@
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] }
+        "schema": { "enum": ["constant", "negative-Y"] }
       },
       {
         "path": "custom.lineStyle",
@@ -2466,6 +2484,12 @@
         "core": { "root": "options", "path": "tooltip.maxWidth" }
       },
       {
+        "path": "legend.enableFacetedFilter",
+        "description": "Enable filter to display series based on labels or names",
+        "tier": "default",
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "text.valueSize",
         "description": "The font size of the value text, in pixels. Empty picks a size.",
         "tier": "default",
@@ -2604,7 +2628,7 @@
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] }
+        "schema": { "enum": ["constant", "negative-Y"] }
       },
       {
         "path": "custom.lineStyle",
@@ -3205,6 +3229,12 @@
         "schema": { "type": "integer" }
       },
       {
+        "path": "legend.enableFacetedFilter",
+        "description": "Enable filter to display series based on labels or names",
+        "tier": "default",
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "text.valueSize",
         "description": "The font size of the value text, in pixels. Empty picks a size.",
         "tier": "default",
@@ -3328,7 +3358,7 @@
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] }
+        "schema": { "enum": ["constant", "negative-Y"] }
       },
       {
         "path": "custom.lineStyle",
