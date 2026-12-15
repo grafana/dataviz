@@ -215,5 +215,7 @@ Grafana applies the migration of core Stat before the change (see "Change from c
   the pointer.
 - **Data links: native tooltips.** Core shows a browser tooltip on a cell: the title of the link on a cell with
   one link, and the name or the value that the text mode hides on a cell with no link. This panel shows none.
-- **Suggestions.** Core Stat has cards for a table of text and for one value for each row. This panel has one
-  card, for data with a number field.
+- **Suggestions: many number fields.** The cards are those of core Stat, with one difference. Core has no limit
+  of number fields for the "Stat" and "Stat - color background" cards. This panel gives no card for data with
+  more than 50 number fields, because the cells of the card preview are then too small for text and the card
+  is empty. Demo panel for the cards with one cell for each row: [Table of text and numbers][db-basics].

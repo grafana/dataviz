@@ -2,7 +2,7 @@
 
 This file records if `TableNG` of `@grafana/table` can draw in the sandbox of the Renderer ([issue 266](https://github.com/grafana/dataviz/issues/266)). The sandbox is `<iframe sandbox="allow-scripts">` with the default content security policy of MCP Apps and no network. [renderer.md](renderer.md#tests) describes it.
 
-The result with `@grafana/ui` 13.3.2: the table draws and its interactions work, if the App does two things first. The code editor of the cell inspector does not work correctly. The result with `@grafana/ui` 13.4.0: the App build fails, so the table cannot draw.
+The result with `@grafana/ui` 13.3.2: the table draws and its interactions work, if the App does three things first and its build replaces the Monaco code editor. The result with `@grafana/ui` 13.4.0: the App build fails, so the table cannot draw.
 
 ## The check
 
@@ -25,7 +25,7 @@ If a result in this file changes, the test fails. Then change the test and this 
 
 ## What works
 
-Each line is an assertion of the test, but the last line. The harness build holds the last line: `webpack.renderer-harness.config.ts` fails the build if a module imports `@grafana/runtime`, and `pnpm run test:renderer-sandbox` runs that build.
+Each line is an assertion of the test, but the `@grafana/runtime` line and the Monaco line. The harness build holds those lines: `webpack.renderer-harness.config.ts` fails the build if a module imports `@grafana/runtime` or if the bundle has a Monaco module, and `pnpm run test:renderer-sandbox` runs that build.
 
 | Capability         | Result                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------- |
@@ -38,7 +38,9 @@ Each line is an assertion of the test, but the last line. The harness build hold
 | Filters            | The filter popup opens in a portal in `body`, and a value filter changes the rows.                |
 | Pagination         | `enablePagination` shows the pages, and the next page button changes the rows.                    |
 | Cell inspection    | The inspector drawer opens in a portal and shows the text of a cell.                              |
+| Code editor tab    | The inspector of an object cell shows the value in the Code editor tab, with no error.            |
 | `@grafana/runtime` | The bundle of the test App has no `@grafana/runtime` module.                                      |
+| Monaco             | The bundle of the test App has no Monaco module.                                                  |
 
 ## What the App must do
 
@@ -53,13 +55,16 @@ Each line is an assertion of the test, but the last line. The harness build hold
    The table also uses `angle-down`, `angle-left`, `angle-right`, `copy`, `search` and `times`, which are in the list. The test found the icons of its states only. The header menu, the columns sidebar and the cell types that it does not draw can need more.
 
 3. **Bundle `@grafana/ui/unstable` and its lazy imports into the one file.** The App build must resolve `ol/format/WKT` and `prismjs/components/prism-json`, which the `.mjs` files of `@grafana/ui` import with no file extension. webpack needs `resolve.fullySpecified: false` for `.mjs` files (`webpack.renderer-harness.config.ts`). The App of mcp-grafana uses Vite: this check did not build with Vite.
+4. **Replace the Monaco code editor in the build.** `TableNG` imports the cell inspector, and the cell inspector imports `components/Monaco/CodeEditor` of `@grafana/ui`. In the sandbox, Monaco asks for its icon font (a `.ttf` file), which `default-src 'none'` blocks, and it throws two `Unexpected usage` errors, because it cannot start its worker. In a build with one file, Monaco is also 3.5 MB. `webpack.renderer-harness.config.ts` shows the workaround ([issue 831](https://github.com/grafana/dataviz/issues/831)):
+   - It replaces `components/Monaco/CodeEditor` with `scripts/renderer-harness/codeEditor.mjs`, which shows the value in a `<pre>` element. The Code editor tab of the inspector then has no line numbers and no colors.
+
+   With the replacement, the minified test App of the table is 2.7 MB. Without it, it is 6.2 MB. This step stays until `@grafana/table` has no Monaco import ([issue 831](https://github.com/grafana/dataviz/issues/831)).
 
 ## Blockers
 
 - **`@grafana/ui` 13.4.0 does not build.** In 13.4.0, nine files of `TableNG` import `@grafana/data/internal`, for example `Cells/PillCell.mjs` and `Filter/utils.mjs`. `@grafana/data` 13.4.0 does not export `./internal` and does not ship a file for it. So the App build fails with `"./internal" is not exported`, and an alias cannot repair it. The wrapper of `@grafana/table` over `@grafana/ui/unstable` works only up to 13.3. From 13.4, the table needs the extracted grid ([issue 665](https://github.com/grafana/dataviz/issues/665)).
 - **The contract has no rule for the `localStorage` step.** Rule `renderer.8` of the contract says: "If the browser blocks `localStorage`, the Renderer still works." An App that follows the contract does not replace `localStorage`. With a table adapter, the script of that App stops at the `SecurityError` and nothing draws. The first test shows this. So the adapter needs a new rule for the App in the contract, as `renderer.15` is for the icons, or a table that does not read `localStorage` when it loads.
-- **The code editor of the cell inspector.** The inspector of an object cell opens on its Code editor tab, which is Monaco. Monaco asks for its icon font (a `.ttf` file), and `default-src 'none'` blocks it. Monaco also throws two `Unexpected usage` errors, because it cannot start its worker. The text shows, but the errors are not caught. The adapter must not show this tab: for example, it can set no `inspect` option on a field, or the extracted grid ([issue 665](https://github.com/grafana/dataviz/issues/665)) can leave the code editor out.
-- **The size of the App.** `@grafana/ui` is a peer, so the Renderer bundle does not grow. But the App build keeps only the modules of a peer that some code imports, and the charts import nothing of `TableNG`. `TableNG` imports Monaco, OpenLayers (the geo cell) and uPlot (the sparkline cell). With one file and no chunks, all of them go into the App. The minified test App of the charts is 4.4 MB. With one import of `TableNG` added, it is 8.4 MB.
+- **The size of the App.** `@grafana/ui` is a peer, so the Renderer bundle does not grow. But the App build keeps only the modules of a peer that some code imports, and the charts import nothing of `TableNG`. `TableNG` imports Monaco, OpenLayers (the geo cell) and uPlot (the sparkline cell). With one file and no chunks, all of them go into the App. Step 4 of the App removes Monaco. OpenLayers and uPlot stay ([issue 667](https://github.com/grafana/dataviz/issues/667)).
 - **`@grafana/ui/unstable` is not a stable entry.** It can change in each Grafana release. The pinned version and this check find a break.
 
 ## Not checked

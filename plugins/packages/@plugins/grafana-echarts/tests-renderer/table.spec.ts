@@ -123,15 +123,16 @@ test('the inspector of a text cell works with the listed icons', async ({ page }
   expect(await problems(page)).toEqual([]);
 });
 
-test('the code editor of the cell inspector asks for a font and throws worker errors', async ({ page }) => {
-  // A blocker (docs/renderer-table.md). The inspector of an object cell opens on its Code editor tab, which is Monaco.
+test('the Code editor tab of the cell inspector shows the value with no Monaco', async ({ page }) => {
+  // The inspector of an object cell opens on its Code editor tab. The App build replaces the Monaco code editor
+  // (`webpack.renderer-harness.config.ts`): Monaco asks for a blocked font and throws worker errors in the sandbox.
   const { requests } = await drawTable(page, {});
   const app = page.frameLocator('#app');
   await app.getByRole('gridcell').nth(4).hover();
   await app.getByRole('gridcell').nth(4).getByRole('button', { name: 'Inspect value' }).click();
   await expect(app.getByRole('tab', { name: 'Code editor' })).toHaveAttribute('aria-selected', 'true');
-  await expect.poll(() => problems(page)).toContainEqual(expect.stringMatching(/\.ttf$/));
-  expect(await problems(page)).toContainEqual(expect.stringContaining('Unexpected usage'));
-  // `data:` and blob URLs are not requests of the network, and the CSP blocks the font before a request.
+  await expect(app.getByRole('dialog', { name: 'Inspect value' }).locator('pre')).toContainText('pod-0');
+
   expect(requests).toEqual([]);
+  expect(await problems(page)).toEqual([]);
 });
