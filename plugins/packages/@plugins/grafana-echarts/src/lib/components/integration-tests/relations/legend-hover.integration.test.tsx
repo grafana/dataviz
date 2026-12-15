@@ -1,4 +1,4 @@
-import { DataHoverEvent, EventBusSrv } from '@grafana/data';
+import { DataHoverClearEvent, DataHoverEvent, EventBusSrv } from '@grafana/data';
 import { act, render } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
 
@@ -52,7 +52,7 @@ const firstNodeName = (chart: EChartsType) =>
     .getName(0);
 
 describe('relations legend hover', () => {
-  it('gives the node names and edge values the same state as a hover on the node', async () => {
+  it('gives the node names and edge values the same state as a hover on the node, and the idle state after it', async () => {
     const hovered = await renderGraph();
     const idle = labelStates(hovered.chart);
     await hoverGraphNode(hovered.chart, 0);
@@ -61,11 +61,20 @@ describe('relations legend hover', () => {
     expect(onNode).not.toEqual(idle);
 
     const legend = await renderGraph();
+    const legendIdle = labelStates(legend.chart);
     await act(async () => {
       legend.eventBus.publish(new DataHoverEvent({ point: {}, dataId: firstNodeName(legend.chart) }));
     });
     legend.chart.getZr().flush();
 
     expect(labelStates(legend.chart)).toEqual(onNode);
+
+    // The pointer leaves the legend: the emphasis and the shown edge values go away.
+    await act(async () => {
+      legend.eventBus.publish(new DataHoverClearEvent());
+    });
+    legend.chart.getZr().flush();
+
+    expect(labelStates(legend.chart)).toEqual(legendIdle);
   });
 });
