@@ -2,6 +2,7 @@ import {
   createTheme,
   type DataFrame,
   dateTime,
+  FieldColorModeId,
   type FieldConfigSource,
   FieldType,
   type TimeRange,
@@ -117,9 +118,11 @@ describe('hierarchyChartModule flame graph', () => {
 
   it('gives a legend item the color of its frame', () => {
     const [byPackage] = hierarchyChartModule.buildLegendItems(flameCtx(), []);
-    const [byScheme] = hierarchyChartModule.buildLegendItems(flameCtx({ flameGraphColorBy: 'scheme' }), []);
+    const red = { color: { mode: FieldColorModeId.Fixed, fixedColor: 'red' } };
+    const fields = profile.fields.map((field) => (field.name === 'value' ? { ...field, config: red } : field));
+    const [byScheme] = hierarchyChartModule.buildLegendItems({ ...flameCtx(), frames: [{ ...profile, fields }] }, []);
     expect(byPackage.color).toBe(getPackageColor('main.main', theme));
-    expect(byScheme.color).toBe(getPaletteColorByIndex(0, theme));
+    expect(byScheme.color).toBe(theme.visualization.getColorByName('red'));
   });
 });
 

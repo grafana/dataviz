@@ -5,10 +5,16 @@ import { type HierarchyTreeItem } from 'lib/echarts/tooltip/types';
 import { type PanelOptions } from 'types';
 import { type FlameGraphView, getFlameGraphSeries, getFlameGraphViewport } from './flameGraph';
 import { getPackageColor } from './flameGraphColors';
-import { type HierarchySeriesContext } from './hierarchy';
+import { type HierarchySeriesContext, makeHierarchyColorResolver } from './hierarchy';
 
 const theme = createTheme();
-const scheme = { flameGraphColorBy: 'scheme' } as PanelOptions;
+
+/** The value field with a color scheme, as the panel gets it from Grafana. */
+const valueField = (color: { mode: FieldColorModeId; fixedColor?: string }) => {
+  const config = { min: 0, max: 100, color };
+  const [field] = toDataFrame({ fields: [{ name: 'value', type: FieldType.number, values: [0, 100], config }] }).fields;
+  return { ...field, display: getDisplayProcessor({ field, theme }) };
+};
 
 const node = (name: string, value: number | null, children?: HierarchyNode[]) => ({ name, value, children });
 const chain = (levels: number) =>
@@ -23,7 +29,12 @@ interface DrawnRect {
   style: { fill: string; opacity: number };
 }
 
-function draw({ roots }: HierarchyData, overrides: Partial<HierarchySeriesContext> = {}, viewRoot?: string) {
+function draw(
+  { roots }: HierarchyData,
+  overrides: Partial<HierarchySeriesContext> = {},
+  viewRoot?: string,
+  height?: number
+) {
   const ctx = {
     theme,
     options: {},
@@ -31,7 +42,7 @@ function draw({ roots }: HierarchyData, overrides: Partial<HierarchySeriesContex
     fieldConfig: { defaults: {}, overrides: [] },
     ...overrides,
   } as HierarchySeriesContext;
-  const series = getFlameGraphSeries({ roots }, ctx, { width: 1000, viewRoot });
+  const series = getFlameGraphSeries({ roots }, ctx, { width: 1000, height, viewRoot });
   return (series.data as HierarchyTreeItem[]).map(({ id, name }, dataIndex) => {
     const element = series.renderItem?.({ dataIndex } as never, {} as never) as unknown as DrawnRect & {
       children?: [DrawnRect, { style: { text: string; fill: string } }];
@@ -88,6 +99,11 @@ describe('flame graph layout', () => {
   it('draws a profile with more levels than the call stack', () => {
     expect(draw({ roots: [chain(20_000)] })).toHaveLength(20_000);
   });
+
+  it('makes no data item for a row below the plot, and one for a row that the plot cuts', () => {
+    expect(draw({ roots: [chain(100)] }, {}, undefined, 10 * 22)).toHaveLength(10);
+    expect(draw({ roots: [chain(100)] }, {}, undefined, 10 * 22 + 1)).toHaveLength(11);
+  });
 });
 
 describe('flame graph height', () => {
@@ -139,8 +155,9 @@ describe('flame graph zoom', () => {
 
   it('gives the label of a dimmed frame the contrast of the color that the panel shows', () => {
     const light = createTheme({ colors: { mode: 'light' } });
-    const [total] = draw(profile, { theme: light, options: scheme });
-    const [dimmed] = draw(profile, { theme: light, options: scheme }, idOf(profile, 'render'));
+    const green = valueField({ mode: FieldColorModeId.Fixed, fixedColor: 'green' });
+    const [total] = draw(profile, { theme: light, valueFields: [green] });
+    const [dimmed] = draw(profile, { theme: light, valueFields: [green] }, idOf(profile, 'render'));
     // White text on the green of the light theme, and dark text on the light green that the panel shows at 60%.
     expect([dimmed.fill, dimmed.opacity]).toEqual([total.fill, 0.6]);
     expect([total.textFill, dimmed.textFill]).toEqual([theme.colors.text.maxContrast, light.colors.text.maxContrast]);
@@ -172,6 +189,9 @@ describe('flame graph labels and colors', () => {
     expect(fills['runtime.mcall']).toBe(getPackageColor('runtime.', theme));
     expect(fills['io.Copy']).toBe(fills['runtime.gcBgMarkWorker']);
     expect(new Set(Object.values(fills)).size).toBe(4);
+    // A field with no color scheme has the classic palette, the default of the panel.
+    const classic = { valueFields: [valueField({ mode: FieldColorModeId.PaletteClassic })] };
+    expect(draw({ roots }, classic)).toEqual(draw({ roots }));
   });
 
   it('gives a frame the fixed color of its name over the color of its package', () => {
@@ -185,9 +205,15 @@ describe('flame graph labels and colors', () => {
     expect(render.fill).toBe(theme.visualization.getColorByName('red'));
   });
 
-  it('gives a frame the color of its root with contrast text, with the color scheme', () => {
+  it.each([
+    ['Classic palette (by series name)', { mode: FieldColorModeId.PaletteClassicByName }],
+    ['Shades of a color', { mode: FieldColorModeId.Shades, fixedColor: 'blue' }],
+  ])('colors the frames as the treemap with the %s color scheme: a frame has the color of its root', (_, color) => {
+    const field = valueField(color);
+    const resolveColor = makeHierarchyColorResolver(theme, { defaults: {}, overrides: [] }, field);
     const root = (name: string) => node(name, 500, [node(`${name} wide`, 490), node(`${name} narrow`, 10)]);
-    const [a, aWide, aNarrow, b, bWide, bNarrow] = draw({ roots: [root('a'), root('b')] }, { options: scheme });
+    const [a, aWide, aNarrow, b, bWide, bNarrow] = draw({ roots: [root('a'), root('b')] }, { valueFields: [field] });
+    expect([a.fill, b.fill]).toEqual([resolveColor('a', 500, 0, 0), resolveColor('b', 500, 1, 0)]);
     expect([aWide.fill, bWide.fill]).toEqual([a.fill, b.fill]);
     expect(aNarrow.fill).toBe(bNarrow.fill);
     expect(new Set([a.fill, b.fill, aNarrow.fill]).size).toBe(3);
@@ -195,16 +221,12 @@ describe('flame graph labels and colors', () => {
   });
 
   it('colors each frame from its value with a by-value color scheme', () => {
-    const config = { min: 0, max: 100, color: { mode: FieldColorModeId.ContinuousGrYlRd } };
-    const [field] = toDataFrame({
-      fields: [{ name: 'value', type: FieldType.number, values: [0, 100], config }],
-    }).fields;
-    const display = getDisplayProcessor({ field, theme });
-    const fills = draw(profile, { options: scheme, valueFields: [{ ...field, display }] }).map(({ fill }) => fill);
-    expect(fills).toEqual([100, 60, 40, 30].map((value) => display(value).color));
+    const field = valueField({ mode: FieldColorModeId.ContinuousGrYlRd });
+    const fills = draw(profile, { valueFields: [field] }).map(({ fill }) => fill);
+    expect(fills).toEqual([100, 60, 40, 30].map((value) => field.display(value).color));
   });
 
-  it('colors a diff profile by the change of the share of each frame, with any Color by option', () => {
+  it('colors a diff profile by the change of the share of each frame, with any color scheme', () => {
     const diff = (name: string, value: number, valueRight: number, children?: HierarchyNode[]) => ({
       ...node(name, value, children),
       valueRight,
@@ -212,6 +234,7 @@ describe('flame graph labels and colors', () => {
     const roots = [diff('total', 200, 100, [diff('less', 60, 20), diff('same', 40, 20), diff('more', 60, 40)])];
     const colors = ['rgb(148, 142, 142)', 'rgb(74, 156, 71)', 'rgb(148, 142, 142)', 'rgb(200, 0, 0)'];
     expect(draw({ roots }).map(({ fill }) => fill)).toEqual(colors);
-    expect(draw({ roots }, { options: scheme }).map(({ fill }) => fill)).toEqual(colors);
+    const byValue = { valueFields: [valueField({ mode: FieldColorModeId.ContinuousGrYlRd })] };
+    expect(draw({ roots }, byValue).map(({ fill }) => fill)).toEqual(colors);
   });
 });

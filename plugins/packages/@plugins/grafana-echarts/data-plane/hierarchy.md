@@ -293,8 +293,9 @@ has the path of its names as its `id`, which is also the zoom state.
 
 A canvas that is larger than the browser can draw stays blank, so the chart
 stops at the levels that fit at the width and the pixel ratio of the panel, with
-a notice (`getFlameGraphViewport`). The Color by option (`makeFlameGraphColor`)
-colors a frame by its package, as core, or by the color scheme of the field.
+a notice (`getFlameGraphViewport`). The color scheme of the field colors the
+frames (`makeFlameGraphColor`): the classic palette by the package of each
+frame, as core, and each other scheme as the treemap.
 
 ### `series.tree.data` — why there is no tree chart
 

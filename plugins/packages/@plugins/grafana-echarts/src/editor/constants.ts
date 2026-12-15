@@ -4,7 +4,6 @@ import {
   type CategoricalAxisSeriesType,
   type CategoricalOnlySeriesType,
   type EditorMode,
-  type FlameGraphColorBy,
   type HeatmapSeriesType,
   type HierarchySeriesType,
   type PerformanceMode,
@@ -114,13 +113,6 @@ export const hierarchySeriesTypeOptions: Array<SelectableValue<HierarchySeriesTy
   { value: 'treemap', label: 'Treemap' },
   { value: 'sunburst', label: 'Sunburst' },
   { value: 'flamegraph', label: 'Flame graph' },
-];
-/** Default of the flame graph "Color by" option: the package of each frame, as core Flame graph. */
-export const FLAME_GRAPH_COLOR_BY_DEFAULT: FlameGraphColorBy = 'package';
-/** Choices of the flame graph "Color by" option (see `makeFlameGraphColor`). */
-export const flameGraphColorByOptions: Array<SelectableValue<FlameGraphColorBy>> = [
-  { value: 'package', label: 'Package name', description: 'One color for each package, as core Flame graph.' },
-  { value: 'scheme', label: 'Color scheme', description: 'The color scheme of the field, as the treemap.' },
 ];
 /**
  * Grafana dataplane frame types that carry a heatmap. A frame tagged with one

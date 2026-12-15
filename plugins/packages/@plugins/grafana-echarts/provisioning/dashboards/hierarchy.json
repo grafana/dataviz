@@ -1306,7 +1306,7 @@
     },
     {
       "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
-      "description": "Click a frame to focus it. Click the focused frame to pin its tooltip. Click a frame above it, or Reset zoom, to go back. Scroll to see the deeper levels.",
+      "description": "The classic palette, the default color scheme, gives each package one color, as core. Click a frame to focus it. Click the focused frame to pin its tooltip. Click a frame above it, or Reset zoom, to go back. Scroll to see the deeper levels.",
       "gridPos": { "h": 9, "w": 12, "x": 0, "y": 86 },
       "id": 31,
       "options": {
@@ -1326,12 +1326,11 @@
     },
     {
       "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
-      "description": "Color by: Color scheme. The Green-Yellow-Red (by value) scheme colors each frame by its value.",
+      "description": "The Green-Yellow-Red (by value) color scheme colors each frame by its value. Each color scheme other than the classic palette colors the frames as the treemap.",
       "gridPos": { "h": 9, "w": 12, "x": 12, "y": 86 },
       "id": 32,
       "options": {
         "seriesType": "flamegraph",
-        "flameGraphColorBy": "scheme",
         "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
         "tooltip": { "mode": "single" }
       },

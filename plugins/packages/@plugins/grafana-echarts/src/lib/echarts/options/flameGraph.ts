@@ -1,7 +1,6 @@
-import { colorManipulator } from '@grafana/data';
+import { colorManipulator, FieldColorModeId } from '@grafana/data';
 import { type CustomSeriesOption } from 'echarts';
 import { type ECElementEvent } from 'echarts/core';
-import { FLAME_GRAPH_COLOR_BY_DEFAULT } from 'editor/constants';
 import { type ChartViewport } from 'lib/echarts/charts/types';
 import { getDiffShares, type HierarchyData, type HierarchyNode } from 'lib/echarts/converters/hierarchy';
 import { getDiffColor, getPackageColor } from 'lib/echarts/options/flameGraphColors';
@@ -36,7 +35,7 @@ interface FlameFrame {
   /** The path of names, with a count for names that repeat below one parent. It is also the zoom state. */
   id: string;
   node: HierarchyNode;
-  /** The index of the node in the children of its parent, for the classic palette of the color scheme. */
+  /** The index of the node in the children of its parent: the series index of a root for the color scheme. */
   index: number;
   start: number;
   /** The width in units of the value. Null, negative and NaN values have no width. */
@@ -138,8 +137,11 @@ export function flameGraphFrameId(params: ECElementEvent): string | undefined {
 }
 
 /**
- * The color of each frame with the Color by option: the package of its name, as the default of core Flame graph,
- * or the color scheme of the value field, as the treemap. A diff profile shows the change of each frame, as core.
+ * The color of each frame from the color scheme of the value field. The classic palette, the default of the panel,
+ * gives each package one color, as core Flame graph by package. Each other scheme colors the frames as the treemap,
+ * thus a by-value scheme colors each frame by its value, as core by value. A diff profile always shows the change
+ * of each frame, as core.
+ * https://grafana.com/docs/grafana/latest/panels-visualizations/configure-standard-options/#color-scheme
  */
 export function makeFlameGraphColor(data: HierarchyData, ctx: HierarchySeriesContext): FrameColor {
   const { theme } = ctx;
@@ -149,8 +151,10 @@ export function makeFlameGraphColor(data: HierarchyData, ctx: HierarchySeriesCon
     const totalRight = roots.reduce((sum, root) => sum + positive(root.valueRight), 0);
     return (node) => getDiffColor(getDiffShares(positive(node.value), node.valueRight ?? 0, total, totalRight));
   }
-  if ((ctx.options.flameGraphColorBy ?? FLAME_GRAPH_COLOR_BY_DEFAULT) === 'scheme') {
-    const resolveColor = makeHierarchyColorResolver(theme, ctx.fieldConfig, ctx.valueFields?.[0]);
+  const valueField = ctx.valueFields?.[0];
+  // A field with no color scheme has the default of the panel, the classic palette.
+  if ((valueField?.config.color?.mode ?? FieldColorModeId.PaletteClassic) !== FieldColorModeId.PaletteClassic) {
+    const resolveColor = makeHierarchyColorResolver(theme, ctx.fieldConfig, valueField);
     return (node, index, depth) => resolveColor(node.name, node.value, index, depth);
   }
   const colors = new Map<string, string>();

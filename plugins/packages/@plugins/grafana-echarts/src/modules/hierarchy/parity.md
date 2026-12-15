@@ -26,7 +26,7 @@ Core has a **Flame graph** panel. The Flame graph chart type draws the same fram
 | Label              | From 20 px. Name and value, cut at the edge of the frame.   | From 20 px. The Labels option, cut at a character.      |
 | Groups             | A chain of frames with almost one value is one bar.         | **None.** Each frame has a bar, as "Expand all groups". |
 | Focus              | "Focus block" in the menu of a frame. A refresh removes it. | A click on a frame. A refresh keeps it.                 |
-| Color              | By package name (default) or by value.                      | Color by: package name (default) or color scheme.       |
+| Color              | By package name (default) or by value.                      | Classic palette (default) by package, or by value.      |
 | Diff profile       | Green to red, by the change of the share of a frame.        | The same widths, colors and tooltip values.             |
 
 These parts of core Flame graph are not in this module: search, sandwich view, the top table, and the color blind
@@ -61,7 +61,6 @@ with a missing field or a level jump gives a data issue with the steps to correc
 | Levels shown (`hierarchyLeafDepth`)    | Yes      | **None** | **None**    | ECharts `leafDepth`, default 5. The treemap shows this number of levels. A click on a parent shows the levels below it. The editor hides it for the sunburst and the flame graph.                                                                               |
 | Sort (`sort`)                          | Yes      | Yes      | **None**    | ECharts `sort`. Descending (default), Ascending, or None: the nodes keep the order of the data. The same path and values as the pie option.                                                                                                                     |
 | Labels (`displayLabels`)               | Yes      | Yes      | Yes         | ECharts `label.formatter`. Name (default), Value, Percent. The value has the unit of the field. The percent is the share of the total. No selection hides the labels. A treemap header always shows the name first. The same path and values as the pie option. |
-| Color by (`flameGraphColorBy`)         | **None** | **None** | Yes         | `package` (default): the package of each frame, with the colors of core Flame graph. `scheme`: the color scheme of the field, as the treemap. A diff profile shows the change of each frame.                                                                    |
 | Value options: Show, Limit             | Yes      | Yes      | Yes         | Calculate (default): one node for each time series. All values: one node for each row, up to Limit (default 25, time series only).                                                                                                                              |
 | Value options: Calculation             | Yes      | Yes      | Yes         | The value of a time series. Default Last \*, as core Stat. Does nothing for a table frame or a flame graph frame.                                                                                                                                               |
 | Value options: Fields                  | Yes      | Yes      | Yes         | The number fields that give the values. Empty (default): the number fields. Does nothing for a flame graph frame.                                                                                                                                               |
@@ -105,7 +104,9 @@ The other series options are not panel options. The Grafana color scheme owns th
 ## Standard (field-config) options
 
 The options apply to the value field: the `value` field of a flame graph frame, or the first number field of each
-flat frame. A by-value color scheme comes from the value field of the first frame.
+flat frame. A by-value color scheme comes from the value field of the first frame. In the flame graph, the classic
+palette (default) gives each package one color, as core Flame graph. Each other color scheme colors the frames as
+the treemap. A diff profile shows the change of each frame with each color scheme.
 
 | Option                           | Effect                                                                                                                                                           |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -127,8 +128,8 @@ flat frame. A by-value color scheme comes from the value field of the first fram
 - **Display name** for a node that a text field or a label names.
 - **Levels shown** for the sunburst and the flame graph. They show all levels.
 - **Sort** for the flame graph. The frames keep the order of the data, which is the order of the call stack.
-- **Color by** for the treemap and the sunburst, and for a diff profile: it shows the change of each frame.
-- **Color scheme** for the flame graph with Color by Package name, except a fixed color override by name.
+- **Color scheme** and a fixed color override by name for the flame graph of a diff profile. It shows the change of
+  each frame.
 
 ## Notes / known limitations
 
