@@ -301,12 +301,12 @@ export function resolveSeriesValues(
   const slots = layout.overlapBars
     ? Math.min(1, sources.filter((source) => source.isBar).length)
     : sources.filter((source) => source.isBar && !source.stacked).length + barStacks.length;
-  const barGaps = layout.overlapBars ? getOverlapBarGaps() : getBarGaps(slots);
+  const barGaps = layout.overlapBars ? getOverlapBarGaps() : getBarGaps(slots, options.groupWidth);
 
   const labelTexts = sources.map((source, i) =>
     source.isBar ? getBarLabelTexts(source, drawn[i], percent, source.formatValue, theme) : undefined
   );
-  const thickness = estimateBarThickness(layout.plotLength ?? 0, layout.bandCount, slots);
+  const thickness = estimateBarThickness(layout.plotLength ?? 0, layout.bandCount, slots, options.groupWidth);
   const barTexts = labelTexts.flatMap((texts) => texts ?? []).filter((text) => text !== '');
   const labelFontSize =
     layout.plotLength == null && options.text?.valueSize == null

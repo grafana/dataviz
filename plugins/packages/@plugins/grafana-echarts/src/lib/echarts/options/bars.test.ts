@@ -42,6 +42,13 @@ describe('getBarGaps', () => {
     expect(getBarGaps(3)).toEqual({ barCategoryGap: '30%', barGap: '3%' });
   });
 
+  it('fills the Group width of the category with a group, and ignores it for one bar', () => {
+    expect(getBarGaps(3, 0.4)).toEqual({ barCategoryGap: '60%', barGap: '3%' });
+    expect(getBarGaps(3, 2)).toEqual({ barCategoryGap: '0%', barGap: '3%' });
+    expect(getBarGaps(1, 0.4)).toEqual({ barCategoryGap: '3%', barGap: '3%' });
+    expect(estimateBarThickness(400, 4, 2, 0.4)).toBeCloseTo((100 * 0.4 * 0.97) / 2);
+  });
+
   it('draws the bars of a time band on top of each other, as core Time series', () => {
     expect(getOverlapBarGaps()).toEqual({ barCategoryGap: '3%', barGap: '-100%' });
   });
