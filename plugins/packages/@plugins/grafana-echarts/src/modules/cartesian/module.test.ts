@@ -53,6 +53,7 @@ describe('Cartesian plugin module', () => {
           'scaleDistribution',
           'seriesType',
           'showPoints',
+          'showValues',
           'spanNulls',
           'stackGroup',
           'stackSeries',

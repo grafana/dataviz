@@ -159,6 +159,13 @@ describe('buildCartesianData', () => {
     ]);
   });
 
+  it('turns off the item tooltip of a point that draws with no field value', () => {
+    expect(buildCartesianData({ xs: [10, 20], drawn: [0, null], values: [null, null], horizontal: false })).toEqual([
+      { value: [10, 0, null], tooltip: { show: false } },
+      [20, null],
+    ]);
+  });
+
   it('sets the per-bar color and the value-end radius on the item', () => {
     expect(
       buildCartesianData({ drawn: [3, -3], values: [3, -3], horizontal: false, colors: ['#ff0000'], radius: 4 })

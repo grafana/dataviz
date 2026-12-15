@@ -17,10 +17,11 @@ while [ "$#" -gt 0 ]; do
   if [ "$1" = -v ]; then (cd "\${2%%:*}" && find . -type f | sort && jq -r '"version " + .version' package.json) >> "$FAKE_LOG"; fi
   shift
 done
+echo "$FAKE_REPORT"
 exit "\${FAKE_EXIT:-0}"
 `;
 
-function runValidator(t: TestContext, fakeExit: string, sourceVersion = '') {
+function runValidator(t: TestContext, fakeExit: string, sourceVersion = '', target = '', report = '') {
 	const workspace = tempDir(t);
 	const source = join(workspace, 'my-panel');
 	writeText(join(source, 'src/module.ts'), 'export {};\n');
@@ -37,6 +38,8 @@ function runValidator(t: TestContext, fakeExit: string, sourceVersion = '') {
 			PATH: `${fakeBin}:${process.env.PATH}`,
 			FAKE_LOG: dockerLog,
 			FAKE_EXIT: fakeExit,
+			FAKE_REPORT: report,
+			RELEASE_PLUGIN_ID: target,
 			VALIDATOR_VERSION: 'v9.9.9',
 			SOURCE_VERSION: sourceVersion,
 		},
@@ -75,4 +78,21 @@ describe('actions/plugin-validator/validate.sh', () => {
 		assert.equal(validated.status, 0, validated.stderr);
 		assert.equal(validated.dockerLines.at(-1), 'version 1.2.3');
 	});
+
+	const idError = {
+		Severity: 'error',
+		Name: 'invalid-metadata',
+		Title: "plugin.json: id: Does not match pattern '^[0-9a-z]+\\-([0-9a-z]+\\-)?(app|panel|datasource)$'",
+	};
+	for (const scenario of [
+		{ name: 'accepts the ID error alone for Pie', target: 'piechart', errors: [idError], status: 0 },
+		{ name: 'rejects an additional Pie error', target: 'piechart', errors: [idError, { ...idError, Title: 'Invalid version' }], status: 1 },
+		{ name: 'rejects the same ID error for Relations', target: 'grafana-relations-panel', errors: [idError], status: 1 },
+	]) {
+		test(scenario.name, (t) => {
+			const report = JSON.stringify({ id: 'piechart', 'plugin-validator': { metadatavalid: scenario.errors } });
+			const validated = runValidator(t, '1', '', scenario.target, report);
+			assert.equal(validated.status, scenario.status, validated.stderr);
+		});
+	}
 });

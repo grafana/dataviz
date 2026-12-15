@@ -42,4 +42,25 @@ describe('cartesian per-field series style', () => {
     const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
+
+  // Core "Show values" (#127): only `b` has the switch on, and the points draw on each line.
+  it('draws the value at each point of a line with Show values on', async () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: times },
+        { name: 'a', type: FieldType.number, values: [1, 3, 2, 4] },
+        { name: 'b', type: FieldType.number, values: [2, 1, 4, 3], config: { custom: { showValues: true } } },
+      ],
+    });
+    const { container } = render(
+      getComponent([frame], 'line', {
+        showValues: 'never',
+        performance: { showPoints: 'always' },
+        zLevel: { series: SERIES_ZLEVEL },
+        animation: { enabled: false },
+      })
+    );
+    const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
 });

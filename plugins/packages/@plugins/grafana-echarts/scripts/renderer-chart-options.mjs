@@ -58,13 +58,17 @@ export function panelVersions() {
  */
 export function builtPanelVersionProblems(distDir = join(PACKAGE_DIR, 'dist'), versions = panelVersions()) {
   const root = readJson(join(distDir, 'plugin.json'));
+  // Standalone manifests can use a different ID from the renderer contract.
+  const target = readJson(join(PACKAGE_DIR, 'plugin-ci.json')).targets.find(({ id }) => id === root.id);
+  const sourceId = target?.pluginJson ? readJson(join(PACKAGE_DIR, target.pluginJson)).id : root.id;
+  const builtVersions = sourceId in versions ? { ...versions, [root.id]: versions[sourceId] } : versions;
   const standalone = new Set(
     panelModules()
       .filter(({ ownVersion }) => ownVersion !== undefined)
       .map(({ id }) => id)
   );
   const built =
-    root.id in versions
+    root.id in builtVersions
       ? [root]
       : readdirSync(join(distDir, 'modules'))
           .map((name) => join(distDir, 'modules', name, 'plugin.json'))
@@ -75,8 +79,8 @@ export function builtPanelVersionProblems(distDir = join(PACKAGE_DIR, 'dist'), v
     return [`${distDir} has no built plugin.json of a panel`];
   }
   return built
-    .filter(({ id, info }) => info.version !== versions[id])
-    .map(({ id, info }) => `${id}: the built plugin.json has ${info.version}, but panels has ${versions[id]}`);
+    .filter(({ id, info }) => info.version !== builtVersions[id])
+    .map(({ id, info }) => `${id}: the built plugin.json has ${info.version}, but panels has ${builtVersions[id]}`);
 }
 
 /** The content of `chart-options.json`: the checked-in `charts`, and the version of the panel of each chart. */
