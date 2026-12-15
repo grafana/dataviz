@@ -1,7 +1,14 @@
 import { type EventBus, type FieldConfigSource, FieldType, toDataFrame } from '@grafana/data';
 import { type VizLegendOptions } from '@grafana/schema';
-import { LegendDisplayMode, SeriesVisibilityChangeBehavior, type VizLegend } from '@grafana/ui';
+import {
+  LegendDisplayMode,
+  SeriesVisibilityChangeBehavior,
+  SeriesVisibilityChangeMode,
+  type VizLegend,
+} from '@grafana/ui';
 import { render, renderHook, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { toggleSeriesVisibilityConfig } from 'lib/grafana/fields/seriesConfig';
 import { type SeriesType } from 'editor/types';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import React from 'react';
@@ -140,6 +147,22 @@ describe('useLegend', () => {
 
     it('gives the legend the filter button when the option is on and the data has names to filter on', () => {
       expect(filterAction({ chartContext: filterContext(true) })).toBeDefined();
+    });
+
+    it('clears a saved filter after a remount, where the selection is empty', async () => {
+      // The saved dashboard: the filter kept only CPU. A new mount has no selection state.
+      const saved = toggleSeriesVisibilityConfig(fieldConfig, ['CPU'], SeriesVisibilityChangeMode.SetExactly, []);
+      const onFieldConfigChange = jest.fn();
+      const { result } = renderHook(() =>
+        useLegend(options({ chartContext: filterContext(true), fieldConfig: saved, onFieldConfigChange }))
+      );
+      render(result.current.renderLegend());
+
+      await userEvent.click(screen.getByRole('button', { name: 'Series visibility' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+
+      // No override is left, so each series shows. `true` replaces the field config (`useSeriesVisibility`).
+      expect(onFieldConfigChange).toHaveBeenCalledWith({ defaults: {}, overrides: [] }, true);
     });
 
     it('gives no filter button when the option is off', () => {

@@ -15,26 +15,39 @@ const frames = [
   }),
 ];
 
-function setup() {
+function setup(restricted = false) {
   const onToggleSeriesVisibility = jest.fn();
   render(
     // The filter reads only the visibility handler of the context.
     <PanelContextProvider value={{ onToggleSeriesVisibility } as unknown as PanelContext}>
-      <LegendSeriesFilter frames={frames} labels={extractFacetedLabels(frames)} />
+      <LegendSeriesFilter frames={frames} labels={extractFacetedLabels(frames)} restricted={restricted} />
     </PanelContextProvider>
   );
   return onToggleSeriesVisibility;
 }
 
 describe('LegendSeriesFilter', () => {
-  it('keeps the series that match the selected label value, then shows each series on Clear all', async () => {
+  it('keeps the series that match the selected label value', async () => {
     const onToggle = setup();
 
     await userEvent.click(screen.getByRole('button', { name: 'Series visibility' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'b' }));
 
     expect(onToggle).toHaveBeenLastCalledWith(['mem b'], SeriesVisibilityChangeMode.SetExactly);
+  });
 
+  it('has no Clear all when no saved override hides series', async () => {
+    setup();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Series visibility' }));
+
+    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
+  });
+
+  it('shows each series on Clear all when a saved override hides series and there is no selection', async () => {
+    const onToggle = setup(true);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Series visibility' }));
     await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
 
     expect(onToggle).toHaveBeenLastCalledWith(null, SeriesVisibilityChangeMode.SetExactly);

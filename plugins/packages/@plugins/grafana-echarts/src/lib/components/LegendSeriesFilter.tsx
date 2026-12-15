@@ -23,6 +23,8 @@ interface Props {
   frames: DataFrame[];
   /** The label keys and their values, from `extractFacetedLabels` of `@grafana/data`. */
   labels: Record<string, string[]>;
+  /** True when the saved `hideSeriesFrom` override hides series (`hasHideSeriesOverride`). */
+  restricted: boolean;
 }
 
 /**
@@ -34,12 +36,13 @@ interface Props {
  * shortcut: no pin to sidebar, no collapsed label groups and no "Select all" link in a group, replace this file
  * when `@grafana/ui` exports `FacetedLabelsFilter`.
  */
-export function LegendSeriesFilter({ frames, labels }: Props) {
+export function LegendSeriesFilter({ frames, labels, restricted }: Props) {
   const styles = useStyles2(getStyles);
   const { onToggleSeriesVisibility } = usePanelContext();
-  // The selection is not saved. The hidden series are saved, as the `hideSeriesFrom` override.
+  // The selection is not saved. The hidden series are saved, as the `hideSeriesFrom` override, so the active
+  // state comes from that override: after a reload the button still shows that series are hidden, and
+  // "Clear all" removes the override.
   const [selected, setSelected] = useState<Record<string, string[]>>({});
-  const isActive = Object.values(selected).some((values) => values.length > 0);
 
   const apply = (next: Record<string, string[]>) => {
     setSelected(next);
@@ -72,7 +75,7 @@ export function LegendSeriesFilter({ frames, labels }: Props) {
           ))}
         </fieldset>
       ))}
-      {isActive && (
+      {restricted && (
         <Button variant="secondary" size="sm" icon="times" onClick={() => apply({})}>
           {t('grafana-ui.viz-legend.clear-filters', 'Clear all')}
         </Button>
@@ -86,7 +89,7 @@ export function LegendSeriesFilter({ frames, labels }: Props) {
         name="eye"
         size="md"
         tooltip={t('grafana-ui.viz-legend.series-visibility', 'Series visibility')}
-        variant={isActive ? 'primary' : undefined}
+        variant={restricted ? 'primary' : undefined}
       />
     </Toggletip>
   );

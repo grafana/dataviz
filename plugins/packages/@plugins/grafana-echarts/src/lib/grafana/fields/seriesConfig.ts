@@ -330,6 +330,11 @@ function overrideHidesViz(rule: ConfigOverrideRule): boolean {
   return isHideSeriesConfig(value) && value.viz;
 }
 
+/** Whether the saved `hideSeriesFrom` override (a legend click or the legend filter) hides series from the viz. */
+export function hasHideSeriesOverride(fieldConfig: FieldConfigSource): boolean {
+  return fieldConfig.overrides.some((rule) => isHideSeriesOverride(rule) && overrideHidesViz(rule));
+}
+
 /**
  * Whether a manual per-series `byName` `custom.hideFrom.viz` override targets
  * `name`. Exposed so row/series families can also match a slice by its underlying

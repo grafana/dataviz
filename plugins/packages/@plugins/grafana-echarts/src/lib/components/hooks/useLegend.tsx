@@ -17,6 +17,7 @@ import { LegendSeriesFilter } from 'lib/components/LegendSeriesFilter';
 import React, { useCallback, useMemo } from 'react';
 import { useLegendItems } from './useLegendItems';
 import { useSeriesColorChange } from './useSeriesColorChange';
+import { hasHideSeriesOverride } from 'lib/grafana/fields/seriesConfig';
 import { useSeriesVisibility } from './useSeriesVisibility';
 
 interface Options {
@@ -117,7 +118,15 @@ export function useLegend({
             isSortable={true}
             limit={resolvedLegend.limit}
             readonly={chartModule.legendReadonly}
-            filterAction={hasFilter ? <LegendSeriesFilter frames={frames} labels={filterLabels} /> : undefined}
+            filterAction={
+              hasFilter ? (
+                <LegendSeriesFilter
+                  frames={frames}
+                  labels={filterLabels}
+                  restricted={hasHideSeriesOverride(fieldConfig)}
+                />
+              ) : undefined
+            }
           />
         </PanelContextProvider>
       </VizLayout.Legend>
@@ -129,6 +138,7 @@ export function useLegend({
       seriesVisibilityChangeBehavior,
       chartModule.legendReadonly,
       hasFilter,
+      fieldConfig,
       frames,
       filterLabels,
     ]
