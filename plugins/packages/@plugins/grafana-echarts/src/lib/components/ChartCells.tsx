@@ -2,7 +2,7 @@ import { css, cx } from '@emotion/css';
 import { type GrafanaTheme2 } from '@grafana/data';
 import { useStyles2 } from '@grafana/ui';
 import { type ChartCell } from 'lib/echarts/charts/types';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { DataLinksMenu } from './DataLinksMenu';
 import { type DataLinksMenuState } from './hooks/useDataLinkClicks';
 
@@ -21,11 +21,13 @@ interface Props {
 export const ChartCells: React.FC<Props> = ({ cells }) => {
   const styles = useStyles2(getStyles);
   const [menu, setMenu] = useState<DataLinksMenuState | null>(null);
+  // A render for the menu state does not make the links of each cell again.
+  const cellLinks = useMemo(() => cells.map((cell) => cell.getLinks()), [cells]);
 
   return (
     <>
       {cells.map((cell, index) => {
-        const links = cell.getLinks();
+        const links = cellLinks[index];
         const style = { left: cell.x, top: cell.y, width: cell.width, height: cell.height };
         const text = <span className={styles.text}>{cell.text}</span>;
         if (links.length === 1) {
