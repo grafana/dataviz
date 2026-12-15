@@ -50,6 +50,7 @@ const OVERRIDE_CUSTOM_KEYS = [
   'lineWidth',
   'pointSize',
   'showPoints',
+  'showValues',
 ];
 
 /** The status of each Time series setting, from capabilities/timeseries.json. */
@@ -106,7 +107,7 @@ const translateOtherProperty = (id: string, value: unknown) => {
 /**
  * The overrides with the properties that the cartesian panel has. The other properties have a diagnostic
  *, or an `ignored` status. An override of `lineWidth`, `fillOpacity`,
- * `pointSize` or `showPoints` is kept: the cartesian panel reads these settings per field.
+ * `pointSize`, `showPoints` or `showValues` is kept: the cartesian panel reads these settings per field.
  */
 const translateOverrides = (overrides: CoreOverride[], panelMode: string): FieldConfigSource['overrides'] =>
   overrides.flatMap((override) => {
@@ -203,8 +204,8 @@ const translate = (panel: CorePanel) => {
       barFillOpacity: core.fillOpacity,
       pointSize: core.pointSize,
       performance: { showPoints: core.showPoints },
-      // Core draws no value labels for `custom.showValues: false`, its default. The cartesian default is `auto`.
-      showValues: 'never',
+      // Core `custom.showValues` is a switch, and off is its default. The cartesian default is `auto`.
+      showValues: custom.showValues === true ? 'always' : 'never',
       ...stacking.options,
       ...translateBarWidth(custom, drawsBars),
       // Core Time series fits a bar axis to the data (`uPlot.rangeNum` in `UPlotScaleBuilder`), and does not include

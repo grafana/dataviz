@@ -34,6 +34,16 @@ describe('webpack configuration', () => {
           uniqueName: target.id,
         })
       );
+      const [copy] = pluginsNamed(standalone.plugins, 'CopyPlugin');
+      const source = JSON.parse(fs.readFileSync(target.pluginJson, 'utf8'));
+      const manifest = JSON.parse(copy.patterns[0].transform());
+      expect(manifest).toEqual({
+        ...source,
+        id: target.id,
+        name: target.manifest?.name ?? source.name,
+        info: { ...source.info, description: target.manifest?.description ?? source.info?.description },
+      });
+      expect(JSON.parse(fs.readFileSync(target.pluginJson, 'utf8'))).toEqual(source);
       const [banner] = pluginsNamed(standalone.plugins, 'BannerPlugin');
       expect(banner.options.banner).toBe(`/* [create-plugin] plugin: ${target.id}@${version} */`);
     }
@@ -74,7 +84,11 @@ describe('webpack configuration', () => {
       expect(standalone.entry.module).toBe(path.join(root, 'src/modules/future/module.tsx'));
       expect(standalone.output.uniqueName).toBe('grafana-future-panel');
       const [copy] = pluginsNamed(standalone.plugins, 'CopyPlugin');
-      expect(copy.patterns[0]).toEqual({ from: 'modules/future/plugin.json', to: 'plugin.json' });
+      expect(copy.patterns[0]).toEqual({
+        from: 'modules/future/plugin.json',
+        to: 'plugin.json',
+        transform: expect.any(Function),
+      });
       const [banner] = pluginsNamed(standalone.plugins, 'BannerPlugin');
       expect(banner.options.banner).toContain('grafana-future-panel@4.5.6');
     } finally {
@@ -134,7 +148,7 @@ describe('webpack configuration', () => {
     expect(copyPlugins[0]).toEqual(
       expect.objectContaining({
         patterns: [
-          { from: 'modules/relations/plugin.json', to: 'plugin.json' },
+          { from: 'modules/relations/plugin.json', to: 'plugin.json', transform: expect.any(Function) },
           { from: 'modules/relations/img/logo.svg', to: 'img/logo.svg' },
           { from: 'modules/relations/img/relations-presets.png', to: 'img/relations-presets.png' },
           { from: 'modules/relations/img/relations-timeline.png', to: 'img/relations-timeline.png' },
