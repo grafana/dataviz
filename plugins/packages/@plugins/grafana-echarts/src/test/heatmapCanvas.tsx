@@ -47,6 +47,16 @@ export const leRowsFrame = toDataFrame({
   ],
 });
 
+/** A Matrix layout frame: a string field with the row names, and a numeric field for each column. */
+export const matrixFrame = toDataFrame({
+  fields: [
+    { name: 'row', type: FieldType.string, values: ['a', 'b', 'c'] },
+    { name: 'c1', type: FieldType.number, values: [1, 5, 9] },
+    { name: 'c2', type: FieldType.number, values: [3, 7, 2] },
+    { name: 'c3', type: FieldType.number, values: [8, 4, 6] },
+  ],
+});
+
 /**
  * Rows with a name and no `le` label. The bucket axis shows each name at the
  * center of its row.

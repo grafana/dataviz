@@ -4,6 +4,7 @@ import { type CartesianSingleValueSeriesType } from 'editor/types';
 import { cartesianChartModule } from 'lib/echarts/charts/cartesian';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { getTimeBandCount } from 'lib/echarts/converters/timeSeries';
+import { OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
 import { applyGrafanaFieldDefaults } from 'test/panel';
 import { type PanelOptions } from 'types';
 
@@ -180,6 +181,12 @@ describe('cartesian bars: axis label', () => {
   it('keeps containLabel enabled when no axis label is configured', () => {
     const option = build(context([categoryFrame()]));
     expect(option.grid).toMatchObject({ containLabel: true });
+  });
+
+  it('keeps the outer bounds with no bottom spacing on horizontal bars with an axis label', () => {
+    const option = build(context([labeledFrame(AxisPlacement.Left)], { orientation: VizOrientation.Horizontal }));
+    expect(option.grid).toMatchObject(OUTER_BOUNDS_GRID);
+    expect(option.grid).toMatchObject({ bottom: 0 });
   });
 
   it('does not add extra axis spacing when outerBoundsContain handles named axes', () => {

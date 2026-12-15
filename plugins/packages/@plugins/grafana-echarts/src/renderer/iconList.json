@@ -7,13 +7,18 @@
     "unicons/angle-left",
     "unicons/angle-right",
     "unicons/angle-up",
+    "unicons/arrow-down",
+    "unicons/arrow-up",
     "unicons/calendar-alt",
     "unicons/clipboard-alt",
     "unicons/clock-nine",
     "unicons/comment-alt",
     "unicons/compress-arrows",
     "unicons/copy",
+    "unicons/ellipsis-v",
     "unicons/exclamation-triangle",
+    "unicons/eye",
+    "unicons/filter",
     "unicons/info-circle",
     "unicons/link",
     "unicons/search",
@@ -21,6 +26,7 @@
     "unicons/search-plus",
     "unicons/spinner",
     "unicons/sync",
+    "unicons/text-fields",
     "unicons/times"
   ]
 }
