@@ -77,7 +77,11 @@ export function getSchemeGradient(field: Field, theme: GrafanaTheme2): SchemeGra
     const steps = config.thresholds?.steps ?? [];
     return steps.length > 0
       ? {
-          stops: steps.map((step) => stop(percent ? step.value / 100 : step.value, step.color)),
+          stops: steps.map((step) => {
+            // A saved dashboard has `null` for the base step, because JSON has no -Infinity.
+            const value = typeof step.value === 'number' ? step.value : -Infinity;
+            return stop(percent ? value / 100 : value, step.color);
+          }),
           discrete: true,
           ...(percent ? { range } : {}),
         }

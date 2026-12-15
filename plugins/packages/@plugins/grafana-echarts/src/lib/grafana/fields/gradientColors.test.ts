@@ -1,4 +1,12 @@
-import { createTheme, type Field, FieldColorModeId, type FieldConfig, FieldType, ThresholdsMode } from '@grafana/data';
+import {
+  createTheme,
+  type Field,
+  FieldColorModeId,
+  type FieldConfig,
+  FieldType,
+  type ThresholdsConfig,
+  ThresholdsMode,
+} from '@grafana/data';
 import { GraphGradientMode, ScaleDistribution } from '@grafana/schema';
 import { getHueGradientStops, getOpacityGradientStops, getSchemeGradient } from './gradientColors';
 
@@ -59,6 +67,22 @@ describe('getSchemeGradient', () => {
       discrete: true,
     });
   });
+
+  // A saved dashboard has `null` for the base step. As 0, the base is above a step below zero, and the axis from
+  // -100 to -10 with a step at -50 has one color.
+  it.each([ThresholdsMode.Absolute, ThresholdsMode.Percentage])(
+    'reads the null base step of a saved dashboard as -Infinity (%s)',
+    (mode) => {
+      const thresholds: ThresholdsConfig = JSON.parse(
+        `{"mode":"${mode}","steps":[{"color":"green","value":null},{"color":"red","value":-50}]}`
+      );
+      const gradient = getSchemeGradient(field({ custom: scheme, color: fromThresholds, thresholds }), theme);
+      expect(gradient?.stops).toEqual([
+        [-Infinity, color('green')],
+        [mode === ThresholdsMode.Percentage ? -0.5 : -50, color('red')],
+      ]);
+    }
+  );
 
   it('gives percentage threshold steps as fractions of the hard, then the soft limits', () => {
     const thresholds = { mode: ThresholdsMode.Percentage, steps };
