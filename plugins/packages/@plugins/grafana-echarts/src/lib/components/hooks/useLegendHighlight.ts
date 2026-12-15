@@ -1,7 +1,7 @@
 import { DataHoverClearEvent, DataHoverEvent, type EventBus } from '@grafana/data';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { type EChartsType } from 'lib/echarts/echarts';
-import { revealEdgeLabelsFor } from 'lib/echarts/relations/edgeLabels/reveal';
+import { revealEdgeLabelsForLegend } from 'lib/echarts/relations/edgeLabels/reveal';
 import { type RefObject, useCallback, useEffect, useRef } from 'react';
 
 /**
@@ -48,7 +48,7 @@ export function useLegendHighlight(
         chart.dispatchAction({ type: 'downplay', seriesIndex: 0, ...target });
       }
       if (activeRef.current.length > 0) {
-        revealEdgeLabelsFor(chart.getZr(), null);
+        revealEdgeLabelsForLegend(chart.getZr(), null);
       }
     }
     activeRef.current = [];
@@ -69,7 +69,11 @@ export function useLegendHighlight(
       // Show the hidden relations edge values of the first mark, as a hover on it does. Other charts have none.
       const [first] = targets;
       if (first != null) {
-        revealEdgeLabelsFor(chart.getZr(), { seriesIndex: 0, dataType: first.dataType, dataIndex: first.dataIndex[0] });
+        revealEdgeLabelsForLegend(chart.getZr(), {
+          seriesIndex: 0,
+          dataType: first.dataType,
+          dataIndex: first.dataIndex[0],
+        });
       }
       activeRef.current = targets;
     },
