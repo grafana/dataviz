@@ -186,7 +186,8 @@ The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candl
 - `custom.thresholdsStyle.mode`: the core option is `custom.thresholdsStyle`, an object.
 - `custom.pointSize`: with no value, the Renderer and core Time series draw points of different sizes. The other core panels do not have it.
 - The bar options in a `timeseries` and a `candlestick`: `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.
-- `barWidth`, `barRadius` and `xTickRotate` in a `barchart`: core Bar chart has other units or another name, and nobody compared them.
+- `barWidth` and `xTickRotate` in a `barchart`: core Bar chart has another unit or another name, and nobody compared them.
+- `barRadius` in a `barchart`: it is in px, and core Bar chart sets a share of the bar width. See the [Bar chart parity doc](../src/modules/cartesian/parity/barchart.md).
 - `xTickRotate` in a `histogram`: core Histogram does not have it.
 - The line options in a `barchart`, a `histogram` and a `candlestick`: `custom.transform`, `custom.lineStyle`, `custom.spanNulls`, `custom.fillBelowTo`, `custom.lineInterpolation`, `custom.showPoints` and `custom.showValues`. Core Bar chart and core Histogram do not have them, and nobody compared them with core Candlestick.
 - `custom.barAlignment` in a `barchart`, a `histogram` and a `candlestick`: the cartesian panel reads it only for bars on a time axis, and the three core panels do not have it.

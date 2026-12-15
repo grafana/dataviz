@@ -78,7 +78,9 @@ only when a field's `seriesType` override is `bar`.
 - Accepted difference (#911): bar radius is in px. Core sets it as a share of the
   bar width, 0 to 0.5. ECharts `itemStyle.borderRadius` of a bar takes only px,
   and the panel has only an estimate of the bar width before layout. A px radius
-  stays the same when the bar width changes.
+  stays the same until the bar is narrower than twice the radius. ECharts then
+  caps the radius at half the bar width, the same half circle as core 0.5. With
+  percent stacking, core draws square bars and this panel rounds the top bar.
 - Auto label size cannot measure the space above the tallest bar before layout,
   so the grid keeps one label row above the bars. Core hides the labels when no
   space is left.
