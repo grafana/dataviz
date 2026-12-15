@@ -37,6 +37,25 @@ const config = (): Configuration => ({
     new webpack.NormalModuleReplacementPlugin(/\/Monaco\/CodeEditor\.mjs$/, (resource) => {
       resource.request = path.resolve(process.cwd(), 'scripts/renderer-harness/codeEditor.mjs');
     }),
+    // The build fails if a chunk has a Monaco module. A minified bundle keeps no module path, so a test cannot find one
+    // in its text. `modules` of a concatenated module has the modules that webpack merged into it.
+    // https://webpack.js.org/api/compilation-hooks/#afterseal
+    (compiler) =>
+      compiler.hooks.thisCompilation.tap('NoMonaco', (compilation) =>
+        compilation.hooks.afterSeal.tap('NoMonaco', () => {
+          for (const chunk of compilation.chunks) {
+            const monaco = [...compilation.chunkGraph.getChunkModulesIterable(chunk)]
+              .flatMap((module) => (module as { modules?: webpack.Module[] }).modules ?? [module])
+              .map((module) => module.nameForCondition() ?? '')
+              .filter((file) => /[\\/]node_modules[\\/]@?monaco-editor[\\/]/.test(file));
+            if (monaco.length > 0) {
+              compilation.errors.push(
+                new webpack.WebpackError(`${chunk.name} has ${monaco.length} Monaco modules. The first: ${monaco[0]}`)
+              );
+            }
+          }
+        })
+      ),
   ],
   module: {
     rules: [

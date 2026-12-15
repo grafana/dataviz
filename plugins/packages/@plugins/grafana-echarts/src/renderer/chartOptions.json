@@ -451,6 +451,14 @@
         "core": { "root": "fieldConfig", "path": "custom.spanNulls" }
       },
       {
+        "path": "custom.insertNulls",
+        "description": "Show a gap where the time between values is more than the threshold. Applies to line series.",
+        "tier": "default",
+        "default": false,
+        "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] },
+        "core": { "root": "fieldConfig", "path": "custom.insertNulls" }
+      },
+      {
         "path": "custom.fillBelowTo",
         "description": "Fill the area between this series and another series. Applies to line series on a time axis.",
         "tier": "default",
@@ -1197,6 +1205,13 @@
         "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] }
       },
       {
+        "path": "custom.insertNulls",
+        "description": "Show a gap where the time between values is more than the threshold. Applies to line series.",
+        "tier": "default",
+        "default": false,
+        "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] }
+      },
+      {
         "path": "custom.fillBelowTo",
         "description": "Fill the area between this series and another series. Applies to line series on a time axis.",
         "tier": "default",
@@ -1845,6 +1860,13 @@
       {
         "path": "custom.spanNulls",
         "description": "Draw the line across null values. Applies to line series.",
+        "tier": "default",
+        "default": false,
+        "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] }
+      },
+      {
+        "path": "custom.insertNulls",
+        "description": "Show a gap where the time between values is more than the threshold. Applies to line series.",
         "tier": "default",
         "default": false,
         "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] }
@@ -2586,6 +2608,13 @@
         "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] }
       },
       {
+        "path": "custom.insertNulls",
+        "description": "Show a gap where the time between values is more than the threshold. Applies to line series.",
+        "tier": "default",
+        "default": false,
+        "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] }
+      },
+      {
         "path": "custom.fillBelowTo",
         "description": "Fill the area between this series and another series. Applies to line series on a time axis.",
         "tier": "default",
@@ -3292,6 +3321,13 @@
       {
         "path": "custom.spanNulls",
         "description": "Draw the line across null values. Applies to line series.",
+        "tier": "default",
+        "default": false,
+        "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] }
+      },
+      {
+        "path": "custom.insertNulls",
+        "description": "Show a gap where the time between values is more than the threshold. Applies to line series.",
         "tier": "default",
         "default": false,
         "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] }

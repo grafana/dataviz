@@ -25,7 +25,7 @@ If a result in this file changes, the test fails. Then change the test and this 
 
 ## What works
 
-Each line is an assertion of the test, but the `@grafana/runtime` line. The harness build holds that line: `webpack.renderer-harness.config.ts` fails the build if a module imports `@grafana/runtime`, and `pnpm run test:renderer-sandbox` runs that build.
+Each line is an assertion of the test, but the `@grafana/runtime` line and the Monaco line. The harness build holds those lines: `webpack.renderer-harness.config.ts` fails the build if a module imports `@grafana/runtime` or if the bundle has a Monaco module, and `pnpm run test:renderer-sandbox` runs that build.
 
 | Capability         | Result                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------- |
