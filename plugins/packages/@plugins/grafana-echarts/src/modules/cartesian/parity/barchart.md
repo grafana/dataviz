@@ -78,6 +78,11 @@ Core rules are in `prepConfig`
 | Hidden on one field of a unit             | the axis shows while one field is not hidden | the first field with a placement that is not Auto decides      | Accepted |
 | Hidden on the x field                     | hides the category axis                      | no effect                                                      | Accepted |
 
+The row "Right field with the unit of other fields" is the same as core `main` only. The core change is
+[grafana/grafana#138441](https://github.com/grafana/grafana/pull/138441), merged on 2026-12-07. Grafana 13.4.0
+and earlier draw one shared axis on the right for these fields. A stacked Right field stacks only with the other
+Right fields of its unit, because a stack is on one axis.
+
 The status stays Partial because of the three accepted differences. The Auto rule is deliberate: this panel is
 also the Time series panel, and a second unit on the right keeps the tick labels of the two units apart.
 

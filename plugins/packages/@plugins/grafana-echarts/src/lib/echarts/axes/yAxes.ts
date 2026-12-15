@@ -6,7 +6,12 @@ import { AXIS_FONT_SIZE } from 'lib/echarts/options/base';
 import { type AxisRange, type CartesianYAxes } from 'lib/echarts/axes/types';
 import { mergeAxisStyle } from 'lib/echarts/options/cartesian';
 import { getValueFormatter } from 'lib/echarts/style';
-import { getFieldConfigFromField, getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
+import {
+  getAxisGroupKey,
+  getFieldConfigFromField,
+  getFieldMinMax,
+  isRightAxisField,
+} from 'lib/grafana/fields/fieldConfig';
 import { getCoreYAxisTicks } from 'lib/echarts/axes/yTicks';
 import { fromSymlog, getSymlogRange, getSymlogTicks, toSymlog } from 'lib/echarts/axes/symlog';
 
@@ -19,15 +24,8 @@ const PERCENT_GROUP = '\0percent';
 
 type Side = 'left' | 'right';
 
-/**
- * Undefined/empty units collapse into one default group. A field placed on the right has its own group, and
- * thus its own axis and range, as core `prepConfig` in
- * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/barchart/utils.ts
- */
-const unitOf = (field: Field) => {
-  const { unit = '', custom } = getFieldConfigFromField(field);
-  return custom?.axisPlacement === AxisPlacement.Right ? `${unit}\0right` : unit;
-};
+/** The axis key of a field: its unit, and the Right placement. The stack id has the same key (`getFieldStackId`). */
+const unitOf = getAxisGroupKey;
 
 /**
  * The linear threshold of the symlog axis of each field, or `undefined` for a field on another scale. The first
@@ -51,17 +49,16 @@ export function getSymlogThresholds(fields: Field[], stacking: StackingMode): Ar
 }
 
 /**
- * Unit group of a field: its unit, or the shared percent group. A field that does not stack goes on the
- * percent axis when a stacked field has its unit, because core gives one scale to each unit
+ * Unit group of a field: its axis key, or the shared percent group. A field that does not stack goes on the
+ * percent axis when a stacked field has its axis key, because core gives one scale to each key
  * (`buildScaleKey` in
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/internal.ts).
+ * The Right fields have their own percent group, because their stack is not the stack of the other fields.
  */
 function unitGroupOf(field: Field, percentFields: Set<Field> | undefined): string {
-  if (percentFields?.has(field)) {
-    return PERCENT_GROUP;
-  }
   const unit = unitOf(field);
-  return percentFields && [...percentFields].some((stacked) => unitOf(stacked) === unit) ? PERCENT_GROUP : unit;
+  const percent = percentFields?.has(field) || [...(percentFields ?? [])].some((stacked) => unitOf(stacked) === unit);
+  return percent ? (isRightAxisField(field) ? `${PERCENT_GROUP}\0right` : PERCENT_GROUP) : unit;
 }
 
 /** Group fields by unit, preserving first-appearance order. */
@@ -252,7 +249,7 @@ export function buildCartesianYAxes(params: {
     }
 
     const representative = groupFields[0];
-    const percent = unit === PERCENT_GROUP;
+    const percent = unit.startsWith(PERCENT_GROUP);
     const formatter = getValueFormatter(
       percent
         ? { ...representative, display: undefined, config: { ...representative.config, unit: 'percentunit' } }
