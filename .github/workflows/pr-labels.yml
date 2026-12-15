@@ -2,7 +2,8 @@ name: PR labels
 
 # Adds the plugin/* , shared/* and area/* labels to a PR from the paths it
 # changes. The path rules are in .github/labeler.yml. Labels are only added,
-# never removed, so a label set by hand stays.
+# never removed, so a label set by hand stays. A path label removed by hand
+# comes back at the next run: the next push, or the next hour for a fork PR.
 
 on:
   pull_request:
@@ -37,25 +38,31 @@ jobs:
   # The run is on main: the action reads labeler.yml from main and only the
   # changed-file list from the PR, so no fork code runs.
   label-forks:
-    name: Label open fork PRs by changed paths
-    if: github.event_name != 'pull_request'
+    name: Label fork PRs by changed paths
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read # the action reads .github/labeler.yml through the API; no checkout
-      pull-requests: write # list open PRs, add labels to them
+      pull-requests: write # list PRs, add labels to them
     steps:
-      - name: List open fork PRs to main
+      # Open fork PRs, plus those merged in the last 2 hours: a PR merged
+      # between two hourly runs is otherwise never labelled.
+      - name: List fork PRs to main
         id: forks
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          since="$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
+          forks='.[] | select(.isCrossRepository) | .number'
           {
             echo 'numbers<<EOF'
             gh pr list --repo "$REPO" --base main --state open --limit 200 \
-              --json number,isCrossRepository --jq '.[] | select(.isCrossRepository) | .number'
+              --json number,isCrossRepository --jq "$forks"
+            gh pr list --repo "$REPO" --base main --state merged --limit 200 \
+              --search "merged:>=$since" --json number,isCrossRepository --jq "$forks"
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
 
