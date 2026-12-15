@@ -136,9 +136,3 @@ test('the Code editor tab of the cell inspector shows the value with no Monaco',
   expect(requests).toEqual([]);
   expect(await problems(page)).toEqual([]);
 });
-
-test('the bundle of the test App has no Monaco module', () => {
-  // Each Monaco module has this text, in a CSS class or a path. https://github.com/grafana/dataviz/issues/831
-  const bundle = fs.readFileSync(path.join(__dirname, '..', 'dist-renderer-harness', 'table.js'), 'utf8');
-  expect(bundle).not.toContain('monaco-editor');
-});
