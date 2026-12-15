@@ -131,6 +131,48 @@ describe('hierarchyChartModule.buildLegendItems visibility', () => {
   });
 });
 
+describe('hierarchyChartModule Hide in area by name', () => {
+  const hideAdmin = (value: { viz: boolean; legend: boolean; tooltip: boolean }): FieldConfigSource => ({
+    defaults: {},
+    overrides: [{ matcher: { id: 'byName', options: 'Admin' }, properties: [{ id: 'custom.hideFrom', value }] }],
+  });
+
+  it('drops the legend item of a node with the legend toggle; the node still draws', () => {
+    const items = hierarchyChartModule.buildLegendItems(
+      ctx(hideAdmin({ viz: false, legend: true, tooltip: false })),
+      []
+    );
+
+    expect(items.map((item) => [item.label, item.getItemKey?.(), item.disabled])).toEqual([
+      ['Sales', 'hierarchy-0', false],
+      ['IT', 'hierarchy-2', false],
+    ]);
+  });
+
+  it('gives an empty tooltip model for a node with the tooltip toggle', () => {
+    let model: TooltipModel | undefined;
+    const option = hierarchyChartModule.buildOption(
+      {
+        ...ctx(hideAdmin({ viz: false, legend: false, tooltip: true })),
+        tooltipSink: (emitted) => {
+          model = emitted;
+        },
+      },
+      { isGrafanaLegend: true }
+    );
+    const [series] = (option?.series ?? []) as Array<{
+      data: Array<{ name: string }>;
+      tooltip: { formatter: (param: unknown) => unknown };
+    }>;
+    const hover = (name: string) => series.tooltip.formatter({ name, data: series.data.find((n) => n.name === name) });
+
+    hover('Admin');
+    expect(model).toEqual({ header: { label: '', value: '' }, rows: [] });
+    hover('Sales');
+    expect(model?.header.label).toBe('Sales');
+  });
+});
+
 describe('hierarchyChartModule Fields option (#721)', () => {
   // The Fields option selects `errors`. Its fixed color and its data links must reach the chart.
   const table = (): DataFrame =>

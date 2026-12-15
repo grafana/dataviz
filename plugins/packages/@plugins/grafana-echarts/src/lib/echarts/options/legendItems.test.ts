@@ -50,6 +50,17 @@ const hiddenConfig = (hiddenName: string, allNames: string[]): FieldConfigSource
   return { defaults: {}, overrides: [override] };
 };
 
+/** A "Fields with name" override that sets only the legend toggle of "Hide in area". */
+const hideFromLegendConfig = (name: string): FieldConfigSource => ({
+  defaults: {},
+  overrides: [
+    {
+      matcher: { id: 'byName', options: name },
+      properties: [{ id: 'custom.hideFrom', value: { viz: false, legend: true, tooltip: false } }],
+    },
+  ],
+});
+
 const wideFrame = (): DataFrame =>
   toDataFrame({
     fields: [
@@ -224,6 +235,15 @@ describe('buildRadarLegendItems', () => {
     const stringsOnly = toDataFrame({ fields: [{ name: 'category', type: FieldType.string, values: ['a'] }] });
     expect(buildRadarLegendItems([stringsOnly], theme, fieldConfig)).toHaveLength(0);
   });
+
+  it('drops the item of a row that an override hides from the legend, and keeps the keys of the others', () => {
+    const items = buildRadarLegendItems([categoricalFrame()], theme, hideFromLegendConfig('south'));
+
+    expect(items.map((item) => [item.label, item.getItemKey?.()])).toEqual([
+      ['north', 'polygon-0'],
+      ['east', 'polygon-2'],
+    ]);
+  });
 });
 
 describe('buildPieLegendItems', () => {
@@ -296,6 +316,20 @@ describe('buildPieLegendItems', () => {
     // q1 is the only visible slice, so its share is 100%; the hidden q2 shows "-".
     expect(items[0].getDisplayValues?.()).toEqual([expect.objectContaining({ text: '100%' })]);
     expect(items[1].getDisplayValues?.()).toEqual([expect.objectContaining({ text: '-' })]);
+  });
+
+  it('drops the item of a slice that an override hides from the legend; the slice stays in the total', () => {
+    const items = buildPieLegendItems(
+      [categoricalFrame()],
+      theme,
+      ['percent'],
+      hideFromLegendConfig('q1'),
+      reduce('sum'),
+      noopReplace
+    );
+
+    expect(items.map((item) => [item.label, item.getItemKey?.(), item.disabled])).toEqual([['q2', 'slice-1', false]]);
+    expect(items[0].getDisplayValues?.()).toEqual([expect.objectContaining({ text: '71%' })]);
   });
 });
 

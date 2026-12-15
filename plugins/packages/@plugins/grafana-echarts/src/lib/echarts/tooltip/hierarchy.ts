@@ -1,6 +1,7 @@
 import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { formatPieShare } from 'lib/echarts/converters/pie';
 import { formatEChartsValue } from 'lib/echarts/style';
+import { isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 import {
   type HierarchyTooltipContext,
   type HierarchyTreeItem,
@@ -27,6 +28,10 @@ export function buildHierarchyTooltipModel(
   return (params) => {
     const param = Array.isArray(params) ? params[0] : params;
     const hovered = isHierarchyTreeItem(param?.data) ? param.data : undefined;
+    // A "Fields with name" override that names the node sets `hideFrom.tooltip`: the node draws, with no tooltip.
+    if (hovered && ctx.fieldConfig && isSeriesHiddenByName(ctx.fieldConfig, hovered.name, 'tooltip')) {
+      return { header: { label: '', value: '' }, rows: [] };
+    }
     // A node built from a single source row resolves that row's data links
     // against its value field (see `EChartsTooltip`). Nodes with no backing row
     // (aggregated flame-graph parents) render no footer.

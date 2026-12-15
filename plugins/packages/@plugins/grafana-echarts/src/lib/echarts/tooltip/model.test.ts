@@ -70,6 +70,19 @@ describe('buildTooltipModel', () => {
     expect(model.rows.map((row) => row.label)).toEqual(['A']);
   });
 
+  it('drops the dimension row of a field with hideFrom.tooltip (candlestick, boxplot)', () => {
+    const field = (name: string, tooltip: boolean) =>
+      toDataFrame({
+        fields: [{ name, type: FieldType.number, values: [1], config: { custom: { hideFrom: { tooltip } } } }],
+      }).fields[0];
+    const fields = [field('open', false), field('close', true)];
+    const model = buildTooltipModel(asParams({ seriesIndex: 0, dataIndex: 0, value: [0, 5, 7] }), resolveValue, {
+      multiValueDimensions: ['Open', 'Close'],
+      resolveField: ({ dimensionIndex }) => ({ field: fields[dimensionIndex ?? 0], rowIndex: 0 }),
+    });
+    expect(model.rows.map((row) => row.label)).toEqual(['Open']);
+  });
+
   it('builds a single-item model with the item name as the header value (core composition)', () => {
     const model = buildTooltipModel(asParams({ seriesName: 'A', name: 'x', value: 5 }), resolveValue);
     // The x value goes in `header.value` with an empty label, like core's

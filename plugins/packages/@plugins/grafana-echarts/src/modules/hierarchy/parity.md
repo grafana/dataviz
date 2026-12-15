@@ -97,18 +97,18 @@ The other series options are not panel options. The Grafana color scheme owns th
 The options apply to the value field: the `value` field of a flame graph frame, or the first number field of each
 flat frame. A by-value color scheme comes from the value field of the first frame.
 
-| Option                           | Effect                                                                                                                                                           |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Color scheme                     | Fixed color override: wins, by node name. By-value scheme (continuous, thresholds): each node from its value. Other schemes: each top-level node, as one series. |
-| Thresholds                       | Colors each node when the color scheme is "From thresholds".                                                                                                     |
-| Min / Max, Field min/max         | The range of a continuous color scheme.                                                                                                                          |
-| Unit, Decimals                   | Tooltip values, and the Value part of the Labels option. The percent has no decimals.                                                                            |
-| No value                         | Tooltip text of a node with no value.                                                                                                                            |
-| Value mappings                   | Tooltip text, and the color of a node with a by-value color scheme.                                                                                              |
-| Display name                     | The name of a node from a frame with no level (one frame for each series). **None** for a node that a text field or a label names, and for a flame graph frame.  |
-| Data links                       | The footer of a pinned tooltip, for a node with a source row. A parent node of the flat path has no row and no links.                                            |
-| Ad-hoc filters                   | The footer of a pinned tooltip, as the shared tooltip gives them.                                                                                                |
-| Hide in area (`custom.hideFrom`) | The legend toggle writes it. It hides a top-level node.                                                                                                          |
+| Option                           | Effect                                                                                                                                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Color scheme                     | Fixed color override: wins, by node name. By-value scheme (continuous, thresholds): each node from its value. Other schemes: each top-level node, as one series.                                             |
+| Thresholds                       | Colors each node when the color scheme is "From thresholds".                                                                                                                                                 |
+| Min / Max, Field min/max         | The range of a continuous color scheme.                                                                                                                                                                      |
+| Unit, Decimals                   | Tooltip values, and the Value part of the Labels option. The percent has no decimals.                                                                                                                        |
+| No value                         | Tooltip text of a node with no value.                                                                                                                                                                        |
+| Value mappings                   | Tooltip text, and the color of a node with a by-value color scheme.                                                                                                                                          |
+| Display name                     | The name of a node from a frame with no level (one frame for each series). **None** for a node that a text field or a label names, and for a flame graph frame.                                              |
+| Data links                       | The footer of a pinned tooltip, for a node with a source row. A parent node of the flat path has no row and no links.                                                                                        |
+| Ad-hoc filters                   | The footer of a pinned tooltip, as the shared tooltip gives them.                                                                                                                                            |
+| Hide in area (`custom.hideFrom`) | The legend toggle writes it. It hides a top-level node. In a "Fields with name" override that names a node, Legend removes the legend item of a top-level node, and Tooltip removes the tooltip of the node. |
 
 ## Options that do nothing
 

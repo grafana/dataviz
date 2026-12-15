@@ -326,8 +326,13 @@ function getKeptNames(rule: ConfigOverrideRule): string[] {
 
 /** Whether the `hideSeriesFrom` override actually hides from the viz. */
 function overrideHidesViz(rule: ConfigOverrideRule): boolean {
+  return overrideHidesFrom(rule, 'viz');
+}
+
+/** Whether the `custom.hideFrom` property of `rule` sets the toggle of `area`. */
+function overrideHidesFrom(rule: ConfigOverrideRule, area: keyof HideSeriesConfig): boolean {
   const value: unknown = rule.properties.find((p) => p.id === HIDE_FROM_PROP_ID)?.value;
-  return isHideSeriesConfig(value) && value.viz;
+  return isHideSeriesConfig(value) && value[area] === true;
 }
 
 /**
@@ -336,8 +341,13 @@ function overrideHidesViz(rule: ConfigOverrideRule): boolean {
  * field name (mirroring Grafana's `byName` matcher, which matches the field name
  * or its display name), not just the display title.
  */
-export function isSeriesHiddenByName(fieldConfig: FieldConfigSource, name: string): boolean {
-  return fieldConfig.overrides.some((rule) => matcherName(rule) === name && overrideHidesViz(rule));
+export function isSeriesHiddenByName(
+  fieldConfig: FieldConfigSource,
+  name: string,
+  // Row/series families read `legend` and `tooltip` here too: a row has no field for Grafana to set the toggle on.
+  area: keyof HideSeriesConfig = 'viz'
+): boolean {
+  return fieldConfig.overrides.some((rule) => matcherName(rule) === name && overrideHidesFrom(rule, area));
 }
 
 /**

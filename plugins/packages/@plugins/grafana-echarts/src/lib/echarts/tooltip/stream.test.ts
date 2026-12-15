@@ -91,6 +91,14 @@ describe('buildStreamTooltipModel', () => {
     expect(model.source).toBeUndefined();
   });
 
+  it('gives an empty model for a layer with hideFromTooltip, so no tooltip shows', () => {
+    const hidden = layers.map((layer) => ({ ...layer, hideFromTooltip: layer.name === 'error' }));
+    const build = buildStreamTooltipModel(hidden, ctx);
+
+    expect(build(param(2, [1000, 3, 'error'], 'error'))).toEqual({ header: { label: '', value: '' }, rows: [] });
+    expect(build(param(0, [1000, 1, 'debug'], 'debug')).rows).toHaveLength(1);
+  });
+
   it('reads the first param of an array (axis-trigger shape)', () => {
     const model = buildStreamTooltipModel(layers, ctx)([param(0, [1000, 1, 'debug'], 'debug')]);
 

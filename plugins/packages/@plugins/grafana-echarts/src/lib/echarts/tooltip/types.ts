@@ -1,4 +1,4 @@
-import { type Field, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
+import { type Field, type FieldConfigSource, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
 import { type VizTooltipOptions } from '@grafana/schema';
 import { type TooltipOption } from 'echarts/types/dist/shared';
 import { type TimelineMode } from 'lib/grafana/timeline/types';
@@ -300,6 +300,8 @@ export interface HierarchyTooltipContext {
   total?: number;
   /** The numeric fields sizing the nodes; the footer resolves the data links of the field of the node. */
   valueFields?: Field[];
+  /** The overrides that can hide the tooltip of a node by its name (`custom.hideFrom.tooltip`). */
+  fieldConfig?: FieldConfigSource;
 }
 
 /**

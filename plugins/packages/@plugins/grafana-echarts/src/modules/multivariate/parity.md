@@ -96,7 +96,9 @@ largest value is not above Min, each polygon draws at the center of that radar a
 takes the classic palette color of its row index, or a `byName` fixed-color override
 on its name. A "Hide in area" (`custom.hideFrom.viz`) override on a number field has
 no effect, because that field is an axis, not a polygon. Hide a row from the legend
-instead.
+instead. A `custom.hideFrom.legend` override with the "Fields with name" matcher that
+names a row removes the legend item of that row. A `custom.hideFrom.tooltip` override
+on a number field removes the tooltip row of that axis.
 
 ## Options reviewed and not added
 

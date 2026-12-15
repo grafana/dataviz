@@ -39,6 +39,10 @@ export interface PieSliceModel {
   color: string;
   /** Hidden via the legend visibility toggle; kept in the model so the legend can grey it. */
   hidden: boolean;
+  /** `custom.hideFrom.legend` of a "Fields with name" override that names the slice: no legend item. */
+  hideFromLegend?: boolean;
+  /** `custom.hideFrom.tooltip` of a "Fields with name" override that names the slice: no tooltip row. */
+  hideFromTooltip?: boolean;
   /**
    * A single-value numeric field carrying this slice's value plus the source
    * field's unit/decimals config, for the legend's calc columns

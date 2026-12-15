@@ -143,6 +143,23 @@ describe('streamChartModule', () => {
       ]);
     });
 
+    it('drops the item of a layer that an override hides from the legend; the layer still draws', () => {
+      const fieldConfig: FieldConfigSource = {
+        defaults: {},
+        overrides: [
+          {
+            matcher: { id: FieldMatcherID.byName, options: 'debug' },
+            properties: [{ id: 'custom.hideFrom', value: { viz: false, legend: true, tooltip: false } }],
+          },
+        ],
+      };
+      const items = streamChartModule.buildLegendItems(makeContext([wideFrame()], fieldConfig), []);
+
+      expect(items.map((item) => [item.label, item.getItemKey?.(), item.disabled])).toEqual([
+        ['error', 'stream-1', false],
+      ]);
+    });
+
     it('returns no items when there is no usable data', () => {
       expect(streamChartModule.buildLegendItems(makeContext([]), [])).toEqual([]);
     });

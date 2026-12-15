@@ -23,7 +23,7 @@ import { formatPieShare, getPieSliceTotal, resolvePieSlices } from 'lib/echarts/
 import { type PieSliceModel } from 'lib/echarts/converters/types';
 import { getFieldAxisSides } from 'lib/echarts/axes/yAxes';
 import { getFieldConfigFromField } from 'lib/grafana/fields/fieldConfig';
-import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
+import { getHiddenSeriesNames, isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 import { getCartesianSeriesColor } from 'lib/echarts/style';
 
 /**
@@ -176,7 +176,9 @@ export function buildRadarLegendItems(
   fieldConfig: FieldConfigSource
 ): VizLegendItem[] {
   const model = frameToMultivariate(series, theme, fieldConfig);
-  return (model?.items ?? []).map(({ name, rowIndex, color, hidden }) => ({
+  // A row is not a field, so a "Fields with name" override that names the row sets `hideFrom.legend`.
+  const listed = (model?.items ?? []).filter(({ name }) => !isSeriesHiddenByName(fieldConfig, name, 'legend'));
+  return listed.map(({ name, rowIndex, color, hidden }) => ({
     label: name,
     fieldName: name,
     color,
@@ -245,13 +247,20 @@ export function buildPieLegendItems(
   const slices = resolvePieSlices(series, theme, fieldConfig, reduceOptions, replaceVariables, timeZone, sort);
   const total = getPieSliceTotal(slices.filter((slice) => !slice.hidden));
 
-  return slices.map((slice, index) => ({
-    label: slice.name,
-    fieldName: slice.name,
-    color: slice.color,
-    yAxis: 1,
-    disabled: slice.hidden,
-    getItemKey: () => `slice-${index}`,
-    getDisplayValues: () => getPieLegendDisplayValues(slice, total, values, theme, timeZone),
-  }));
+  // A slice with `hideFrom.legend` has no item. The key stays the slice index.
+  return slices.flatMap((slice, index) =>
+    slice.hideFromLegend
+      ? []
+      : [
+          {
+            label: slice.name,
+            fieldName: slice.name,
+            color: slice.color,
+            yAxis: 1,
+            disabled: slice.hidden,
+            getItemKey: () => `slice-${index}`,
+            getDisplayValues: () => getPieLegendDisplayValues(slice, total, values, theme, timeZone),
+          },
+        ]
+  );
 }

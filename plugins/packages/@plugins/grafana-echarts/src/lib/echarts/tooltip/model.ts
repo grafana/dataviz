@@ -11,6 +11,7 @@ import {
   type TooltipRow,
   type TooltipRowOptions,
   type TooltipSink,
+  type TooltipSource,
   type TooltipValueFormatterResolver,
 } from 'lib/echarts/tooltip/types';
 
@@ -138,16 +139,33 @@ function expandMultiValueRows(
   resolveField: TooltipFieldResolver | undefined
 ): TooltipRow[] {
   const packed = Array.isArray(item.value) ? item.value : [];
-  return dimensions.map((label, dimension) => ({
-    color,
-    label,
-    value: formatEChartsValue(
-      packed[dimension + offset] ?? null,
-      resolveValueFormatter({ seriesIndex: item.seriesIndex, dataIndex: item.dataIndex, dimensionIndex: dimension })
-    ),
-    seriesIndex: item.seriesIndex,
-    source: resolveField?.({ seriesIndex: item.seriesIndex, dataIndex: item.dataIndex, dimensionIndex: dimension }),
-  }));
+  return dimensions.flatMap((label, dimension) => {
+    const source = resolveField?.({
+      seriesIndex: item.seriesIndex,
+      dataIndex: item.dataIndex,
+      dimensionIndex: dimension,
+    });
+    if (isHiddenFromTooltip(source)) {
+      return [];
+    }
+    return [
+      {
+        color,
+        label,
+        value: formatEChartsValue(
+          packed[dimension + offset] ?? null,
+          resolveValueFormatter({ seriesIndex: item.seriesIndex, dataIndex: item.dataIndex, dimensionIndex: dimension })
+        ),
+        seriesIndex: item.seriesIndex,
+        source,
+      },
+    ];
+  });
+}
+
+/** Core `custom.hideFrom.tooltip`: the field draws, but has no tooltip row. */
+function isHiddenFromTooltip(source: TooltipSource | undefined): boolean {
+  return source != null && getFieldConfigFromField(source.field).custom?.hideFrom?.tooltip === true;
 }
 
 /**
@@ -210,8 +228,7 @@ export function buildTooltipModel(
 
   const rows: TooltipRow[] = ordered.flatMap((item) => {
     const source = resolveField?.({ seriesIndex: item.seriesIndex, dataIndex: item.dataIndex });
-    // Core `custom.hideFrom.tooltip`: the series draws, but has no tooltip row.
-    if (source && getFieldConfigFromField(source.field).custom?.hideFrom?.tooltip === true) {
+    if (isHiddenFromTooltip(source)) {
       return [];
     }
     // Each row formats with its own field's formatter so per-field unit/decimals
