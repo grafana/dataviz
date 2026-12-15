@@ -33,5 +33,9 @@ steps again when a snapshot changed.
    legible on it.
 4. Read each PNG. A changed or new snapshot renders Expected | Actual | Diff in one image, so it is the before/after
    to hand the user. Include the paths in the summary.
+5. For the PR description, add `--publish` to step 3. The script commits the PNGs to the branch
+   `canvas-shots/<current branch>` with git plumbing (no checkout, no change to your branch, signed if `commit.gpgSign` is set), and writes the PR
+   markdown to `shots/pr-images.md`. It prints the `git push` command, and the images render after the push. Use
+   `--remote <name>` to push to a fork. A reviewer skips this step.
 
 Run it from a checkout with node_modules installed (needs `@playwright/test` + `npx playwright install chromium`).
