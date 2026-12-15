@@ -155,11 +155,7 @@
       "status": "supported"
     },
     "custom.showValues": {
-      "status": "cosmetic",
-      "values": {
-        "false": "supported"
-      },
-      "note": "The chart shows no values on the points."
+      "status": "supported"
     },
     "custom.pointSize": {
       "status": "supported"

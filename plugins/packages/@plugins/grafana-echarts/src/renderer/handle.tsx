@@ -9,6 +9,7 @@ import {
   type RenderHandle,
   type RenderOptions,
 } from '@grafana/viz-contract/renderer-api';
+import { type ChartReportSource } from 'lib/components/chartReportContext';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { type LegendOverrides, mergeLegendOverrides } from 'lib/grafana/fields/seriesConfig';
 import { zoomOutTimeRange } from 'lib/grafana/time/zoomOut';
@@ -25,6 +26,7 @@ import { RendererView } from './RendererView';
 import { StateReporter } from './stateReporter';
 import { toAbsoluteTimeRange, toTimeRangeRequest } from './timeRangeRequest';
 import { toImage } from './toImage';
+import { chartReport } from './toReport';
 import { toTimeRange } from './toPanelData';
 import { type LegendHook } from './toPanelProps';
 
@@ -69,6 +71,8 @@ class Renderer {
   /** `toolbarStart`, if it is an element (`renderer.85`). */
   private readonly toolbarStart: HTMLElement | undefined;
   private localRange: TimeRange | undefined;
+  /** What the chart report reads from the last draw (`renderer.102`). */
+  private reportSource: ChartReportSource | undefined;
 
   constructor(
     private readonly el: HTMLElement,
@@ -136,6 +140,33 @@ class Renderer {
         check();
         return image;
       });
+  }
+
+  /**
+   * `renderer.110`: the chart report in the state `ready`. The promise rejects as the promise of `toImage` does. It
+   * does not wait for a frame, so it settles also in a view that is hidden.
+   */
+  toReport(): Promise<string> {
+    const updates = this.updates;
+    return Promise.resolve().then(() => {
+      const ready = this.el.getAttribute('data-viz-state') === 'ready';
+      const prepared = this.prepared;
+      const source = this.reportSource;
+      if (this.destroyed || updates !== this.updates || !ready || prepared?.kind !== 'chart' || !source) {
+        throw new Error('toReport: the chart is not in the state ready, or update or destroy came first');
+      }
+      const panel = isRecord(this.spec) && isRecord(this.spec.panel) ? this.spec.panel : {};
+      const record = (value: unknown) => (isRecord(value) ? value : {});
+      return chartReport({
+        source,
+        panelType: String(panel.type ?? ''),
+        specOptions: record(panel.options),
+        specFieldConfig: record(panel.fieldConfig),
+        options: record(prepared.props.options),
+        fieldDefaults: record(prepared.props.fieldConfig.defaults),
+        theme: prepared.theme,
+      });
+    });
   }
 
   /** `renderer.62`: after `destroy`, a call does nothing. */
@@ -255,6 +286,10 @@ class Renderer {
     }
   };
 
+  private readonly onReportSource = (source: ChartReportSource) => {
+    this.reportSource = source;
+  };
+
   private readonly onCommit = (prepared: Prepared) => {
     this.committed = prepared;
   };
@@ -334,6 +369,7 @@ class Renderer {
         onPanelError={this.onPanelError}
         onRenderError={this.onRenderError}
         onChartInit={this.onChartInit}
+        onReportSource={this.onReportSource}
         timeNavigation={{
           localRange: this.localRange,
           onChangeTimeRange: this.onChangeTimeRange,
@@ -387,6 +423,10 @@ export function createRenderer(el: HTMLElement, spec: unknown, options?: RenderO
     setRefreshed: (id, ok, error) => renderer.setRefreshed(id, ok, error),
     setAnnotated: (id, ok, error) => renderer.setAnnotated(id, ok, error),
     toImage: () => renderer.toImage(),
+    toReport: () => renderer.toReport(),
     destroy: () => renderer.destroy(),
   };
 }
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
