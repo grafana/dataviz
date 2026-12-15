@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/grafana/dataviz/compare/grafana-echartsparttowhole-panel/v0.4.0...grafana-echartsparttowhole-panel/v0.5.0) (2026-12-15)
+
+
+### 🎉 Features
+
+* **echarts:** add Disconnect values to the cartesian panel ([#848](https://github.com/grafana/dataviz/issues/848)) ([fb44f2b](https://github.com/grafana/dataviz/commit/fb44f2b6fbf8305454663034ef486ce8603b768a))
+* **echarts:** draw a true symlog axis in the cartesian panel ([#849](https://github.com/grafana/dataviz/issues/849)) ([b164399](https://github.com/grafana/dataviz/commit/b16439969c5e91bfaafb0193dcd06b3cb0510196))
+
+
+### 🐛 Bug Fixes
+
+* **echarts:** keep the top-level color on deep sunburst rings ([#841](https://github.com/grafana/dataviz/issues/841)) ([d15d80d](https://github.com/grafana/dataviz/commit/d15d80ddb75ad121563ef00b3d7b65a8b5311495))
+
 ## [0.4.0](https://github.com/grafana/dataviz/compare/grafana-echartsparttowhole-panel/v0.3.0...grafana-echartsparttowhole-panel/v0.4.0) (2026-12-11)
 
 
