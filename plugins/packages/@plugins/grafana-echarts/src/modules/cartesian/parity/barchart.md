@@ -75,7 +75,10 @@ only when a field's `seriesType` override is `bar`.
   a time x-axis stays continuous (core Bar chart makes it ordinal), a time field
   is the x-axis before a string field, and a second unit draws its axis on the
   right (core Bar chart draws all Auto axes on the left).
-- Bar radius is in px: ECharts has no radius relative to the bar width.
+- Accepted difference (#911): bar radius is in px. Core sets it as a share of the
+  bar width, 0 to 0.5. ECharts `itemStyle.borderRadius` of a bar takes only px,
+  and the panel has only an estimate of the bar width before layout. A px radius
+  stays the same when the bar width changes.
 - Auto label size cannot measure the space above the tallest bar before layout,
   so the grid keeps one label row above the bars. Core hides the labels when no
   space is left.
