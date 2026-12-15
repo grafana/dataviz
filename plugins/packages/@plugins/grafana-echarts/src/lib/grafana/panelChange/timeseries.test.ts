@@ -439,6 +439,11 @@ describe('timeseriesCapability', () => {
     );
     expect(keys).toEqual(expect.arrayContaining(written));
   });
+
+  // The cartesian panel reads the switch for each field (#127).
+  it('gives custom.showValues the status supported', () => {
+    expect(timeseriesCapability.fieldConfig['custom.showValues']).toEqual({ status: 'supported' });
+  });
 });
 
 describe('the Time series change of custom.lineInterpolation', () => {
