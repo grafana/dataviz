@@ -11,6 +11,7 @@ import { TimeDragContext } from 'lib/components/TimeDragContext';
 import { TimeZoomOutContext } from 'lib/components/TimeZoomOutContext';
 import { TooltipActionContext } from 'lib/components/tooltip/tooltipActionContext';
 import React, { useEffect, useMemo } from 'react';
+import { AdapterView } from './AdapterView';
 import { type AnnotateController } from './annotate';
 import { CommitSignal } from './CommitSignal';
 import { dataIssueText } from './dataIssueText';
@@ -169,15 +170,16 @@ export const RendererView = ({
                       <TooltipActionContext.Provider value={pointAction}>
                         <PanelContextProvider value={panelContext}>
                           <AnnotationFormHostContext.Provider value={annotate}>
-                            {prepared.adapter.render({
-                              ...prepared.props,
-                              data: data ?? prepared.props.data,
-                              width,
-                              height: chartHeight,
-                              timeRange: timeNavigation?.localRange ?? prepared.props.timeRange,
-                              onChangeTimeRange: timeNavigation?.onChangeTimeRange ?? prepared.props.onChangeTimeRange,
-                              onReady,
-                            })}
+                            <AdapterView
+                              {...prepared.props}
+                              adapter={prepared.adapter}
+                              data={data ?? prepared.props.data}
+                              width={width}
+                              height={chartHeight}
+                              timeRange={timeNavigation?.localRange ?? prepared.props.timeRange}
+                              onChangeTimeRange={timeNavigation?.onChangeTimeRange ?? prepared.props.onChangeTimeRange}
+                              onReady={onReady}
+                            />
                           </AnnotationFormHostContext.Provider>
                         </PanelContextProvider>
                       </TooltipActionContext.Provider>
