@@ -390,6 +390,7 @@ export function buildCartesianSeries(
     data,
     color,
     zlevel,
+    constantLine,
     stack,
     formatValue,
     labelTexts,
@@ -425,6 +426,26 @@ export function buildCartesianSeries(
     ...(stack ? { stack } : {}),
     ...(label ? { label } : {}),
     ...(hover ? { triggerEvent: true } : {}),
+    // Core "Transform: Constant": a line across the plot with the line style of the series.
+    // https://echarts.apache.org/en/option.html#series-line.markLine
+    ...(constantLine
+      ? {
+          markLine: {
+            silent: true,
+            symbol: 'none',
+            label: { show: false },
+            animation: false,
+            // A mark line has its own layer option. The default is layer 0, not the layer of the series.
+            zlevel,
+            data: [
+              {
+                ...constantLine,
+                lineStyle: { type: 'solid' as const, ...getCartesianLineStyle(color, options.lineWidth, lineDash) },
+              },
+            ],
+          },
+        }
+      : {}),
     ...perf,
   };
   // Symbol types carry the scaled hover marker the tooltip's `highlight` dispatch

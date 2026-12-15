@@ -3,6 +3,7 @@ import { GraphTransform, ScaleDistribution, StackingMode } from '@grafana/schema
 import { toSymlog } from 'lib/echarts/axes/symlog';
 import {
   buildCartesianData,
+  firstValueOnly,
   getBarLabelTexts,
   getPerBarColors,
   resolveDrawnPositions,
@@ -17,7 +18,7 @@ const theme = createTheme();
 const formatValue: ValueFormatter = (value) => ({ text: `${value}`, suffix: ' u' });
 
 /** A bar source over `values`, with Grafana's field defaults (and display processor) applied. */
-const source = (values: number[], config: object = {}, extra: Partial<CartesianSeriesSource> = {}) => {
+const source = (values: Array<number | null>, config: object = {}, extra: Partial<CartesianSeriesSource> = {}) => {
   const [frame] = applyGrafanaFieldDefaults([
     toDataFrame({ fields: [{ name: 'v', type: FieldType.number, values, config }] }),
   ]);
@@ -195,6 +196,24 @@ describe('resolveSeriesValues', () => {
     );
     expect(stacked.barGaps).toEqual({ barCategoryGap: '3%', barGap: '3%' });
     expect(line).toEqual({ data: [1] });
+  });
+
+  it('gives a "Constant" line series a line at its first value, and a bar series none', () => {
+    const config = { custom: { transform: GraphTransform.Constant } };
+    const [line, bar] = resolveSeriesValues(
+      [source([null, 4, null], config, { isBar: false }), source([4], config)],
+      layout,
+      {} as PanelOptions,
+      theme
+    );
+    expect(line.constantLine).toEqual({ yAxis: 4 });
+    expect(bar.constantLine).toBeUndefined();
+  });
+});
+
+describe('firstValueOnly', () => {
+  it('keeps the first value that is not null', () => {
+    expect(firstValueOnly([null, 4, 7, null, 2])).toEqual([null, 4, null, null, null]);
   });
 
   it('sizes no labels automatically when the plot size is unknown', () => {

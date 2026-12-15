@@ -139,6 +139,20 @@ export function isNegativeY(field: Field): boolean {
 }
 
 /**
+ * Core Time series `custom.transform: constant`: the series draws a line across the plot at its first value
+ * (see `constantLine` of `resolveSeriesValues`). A bar series ignores it.
+ */
+export function isConstant(field: Field, isBar: boolean): boolean {
+  return !isBar && getFieldConfigFromField(field).custom?.transform === GraphTransform.Constant;
+}
+
+/** The values of a "Constant" series: only the first value stays, as core `preparePlotData2`. */
+export function firstValueOnly(values: Array<number | null>): Array<number | null> {
+  const first = values.findIndex((value) => value != null);
+  return values.map((value, i) => (i === first ? value : null));
+}
+
+/**
  * Value label text for each point of a bar series. Percent stacking labels the
  * share with the `percentunit` unit, as core `prepConfig`; otherwise the label is
  * the field value with its unit, decimals and value mappings.
@@ -294,7 +308,11 @@ export function resolveSeriesValues(
       connected: source.connected,
     });
     if (!source.isBar) {
-      return { data };
+      // The drawn value, so the line of a "Constant" series is at the symlog position on a symlog axis.
+      const constant = isConstant(source.field, false) ? drawn[i].find((value) => value != null) : undefined;
+      return constant == null
+        ? { data }
+        : { data, constantLine: layout.horizontal ? { xAxis: constant } : { yAxis: constant } };
     }
     return { data, labelTexts: labelTexts[i], labelFontSize, barGaps };
   });

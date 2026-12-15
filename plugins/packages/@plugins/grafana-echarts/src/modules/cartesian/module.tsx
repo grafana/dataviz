@@ -125,12 +125,19 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       commonOptionsBuilder.addAxisConfig(builder, {});
       // Core "Transform: Negative Y": the series draws below zero, and its
       // tooltip and value labels keep the field value. See `isNegativeY`.
+      // Core "Transform: Constant": a line or point series draws one line across
+      // the plot at its first value. See `isConstant`.
       builder.addSelect({
         path: 'transform',
         name: 'Transform',
         category: ['Graph styles'],
         settings: {
           options: [
+            {
+              value: GraphTransform.Constant,
+              label: 'Constant',
+              description: 'Show the first value as a constant line',
+            },
             {
               value: GraphTransform.NegativeY,
               label: 'Negative Y',
