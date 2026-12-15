@@ -83,20 +83,24 @@ describe('readAnnotations tooltip content', () => {
     ]);
   });
 
-  it('reads the id as a string and the dashboard of a saved annotation, and no id for an event of a query', () => {
+  it('reads the id as a string only for a truthy id with a dashboard, as core', () => {
     const annotations = readAnnotations(
       [
         frame([
-          { name: 'time', type: FieldType.time, values: [100, 200] },
-          { name: 'id', type: FieldType.number, values: [7, null] },
-          { name: 'dashboardUID', type: FieldType.string, values: ['dash', null] },
+          { name: 'time', type: FieldType.time, values: [100, 200, 300, 400] },
+          // A saved annotation, no id, the `id` column of a query (no dashboard), and an alert rule from Loki (id 0).
+          { name: 'id', type: FieldType.number, values: [7, null, 1, 0] },
+          { name: 'dashboardUID', type: FieldType.string, values: ['dash', null, null, 'dash'] },
         ]),
       ],
       theme
     );
+    const none = { id: undefined, dashboardUID: undefined };
     expect(annotations.map(({ id, dashboardUID }) => ({ id, dashboardUID }))).toEqual([
       { id: '7', dashboardUID: 'dash' },
-      { id: undefined, dashboardUID: undefined },
+      none,
+      none,
+      none,
     ]);
   });
 });

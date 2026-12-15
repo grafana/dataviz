@@ -28,11 +28,12 @@ export interface ResolvedAnnotation {
   /** The index of the frame of the event in the frames that draw: its row of multi-lane markers. */
   lane?: number;
   /**
-   * The id of an annotation that Grafana saved, for edit and delete. An event of a query has no id
-   * (core `AnnotationTooltip2`).
+   * The id of an annotation that Grafana saved, for edit and delete. Set only with `dashboardUID`, and never
+   * for the id 0, as core.
+   * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/timeseries/plugins/annotations/getAnnotationTooltip.tsx
    */
   id?: string;
-  /** The dashboard of the annotation: the argument of `PanelContext.canEditAnnotations`. */
+  /** The dashboard of a saved annotation: the argument of `PanelContext.canEditAnnotations`. */
   dashboardUID?: string;
 }
 
@@ -89,9 +90,12 @@ export function readAnnotations(frames: DataFrame[] | undefined, theme: GrafanaT
         tags: asTags(tags?.values[i]),
         ...(linkFields.length > 0 ? { links: { fields: linkFields, rowIndex: i } } : {}),
         lane,
-        // Grafana gives the id as a number. `AnnotationEventUIModel.id` is a string.
-        ...(id?.values[i] != null && id.values[i] !== '' ? { id: String(id.values[i]) } : {}),
-        ...(asText(dashboardUID?.values[i]) !== undefined ? { dashboardUID: asText(dashboardUID?.values[i]) } : {}),
+        // As core, only an event with a truthy id and a dashboard is a saved annotation. An event of a query can
+        // have an `id` column, and an alert rule from Loki has the id 0: an edit or a delete of those would change
+        // an annotation that is not related. Grafana gives the id as a number; `AnnotationEventUIModel.id` is a string.
+        ...(id?.values[i] && asText(dashboardUID?.values[i]) !== undefined
+          ? { id: String(id.values[i]), dashboardUID: asText(dashboardUID?.values[i]) }
+          : {}),
       });
     }
     return events;

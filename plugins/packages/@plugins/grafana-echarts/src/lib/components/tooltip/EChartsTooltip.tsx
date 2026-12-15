@@ -290,9 +290,9 @@ const getStyles = (theme: GrafanaTheme2) => ({
  * and the data links of the annotation frame in the footer. The tooltip is under the marker.
  * The footer of a data tooltip has an "Add annotation" button when the caller gives `annotate`.
  * The header of a pinned annotation that Grafana saved has the "Edit" and "Delete" buttons, as core
- * `AnnotationTooltip2`, when `PanelContext.canEditAnnotations` and `canDeleteAnnotations` permit. Difference
+ * `AnnotationTooltip`, when `PanelContext.canEditAnnotations` and `canDeleteAnnotations` permit. Difference
  * from core: the buttons show only after a click on the marker pins the tooltip.
- * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/timeseries/plugins/annotations2/AnnotationTooltip2.tsx
+ * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/timeseries/plugins/annotations/AnnotationTooltip.tsx
  */
 export const EChartsTooltip: React.FC<Props> = ({
   state,
@@ -420,7 +420,7 @@ export const EChartsTooltip: React.FC<Props> = ({
       );
     }
   }
-  // As core: an annotation with no id (an event of a query) has no buttons.
+  // As core: only an annotation that Grafana saved has the buttons (see `readAnnotations`).
   const { annotation } = model;
   const saved = annotation?.saved;
   const canEdit = editAnnotation != null && canEditAnnotations?.(saved?.dashboardUID) === true;

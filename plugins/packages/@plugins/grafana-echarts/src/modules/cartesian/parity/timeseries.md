@@ -211,8 +211,10 @@ byValue + bySeries).
   on Grafana 13.2.0. Dashboard: `provisioning/dashboards/cartesian/cartesian-annotations.json`.
 - **Edit and delete an annotation**, as core. A click on a marker pins its tooltip. The header
   of the pinned tooltip has an "Edit" button when `PanelContext.canEditAnnotations` is true, and
-  a "Delete" button when `PanelContext.canDeleteAnnotations` is true. Only an annotation that
-  Grafana saved has an id, and thus the buttons: an event of an annotation query has none. Edit
+  a "Delete" button when `PanelContext.canDeleteAnnotations` is true. As core, only an
+  annotation that Grafana saved has the buttons: its event has an id that is not 0, and a
+  `dashboardUID`. An event of an annotation query has no buttons, also when the query returns
+  an `id` column. Edit
   opens the editor with the text and the tags, and Save sends the event to
   `PanelContext.onAnnotationUpdate`. Delete calls `PanelContext.onAnnotationDelete` with no
   confirmation, as core. Differences from core: the buttons show only on the pinned tooltip
