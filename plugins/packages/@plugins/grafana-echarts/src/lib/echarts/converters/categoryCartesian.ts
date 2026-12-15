@@ -17,7 +17,13 @@ import {
   resolveFieldStack,
   resolveFieldStyleOptions,
 } from 'lib/echarts/converters/fieldOverrides';
-import { findColorByField, resolveDrawnPositions, resolveSeriesValues } from 'lib/echarts/converters/cartesianValues';
+import {
+  findColorByField,
+  constantValues,
+  isConstant,
+  resolveDrawnPositions,
+  resolveSeriesValues,
+} from 'lib/echarts/converters/cartesianValues';
 import { type CartesianLayout, type CategoryCartesianData } from 'lib/echarts/converters/types';
 import { resolvePanelStacking } from 'lib/echarts/options/bars';
 import { buildCartesianSeries } from 'lib/echarts/options/cartesian';
@@ -77,8 +83,9 @@ export function categoryCartesianToEChartsOption(
     theme
   );
 
-  const echartsSeries: CartesianOption['series'] = model.series.map(({ name, color, values }, i) => {
+  const echartsSeries: CartesianOption['series'] = model.series.map(({ name, color }, i) => {
     const { resolvedType, stacked } = sources[i];
+    const values = sources[i].drawnValues ?? sources[i].values;
     // The field style (line width, fill opacity, point size and show points) wins over the panel option.
     const seriesOptions = resolveFieldStyleOptions(sources[i].field, options);
     return buildCartesianSeries(
@@ -124,7 +131,7 @@ function resolveCategorySource(
   const stacked = isBar && resolveFieldStack(field, resolvePanelStacking(options) !== StackingMode.None);
   return {
     field,
-    values,
+    ...(isConstant(field, isBar) ? constantValues(values) : { values, drawnValues: undefined }),
     resolvedType,
     isBar,
     stacked,

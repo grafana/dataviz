@@ -55,6 +55,8 @@ export interface CartesianSeriesInput {
   data: LineSeriesOption['data'];
   color: string | undefined;
   zlevel: number | undefined;
+  /** A "Constant" series: where its line crosses the value axis (see `isConstant`). */
+  constantLine?: { xAxis: number } | { yAxis: number };
   stack?: string;
   /** The source field's Grafana value formatter, used by the "Show values" labels. */
   formatValue?: ValueFormatter;

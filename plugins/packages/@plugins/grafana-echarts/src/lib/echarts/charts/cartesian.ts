@@ -1,7 +1,7 @@
 import { getDuplicateFieldIssue, getFieldShapeIssue, getTextNumberIssue } from './dataShape';
 import { type Field } from '@grafana/data';
 import { BarAlignment, StackingMode } from '@grafana/schema';
-import { type BarSeriesOption } from 'echarts';
+import { type BarSeriesOption, type MarkLineComponentOption } from 'echarts';
 import {
   type CartesianAxisOption,
   type XAXisOption,
@@ -573,11 +573,20 @@ function cartesianThresholdMarks(ctx: CartesianContext, horizontal: boolean): Th
  * Attach threshold overlays to the first series so the horizontal lines/regions
  * paint once on the shared y-axis rather than being duplicated per series.
  */
-function attachThresholdMarks<T>(series: T[], marks: ThresholdMarks | undefined): T[] {
+function attachThresholdMarks<T extends object>(series: T[], marks: ThresholdMarks | undefined): T[] {
   if (!marks || series.length === 0) {
     return series;
   }
-  return [{ ...series[0], ...marks }, ...series.slice(1)];
+  // The first series keeps the line of its "Constant" transform, and the layer of that line (see
+  // `buildCartesianSeries`).
+  const first: { markLine?: MarkLineComponentOption } = series[0];
+  const constant = first.markLine?.data ?? [];
+  const markLine = marks.markLine && {
+    ...marks.markLine,
+    ...first.markLine,
+    data: [...constant, ...(marks.markLine.data ?? [])],
+  };
+  return [{ ...series[0], ...marks, ...(markLine ? { markLine } : {}) }, ...series.slice(1)];
 }
 
 export const cartesianChartModule: ChartModule = {

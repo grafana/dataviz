@@ -125,12 +125,19 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       commonOptionsBuilder.addAxisConfig(builder, {});
       // Core "Transform: Negative Y": the series draws below zero, and its
       // tooltip and value labels keep the field value. See `isNegativeY`.
+      // Core "Transform: Constant": a line or point series draws one line across
+      // the plot at its first value. See `isConstant`.
       builder.addSelect({
         path: 'transform',
         name: 'Transform',
         category: ['Graph styles'],
         settings: {
           options: [
+            {
+              value: GraphTransform.Constant,
+              label: 'Constant',
+              description: 'Show the first value as a constant line',
+            },
             {
               value: GraphTransform.NegativeY,
               label: 'Negative Y',
@@ -166,8 +173,8 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       // ECharts markLine/markArea overlays. Grouped with the standard Thresholds
       // category so it sits beside the steps editor. The option list is Grafana's
       // own `graphFieldOptions.thresholdsDisplayModes` (used by the core time
-      // series panel), which already omits the out-of-scope per-value `Series`
-      // mode. `getGraphFieldOptions()` is called (rather than the deprecated
+      // series panel), which omits the schema value `series`, which core does
+      // not draw. `getGraphFieldOptions()` is called (rather than the deprecated
       // `graphFieldOptions` constant) so its translated labels load correctly.
       builder.addSelect({
         path: thresholdsStyleModePath,
