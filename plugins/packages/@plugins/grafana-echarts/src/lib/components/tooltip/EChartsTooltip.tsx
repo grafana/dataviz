@@ -304,7 +304,8 @@ export const EChartsTooltip: React.FC<Props> = ({
   maxHeight,
 }) => {
   // Hooks must run before any early return (Rules of Hooks).
-  const { onAddAdHocFilter, canEditAnnotations, canDeleteAnnotations, onAnnotationDelete } = usePanelContext();
+  const { onAddAdHocFilter, canEditAnnotations, canDeleteAnnotations, onAnnotationUpdate, onAnnotationDelete } =
+    usePanelContext();
   const action = useContext(TooltipActionContext);
   const styles = useStyles2(getStyles);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -423,7 +424,9 @@ export const EChartsTooltip: React.FC<Props> = ({
   // As core: only an annotation that Grafana saved has the buttons (see `readAnnotations`).
   const { annotation } = model;
   const saved = annotation?.saved;
-  const canEdit = editAnnotation != null && canEditAnnotations?.(saved?.dashboardUID) === true;
+  // With no update handler, a save of the editor stores nothing, so there is no "Edit" button.
+  const canEdit =
+    editAnnotation != null && onAnnotationUpdate != null && canEditAnnotations?.(saved?.dashboardUID) === true;
   const canDelete = onAnnotationDelete != null && canDeleteAnnotations?.(saved?.dashboardUID) === true;
   return (
     <Portal>

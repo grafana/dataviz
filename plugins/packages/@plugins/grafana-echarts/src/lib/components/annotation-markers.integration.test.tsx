@@ -306,7 +306,7 @@ describe('annotation marker tooltip', () => {
       family: 'cartesian',
       annotations: [saved],
       options: { ...panelOptions, tooltip: { mode: TooltipDisplayMode.Single, sort: SortOrder.None } },
-      panelContext: { canEditAnnotations: () => true },
+      panelContext: { canEditAnnotations: () => true, onAnnotationUpdate: jest.fn() },
     });
     const [x, y] = markerCenter(chart, 1);
     await dispatch(chart, 'mousemove', x, y);
