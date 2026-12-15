@@ -15,8 +15,8 @@ Core Time series exposes the full graph field config (draw style, line width,
 fill, points, stacking, per-axis config) plus the standard field-config set. This
 module keeps the standard field-config set and most of the graph field config:
 axis, line style, line interpolation, line width, fill opacity, gradient mode (Opacity and Hue),
-fill below to, bar alignment, points, stacking and Connect null values. The gaps are the gradient mode Scheme
-and Disconnect values (see "Graph styles"). The module also reads the core option paths,
+fill below to, bar alignment, points, stacking, Connect null values and Disconnect values. The gap is the gradient
+mode Scheme (see "Graph styles"). The module also reads the core option paths,
 so a switch from core Time series keeps the settings ([panelChange](../../../lib/grafana/panelChange/timeseries.ts)).
 
 ## Panel options
@@ -39,30 +39,39 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 
 ## Graph styles (core custom field config)
 
-| Core Grafana option                                                        | ECharts equivalent                                                                                                    | Status        |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------- |
-| Style (lines/bars/points), line interpolation                              | `seriesType` (line/bar/scatter); per-field `lineInterpolation` -> ECharts `smooth` / `step`                           | Supported     |
-| Line width, fill opacity                                                   | `lineWidth`, `fillOpacity` (panel options, Default tier, and per field) -> `lineStyle.width`, `areaStyle.opacity`     | Supported     |
-| Line style (solid, dash, dots)                                             | per-field `lineStyle` (`LineStyleEditor`)                                                                             | Supported     |
-| Gradient mode                                                              | per-field `gradientMode`: None, Opacity and Hue on line series. Scheme draws as None; bars draw no gradient           | Partial       |
-| Fill below to                                                              | per-field `fillBelowTo` (override only): a band of two hidden stacked line series; not for stacked series or two axes | Partial       |
-| Bar alignment                                                              | per-field `barAlignment`: a bar series of Before or After is on a hidden x axis, moved by the ECharts `barGap`        | Supported     |
-| Transform (Negative Y)                                                     | per-field `transform`; Constant is not supported                                                                      | Partial       |
-| Connect null values                                                        | per-field `spanNulls` (Default tier): `true` -> `connectNulls`; a threshold (ms) spans shorter gaps                   | Supported     |
-| Disconnect values                                                          | none                                                                                                                  | Not supported |
-| Show points, point size                                                    | `showPoints` -> `series.showSymbol`, `pointSize` -> `symbolSize` (Default tier, and per field)                        | Supported     |
-| Stack series                                                               | panel `stacking` (none/normal/percent), per-field `stackSeries` and `stackGroup` (bars; lines on a time axis)         | Supported     |
-| Axis placement                                                             | per-field `axisPlacement`                                                                                             | Supported     |
-| Axis: label, width, soft min/max, centered zero, color, border, grid lines | `commonOptionsBuilder.addAxisConfig`, read in `buildCartesianYAxes`                                                   | Supported     |
-| Axis: scale (linear, log)                                                  | per-field `scaleDistribution`; symlog draws as linear                                                                 | Partial       |
-| Show thresholds (thresholds style)                                         | per-field `thresholdsStyle.mode`; the `series` mode does not color the series                                         | Partial       |
-| Hide in area (viz/legend/tooltip)                                          | `custom.hideFrom` (via `addHideFrom`)                                                                                 | Supported     |
+| Core Grafana option                                                        | ECharts equivalent                                                                                                    | Status    |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------- |
+| Style (lines/bars/points), line interpolation                              | `seriesType` (line/bar/scatter); per-field `lineInterpolation` -> ECharts `smooth` / `step`                           | Supported |
+| Line width, fill opacity                                                   | `lineWidth`, `fillOpacity` (panel options, Default tier, and per field) -> `lineStyle.width`, `areaStyle.opacity`     | Supported |
+| Line style (solid, dash, dots)                                             | per-field `lineStyle` (`LineStyleEditor`)                                                                             | Supported |
+| Gradient mode                                                              | per-field `gradientMode`: None, Opacity and Hue on line series. Scheme draws as None; bars draw no gradient           | Partial   |
+| Fill below to                                                              | per-field `fillBelowTo` (override only): a band of two hidden stacked line series; not for stacked series or two axes | Partial   |
+| Bar alignment                                                              | per-field `barAlignment`: a bar series of Before or After is on a hidden x axis, moved by the ECharts `barGap`        | Supported |
+| Transform (Negative Y)                                                     | per-field `transform`; Constant is not supported                                                                      | Partial   |
+| Connect null values                                                        | per-field `spanNulls` (Default tier): `true` -> `connectNulls`; a threshold (ms) spans shorter gaps                   | Supported |
+| Disconnect values                                                          | per-field `insertNulls`: a threshold (ms) adds a null row at each longer gap between two rows (`insertNullRows`)      | Supported |
+| Show points, point size                                                    | `showPoints` -> `series.showSymbol`, `pointSize` -> `symbolSize` (Default tier, and per field)                        | Supported |
+| Stack series                                                               | panel `stacking` (none/normal/percent), per-field `stackSeries` and `stackGroup` (bars; lines on a time axis)         | Supported |
+| Axis placement                                                             | per-field `axisPlacement`                                                                                             | Supported |
+| Axis: label, width, soft min/max, centered zero, color, border, grid lines | `commonOptionsBuilder.addAxisConfig`, read in `buildCartesianYAxes`                                                   | Supported |
+| Axis: scale (linear, log)                                                  | per-field `scaleDistribution`; symlog draws as linear                                                                 | Partial   |
+| Show thresholds (thresholds style)                                         | per-field `thresholdsStyle.mode`; the `series` mode does not color the series                                         | Partial   |
+| Hide in area (viz/legend/tooltip)                                          | `custom.hideFrom` (via `addHideFrom`)                                                                                 | Supported |
 
 Connect null values follows core `nullToUndefThreshold`. A threshold leaves the connected null rows out of the
 ECharts series data, and the tooltip maps each point back to its frame row. The frame values do not change. On a
 category axis, a threshold is not supported: the line breaks at each null, and the panel shows a warning notice.
 Dashboard: [cartesian-span-nulls.json](../../../../provisioning/dashboards/cartesian/cartesian-span-nulls.json)
 (ECharts and core pairs). Tests: `span-nulls.canvas.test.tsx`, `span-nulls.integration.test.tsx`, `spanNulls.test.ts`.
+
+Disconnect values follows core `applyNullInsertThreshold`, with these differences. The chart adds one null row for
+each gap, and core adds one for each threshold in the gap: the line is the same. The interval of the query is not a
+threshold. The fields of one frame share their rows, so the smallest threshold of the frame breaks each line of the
+frame, where core ignores different thresholds in one frame. Connect null values then decides if the line connects
+across the new null row, as in core. Dashboard:
+[cartesian-disconnect-values.json](../../../../provisioning/dashboards/cartesian/cartesian-disconnect-values.json)
+(ECharts and core pairs). Tests: `insertNulls.test.ts`, `insert-nulls.integration.test.tsx`,
+`insert-nulls.canvas.test.tsx`.
 
 Gradient mode follows core `UPlotSeriesBuilder` and `gradientFills.ts`. Opacity fills the area with a gradient from
 the series color at the fill opacity to transparent, and the line is solid. Hue draws the line and the fill with a
@@ -126,7 +135,7 @@ byValue + bySeries).
   field as `bar` over others as `line`) via the `seriesType` override.
 - Bar alignment: each x axis draws its own cursor line in the All tooltip mode. The lines are at the same time when
   the series have the same times, so they look as one line. Series with different times can show two lines.
-- The remaining gaps are the gradient mode Scheme, Disconnect values,
+- The remaining gaps are the gradient mode Scheme,
   the symlog scale, Show values on points, annotation clustering and annotation edit/delete.
   The source of truth for a switch from core Time series is
   [capabilities/timeseries.json](../../../lib/grafana/panelChange/capabilities/timeseries.json).

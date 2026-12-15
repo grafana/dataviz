@@ -659,18 +659,13 @@ describe('scoreHierarchy', () => {
     expect(scoreHierarchy(summaryOf(categoryFrame(4, 4)))).toBe(VisualizationSuggestionScore.Good);
   });
 
-  it('does not fit a multi-point time series', () => {
+  it('does not fit one time series: it is one node', () => {
     expect(scoreHierarchy(summaryOf(timeFrame(1, 3)))).toBeUndefined();
   });
 
-  // The asymmetry with part-to-whole, which *does* fit this shape: hierarchy has no
-  // `reduceOptions`, so `frameToHierarchy` would emit one node per timestamp
-  // instead of one node per series.
-  it('does not fit a multi-frame time series, unlike part-to-whole', () => {
-    const summary = summaryOf(...multiSeriesTimeFrames(5, 200));
-
-    expect(scorePartToWhole(summary)).toBe(VisualizationSuggestionScore.Good);
-    expect(scoreHierarchy(summary)).toBeUndefined();
+  // The Calculation option reduces each series to one node, as it gives one slice in part-to-whole.
+  it('fits a multi-frame time series, as part-to-whole does', () => {
+    expect(scoreHierarchy(summaryOf(...multiSeriesTimeFrames(5, 200)))).toBe(VisualizationSuggestionScore.Good);
   });
 });
 

@@ -165,7 +165,7 @@ export const EChart: React.FC<Props> = ({
     };
   }, [instanceRef, onChartInit, devicePixelRatio]);
 
-  const treemapRootRef = useTreemapDrillDown(isPreview ? null : chart);
+  const treemapRoot = useTreemapDrillDown(isPreview ? null : chart);
   const pan = useContext(TimeDragContext);
   // Add an annotation from the chart, as core Time series: ctrl/cmd + click or drag, or the
   // tooltip's "Add annotation" button. Only when the dashboard lets the user add annotations
@@ -187,7 +187,7 @@ export const EChart: React.FC<Props> = ({
     tooltipSink,
     reportTooltipTrigger,
     relationsViewRef,
-    treemapRootRef,
+    treemapRoot,
     replacedStateRef,
   });
 

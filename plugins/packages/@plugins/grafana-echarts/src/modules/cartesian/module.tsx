@@ -36,6 +36,7 @@ import { addCartesianPointSizeOptions } from 'lib/grafana/editor/cartesian/point
 import { showIfBarOption, showIfLineOption } from 'lib/grafana/editor/cartesian/series-types';
 import { addCartesianLineInterpolationFieldConfig } from 'lib/grafana/editor/cartesian/line-interpolation';
 import { addCartesianLineStyleFieldConfig } from 'lib/grafana/editor/cartesian/line-style';
+import { addCartesianInsertNullsFieldConfig } from 'lib/grafana/editor/cartesian/insert-nulls';
 import { addCartesianSpanNullsFieldConfig } from 'lib/grafana/editor/cartesian/span-nulls';
 import { addCartesianValueLabelOptions } from 'lib/grafana/editor/cartesian/value-labels';
 import { addCartesianXTickLabelOptions } from 'lib/grafana/editor/cartesian/x-tick-labels';
@@ -146,6 +147,9 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
 
       // Core "Connect null values" of line series: Never, Always or a gap threshold.
       addCartesianSpanNullsFieldConfig(builder);
+
+      // Core "Disconnect values" of line series: Never or a gap threshold.
+      addCartesianInsertNullsFieldConfig(builder);
 
       // Core "Fill below to" of line series: the fill stops at another series. Override only.
       addCartesianFillBelowToFieldConfig(builder);

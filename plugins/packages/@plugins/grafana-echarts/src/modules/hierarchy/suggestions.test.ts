@@ -129,4 +129,16 @@ describe('hierarchySuggestionsSupplier', () => {
 
     expect(result!.every((suggestion) => suggestion.cardOptions?.maxSeries === PREVIEW_MAX_SERIES)).toBe(true);
   });
+
+  // Long series names do not fit on a card. The panel that the user makes from the card keeps its labels.
+  it('hides the labels on each preview card only', () => {
+    const result = hierarchySuggestionsSupplier(getPanelDataSummary([flameGraphFrame()]));
+
+    for (const suggestion of result!) {
+      expect(suggestion.options).not.toHaveProperty('displayLabels');
+      const preview = { ...suggestion };
+      suggestion.cardOptions?.previewModifier?.(preview);
+      expect(preview.options?.displayLabels).toEqual([]);
+    }
+  });
 });
