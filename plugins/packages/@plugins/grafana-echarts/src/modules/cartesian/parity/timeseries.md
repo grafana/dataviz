@@ -81,7 +81,8 @@ the gradient. Scheme draws the line and the fill with the colors of the color sc
 `getScaleGradientFn`. The color scheme "From thresholds" gives one color band for each threshold step: at the value
 of the step, or at a percent of the gradient range. A continuous color scheme gives its colors, spread evenly over the
 gradient range. The gradient range is the Min and Max of the field, then the soft min and max, then the data range of
-the series on the same y axis. Scheme with a fixed color draws as None, as core, and Scheme on a symlog axis draws as
+the series on the same y axis. On a log axis, a color at 0 or below is one decade below the axis minimum, as uPlot.
+Scheme with a fixed color draws as None, as core, and Scheme on a symlog axis draws as
 None. Bars draw no gradient. A Fill below to band has the gradient of its series.
 With Opacity and no Fill opacity, the band is the series color at 35. Core draws a gradient from 35 to
 transparent. Dashboard:

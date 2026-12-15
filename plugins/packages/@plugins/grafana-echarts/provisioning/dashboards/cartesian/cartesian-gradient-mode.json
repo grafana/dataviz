@@ -942,6 +942,78 @@
       ],
       "title": "Core: Scheme, classic palette",
       "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. The continuous color scheme Green-Yellow-Red with a soft min of 0 and a soft max of 60, on a log axis of base 10. The value 0 has no position on a log axis, so the gradient starts one decade below the axis minimum, as uPlot.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "continuous-GrYlRd" },
+          "custom": {
+            "gradientMode": "scheme",
+            "axisSoftMin": 0,
+            "axisSoftMax": 60,
+            "scaleDistribution": { "type": "log", "log": 10 }
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 104 },
+      "id": 27,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" },
+        "seriesType": "line",
+        "lineWidth": 2,
+        "fillOpacity": 50,
+        "performance": { "showPoints": "never" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "ECharts: Scheme, log axis with a color stop at 0",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. The continuous color scheme Green-Yellow-Red with a soft min of 0 and a soft max of 60, on a log axis of base 10. The value 0 has no position on a log axis, so the gradient starts one decade below the axis minimum, as uPlot.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "continuous-GrYlRd" },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 50,
+            "gradientMode": "scheme",
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "axisSoftMax": 60,
+            "scaleDistribution": { "type": "log", "log": 10 }
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 104 },
+      "id": 28,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "Core: Scheme, log axis with a color stop at 0",
+      "type": "timeseries"
     }
   ],
   "refresh": "",

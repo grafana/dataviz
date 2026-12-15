@@ -77,12 +77,16 @@ export function getScaleGradientStops(
   // An infinite stop is at the end of the axis: the first threshold step is at -Infinity.
   const px = (i: number) => {
     const value = stops[i][0];
-    return Math.round(toPx(value === -Infinity ? scaleMin : value === Infinity ? scaleMax : value));
+    // An infinite stop is at the end of the axis: the first threshold step is at -Infinity.
+    const position = toPx(value === -Infinity ? scaleMin : value === Infinity ? scaleMax : value);
+    // 0 or less has no position on a log axis. Core draws it one decade below the axis minimum (uPlot `clampScale`):
+    // https://github.com/leeoniya/uPlot/blob/1.6.32/src/opts.js
+    return Math.round(Number.isFinite(position) ? position : toPx(scaleMin / 10));
   };
   const from = px(first);
   const to = px(last);
-  // One color: one stop, or two ends at the same px. Also for a px that is not a number (a value of 0 on a log axis),
-  // which the canvas does not accept.
+  // One color: one stop, or two ends at the same px. Also for a px that is not a number, which the canvas does
+  // not accept.
   if (first === last || from === to || !Number.isFinite(from) || !Number.isFinite(to)) {
     const color = stops[last]?.[1] ?? 'transparent';
     return {
@@ -120,6 +124,8 @@ function isColorStyle(style: unknown): style is { color?: unknown } {
  */
 export function registerLinePlotGradients(): void {
   registerUpdateLifecycle('series:beforeupdate', (ecModel) => {
+    // The data range of each value axis, for this update: each series and each style of the axis reads it one time.
+    const dataRanges = new Map<object, [number, number]>();
     ecModel.eachSeriesByType('line', (seriesModel) => {
       const plot = seriesModel.coordinateSystem?.getArea?.();
       if (!plot) {
@@ -138,6 +144,10 @@ export function registerLinePlotGradients(): void {
           const base = baseAxis.scale.getExtent()[0];
           // The range of the shown series on the same value axis, with the stacked values of a series in a stack.
           const dataRange = (): [number, number] => {
+            const known = dataRanges.get(axis);
+            if (known) {
+              return known;
+            }
             let min = Infinity;
             let max = -Infinity;
             ecModel.eachSeries((other) => {
@@ -150,7 +160,10 @@ export function registerLinePlotGradients(): void {
                 max = Math.max(max, high);
               }
             });
-            return max > min ? [min, max] : [scale[0], scale[1]];
+            // A flat series, or no data: the range of the axis, as core.
+            const range: [number, number] = max > min ? [min, max] : [scale[0], scale[1]];
+            dataRanges.set(axis, range);
+            return range;
           };
           const { from, to, colorStops } = getScaleGradientStops(
             style.color.scaleGradient,

@@ -66,13 +66,51 @@ describe('getScaleGradientStops', () => {
     expect(getScaleGradientStops(scheme, scale, () => [10, 90], toPx)).toMatchObject({ from: 180, to: 80 });
   });
 
-  it('gives one color when a px is not a number', () => {
+  describe('a stop at 0 on a log axis, which has no position', () => {
+    /** A log axis from 1 (px 200) to 100 (px 0). */
+    const logScale: [number, number] = [1, 100];
+    const logPx = (value: number) => 200 - 100 * Math.log10(value);
+
+    // Core draws the value one decade below the axis minimum (uPlot `clampScale`): 0.1 is at px 300.
+    it('starts a continuous scheme one decade below the axis minimum', () => {
+      const colors: Array<[number, string]> = [
+        [0, 'green'],
+        [1, 'red'],
+      ];
+      const scheme = { stops: colors, discrete: false, range: { min: 0, max: 10 } };
+      expect(getScaleGradientStops(scheme, logScale, noData, logPx)).toEqual({
+        from: 300,
+        to: 100,
+        colorStops: [
+          { offset: 0, color: 'green' },
+          { offset: 1, color: 'red' },
+        ],
+      });
+    });
+
+    it('keeps the band of a threshold step at 0', () => {
+      const steps: Array<[number, string]> = [
+        [-Infinity, 'green'],
+        [0, 'yellow'],
+        [10, 'red'],
+      ];
+      const { from, to, colorStops } = getScaleGradientStops({ stops: steps, discrete: true }, logScale, noData, logPx);
+      expect({ from, to }).toEqual({ from: 300, to: 100 });
+      expect(colorStops).toEqual([
+        { offset: 0, color: 'yellow' },
+        { offset: 1, color: 'yellow' },
+        { offset: 1, color: 'red' },
+      ]);
+    });
+  });
+
+  it('gives one color when no value has a position', () => {
     const colors: Array<[number, string]> = [
       [0, 'green'],
       [1, 'red'],
     ];
     const scheme = { stops: colors, discrete: false, range: { min: 0, max: 60 } };
-    const { from, to, colorStops } = getScaleGradientStops(scheme, [1, 100], noData, Math.log);
+    const { from, to, colorStops } = getScaleGradientStops(scheme, scale, noData, () => NaN);
     expect([from, to].every(Number.isFinite)).toBe(true);
     expect(colorStops.map((stop) => stop.color)).toEqual(['red', 'red']);
   });
