@@ -30,6 +30,12 @@ export const hierarchyDefaultOptions: ECBasicOption = {
   ...createBaseOptions(),
 };
 
+/**
+ * The name of the virtual hierarchy root: the first item of the drill-down breadcrumb. A click on it
+ * goes back to the top level. The sunburst drill down (#727) uses the same words.
+ */
+export const HIERARCHY_ROOT_LABEL = 'All';
+
 /** Context needed to build a hierarchy series (colors + tooltip formatting). */
 export interface HierarchySeriesContext extends HierarchyChartContext {
   // The numeric fields sizing the nodes (see `getHierarchyValueFields`). The Color
@@ -218,6 +224,7 @@ export function getTreemapSeries(data: HierarchyData, ctx: HierarchySeriesContex
   const sort = ctx.options.sort ?? SortOrder.Descending;
   return {
     type: 'treemap',
+    name: HIERARCHY_ROOT_LABEL,
     roam: false,
     // The levels that the chart shows at one time. A click on a parent shows the levels below it.
     // https://echarts.apache.org/en/option.html#series-treemap.leafDepth
@@ -240,14 +247,15 @@ export function getTreemapSeries(data: HierarchyData, ctx: HierarchySeriesContex
       ...(headerFormatter && { formatter: headerFormatter }),
     },
     itemStyle: { borderWidth: 1, gapWidth: 1, borderColor: ctx.theme.colors.background.primary },
-    // The first level is the hidden tree root: no header and no border.
+    // The first level is the hidden virtual root: no header, no tile label and no border.
+    // With no visible top-level node, ECharts draws the virtual root as a leaf tile.
     // https://echarts.apache.org/en/option.html#series-treemap.levels
-    levels: [{ upperLabel: { show: false }, itemStyle: { borderWidth: 0 } }],
-    // The trail of the drill down. A click on an item zooms back out, so it is
-    // always shown.
+    levels: [{ upperLabel: { show: false }, label: { show: false }, itemStyle: { borderWidth: 0 } }],
+    // The trail of the drill down. The top level has only the virtual root, so `useChartOption` shows
+    // the breadcrumb only after a drill down.
     // https://echarts.apache.org/en/option.html#series-treemap.breadcrumb
     breadcrumb: {
-      show: true,
+      show: false,
       itemStyle: {
         color: ctx.theme.colors.background.secondary,
         textStyle: { color: ctx.theme.colors.text.primary },
@@ -281,6 +289,7 @@ export function getSunburstSeries(data: HierarchyData, ctx: HierarchySeriesConte
   const sort = ctx.options.sort ?? SortOrder.Descending;
   return {
     type: 'sunburst',
+    name: HIERARCHY_ROOT_LABEL,
     radius: [0, '95%'],
     nodeClick: false,
     ...(label && { label }),

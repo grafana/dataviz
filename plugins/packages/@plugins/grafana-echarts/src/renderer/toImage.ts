@@ -87,10 +87,16 @@ export async function toImage(
     }
   });
   // A copy of a canvas is empty, so an image of the canvas replaces it. The adapter can give that image at `scale`.
+  // With `null`, the image of another canvas shows this one, and a second copy makes each transparent color stronger.
   const canvases = view.querySelectorAll('canvas');
   copy.querySelectorAll('canvas').forEach((canvas, index) => {
+    const src = canvasImage?.(canvases[index], scale);
+    if (src === null) {
+      canvas.remove();
+      return;
+    }
     const img = document.createElement('img');
-    img.src = canvasImage?.(canvases[index], scale) ?? canvases[index].toDataURL();
+    img.src = src ?? canvases[index].toDataURL();
     img.style.cssText = canvas.style.cssText;
     canvas.replaceWith(img);
   });

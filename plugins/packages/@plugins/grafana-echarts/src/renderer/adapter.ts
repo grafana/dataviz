@@ -64,8 +64,8 @@ export interface Adapter {
   /** Draws the panel. Each call must give an element of the same component, so that React keeps its state. */
   render: (props: AdapterProps) => ReactElement;
   /**
-   * The data URL of `canvas` at `scale`, for `toImage` of the handle. With no result, the image has the pixels of
-   * the canvas on screen.
+   * The data URL of `canvas` at `scale`, for `toImage` of the handle. With `undefined`, the image has the pixels of
+   * the canvas on screen. With `null`, the image has no `canvas`: the data URL of another canvas shows it.
    */
-  canvasImage?: (canvas: HTMLCanvasElement, scale: number) => string | undefined;
+  canvasImage?: (canvas: HTMLCanvasElement, scale: number) => string | null | undefined;
 }
