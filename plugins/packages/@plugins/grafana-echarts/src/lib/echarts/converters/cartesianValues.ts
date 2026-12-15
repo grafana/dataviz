@@ -103,7 +103,7 @@ export function resolveDrawnValues(
 
 /**
  * The y position where each source draws each point: the drawn value (see `resolveDrawnValues`), plus the
- * values below it for a source in a stack.
+ * values below it for a source in a stack. A "Constant" source has the position of its line at each point.
  */
 export function resolveDrawnPositions(
   sources: CartesianValueSource[],
@@ -115,7 +115,14 @@ export function resolveDrawnPositions(
     const tops = stack.map((values, k) => values.map((_, point) => stackTop(stack, k, point)));
     indexes.forEach((index, k) => (positions[index] = tops[k]));
   }
-  return positions;
+  // The line of a "Constant" series is at its one drawn value at each point, so the hover finds the line there.
+  return positions.map((values, i) => {
+    if (!isConstant(sources[i].field, sources[i].isBar)) {
+      return values;
+    }
+    const line = values.find((value) => value != null) ?? null;
+    return values.map(() => line);
+  });
 }
 
 /**
