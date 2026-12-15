@@ -1,5 +1,4 @@
 import {
-  colorManipulator,
   createTheme,
   type Field,
   FieldColorModeId,
@@ -245,6 +244,39 @@ describe('getTreemapSeries by-series color schemes', () => {
   });
 });
 
+describe('getTreemapSeries label contrast', () => {
+  it('gives each colored node the theme contrast text for its tile color', () => {
+    const [total, io] = nodesOf(getTreemapSeries(data, ctx(fixedColorOverride('io', '#fade2a'))));
+
+    expect(total.label?.color).toBe(theme.colors.getContrastText(getPaletteColorByIndex(0, theme)));
+    expect(io.label?.color).toBe(theme.colors.getContrastText('#fade2a'));
+  });
+
+  it('colors deeper inherited-color labels from their parent color without setting itemStyle', () => {
+    const [total] = nodesOf(
+      getTreemapSeries(data, ctx(noOverrides, TooltipDisplayMode.Single, modeField(FieldColorModeId.Fixed, '#fade2a')))
+    );
+    const render = total.children?.[0];
+
+    expect(render?.itemStyle).toBeUndefined();
+    expect(render?.label?.color).toBe(theme.colors.getContrastText('#fade2a'));
+  });
+
+  it('colors every label from its node with a by-value scheme', () => {
+    const [total] = nodesOf(getTreemapSeries(data, ctx(noOverrides, TooltipDisplayMode.Single, byValueField())));
+    const render = total.children?.[0];
+
+    expect(render?.label?.color).toBe(theme.colors.getContrastText(render?.itemStyle?.color ?? ''));
+  });
+
+  it('keeps the theme primary text color when a tile fill is not a color', () => {
+    const [total, io] = nodesOf(getTreemapSeries(data, ctx(fixedColorOverride('total', 'not-a-color'))));
+
+    expect(total.label?.color).toBe(theme.colors.text.primary);
+    expect(io.label?.color).toBe(theme.colors.getContrastText(getPaletteColorByIndex(1, theme)));
+  });
+});
+
 describe('getSunburstSeries top-level colors', () => {
   it('applies a fixed-color override to the matching top-level node', () => {
     const nodes = nodesOf(getSunburstSeries(data, ctx(fixedColorOverride('io', '#abcdef'))));
@@ -276,7 +308,7 @@ describe('getSunburstSeries theme colors', () => {
     expect(render?.label?.color).toBe(theme.colors.getContrastText(render?.itemStyle?.color ?? ''));
   });
 
-  it('colors each deeper ring a lighter shade of its parent, with a contrast label', () => {
+  it('gives each deeper ring the color of its parent, with a contrast label', () => {
     const deep: HierarchyData = {
       roots: [
         {
@@ -289,11 +321,32 @@ describe('getSunburstSeries theme colors', () => {
     const [total] = nodesOf(getSunburstSeries(deep, ctx(noOverrides)));
     const render = total.children?.[0];
     const draw = render?.children?.[0];
-    const renderColor = colorManipulator.lighten(getPaletteColorByIndex(0, theme), 0.25);
+    const totalColor = getPaletteColorByIndex(0, theme);
 
-    expect(render?.itemStyle?.color).toBe(renderColor);
-    expect(render?.label?.color).toBe(theme.colors.getContrastText(renderColor));
-    expect(draw?.itemStyle?.color).toBe(colorManipulator.lighten(renderColor, 0.25));
+    expect(render?.itemStyle?.color).toBe(totalColor);
+    expect(render?.label?.color).toBe(theme.colors.getContrastText(totalColor));
+    expect(draw?.itemStyle?.color).toBe(totalColor);
+    expect(draw?.label?.color).toBe(theme.colors.getContrastText(totalColor));
+  });
+
+  it('keeps the top-level color on the outer ring of a deep tree', () => {
+    const deepNode = (depth: number): HierarchyData['roots'][number] => ({
+      name: `level-${depth}`,
+      value: depth + 1,
+      ...(depth > 0 ? { children: [deepNode(depth - 1)] } : {}),
+    });
+    const deep: HierarchyData = { roots: [deepNode(11)] };
+    const totalColor = getPaletteColorByIndex(0, theme);
+    const [total] = nodesOf(getSunburstSeries(deep, ctx(noOverrides)));
+
+    let outer = total;
+    for (let depth = 0; depth < 11; depth++) {
+      outer = outer.children![0];
+    }
+
+    expect(total.itemStyle?.color).toBe(totalColor);
+    expect(outer.itemStyle?.color).toBe(totalColor);
+    expect(outer.label?.color).toBe(theme.colors.getContrastText(totalColor));
   });
 
   it('keeps the parent color and the theme text color for a fill that is not a color', () => {
@@ -501,5 +554,11 @@ describe('hierarchy ECharts options', () => {
   it('Levels shown: sets the treemap leafDepth, with a default of 5', () => {
     expect(getTreemapSeries(data, withOptions({})).leafDepth).toBe(5);
     expect(getTreemapSeries(data, withOptions({ hierarchyLeafDepth: 2 })).leafDepth).toBe(2);
+  });
+
+  it('names the virtual root All and hides the treemap breadcrumb at the top level', () => {
+    expect(getTreemapSeries(data, withOptions({})).name).toBe('All');
+    expect(getTreemapSeries(data, withOptions({})).breadcrumb).toMatchObject({ show: false });
+    expect(getSunburstSeries(data, withOptions({})).name).toBe('All');
   });
 });

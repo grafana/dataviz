@@ -131,9 +131,12 @@ for each config:
   that a panel ships the scope `echarts`, not the scope of the chart type it was made for; a change to the
   standalone build tooling that both panels ship uses the scope `build`. The scopes are lowercase, and
   `.github/scripts/pr-title.sh` rejects a `feat` or `fix` title with an uppercase scope. `deps` is the
-  scope that Renovate gives to an update of a runtime dependency (`fix(deps): ...`). Four limits:
+  scope that Renovate gives to an update of a runtime dependency (`fix(deps): ...`). An update of a dev
+  dependency uses `chore(deps): ...`, which the panel changelogs hide. Four limits:
   - Renovate gives a security update the title `fix(security/<severity>/<path>): ...`. That scope is not
-    in the list. Change the scope of the PR title to `deps` before the merge.
+    in the list, and `.github/scripts/pr-title.sh` rejects a `feat` or `fix` title whose scope starts with
+    `security/` with a message to use `fix(deps)` for a runtime dependency or `chore(deps)` for a dev
+    dependency. Change the scope of the PR title before the merge.
   - A breaking change (`!` or a `BREAKING CHANGE` footer) is in the changelog with any scope.
   - The version bump still counts every commit that passes the path filter. A `feat(gauge)` and a
     `fix(relations)` together give a minor version, with only the fix in the changelog.
@@ -261,8 +264,9 @@ not release it yet: a person sets the version and starts `npm-publish.yml`.
 
 1. A PR changes `version` in the `package.json` of the package. npm rejects a version that it already has.
 2. After the merge, start the workflow on `main`: `gh workflow run npm-publish.yml --repo grafana/dataviz --ref main`.
-3. The job tests and builds the package, packs it with `pnpm pack`, and publishes the tarball with
-   `npm publish`. The version is then public, with a provenance statement.
+3. The job tests and builds the package, packs it with `pnpm pack`, fails if the tarball has no
+   `dist/index.js` or `dist/index.d.ts`, and then publishes the tarball with `npm publish`. The version is
+   then public, with a provenance statement.
 
 **There is no npm token.** The job logs in with its GitHub OIDC token
 ([npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers)). npm accepts the token because the

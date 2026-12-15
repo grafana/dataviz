@@ -1,18 +1,24 @@
 import {
   createTheme,
   type DataFrame,
+  dateTime,
   type Field,
   type FieldConfigSource,
   FieldType,
   type SystemConfigOverrideRule,
   toDataFrame,
 } from '@grafana/data';
+import { seriesTypePath } from 'editor/constants';
+import { type MultiValueSeriesType } from 'editor/types';
+import { type ChartContext } from 'lib/echarts/charts/types';
 import {
+  buildMultiValueCartesianLegendItems,
   buildPieLegendItems,
   buildRadarLegendItems,
   buildTimeSeriesLegendItems,
   getCalcDisplayValues,
 } from 'lib/echarts/options/legendItems';
+import { type PanelOptions } from 'types';
 
 const theme = createTheme();
 
@@ -61,6 +67,42 @@ const categoricalFrame = (): DataFrame =>
       { name: 'q2', type: FieldType.number, values: [40, 50, 60], config: { displayName: 'q2' } },
     ],
   });
+
+const boxplotContext = (fixedColor?: string): ChartContext<MultiValueSeriesType> => {
+  const from = dateTime(0);
+  const to = dateTime(60_000);
+  const overrides: FieldConfigSource['overrides'] = fixedColor
+    ? [
+        {
+          matcher: { id: 'byName', options: 'api' },
+          properties: [{ id: 'color', value: { mode: 'fixed', fixedColor } }],
+        },
+      ]
+    : [];
+  return {
+    frames: [
+      toDataFrame({
+        name: 'api',
+        fields: [
+          { name: 'category', type: FieldType.string, values: ['a'] },
+          ...['min', 'q1', 'median', 'q3', 'max'].map((name) => ({
+            name,
+            type: FieldType.number,
+            values: [1],
+          })),
+        ],
+      }),
+    ],
+    theme,
+    timeZone: 'utc',
+    timeRange: { from, to, raw: { from, to } },
+    options: { [seriesTypePath]: 'boxplot' } as PanelOptions,
+    seriesType: 'boxplot',
+    formatValue: (value) => ({ text: value == null ? '' : String(value) }),
+    replaceVariables: (value: string) => value,
+    fieldConfig: { defaults: {}, overrides },
+  };
+};
 
 const numberField = (values: Array<number | null>): Field =>
   toDataFrame({
@@ -150,6 +192,16 @@ describe('buildTimeSeriesLegendItems', () => {
     });
 
     expect(buildTimeSeriesLegendItems([noTime], theme, [], fieldConfig)).toHaveLength(0);
+  });
+});
+
+describe('buildMultiValueCartesianLegendItems', () => {
+  it('uses the solid stroke color for a boxplot legend swatch', () => {
+    const items = buildMultiValueCartesianLegendItems(boxplotContext('#123456'));
+
+    expect(items).toHaveLength(1);
+    expect(items[0].label).toBe('api');
+    expect(items[0].color).toBe('#123456');
   });
 });
 

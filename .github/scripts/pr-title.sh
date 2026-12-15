@@ -21,6 +21,13 @@ if [[ "${PR_TITLE:?PR_TITLE is not set}" =~ ^(feat|fix)\([^()]*[A-Z][^()]*\)!?: 
 	exit 1
 fi
 
+# Renovate gives a security update a scope such as `security/medium/plugins`,
+# which matches no panel changelog. Require the `deps` scope instead.
+if [[ "${PR_TITLE:?PR_TITLE is not set}" =~ ^(feat|fix)\(security\/[^()]*\)!?: ]]; then
+	echo "::error::The scope of a security dependency update is not in a panel changelog. Use 'fix(deps): update dependency ...' for a runtime dependency, or 'chore(deps): update dependency ...' for a dev dependency. Then squash-merge, which uses the PR title as the commit message. To leave the change out of the changelog on purpose, add the no-changelog label. See .github/actions/RELEASES.md."
+	exit 1
+fi
+
 # feat and fix need a scope: a panel changelog shows only some scopes, so a
 # feat or fix with no scope would be in no panel changelog.
 pattern='^((feat|fix)\([^()]+\)|(docs|style|refactor|perf|test|build|ci|chore|revert)(\([^()]+\))?)!?: [^ ]'

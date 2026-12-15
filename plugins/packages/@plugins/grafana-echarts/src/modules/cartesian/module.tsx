@@ -28,7 +28,7 @@ import { addCartesianFillOpacityOptions } from 'lib/grafana/editor/cartesian/fil
 import {
   addCartesianHistogramFieldConfig,
   addCartesianHistogramOptions,
-  hideAxisConfigInHistogram,
+  hideUnreadFieldConfigInHistogram,
 } from 'lib/grafana/editor/cartesian/histogram';
 import { addCartesianSeriesStyleFieldConfig } from 'lib/grafana/editor/cartesian/series-style';
 import { addCartesianLineWidthOptions } from 'lib/grafana/editor/cartesian/line-width';
@@ -122,9 +122,6 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       // onto one y-axis per distinct unit, so the first field of a unit sets it.
       // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/custom-panel-option-editors
       commonOptionsBuilder.addAxisConfig(builder, {});
-      // The histogram mode draws no log axis, no centered zero and no soft min. See `getCountAxisField`.
-      hideAxisConfigInHistogram(builder);
-
       // Core "Transform: Negative Y": the series draws below zero, and its
       // tooltip and value labels keep the field value. See `isNegativeY`.
       builder.addSelect({
@@ -190,6 +187,10 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       // properties are skipped); the chart then strips fields flagged
       // `hideFrom.viz`. See `lib/grafana/fields/seriesConfig.ts`.
       commonOptionsBuilder.addHideFrom(builder);
+
+      // The histogram mode does not read some options, such as the log axis and the Series type. It runs
+      // last, so it sees every option. See `getCountAxisField`.
+      hideUnreadFieldConfigInHistogram(builder);
     },
   })
   .setPanelOptions((builder) => {

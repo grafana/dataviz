@@ -15,16 +15,16 @@ interface Props {
  * data to draw it (today: the sankey cycle policy — see
  * `relationsChartModule.getNotices`).
  *
- * Mirrors what core's `PanelHeaderNotices` looks like — a hoverable severity icon,
- * not body text — because Grafana's real panel-chrome notice slot is not reachable
- * from a panel plugin: `PanelNoticesRenderer` builds it from
- * `sceneGraph.getData(model).useState()`, i.e. `DataFrame.meta.notices` on the
- * scene's data object, which the panel is handed read-only. Writing there would
- * mean mutating a prop and would not re-render the chrome anyway. So the badge is
- * rendered by the panel, pinned to the top-right of the viz area, and reads the
- * same as a chrome notice.
+ * This is the fallback for hosts without `PanelContext.notices`: Grafana 13.3 or a
+ * host with `newPanelQueryErrorsUI` off. When the host has the notices API,
+ * `usePanelNotices` sends the notices to the panel header and the chart does not
+ * render this badge.
  *
- * @todo use the PanelContext notice API added in 13.3 and delete this
+ * In the fallback the badge is rendered by the panel, pinned to the top-right of the
+ * viz area, and looks like a panel header notice.
+ *
+ * @todo delete this fallback when the minimum Grafana version always provides
+ * `PanelContext.notices`.
  */
 export const ChartNotices: React.FC<Props> = ({ notices, corner = 'top-right' }) => {
   const styles = useStyles2(getStyles, corner);

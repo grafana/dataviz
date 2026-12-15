@@ -270,6 +270,20 @@ describe('EChartsTooltip', () => {
     expect(screen.getByText('MyLink')).toBeInTheDocument();
   });
 
+  it('resolves the footer from rows of one series when pinned without a chart item', () => {
+    const source = { field: fieldWithLinks(), rowIndex: 0 };
+    const singleItemModel = model({
+      source: undefined,
+      rows: [
+        { label: 'Speed', value: '80', seriesIndex: 0, source },
+        { label: 'Power', value: '70', seriesIndex: 0 },
+      ],
+    });
+
+    renderTooltip(state({ model: singleItemModel, pinned: true, pinnedItem: null }));
+    expect(screen.getByText('MyLink')).toBeInTheDocument();
+  });
+
   it('emphasises the proximity-focused row in All mode only', () => {
     const multiModel = model({
       source: undefined,
