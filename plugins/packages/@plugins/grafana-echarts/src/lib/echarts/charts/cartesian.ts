@@ -577,10 +577,15 @@ function attachThresholdMarks<T extends object>(series: T[], marks: ThresholdMar
   if (!marks || series.length === 0) {
     return series;
   }
-  // The first series keeps the line of its "Constant" transform (see `buildCartesianSeries`).
+  // The first series keeps the line of its "Constant" transform, and the layer of that line (see
+  // `buildCartesianSeries`).
   const first: { markLine?: MarkLineComponentOption } = series[0];
   const constant = first.markLine?.data ?? [];
-  const markLine = marks.markLine && { ...marks.markLine, data: [...constant, ...(marks.markLine.data ?? [])] };
+  const markLine = marks.markLine && {
+    ...marks.markLine,
+    ...first.markLine,
+    data: [...constant, ...(marks.markLine.data ?? [])],
+  };
   return [{ ...series[0], ...marks, ...(markLine ? { markLine } : {}) }, ...series.slice(1)];
 }
 

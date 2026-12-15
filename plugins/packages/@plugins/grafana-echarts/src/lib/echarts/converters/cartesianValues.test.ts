@@ -209,6 +209,17 @@ describe('resolveSeriesValues', () => {
     expect(line.constantLine).toEqual({ yAxis: 4 });
     expect(bar.constantLine).toBeUndefined();
   });
+
+  // A line field in a bar panel with horizontal bars: the value axis is the x axis.
+  it('puts the line of a "Constant" series on the x axis in a horizontal layout', () => {
+    const [line] = resolveSeriesValues(
+      [source([4, 9], { custom: { transform: GraphTransform.Constant } }, { isBar: false })],
+      { ...layout, horizontal: true },
+      {} as PanelOptions,
+      theme
+    );
+    expect(line.constantLine).toEqual({ xAxis: 4 });
+  });
 });
 
 describe('constantValues', () => {
