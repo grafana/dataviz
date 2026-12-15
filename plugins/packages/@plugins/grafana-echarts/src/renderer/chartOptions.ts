@@ -225,6 +225,7 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
       'custom.fillOpacity',
       'custom.gradientMode',
       'custom.showPoints',
+      'custom.showValues',
     ],
   },
   barchart: {

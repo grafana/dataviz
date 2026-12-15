@@ -51,6 +51,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Connect null values                                                        | per-field `spanNulls` (Default tier): `true` -> `connectNulls`; a threshold (ms) spans shorter gaps                   | Supported |
 | Disconnect values                                                          | per-field `insertNulls`: a threshold (ms) adds a null row at each longer gap between two rows (`insertNullRows`)      | Supported |
 | Show points, point size                                                    | `showPoints` -> `series.showSymbol`, `pointSize` -> `symbolSize` (Default tier, and per field)                        | Supported |
+| Show values                                                                | panel `showValues` (Auto / Always / Never) and per-field `showValues` (override only): on is Always, off is Never     | Partial   |
 | Stack series                                                               | panel `stacking` (none/normal/percent), per-field `stackSeries` and `stackGroup` (bars; lines on a time axis)         | Supported |
 | Axis placement                                                             | per-field `axisPlacement`                                                                                             | Supported |
 | Axis: label, width, soft min/max, centered zero, color, border, grid lines | `commonOptionsBuilder.addAxisConfig`, read in `buildCartesianYAxes`                                                   | Supported |
@@ -139,8 +140,10 @@ byValue + bySeries).
   field as `bar` over others as `line`) via the `seriesType` override.
 - Bar alignment: each x axis draws its own cursor line in the All tooltip mode. The lines are at the same time when
   the series have the same times, so they look as one line. Series with different times can show two lines.
-- The remaining gaps are the gradient mode Scheme, Show values on points, annotation clustering and annotation
-  edit/delete.
+- Show values: as core, a line draws the values only where it draws the points. The differences from core: the
+  label of a negative point is above the point (core: below), bars show each value (core: only when each bar has
+  30 px), and the font size comes from the panel text size (core: 12 px).
+- The remaining gaps are the gradient mode Scheme, annotation clustering and annotation edit/delete.
   The source of truth for a switch from core Time series is
   [capabilities/timeseries.json](../../../lib/grafana/panelChange/capabilities/timeseries.json).
 - **Time zone** differs from core in three ways:

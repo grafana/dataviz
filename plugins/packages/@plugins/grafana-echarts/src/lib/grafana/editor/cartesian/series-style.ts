@@ -4,9 +4,9 @@ import { cartesianGraphStylesCategoryName } from 'editor/cartesian';
 import { type EChartsGraphFieldConfig } from 'editor/types';
 
 /**
- * Register the Gradient mode, Point size and Show points field settings of core Time series. Gradient mode has no
+ * Register the Gradient mode, Point size, Show points and Show values field settings of core Time series. Gradient mode has no
  * panel option: line series (`getLineGradientColors`) and the `histogram` series type (`getHistogramFill`) read it from
- * each field. Point size and Show points are for overrides only. The panel
+ * each field. Point size, Show points and Show values are for overrides only. The panel
  * options set the defaults. A field value wins over the panel option (`resolveFieldStyleOptions`). Line width and
  * Fill opacity are registered by `addCartesianHistogramFieldConfig`, and each mode reads them per field.
  * Core source: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/timeseries/config.ts
@@ -37,6 +37,13 @@ export function addCartesianSeriesStyleFieldConfig(builder: FieldConfigEditorBui
       category,
       description,
       settings: { options: getGraphFieldOptions().showPoints },
+      hideFromDefaults: true,
+    })
+    .addBooleanSwitch({
+      path: 'showValues',
+      name: 'Show values',
+      category,
+      description: 'On labels each point or bar of the field. Off draws no labels. The panel option sets the default.',
       hideFromDefaults: true,
     });
 }
