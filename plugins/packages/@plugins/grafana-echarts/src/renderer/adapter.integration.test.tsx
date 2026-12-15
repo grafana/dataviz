@@ -48,6 +48,8 @@ describe('an adapter that is not ECharts', () => {
     await waitFor(() => expect(el.getAttribute('data-viz-state')).toBe('ready'));
     expect(el.textContent).toContain('Next title');
     expect(el.querySelectorAll('li').length).toBeGreaterThan(0);
+    // The adapter has no `report`.
+    await expect(handle.toReport()).rejects.toThrow('toReport');
 
     act(() => handle.destroy());
     expect(el.childElementCount).toBe(0);

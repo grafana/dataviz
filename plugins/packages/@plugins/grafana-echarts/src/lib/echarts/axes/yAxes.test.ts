@@ -1,6 +1,13 @@
 import { createTheme, type Field, FieldType, toDataFrame, type ValueFormatter } from '@grafana/data';
-import { AxisColorMode, AxisPlacement, ScaleDistribution } from '@grafana/schema';
-import { AXIS_OFFSET_STEP, buildCartesianYAxes, getAxisGridSpacing, getAxisRange } from 'lib/echarts/axes/yAxes';
+import { AxisColorMode, AxisPlacement, ScaleDistribution, StackingMode } from '@grafana/schema';
+import { fromSymlog, toSymlog } from 'lib/echarts/axes/symlog';
+import {
+  AXIS_OFFSET_STEP,
+  buildCartesianYAxes,
+  getAxisGridSpacing,
+  getAxisRange,
+  getSymlogThresholds,
+} from 'lib/echarts/axes/yAxes';
 import { getCartesianAxisStyle } from 'lib/echarts/options/cartesian';
 
 const theme = createTheme();
@@ -353,5 +360,80 @@ describe('getAxisRange', () => {
       percent: false,
     });
     expect(range).toMatchObject({ type: 'log', min: undefined, max: undefined });
+  });
+
+  it('gives the symlog positions of the core range on a symlog axis', () => {
+    const symlogExtent = { min: toSymlog(-3, 1), max: toSymlog(900, 1) };
+    const range = getAxisRange({
+      max: 5000,
+      custom: { scaleDistribution: { type: ScaleDistribution.Symlog, log: 10 }, axisSoftMin: -1e6 },
+      includeZero: false,
+      percent: false,
+      symlog: 1,
+    });
+    expect(range).not.toHaveProperty('type');
+    const ends = [range.min, range.max].map((value) => (typeof value === 'function' ? value(symlogExtent) : value));
+    // The end with no Max or Min moves to a power of the base. The Max stays as set, as core.
+    expect(ends.map((position) => fromSymlog(position ?? NaN, 1))).toEqual([-10, 5000]);
+  });
+
+  it('centers zero and includes the zero of a bar axis on a symlog axis', () => {
+    const symlogExtent = { min: toSymlog(3, 1), max: toSymlog(900, 1) };
+    const ends = (custom: object, includeZero: boolean) => {
+      const range = getAxisRange({
+        custom: { scaleDistribution: { type: ScaleDistribution.Symlog, log: 10 }, ...custom },
+        includeZero,
+        percent: false,
+        symlog: 1,
+      });
+      return [range.min, range.max].map((value) =>
+        fromSymlog(typeof value === 'function' ? value(symlogExtent) : NaN, 1)
+      );
+    };
+    expect(ends({}, false)).toEqual([1, 1000]);
+    expect(ends({ axisCenteredZero: true }, false)).toEqual([-1000, 1000]);
+    expect(ends({}, true)).toEqual([0, 1000]);
+  });
+});
+
+describe('buildCartesianYAxes: symlog', () => {
+  const symlogField = (unit: string, type: ScaleDistribution, linearThreshold?: number): Field =>
+    toDataFrame({
+      fields: [
+        {
+          name: unit,
+          type: FieldType.number,
+          values: [-100, 0, 100],
+          config: { unit, custom: { scaleDistribution: { type, log: 10, linearThreshold } } },
+        },
+      ],
+    }).fields[0];
+
+  it('takes the threshold of the first field of each unit, and none in percent stacking', () => {
+    const fields = [
+      symlogField('a', ScaleDistribution.Symlog, 5),
+      symlogField('a', ScaleDistribution.Linear),
+      symlogField('b', ScaleDistribution.Log),
+      symlogField('c', ScaleDistribution.Symlog),
+    ];
+    expect(getSymlogThresholds(fields, StackingMode.None)).toEqual([5, 5, undefined, 1]);
+    expect(getSymlogThresholds(fields, StackingMode.Percent)).toEqual([undefined, undefined, undefined, undefined]);
+  });
+
+  it('puts the ticks at the symlog positions and labels them with the values', () => {
+    const fields = [symlogField('a', ScaleDistribution.Symlog)];
+    const { yAxis } = buildCartesianYAxes({
+      fields,
+      baseYAxis,
+      axisStyle,
+      theme,
+      fallbackFormatter: fallback,
+      symlog: getSymlogThresholds(fields, StackingMode.None),
+    });
+    const { axisLabel, type: axisType } = yAxis[0];
+    expect(axisType).toBe('value');
+    expect(axisLabel?.customValues?.slice(0, 4)).toEqual([0, toSymlog(1, 1), toSymlog(-1, 1), toSymlog(10, 1)]);
+    const formatter = axisLabel?.formatter as (value: number) => string;
+    expect(formatter(toSymlog(1000, 1))).toBe('1000 a');
   });
 });

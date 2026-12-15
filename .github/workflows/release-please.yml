@@ -87,7 +87,7 @@ jobs:
           config-file: release-please-config.relations.json
           manifest-file: .release-please-manifest.relations.json
 
-      - name: Run release-please (grafana-echartsparttowhole-panel)
+      - name: Run release-please (piechart)
         id: part-to-whole
         continue-on-error: true
         uses: $/.github/actions/release-please
@@ -175,6 +175,7 @@ jobs:
       - name: Validate
         uses: $/.github/actions/plugin-validator
         with:
+          plugin-id: ${{ matrix.release.id }}
           plugin-directory: ${{ matrix.release.dir }}
           zip: release-assets/${{ steps.package.outputs.zip }}
           # The relations version lives in src/modules/relations, not in the

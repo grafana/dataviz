@@ -131,6 +131,34 @@ class Renderer {
       });
   }
 
+  /**
+   * `renderer.110`: the chart report in the state `ready`. The promise rejects as the promise of `toImage` does. It
+   * does not wait for a frame, so it settles also in a view that is hidden. The adapter makes the report, and the
+   * promise rejects also for an adapter with no report.
+   */
+  toReport(): Promise<string> {
+    const updates = this.updates;
+    return Promise.resolve().then(() => {
+      const ready = this.el.getAttribute('data-viz-state') === 'ready';
+      const prepared = this.prepared;
+      const report = prepared?.kind === 'chart' ? prepared.adapter.report : undefined;
+      if (this.destroyed || updates !== this.updates || !ready || prepared?.kind !== 'chart' || !report) {
+        throw new Error('toReport: the chart is not in the state ready, or update or destroy came first');
+      }
+      const panel = isRecord(this.spec) && isRecord(this.spec.panel) ? this.spec.panel : {};
+      const record = (value: unknown) => (isRecord(value) ? value : {});
+      return report({
+        session: this.session,
+        panelType: String(panel.type ?? ''),
+        specOptions: record(panel.options),
+        specFieldConfig: record(panel.fieldConfig),
+        options: record(prepared.props.options),
+        fieldDefaults: record(prepared.props.fieldConfig.defaults),
+        theme: prepared.theme,
+      });
+    });
+  }
+
   /** `renderer.62`: after `destroy`, a call does nothing. */
   setAnnotated(id: string, ok: boolean, error?: string): void {
     if (!this.destroyed) {
@@ -324,6 +352,7 @@ class Renderer {
         onPanelError={this.onPanelError}
         onRenderError={this.onRenderError}
         onReady={this.onReady}
+        session={this.session}
         timeNavigation={{
           localRange: this.localRange,
           onChangeTimeRange: this.onChangeTimeRange,
@@ -382,6 +411,10 @@ export function createRenderer(
     setRefreshed: (id, ok, error) => renderer.setRefreshed(id, ok, error),
     setAnnotated: (id, ok, error) => renderer.setAnnotated(id, ok, error),
     toImage: () => renderer.toImage(),
+    toReport: () => renderer.toReport(),
     destroy: () => renderer.destroy(),
   };
 }
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);

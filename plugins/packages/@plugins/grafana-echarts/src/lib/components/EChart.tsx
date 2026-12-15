@@ -22,6 +22,7 @@ import { type PanelOptions } from 'types';
 import { type InteractedRelationsView } from 'lib/echarts/relations/options/view';
 import { AnnotationEditor } from './annotations/AnnotationEditor';
 import { AnnotationFormHostContext } from './annotations/annotationFormHostContext';
+import { ChartCells } from './ChartCells';
 import { DataLinksMenu } from './DataLinksMenu';
 import { useDataLinkClicks } from './hooks/useDataLinkClicks';
 import { type PlacedAnnotationDraft, useAnnotationGestures } from './hooks/useAnnotationGestures';
@@ -303,16 +304,21 @@ export const EChart: React.FC<Props> = ({
     touchNav
   );
   useRelationsPersistence(isPreview ? null : chart, { chartContext, onFieldConfigChange, onOptionsChange });
-  // Data links on a click of a value, for a family with no tooltip (stat).
+  // Data links on a click of a value, for a family with no tooltip (gauge).
   const dataLinks = useMemo(() => chartModule.getDataLinks?.(chartContext), [chartModule, chartContext]);
   const { menu: dataLinksMenu, closeMenu: closeDataLinksMenu } = useDataLinkClicks(isPreview ? null : chart, dataLinks);
-  // The text of the chart for assistive tools, for a family whose values are text in the core panel (stat).
+  // The text of the chart for assistive tools, for a family whose values are text in the core panel (gauge).
   const accessibleText = useMemo(
     () => (isPreview ? undefined : chartModule.getAccessibleText?.(chartContext)),
     [chartModule, chartContext, isPreview]
   );
+  // The cells of the chart as DOM elements, for a family whose cells are DOM elements in the core panel (stat).
+  const cells = useMemo(
+    () => (isPreview ? undefined : chartModule.getCells?.(chartContext, { plotWidth: width, plotHeight: height })),
+    [chartModule, chartContext, isPreview, width, height]
+  );
 
-  return (
+  const content = (
     <>
       <div
         ref={panelDOMRef}
@@ -326,6 +332,7 @@ export const EChart: React.FC<Props> = ({
         role={accessibleText === undefined ? undefined : 'img'}
         aria-label={accessibleText}
       />
+      {cells && <ChartCells cells={cells} />}
       {!isPreview && (
         <EChartsTooltip
           state={tooltipState}
@@ -342,4 +349,6 @@ export const EChart: React.FC<Props> = ({
       )}
     </>
   );
+  // The cells are at their positions in this element.
+  return cells ? <div style={{ position: 'relative' }}>{content}</div> : content;
 };

@@ -22,6 +22,7 @@ import React from 'react';
 import { type Adapter } from '../../adapter';
 import { EChartsPanel } from './EChartsPanel';
 import { prepareECharts } from './prepareECharts';
+import { chartReport } from './toReport';
 
 /**
  * ECharts draws its chart again at `scale`, so the image is sharp on a screen with a lower pixel ratio. That image
@@ -46,6 +47,7 @@ const echarts = (plugin: PanelPlugin, family: ChartFamily): Adapter => ({
   prepare: (input) => prepareECharts(input, family),
   render: (props) => <EChartsPanel {...props} family={family} />,
   canvasImage,
+  report: chartReport,
 });
 
 // The geo module loads the basemap with an `import()` before its first draw. The Renderer bundle has no chunks,

@@ -32,6 +32,7 @@ describe('RendererView', () => {
           onPanelError={noop}
           onRenderError={noop}
           onReady={noop}
+          session={{}}
         />
       </Probe>
     );

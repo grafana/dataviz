@@ -49,6 +49,8 @@ interface Props {
   onRenderError: (error: Error) => void;
   /** The ready signal of the adapter (`AdapterProps.onReady`). It must be stable. */
   onReady: () => void;
+  /** The key of the interaction state of the adapter (`AdapterProps.session`). */
+  session: object;
   timeNavigation?: {
     localRange?: TimeRange;
     onChangeTimeRange: SpecPanelProps['onChangeTimeRange'];
@@ -81,6 +83,7 @@ export const RendererView = ({
   onPanelError,
   onRenderError,
   onReady,
+  session,
   timeNavigation,
   toolbarStart,
   refresh,
@@ -179,6 +182,7 @@ export const RendererView = ({
                               timeRange={timeNavigation?.localRange ?? prepared.props.timeRange}
                               onChangeTimeRange={timeNavigation?.onChangeTimeRange ?? prepared.props.onChangeTimeRange}
                               onReady={onReady}
+                              session={session}
                             />
                           </AnnotationFormHostContext.Provider>
                         </PanelContextProvider>

@@ -65,6 +65,7 @@ describe('the handle', () => {
       setRefreshed: expect.any(Function),
       setAnnotated: expect.any(Function),
       toImage: expect.any(Function),
+      toReport: expect.any(Function),
       destroy: expect.any(Function),
     });
     expect(el.getAttribute('data-viz-state')).toBe('rendering');

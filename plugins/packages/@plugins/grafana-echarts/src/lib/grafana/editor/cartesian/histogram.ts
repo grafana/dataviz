@@ -53,7 +53,7 @@ export function addCartesianHistogramOptions(builder: PanelOptionsEditorBuilder<
 
 /**
  * The field options that the histogram mode does not read: the Axis options Scale (with Log base and Linear
- * threshold), Centered zero and Soft min, the Series type, the line, point, threshold and bar alignment options,
+ * threshold), Centered zero and Soft min, the Series type, the line, point, value label, threshold and bar alignment options,
  * Transform, Fill below to and the stacking of the other modes. The histogram reads the Stacking of
  * `addCartesianHistogramFieldConfig`, not `stackSeries` and `stackGroup`.
  */
@@ -73,6 +73,7 @@ const PATHS_HIDDEN_IN_HISTOGRAM = [
   thresholdsStyleModePath,
   'pointSize',
   'showPoints',
+  'showValues',
 ];
 
 /** True for the panel options of the histogram mode. The editor context gives the options as `unknown`. */

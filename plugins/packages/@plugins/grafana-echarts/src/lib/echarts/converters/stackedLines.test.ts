@@ -225,15 +225,15 @@ describe('stacked line series of the Cartesian panel', () => {
     expect(b.stack).toBe('total-line');
     // Joined rows 0 h to 3 h. At 0 h, B has no row but A has a value: B adds 0.
     // At 3 h, A has no row but B has a value: A adds 0.
-    // The data item carries the field value last, for the tooltip.
+    // The data item carries the field value last, for the tooltip. A point with no field value shows no item tooltip.
     expect(a.data).toEqual([
       [0, 1],
       [HOUR, 2],
       [2 * HOUR, 3],
-      [3 * HOUR, 0, null],
+      { value: [3 * HOUR, 0, null], tooltip: { show: false } },
     ]);
     expect(b.data).toEqual([
-      [0, 0, null],
+      { value: [0, 0, null], tooltip: { show: false } },
       [HOUR, 10],
       [2 * HOUR, 20],
       [3 * HOUR, 30],
@@ -262,15 +262,12 @@ describe('stacked line series of the Cartesian panel', () => {
       ],
     });
     const [a, b] = lineSeries([frame], { stacking: StackingMode.Percent });
-    // The data item carries the field value last, for the tooltip.
+    // The data item carries the field value last, for the tooltip. A point with no field value shows no item tooltip.
     expect(a.data).toEqual([
       [0, 0.25, 1],
       [HOUR, 1, 3],
     ]);
-    expect(b.data).toEqual([
-      [0, 0.75, 3],
-      [HOUR, 0, null],
-    ]);
+    expect(b.data).toEqual([[0, 0.75, 3], { value: [HOUR, 0, null], tooltip: { show: false } }]);
   });
 
   it('draws a connected point with no symbol and keeps the field value for the tooltip (#440)', () => {
