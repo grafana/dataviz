@@ -350,6 +350,12 @@ describe('getAxisRange', () => {
     expect([end(range.min), end(range.max)]).toEqual([-50, 100]);
   });
 
+  it('extends only the min end of a centered axis to a soft min below the data, as core', () => {
+    const custom = { axisCenteredZero: true, axisSoftMin: -100 };
+    const range = getAxisRange({ custom, includeZero: true, percent: false });
+    expect([end(range.min), end(range.max)]).toEqual([-100, 50]);
+  });
+
   it('draws a log axis, which never includes zero', () => {
     const range = getAxisRange({
       custom: { scaleDistribution: { type: ScaleDistribution.Log, log: 10 } },
