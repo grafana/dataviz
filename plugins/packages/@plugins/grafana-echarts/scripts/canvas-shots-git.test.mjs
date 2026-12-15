@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { githubRepo, isSafeBranch, publishImages, REMOTE_REF_PREFIX, shellQuote } from './canvas-shots-git.mjs';
+import { githubRepo, isSafeBranch, publishImages, shellQuote } from './canvas-shots-git.mjs';
 
 describe('githubRepo', () => {
   test('reads owner/name from HTTPS and SSH URLs', () => {
@@ -84,25 +84,26 @@ describe('publishImages', () => {
     // The images of another publisher: a commit that is on the remote and not in the local repository.
     const emptyTree = run('git', ['hash-object', '-t', 'tree', '-w', '/dev/null'], remoteDir);
     const theirs = run('git', ['commit-tree', emptyTree, '-m', 'theirs'], remoteDir);
-    run('git', ['update-ref', `${REMOTE_REF_PREFIX}main`, theirs], remoteDir);
+    run('git', ['update-ref', 'refs/pr-images/main', theirs], remoteDir);
 
     const images = [{ file: path.join(dir, 'a b.png'), title: 'A title' }, { file: path.join(dir, 'c.png') }];
     const { markdown, report } = publishImages(images, target);
-    const mine = run('git', ['rev-parse', 'refs/canvas-shots/main'], work);
+    const mine = run('git', ['rev-parse', 'refs/pr-images/main'], work);
 
     assert.deepEqual(run('git', ['rev-list', '--parents', '-1', mine], work).split(' '), [mine, theirs]);
     assert.equal(run('git', ['ls-tree', '--name-only', mine], work), 'a b.png\nc.png');
     assert.match(run('git', ['cat-file', 'commit', mine], work), /^gpgsig /m);
-    assert.ok(report.includes(`push origin ${mine}:${REMOTE_REF_PREFIX}main`), report);
+    assert.ok(report.includes(`push origin ${mine}:refs/pr-images/main`), report);
+    // No `!`: the text goes into a `gh` command, and an interactive zsh reads `!` as a history reference.
     assert.equal(
       markdown,
-      `**A title**\n\n![a b.png](https://github.com/o/r/blob/${mine}/a%20b.png?raw=true)\n\n` +
-        `**c.png**\n\n![c.png](https://github.com/o/r/blob/${mine}/c.png?raw=true)\n`
+      `**A title**\n\n<img src="https://github.com/o/r/blob/${mine}/a%20b.png?raw=true" alt="a b.png">\n\n` +
+        `**c.png**\n\n<img src="https://github.com/o/r/blob/${mine}/c.png?raw=true" alt="c.png">\n`
     );
 
     // The next run has the local commit and the remote commit as parents: the remote did not get the first one.
     publishImages(images, target);
-    const next = run('git', ['rev-parse', 'refs/canvas-shots/main'], work);
+    const next = run('git', ['rev-parse', 'refs/pr-images/main'], work);
     assert.deepEqual(run('git', ['rev-list', '--parents', '-1', next], work).split(' '), [next, mine, theirs]);
   });
 

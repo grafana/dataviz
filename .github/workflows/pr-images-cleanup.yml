@@ -1,0 +1,73 @@
+name: Delete old PR images
+
+# `pr-images.mjs` and `canvas-shots.mjs --publish` push the image files of a PR to `refs/pr-images/<head branch>`.
+# That ref is not a branch, so no clone downloads it. This workflow deletes it RETENTION_DAYS after the PR
+# closes, so that the repository does not keep every image. The images in that PR (description, comments,
+# reviews) then stop rendering. See plugins/packages/@plugins/grafana-echarts/docs/agent-debugging.md.
+#
+# To change how long the images stay, change RETENTION_DAYS below.
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: List the refs that are old enough, and delete nothing
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  # Two jobs: the one that runs a script of this repo has a read-only token, and the one that has
+  # the write token checks out nothing. See "Jobs that hold a PR write token run no PR code" in DEVELOPING.md.
+  find:
+    name: Find the images of closed PRs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # checkout, and list refs/pr-images/*
+      pull-requests: read # find the PRs of each ref
+    outputs:
+      refs: ${{ steps.find.outputs.refs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts/pr-images-cleanup.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Find the refs that are old enough
+        id: find
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RETENTION_DAYS: '28'
+        run: bash .github/scripts/pr-images-cleanup.sh
+
+  delete:
+    name: Delete the images of closed PRs
+    needs: find
+    if: needs.find.outputs.refs != '[]' && !inputs.dry-run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # delete refs/pr-images/*; no checkout, no repo code runs
+    steps:
+      - name: Delete the refs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          REFS: ${{ needs.find.outputs.refs }}
+        run: |
+          set -euo pipefail
+          jq -r '.[]' <<<"$REFS" | while read -r ref; do
+            # Only an images ref, whatever the first job found: never a branch or a tag.
+            if [[ "$ref" != refs/pr-images/* ]]; then
+              echo "::error::Not an images ref: ${ref}"
+              exit 1
+            fi
+            gh api --method DELETE "repos/${REPO}/git/${ref}" </dev/null
+            echo "Deleted ${ref}"
+          done

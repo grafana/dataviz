@@ -10,7 +10,8 @@
  * `publishImages` in canvas-shots-git.mjs), then prints the `git push` command and the markdown. The commit
  * is always signed. It needs only git: no `node_modules`. Run it in the worktree of the PR branch.
  *
- * The files become as public as the repository. Look at each one before the push.
+ * The files become as public as the repository, and they stay for some weeks after the PR closes (see
+ * `pr-images-cleanup.yml`). Look at each one before the push.
  * For canvas snapshots, `canvas-shots.mjs --publish` renders the pictures and publishes them in one step.
  */
 import path from 'node:path';

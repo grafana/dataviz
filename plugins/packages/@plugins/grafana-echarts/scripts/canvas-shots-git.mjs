@@ -3,10 +3,15 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 /**
- * Where the images of a branch go on the remote: this prefix, then the branch name. The workflow
- * `canvas-shots-cleanup.yml` deletes that ref when the PR closes, so a change here needs a change there.
+ * The ref of the images of a branch, in the local repository and on the remote: this prefix, then the branch name.
+ * It is not below `refs/heads/`, so it is not a branch: a clone or a fetch does not download the images. GitHub
+ * serves a file of a commit that only such a ref holds. The workflow `pr-images-cleanup.yml` deletes the ref some
+ * weeks after the PR closes, and reads the same prefix.
  */
-export const REMOTE_REF_PREFIX = 'refs/heads/canvas-shots/';
+export const IMAGE_REF_PREFIX = 'refs/pr-images/';
+
+const escapeHtml = (text) =>
+  text.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
 
 /** The file types that GitHub renders in markdown. Also stops the publication of a file that is not a picture. */
 const IMAGE_NAME = /^[^\t\n]+\.(png|jpe?g|gif|webp)$/i;
@@ -69,31 +74,31 @@ export function publishImages(images, { cwd, remote, url, repo, branch, worktree
     images.map(({ file }, i) => `100644 blob ${git(['hash-object', '-w', file])}\t${names[i]}\n`).join('')
   );
 
-  // A local ref, not a branch, so the images stay out of `git branch`.
-  const localRef = `refs/canvas-shots/${branch}`;
-  const remoteRef = `${REMOTE_REF_PREFIX}${branch}`;
+  const ref = `${IMAGE_REF_PREFIX}${branch}`;
   // Each commit goes on top of the local one and of the one on the remote. The images that an author or a reviewer
   // published before (also from another machine) stay reachable, and the push is not a forced push.
-  const [remoteTip] = git(['ls-remote', url, remoteRef]).split(/\s/);
+  const [remoteTip] = git(['ls-remote', url, ref]).split(/\s/);
   if (remoteTip) {
-    git(['fetch', '--quiet', '--no-tags', url, remoteRef]);
+    git(['fetch', '--quiet', '--no-tags', url, ref]);
   }
-  const parents = [...new Set([git(['for-each-ref', '--format=%(objectname)', localRef]), remoteTip])].filter(Boolean);
-  // Always signed: the repo ruleset refuses an unsigned commit on every branch. Without a key, git fails here.
+  const parents = [...new Set([git(['for-each-ref', '--format=%(objectname)', ref]), remoteTip])].filter(Boolean);
+  // Always signed, as each commit in this repo is. Without a key, git fails here.
   const sha = git(['commit-tree', tree, '-S', ...parents.flatMap((p) => ['-p', p]), '-m', `images for ${branch}`]);
-  git(['update-ref', localRef, sha]);
+  git(['update-ref', ref, sha]);
 
-  // The links use the commit SHA, so they render as soon as the push is done.
+  // The links use the commit SHA, so they render as soon as the push is done. An HTML tag, not `![alt](url)`:
+  // an interactive zsh reads the `!` as a history reference when the text is pasted into a `gh` command.
   const markdown = images
     .map(
       ({ title }, i) =>
-        `**${title ?? names[i]}**\n\n![${names[i]}](https://github.com/${repo}/blob/${sha}/${encodeURIComponent(names[i])}?raw=true)\n`
+        `**${title ?? names[i]}**\n\n<img src="https://github.com/${repo}/blob/${sha}/${encodeURIComponent(names[i])}?raw=true" alt="${escapeHtml(names[i])}">\n`
     )
     .join('\n');
   // `git -C` pushes from the worktree of the branch, whatever directory the command runs in.
-  const push = `git -C ${shellQuote(worktree)} push ${remote} ${sha}:${remoteRef}`;
+  const push = `git -C ${shellQuote(worktree)} push ${remote} ${sha}:${ref}`;
   const report = [
-    `\n${repo} gets these files, and anyone who can read it can see them. Look at each one before the push:\n`,
+    `\n${repo} gets these files, and anyone who can read it can see them, also for some weeks after the PR closes.`,
+    `Look at each one before the push:\n`,
     ...images.map(({ file }) => `  ${file}`),
     `\nPush the images (get approval first):\n\n  ${push}\n`,
     `Add to the PR description, a comment or a review:\n\n${markdown}`,

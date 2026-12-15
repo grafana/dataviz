@@ -22,11 +22,11 @@
  *        --failing --no-context --publish --remote <git remote, default origin>
  *
  * GitHub has no API to attach an image to a PR description, a comment or a review. `--publish` commits
- * the PNGs of this run to the branch `canvas-shots/<current branch>` without a checkout, then prints the
+ * the PNGs of this run to the ref `refs/pr-images/<current branch>` without a checkout, then prints the
  * `git push` command and the markdown (also written to `<out>/pr-images.md`). The image links use the
- * commit SHA, so they render as soon as the push is done. The commit is always signed. The workflow
- * `canvas-shots-cleanup.yml` deletes the shots branch when the PR closes. `pr-images.mjs` publishes any
- * other image file in the same way.
+ * commit SHA, so they render as soon as the push is done. The commit is always signed. The ref is not a
+ * branch, so no clone downloads the images. The workflow `pr-images-cleanup.yml` deletes it some weeks
+ * after the PR closes. `pr-images.mjs` publishes any other image file in the same way.
  * The viewer paints each canvas on a fixed dark background, so a light-theme case has dark
  * text on a dark background. Shoot such a case with `--background '#ffffff'`.
  * Run it from a checkout with `node_modules` installed (Playwright + its Chromium:
