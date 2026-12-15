@@ -55,7 +55,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Axis placement                                                             | per-field `axisPlacement`                                                                                             | Supported |
 | Axis: label, width, soft min/max, centered zero, color, border, grid lines | `commonOptionsBuilder.addAxisConfig`, read in `buildCartesianYAxes`                                                   | Supported |
 | Axis: scale (linear, log, symlog)                                          | per-field `scaleDistribution`; symlog draws symlog positions on a value axis (`axes/symlog.ts`)                       | Supported |
-| Show thresholds (thresholds style)                                         | per-field `thresholdsStyle.mode`; the schema value `series` draws nothing, as in core (no option, no renderer)        | Supported |
+| Show thresholds (thresholds style)                                         | per-field `thresholdsStyle.mode`; percentage steps and the steps of a second y axis differ from core                  | Partial   |
 | Hide in area (viz/legend/tooltip)                                          | `custom.hideFrom` (via `addHideFrom`)                                                                                 | Supported |
 
 Connect null values follows core `nullToUndefThreshold`. A threshold leaves the connected null rows out of the
@@ -72,6 +72,13 @@ across the new null row, as in core. Dashboard:
 [cartesian-disconnect-values.json](../../../../provisioning/dashboards/cartesian/cartesian-disconnect-values.json)
 (ECharts and core pairs). Tests: `insertNulls.test.ts`, `insert-nulls.integration.test.tsx`,
 `insert-nulls.canvas.test.tsx`.
+
+Show thresholds follows core `UPlotThresholds`, with these differences. Core draws the steps one time for each y
+scale, and a percentage step is a part of the range of that scale. The chart draws the steps of one field, on the
+axis of the first series. A percentage step is at its number as a value, so the step 50% is at the value 50. The
+steps of a field on a second y axis are not drawn. The core lines are 2 px wide and the area alpha is 0.15. The
+chart lines are 1 px wide and the area alpha is 0.1. The schema value `series` draws nothing in the chart and in
+core, because core has no option and no renderer for it.
 
 Gradient mode follows core `UPlotSeriesBuilder` and `gradientFills.ts`. Opacity fills the area with a gradient from
 the series color at the fill opacity to transparent, and the line is solid. Hue draws the line and the fill with a
@@ -139,8 +146,8 @@ byValue + bySeries).
   field as `bar` over others as `line`) via the `seriesType` override.
 - Bar alignment: each x axis draws its own cursor line in the All tooltip mode. The lines are at the same time when
   the series have the same times, so they look as one line. Series with different times can show two lines.
-- The remaining gaps are the gradient mode Scheme, Show values on points, annotation clustering and annotation
-  edit/delete.
+- The remaining gaps are the gradient mode Scheme, Show values on points, the Show thresholds differences,
+  annotation clustering and annotation edit/delete.
   The source of truth for a switch from core Time series is
   [capabilities/timeseries.json](../../../lib/grafana/panelChange/capabilities/timeseries.json).
 - **Time zone** differs from core in three ways:

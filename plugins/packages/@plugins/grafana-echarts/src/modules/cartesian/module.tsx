@@ -166,8 +166,8 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       // ECharts markLine/markArea overlays. Grouped with the standard Thresholds
       // category so it sits beside the steps editor. The option list is Grafana's
       // own `graphFieldOptions.thresholdsDisplayModes` (used by the core time
-      // series panel), which already omits the out-of-scope per-value `Series`
-      // mode. `getGraphFieldOptions()` is called (rather than the deprecated
+      // series panel), which omits the schema value `series`, which core does
+      // not draw. `getGraphFieldOptions()` is called (rather than the deprecated
       // `graphFieldOptions` constant) so its translated labels load correctly.
       builder.addSelect({
         path: thresholdsStyleModePath,
