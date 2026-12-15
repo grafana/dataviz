@@ -1,4 +1,5 @@
 import { PanelOptionsEditorBuilder, type StandardEditorContext } from '@grafana/data';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import 'test/standardRegistries';
 import { parseTests } from 'test/testSource';
@@ -9,9 +10,9 @@ jest.mock('@grafana/i18n', () => ({ initPluginTranslations: jest.fn(), t: (key: 
 /**
  * **Each cartesian option that changes the canvas has a canvas baseline, or is a known gap.**
  *
- * The options come from the options pane and from the custom field config of the module. Each option must be in one
- * of the three lists below. A new option that is in no list fails here, and so does an entry that names a test that
- * does not exist.
+ * The options come from the options pane and from the field config of the module, standard and custom. Each option
+ * must be in one of the three lists below. A new option that is in no list fails here, and so does an entry that names
+ * a test that does not exist.
  */
 const COMPONENTS = path.join(__dirname, '../lib/components');
 
@@ -31,10 +32,13 @@ const CONSTANT = [
 ];
 const EACH_STYLE = [STYLE[0], `${STYLE[1]} draws each series with the style of its field`];
 const SOFT_LIMITS = [GRADIENT[0], `${GRADIENT[1]} draws Scheme with %s`];
+const MIN_MAX = [AXIS[0], `${AXIS[1]} value axis honors explicit Min/Max bounds`];
+const UNIT = [CATEGORY[0], `${CATEGORY[1]} labels stacked bar segments with the field unit`];
+const THRESHOLD_COLOR = [BARS[0], `${BARS[1]} fills each bar from its threshold step`];
 
 /**
  * The canvas test that draws each option at a value that is not the default: the file in `src/lib/components` and
- * the full test name. A `custom.` option is a field config option.
+ * the full test name. A `custom.` option is a custom field config option. A `field.` option is a standard field option.
  */
 const BASELINES: Record<string, string[]> = {
   seriesType: [PANEL[0], `${PANEL[1]} renders default %s series`],
@@ -110,6 +114,12 @@ const BASELINES: Record<string, string[]> = {
   'custom.pointSize': EACH_STYLE,
   'custom.showPoints': EACH_STYLE,
   'custom.showValues': [STYLE[0], `${STYLE[1]} draws the value at each point of a line with Show values on`],
+  'field.min': MIN_MAX,
+  'field.max': MIN_MAX,
+  'field.unit': UNIT,
+  'field.decimals': UNIT,
+  'field.color': THRESHOLD_COLOR,
+  'field.thresholds': THRESHOLD_COLOR,
 };
 
 /** Options that change the canvas and have no baseline. Remove an entry when its baseline is added. */
@@ -120,8 +130,11 @@ const KNOWN_GAPS = [
   'bucketOffset',
   'combine',
   'colorByField',
-  // The option changes the canvas only while the pointer is on a bar.
+  // In Default mode, the chart ignores the stored values of the Advanced options.
+  'editorMode',
+  // These two options change the canvas only on a hover: the highlight of a bar, and the crosshair.
   'fullHighlight',
+  'tooltip.mode',
   'performance.downsampling',
   'text.valueSize',
   'timezone',
@@ -132,6 +145,9 @@ const KNOWN_GAPS = [
   'custom.axisGridShow',
   'custom.axisWidth',
   'custom.hideFrom',
+  'field.fieldMinMax',
+  'field.noValue',
+  'field.mappings',
 ];
 
 const LEGEND = 'The Grafana legend is DOM, not canvas.';
@@ -139,7 +155,6 @@ const TOOLTIP = 'The tooltip is DOM, not canvas.';
 
 /** Options that do not change the canvas, and the reason. */
 const NOT_ON_CANVAS: Record<string, string> = {
-  editorMode: 'The option selects the options that the editor shows.',
   'animation.enabled': 'The animation changes only the frames before the last frame.',
   'legend.showLegend': LEGEND,
   'legend.displayMode': LEGEND,
@@ -149,21 +164,23 @@ const NOT_ON_CANVAS: Record<string, string> = {
   'legend.limit': LEGEND,
   'legend.calcs': LEGEND,
   'legend.enableFacetedFilter': LEGEND,
-  'tooltip.mode': TOOLTIP,
   'tooltip.sort': TOOLTIP,
   'tooltip.hideZeros': TOOLTIP,
   'tooltip.maxWidth': TOOLTIP,
   'tooltip.maxHeight': TOOLTIP,
+  'field.displayName': 'The name shows in the legend and the tooltip, which are DOM.',
+  'field.links': TOOLTIP,
+  'field.filterable': TOOLTIP,
 };
 
-/** Every panel option path, and every custom field config path as `custom.<path>`. */
+/** Every panel option path, every custom field config id (`custom.<path>`), and every standard field option as `field.<id>`. */
 const registeredOptions = async () => {
   const { plugin } = await import('modules/cartesian/module');
   // https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/panel/PanelPlugin.ts
   const builder = new PanelOptionsEditorBuilder<PanelOptions>();
   plugin.getPanelOptionsSupplier()(builder, { data: [] } as StandardEditorContext<PanelOptions>);
-  const custom = plugin.fieldConfigRegistry.list().filter((item) => item.isCustom);
-  return [...new Set([...builder.getItems().map((item) => item.path), ...custom.map((item) => item.id)])];
+  const fieldConfig = plugin.fieldConfigRegistry.list().map((item) => (item.isCustom ? item.id : `field.${item.id}`));
+  return [...new Set([...builder.getItems().map((item) => item.path), ...fieldConfig])];
 };
 
 describe('cartesian option baselines', () => {
@@ -172,8 +189,13 @@ describe('cartesian option baselines', () => {
     expect((await registeredOptions()).sort()).toEqual(listed.sort());
   });
 
-  it.each(Object.entries(BASELINES))('%s cites a canvas test that exists', (_option, [file, testName]) => {
-    const tests = parseTests(path.join(COMPONENTS, file)).filter((test) => test.snapshot);
-    expect(tests.map((test) => test.fullName)).toContain(testName);
-  });
+  it.each(Object.entries(BASELINES))(
+    '%s cites a canvas test that exists, in a file that names the option',
+    (option, [file, testName]) => {
+      const tests = parseTests(path.join(COMPONENTS, file)).filter((test) => test.snapshot);
+      expect(tests.map((test) => test.fullName)).toContain(testName);
+      // shortcut: this finds only a citation of a file that never names the option, upgrade when `parseTests` gives the test body.
+      expect(readFileSync(path.join(COMPONENTS, file), 'utf8')).toContain(option.split('.').pop());
+    }
+  );
 });
