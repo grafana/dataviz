@@ -1,8 +1,8 @@
 name: Delete canvas shots
 
-# `canvas-shots.mjs --publish` pushes the PNG files of a PR to `canvas-shots/<head branch>`. Every clone
-# and fetch downloads all branches, so the branch is deleted when the PR closes. The images in that
-# PR description then stop rendering. The committed snapshots stay. See
+# `canvas-shots.mjs --publish` and `pr-images.mjs` push the image files of a PR to `canvas-shots/<head branch>`.
+# Every clone and fetch downloads all branches, so the branch is deleted when the PR closes. The images in that
+# PR (description, comments, reviews) then stop rendering. The committed snapshots stay. See
 # plugins/packages/@plugins/grafana-echarts/docs/agent-debugging.md.
 #
 # Only for a PR from this repo: the token of a fork PR cannot write here, and its shots are in the fork.
