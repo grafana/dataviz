@@ -1,0 +1,339 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "insertNulls false: the line connects each two rows. The rows have one gap of 90 min.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "seriesType": "line"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767226500000,1767227400000,1767232800000,1767233700000,1767234600000,1767235500000,1767236400000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[10,30,20,40,30,10,20,30]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,15,25,35,25,15,5,15]}]}]"
+        }
+      ],
+      "title": "ECharts: Never (default)",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "insertNulls false: the line connects each two rows. The rows have one gap of 90 min.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "showPoints": "always",
+            "pointSize": 5
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767226500000,1767227400000,1767232800000,1767233700000,1767234600000,1767235500000,1767236400000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[10,30,20,40,30,10,20,30]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,15,25,35,25,15,5,15]}]}]"
+        }
+      ],
+      "title": "Core: Never (default)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "insertNulls 1800000: the line breaks at the gap of 90 min.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "insertNulls": 1800000
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "seriesType": "line"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767226500000,1767227400000,1767232800000,1767233700000,1767234600000,1767235500000,1767236400000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[10,30,20,40,30,10,20,30]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,15,25,35,25,15,5,15]}]}]"
+        }
+      ],
+      "title": "ECharts: Threshold 30m",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "insertNulls 1800000: the line breaks at the gap of 90 min.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "showPoints": "always",
+            "pointSize": 5,
+            "insertNulls": 1800000
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 4,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767226500000,1767227400000,1767232800000,1767233700000,1767234600000,1767235500000,1767236400000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[10,30,20,40,30,10,20,30]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,15,25,35,25,15,5,15]}]}]"
+        }
+      ],
+      "title": "Core: Threshold 30m",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "insertNulls 1800000 and spanNulls true: the line connects across the gap.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "insertNulls": 1800000,
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "id": 5,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "seriesType": "line"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767226500000,1767227400000,1767232800000,1767233700000,1767234600000,1767235500000,1767236400000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[10,30,20,40,30,10,20,30]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,15,25,35,25,15,5,15]}]}]"
+        }
+      ],
+      "title": "ECharts: Threshold 30m, Connect null values Always",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "insertNulls 1800000 and spanNulls true: the line connects across the gap.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "showPoints": "always",
+            "pointSize": 5,
+            "insertNulls": 1800000,
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "id": 6,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767226500000,1767227400000,1767232800000,1767233700000,1767234600000,1767235500000,1767236400000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[10,30,20,40,30,10,20,30]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,15,25,35,25,15,5,15]}]}]"
+        }
+      ],
+      "title": "Core: Threshold 30m, Connect null values Always",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 39,
+  "tags": ["echarts", "cartesian", "parity"],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "2026-01-01T00:00:00.000Z",
+    "to": "2026-01-01T03:30:00.000Z"
+  },
+  "timepicker": {},
+  "timezone": "utc",
+  "title": "ECharts Cartesian — disconnect values",
+  "uid": "b2c3d4e5-0123-4123-8123-cartdisc0123",
+  "version": 1,
+  "weekStart": ""
+}

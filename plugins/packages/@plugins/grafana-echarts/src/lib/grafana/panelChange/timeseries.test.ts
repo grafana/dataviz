@@ -307,6 +307,21 @@ describe('timeseriesAdapter.translate', () => {
     expect(target.fieldConfig.overrides[0].properties).toEqual([{ id: 'custom.spanNulls', value: spanNulls }]);
   });
 
+  // Disconnect values (#123): the value goes to the same path.
+  it.each([false, 3_600_000])('keeps custom.insertNulls %s in the defaults and in an override', (insertNulls) => {
+    const panel = {
+      fieldConfig: {
+        defaults: { custom: { insertNulls } },
+        overrides: [
+          { matcher: { id: 'byName', options: 'a' }, properties: [{ id: 'custom.insertNulls', value: insertNulls }] },
+        ],
+      },
+    };
+    const target = translate(panel);
+    expect(target.fieldConfig.defaults.custom.insertNulls).toBe(insertNulls);
+    expect(target.fieldConfig.overrides[0].properties).toEqual([{ id: 'custom.insertNulls', value: insertNulls }]);
+  });
+
   it.each(['none', 'opacity', 'hue', 'scheme'])(
     'keeps custom.gradientMode %s in the defaults and in an override',
     (gradientMode) => {
@@ -350,7 +365,9 @@ describe('timeseriesAdapter.translate', () => {
   it('removes an override that has no property of the cartesian panel', () => {
     const panel = {
       fieldConfig: {
-        overrides: [{ matcher: { id: 'byName', options: 'a' }, properties: [{ id: 'custom.insertNulls', value: 1 }] }],
+        overrides: [
+          { matcher: { id: 'byName', options: 'a' }, properties: [{ id: 'custom.barWidthFactor', value: 1 }] },
+        ],
       },
     };
     expect(translate(panel).fieldConfig.overrides).toEqual([]);

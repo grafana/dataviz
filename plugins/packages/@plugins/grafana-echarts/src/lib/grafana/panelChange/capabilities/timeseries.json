@@ -176,11 +176,7 @@
       "note": "The chart draws each bar with the bar width of the panel."
     },
     "custom.insertNulls": {
-      "status": "unsupported",
-      "values": {
-        "false": "supported"
-      },
-      "note": "Disconnect values is not supported."
+      "status": "supported"
     },
     "custom.scaleDistribution.type": {
       "status": "supported",
