@@ -115,6 +115,31 @@ describe('flame graph height', () => {
     expect(getFlameGraphViewport(profile)).toEqual({ minHeight: 66, isZoomed: false });
     expect(getFlameGraphViewport({ roots: [chain(2500)] }).minHeight).toBe(2500 * 22);
   });
+
+  it('has only the rows of the zoomed branch, so a deeper sibling adds no empty rows', () => {
+    // A root, a frame with no children, and a sibling of 2,500 levels.
+    const data = { roots: [node('total', 2, [node('io', 1), chain(2500)])] };
+    expect(getFlameGraphViewport(data, undefined, idOf(data, 'io'))).toEqual({ minHeight: 2 * 22, isZoomed: true });
+    expect(getFlameGraphViewport(data)).toEqual({ minHeight: 2501 * 22, isZoomed: false });
+  });
+
+  it.each([
+    ['a frame with children', 'render', 4],
+    ['a frame below it', 'draw', 4],
+    ['a frame with no children', 'io', 3],
+    ['the deeper sibling', 'call', 11],
+  ])('has a row for each frame above %s and for each level from it down', (_, name, rows) => {
+    const render = node('render', 2, [node('draw', 1, [node('paint', 1)]), node('io', 1)]);
+    const data = { roots: [node('total', 3, [render, chain(10)])] };
+    expect(getFlameGraphViewport(data, undefined, idOf(data, name)).minHeight).toBe(rows * 22);
+  });
+
+  it('has only the rows of the zoomed root when there are several roots', () => {
+    const data = { roots: [node('shallow', 1, [node('leaf', 1)]), node('deep', 1, [chain(10)])] };
+    expect(getFlameGraphViewport(data).minHeight).toBe(11 * 22);
+    const zoomed = getFlameGraphViewport(data, undefined, idOf(data, 'shallow'));
+    expect(zoomed).toEqual({ minHeight: 2 * 22, isZoomed: true });
+  });
 });
 
 describe('flame graph zoom', () => {
@@ -141,7 +166,7 @@ describe('flame graph zoom', () => {
     ['has the value 0', '["total",0]["idle",0]'],
   ])('shows the full graph when the focused frame %s', (_, id) => {
     expect(boxes(profile, {}, id)).toEqual(boxes(profile));
-    expect(getFlameGraphViewport(profile, undefined, id).isZoomed).toBe(false);
+    expect(getFlameGraphViewport(profile, undefined, id)).toEqual(getFlameGraphViewport(profile));
   });
 
   it('gives the label of a dimmed frame the contrast of the color that the panel shows', () => {

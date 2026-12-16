@@ -68,13 +68,13 @@ function placeFrames(nodes: HierarchyNode[] = [], start = 0, parentId = '', hidd
   return frames;
 }
 
-/** The frame with the id, found one level at a time along the path. */
-function findFrame(roots: FlameFrame[], id?: string): FlameFrame | undefined {
+/** The frame with the id and the number of frames above it, found one level at a time along the path. */
+function findFrame(roots: FlameFrame[], id?: string): { frame: FlameFrame; depth: number } | undefined {
   let frames = roots;
-  while (id !== undefined && frames.length > 0) {
+  for (let depth = 0; id !== undefined && frames.length > 0; depth++) {
     const frame = frames.find((candidate) => id.startsWith(candidate.id));
     if (!frame || frame.id === id) {
-      return frame;
+      return frame && { frame, depth };
     }
     frames = placeFrames(frame.node.children, frame.start, frame.id);
   }
@@ -89,25 +89,33 @@ function resolveView(data: HierarchyData, hiddenRoots?: Set<string>, viewRoot?: 
   const roots = placeFrames(data.roots, 0, '', hiddenRoots);
   const onlyRoot = roots.length === 1 ? roots[0] : undefined;
   const found = findFrame(roots, viewRoot);
-  const focused = found && found.value > 0 ? found : onlyRoot;
+  const target = found && found.frame.value > 0 ? found : undefined;
+  const focused = target?.frame ?? onlyRoot;
   return {
     roots,
     focused,
+    // The number of frames above `focused`.
+    depth: target?.depth ?? 0,
     isZoomed: focused !== onlyRoot,
     start: focused?.start ?? 0,
     value: focused?.value ?? roots.reduce((sum, root) => sum + root.value, 0),
   };
 }
 
-/** The height of the chart: one row for each level. */
+/**
+ * The height of the chart: one row for each frame above the frames that fill the width, and one row for each level
+ * from them down. After a zoom, the chart shows only the branch of the focused frame, so a deeper branch next to it
+ * adds no row.
+ */
 export function getFlameGraphViewport(
   data: HierarchyData,
   hiddenRoots?: Set<string>,
   viewRoot?: string
 ): ChartViewport {
-  const { roots, isZoomed } = resolveView(data, hiddenRoots, viewRoot);
-  let levels = 0;
-  for (let row = roots.map(({ node }) => node); row.length > 0; row = row.flatMap((node) => node.children ?? [])) {
+  const { roots, focused, depth, isZoomed } = resolveView(data, hiddenRoots, viewRoot);
+  const branch = focused ? [focused] : roots;
+  let levels = depth;
+  for (let row = branch.map(({ node }) => node); row.length > 0; row = row.flatMap((node) => node.children ?? [])) {
     levels++;
   }
   return { minHeight: levels * ROW_HEIGHT, isZoomed };

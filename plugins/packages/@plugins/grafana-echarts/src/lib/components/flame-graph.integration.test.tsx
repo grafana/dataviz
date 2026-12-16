@@ -23,6 +23,15 @@ const profile = (value = [1000, 600, 400, 30, 300], label = LABELS) =>
   frameWith([0, 1, 2, 2, 1], value, label, [100, 170, 400, 30, 300]);
 const chain = (levels: number) =>
   frameWith([...Array(levels).keys()], Array(levels).fill(1), Array(levels).fill('recurse'));
+/** A root with a chain of frames for each count of levels, side by side. The frames of chain n are named `b<n>`. */
+const branches = (...counts: number[]) => {
+  const rows = counts.flatMap((levels, n) => Array.from({ length: levels }, (_, row) => ({ level: row + 1, n })));
+  return frameWith(
+    [0, ...rows.map(({ level }) => level)],
+    [counts.length, ...rows.map(() => 1)],
+    ['total', ...rows.map(({ n }) => `b${n}`)]
+  );
+};
 
 const panel = (frame: DataFrame) => getComponent([frame], 'flamegraph', {}, {}, {}, 'hierarchy');
 
@@ -206,6 +215,43 @@ describe('flame graph', () => {
     box.scrollTop = 1000 * 22 + 100;
     fireEvent.scroll(box);
     expect(style.marginTop).toBe(`${1000 * 22 - 260}px`);
+  });
+
+  it('is only as high as the zoomed branch, and a reset gives back the levels of a deeper sibling', async () => {
+    // A root, a frame with no children, and a sibling of 2,500 levels.
+    const { chart } = await renderPanel(branches(1, 2500));
+    const box = chart.getDom().parentElement!;
+    const { style } = chart.getDom();
+    const scrollRange = () => [style.marginTop, chart.getHeight(), style.marginBottom, box.style.overflow];
+    expect(scrollRange()).toEqual(['0px', 780, `${2501 * 22 - 780}px`, 'hidden auto']);
+
+    // The zoom draws two rows, so the chart is as high as the panel and does not scroll.
+    await click(chart, 'b0');
+    expect(drawnFrames(chart).map(({ name }) => name)).toEqual(['total', 'b0']);
+    expect(scrollRange()).toEqual(['0px', 260, '0px', '']);
+
+    await userEvent.click(resetButton()!);
+    await waitForFinished(chart);
+    expect(scrollRange()).toEqual(['0px', 780, `${2501 * 22 - 780}px`, 'hidden auto']);
+  });
+
+  it('moves the window to the end of a chart that a zoom makes lower than the rows in view', async () => {
+    // A root with a chain of 100 levels and a chain of 1,500 levels.
+    const { chart } = await renderPanel(branches(100, 1500));
+    const box = chart.getDom().parentElement!;
+    const { style } = chart.getDom();
+    box.scrollTop = 90 * 22;
+    fireEvent.scroll(box);
+    await waitForFinished(chart);
+
+    // A zoom into a frame of the chain of 100 levels makes the chart 101 rows high. The window is then its last
+    // three panels, the rows 65 to 100, and each of them is a frame of the branch.
+    await click(chart, 'b0');
+    const top = 101 * 22 - 780;
+    expect([style.marginTop, chart.getHeight(), style.marginBottom]).toEqual([`${top}px`, 780, '0px']);
+    expect(drawnFrames(chart).map(({ name, y }) => [name, y])).toEqual(
+      Array.from({ length: 36 }, (_, row) => ['b0', (65 + row) * 22 - top])
+    );
   });
 
   it('draws a profile of 3,000 frames or more in one step, not in the progressive steps of ECharts', async () => {

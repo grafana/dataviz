@@ -20,7 +20,7 @@ Core has a **Flame graph** panel. The Flame graph chart type draws the same fram
 
 | Part               | Core Flame graph                                            | Flame graph chart type                                  |
 | ------------------ | ----------------------------------------------------------- | ------------------------------------------------------- |
-| Row height         | 22 px. The panel scrolls.                                   | The same.                                               |
+| Row height         | 22 px. The panel scrolls.                                   | The same. After a zoom, only the rows of its branch.    |
 | Frame under 0.5 px | Not drawn, with the frames below it.                        | The same.                                               |
 | Frame up to 10 px  | One muted color, no label.                                  | The same.                                               |
 | Label              | From 20 px. Name and value, cut at the edge of the frame.   | From 20 px. The Labels option, cut at a character.      |
@@ -100,7 +100,9 @@ The other series options are not panel options. The Grafana color scheme owns th
   The view root is view state only and is not saved.
 - **Sunburst.** No drill down (grafana/dataviz#727).
 - **Flame graph.** A click on a frame makes it as wide as the chart. The frames above it stay, and a click on one of them
-  zooms out to it. The Reset zoom button shows all frames again. A click on the focused frame pins its tooltip.
+  zooms out to it. The chart then has only the rows of this branch, so a deeper branch next to it adds no empty rows.
+  Core Flame graph keeps the height of the full profile. The Reset zoom button shows all frames again. A click on the
+  focused frame pins its tooltip.
 
 ## Standard (field-config) options
 
