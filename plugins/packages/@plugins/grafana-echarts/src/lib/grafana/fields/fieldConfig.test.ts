@@ -107,7 +107,8 @@ describe('stripHiddenValueFields', () => {
     // The `hideSeriesFrom` override with the given kept names, as a legend action writes it.
     const keep = (names: string[]): FieldConfigSource =>
       toggleSeriesVisibilityConfig({ defaults: {}, overrides: [] }, names, SeriesVisibilityChangeMode.SetExactly, []);
-    const namesOf = (config: FieldConfigSource) => stripHiddenValueFields([renamed], config)[0].fields.map((f) => f.name);
+    const namesOf = (config: FieldConfigSource) =>
+      stripHiddenValueFields([renamed], config)[0].fields.map((f) => f.name);
 
     expect(namesOf(keep(['cpu', 'mem']))).toEqual(['time', 'cpu', 'mem']);
     expect(namesOf(keep(['cpu']))).toEqual(['time', 'cpu']);
