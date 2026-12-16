@@ -1,0 +1,95 @@
+import { type DashboardPage, expect, test } from '@grafana/plugin-e2e';
+import { type Locator, type Page } from '@playwright/test';
+
+// The shared crosshair between core panels and ECharts panels in a real Grafana (`cursor-sync.json`, Graph tooltip
+// Shared tooltip). The receive rules of `lib/grafana/cursorSync` follow what core publishes: the `uplot` tag, the
+// `u-over` element of uPlot, and the throttles of `EventBusPlugin`. The Jest suites fake these, so this spec fails
+// when a Grafana release changes them and a crosshair stays after the pointer leaves.
+
+const CORE = 'core: Time series (All)';
+const CORE_HEATMAP = 'core: Heatmap (Single)';
+const ECHARTS = 'echarts: line (Single)';
+// Longer than the throttle of core (100 ms), which publishes the last hover of a panel after its clear.
+const AFTER_THROTTLE_MS = 300;
+
+/** The vertical cursor of a core panel. uPlot adds the class `u-off` when the cursor is not on the plot. */
+const coreCursor = (panel: Locator) => panel.locator('.u-cursor-x');
+const syncLine = (panel: Locator) => panel.locator('[data-testid="cursor-sync-line"]');
+
+// The pointer goes to the middle of the plot and moves on for some frames, as a user moves it. After a hover of a
+// core panel, the first time from the bus hides the cursor of the core panels until a later move: see "Notes / gaps"
+// in `src/modules/cartesian/parity/timeseries.md`.
+const hover = async (page: Page, target: Locator) => {
+  const box = (await target.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y, { steps: 5 });
+  for (const dx of [2, 4, 6]) {
+    await page.waitForTimeout(50);
+    await page.mouse.move(x + dx, y);
+  }
+};
+
+// A fast move to a place with no plot, as a user who leaves the panel.
+const leave = (page: Page) => page.mouse.move(0, 0);
+
+// A fast move across the plot and out of it. Core throttles its hover and its clear apart (100 ms), so it publishes
+// the last hover of the move after the clear.
+const sweepOut = async (page: Page, plot: Locator) => {
+  const box = (await plot.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.1, box.y + box.height / 2, { steps: 10 });
+  await leave(page);
+};
+
+const panelsOf = async (dashboardPage: DashboardPage) => {
+  const core = dashboardPage.getPanelByTitle(CORE).locator;
+  const coreHeatmap = dashboardPage.getPanelByTitle(CORE_HEATMAP).locator;
+  const echarts = dashboardPage.getPanelByTitle(ECHARTS).locator;
+  await expect(core.locator('.u-over')).toBeVisible();
+  await expect(coreHeatmap.locator('.u-over')).toBeVisible();
+  await expect(echarts.locator('canvas').first()).toBeVisible();
+  return { core, coreHeatmap, echarts };
+};
+
+test('a hover of a core panel draws the crosshair of the ECharts panel, and a leave removes it', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'cursor-sync.json' });
+  const { core, echarts } = await panelsOf(await gotoDashboardPage(dashboard));
+
+  await hover(page, core.locator('.u-over'));
+  await expect(syncLine(echarts)).toBeVisible();
+
+  await sweepOut(page, core.locator('.u-over'));
+  await expect(syncLine(echarts)).toBeHidden();
+  // The line stays hidden after the last hover that core publishes after its clear.
+  await page.waitForTimeout(AFTER_THROTTLE_MS);
+  await expect(syncLine(echarts)).toBeHidden();
+});
+
+test('a hover of the ECharts panel draws the cursor of the core panels, and a leave removes it', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'cursor-sync.json' });
+  const { core, coreHeatmap, echarts } = await panelsOf(await gotoDashboardPage(dashboard));
+  // First a hover of the core panel. uPlot keeps that pointer event, so the core panel publishes again each time
+  // that it gets from the bus, also the clear. That clear made the other core panels drop the clear of ECharts.
+  await hover(page, core.locator('.u-over'));
+  await leave(page);
+  await expect(coreCursor(coreHeatmap)).toHaveClass(/u-off/);
+
+  await hover(page, echarts.locator('canvas').first());
+  await expect(coreCursor(core)).not.toHaveClass(/u-off/);
+  await expect(coreCursor(coreHeatmap)).not.toHaveClass(/u-off/);
+
+  await leave(page);
+  await expect(coreCursor(core)).toHaveClass(/u-off/);
+  await expect(coreCursor(coreHeatmap)).toHaveClass(/u-off/);
+  await page.waitForTimeout(AFTER_THROTTLE_MS);
+  await expect(coreCursor(core)).toHaveClass(/u-off/);
+  await expect(coreCursor(coreHeatmap)).toHaveClass(/u-off/);
+});

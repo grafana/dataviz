@@ -10,6 +10,7 @@ import {
   type TooltipValueFormatterResolver,
 } from './types';
 
+/** The drawn points of a series: the times and the field values. */
 export interface SyncedSeries {
   name: string;
   color: string;
@@ -17,6 +18,7 @@ export interface SyncedSeries {
   values: ArrayLike<number | null | undefined>;
 }
 
+/** The parts of the synced tooltip of a chart with series on a time axis. */
 export interface SyncedSeriesTooltip {
   series: SyncedSeries[];
   resolveValueFormatter: TooltipValueFormatterResolver;
@@ -30,6 +32,11 @@ export interface SeriesAtTime {
   items: Array<{ seriesIndex: number; dataIndex: number }>;
 }
 
+/**
+ * The time of the synced tooltip is the nearest drawn time of all series, and its rows are the series with a value at
+ * that time, as the All tooltip of the panel. At an equal distance, the earlier time wins, as `closestIdx` of uPlot.
+ * Core shows each series at its own nearest point. See "Notes / gaps" in the parity document of Time series.
+ */
 export function seriesAtTime(series: readonly SyncedSeries[], time: number): SeriesAtTime | null {
   let nearest: number | null = null;
   let items: SeriesAtTime['items'] = [];
@@ -56,6 +63,10 @@ export function seriesAtTime(series: readonly SyncedSeries[], time: number): Ser
   return nearest == null ? null : { time: nearest, items };
 }
 
+/**
+ * `prepare` runs at the first synced hover, not at each render. Many times have the same nearest drawn time, so the
+ * model of the last nearest time is kept.
+ */
 export function buildSyncedSeriesTooltip(prepare: () => SyncedSeriesTooltip): SyncedTooltip {
   let parts: SyncedSeriesTooltip | undefined;
   let last: { time: number; model: TooltipModel | null } | undefined;
@@ -68,6 +79,8 @@ export function buildSyncedSeriesTooltip(prepare: () => SyncedSeriesTooltip): Sy
     if (last?.time === at.time) {
       return last.model;
     }
+    // The params that the tooltip formatter of ECharts gives, so the rows are the rows of the tooltip of the panel.
+    // https://echarts.apache.org/en/option.html#tooltip.formatter
     const params = at.items.map(({ seriesIndex, dataIndex }): CallbackDataParams => {
       const { name, color, values } = series[seriesIndex];
       const value = [at.time, values[dataIndex]];

@@ -60,6 +60,7 @@ export const heatmapChartModule: ChartModule = {
     if ((ctx.options.heatmapLayout ?? heatmapLayoutDefault) === 'matrix') {
       return undefined;
     }
+    // Made at the first synced hover, not at each render.
     let tooltip: SyncedTooltip | undefined;
     return (time) => (tooltip ??= getBinnedHeatmapSyncedTooltip(ctx))(time);
   },

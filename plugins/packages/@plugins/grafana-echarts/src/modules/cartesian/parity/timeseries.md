@@ -25,7 +25,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------- |
 | Tooltip: mode (Single/All/Hidden)                  | `tooltip.mode`                                                                                         | Supported     |
 | Tooltip: hover sort, hide zeros, max width         | `tooltip.sort`, `tooltip.hideZeros`, `tooltip.maxWidth` (React `VizTooltip`)                           | Supported     |
-| Dashboard Graph tooltip: crosshair, tooltip        | The hover time on the panel event bus, both ways. A synced tooltip has the All rows, as core           | Supported     |
+| Dashboard Graph tooltip: crosshair, tooltip        | Hover time on the panel event bus, both ways. A synced tooltip has the All rows. See "Notes / gaps"    | Partial       |
 | Legend: visibility, mode, placement, width, values | Grafana legend via `addLegendOptions`                                                                  | Supported     |
 | Legend: series show/hide + color (interactive)     | `VizLegend` writes `hideFrom`/color field-config overrides                                             | Supported     |
 | Legend: series visibility filter (names, labels)   | `legend.enableFacetedFilter` (`LegendSeriesFilter`). No pin to sidebar, collapsed groups or Select all | Partial       |
@@ -196,6 +196,25 @@ byValue + bySeries).
   - The tooltip time uses the zone of the option. In core, the tooltip time stays in the dashboard zone.
   - A field with a date unit (for example `dateTimeAsIso`) does not use the option. Grafana formats the values of
     the Y axis and the legend with the dashboard zone before the panel reads them. Core shows the browser zone there.
+- **Dashboard Graph tooltip** (Shared crosshair, Shared tooltip). A hover publishes its time on the panel event bus.
+  The time of another panel draws a dashed line, and in Shared tooltip mode the tooltip with the All rows, also when
+  the panel tooltip is Single, as core. After new data, the line draws again at the last time, and a hovered panel
+  publishes the time under the pointer again, as core. Differences from core:
+  - Series with different time steps: core shows each series at its own nearest point. The panel shows only the
+    series that have a point at the nearest time, as its All tooltip. For example, with one series every 10 minutes
+    and one every hour, at 04:30 core shows `dense 21` and `sparse 30`, and the panel shows `dense 21`.
+  - The panel draws no horizontal line for the time of another panel. Core draws it at the height of the pointer
+    for another core panel, and at half of the plot height for a time from the bus (`EventBusPlugin`). The hover
+    event of core gives the height in `point.panelRelY`.
+  - A drag does not sync. Core shows the selected band on the other core panels through the cursor sync of uPlot,
+    not through the event bus. The zoom after the drag changes all panels.
+  - The line follows a core panel at most 10 times in each second, from point to point: core publishes through
+    `throttle(..., 100)`, with the time of the nearest point.
+  - uPlot keeps the last pointer event of a core panel (`cursor.event`), and core does not reset it for a time from
+    the bus. Thus, after a hover of its own, a core panel shows its tooltip box in Shared crosshair mode for the time
+    of an ECharts panel. Core to core does not. Also, the first time of an ECharts panel after such a hover hides the
+    cursor of the core panels until a later move of the pointer, because core dispatches the kept event again when
+    its tooltip opens (`TooltipPlugin2`).
 - **Hide in area** has three toggles, as core. `viz` removes the series from the
   chart, and the series stays grey in the legend. `legend` removes the legend
   item. `tooltip` removes the tooltip row. A click on a legend item sets the

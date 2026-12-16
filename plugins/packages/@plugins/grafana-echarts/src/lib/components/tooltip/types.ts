@@ -47,6 +47,7 @@ export interface EChartsTooltipState {
    * the model from its own mousemove handling, independently of this hook's.
    */
   activeSeriesIndex: number | null;
+  /** The tooltip shows the time of another panel (see `useCursorSync`), not a hover of this panel. */
   synced?: boolean;
 }
 
@@ -77,6 +78,8 @@ export interface EChartsTooltipController {
    * tooltip pins the item that the last hover found.
    */
   pinAt: (target: { seriesIndex: number; dataIndex: number } | null, offset: [number, number]) => void;
+  /** Shows the tooltip at the time of another panel, at the client `position`. A pinned tooltip stays. */
   showSynced: (model: TooltipModel, position: { x: number; y: number }) => void;
+  /** Hides the tooltip of `showSynced`. A tooltip of a hover of this panel stays. */
   hideSynced: () => void;
 }

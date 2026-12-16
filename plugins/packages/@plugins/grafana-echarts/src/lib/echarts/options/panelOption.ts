@@ -98,6 +98,7 @@ export function buildPanelChartOption(
   };
 }
 
+/** The synced tooltip of the family (`ChartModule.getSyncedTooltip`), from the context of the drawn chart. */
 export function buildPanelSyncedTooltip(rawCtx: ChartContext): SyncedTooltip | undefined {
   const chartModule = resolveChartModule(rawCtx.seriesType);
   if (!chartModule?.getSyncedTooltip) {

@@ -432,7 +432,7 @@ export const EChart: React.FC<Props> = ({
       </div>
       {cells && <ChartCells cells={cells} />}
       {viewport?.isZoomed && <ResetZoomButton onClick={resetZoom} />}
-      {syncedTooltip && <div ref={cursorSyncLineRef} style={CURSOR_SYNC_LINE_STYLE} />}
+      {syncedTooltip && <div ref={cursorSyncLineRef} style={CURSOR_SYNC_LINE_STYLE} data-testid="cursor-sync-line" />}
       {!isPreview && (
         <EChartsTooltip
           state={tooltipState}

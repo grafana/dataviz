@@ -225,6 +225,7 @@ export type TooltipValueFormatterResolver = (item: {
  */
 export type TooltipSink = (model: TooltipModel) => void;
 
+/** The tooltip of the panel at the time of another panel, or `null` when it has no row at that time. */
 export type SyncedTooltip = (time: number) => TooltipModel | null;
 
 /**

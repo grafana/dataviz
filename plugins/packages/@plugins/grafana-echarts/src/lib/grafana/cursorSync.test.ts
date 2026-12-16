@@ -191,4 +191,58 @@ describe('connectCursorSync', () => {
       expect(handlers.clear).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('replay', () => {
+    it('gives the last time of another panel again, with the dashboard setting of now', () => {
+      const { cursorSync, handlers, other, setMode } = setup();
+      other.publish(hover(5));
+      other.publish(hover(6));
+      setMode(DashboardCursorSync.Crosshair);
+      cursorSync.replay();
+
+      expect(handlers.hover.mock.calls).toEqual([
+        [5, DashboardCursorSync.Tooltip],
+        [6, DashboardCursorSync.Tooltip],
+        [6, DashboardCursorSync.Crosshair],
+      ]);
+    });
+
+    it('gives nothing after the clear of the other panel, or before a hover', () => {
+      const { cursorSync, handlers, other } = setup();
+      cursorSync.replay();
+      other.publish(hover(5));
+      other.publish(clear());
+      cursorSync.replay();
+
+      expect(handlers.hover).toHaveBeenCalledTimes(1);
+      expect(handlers.clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('removes the time when the dashboard does not share the crosshair now', () => {
+      const { cursorSync, handlers, other, setMode } = setup();
+      other.publish(hover(5));
+      setMode(DashboardCursorSync.Off);
+      cursorSync.replay();
+      setMode(DashboardCursorSync.Tooltip);
+      cursorSync.replay();
+
+      expect(handlers.hover).toHaveBeenCalledTimes(1);
+      expect(handlers.clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('removes a uPlot time when the pointer is not on a uPlot plot now', () => {
+      const remove = hoverUplotPlot();
+      const { cursorSync, handlers, other } = setup();
+      other.publish(hover(6, ['uplot']));
+      cursorSync.replay();
+      remove();
+      cursorSync.replay();
+
+      expect(handlers.hover.mock.calls).toEqual([
+        [6, DashboardCursorSync.Tooltip],
+        [6, DashboardCursorSync.Tooltip],
+      ]);
+      expect(handlers.clear).toHaveBeenCalledTimes(1);
+    });
+  });
 });

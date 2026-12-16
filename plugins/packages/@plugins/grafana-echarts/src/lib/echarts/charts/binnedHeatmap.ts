@@ -62,6 +62,7 @@ interface SplitFrames {
   heatmap: BinnedHeatmapData | null;
 }
 
+// The split of the frames that the chart draws. The synced tooltip uses it too, so new data converts the heatmap once.
 const splitCache = new WeakMap<
   ChartContext['frames'],
   { options: PanelOptions; timeRange: TimeRange; split: SplitFrames }
@@ -163,6 +164,7 @@ export function buildBinnedHeatmapOption(
   return { ...cartesianTimeDefaultOptions, grid, xAxis, yAxis, series, visualMap };
 }
 
+/** The synced tooltip of the Binned layout: the rows of the All mode for the column at the time. */
 export function getBinnedHeatmapSyncedTooltip(ctx: ChartContext<HeatmapSeriesType>): SyncedTooltip {
   const { heatmap } = splitFrames(ctx);
   if (heatmap == null || !heatmap.xIsTime) {
