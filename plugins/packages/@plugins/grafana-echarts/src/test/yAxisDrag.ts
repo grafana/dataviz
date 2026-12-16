@@ -1,4 +1,5 @@
 import { act } from '@testing-library/react';
+import type { YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { yAxisAt } from 'lib/echarts/timePan';
 import { readGridRect } from 'lib/echarts/touchNav';
@@ -7,8 +8,10 @@ import { readGridRect } from 'lib/echarts/touchNav';
 export function yAxisLabelsPoint(chart: EChartsType, yAxisIndex = 0): { zrX: number; zrY: number } {
   const grid = readGridRect(chart);
   const zrY = grid ? grid.y + grid.height / 2 : 0;
+  // `getOption` gives each axis with the keys that the panel set, which are the keys that `yAxisAt` reads.
+  const axes = chart.getOption().yAxis as YAXisOption[];
   let zrX = chart.getWidth();
-  while (zrX > 0 && yAxisAt(chart, zrX, zrY) !== yAxisIndex) {
+  while (zrX > 0 && yAxisAt(chart, axes, zrX, zrY) !== yAxisIndex) {
     zrX--;
   }
   expect(zrX).toBeGreaterThan(0);
