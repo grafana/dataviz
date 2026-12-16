@@ -19,6 +19,8 @@ import { applyTreemapBreadcrumb, restoreTreemapRoot } from 'lib/echarts/treemapD
 import { DISABLE_TIME_BRUSH_ACTION, ENABLE_TIME_BRUSH_ACTION } from 'lib/echarts/timeBrush';
 import { getTooltipTrigger } from 'lib/echarts/tooltip/option';
 import { type TooltipSink } from 'lib/echarts/tooltip/types';
+import { type ComposeOption } from 'echarts';
+import type { YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { type EChartsTooltipController } from '../tooltip/types';
 
@@ -44,6 +46,8 @@ interface Options {
   treemapRoot?: string;
   /** The live state of the chart instance that this instance replaced. */
   replacedStateRef?: RefObject<ReplacedChartState | undefined>;
+  /** Gets the y axes of each option that the chart draws, as a new list (`useValueAxisPan`). */
+  yAxesRef?: RefObject<YAXisOption[]>;
 }
 
 /**
@@ -117,6 +121,7 @@ export function useChartOption(
     relationsViewRef,
     treemapRoot,
     replacedStateRef,
+    yAxesRef,
   }: Options
 ): void {
   // A new size runs the build effect only for a family with a layout in pixels.
@@ -215,6 +220,10 @@ export function useChartOption(
     }
     const option = buildPanelChartOption(chartContext, current);
     brushChart.current = option && 'brush' in option ? chart : null;
+    if (yAxesRef) {
+      const { yAxis }: ComposeOption<YAXisOption> = option ?? {};
+      yAxesRef.current = Array.isArray(yAxis) ? [...yAxis] : [];
+    }
 
     // Nothing to draw from this data: clear the canvas and leave the panel empty
     // rather than throwing, which would replace the panel with an error boundary.
@@ -289,6 +298,7 @@ export function useChartOption(
     geoViewKey,
     isGrafanaLegend,
     relationsViewRef,
+    yAxesRef,
     tooltipSink,
     reportTooltipTrigger,
     replacedStateRef,

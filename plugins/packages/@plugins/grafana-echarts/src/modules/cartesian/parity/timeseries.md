@@ -58,7 +58,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Axis placement                                                             | per-field `axisPlacement`                                                                                             | Supported |
 | Axis: label, width, soft min/max, centered zero, color, border, grid lines | `commonOptionsBuilder.addAxisConfig`, read in `buildCartesianYAxes`                                                   | Supported |
 | Axis: scale (linear, log, symlog)                                          | per-field `scaleDistribution`; symlog draws symlog positions on a value axis (`axes/symlog.ts`)                       | Supported |
-| Show thresholds (thresholds style)                                         | per-field `thresholdsStyle.mode`; percentage steps and the steps of a second y axis differ from core (#919)           | Partial   |
+| Show thresholds (thresholds style)                                         | per-field `thresholdsStyle.mode`, for each y axis; percentage steps of stacked series differ from core                | Partial   |
 | Hide in area (viz/legend/tooltip)                                          | `custom.hideFrom` (via `addHideFrom`)                                                                                 | Supported |
 
 Connect null values follows core `nullToUndefThreshold`. A threshold leaves the connected null rows out of the
@@ -76,23 +76,21 @@ across the new null row, as in core. Dashboard:
 (ECharts and core pairs). Tests: `insertNulls.test.ts`, `insert-nulls.integration.test.tsx`,
 `insert-nulls.canvas.test.tsx`.
 
-Show thresholds follows core `UPlotThresholds`, with these differences. Core draws the steps one time for each y
-scale, and a percentage step is a part of the range of that scale. The chart draws one overlay (#919). The steps
-are those of the first field that has a Show thresholds style and steps (`findThresholdField`). The overlay is on
-the first series, and thus on the y axis of that series (`attachThresholdMarks`).
+Show thresholds follows core `UPlotThresholds`. The chart draws the steps one time for each y axis
+(`attachThresholdMarks`). The steps are those of the first field of the axis that has a Show thresholds style and
+steps (`findThresholdField`). The lines are 2 px wide, the dashes are 10 px, and the area alpha is 0.15.
 
-A percentage step is a part of the range of that field: `min + (percent / 100) * (max - min)`
-(`resolveFieldThresholds`). For a range from 100 to 200, the step 50% is at 150. The range is the Min and Max
-options, then the range of all the number fields, or of the field itself with Field min/max. This range is not the
-range of the y scale, so a soft min or max does not move the step. A time field has no range, and the chart then
-uses 0 to 100. With the style in the panel defaults, the first field is the time field, so the step 50% is at the
-value 50.
+A percentage step is a part of a range: `min + (percent / 100) * (max - min)` (`getThresholdPercentRange`, as core
+`getGradientRange`). Each end of the range is the Min or Max option, then the soft limit, then the smallest or
+largest value of the fields on the axis. For values from 10 to 95, the step 50% is at 52.5. With a soft min of 0
+and a soft max of 200, it is at 100.
 
-One overlay cannot show the steps of two y axes. If only a field on the second y axis has the style, its steps are
-on the axis of the first series, which is the wrong axis. If a field before it also has the style, its steps are
-not drawn.
+The differences from core: with stacked series, core uses the stack totals for the range, and the chart uses the
+field values. When all the values are equal, core uses the range of the y scale, and the chart puts each step at
+that value. Core draws an opaque line color with an alpha of 0.7, and the chart draws it opaque. Core draws the
+lines and bands below the series. The chart draws them below a line series, as core, and above the bars: a line
+goes across a tall bar, and a band tints the bar color.
 
-The core lines are 2 px wide and the area alpha is 0.15. The chart lines are 1 px wide and the area alpha is 0.1.
 The schema value `series` draws nothing in the chart and in core, because core has no option and no renderer for
 it.
 

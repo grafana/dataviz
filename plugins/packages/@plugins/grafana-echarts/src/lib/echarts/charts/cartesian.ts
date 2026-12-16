@@ -65,13 +65,14 @@ import {
   buildMultiValueCartesianLegendItems,
   buildTimeSeriesLegendItems,
 } from 'lib/echarts/options/legendItems';
-import { buildThresholdMarks, type ThresholdMarks } from 'lib/echarts/options/thresholds';
+import { buildThresholdMarks } from 'lib/echarts/options/thresholds';
 import { getCartesianSeriesColor, getFieldValueFormatters } from 'lib/echarts/style';
 import { indexedFormatterResolver } from 'lib/echarts/tooltip/model';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
 import {
   findThresholdField,
+  getThresholdPercentRange,
   getThresholdsStyleMode,
   resolveFieldThresholds,
   thresholdDisplayForMode,
@@ -162,7 +163,7 @@ function buildTimeOption(
   const alignmentSeries = alignmentAxes.flatMap((_, axis): BarSeriesOption[] =>
     isCenter(axis) ? [] : [{ type: 'bar', data: [], silent: true, tooltip: { show: false }, ...alignmentBar(axis) }]
   );
-  const thresholdSeries = attachThresholdMarks(indexedSeries, cartesianThresholdMarks(ctx, false));
+  const thresholdSeries = attachThresholdMarks(indexedSeries, ctx, false, axes.seriesYAxisIndex);
   // The annotation series go last, so the index of each data series stays its field index
   // (see `cartesianSeriesFields`): the lines and bands, then the markers under the plot.
   const annotationSeries = buildTimeAnnotationSeries(ctx);
@@ -267,7 +268,7 @@ function buildCategoryOption(
       ? { xAxisIndex: axes.seriesYAxisIndex[i] ?? 0, yAxisIndex: 0 }
       : { yAxisIndex: axes.seriesYAxisIndex[i] ?? 0 }),
   }));
-  const series = attachThresholdMarks(indexedSeries, cartesianThresholdMarks(ctx, horizontal));
+  const series = attachThresholdMarks(indexedSeries, ctx, horizontal, axes.seriesYAxisIndex);
 
   // The category axis carries its labels in `data`. As core Bar chart, it draws
   // no grid lines or ticks, and "Highlight full area on hover" draws a band over
@@ -449,7 +450,7 @@ function buildMultiValueOption(
   const seriesNames = seriesArray.map((chartSeries) => String(chartSeries.name ?? ''));
   const hidden = getHiddenSeriesNames(ctx.fieldConfig, seriesNames);
   const visibleSeries = seriesArray.filter((chartSeries) => !hidden.has(String(chartSeries.name ?? '')));
-  const thresholdSeries = attachThresholdMarks(visibleSeries, cartesianThresholdMarks(ctx, false));
+  const thresholdSeries = attachThresholdMarks(visibleSeries, ctx, false);
   const annotationSeries = candlestickAnnotationSeries(ctx, multiValueData?.categories);
   const series = [...thresholdSeries, ...annotationSeries];
 
@@ -546,47 +547,51 @@ function getSpanNullsNotices(ctx: CartesianContext): ChartNotice[] {
 }
 
 /**
- * Threshold line/region overlays for the panel, derived from the first field
- * with an active threshold display. Thresholds render once on the shared value
- * axis, so callers attach the result to a single series. Returns `undefined`
- * when no field requests thresholds.
+ * Attach the threshold lines and regions, one time for each value axis, as core `UPlotThresholds`. The steps
+ * are those of the first field of the axis with an active threshold display. The marks go on the first series
+ * of the axis. `axisOf` is the axis index of each series. Candlestick and boxplot have one axis and no field
+ * for each series: the number fields of the frames are the fields of that axis.
  */
-function cartesianThresholdMarks(ctx: CartesianContext, horizontal: boolean): ThresholdMarks | undefined {
-  const field = findThresholdField(ctx.frames.flatMap((frame) => frame.fields));
-  if (!field) {
-    return undefined;
+function attachThresholdMarks<T extends object>(
+  series: T[],
+  ctx: CartesianContext,
+  horizontal: boolean,
+  axisOf: number[] = []
+): T[] {
+  const seriesFields = cartesianSeriesFields(ctx);
+  const fields: Field[] =
+    seriesFields.length > 0 ? seriesFields : ctx.frames.flatMap((frame) => frame.fields).filter(isNumberField);
+  const symlogs = getSymlogThresholds(seriesFields, resolvePanelStacking(ctx.options));
+  // A bar ignores the "Constant" transform (see `isConstant`), so its range has all its values.
+  const isBar = (field: Field) => resolveFieldSeriesType(field, ctx.seriesType) === 'bar';
+  const result = [...series];
+  for (const axis of new Set(fields.map((_, i) => axisOf[i] ?? 0))) {
+    const axisFields = fields.filter((_, i) => (axisOf[i] ?? 0) === axis);
+    const field = findThresholdField(axisFields);
+    const display = field && thresholdDisplayForMode(getThresholdsStyleMode(field));
+    const steps = field && resolveFieldThresholds(field, ctx.theme, getThresholdPercentRange(field, axisFields, isBar));
+    const index = fields.indexOf(axisFields[0]);
+    const target: { markLine?: MarkLineComponentOption } | undefined = result[index];
+    if (!display || !steps || !target) {
+      continue;
+    }
+    // On a symlog axis, the marks are at the symlog positions of the steps.
+    const symlog = symlogs[index];
+    const marks = buildThresholdMarks(
+      symlog == null ? steps : steps.map((step) => ({ ...step, value: toSymlog(step.value, symlog) })),
+      display,
+      horizontal
+    );
+    // The series keeps the line of its "Constant" transform, and the layer of that line (see
+    // `buildCartesianSeries`).
+    const markLine = marks.markLine && {
+      ...marks.markLine,
+      ...target.markLine,
+      data: [...(target.markLine?.data ?? []), ...(marks.markLine.data ?? [])],
+    };
+    result[index] = { ...result[index], ...marks, ...(markLine ? { markLine } : {}) };
   }
-
-  const display = thresholdDisplayForMode(getThresholdsStyleMode(field));
-  const steps = resolveFieldThresholds(field, ctx.theme);
-  if (!display || !steps) {
-    return undefined;
-  }
-
-  // The marks are on the axis of the first series. On a symlog axis, they are at the symlog positions of the steps.
-  const [symlog] = getSymlogThresholds(cartesianSeriesFields(ctx), resolvePanelStacking(ctx.options));
-  const marks = symlog == null ? steps : steps.map((step) => ({ ...step, value: toSymlog(step.value, symlog) }));
-  return buildThresholdMarks(marks, display, horizontal);
-}
-
-/**
- * Attach threshold overlays to the first series so the horizontal lines/regions
- * paint once on the shared y-axis rather than being duplicated per series.
- */
-function attachThresholdMarks<T extends object>(series: T[], marks: ThresholdMarks | undefined): T[] {
-  if (!marks || series.length === 0) {
-    return series;
-  }
-  // The first series keeps the line of its "Constant" transform, and the layer of that line (see
-  // `buildCartesianSeries`).
-  const first: { markLine?: MarkLineComponentOption } = series[0];
-  const constant = first.markLine?.data ?? [];
-  const markLine = marks.markLine && {
-    ...marks.markLine,
-    ...first.markLine,
-    data: [...constant, ...(marks.markLine.data ?? [])],
-  };
-  return [{ ...series[0], ...marks, ...(markLine ? { markLine } : {}) }, ...series.slice(1)];
+  return result;
 }
 
 export const cartesianChartModule: ChartModule = {

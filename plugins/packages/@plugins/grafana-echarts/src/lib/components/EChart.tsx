@@ -33,6 +33,9 @@ import { useBrushTimeZoom } from './hooks/useBrushTimeZoom';
 import { useTimeAxisPan } from './hooks/useTimeAxisPan';
 import { useDoubleClickZoomOut } from './hooks/useDoubleClickZoomOut';
 import { useTouchGestures } from './hooks/useTouchGestures';
+import { useValueAxisPan } from './hooks/useValueAxisPan';
+import type { YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
+import { yAxisAt } from 'lib/echarts/timePan';
 import { TimeDragContext } from './TimeDragContext';
 import { TimeZoomOutContext } from './TimeZoomOutContext';
 import { ChartInitContext } from './chartInitContext';
@@ -134,13 +137,21 @@ export const EChart: React.FC<Props> = ({
   // and the `EChartsTooltip` renders it with `@grafana/ui`'s VizTooltip. The
   // chart mount node doubles as the coordinate origin for cursor positions.
   // `tooltipSink`/`reportTooltipTrigger` are stable across renders.
+  // The y-axis pan is for a cartesian chart (issue #559). The labels of a y axis are for the pan: a click on them
+  // pins no tooltip.
+  const yAxesRef = useRef<YAXisOption[]>([]);
+  const valuePanChart = !isPreview && chartContext.family === 'cartesian' ? chart : null;
+  const onYAxisLabels = useCallback(
+    (x: number, y: number) => valuePanChart !== null && yAxisAt(valuePanChart, yAxesRef.current, x, y) !== null,
+    [valuePanChart]
+  );
   const {
     sink: tooltipSink,
     reportTrigger: reportTooltipTrigger,
     state: tooltipState,
     dismiss: dismissTooltip,
     pinAt: pinTooltipAt,
-  } = useEChartsTooltip(isPreview ? null : chart, panelDOMRef, { series: proximitySeries });
+  } = useEChartsTooltip(isPreview ? null : chart, panelDOMRef, { series: proximitySeries, noPinAt: onYAxisLabels });
 
   const onChartInit = useContext(ChartInitContext);
   const devicePixelRatio = useDevicePixelRatio();
@@ -228,6 +239,7 @@ export const EChart: React.FC<Props> = ({
     relationsViewRef,
     treemapRoot,
     replacedStateRef,
+    yAxesRef,
   });
 
   useChartResize(chart, plotWidth, plotHeight, {
@@ -307,6 +319,8 @@ export const EChart: React.FC<Props> = ({
     width,
     pan ?? undefined
   );
+  // Pan of a y axis with a drag of its labels (issue #559). The pan does not change the time range.
+  useValueAxisPan(valuePanChart, yAxesRef, dismissTooltip);
   // A double click zooms the time range out, as core. The stream family has a time axis but no time brush.
   const zoomOut = useContext(TimeZoomOutContext);
   const zoomOutAxis = useMemo(

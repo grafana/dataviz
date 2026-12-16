@@ -59,6 +59,8 @@ export interface EChartsTooltipOptions {
   series?: readonly SeriesPoints[];
   /** Core's "Hover proximity" (px); see `findHoveredPoint`. */
   hoverProximity?: number;
+  /** True for a canvas point where a click pins no tooltip, for example the y-axis labels (`useValueAxisPan`). */
+  noPinAt?: (x: number, y: number) => boolean;
 }
 
 export interface EChartsTooltipController {
