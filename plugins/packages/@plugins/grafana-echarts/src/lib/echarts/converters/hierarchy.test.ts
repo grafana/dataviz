@@ -111,6 +111,32 @@ describe('frameToHierarchy (nested set)', () => {
     });
   });
 
+  it('adds the comparison profile of a diff profile to each node, only with valueRight and selfRight, as core', () => {
+    const diffFrame = (right: Array<'valueRight' | 'selfRight'>) =>
+      toDataFrame({
+        fields: [
+          { name: 'level', type: FieldType.number, values: [0, 1] },
+          { name: 'value', type: FieldType.number, values: [10, 4] },
+          { name: 'self', type: FieldType.number, values: [6, 4] },
+          { name: 'label', type: FieldType.string, values: ['root', 'child'] },
+          ...right.map((name) => ({ name, type: FieldType.number, values: [5, null] })),
+        ],
+      });
+    const nodes = (frame: DataFrame) => {
+      const [root] = frameToHierarchy([frame], theme)?.roots ?? [];
+      return [root, root.children?.[0]].map((node) => [node?.value, node?.self, node?.valueRight]);
+    };
+
+    expect(nodes(diffFrame(['valueRight', 'selfRight']))).toEqual([
+      [15, 11, 5],
+      [4, 4, 0],
+    ]);
+    expect(nodes(diffFrame(['valueRight']))).toEqual([
+      [10, 6, undefined],
+      [4, 4, undefined],
+    ]);
+  });
+
   it('reconstructs the TestData flame_graph shape (meta signal + enum label + self)', () => {
     // Mirrors Grafana TestData's built-in `flame_graph` scenario frame, which the
     // hierarchy provisioning dashboard renders: detected via the meta signal, with

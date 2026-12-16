@@ -5,6 +5,7 @@ import {
   type FieldConfigSource,
   getFieldDisplayName,
 } from '@grafana/data';
+import { AxisPlacement } from '@grafana/schema';
 import type { EChartsFieldConfig } from 'editor/types';
 import { sampleByStride } from 'lib/grafana/sampling';
 import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
@@ -15,6 +16,21 @@ export function getFieldConfigFromField<V>(
   field: ConfigTypedField<V, EChartsFieldConfig>
 ): FieldConfig<EChartsFieldConfig> {
   return field.config;
+}
+
+/** True for a field with Axis placement Right. */
+export const isRightAxisField = (field: Field): boolean =>
+  getFieldConfigFromField(field).custom?.axisPlacement === AxisPlacement.Right;
+
+/**
+ * The key of the y-axis of a field, and of its stack: the unit. A field placed on the right has its own key, and
+ * thus its own axis, range and stack, as core `prepConfig` in
+ * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/barchart/utils.ts
+ * (grafana/grafana#138441). Undefined/empty units collapse into one default key.
+ */
+export function getAxisGroupKey(field: Field): string {
+  const unit = getFieldConfigFromField(field).unit ?? '';
+  return isRightAxisField(field) ? `${unit}\0right` : unit;
 }
 
 /**

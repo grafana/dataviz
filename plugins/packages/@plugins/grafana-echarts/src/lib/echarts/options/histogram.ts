@@ -6,7 +6,7 @@ import {
   getDisplayProcessor,
   type GrafanaTheme2,
 } from '@grafana/data';
-import { GraphGradientMode, StackingMode, TooltipDisplayMode } from '@grafana/schema';
+import { AxisPlacement, GraphGradientMode, StackingMode, TooltipDisplayMode } from '@grafana/schema';
 import { type CustomSeriesOption, type CustomSeriesRenderItem, type LinearGradientObject } from 'echarts';
 import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { type XAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
@@ -103,10 +103,13 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
   const axisStyle = getCartesianAxisStyle(theme);
   const countDisplay = getDisplay(model.counts[0], theme);
   const hoverOrder = getHoverOrder(model, rows, hidden);
-  // One count axis for all series: each count field gets the unit of the first, so the fields are one unit group.
-  // As the fields of one unit in the other modes, the Placement of any field wins, and the first count field gives
-  // the other Axis options. A count axis includes zero, as a bar axis.
-  const countAxisFields = model.counts.map((field) => getCountAxisField(field, model.counts[0].config.unit));
+  // One count axis for all series: each count field gets the unit of the first and one Placement, so the fields are
+  // one unit group. The first Placement that is not Auto wins, and the first count field gives the other Axis
+  // options. A count axis includes zero, as a bar axis.
+  const placement = model.counts
+    .map((field) => getFieldConfigFromField(field).custom?.axisPlacement)
+    .find((value) => value != null && value !== AxisPlacement.Auto);
+  const countAxisFields = model.counts.map((field) => getCountAxisField(field, model.counts[0].config.unit, placement));
   const axes = buildCartesianYAxes({
     fields: countAxisFields,
     // A count is a whole number, so the count axis has no ticks between two whole numbers.
@@ -185,11 +188,18 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
  * The field that `buildCartesianYAxes` reads for the count axis. The field min and max are the x range of a
  * histogram, so they do not go to the count axis. A log axis cannot draw a bar from 0, and a count is never
  * negative, so Scale, Centered zero and Soft min are removed (the editor hides them, see
- * `hideUnreadFieldConfigInHistogram`). `unit` is the unit of the first count field, so all fields are on one axis.
+ * `hideUnreadFieldConfigInHistogram`). `unit` is the unit of the first count field and `axisPlacement` is the
+ * Placement of the count axis, so all fields are on one axis (a Right field else has its own axis).
  */
-function getCountAxisField(field: Field, unit: string | undefined): Field {
+function getCountAxisField(field: Field, unit: string | undefined, axisPlacement: AxisPlacement | undefined): Field {
   const { min: _min, max: _max, ...config } = getFieldConfigFromField(field);
-  const custom = { ...config.custom, scaleDistribution: undefined, axisCenteredZero: false, axisSoftMin: undefined };
+  const custom = {
+    ...config.custom,
+    axisPlacement,
+    scaleDistribution: undefined,
+    axisCenteredZero: false,
+    axisSoftMin: undefined,
+  };
   return { ...field, config: { ...config, unit, custom } };
 }
 

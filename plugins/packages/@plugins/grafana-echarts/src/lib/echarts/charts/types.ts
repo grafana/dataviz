@@ -117,7 +117,7 @@ export interface ChartContext<T = SeriesType, C = EChartsFieldConfig, V = EChart
   tooltipSink?: TooltipSink;
 }
 
-export type HierarchyChartContext = ChartContext<'sunburst' | 'treemap'>;
+export type HierarchyChartContext = ChartContext<'sunburst' | 'treemap' | 'flamegraph'>;
 /** Relations family context, narrowed to the render types the family hosts. */
 export type RelationsChartContext = ChartContext<'graph' | 'sankey' | 'chord'>;
 
@@ -157,6 +157,8 @@ export interface BaseOptionParts {
   plotWidth?: number;
   /** Height in pixels that Grafana allocated to the ECharts plot. */
   plotHeight?: number;
+  /** The frame that the user zoomed into, in a chart with `ChartModule.getViewport` (`useFlameGraphZoom`). */
+  viewRoot?: string;
 }
 
 /**
@@ -228,6 +230,7 @@ export type EChartFunnelSeriesOption = ComposeOption<FunnelSeriesOption>;
 // Hierarchy families render a value-weighted tree; no cartesian axis component.
 export type EChartTreemapSeriesOption = ComposeOption<TreemapSeriesOption>;
 export type EChartSunburstSeriesOption = ComposeOption<SunburstSeriesOption>;
+export type EChartFlameGraphOption = ComposeOption<CustomSeriesOption>;
 // Relations (graph) renders nodes plus links. The `graph` series ships its own
 // `View` coordinate system, so no coordinate component is composed in.
 export type EChartGraphSeriesOption = ComposeOption<GraphSeriesOption>;
@@ -302,6 +305,7 @@ export type EChartBuildOption =
   | EChartGaugeSeriesOption
   | EChartTreemapSeriesOption
   | EChartSunburstSeriesOption
+  | EChartFlameGraphOption
   | EChartGraphSeriesOption
   | EChartSankeySeriesOption
   | EChartChordSeriesOption
@@ -398,6 +402,16 @@ export interface ChartCell extends RepeaterCell {
   getLinks: DataLinkSupplier;
 }
 
+/** The plot of a chart that can be higher than its panel (see `ChartModule.getViewport`). */
+export interface ChartViewport {
+  /** The height of the plot in px. When the panel is lower, the plot scrolls. */
+  minHeight: number;
+  /** True after a zoom. `EChart` then shows the Reset zoom button. */
+  isZoomed: boolean;
+  /** Notices that the plot gives, for example about the levels that it cannot show. */
+  notices: ChartNotice[];
+}
+
 export interface ChartModule {
   /** Per-chart default legend options; merged under the user's `options.legend`. */
   legend: VizLegendOptions;
@@ -432,6 +446,15 @@ export interface ChartModule {
 
   /** True when `buildOption` calculates its layout in pixels from the plot size. A panel resize then builds the option again. */
   rebuildOnResize?: boolean;
+
+  /**
+   * The plot of a chart that can be higher than its panel, or nothing for a chart as high as its panel. `width`
+   * and `pixelRatio` give the largest canvas that the browser can draw. Only the flame graph sets it.
+   */
+  getViewport?(
+    ctx: ChartContext,
+    view: { viewRoot?: string; width: number; pixelRatio: number }
+  ): ChartViewport | undefined;
 
   /** Return the resize behavior for the current chart context. */
   getResizeStrategy?(ctx: ChartContext): ChartResizeStrategy;

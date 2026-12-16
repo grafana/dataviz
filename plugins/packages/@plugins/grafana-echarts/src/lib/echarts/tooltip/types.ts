@@ -268,17 +268,22 @@ export interface TooltipModelOptions {
 }
 
 /**
- * ECharts tree data item shared by the treemap and sunburst series (both accept
- * `{ name, value, children, itemStyle }`). `self` and `sourceRowIndex` are
- * carried through as extra fields so the tooltip can surface them; ECharts
+ * ECharts data item of the hierarchy series: a tree item of the treemap and sunburst series (both accept
+ * `{ name, value, children, itemStyle }`), or one frame of the flame graph `custom` series, with no children.
+ * `self` and `sourceRowIndex` are carried through as extra fields so the tooltip can surface them; ECharts
  * preserves unknown data props.
  */
 export interface HierarchyTreeItem {
-  /** Unique path id, so a treemap drill down finds the node (see `treemapDrillDownNodeId`). */
+  /**
+   * Unique path id, so a treemap drill down finds the node (see `treemapDrillDownNodeId`), and the zoom of a
+   * flame graph frame (see `flameGraphFrameId`).
+   */
   id?: string;
   name: string;
   value?: number;
   self?: number;
+  /** The part of `value` of the comparison profile, in a diff profile (`HierarchyNode.valueRight`). */
+  valueRight?: number;
   itemStyle?: { color: string };
   /** Sunburst only: contrast text for the node color (see `getSunburstSeries`). */
   label?: { color: string };
@@ -300,6 +305,8 @@ export interface HierarchyTooltipContext {
   formatValue: ValueFormatter;
   /** The sum of the visible top-level nodes, for the share of the total. */
   total?: number;
+  /** The part of `total` of the comparison profile, in a diff profile. */
+  totalRight?: number;
   /** The numeric fields sizing the nodes; the footer resolves the data links of the field of the node. */
   valueFields?: Field[];
 }

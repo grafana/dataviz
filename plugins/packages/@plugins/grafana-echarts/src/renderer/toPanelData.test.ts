@@ -1,6 +1,6 @@
 import { type DataFrameJSON, DataFrameType, DataTopic, FieldType } from '@grafana/data';
 import { fixtureSpec } from 'test/rendererFixtures';
-import { PANELS } from './panels';
+import { ADAPTERS } from './adapters';
 import { parseSpec } from './parseSpec';
 import { runSystemTransformations, toSpecData } from './toPanelData';
 import { preparePanel } from './toPanelProps';
@@ -25,7 +25,7 @@ const spec = (results: VizSpec['data']['results'], targetRefIds: string[]): VizS
   data: { range: { from: 1000, to: 2000 }, capturedAt: 2000, results },
 });
 
-const cartesian = PANELS['grafana-echartscartesian-panel'];
+const cartesian = ADAPTERS['grafana-echartscartesian-panel'];
 
 describe('toSpecData', () => {
   // contract-rule: spec.11
@@ -94,7 +94,7 @@ describe('toSpecData', () => {
   });
 
   it('runs the relations transformations: legacy node graph frames become wide frames', () => {
-    const data = toSpecData(parse(fixtureSpec('smoke-nodeGraph')), PANELS['grafana-relations-panel']);
+    const data = toSpecData(parse(fixtureSpec('smoke-nodeGraph')), ADAPTERS['grafana-relations-panel']);
     expect(data.series.map((f) => [f.meta?.type, f.fields.map((field) => field.name)])).toEqual([
       ['graph-nodes-wide', ['api', 'db', 'cache']],
       ['graph-edges-wide', ['e1', 'e2']],
@@ -142,8 +142,11 @@ it('subtracts classic histogram buckets by timestamp only for the heatmap', () =
     },
     ['A']
   );
-  const heatmap = PANELS['grafana-echartsheatmap-panel'];
-  expect(toSpecData(input, heatmap).series).toHaveLength(3);
+  // The ECharts adapter of the heatmap converts the frames in its `prepare` step (`prepareECharts`).
+  const heatmap = ADAPTERS['grafana-echartsheatmap-panel'];
+  const seriesOf = (adapter: typeof heatmap) => preparePanel(input, adapter).props.data.series;
+  input.panel.options = {};
+  expect(seriesOf(heatmap)).toHaveLength(3);
   input.panel = parse({ ...input, panel: { ...input.panel, targets: [{ refId: 'A', format: 'heatmap' }] } }).panel;
   input.panel.options = {};
   expect(preparePanel(input, heatmap).props.options).toMatchObject({
@@ -152,7 +155,7 @@ it('subtracts classic histogram buckets by timestamp only for the heatmap', () =
   });
   input.panel.options = { yAxis: { unit: 'ms' } };
   expect(preparePanel(input, heatmap).props.options.yAxis?.unit).toBe('ms');
-  const rows = toSpecData(input, heatmap).series;
+  const rows = seriesOf(heatmap);
   expect(rows.map((frame) => frame.fields.map((field) => field.values))).toEqual([
     [
       [1000, 2000, 3000],
@@ -161,5 +164,5 @@ it('subtracts classic histogram buckets by timestamp only for the heatmap', () =
       [0, 8, null],
     ],
   ]);
-  expect(toSpecData(input, cartesian).series).toHaveLength(3);
+  expect(seriesOf(cartesian)).toHaveLength(3);
 });

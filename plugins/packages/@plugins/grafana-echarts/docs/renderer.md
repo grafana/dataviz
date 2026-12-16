@@ -4,6 +4,15 @@ The Renderer is one ES module that draws a viz spec with the panels of this pack
 
 The rules come from the viz contract, the `@grafana/viz-contract` npm package from [grafana/viz-contract](https://github.com/grafana/viz-contract). The package is a dependency in `package.json`, and its version is the version of the contract, so `pnpm install` gets it. This repository has no copy of the contract. The source code is in `src/renderer/`.
 
+## Shell and adapters
+
+The source code has two parts.
+
+- **The shell** is each file in `src/renderer/` that is not in `src/renderer/adapters/`. It does what the contract specifies for each panel: the viz spec checks, the frames, the field overrides, the theme, the size, the toolbar, the refresh, the title, the notices, the error and no-data views, the states, and `render`, `update`, `toImage`, `toReport` and `destroy`. It has no code of a visualization. `shell.test.ts` fails if a shell file imports ECharts, `lib/echarts`, `modules/` or an adapter.
+- **An adapter** draws one panel type. `src/renderer/adapter.ts` is its interface: the panel plugin (for the option defaults and the field config registry), a function that draws the panel, and four optional parts. These are a step that runs before the field overrides and can give notices, the system transformations, the image of a canvas for `toImage`, and the chart report for `toReport`. An adapter calls `onReady` when a draw is complete, and it keeps its interaction state by the `session` key of the handle. An adapter needs no `plugin.json`.
+
+`src/renderer/adapters/index.ts` is the list of the adapters of the bundle, by `panel.type`. `index.ts` gives this list to the shell. `src/renderer/adapters/echarts/` has the ECharts adapters: the series type, the `series-truncated` cut, the legend changes of the user, the geo notices and the chart report. To add a visualization, add a directory in `src/renderer/adapters/` and add its adapters to the list.
+
 ## The module
 
 The module has three exports. Their types are in `renderer-api.d.ts` of the contract package (`@grafana/viz-contract/renderer-api`).
@@ -41,7 +50,7 @@ The user can hide, show and color the items of the legend. The Renderer keeps th
 - An SVG image cannot load a font from a URL. If the font of the App is not a `data:` URL and is not installed, the text of the image has the fallback font.
 - If the browser does not let a page read a canvas that has an SVG `foreignObject`, the promise rejects.
 
-`toReport()` gives a promise of the chart report: a text of the chart on screen, for the model (`renderer.102` to `renderer.110`). It has the options line, the axis lines, the series lines, the legend line and the plot line. The promise rejects as the promise of `toImage` does. `src/renderer/toReport.ts` reads these parts:
+`toReport()` gives a promise of the chart report: a text of the chart on screen, for the model (`renderer.102` to `renderer.110`). It has the options line, the axis lines, the series lines, the legend line and the plot line. The promise rejects as the promise of `toImage` does, and for an adapter with no report. The adapter makes the report: `src/renderer/adapters/echarts/toReport.ts` reads these parts:
 
 - The options: the options and the field config defaults after the defaults of the panel, with the paths of the chart in `chartOptions.json`.
 - The axes: the extent of each scale in the model of ECharts. ECharts has no public API for it.
