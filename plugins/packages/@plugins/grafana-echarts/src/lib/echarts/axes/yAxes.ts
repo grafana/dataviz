@@ -98,9 +98,10 @@ function resolveGroupPlacement(fields: Field[]): AxisPlacement {
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/PlotLegend.tsx,
  * and `LegendTableItem` in
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/VizLegend/VizLegendTableItem.tsx).
+ * `percentFields` are the stacked fields in percent stacking: they share one axis.
  */
-export function getFieldAxisSides(fields: Field[]): Array<Side | 'hidden'> {
-  const { units, byUnit } = groupFieldsByUnit(fields, undefined);
+export function getFieldAxisSides(fields: Field[], percentFields?: Set<Field>): Array<Side | 'hidden'> {
+  const { units, byUnit } = groupFieldsByUnit(fields, percentFields);
   const sideOf = new Map(
     units.map((unit, groupIndex) => {
       const placement = resolveGroupPlacement(byUnit.get(unit) ?? []);
@@ -115,7 +116,7 @@ export function getFieldAxisSides(fields: Field[]): Array<Side | 'hidden'> {
       return [unit, side];
     })
   );
-  return fields.map((field) => sideOf.get(unitOf(field)) ?? 'left');
+  return fields.map((field) => sideOf.get(unitGroupOf(field, percentFields)) ?? 'left');
 }
 
 /**
