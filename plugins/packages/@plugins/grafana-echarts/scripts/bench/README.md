@@ -28,8 +28,8 @@ benchmark that needs Grafana, because the core panel does not exist outside Graf
 2. Start Grafana: `GRAFANA_PORT=<port> GRAFANA_CONTAINER_NAME=echarts-<task>-<port> pnpm run server`.
 3. Run `GRAFANA_PORT=<port> pnpm run bench:heatmap-vs-core`.
 
-The dense cases and the sparse cases take approximately 40 minutes. The time of the calculate cases above 1k cells
-is not known. To measure only some cases, give a regular expression for the case name. For example,
+The dense cases and the sparse cases take approximately 40 minutes. The calculate cases take approximately
+20 minutes. To measure only some cases, give a regular expression for the case name. For example,
 `pnpm run bench:heatmap-vs-core 'dense-(1000|10000|100000)$'` takes approximately 10 minutes.
 
 The command saves one temporary dashboard through the Grafana HTTP API and deletes it at the end. The dashboard has a

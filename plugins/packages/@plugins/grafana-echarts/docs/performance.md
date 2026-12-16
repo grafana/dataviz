@@ -502,7 +502,30 @@ The times have a resolution of one animation frame, which is approximately 17 ms
 | sparse | 500,000 | ECharts |     437 ms | 411 ms |     447 ms | 17 ms | 99 MB |
 | sparse | 500,000 | Ratio   |       0.9x |   1.2x |       1.8x |  1.0x |  1.3x |
 
-The calculate-from-data shape was measured only at 1,000 cells, where it agrees with the dense shape: 35 ms (core) and 69 ms (ECharts) for the first draw, 16 ms and 33 ms for a resize, 13 ms and 26 ms for a time range, 16 ms and 16 ms for hover, and 28 MB and 34 MB of heap. The larger `calculate-*` cases were not measured. The panel calculates the buckets with the core transformer, which gives one dense cells frame, so the cell layer does the same work as for the dense shape.
+The calculate-from-data shape was measured on 2026-12-16, on the same machine and with the same versions. The cell count is the number of buckets that the panel calculates.
+
+| Shape     |   Cells | Panel   | First draw | Resize | Time range | Hover |  Heap |
+| --------- | ------: | ------- | ---------: | -----: | ---------: | ----: | ----: |
+| calculate |   1,000 | Core    |      41 ms |  17 ms |      13 ms | 16 ms | 28 MB |
+| calculate |   1,000 | ECharts |      67 ms |  25 ms |      23 ms | 17 ms | 34 MB |
+| calculate |   1,000 | Ratio   |       1.6x |   1.5x |       1.8x |  1.0x |  1.2x |
+| calculate |  10,000 | Core    |      59 ms |  28 ms |      31 ms | 15 ms | 30 MB |
+| calculate |  10,000 | ECharts |      71 ms |  31 ms |      34 ms | 17 ms | 33 MB |
+| calculate |  10,000 | Ratio   |       1.2x |   1.1x |       1.1x |  1.1x |  1.1x |
+| calculate | 100,000 | Core    |      90 ms |  51 ms |      56 ms | 13 ms | 38 MB |
+| calculate | 100,000 | ECharts |     122 ms |  58 ms |      90 ms | 17 ms | 40 MB |
+| calculate | 100,000 | Ratio   |       1.4x |   1.1x |       1.6x |  1.3x |  1.1x |
+| calculate | 500,000 | Core    |     133 ms |  68 ms |      95 ms | 12 ms | 57 MB |
+| calculate | 500,000 | ECharts |     224 ms |  58 ms |     189 ms | 18 ms | 50 MB |
+| calculate | 500,000 | Ratio   |       1.7x |   0.9x |       2.0x |  1.6x |  0.9x |
+
+Read the calculate rows with these limits:
+
+- The generated series have only the integer values 0 to 99. Thus no more than 100 rows have cells: approximately 50,000 cells at 100,000 buckets, and approximately 100,000 cells at 500,000 buckets. This is why a resize, which draws the cells again and does not calculate them, is faster than for the dense shape of the same size.
+- At 100,000 buckets, each of the seven pointer positions of the command was on a gap for the ECharts panel, so the command gave no hover time. The hover time of that case is from one page with 39 pointer positions, of which 11 showed a new tooltip.
+- With calculate, the first draw and the time range include the calculation of the buckets from 10 raw series. At 500,000 buckets, that input is 1.5 million points.
+
+The calculation costs the ECharts panel more than core. At 500,000 buckets the ECharts time range is 131 ms longer than its resize, and the core time range is 27 ms longer than its resize. The dense shape does not have this difference.
 
 Two results are not related to the frame shape:
 
@@ -540,4 +563,4 @@ Each budget is a ratio of the ECharts panel to the core panel in the same operat
 
 A time that is no more than 50 ms (three animation frames) longer than the core time is also in budget. The measurement has a resolution of one frame, and ECharts paints one frame after the option change, so a ratio of two small times has no value.
 
-Each measure is in budget at each size, for the dense shape and the sparse shape. The smallest margin is the time range at 500,000 dense cells: 1.9x.
+Each measure is in budget at each size, for the dense shape, the sparse shape and the calculate shape. The smallest margin is the time range of the calculate shape at 500,000 buckets: 1.98x.
