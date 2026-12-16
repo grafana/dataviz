@@ -31,6 +31,17 @@ describe('getGutterPadding', () => {
     expect(getGutterPadding(own, own, [report('c', 500, 400, 90, 60)])).toEqual({ left: 0, right: 0 });
   });
 
+  // The left edges of two panels of a column can be 100.49 and 100.51, which round to 100 and 101.
+  it('aligns with a panel whose left edge or width differs by 1 px, and not by 2 px', () => {
+    const aligned = { left: 50, right: 52 };
+    expect(getGutterPadding(own, own, [report('b', 101, 400, 90, 60)])).toEqual(aligned);
+    expect(getGutterPadding(own, own, [report('b', 99, 400, 90, 60)])).toEqual(aligned);
+    expect(getGutterPadding(own, own, [report('b', 100, 401, 90, 60)])).toEqual(aligned);
+    expect(getGutterPadding(own, own, [report('b', 100, 399, 90, 60)])).toEqual(aligned);
+    expect(getGutterPadding(own, own, [report('b', 102, 400, 90, 60)])).toEqual({ left: 0, right: 0 });
+    expect(getGutterPadding(own, own, [report('b', 100, 398, 90, 60)])).toEqual({ left: 0, right: 0 });
+  });
+
   it('pads from the gutter of the plot, also when the report of the panel is wider', () => {
     expect(getGutterPadding({ left: 30, right: 8 }, own, [])).toEqual({ left: 10, right: 0 });
   });

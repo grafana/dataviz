@@ -10,7 +10,7 @@ Set the dashboard setting **Graph tooltip** to **Shared crosshair** or **Shared 
 [Modify dashboard settings](https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/modify-dashboard-settings/).
 
 With one of these settings, the ECharts panels of a column start and end their plots at the same positions. A
-column is the panels with the same left edge and the same width. The plots start at the position of the panel
+column is the panels with the same left edge and the same width, to 1 px. The plots start at the position of the panel
 with the widest y axis, and end at the position of the panel with the widest space on its right. Thus the plots
 of a column have one width, and you can compare them.
 
@@ -27,7 +27,9 @@ Limits:
 - A panel with an other width, or an other left edge, keeps its own plot.
 - A plot keeps one half of the width of its panel, or more. A panel whose aligned plot would be smaller keeps its
   own plot. A panel whose own plot is smaller than one half does not move the plots of the other panels.
-- A panel reads the dashboard setting when it draws. After you change the setting, refresh the dashboard.
+- A panel reads the dashboard setting and its position when it draws. After you change the setting, refresh the
+  dashboard. Do the same after you move a panel to an other column in edit mode and do not change its size: until
+  then, the panel and the panels of the two columns can keep the old alignment.
 - The plots align to 1 px.
 - The panels draw first with their own plot, then move to the aligned position. A panel that Grafana loads later,
   when you scroll to it, can move the plots of the panels above it.

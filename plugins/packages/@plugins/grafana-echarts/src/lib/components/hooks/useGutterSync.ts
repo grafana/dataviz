@@ -84,7 +84,9 @@ export function useGutterSync(
       const plot = getPlotRect(chart, true);
       const element = box.current;
       const { sync: cursorSync, width: areaWidth, panelWidth: fullWidth } = latest.current;
-      // shortcut: the chart reads the setting only when it draws, upgrade when `PanelContext` tells a change of it.
+      // shortcut: the chart reads the setting and the position of the panel only when it draws, so a change of the
+      // setting, or a panel that moves with no change of its size, shows after the next draw. Upgrade when
+      // `PanelContext` tells these changes.
       if (!plot || !element || (cursorSync?.() ?? DashboardCursorSync.Off) === DashboardCursorSync.Off) {
         leave();
         return;

@@ -40,14 +40,15 @@ export class GutterEvent extends BusEventWithPayload<GutterReport> {
 
 /**
  * The padding that moves the plot of a panel to the plot edges of the panels of its column: the panels with the
- * same left edge and the same width. `natural` is the gutter of the plot with no padding, and `own` is the report
+ * same left edge and the same width, to 1 px. `natural` is the gutter of the plot with no padding, and `own` is the report
  * of the panel. The plots of a column then have one position and one width. No padding when the plot does not
  * fit (`plotFits`): the panel keeps its own plot.
  */
 export function getGutterPadding(natural: Gutter, own: GutterReport, peers: Iterable<GutterReport>): Gutter {
   let { left, right } = own;
   for (const peer of peers) {
-    if (peer.x === own.x && peer.width === own.width) {
+    // To 1 px: the left edges of two panels of a column can round to different pixels.
+    if (Math.abs(peer.x - own.x) <= 1 && Math.abs(peer.width - own.width) <= 1) {
       left = Math.max(left, peer.left);
       right = Math.max(right, peer.right);
     }
