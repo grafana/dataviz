@@ -108,7 +108,8 @@ describe('Panel canvas renders', () => {
       });
 
       // The marks are on the default layer, not on the series layer. The axes go on their own layer, so the
-      // committed snapshot holds the grid lines and the marks.
+      // committed snapshot holds the grid lines and the marks. It does not record the order of the marks and the
+      // series, because they are on different layers.
       it('draws dashed lines and bands on each of two y axes', async () => {
         const steps = (value: number) => ({
           custom: { thresholdsStyle: { mode: GraphThresholdsStyleMode.DashedAndArea } },
