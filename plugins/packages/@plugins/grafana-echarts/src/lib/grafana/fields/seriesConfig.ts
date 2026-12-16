@@ -352,7 +352,15 @@ export function isSeriesHiddenByName(
   // Row/series families read `legend` and `tooltip` here too: a row has no field for Grafana to set the toggle on.
   area: keyof HideSeriesConfig = 'viz'
 ): boolean {
-  return fieldConfig.overrides.some((rule) => matcherName(rule) === name && overrideHidesFrom(rule, area));
+  // The last override that names the series and has `custom.hideFrom` gives the value: Grafana applies the
+  // overrides in order, and each one replaces the whole value. A later one with the toggle off shows the series again.
+  let hidden = false;
+  for (const rule of fieldConfig.overrides) {
+    if (matcherName(rule) === name && rule.properties.some((p) => p.id === HIDE_FROM_PROP_ID)) {
+      hidden = overrideHidesFrom(rule, area);
+    }
+  }
+  return hidden;
 }
 
 /**

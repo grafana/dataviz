@@ -6,6 +6,7 @@ import {
   getHiddenSeriesNames,
   getMarkPositionOverride,
   getSeriesColorOverride,
+  isSeriesHiddenByName,
   type LegendOverrides,
   mergeLegendOverrides,
   readLegendChange,
@@ -309,6 +310,35 @@ describe('toggleSeriesVisibilityConfig', () => {
 
     expect(getSeriesColorOverride(result, 'cpu', theme)).toBe('#ff0000');
     expect(getHiddenSeriesNames(result, names)).toEqual(new Set(['mem']));
+  });
+});
+
+describe('isSeriesHiddenByName', () => {
+  const rule = (name: string, value: { viz: boolean; legend: boolean; tooltip: boolean }) => ({
+    matcher: { id: FieldMatcherID.byName, options: name },
+    properties: [{ id: 'custom.hideFrom', value }],
+  });
+  const on = { viz: true, legend: true, tooltip: true };
+  const off = { viz: false, legend: false, tooltip: false };
+  const areas = ['viz', 'legend', 'tooltip'] as const;
+
+  // Grafana applies the overrides in order, so the last value of `custom.hideFrom` is the value of the field.
+  it.each(areas)('reads the %s toggle of the last override that names the series', (area) => {
+    const config = (...overrides: Array<ReturnType<typeof rule>>): FieldConfigSource => ({ defaults: {}, overrides });
+
+    expect(isSeriesHiddenByName(config(rule('cpu', on), rule('cpu', off)), 'cpu', area)).toBe(false);
+    expect(isSeriesHiddenByName(config(rule('cpu', off), rule('cpu', on)), 'cpu', area)).toBe(true);
+  });
+
+  it('does not read an override that names another series, or one with no `custom.hideFrom`', () => {
+    const color = {
+      matcher: { id: FieldMatcherID.byName, options: 'cpu' },
+      properties: [{ id: 'color', value: { mode: FieldColorModeId.Fixed, fixedColor: 'red' } }],
+    };
+    const config: FieldConfigSource = { defaults: {}, overrides: [rule('cpu', on), color, rule('mem', off)] };
+
+    expect(isSeriesHiddenByName(config, 'cpu', 'tooltip')).toBe(true);
+    expect(isSeriesHiddenByName(config, 'mem', 'tooltip')).toBe(false);
   });
 });
 

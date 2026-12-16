@@ -297,6 +297,23 @@ describe('resolvePieSlices', () => {
       }
     });
 
+    // A later override with the toggles off shows the tooltip and the legend item of the slice again.
+    it('reads the toggles of the last of two overrides that name the same slice', () => {
+      const rule = (on: boolean) => ({
+        matcher: { id: 'byName', options: 'sales_total' },
+        properties: [{ id: 'custom.hideFrom', value: { viz: false, legend: on, tooltip: on } }],
+      });
+      const sales = (overrides: Array<ReturnType<typeof rule>>) =>
+        resolvePieSlices(distinctNameFrames(), theme, { defaults: {}, overrides }, calculate('sum'), noopReplace).find(
+          (slice) => slice.value === 43
+        )!;
+
+      const restored = sales([rule(true), rule(false)]);
+      expect([restored.hideFromLegend, restored.hideFromTooltip]).toEqual([false, false]);
+      const hidden = sales([rule(false), rule(true)]);
+      expect([hidden.hideFromLegend, hidden.hideFromTooltip]).toEqual([true, true]);
+    });
+
     it('still matches by display name when that is what the override targets', () => {
       const displayName = resolvePieSlices(
         distinctNameFrames(),
