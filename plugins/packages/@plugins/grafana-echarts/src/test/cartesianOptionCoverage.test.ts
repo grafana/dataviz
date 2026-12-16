@@ -32,6 +32,7 @@ const CONSTANT = [
 ];
 const EACH_STYLE = [STYLE[0], `${STYLE[1]} draws each series with the style of its field`];
 const SOFT_LIMITS = [GRADIENT[0], `${GRADIENT[1]} draws Scheme with %s`];
+const AXIS_OPTION = [AXIS[0], `${AXIS[1]} draws the y-axis with $name`];
 const MIN_MAX = [AXIS[0], `${AXIS[1]} value axis honors explicit Min/Max bounds`];
 const UNIT = [CATEGORY[0], `${CATEGORY[1]} labels stacked bar segments with the field unit`];
 const THRESHOLD_COLOR = [BARS[0], `${BARS[1]} fills each bar from its threshold step`];
@@ -81,6 +82,10 @@ const BASELINES: Record<string, string[]> = {
     HISTOGRAM[0],
     `${HISTOGRAM[1]} draws the Label and the border of the count axis with Placement %s`,
   ],
+  'custom.axisCenteredZero': AXIS_OPTION,
+  'custom.axisColorMode': AXIS_OPTION,
+  'custom.axisGridShow': AXIS_OPTION,
+  'custom.axisWidth': AXIS_OPTION,
   'custom.axisSoftMin': SOFT_LIMITS,
   'custom.axisSoftMax': SOFT_LIMITS,
   'custom.scaleDistribution': [AXIS[0], `${AXIS[1]} log axis ignores the soft max`],
@@ -140,10 +145,6 @@ const KNOWN_GAPS = [
   'timezone',
   'valueLabelPosition',
   'xTickLabelMaxLength',
-  'custom.axisCenteredZero',
-  'custom.axisColorMode',
-  'custom.axisGridShow',
-  'custom.axisWidth',
   'custom.hideFrom',
   'field.fieldMinMax',
   'field.noValue',
