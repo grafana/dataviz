@@ -38,6 +38,7 @@ import { TimeZoomOutContext } from './TimeZoomOutContext';
 import { ChartInitContext } from './chartInitContext';
 import { type ReplacedChartState, readReplacedChartState, useChartOption } from './hooks/useChartOption';
 import { useChartResize } from './hooks/useChartResize';
+import { useGutterSync } from './hooks/useGutterSync';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useRelationsPersistence } from './hooks/useRelationsPersistence';
 import { ResetZoomButton } from './ResetZoomButton';
@@ -189,8 +190,10 @@ export const EChart: React.FC<Props> = ({
   }, [onViewportNotices, viewportNotices]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollbarWidth, setScrollbarWidth] = useState(0);
+  // The padding that aligns the plot with the plots of the other panels of the dashboard.
+  const gutter = useGutterSync(isPreview ? null : chart, scrollRef, chartContext, width, height);
   // A classic scrollbar takes space in the box, so the plot is narrower by its width and the bars stay visible.
-  const plotWidth = width - scrollbarWidth;
+  const plotWidth = Math.max(0, width - scrollbarWidth - gutter.left - gutter.right);
   const plotHeight = Math.max(height, viewport?.minHeight ?? 0);
   const scrolls = plotHeight > height;
   useLayoutEffect(() => {
@@ -365,7 +368,14 @@ export const EChart: React.FC<Props> = ({
       {/* A scroll moves the chart under the tooltip, so the tooltip closes. */}
       <div
         ref={scrollRef}
-        style={{ width, height, overflow: scrolls ? 'hidden auto' : undefined }}
+        style={{
+          width,
+          height,
+          overflow: scrolls ? 'hidden auto' : undefined,
+          boxSizing: 'border-box',
+          paddingLeft: gutter.left,
+          paddingRight: gutter.right,
+        }}
         onScroll={dismissTooltip}
       >
         <div

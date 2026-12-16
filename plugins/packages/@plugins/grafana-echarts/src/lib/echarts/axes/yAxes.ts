@@ -325,7 +325,17 @@ export function buildCartesianYAxes(params: {
               // The powers of a symlog axis are near each other at a large range.
               // https://echarts.apache.org/en/option.html#yAxis.axisLabel.hideOverlap
               ...(threshold != null ? { hideOverlap: true } : {}),
-              ...(custom.axisWidth ? { width: custom.axisWidth, overflow: 'truncate' } : {}),
+              // "Axis > Width": a longer label is cut. On a vertical axis, the invisible background makes each
+              // label a box of this width, so the plot starts at the same position with short and long labels
+              // (core gives the axis this size). Without a background, ECharts measures only the text.
+              // https://echarts.apache.org/en/option.html#yAxis.axisLabel.backgroundColor
+              ...(custom.axisWidth
+                ? {
+                    width: custom.axisWidth,
+                    overflow: 'truncate',
+                    ...(horizontal ? {} : { backgroundColor: 'transparent' }),
+                  }
+                : {}),
             },
           }),
     };

@@ -171,6 +171,12 @@ byValue + bySeries).
   series draws the line and no bars, and the stack adds the value at one time only. Core also shows the value in
   the tooltip at the times of the other frames. The chart shows it only at the times of the frame of the series.
   With a fill opacity, core fills the area below the line across the plot. The chart draws only the line.
+- Axis width: the labels of the y axis are in a box of this width, so the plot starts at the same position with
+  short and long labels, as core. The plot starts some pixels later than in core, because ECharts adds the space
+  between the labels and the plot. Test: `gutter-sync.integration.test.tsx`.
+- ECharts-only: with the dashboard setting Shared crosshair or Shared tooltip, the plots of the ECharts panels of
+  one dashboard column start and end at the same positions. See
+  [docs/plot-alignment.md](../../../../docs/plot-alignment.md).
 - ECharts-only: a single panel can mix cartesian render types per field (e.g. one
   field as `bar` over others as `line`) via the `seriesType` override.
 - Bar width factor: a field with its own bar width is on a hidden x axis, as a bar of Before or After, so the bar
