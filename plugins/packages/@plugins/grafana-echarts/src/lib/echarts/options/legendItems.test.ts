@@ -179,6 +179,16 @@ describe('buildTimeSeriesLegendItems', () => {
 
     expect(yAxes()).toEqual([1, 2]);
     expect(yAxes(new Set(frame.fields.slice(1)))).toEqual([1, 1]);
+
+    // A first field with a third unit that does not stack has the left axis: the percent axis goes to the right.
+    const first = { name: 'first', type: FieldType.number, values: [1, 2], config: { unit: 'bytes' } };
+    const [time, a, b] = frame.fields;
+    const withFirst = toDataFrame({ fields: [time, first, a, b] });
+    expect(
+      buildTimeSeriesLegendItems([withFirst], theme, [], fieldConfig, undefined, new Set(withFirst.fields.slice(2))).map(
+        (item) => item.yAxis
+      )
+    ).toEqual([1, 2, 2]);
   });
 
   it('gives each item a stable, unique key', () => {
