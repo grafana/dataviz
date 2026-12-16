@@ -37,3 +37,28 @@ test('the Table view button shows the frames as a table, and then the chart agai
   expect(messages.filter((m: Message) => (m.type === 'csp' && m.blocked !== 'eval') || m.type === 'error')).toEqual([]);
   expect(messages.filter((m) => m.type === 'state').at(-1)).toMatchObject({ state: { state: 'ready' } });
 });
+
+test('in the Table view, toImage gives a PNG of the table and toReport rejects', async ({ page }) => {
+  await draw(page, fixtureSpec('smoke-timeseries'));
+  const app = page.frameLocator('#app');
+  await app.getByRole('button', { name: 'Table view' }).click();
+  await expect(app.getByRole('grid')).toBeVisible();
+
+  // The App calls the handle, and posts the result with the same `id` (`scripts/renderer-harness/app.mjs`).
+  const call = async (type: 'toImage' | 'toReport', result: 'image' | 'report') => {
+    await page.evaluate(
+      (message) => document.querySelector<HTMLIFrameElement>('#app')!.contentWindow!.postMessage(message, '*'),
+      { type, id: type }
+    );
+    const settled = async () => (await readMessages(page)).find((m) => m.type === result && m.id === type);
+    await expect.poll(settled).toBeDefined();
+    return (await settled())!;
+  };
+  const image = await call('toImage', 'image');
+  expect(image.error).toBeUndefined();
+  // The table adapter has no canvas: the image is the DOM of the table, as a PNG in base64.
+  expect((image.image as { data: string }).data).toMatch(/^iVBOR/);
+  // The table adapter has no chart report.
+  expect((await call('toReport', 'report')).error).toEqual(expect.any(String));
+  expect((await readMessages(page)).filter((m: Message) => m.type === 'error')).toEqual([]);
+});
