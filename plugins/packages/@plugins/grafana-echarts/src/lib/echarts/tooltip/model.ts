@@ -1,8 +1,9 @@
-import { type ValueFormatter } from '@grafana/data';
+import { getFieldDisplayName, type ValueFormatter } from '@grafana/data';
 import { SortOrder } from '@grafana/schema';
 import { type CallbackDataParams, type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { formatEChartsValue, unwrapEChartsValue } from 'lib/echarts/style';
 import { getFieldConfigFromField } from 'lib/grafana/fields/fieldConfig';
+import { isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 import {
   type TooltipFieldResolver,
   type TooltipHeaderItem,
@@ -20,6 +21,15 @@ import {
  * per-series `formatter` can be attached unconditionally.
  */
 export const NOOP_TOOLTIP_SINK: TooltipSink = () => undefined;
+
+/**
+ * A model with no header text and no rows: the overlay draws nothing, and a click does not pin it.
+ * A mark with `hideFrom.tooltip` gives this model.
+ */
+export function isEmptyTooltipModel(model: TooltipModel): boolean {
+  const { header } = model;
+  return model.rows.length === 0 && (header == null || (header.label === '' && header.value === ''));
+}
 
 /**
  * Axis-trigger tooltip params, which carry axis fields ECharts omits from
@@ -135,19 +145,33 @@ function expandMultiValueRows(
   offset: number,
   resolveValueFormatter: TooltipValueFormatterResolver,
   color: string | undefined,
-  resolveField: TooltipFieldResolver | undefined
+  resolveField: TooltipFieldResolver | undefined,
+  hiddenByName: (name: string) => boolean
 ): TooltipRow[] {
   const packed = Array.isArray(item.value) ? item.value : [];
-  return dimensions.map((label, dimension) => ({
-    color,
-    label,
-    value: formatEChartsValue(
-      packed[dimension + offset] ?? null,
-      resolveValueFormatter({ seriesIndex: item.seriesIndex, dataIndex: item.dataIndex, dimensionIndex: dimension })
-    ),
-    seriesIndex: item.seriesIndex,
-    source: resolveField?.({ seriesIndex: item.seriesIndex, dataIndex: item.dataIndex, dimensionIndex: dimension }),
-  }));
+  return dimensions.flatMap((label, dimension) => {
+    const source = resolveField?.({
+      seriesIndex: item.seriesIndex,
+      dataIndex: item.dataIndex,
+      dimensionIndex: dimension,
+    });
+    // The field name or its display name, as the `byName` matcher of Grafana.
+    if (source && (hiddenByName(source.field.name) || hiddenByName(getFieldDisplayName(source.field)))) {
+      return [];
+    }
+    return [
+      {
+        color,
+        label,
+        value: formatEChartsValue(
+          packed[dimension + offset] ?? null,
+          resolveValueFormatter({ seriesIndex: item.seriesIndex, dataIndex: item.dataIndex, dimensionIndex: dimension })
+        ),
+        seriesIndex: item.seriesIndex,
+        source,
+      },
+    ];
+  });
 }
 
 /**
@@ -180,7 +204,14 @@ function getLabel(item: TooltipParam, headerText: string): string {
 export function buildTooltipModel(
   params: TopLevelFormatterParams,
   resolveValueFormatter: TooltipValueFormatterResolver,
-  { rowOptions, resolveField, formatHeader, multiValueDimensions, multiValueOffset = 1 }: TooltipModelOptions = {}
+  {
+    rowOptions,
+    resolveField,
+    formatHeader,
+    multiValueDimensions,
+    multiValueOffset = 1,
+    fieldConfig,
+  }: TooltipModelOptions = {}
 ): TooltipModel {
   const items = Array.isArray(params) ? params : [params];
 
@@ -193,16 +224,29 @@ export function buildTooltipModel(
   if (multiValueDimensions != null) {
     // Sorting/hiding by "the" value is meaningless when an item carries several,
     // so multi-value items expand in their natural dimension order.
-    const rows = items.flatMap((item) =>
-      expandMultiValueRows(
-        item,
-        multiValueDimensions,
-        multiValueOffset,
-        resolveValueFormatter,
-        tooltipColor(item.color),
-        resolveField
-      )
-    );
+    //
+    // `custom.hideFrom.tooltip` is read by name from the overrides, for the item (a row or a
+    // series) and for the field of each dimension. The config of the field cannot be the
+    // source: a legend click sets the toggle on each field that is not in its list, and
+    // these fields are axes or dimensions, which the legend does not list.
+    const hiddenByName = (name: string) => fieldConfig != null && isSeriesHiddenByName(fieldConfig, name, 'tooltip');
+    const rows = items
+      .filter((item) => !hiddenByName(getLabel(item, '')))
+      .flatMap((item) =>
+        expandMultiValueRows(
+          item,
+          multiValueDimensions,
+          multiValueOffset,
+          resolveValueFormatter,
+          tooltipColor(item.color),
+          resolveField,
+          hiddenByName
+        )
+      );
+    // Each row is hidden: an empty model, so no tooltip shows.
+    if (rows.length === 0) {
+      return { header: { label: '', value: '' }, rows };
+    }
     // The rows have the dimension names, so the header names the series of the one hovered item.
     const label = items.length === 1 ? getLabel(items[0], header.value) : '';
     return { header: label ? { ...header, label } : header, rows };

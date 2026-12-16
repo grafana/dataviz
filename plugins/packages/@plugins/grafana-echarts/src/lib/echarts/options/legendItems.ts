@@ -23,7 +23,7 @@ import { formatPieShare, getPieSliceTotal, resolvePieSlices } from 'lib/echarts/
 import { type PieSliceModel } from 'lib/echarts/converters/types';
 import { getFieldAxisSides } from 'lib/echarts/axes/yAxes';
 import { getFieldConfigFromField } from 'lib/grafana/fields/fieldConfig';
-import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
+import { getHiddenSeriesNames, isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 import { getCartesianSeriesColor } from 'lib/echarts/style';
 
 /**
@@ -65,19 +65,17 @@ export function buildTimeSeriesLegendItems(
   const sides = getFieldAxisSides(refs.map((ref) => ref.field));
   const rightAxis = new Set(refs.filter((_, i) => sides[i] === 'right').map((ref) => ref.field));
 
-  // `hideFrom.legend` drops the item; the series still draws (core parity).
-  return refs
-    .filter(({ field }) => !isHiddenFromLegend(field))
-    .map(({ field, frameIndex, fieldIndex, label }) => ({
-      label,
-      fieldName: label,
-      color: getCartesianSeriesColor(field, series, theme),
-      yAxis: rightAxis.has(field) ? 2 : 1,
-      // Kept in the legend when hidden from the viz so it can be toggled back.
-      disabled: hidden.has(label),
-      getItemKey: () => `${frameIndex}-${fieldIndex}`,
-      getDisplayValues: () => getCalcDisplayValues(calcs, field, theme, timeZone),
-    }));
+  return refs.map(({ field, frameIndex, fieldIndex, label }) => ({
+    label,
+    fieldName: label,
+    color: getCartesianSeriesColor(field, series, theme),
+    yAxis: rightAxis.has(field) ? 2 : 1,
+    // Kept in the legend when hidden from the viz so it can be toggled back.
+    disabled: hidden.has(label),
+    data: unlistedIf(isHiddenFromLegend(field)),
+    getItemKey: () => `${frameIndex}-${fieldIndex}`,
+    getDisplayValues: () => getCalcDisplayValues(calcs, field, theme, timeZone),
+  }));
 }
 
 /**
@@ -107,28 +105,40 @@ export function buildCategoryCartesianLegendItems(
     model.series.map(({ name }) => name)
   );
 
-  // `hideFrom.legend` drops the item; the key stays the series index of the chart.
-  return model.series.flatMap(({ field, name, color }, index) =>
-    isHiddenFromLegend(field)
-      ? []
-      : [
-          {
-            label: name,
-            fieldName: name,
-            color,
-            yAxis: 1,
-            // Kept in the legend when hidden from the viz so it can be toggled back.
-            disabled: hidden.has(name),
-            getItemKey: () => `series-${index}`,
-            getDisplayValues: () => getCalcDisplayValues(calcs, field, theme, timeZone),
-          },
-        ]
-  );
+  return model.series.map(({ field, name, color }, index) => ({
+    label: name,
+    fieldName: name,
+    color,
+    yAxis: 1,
+    // Kept in the legend when hidden from the viz so it can be toggled back.
+    disabled: hidden.has(name),
+    data: unlistedIf(isHiddenFromLegend(field)),
+    getItemKey: () => `series-${index}`,
+    getDisplayValues: () => getCalcDisplayValues(calcs, field, theme, timeZone),
+  }));
 }
 
 /** Core `custom.hideFrom.legend`: the series draws, but has no legend item. */
 function isHiddenFromLegend(field: Field): boolean {
   return getFieldConfigFromField(field).custom?.hideFrom?.legend === true;
+}
+
+/** `VizLegendItem.data` of an item that `hideFrom.legend` removes from the legend. */
+const UNLISTED = { hideFromLegend: true };
+
+/**
+ * The `data` of a legend item: the {@link UNLISTED} mark when `hideFrom.legend` applies.
+ * The builders keep the item, because the visibility toggle writes "hide all except these
+ * names" and thus needs the name of each series. A name that is not in the list is hidden
+ * from the chart on the next legend click.
+ */
+export function unlistedIf(hideFromLegend: boolean | undefined): typeof UNLISTED | undefined {
+  return hideFromLegend ? UNLISTED : undefined;
+}
+
+/** The items that the legend shows: all but the items with `hideFrom.legend`. */
+export function listedLegendItems(items: VizLegendItem[]): VizLegendItem[] {
+  return items.filter((item) => item.data !== UNLISTED);
 }
 
 /**
@@ -182,6 +192,8 @@ export function buildRadarLegendItems(
     color,
     yAxis: 1,
     disabled: hidden,
+    // A row is not a field, so a "Fields with name" override that names the row sets `hideFrom.legend`.
+    data: unlistedIf(isSeriesHiddenByName(fieldConfig, name, 'legend')),
     getItemKey: () => `polygon-${rowIndex}`,
     getDisplayValues: () => [],
   }));
@@ -251,6 +263,7 @@ export function buildPieLegendItems(
     color: slice.color,
     yAxis: 1,
     disabled: slice.hidden,
+    data: unlistedIf(slice.hideFromLegend),
     getItemKey: () => `slice-${index}`,
     getDisplayValues: () => getPieLegendDisplayValues(slice, total, values, theme, timeZone),
   }));

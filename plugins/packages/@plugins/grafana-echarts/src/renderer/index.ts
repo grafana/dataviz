@@ -1,6 +1,7 @@
 // The Renderer of the viz contract: an ES module that draws a viz spec into an element (`renderer.1`).
 // The contract is the `@grafana/viz-contract` package. The API shape is its `renderer-api.d.ts`.
 import { type OptionalControl, type RenderHandle, type RenderOptions } from '@grafana/viz-contract/renderer-api';
+import { ADAPTERS } from './adapters';
 import { createRenderer } from './handle';
 import { SUPPORTED_SPEC_VERSIONS } from './parseSpec';
 import { LOG_PREFIX } from './log';
@@ -27,5 +28,5 @@ export function render(el: HTMLElement, spec: unknown, options?: RenderOptions):
   if (!(el instanceof HTMLElement)) {
     throw new TypeError(`${LOG_PREFIX} render needs an HTMLElement`);
   }
-  return createRenderer(el, spec, options);
+  return createRenderer(el, spec, options, ADAPTERS);
 }

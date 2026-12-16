@@ -69,6 +69,13 @@ export function buildStreamTooltipModel(
     const layerIndex = ref?.layerIndex ?? layers.findIndex((layer) => layer.name === param?.name);
     const layer = layerIndex >= 0 ? layers[layerIndex] : undefined;
     const formatValue = (layerIndex >= 0 ? formatters[layerIndex] : undefined) ?? ctx.formatValue;
+    // Core `custom.hideFrom.tooltip`: the layer draws, but has no tooltip.
+    // ECharts gives the index of the hovered layer as `dataIndex`, not the index of a data item:
+    // `ThemeRiverView` calls `data.setItemGraphicEl(layerIndex, polygon)`. The toggle reads that layer.
+    // shortcut: the row below still reads `dataIndex` as a data item, so it can name another layer. Change the two together.
+    if (layers[param?.dataIndex ?? -1]?.hideFromTooltip) {
+      return { header: { label: '', value: '' }, rows: [] };
+    }
 
     // Links come from the layer's own field at the hovered row; only the fields
     // path has one (see `StreamLayer.field`).

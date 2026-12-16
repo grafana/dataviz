@@ -6,7 +6,12 @@ import { AXIS_FONT_SIZE } from 'lib/echarts/options/base';
 import { type AxisRange, type CartesianYAxes } from 'lib/echarts/axes/types';
 import { mergeAxisStyle } from 'lib/echarts/options/cartesian';
 import { getValueFormatter } from 'lib/echarts/style';
-import { getFieldConfigFromField, getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
+import {
+  getAxisGroupKey,
+  getFieldConfigFromField,
+  getFieldMinMax,
+  isRightAxisField,
+} from 'lib/grafana/fields/fieldConfig';
 import { getCoreYAxisTicks } from 'lib/echarts/axes/yTicks';
 import { fromSymlog, getSymlogRange, getSymlogTicks, toSymlog } from 'lib/echarts/axes/symlog';
 
@@ -19,8 +24,8 @@ const PERCENT_GROUP = '\0percent';
 
 type Side = 'left' | 'right';
 
-/** Undefined/empty units collapse into one default group. */
-const unitOf = (field: Field) => getFieldConfigFromField(field).unit ?? '';
+/** The axis key of a field: its unit, and the Right placement. The stack id has the same key (`getFieldStackId`). */
+const unitOf = getAxisGroupKey;
 
 /**
  * The linear threshold of the symlog axis of each field, or `undefined` for a field on another scale. The first
@@ -44,17 +49,16 @@ export function getSymlogThresholds(fields: Field[], stacking: StackingMode): Ar
 }
 
 /**
- * Unit group of a field: its unit, or the shared percent group. A field that does not stack goes on the
- * percent axis when a stacked field has its unit, because core gives one scale to each unit
+ * Unit group of a field: its axis key, or the shared percent group. A field that does not stack goes on the
+ * percent axis when a stacked field has its axis key, because core gives one scale to each key
  * (`buildScaleKey` in
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/internal.ts).
+ * The Right fields have their own percent group, because their stack is not the stack of the other fields.
  */
 function unitGroupOf(field: Field, percentFields: Set<Field> | undefined): string {
-  if (percentFields?.has(field)) {
-    return PERCENT_GROUP;
-  }
   const unit = unitOf(field);
-  return percentFields && [...percentFields].some((stacked) => unitOf(stacked) === unit) ? PERCENT_GROUP : unit;
+  const percent = percentFields?.has(field) || [...(percentFields ?? [])].some((stacked) => unitOf(stacked) === unit);
+  return percent ? (isRightAxisField(field) ? `${PERCENT_GROUP}\0right` : PERCENT_GROUP) : unit;
 }
 
 /** Group fields by unit, preserving first-appearance order. */
@@ -93,6 +97,30 @@ function resolveGroupPlacement(fields: Field[]): AxisPlacement {
 }
 
 /**
+ * Side of the axis of each unit group. `Auto` is the left side until an axis is on the left, then the right
+ * side, as core `UPlotConfigBuilder.addAxis` in
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/config/UPlotConfigBuilder.ts
+ * `autoSide` replaces that rule.
+ */
+function resolveGroupSides(groups: Field[][], autoSide?: Side): Array<Side | 'hidden'> {
+  let hasLeft = false;
+  return groups.map((groupFields) => {
+    const placement = resolveGroupPlacement(groupFields);
+    if (placement === AxisPlacement.Hidden) {
+      return 'hidden';
+    }
+    const side =
+      placement === AxisPlacement.Left
+        ? 'left'
+        : placement === AxisPlacement.Right
+          ? 'right'
+          : (autoSide ?? (hasLeft ? 'right' : 'left'));
+    hasLeft ||= side === 'left';
+    return side;
+  });
+}
+
+/**
  * Side of the axis of each field, with the placement rules of `buildCartesianYAxes`. The legend uses it:
  * core shows "(right y-axis)" for an item on the right axis (`yAxis: 2` in `PlotLegend`,
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/PlotLegend.tsx,
@@ -101,28 +129,16 @@ function resolveGroupPlacement(fields: Field[]): AxisPlacement {
  */
 export function getFieldAxisSides(fields: Field[]): Array<Side | 'hidden'> {
   const { units, byUnit } = groupFieldsByUnit(fields, undefined);
-  const sideOf = new Map(
-    units.map((unit, groupIndex) => {
-      const placement = resolveGroupPlacement(byUnit.get(unit) ?? []);
-      const side: Side | 'hidden' =
-        placement === AxisPlacement.Hidden
-          ? 'hidden'
-          : placement === AxisPlacement.Left
-            ? 'left'
-            : placement === AxisPlacement.Right || groupIndex > 0
-              ? 'right'
-              : 'left';
-      return [unit, side];
-    })
-  );
+  const sides = resolveGroupSides(units.map((unit) => byUnit.get(unit) ?? []));
+  const sideOf = new Map(units.map((unit, groupIndex) => [unit, sides[groupIndex]]));
   return fields.map((field) => sideOf.get(unitOf(field)) ?? 'left');
 }
 
 /**
  * Build one y-axis per distinct field unit and map each series (field) to its
  * axis. Placement rules mirror core Grafana:
- * - `Auto`: the first unit renders on the left, additional units on the right.
- * - `Left`/`Right`: force the side.
+ * - `Auto`: the left side until an axis is on the left, then the right side.
+ * - `Left`/`Right`: force the side. A field on the right has its own axis, also with the unit of a field on the left.
  * - `Hidden`: the axis is not drawn but the series still plots against it.
  *
  * Axes sharing a side are offset so they don't overlap, and only the first
@@ -198,6 +214,10 @@ export function buildCartesianYAxes(params: {
 
   const { units, byUnit } = groupFieldsByUnit(fields, percentFields);
   const unitAxisIndex = new Map(units.map((unit, index) => [unit, index]));
+  const sides = resolveGroupSides(
+    units.map((unit) => byUnit.get(unit) ?? []),
+    autoSide
+  );
 
   let leftAxisCount = initialLeftCount;
   let rightAxisCount = initialRightCount;
@@ -207,19 +227,9 @@ export function buildCartesianYAxes(params: {
 
   const yAxis = units.map((unit, groupIndex) => {
     const groupFields = byUnit.get(unit) ?? [];
-    const placement = resolveGroupPlacement(groupFields);
-    const hidden = placement === AxisPlacement.Hidden;
-
-    let side: Side;
-    if (placement === AxisPlacement.Left) {
-      side = 'left';
-    } else if (placement === AxisPlacement.Right) {
-      side = 'right';
-    } else {
-      // Auto (and hidden): use the caller's override, else first unit left, the
-      // rest right (core Grafana's dual-axis default).
-      side = autoSide ?? (groupIndex === 0 ? 'left' : 'right');
-    }
+    const hidden = sides[groupIndex] === 'hidden';
+    // A hidden axis draws nothing, so its side has no effect.
+    const side: Side = sides[groupIndex] === 'right' ? 'right' : 'left';
 
     // Only visible axes take up grid space / an offset slot.
     let offset = 0;
@@ -239,7 +249,7 @@ export function buildCartesianYAxes(params: {
     }
 
     const representative = groupFields[0];
-    const percent = unit === PERCENT_GROUP;
+    const percent = unit.startsWith(PERCENT_GROUP);
     const formatter = getValueFormatter(
       percent
         ? { ...representative, display: undefined, config: { ...representative.config, unit: 'percentunit' } }

@@ -52,7 +52,7 @@ The rendered tests of each option are in
 | Transform: negative Y                   | `custom.transform`: the bar draws below zero; labels and tooltip show the field value | Supported     |
 | Transform: constant                     | none: the Transform option has Constant, and a bar series ignores it                  | Not supported |
 | Show thresholds (thresholds style)      | per-field `thresholdsStyle.mode` (vertical marks on horizontal bars)                  | Supported     |
-| Axis placement                          | per-field `axisPlacement`                                                             | Partial       |
+| Axis placement                          | per-field `axisPlacement`; a Right field has its own axis. See "Axis placement" below | Partial       |
 | Axis: label, width, grid, color, border | `addAxisConfig`: axis `name`, label `width`, `splitLine`, series color, `axisLine`    | Supported     |
 | Axis: scale, centered zero, soft limits | log axis, symlog positions on a value axis, symmetric range, `min`/`max` functions    | Supported     |
 | Hide in area                            | `custom.hideFrom`: `viz`, `legend` and `tooltip` each hide the series from that area  | Supported     |
@@ -62,6 +62,29 @@ The rendered tests of each option are in
 Both keep the full standard field-config set. Thresholds and colored value
 mappings color each bar, as core. Note the per-field `stackSeries` switch is shown
 only when a field's `seriesType` override is `bar`.
+
+## Axis placement
+
+Core rules are in `prepConfig`
+([`barchart/utils.ts`](https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/barchart/utils.ts)).
+
+| Rule                                      | Core Bar chart                               | This panel                                                     | Status   |
+| ----------------------------------------- | -------------------------------------------- | -------------------------------------------------------------- | -------- |
+| One axis for each unit                    | yes                                          | yes                                                            | Same     |
+| Right field with the unit of other fields | own axis and range on the right              | own axis and range on the right                                | Same     |
+| Left, Right                               | that side                                    | that side                                                      | Same     |
+| Horizontal bars                           | Left is the bottom, Right is the top         | Left is the bottom, Right is the top                           | Same     |
+| Auto                                      | always the left side                         | left until an axis is on the left, then right (as Time series) | Accepted |
+| Hidden on one field of a unit             | the axis shows while one field is not hidden | the first field with a placement that is not Auto decides      | Accepted |
+| Hidden on the x field                     | hides the category axis                      | no effect                                                      | Accepted |
+
+The row "Right field with the unit of other fields" is the same as core `main` only. The core change is
+[grafana/grafana#138441](https://github.com/grafana/grafana/pull/138441), merged on 2026-12-07. Grafana 13.4.0
+and earlier draw one shared axis on the right for these fields. A stacked Right field stacks only with the other
+Right fields of its unit, because a stack is on one axis.
+
+The status stays Partial because of the three accepted differences. The Auto rule is deliberate: this panel is
+also the Time series panel, and a second unit on the right keeps the tick labels of the two units apart.
 
 ## Notes / gaps
 

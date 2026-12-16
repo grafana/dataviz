@@ -4113,7 +4113,7 @@
     "fieldConfig": [
       {
         "path": "custom.hideFrom",
-        "description": "Viz hides a slice only when a \"Fields with name\" override names the slice. The name is the display name of the slice, or the name of its field when only one slice comes from that field. A default, or an override with another matcher, hides nothing.",
+        "description": "Viz, Legend and Tooltip hide a slice only when a \"Fields with name\" override names the slice. The name is the display name of the slice, or the name of its field when only one slice comes from that field. A default, or an override with another matcher, hides nothing.",
         "tier": "default",
         "default": { "tooltip": false, "viz": false, "legend": false },
         "schema": {
@@ -4597,7 +4597,7 @@
     "fieldConfig": [
       {
         "path": "custom.hideFrom",
-        "description": "Viz hides a slice only when a \"Fields with name\" override names the slice. The name is the display name of the slice, or the name of its field when only one slice comes from that field. A default, or an override with another matcher, hides nothing.",
+        "description": "Viz, Legend and Tooltip hide a slice only when a \"Fields with name\" override names the slice. The name is the display name of the slice, or the name of its field when only one slice comes from that field. A default, or an override with another matcher, hides nothing.",
         "tier": "default",
         "default": { "tooltip": false, "viz": false, "legend": false },
         "schema": {
