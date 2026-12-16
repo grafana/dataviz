@@ -335,6 +335,19 @@ describe('cartesian: Show thresholds', () => {
     ).toEqual([[100, 160]]);
   });
 
+  it('keeps a field that is hidden from the visualization out of the range of a percentage step', () => {
+    const config = thresholdConfig(ThresholdsMode.Percentage, [50, 80]);
+    const hidden = { custom: { hideFrom: { viz: true, legend: false, tooltip: true } } };
+    const frame = toDataFrame({
+      fields: [
+        category,
+        { name: 'A', type: FieldType.number, values: [10, 95], config },
+        { name: 'B', type: FieldType.number, values: [0, 1000], config: hidden },
+      ],
+    });
+    expect(lines(frame)[0]).toEqual([52.5, 78]);
+  });
+
   it('puts a percentage step in the range of the drawn values of a Negative Y field', () => {
     const config = thresholdConfig(ThresholdsMode.Percentage, [50, 80], { transform: GraphTransform.NegativeY });
     expect(

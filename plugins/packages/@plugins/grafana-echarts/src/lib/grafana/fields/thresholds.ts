@@ -1,6 +1,7 @@
 import { type Field, getMinMaxAndDelta, type GrafanaTheme2, sortThresholds, ThresholdsMode } from '@grafana/data';
 import { GraphThresholdsStyleMode, GraphTransform } from '@grafana/schema';
 import { type EChartsGraphFieldConfig } from 'editor/types';
+import { isFieldHiddenFromViz } from 'lib/grafana/fields/fieldConfig';
 import { type ConfigTypedField } from 'lib/grafana/types';
 
 // Adapts Grafana's threshold field config into a chart-agnostic model that the
@@ -117,7 +118,8 @@ function resolveStepValue(value: number, range?: { min: number; delta: number })
  * The range of the percentage steps of `field`, as core `getGradientRange`
  * (https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/config/gradientFills.ts).
  * Each end is the Min or Max option, then the soft limit, then the smallest or largest value of `scaleFields`,
- * the fields on the y scale of `field`. A "Negative Y" field gives its drawn values, which are the negated
+ * the fields on the y scale of `field` that are not hidden from the visualization. Core reads the options
+ * from the field with the steps, not from the other fields of the scale. A "Negative Y" field gives its drawn values, which are the negated
  * values. Fields with no number give 0 to 100. Undefined when the steps are not percentages.
  */
 export function getThresholdPercentRange(
@@ -131,6 +133,10 @@ export function getThresholdPercentRange(
   let low = Infinity;
   let high = -Infinity;
   for (const scaleField of scaleFields) {
+    // Core `getDataRange` reads only the shown series.
+    if (isFieldHiddenFromViz(scaleField)) {
+      continue;
+    }
     const sign = scaleField.config.custom?.transform === GraphTransform.NegativeY ? -1 : 1;
     for (const raw of scaleField.values) {
       if (typeof raw !== 'number' || !Number.isFinite(raw)) {
