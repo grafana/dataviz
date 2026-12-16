@@ -192,7 +192,7 @@ describe('cartesian option baselines', () => {
   it.each(Object.entries(BASELINES))(
     '%s cites a canvas test that exists, in a file that names the option',
     (option, [file, testName]) => {
-      const tests = parseTests(path.join(COMPONENTS, file)).filter((test) => test.snapshot);
+      const tests = parseTests(path.join(COMPONENTS, file)).filter((test) => test.snapshot && !test.skipped);
       expect(tests.map((test) => test.fullName)).toContain(testName);
       // shortcut: this finds only a citation of a file that never names the option, upgrade when `parseTests` gives the test body.
       expect(readFileSync(path.join(COMPONENTS, file), 'utf8')).toContain(option.split('.').pop());

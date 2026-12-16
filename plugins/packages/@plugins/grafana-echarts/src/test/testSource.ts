@@ -22,6 +22,8 @@ export interface ParsedTest {
   name: string;
   /** True when the body calls `toMatchCanvasSnapshot`. */
   snapshot: boolean;
+  /** True when jest does not run the test: it has `.skip` or `.todo`, or an enclosing `describe` has `.skip`. */
+  skipped: boolean;
   /** 1-based line the `it`/`test` call starts on. */
   line: number;
 }
@@ -85,7 +87,7 @@ const nameOf = (argumentList: string): string | undefined => {
 export function parseTests(path: string): ParsedTest[] {
   const source = blankComments(readFileSync(path, 'utf8'));
   const tests: ParsedTest[] = [];
-  const open: Array<{ name: string; end: number }> = [];
+  const open: Array<{ name: string; end: number; skipped: boolean }> = [];
   const call = /\b(describe|it|test)(\.each\s*)?(\.(?:only|skip|todo|concurrent|failing))?\s*\(/g;
 
   let match: RegExpExecArray | null;
@@ -109,14 +111,16 @@ export function parseTests(path: string): ParsedTest[] {
       open.pop();
     }
 
+    const skipped = match[3] === '.skip' || match[3] === '.todo' || open.some((scope) => scope.skipped);
     if (match[1] === 'describe') {
-      open.push({ name, end });
+      open.push({ name, end, skipped });
       continue;
     }
     tests.push({
       fullName: [...open.map((scope) => scope.name), name].join(' '),
       name,
       snapshot: source.slice(start, end + 1).includes('toMatchCanvasSnapshot'),
+      skipped,
       line: source.slice(0, match.index).split('\n').length,
     });
     call.lastIndex = end;
