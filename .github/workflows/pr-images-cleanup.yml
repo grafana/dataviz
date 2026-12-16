@@ -62,12 +62,23 @@ jobs:
           REFS: ${{ needs.find.outputs.refs }}
         run: |
           set -euo pipefail
-          jq -r '.[]' <<<"$REFS" | while read -r ref; do
+          # A push with a lease, not the API: GitHub deletes the ref only if it is still at the commit
+          # that the first job read. A publisher can push new images after that job, and they must stay.
+          gh auth setup-git
+          git init -q "$RUNNER_TEMP/pr-images"
+          jq -r '.[] | [.ref, .sha] | @tsv' <<<"$REFS" | while IFS=$'\t' read -r ref sha; do
             # Only an images ref, whatever the first job found: never a branch or a tag.
-            if [[ "$ref" != refs/pr-images/* ]]; then
-              echo "::error::Not an images ref: ${ref}"
+            if [[ "$ref" != refs/pr-images/* || ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::Not an images ref and a commit: ${ref} ${sha}"
               exit 1
             fi
-            gh api --method DELETE "repos/${REPO}/git/${ref}" </dev/null
-            echo "Deleted ${ref}"
+            if out=$(git -C "$RUNNER_TEMP/pr-images" push --force-with-lease="${ref}:${sha}" "https://github.com/${REPO}.git" ":${ref}" 2>&1 </dev/null); then
+              echo "Deleted ${ref}"
+            elif [[ "$out" == *"stale info"* ]]; then
+              echo "Kept ${ref}: it changed after the search."
+            else
+              # Also a ref that changed during this push: GitHub refuses it, the ref stays, and the job fails.
+              echo "$out" >&2
+              exit 1
+            fi
           done

@@ -7,8 +7,9 @@
 # is that old too. A ref whose branch never had a PR is old enough when its
 # newest commit is that old.
 #
-# This script only reads. It writes `refs=<JSON array>` to $GITHUB_OUTPUT, and
-# a job of pr-images-cleanup.yml that checks out no code deletes those refs.
+# This script only reads. It writes `refs=<JSON array of {ref, sha}>` to
+# $GITHUB_OUTPUT, and a job of pr-images-cleanup.yml that checks out no code
+# deletes each ref that is still at that commit.
 #
 # Usage: REPO=<owner/name> RETENTION_DAYS=<days> GITHUB_OUTPUT=<file> pr-images-cleanup.sh
 # Needs `gh` (with GH_TOKEN) and `jq`.
@@ -55,7 +56,9 @@ while IFS=$'\t' read -r ref sha; do
 	fi
 
 	echo "Old enough: ${ref}"
-	expired+=("$ref")
+	# The commit goes with the ref: a publisher can push new images after this search, and the delete
+	# job removes the ref only if it is still at this commit.
+	expired+=("$ref" "$sha")
 done <<<"$refs"
 
 # A request can fail, for example at the request limit of the token. The refs found so far are still
@@ -65,4 +68,6 @@ if [ -n "$failed" ]; then
 fi
 
 # `${expired[@]+...}`: bash 3.2 (macOS) fails on an empty array with `set -u`.
-echo "refs=$(jq -cn '$ARGS.positional' --args ${expired[@]+"${expired[@]}"})" >>"${GITHUB_OUTPUT:?GITHUB_OUTPUT is not set}"
+found=$(jq -cn '$ARGS.positional as $a | [range(0; $a | length; 2) | {ref: $a[.], sha: $a[. + 1]}]' \
+	--args ${expired[@]+"${expired[@]}"})
+echo "refs=${found}" >>"${GITHUB_OUTPUT:?GITHUB_OUTPUT is not set}"

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
-import { SCRIPTS, bash, outputFile, readOutputs, tempDir, writeText } from './helpers.ts';
+import { REPO, SCRIPTS, bash, git, outputFile, readOutputs, tempDir, writeText } from './helpers.ts';
 
 const SCRIPT = join(SCRIPTS, 'pr-images-cleanup.sh');
 
@@ -82,7 +82,11 @@ describe('scripts/pr-images-cleanup.sh', () => {
 	test('finds a ref only when no PR is open and the last one closed before the retention time', (t) => {
 		const run = cleanup(t, '28');
 		assert.equal(run.status, 0, run.stderr);
-		assert.equal(run.refs, '["refs/pr-images/team/echarts/closed-long-ago","refs/pr-images/no-pr-old"]');
+		// Each ref with the commit that the search read: the delete job removes the ref only if it is still there.
+		assert.equal(
+			run.refs,
+			'[{"ref":"refs/pr-images/team/echarts/closed-long-ago","sha":"a3"},{"ref":"refs/pr-images/no-pr-old","sha":"a4"}]'
+		);
 		assert.match(run.stdout, /Keep refs\/pr-images\/open-again: a PR is open/);
 		assert.match(run.stdout, /Keep refs\/pr-images\/closed-last-week: not closed for 28 days/);
 		// The script only reads: the job that runs it has no write token.
@@ -98,7 +102,7 @@ describe('scripts/pr-images-cleanup.sh', () => {
 		// For example the request limit of the token. Without the list, nothing is deleted and each later run fails too.
 		const run = cleanup(t, '28', 'no-pr-old');
 		assert.equal(run.status, 0, run.stderr);
-		assert.equal(run.refs, '["refs/pr-images/team/echarts/closed-long-ago"]');
+		assert.equal(run.refs, '[{"ref":"refs/pr-images/team/echarts/closed-long-ago","sha":"a3"}]');
 		assert.match(run.stdout, /::warning::.*refs\/pr-images\/no-pr-old/);
 	});
 
@@ -113,5 +117,73 @@ describe('scripts/pr-images-cleanup.sh', () => {
 		assert.equal(run.status, 1);
 		assert.match(run.stdout, /::error::RETENTION_DAYS/);
 		assert.equal(run.calls, '');
+	});
+});
+
+// The delete job has the write token, so it checks out nothing and its script is in the workflow.
+// The test runs that script against a repository in a temp dir.
+describe('pr-images-cleanup.yml: the delete step', () => {
+	/** The `run: |` script of the step `Delete the refs`. */
+	function deleteScript(): string {
+		const lines = readFileSync(join(REPO, '.github/workflows/pr-images-cleanup.yml'), 'utf8').split('\n');
+		const start = lines.indexOf('        run: |', lines.indexOf('      - name: Delete the refs'));
+		const end = lines.findIndex((line, i) => i > start && line !== '' && !line.startsWith(' '.repeat(10)));
+		return lines
+			.slice(start + 1, end === -1 ? undefined : end)
+			.map((line) => line.slice(10))
+			.join('\n');
+	}
+
+	/** Runs the step with `https://github.com/o/r.git` rewritten to a bare repository; returns the result and that repository. */
+	function runDelete(t: TestContext, refs: (remote: string, commit: (message: string) => string) => unknown) {
+		const dir = tempDir(t);
+		const remote = join(dir, 'remote.git');
+		git(dir, 'init', '-q', '--bare', remote);
+		const tree = git(remote, 'hash-object', '-t', 'tree', '-w', '/dev/null');
+		const commit = (message: string) => git(remote, 'commit-tree', tree, '-m', message);
+		const input = refs(remote, commit);
+		writeText(join(dir, 'gitconfig'), `[url "${remote}"]\n\tinsteadOf = https://github.com/o/r.git\n`);
+		// `gh auth setup-git` gives git the token on GitHub. Here the repository is a directory.
+		writeText(join(dir, 'bin/gh'), '#!/bin/sh\n', { executable: true });
+		writeText(join(dir, 'delete.sh'), deleteScript());
+		const result = bash(join(dir, 'delete.sh'), [], {
+			env: {
+				PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
+				GIT_CONFIG_GLOBAL: join(dir, 'gitconfig'),
+				GIT_CONFIG_NOSYSTEM: '1',
+				RUNNER_TEMP: dir,
+				REPO: 'o/r',
+				REFS: JSON.stringify(input),
+			},
+		});
+		return { ...result, remoteRefs: git(remote, 'for-each-ref', '--format=%(refname)') };
+	}
+
+	test('deletes a ref that is still at the commit of the search, and keeps one that got new images', (t) => {
+		const run = runDelete(t, (remote, commit) => {
+			const old = commit('old');
+			git(remote, 'update-ref', 'refs/pr-images/old', old);
+			// A publisher pushed after the search: the ref is at a newer commit than the search read.
+			git(remote, 'update-ref', 'refs/pr-images/published-again', commit('new'));
+			return [
+				{ ref: 'refs/pr-images/old', sha: old },
+				{ ref: 'refs/pr-images/published-again', sha: old },
+			];
+		});
+		assert.equal(run.status, 0, run.stderr);
+		assert.equal(run.remoteRefs, 'refs/pr-images/published-again');
+		assert.match(run.stdout, /Deleted refs\/pr-images\/old/);
+		assert.match(run.stdout, /Kept refs\/pr-images\/published-again/);
+	});
+
+	test('refuses a ref that is not an images ref, and deletes nothing', (t) => {
+		const run = runDelete(t, (remote, commit) => {
+			const main = commit('main');
+			git(remote, 'update-ref', 'refs/heads/main', main);
+			return [{ ref: 'refs/heads/main', sha: main }];
+		});
+		assert.equal(run.status, 1);
+		assert.match(run.stdout, /::error::/);
+		assert.equal(run.remoteRefs, 'refs/heads/main');
 	});
 });
