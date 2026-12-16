@@ -12,6 +12,8 @@ on:
       - plugins/packages/@plugins/grafana-echarts/package.json
       - plugins/packages/@plugins/grafana-echarts/scripts/bench/heatmap-vs-core.mjs
       - .github/workflows/heatmap-bench.yml
+      # Each release PR of grafana-echarts-renderer changes this file. That release contains the heatmap.
+      - .release-please-manifest.json
       # Library directories that the heatmap does not import.
       - '!plugins/packages/@plugins/grafana-echarts/src/lib/echarts/relations/**'
       - '!plugins/packages/@plugins/grafana-echarts/src/lib/echarts/geo/**'
