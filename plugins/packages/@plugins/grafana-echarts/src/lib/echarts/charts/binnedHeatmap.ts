@@ -91,8 +91,6 @@ export function buildBinnedHeatmapOption(
   { isGrafanaLegend, plotWidth, plotHeight }: BaseOptionParts
 ): EChartBinnedHeatmapOption | null {
   const { theme, options, seriesType, formatValue, timeZone } = ctx;
-  // TEMPORARY, remove before the merge: a deliberate slowdown that the daily heatmap check must find.
-  for (const probeEnd = performance.now() + 300; performance.now() < probeEnd; ) {}
   const placement = options.heatmapColorScale?.placement ?? 'right';
   const { overlayFrames, heatmapSourceFrames, heatmap } = splitFrames(ctx);
   const cartSeries = timeSeriesToEChartsOption({ ...ctx, seriesType, frames: overlayFrames }) ?? [];

@@ -7,9 +7,6 @@ on:
   schedule:
     - cron: '47 5 * * *'
   workflow_dispatch:
-  # TEMPORARY, remove before the merge: lets this PR run the workflow on a GitHub runner.
-  pull_request:
-    paths: [.github/workflows/daily-heatmap-bench.yml]
 permissions: {}
 jobs:
   bench:
