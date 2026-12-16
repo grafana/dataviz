@@ -234,6 +234,7 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
       'orientation',
       'fullHighlight',
       'colorByField',
+      'groupWidth',
       'showValues > showValue',
       'xTickLabelSpacing',
       ...LEGEND,

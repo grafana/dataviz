@@ -404,6 +404,59 @@ exports[`cartesian bars: core Bar chart parity fills each bar from its threshold
 ]
 `;
 
+exports[`cartesian bars: core Bar chart parity fills the Group width of each category with a group of two bars 1`] = `
+[
+{"type":"save","props":{}},
+{"type":"setTransform","props":{"a":1,"b":0,"c":0,"d":1,"e":0,"f":0}},
+{"type":"globalAlpha","props":{"value":1}},
+{"type":"globalCompositeOperation","props":{"value":"source-over"}},
+{"type":"shadowOffsetX","props":{"value":0}},
+{"type":"shadowOffsetY","props":{"value":0}},
+{"type":"shadowColor","props":{"value":"#000000"}},
+{"type":"fillStyle","props":{"value":"rgba(115, 191, 105, 0.8)"}},
+{"type":"strokeStyle","props":{"value":"#73bf69"}},
+{"type":"globalAlpha","props":{"value":1}},
+{"type":"lineCap","props":{"value":"butt"}},
+{"type":"lineJoin","props":{"value":"miter"}},
+{"type":"miterLimit","props":{"value":10}},
+{"type":"beginPath","props":{}},
+{"type":"rect","props":{"x":63.948,"y":239.5,"width":16.923153,"height":-169.133333}},
+{"type":"fill","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":63.948,"y":239.5,"width":16.923153,"height":-169.133333}}],"fillRule":"nonzero"}},
+{"type":"stroke","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":63.948,"y":239.5,"width":16.923153,"height":-169.133333}}]}},
+{"type":"beginPath","props":{}},
+{"type":"rect","props":{"x":154.908,"y":239.5,"width":16.923153,"height":-156.76}},
+{"type":"fill","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":154.908,"y":239.5,"width":16.923153,"height":-156.76}}],"fillRule":"nonzero"}},
+{"type":"stroke","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":154.908,"y":239.5,"width":16.923153,"height":-156.76}}]}},
+{"type":"beginPath","props":{}},
+{"type":"rect","props":{"x":245.868,"y":239.5,"width":16.923153,"height":-200.066667}},
+{"type":"fill","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":245.868,"y":239.5,"width":16.923153,"height":-200.066667}}],"fillRule":"nonzero"}},
+{"type":"stroke","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":245.868,"y":239.5,"width":16.923153,"height":-200.066667}}]}},
+{"type":"beginPath","props":{}},
+{"type":"rect","props":{"x":336.828,"y":239.5,"width":16.923153,"height":-161.4}},
+{"type":"fill","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":336.828,"y":239.5,"width":16.923153,"height":-161.4}}],"fillRule":"nonzero"}},
+{"type":"stroke","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":336.828,"y":239.5,"width":16.923153,"height":-161.4}}]}},
+{"type":"fillStyle","props":{"value":"rgba(242, 204, 12, 0.8)"}},
+{"type":"strokeStyle","props":{"value":"#f2cc0c"}},
+{"type":"beginPath","props":{}},
+{"type":"rect","props":{"x":82.408847,"y":239.5,"width":16.923153,"height":-192.333333}},
+{"type":"fill","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":82.408847,"y":239.5,"width":16.923153,"height":-192.333333}}],"fillRule":"nonzero"}},
+{"type":"stroke","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":82.408847,"y":239.5,"width":16.923153,"height":-192.333333}}]}},
+{"type":"beginPath","props":{}},
+{"type":"rect","props":{"x":173.368847,"y":239.5,"width":16.923153,"height":-150.573333}},
+{"type":"fill","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":173.368847,"y":239.5,"width":16.923153,"height":-150.573333}}],"fillRule":"nonzero"}},
+{"type":"stroke","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":173.368847,"y":239.5,"width":16.923153,"height":-150.573333}}]}},
+{"type":"beginPath","props":{}},
+{"type":"rect","props":{"x":264.328847,"y":239.5,"width":16.923153,"height":-186.146667}},
+{"type":"fill","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":264.328847,"y":239.5,"width":16.923153,"height":-186.146667}}],"fillRule":"nonzero"}},
+{"type":"stroke","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":264.328847,"y":239.5,"width":16.923153,"height":-186.146667}}]}},
+{"type":"beginPath","props":{}},
+{"type":"rect","props":{"x":355.288847,"y":239.5,"width":16.923153,"height":-172.226667}},
+{"type":"fill","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":355.288847,"y":239.5,"width":16.923153,"height":-172.226667}}],"fillRule":"nonzero"}},
+{"type":"stroke","props":{"path":[{"type":"beginPath","props":{}},{"type":"rect","props":{"x":355.288847,"y":239.5,"width":16.923153,"height":-172.226667}}]}},
+{"type":"restore","props":{}}
+]
+`;
+
 exports[`cartesian bars: core Bar chart parity fills the axis with each stack in 100% stacking 1`] = `
 [
 {"type":"save","props":{}},

@@ -73,6 +73,18 @@ describe('bar value labels', () => {
     expect(size(small.series)).toBeLessThan(size(wide.series));
   });
 
+  it('keeps the labels of bars with a "Bar width" when "Group width" is small', async () => {
+    const two = () =>
+      categoryFrame([
+        { name: 'A', values: [10, 20, 30, 40] },
+        { name: 'B', values: [15, 25, 35, 45] },
+      ]);
+    const options = { showValues: 'always', barWidth: 30 } as const;
+    const withGroup = await renderBars([two()], { ...options, groupWidth: 0.05 });
+    expect(labelTexts(withGroup.series)).toEqual(labelTexts((await renderBars([two()], options)).series));
+    expect(labelTexts(withGroup.series)).toHaveLength(8);
+  });
+
   it('draws no labels when the bars are too narrow for 8px text, as core', async () => {
     const labels = Array.from({ length: 120 }, (_, i) => `c${i}`);
     const crowded = categoryFrame([{ name: 'A', values: labels.map((_, i) => 1000 + i) }], labels);

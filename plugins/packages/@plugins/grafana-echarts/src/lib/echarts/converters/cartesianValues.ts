@@ -306,7 +306,9 @@ export function resolveSeriesValues(
   const labelTexts = sources.map((source, i) =>
     source.isBar ? getBarLabelTexts(source, drawn[i], percent, source.formatValue, theme) : undefined
   );
-  const thickness = estimateBarThickness(layout.plotLength ?? 0, layout.bandCount, slots, options.groupWidth);
+  // A set "Bar width" fixes the bar thickness, so "Group width" does not make the bars thinner.
+  const labelGroupWidth = options.barWidth ? undefined : options.groupWidth;
+  const thickness = estimateBarThickness(layout.plotLength ?? 0, layout.bandCount, slots, labelGroupWidth);
   const barTexts = labelTexts.flatMap((texts) => texts ?? []).filter((text) => text !== '');
   const labelFontSize =
     layout.plotLength == null && options.text?.valueSize == null

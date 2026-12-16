@@ -834,7 +834,8 @@
         "description": "Share of a category that a group of two or more bars fills.",
         "tier": "default",
         "default": 0.7,
-        "schema": { "type": "number", "minimum": 0, "maximum": 1 }
+        "schema": { "type": "number", "minimum": 0, "maximum": 1 },
+        "core": { "root": "options", "path": "groupWidth" }
       },
       {
         "path": "barRadius",
