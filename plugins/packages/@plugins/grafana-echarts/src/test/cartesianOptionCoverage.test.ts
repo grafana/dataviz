@@ -51,6 +51,9 @@ const BASELINES: Record<string, string[]> = {
   fillOpacity: [PANEL[0], `${PANEL[1]} advanced options fills the area under the line (fill opacity)`],
   pointSize: [PANEL[0], `${PANEL[1]} advanced options enlarges the points (point size)`],
   bucketSize: [HISTOGRAM[0], `${HISTOGRAM[1]} draws the buckets of two fields over each other`],
+  bucketCount: [HISTOGRAM[0], `${HISTOGRAM[1]} draws %s`],
+  bucketOffset: [HISTOGRAM[0], `${HISTOGRAM[1]} draws %s`],
+  combine: [HISTOGRAM[0], `${HISTOGRAM[1]} draws %s`],
   xTickRotate: [HISTOGRAM[0], `${HISTOGRAM[1]} rotates long bucket labels with X tick rotation -45`],
   xTickLabelSpacing: [
     'x-tick-overlap.canvas.test.tsx',
@@ -126,9 +129,6 @@ const BASELINES: Record<string, string[]> = {
 const KNOWN_GAPS = [
   'barFillOpacity',
   'barsIncludeZero',
-  'bucketCount',
-  'bucketOffset',
-  'combine',
   'colorByField',
   // In Default mode, the chart ignores the stored values of the Advanced options.
   'editorMode',
