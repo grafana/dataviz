@@ -1,5 +1,5 @@
 import { type Field, getMinMaxAndDelta, type GrafanaTheme2, sortThresholds, ThresholdsMode } from '@grafana/data';
-import { GraphThresholdsStyleMode } from '@grafana/schema';
+import { GraphThresholdsStyleMode, GraphTransform } from '@grafana/schema';
 import { type EChartsGraphFieldConfig } from 'editor/types';
 import { type ConfigTypedField } from 'lib/grafana/types';
 
@@ -117,15 +117,31 @@ function resolveStepValue(value: number, range?: { min: number; delta: number })
  * The range of the percentage steps of `field`, as core `getGradientRange`
  * (https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/config/gradientFills.ts).
  * Each end is the Min or Max option, then the soft limit, then the smallest or largest value of `scaleFields`,
- * the fields on the y scale of `field`. Fields with no number give 0 to 100.
+ * the fields on the y scale of `field`. A "Negative Y" field gives its drawn values, which are the negated
+ * values. Fields with no number give 0 to 100. Undefined when the steps are not percentages.
  */
-export function getThresholdPercentRange(field: ThresholdField, scaleFields: Field[]): { min: number; delta: number } {
+export function getThresholdPercentRange(
+  field: ThresholdField,
+  scaleFields: ThresholdField[]
+): { min: number; delta: number } | undefined {
+  if (field.config.thresholds?.mode !== ThresholdsMode.Percentage) {
+    return undefined;
+  }
   // shortcut: the values of the fields, not the stack totals; use the drawn extents when stacked panels need it.
-  let [low, high] = [Infinity, -Infinity];
+  let low = Infinity;
+  let high = -Infinity;
   for (const scaleField of scaleFields) {
-    for (const value of scaleField.values) {
-      if (typeof value === 'number' && Number.isFinite(value)) {
-        [low, high] = [Math.min(low, value), Math.max(high, value)];
+    const sign = scaleField.config.custom?.transform === GraphTransform.NegativeY ? -1 : 1;
+    for (const raw of scaleField.values) {
+      if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+        continue;
+      }
+      const value = sign * raw;
+      if (value < low) {
+        low = value;
+      }
+      if (value > high) {
+        high = value;
       }
     }
   }

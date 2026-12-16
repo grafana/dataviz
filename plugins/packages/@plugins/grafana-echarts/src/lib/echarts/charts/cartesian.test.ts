@@ -311,6 +311,36 @@ describe('cartesian: Show thresholds', () => {
     });
     expect(lines(frame)).toEqual([undefined, [5000]]);
   });
+
+  it('draws the steps of a field on a second axis of a time axis on the series of that axis', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1000, 2000] },
+        { name: 'A', type: FieldType.number, values: [1, 2] },
+        {
+          name: 'B',
+          type: FieldType.number,
+          values: [4000, 6000],
+          config: { unit: 'bytes', ...thresholdConfig(ThresholdsMode.Absolute, [5000]) },
+        },
+      ],
+    });
+    expect(lines(frame)).toEqual([undefined, [5000]]);
+  });
+
+  it('puts a percentage step in the range of Min and Max', () => {
+    const config = { min: 0, max: 200, ...thresholdConfig(ThresholdsMode.Percentage, [50, 80]) };
+    expect(
+      lines(toDataFrame({ fields: [category, { name: 'A', type: FieldType.number, values: [10, 95], config }] }))
+    ).toEqual([[100, 160]]);
+  });
+
+  it('puts a percentage step in the range of the drawn values of a Negative Y field', () => {
+    const config = thresholdConfig(ThresholdsMode.Percentage, [50, 80], { transform: GraphTransform.NegativeY });
+    expect(
+      lines(toDataFrame({ fields: [category, { name: 'A', type: FieldType.number, values: [10, 95], config }] }))
+    ).toEqual([[-52.5, -27]]);
+  });
 });
 
 describe('cartesian: symlog axis', () => {

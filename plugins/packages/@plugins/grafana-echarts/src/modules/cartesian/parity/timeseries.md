@@ -87,13 +87,9 @@ and a soft max of 200, it is at 100.
 
 The differences from core: with stacked series, core uses the stack totals for the range, and the chart uses the
 field values. When all the values are equal, core uses the range of the y scale, and the chart puts each step at
-that value. Core draws an opaque line color with an alpha of 0.7, and the chart draws it opaque.
+that value. Core draws an opaque line color with an alpha of 0.7, and the chart draws it opaque. Core draws the
+lines and bands below the series, and the chart draws them above the series, so a line goes across a tall bar.
 
-One overlay cannot show the steps of two y axes. If only a field on the second y axis has the style, its steps are
-on the axis of the first series, which is the wrong axis. If a field before it also has the style, its steps are
-not drawn.
-
-The core lines are 2 px wide and the area alpha is 0.15. The chart lines are 1 px wide and the area alpha is 0.1.
 The schema value `series` draws nothing in the chart and in core, because core has no option and no renderer for
 it.
 
