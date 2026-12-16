@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.28.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.27.0...grafana-echarts-renderer/v0.28.0) (2026-12-16)
+
+
+### 🎉 Features
+
+* **echarts:** Hide in area legend and tooltip toggles on pie, radar, stream, hierarchy and multi-value charts ([#909](https://github.com/grafana/dataviz/issues/909)) ([ce4d59b](https://github.com/grafana/dataviz/commit/ce4d59b9c5e5d75dda1edc0c73be9c7c493edd28))
+* **echarts:** publish any image for PR descriptions, comments and reviews ([#972](https://github.com/grafana/dataviz/issues/972)) ([4644c7c](https://github.com/grafana/dataviz/commit/4644c7c0934b9b2c7e12576fb8a64f913afd55ea))
+* **hierarchy:** flame graph chart type ([#856](https://github.com/grafana/dataviz/issues/856)) ([2e58a4b](https://github.com/grafana/dataviz/commit/2e58a4bb8f29fc4d8f25997f25e9028aa74a45d1))
+
+
+### 🐛 Bug Fixes
+
+* **echarts:** apply soft limits after centered zero on a cartesian value axis ([#965](https://github.com/grafana/dataviz/issues/965)) ([200d262](https://github.com/grafana/dataviz/commit/200d2627e1c9ce0eebc466334a2ee9665229651b))
+* **echarts:** draw Show thresholds for each y axis, with the core percentage range and line style ([#986](https://github.com/grafana/dataviz/issues/986)) ([8dc2be8](https://github.com/grafana/dataviz/commit/8dc2be8fb8343354dc5a711051dd33e7d3d1b75b))
+* **echarts:** give a Right field its own axis in the cartesian panel ([#933](https://github.com/grafana/dataviz/issues/933)) ([b6f6dd0](https://github.com/grafana/dataviz/commit/b6f6dd02781221073fca5d1bbf8f2e13abce0445))
+* **echarts:** keep a series with the Hide in area Legend toggle drawn after a legend click ([#987](https://github.com/grafana/dataviz/issues/987)) ([1535d06](https://github.com/grafana/dataviz/commit/1535d06352a3dcad12e702f3772803f2d8cdbaf7))
+* **echarts:** no (right y-axis) legend text on the shared percent axis ([#985](https://github.com/grafana/dataviz/issues/985)) ([7891d3d](https://github.com/grafana/dataviz/commit/7891d3daecbd1e4523ef5f8acfc3c9acc84baea6))
+* **echarts:** redraw a panel when the document loads a font ([#982](https://github.com/grafana/dataviz/issues/982)) ([4fe3415](https://github.com/grafana/dataviz/commit/4fe3415176260004d079b4838f0237f2a198f5bd))
+* **multivariate:** keep radar axis names inside a narrow panel ([#984](https://github.com/grafana/dataviz/issues/984)) ([e696f1c](https://github.com/grafana/dataviz/commit/e696f1cb0f19ac55b9c2320debd8690b1db37fa5))
+* **relations:** accept pre-release Grafana builds in grafanaDependency ([#988](https://github.com/grafana/dataviz/issues/988)) ([f2c57a8](https://github.com/grafana/dataviz/commit/f2c57a88ac6ffcee533c4346689cf131b0b43054))
+* **renderer:** keep the scroll position in toImage ([#976](https://github.com/grafana/dataviz/issues/976)) ([09f270c](https://github.com/grafana/dataviz/commit/09f270c38a483b0001d7f49923f25ebcf1cc73e8))
+
 ## [0.27.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.26.0...grafana-echarts-renderer/v0.27.0) (2026-12-16)
 
 
