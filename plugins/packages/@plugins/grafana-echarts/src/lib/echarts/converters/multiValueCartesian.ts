@@ -9,7 +9,6 @@ import {
   type TimeRange,
 } from '@grafana/data';
 import { type BoxplotSeriesOption, type CandlestickSeriesOption } from 'echarts';
-import { number } from 'echarts/core';
 import { type EChartsFieldConfig, type MultiValueSeriesType } from 'editor/types';
 import { type ChartContext, type ChartDataIssue, type MultiValueCartesianOption } from 'lib/echarts/charts/types';
 import { findCategoricalFrame, framesHaveTimeField, resolveCategoriesFromFrame } from 'lib/echarts/converters/frames';
@@ -149,14 +148,27 @@ function resolveMultiValueFields(frame: DataFrame, seriesType: MultiValueSeriesT
 }
 
 /**
- * `[min, q1, median, q3, max]` of raw values. Null and NaN values are not used. No value gives five nulls, so
- * the item draws no box. The quartiles use linear interpolation, as numpy and R do by default.
- * https://echarts.apache.org/en/api.html#echarts.number
+ * `[min, q1, median, q3, max]` of raw values. Null, NaN and infinite values are not used: an infinite value
+ * moves the boxes of all fields off the chart. No value gives five nulls, so the item draws no box.
+ *
+ * The quartiles use linear interpolation, as numpy and R do by default. This is the calculation of
+ * `number.quantile` of ECharts, which is not imported: an import of the ECharts runtime here adds ECharts to
+ * the entry bundle of each panel.
+ * https://github.com/apache/echarts/blob/master/src/util/number.ts
  */
 export function fiveNumberSummary(values: Array<number | null | undefined>): Array<number | null> {
-  const sorted = values.filter((value): value is number => value != null && !Number.isNaN(value));
+  const sorted = values.filter((value): value is number => Number.isFinite(value));
   sorted.sort((a, b) => a - b);
-  return [0, 0.25, 0.5, 0.75, 1].map((p) => (sorted.length > 0 ? number.quantile(sorted, p) : null));
+  return [0, 0.25, 0.5, 0.75, 1].map((p) => {
+    if (sorted.length === 0) {
+      return null;
+    }
+    const position = (sorted.length - 1) * p;
+    const lower = Math.floor(position);
+    // The last value has no upper neighbor: `p` is 1 there, so the fraction is 0.
+    const fraction = position - lower;
+    return fraction > 0 ? sorted[lower] + fraction * (sorted[lower + 1] - sorted[lower]) : sorted[lower];
+  });
 }
 
 /**
@@ -243,10 +255,11 @@ function boxplotSeriesNames(frames: DataFrame[]): string[] {
 interface BoxplotSeriesSource extends MultiValueSourceMapping {
   name: string;
   /**
-   * The items of a calculated series. Without it, the items are read from `fields` and `rows`. An item can hold
-   * `null` at runtime (a gap), as the items of `rowValues`.
+   * Calculates the items of a calculated series. Without it, the items are read from `fields` and `rows`. An item
+   * can hold `null` at runtime (a gap), as the items of `rowValues`. Only `buildBoxplots` calls it, so the tooltip
+   * does not sort the values again.
    */
-  data?: number[][];
+  data?: () => number[][];
 }
 
 /**
@@ -280,11 +293,12 @@ function resolveBoxplotSeries(
           rows: [],
           itemFields: raw.map(({ field }) => field),
           // Rows outside the dashboard time range are not used.
-          data: raw.map(
-            ({ field, frame }) =>
-              // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- ECharts has no type for a `null` gap
-              fiveNumberSummary(resolveRowIndices(frame, timeRange).map((row) => field.values[row])) as number[]
-          ),
+          data: () =>
+            raw.map(
+              ({ field, frame }) =>
+                // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- ECharts has no type for a `null` gap
+                fiveNumberSummary(resolveRowIndices(frame, timeRange).map((row) => field.values[row])) as number[]
+            ),
         },
       ],
     };
@@ -486,7 +500,7 @@ function buildBoxplots(
       zlevel,
       // ECharts types boxplot values as `number | '-'`, but the plugin uses `null` for gaps
       // we might get runtime values of null for missing values within echarts, but the types are on the input from grafana
-      data: data ?? rows.map((row) => rowValues(fields, row)),
+      data: data?.() ?? rows.map((row) => rowValues(fields, row)),
       // Boxplot draws its box border, whiskers and median with the stroke, and the
       // tooltip chip reads the stroke too. The fill is the same series color at lower
       // opacity so the solid median line stays visible on top of the box.

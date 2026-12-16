@@ -52,7 +52,7 @@ Fields are resolved by a case-insensitive name convention:
   series: `[min, Q1, median, Q3, max]` of its values (`fiveNumberSummary`). The
   category is the display name of the field, and the series name is the refId
   of the first frame, then `"Boxplot"`. Rows outside the dashboard `timeRange`,
-  null values and NaN values are not used. A field with no value gives five
+  and null, NaN and infinite values are not used. A field with no value gives five
   nulls. The quartiles use linear interpolation.
 - Before mapping, fields that are not string, numeric, or time are stripped
   (`filterUnsupportedFields`, `src/lib/grafana/filtering.ts`).

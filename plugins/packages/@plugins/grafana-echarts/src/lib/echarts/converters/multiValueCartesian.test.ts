@@ -670,6 +670,8 @@ describe('fiveNumberSummary', () => {
     { values: [9, 5, 6], expected: [5, 5.5, 6, 7.5, 9] },
     // Null and NaN values are not used.
     { values: [null, 5, NaN, 9, undefined, 6], expected: [5, 5.5, 6, 7.5, 9] },
+    // Infinite values are not used (a PromQL division by zero gives +Inf).
+    { values: [1, Infinity, 2, -Infinity, 3], expected: [1, 1.5, 2, 2.5, 3] },
     // One value: five equal values.
     { values: [7], expected: [7, 7, 7, 7, 7] },
     // An empty group draws no box.
