@@ -2,7 +2,8 @@ import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import { screen } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
 import { readLayeredCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
-import { type BarCanvasEvent, categoryFrame, fills, timeFrame } from 'test/barCanvas';
+import { CROSSHAIR_COLOR } from 'lib/echarts/tooltip/option';
+import { type BarCanvasEvent, categoryFrame, fills, strokes, timeFrame } from 'test/barCanvas';
 import { dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
 
@@ -87,6 +88,30 @@ describe('bar hover and legend', () => {
     // The time axis draws no cursor line when it has no series: the hidden axes draw the one line at the time.
     const [timeAxis] = chart.getOption().xAxis as Array<{ axisPointer?: { show?: unknown } }>;
     expect(timeAxis.axisPointer?.show === false).toBe(alignments.every((alignment) => alignment !== 0));
+  });
+
+  // The crosshair is the only mark that `tooltip.mode` draws on the canvas.
+  it.each([
+    [TooltipDisplayMode.Single, true],
+    [TooltipDisplayMode.Multi, true],
+    [TooltipDisplayMode.None, false],
+  ])('draws the crosshair at the hovered time with the tooltip mode %s: %s', async (mode, crosshair) => {
+    const chart = await renderTooltipPanel({
+      frames: [timeFrame('First', [1, 2, 3], [10, 20, 30])],
+      seriesType: 'bar',
+      family: 'cartesian',
+      options: {
+        zLevel: { series: SERIES_ZLEVEL },
+        animation: { enabled: false },
+        editorMode: 'advanced',
+        showValues: 'never',
+        tooltip: { mode, sort: SortOrder.None },
+      },
+    });
+    await hoverBar(chart, 1);
+    chart.getZr().flush();
+    const drawn = strokes(readLayeredCanvasEvents(chart.getDom()).defaultEvents as BarCanvasEvent[]);
+    expect(drawn.has(CROSSHAIR_COLOR)).toBe(crosshair);
   });
 
   it('lists only the hovered bar in the Single tooltip', async () => {

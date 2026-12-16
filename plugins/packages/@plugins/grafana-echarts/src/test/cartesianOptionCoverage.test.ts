@@ -8,10 +8,10 @@ import { type PanelOptions } from 'types';
 jest.mock('@grafana/i18n', () => ({ initPluginTranslations: jest.fn(), t: (key: string) => key }));
 
 /**
- * **Each cartesian option that changes the canvas has a canvas baseline, or is a known gap.**
+ * **Each cartesian option that changes the canvas has a canvas baseline or a hover test, or is a known gap.**
  *
  * The options come from the options pane and from the field config of the module, standard and custom. Each option
- * must be in one of the three lists below. A new option that is in no list fails here, and so does an entry that names
+ * must be in one of the four lists below. A new option that is in no list fails here, and so does an entry that names
  * a test that does not exist.
  */
 const COMPONENTS = path.join(__dirname, '../lib/components');
@@ -44,6 +44,11 @@ const BASELINES: Record<string, string[]> = {
   seriesType: [PANEL[0], `${PANEL[1]} renders default %s series`],
   stacking: [BARS[0], `${BARS[1]} fills the axis with each stack in 100% stacking`],
   orientation: [BARS[0], `${BARS[1]} draws horizontal bars, first category at the top`],
+  // In Default mode, the chart ignores the stored values of the Advanced options.
+  editorMode: [
+    PANEL[0],
+    `${PANEL[1]} advanced options draws the value labels at the top in Default mode, with a stored position of inside`,
+  ],
   showValues: [PANEL[0], `${PANEL[1]} advanced options shows value labels (Always)`],
   barWidth: [PANEL[0], `${PANEL[1]} advanced options narrows the bars (bar width)`],
   barRadius: [PANEL[0], `${PANEL[1]} advanced options rounds the bar corners (bar radius)`],
@@ -130,11 +135,6 @@ const KNOWN_GAPS = [
   'bucketOffset',
   'combine',
   'colorByField',
-  // In Default mode, the chart ignores the stored values of the Advanced options.
-  'editorMode',
-  // These two options change the canvas only on a hover: the highlight of a bar, and the crosshair.
-  'fullHighlight',
-  'tooltip.mode',
   'performance.downsampling',
   'text.valueSize',
   'timezone',
@@ -151,6 +151,18 @@ const KNOWN_GAPS = [
   // "Fill below to" and "Color by field" find their field by its display name.
   'field.displayName',
 ];
+
+const HOVER = ['integration-tests/bars/hover.integration.test.tsx', 'bar hover and legend'];
+
+/**
+ * Options that change the canvas only on a hover: the highlight of a bar, and the crosshair. A baseline is a paint
+ * with no pointer, so each option has an integration test that asserts the drawn primitives after a hover: the file
+ * in `src/lib/components` and the full test name.
+ */
+const HOVER_TESTS: Record<string, string[]> = {
+  fullHighlight: [HOVER[0], `${HOVER[1]} draws a band over the hovered category with "Highlight full area on hover"`],
+  'tooltip.mode': [HOVER[0], `${HOVER[1]} draws the crosshair at the hovered time with the tooltip mode %s: %s`],
+};
 
 const LEGEND = 'The Grafana legend is DOM, not canvas.';
 const TOOLTIP = 'The tooltip is DOM, not canvas.';
@@ -186,14 +198,20 @@ const registeredOptions = async () => {
 
 describe('cartesian option baselines', () => {
   it('has each option in one list, and no entry for an option that the editor does not have', async () => {
-    const listed = [...Object.keys(BASELINES), ...KNOWN_GAPS, ...Object.keys(NOT_ON_CANVAS)];
+    const lists = [BASELINES, HOVER_TESTS, NOT_ON_CANVAS].flatMap(Object.keys);
+    const listed = [...lists, ...KNOWN_GAPS];
     expect((await registeredOptions()).sort()).toEqual(listed.sort());
   });
 
-  it.each(Object.entries(BASELINES))(
-    '%s cites a canvas test that exists, in a file that names the option',
-    (option, [file, testName]) => {
-      const tests = parseTests(path.join(COMPONENTS, file)).filter((test) => test.snapshot && !test.skipped);
+  it.each([
+    ...Object.entries(BASELINES).map((entry) => [...entry, true] as const),
+    ...Object.entries(HOVER_TESTS).map((entry) => [...entry, false] as const),
+  ])(
+    '%s cites a test of its kind that exists, in a file that names the option',
+    (option, [file, testName], snapshot) => {
+      const tests = parseTests(path.join(COMPONENTS, file)).filter(
+        (test) => test.snapshot === snapshot && !test.skipped
+      );
       expect(tests.map((test) => test.fullName)).toContain(testName);
       // shortcut: this finds only a citation of a file that never names the option, upgrade when `parseTests` gives the test body.
       expect(readFileSync(path.join(COMPONENTS, file), 'utf8')).toContain(option.split('.').pop());
