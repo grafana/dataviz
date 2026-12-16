@@ -521,11 +521,11 @@ The calculate-from-data shape was measured on 2026-12-16, on the same machine an
 
 Read the calculate rows with these limits:
 
-- Do not compare a calculate row with the dense row of the same number. The generated series have only the integer values 0 to 99, so no more than 100 rows have cells. The two largest cases draw 50,000 and 85,000 cells, not 100,000 and 500,000. No row measures the calculate shape with 500,000 drawn cells.
+- Do not compare a calculate row with the dense row of the same number. The generated series have only the integer values 0 to 99, so no more than 100 rows have cells. The two largest cases draw 50,000 and 85,000 cells, not 100,000 and 500,000. No row measures the calculate shape with 500,000 drawn cells: see [issue 1012](https://github.com/grafana/dataviz/issues/1012).
 - At 100,000 buckets, each of the seven pointer positions of the command is on a gap for the ECharts panel, so the command gives no hover time for that panel.
 - With calculate, the first draw and the time range include the calculation of the buckets from 10 raw series. At 500,000 buckets, that input is 1.5 million points.
 
-The calculation costs the ECharts panel more than core, although the two panels use the same core transformer. At 500,000 buckets the ECharts time range is 131 ms longer than its resize, and the core time range is 27 ms longer than its resize. A second operation gave 134 ms and 43 ms. The dense shape does not have this difference. The cause is not known.
+The calculation costs the ECharts panel more than core, although the two panels use the same core transformer. At 500,000 buckets the ECharts time range is 131 ms longer than its resize, and the core time range is 27 ms longer than its resize. A second operation gave 134 ms and 43 ms. The dense shape does not have this difference. The cause is not known: see [issue 1011](https://github.com/grafana/dataviz/issues/1011).
 
 Two results are not related to the frame shape:
 
