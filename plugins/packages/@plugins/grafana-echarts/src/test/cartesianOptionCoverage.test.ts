@@ -148,6 +148,8 @@ const KNOWN_GAPS = [
   'field.fieldMinMax',
   'field.noValue',
   'field.mappings',
+  // "Fill below to" and "Color by field" find their field by its display name.
+  'field.displayName',
 ];
 
 const LEGEND = 'The Grafana legend is DOM, not canvas.';
@@ -168,7 +170,6 @@ const NOT_ON_CANVAS: Record<string, string> = {
   'tooltip.hideZeros': TOOLTIP,
   'tooltip.maxWidth': TOOLTIP,
   'tooltip.maxHeight': TOOLTIP,
-  'field.displayName': 'The name shows in the legend and the tooltip, which are DOM.',
   'field.links': TOOLTIP,
   'field.filterable': TOOLTIP,
 };
