@@ -120,6 +120,19 @@ const BASELINES: Record<string, string[]> = {
   'field.decimals': UNIT,
   'field.color': THRESHOLD_COLOR,
   'field.thresholds': THRESHOLD_COLOR,
+  'field.fieldMinMax': [
+    BARS[0],
+    `${BARS[1]} fills each bar from its percentage threshold step in the range of its field, with Field min/max on`,
+  ],
+  'field.mappings': [
+    BARS[0],
+    `${BARS[1]} fills the bar that a value mapping matches with the mapping color, and labels it with the mapping text`,
+  ],
+  // "Fill below to" finds its field by the display name.
+  'field.displayName': [
+    FILL_BELOW[0],
+    `${FILL_BELOW[1]} fills to the field that has the target name as its display name`,
+  ],
 };
 
 /** Options that change the canvas and have no baseline. Remove an entry when its baseline is added. */
@@ -145,11 +158,6 @@ const KNOWN_GAPS = [
   'custom.axisGridShow',
   'custom.axisWidth',
   'custom.hideFrom',
-  'field.fieldMinMax',
-  'field.noValue',
-  'field.mappings',
-  // "Fill below to" and "Color by field" find their field by its display name.
-  'field.displayName',
 ];
 
 const LEGEND = 'The Grafana legend is DOM, not canvas.';
@@ -170,6 +178,7 @@ const NOT_ON_CANVAS: Record<string, string> = {
   'tooltip.hideZeros': TOOLTIP,
   'tooltip.maxWidth': TOOLTIP,
   'tooltip.maxHeight': TOOLTIP,
+  'field.noValue': 'A null value has no value label on the canvas. The text shows only in the tooltip, which is DOM.',
   'field.links': TOOLTIP,
   'field.filterable': TOOLTIP,
 };
