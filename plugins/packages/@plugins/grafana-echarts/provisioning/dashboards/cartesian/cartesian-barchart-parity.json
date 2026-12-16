@@ -2046,6 +2046,179 @@
       ],
       "title": "Hide in area, All tooltip, full highlight (core Bar chart)",
       "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Total has Axis placement Right. It has its own axis and range on the right. Errors and Retries share the left axis. All three have the unit short.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 108
+      },
+      "id": 25,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "seriesType": "bar"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "category,Total,Errors,Retries\nSales,500,5,10\nAdmin,2000,50,40\nIT,1200,20,30\nOps,800,35,15"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              {
+                "targetField": "Total",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "Errors",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "Retries",
+                "destinationType": "number"
+              }
+            ]
+          }
+        }
+      ],
+      "title": "Right field with the unit of other fields",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Total has Axis placement Right. Core Bar chart twin of the panel on the left. Core gives Total its own axis from grafana/grafana#138441. An older Grafana draws one shared axis on the right.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 108
+      },
+      "id": 26,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "orientation": "auto",
+        "showValue": "auto",
+        "stacking": "none",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "groupWidth": 0.7,
+        "barWidth": 0.97
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "category,Total,Errors,Retries\nSales,500,5,10\nAdmin,2000,50,40\nIT,1200,20,30\nOps,800,35,15"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              {
+                "targetField": "Total",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "Errors",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "Retries",
+                "destinationType": "number"
+              }
+            ]
+          }
+        }
+      ],
+      "title": "Right field with the unit of other fields (core Bar chart)",
+      "type": "barchart"
     }
   ],
   "refresh": "",

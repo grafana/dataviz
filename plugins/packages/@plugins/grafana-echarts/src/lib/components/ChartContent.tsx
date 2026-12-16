@@ -1,6 +1,8 @@
 import { VizLayout } from '@grafana/ui';
 import { type EChartsType } from 'lib/echarts/echarts';
-import React, { useMemo, useRef } from 'react';
+import { type ChartNotice } from 'lib/echarts/charts/types';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { ChartReportContext } from './chartReportContext';
 import { ChartNotices } from './ChartNotices';
 import { ChartTimeSlider, TIME_SLIDER_HEIGHT } from './ChartTimeSlider';
 import { ChartZoomControls } from './ChartZoomControls';
@@ -33,8 +35,13 @@ export const ChartContent: React.FC<ChartContentProps> = ({
 }) => {
   const isPreview = chartContext.options.isPreview === true;
   // Advisories for renders where the chart had to change the data to draw it
-  // (e.g. the sankey cycle policy). Most families supply none.
-  const notices = useMemo(() => chartModule.getNotices?.(chartContext) ?? [], [chartModule, chartContext]);
+  // (e.g. the sankey cycle policy). Most families supply none. `EChart` adds the
+  // notices of a plot that depend on the size of the panel (the flame graph levels).
+  const [viewportNotices, setViewportNotices] = useState<ChartNotice[]>([]);
+  const notices = useMemo(
+    () => [...(chartModule.getNotices?.(chartContext) ?? []), ...viewportNotices],
+    [chartModule, chartContext, viewportNotices]
+  );
   // Hosts with `PanelContext.notices` show the notices in the panel header. `ChartNotices`
   // is the fallback for hosts without the API.
   const hostNotices = usePanelNotices(notices);
@@ -71,6 +78,13 @@ export const ChartContent: React.FC<ChartContentProps> = ({
     eventBus,
   });
 
+  // The chart report of the Renderer reads the legend items and the chart of this draw (`renderer.102`).
+  const onReportSource = useContext(ChartReportContext);
+  const legendShown = legendItems.length > 0;
+  useEffect(() => {
+    onReportSource({ chart: chartInstanceRef, chartModule, chartContext, legendShown });
+  }, [onReportSource, chartModule, chartContext, legendShown]);
+
   return (
     <VizLayout width={width} height={height} legend={legendItems.length > 0 ? renderLegend() : null}>
       {(vizWidth: number, vizHeight: number) => {
@@ -96,6 +110,7 @@ export const ChartContent: React.FC<ChartContentProps> = ({
                 height={chartHeight}
                 instanceRef={chartInstanceRef}
                 relationsViewRef={relationsViewRef}
+                onViewportNotices={setViewportNotices}
               />
               {hostNotices === undefined && <ChartNotices notices={notices} />}
               <GeoMarkersLegend legends={markerLegends} />

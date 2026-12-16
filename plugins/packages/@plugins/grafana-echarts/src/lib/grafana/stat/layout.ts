@@ -15,10 +15,10 @@ import {
   getDisplayValueAlignmentFactors,
   type GrafanaTheme2,
   type TimeRange,
+  type VizOrientation,
 } from '@grafana/data';
 import { BigValueColorMode, BigValueJustifyMode, BigValueTextMode } from '@grafana/schema';
 import { type StatRenderOptions } from 'editor/stat';
-import { getDisplayLinks } from 'lib/grafana/dataLinks';
 import { fitFontSize, measureTextWidth } from 'lib/grafana/fitFontSize';
 import { layoutRepeaterCells, type RepeaterCell } from 'lib/grafana/repeater/layout';
 import {
@@ -120,10 +120,8 @@ export interface StatCell extends RepeaterCell {
   title?: StatText;
   value?: StatValueText;
   sparkline?: StatSparkline;
-  /** The value that the cell shows, for data links. */
+  /** The value that the cell shows. */
   display: FieldDisplay;
-  /** The value has one or more data links, so the cell gets pointer events. */
-  hasLinks?: boolean;
 }
 
 export interface StatLayoutInput {
@@ -163,14 +161,38 @@ interface StatTexts {
   valueToAlignTo: string;
 }
 
-/** The texts for a text mode. The automatic mode shows the name only when the panel has more than one value. */
+/** The automatic mode shows the name only when the panel has more than one value. */
+function resolveCellTextMode(textMode: BigValueTextMode, count: number): BigValueTextMode {
+  return textMode === BigValueTextMode.Auto && count === 1 ? BigValueTextMode.Value : textMode;
+}
+
+/**
+ * The browser tooltip of a cell, as core Stat: the name or the value that the text mode hides. Core Stat does
+ * not give `hasLinks` to `BigValue`, so a cell with data links has this tooltip also.
+ * `undefined` when the cell shows the two.
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/BigValue/BigValueLayout.tsx
+ */
+export function getStatTooltip(value: DisplayValue, textMode: BigValueTextMode, count: number): string | undefined {
+  switch (resolveCellTextMode(textMode, count)) {
+    case BigValueTextMode.Name:
+      return formattedValueToString(value);
+    case BigValueTextMode.Value:
+      return value.title;
+    case BigValueTextMode.None:
+      return `Name: ${value.title}\nValue: ${formattedValueToString(value)}`;
+    default:
+      return undefined;
+  }
+}
+
+/** The texts for a text mode. */
 function getStatTexts(
   value: DisplayValue,
   factors: DisplayValueAlignmentFactors,
   textMode: BigValueTextMode,
   count: number
 ): StatTexts {
-  const mode = textMode === BigValueTextMode.Auto && count === 1 ? BigValueTextMode.Value : textMode;
+  const mode = resolveCellTextMode(textMode, count);
   const text = `${value.prefix ?? ''}${value.text}`;
   const valueToAlignTo = formattedValueToString(factors);
 
@@ -457,9 +479,6 @@ function layoutCell(
   if (colors.background) {
     result.background = colors.background;
   }
-  if (getDisplayLinks(display).length > 0) {
-    result.hasLinks = true;
-  }
 
   if (texts.title && titleItem && titlePosition && titleSize > 0) {
     // A name that the layout measures as wider than its box is cut there. A name that fits is not cut, as in
@@ -538,18 +557,25 @@ function layoutCell(
 }
 
 /**
+ * The box of each cell, in row order. The cells of the canvas and the DOM elements above them (`ChartCells`)
+ * get their boxes from this function, so a DOM element is always on the cell of its value.
+ */
+export function layoutStatBoxes(
+  width: number,
+  height: number,
+  count: number,
+  orientation: VizOrientation | undefined
+): RepeaterCell[] {
+  return layoutRepeaterCells({ width, height, count, spacing: STAT_CELL_SPACING, orientation });
+}
+
+/**
  * The cells of the panel, one for each value, in row order. All cells use the font sizes that fit the longest
  * name and the longest value of the panel, so the cells look the same.
  */
 export function layoutStatCells(input: StatLayoutInput): StatCell[] {
   const { width, height, values } = input;
-  const cells = layoutRepeaterCells({
-    width,
-    height,
-    count: values.length,
-    spacing: STAT_CELL_SPACING,
-    orientation: input.options.orientation,
-  });
+  const cells = layoutStatBoxes(width, height, values.length, input.options.orientation);
   const factors = getDisplayValueAlignmentFactors(values);
   return cells.map((cell, index) => layoutCell(cell, values[index], factors, input));
 }

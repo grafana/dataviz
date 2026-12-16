@@ -24,6 +24,8 @@ export interface HierarchyNode {
   name: string;
   value: number | null;
   self?: number;
+  /** The part of `value` that the comparison profile has, in a diff profile. `value` is the sum of both profiles. */
+  valueRight?: number;
   children?: HierarchyNode[];
   /**
    * Row index within the hierarchy value field this node was built from, so the
@@ -48,6 +50,8 @@ const LEVEL_FIELD = 'level';
 const VALUE_FIELD = 'value';
 const SELF_FIELD = 'self';
 const LABEL_FIELD = 'label';
+const VALUE_RIGHT_FIELD = 'valueRight';
+const SELF_RIGHT_FIELD = 'selfRight';
 
 /**
  * True when a frame carries flame-graph nested-set data.
@@ -105,6 +109,26 @@ function resolveValueFields(frames: DataFrame[], fields?: string): Array<{ frame
   });
 }
 
+/** The share of a node in each side of a diff profile, and the change of the share in percent. */
+export interface DiffShares {
+  baseline: number;
+  comparison: number;
+  /** `undefined` when a side has no data. `Infinity` for a node that only the comparison profile has. */
+  change?: number;
+}
+
+/**
+ * The shares of a node of a diff profile, as core Flame graph calculates them. `value` and `total` are the sums of
+ * both profiles, and `valueRight` and `totalRight` the parts of the comparison profile.
+ */
+export function getDiffShares(value: number, valueRight: number, total: number, totalRight: number): DiffShares {
+  const totalLeft = total - totalRight;
+  const baseline = totalLeft > 0 ? (value - valueRight) / totalLeft : 0;
+  const comparison = totalRight > 0 ? valueRight / totalRight : 0;
+  const comparable = totalLeft > 0 && totalRight > 0 && (baseline > 0 || comparison > 0);
+  return { baseline, comparison, change: comparable ? ((comparison - baseline) / baseline) * 100 : undefined };
+}
+
 /**
  * Reconstruct the call tree from a flame-graph nested-set frame.
  *
@@ -124,6 +148,12 @@ function flameGraphToRoots(frame: DataFrame, theme: GrafanaTheme2): HierarchyNod
     (field): field is Field<number> => field.name === SELF_FIELD && field.type === FieldType.number
   );
   const labelField = frame.fields.find((field) => field.name === LABEL_FIELD);
+  // A diff profile has the values of the comparison profile in two more fields. Core Flame graph reads them only
+  // when the frame has both. See ../../../../data-plane/flame-graph.md.
+  const [valueRightField, selfRightField] = [VALUE_RIGHT_FIELD, SELF_RIGHT_FIELD].map((name) =>
+    frame.fields.find((field): field is Field<number> => field.name === name && field.type === FieldType.number)
+  );
+  const isDiff = valueRightField != null && selfRightField != null;
 
   if (!levelField || !valueField || !labelField) {
     return [];
@@ -146,6 +176,12 @@ function flameGraphToRoots(frame: DataFrame, theme: GrafanaTheme2): HierarchyNod
     };
     if (selfField) {
       node.self = selfField.values[row] ?? undefined;
+    }
+    // As core, a node of a diff profile is the sum of the baseline (`value`, `self`) and the comparison.
+    if (isDiff) {
+      node.valueRight = valueRightField.values[row] ?? 0;
+      node.value = (node.value ?? 0) + node.valueRight;
+      node.self = node.self === undefined ? undefined : node.self + (selfRightField.values[row] ?? 0);
     }
 
     // Parent sits one level up; a missing parent (root or malformed jump) makes

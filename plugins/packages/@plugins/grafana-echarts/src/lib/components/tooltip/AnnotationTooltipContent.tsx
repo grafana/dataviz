@@ -11,7 +11,7 @@ interface Props {
 /**
  * The body of the tooltip of an annotation marker, as core's `AnnotationTooltipBody`: the title
  * and the text as sanitized HTML, and the tags as `Tag`, with a color for each tag name. The
- * `VizTooltipHeader` above it shows the time. It has no edit or delete buttons.
+ * `VizTooltipHeader` above it shows the time, and the edit and delete buttons (`EChartsTooltip`).
  * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/timeseries/plugins/annotations/AnnotationTooltipBody.tsx
  * https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/text/sanitize.ts
  * https://developers.grafana.com/ui/latest/index.html?path=/docs/information-tag--docs

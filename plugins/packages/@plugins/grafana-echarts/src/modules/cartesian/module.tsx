@@ -36,6 +36,7 @@ import { addCartesianPointSizeOptions } from 'lib/grafana/editor/cartesian/point
 import { showIfBarOption, showIfLineOption } from 'lib/grafana/editor/cartesian/series-types';
 import { addCartesianLineInterpolationFieldConfig } from 'lib/grafana/editor/cartesian/line-interpolation';
 import { addCartesianLineStyleFieldConfig } from 'lib/grafana/editor/cartesian/line-style';
+import { addCartesianInsertNullsFieldConfig } from 'lib/grafana/editor/cartesian/insert-nulls';
 import { addCartesianSpanNullsFieldConfig } from 'lib/grafana/editor/cartesian/span-nulls';
 import { addCartesianValueLabelOptions } from 'lib/grafana/editor/cartesian/value-labels';
 import { addCartesianXTickLabelOptions } from 'lib/grafana/editor/cartesian/x-tick-labels';
@@ -124,12 +125,19 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       commonOptionsBuilder.addAxisConfig(builder, {});
       // Core "Transform: Negative Y": the series draws below zero, and its
       // tooltip and value labels keep the field value. See `isNegativeY`.
+      // Core "Transform: Constant": a line or point series draws one line across
+      // the plot at its first value. See `isConstant`.
       builder.addSelect({
         path: 'transform',
         name: 'Transform',
         category: ['Graph styles'],
         settings: {
           options: [
+            {
+              value: GraphTransform.Constant,
+              label: 'Constant',
+              description: 'Show the first value as a constant line',
+            },
             {
               value: GraphTransform.NegativeY,
               label: 'Negative Y',
@@ -147,6 +155,9 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       // Core "Connect null values" of line series: Never, Always or a gap threshold.
       addCartesianSpanNullsFieldConfig(builder);
 
+      // Core "Disconnect values" of line series: Never or a gap threshold.
+      addCartesianInsertNullsFieldConfig(builder);
+
       // Core "Fill below to" of line series: the fill stops at another series. Override only.
       addCartesianFillBelowToFieldConfig(builder);
 
@@ -162,8 +173,8 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       // ECharts markLine/markArea overlays. Grouped with the standard Thresholds
       // category so it sits beside the steps editor. The option list is Grafana's
       // own `graphFieldOptions.thresholdsDisplayModes` (used by the core time
-      // series panel), which already omits the out-of-scope per-value `Series`
-      // mode. `getGraphFieldOptions()` is called (rather than the deprecated
+      // series panel), which omits the schema value `series`, which core does
+      // not draw. `getGraphFieldOptions()` is called (rather than the deprecated
       // `graphFieldOptions` constant) so its translated labels load correctly.
       builder.addSelect({
         path: thresholdsStyleModePath,
@@ -253,6 +264,15 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
     // Standard Core Grafana "Legend" (Visibility, Mode, Placement, Width, Limit,
     // Values) + "Tooltip" options, registered in their own categories.
     addCommonLegendAndTooltip(builder);
+    // Core Time series "Series visibility": the legend filter by series name or label (`LegendSeriesFilter`).
+    // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/timeseries/module.tsx
+    builder.addBooleanSwitch({
+      path: 'legend.enableFacetedFilter',
+      name: 'Series visibility',
+      category: ['Legend'],
+      description: 'Enable filter to display series based on labels or names',
+      showIf: (options) => options.legend.showLegend,
+    });
     // "Text size > Value" sets the bar value label size; unset fits the bars.
     commonOptionsBuilder.addTextSizeOptions(builder, { withTitle: false, withValue: true });
     // Only bar labels read the value size (`converters/cartesianValues.ts`). `addTextSizeOptions` takes no `showIf`.

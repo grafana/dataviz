@@ -39,7 +39,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
   })
   // The cells go to the edges of the panel, as in core Stat.
   .setNoPadding()
-  // Advertise fitness for data with a number field (opts in via `"suggestions": true`).
+  // Advertise fitness for the data that core Stat accepts (opts in via `"suggestions": true`).
   .setSuggestionsSupplier(statSuggestionsSupplier)
   // A switch from core Stat keeps its options and field overrides (`panelChange.ts`).
   .setPanelChangeHandler(statPanelChangeHandler)

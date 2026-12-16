@@ -32,6 +32,8 @@ interface Options {
   plotHeight: number;
   /** True for a family with a layout in pixels of the plot (`ChartModule.rebuildOnResize`). */
   rebuildOnResize?: boolean;
+  /** The frame that the user zoomed into, for a chart with `ChartModule.getViewport` (`useFlameGraphZoom`). */
+  viewRoot?: string;
   /** Receives hovered tooltip content; threaded into the option's formatters. */
   tooltipSink: TooltipSink;
   /** Told the resolved `trigger` after each rebuild, which drives hide behavior. */
@@ -109,6 +111,7 @@ export function useChartOption(
     plotWidth,
     plotHeight,
     rebuildOnResize = false,
+    viewRoot,
     tooltipSink,
     reportTooltipTrigger,
     relationsViewRef,
@@ -118,7 +121,7 @@ export function useChartOption(
 ): void {
   // A new size runs the build effect only for a family with a layout in pixels.
   const sizeKey = rebuildOnResize ? `${plotWidth}x${plotHeight}` : undefined;
-  const optionsRef = useRef({ isGrafanaLegend, plotWidth, plotHeight, tooltipSink, reportTooltipTrigger });
+  const optionsRef = useRef({ isGrafanaLegend, plotWidth, plotHeight, viewRoot, tooltipSink, reportTooltipTrigger });
   const brushChart = useRef<EChartsType | null>(null);
   const cursorAction = brushEnabled ? ENABLE_TIME_BRUSH_ACTION : DISABLE_TIME_BRUSH_ACTION;
   const brushAction = useRef(cursorAction);
@@ -135,8 +138,8 @@ export function useChartOption(
   const geoViewRef = useRef<{ key: string; view: GeoViewState } | undefined>(undefined);
   const geoViewKey = getGeoViewKey(chartContext);
   useEffect(() => {
-    optionsRef.current = { isGrafanaLegend, plotWidth, plotHeight, tooltipSink, reportTooltipTrigger };
-  }, [isGrafanaLegend, plotHeight, plotWidth, reportTooltipTrigger, tooltipSink]);
+    optionsRef.current = { isGrafanaLegend, plotWidth, plotHeight, viewRoot, tooltipSink, reportTooltipTrigger };
+  }, [isGrafanaLegend, plotHeight, plotWidth, reportTooltipTrigger, tooltipSink, viewRoot]);
 
   useEffect(() => {
     if (relationsViewRef.current?.variant !== variant) {
@@ -278,5 +281,6 @@ export function useChartOption(
     sizeKey,
     treemapRoot,
     variant,
+    viewRoot,
   ]);
 }

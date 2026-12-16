@@ -6,6 +6,7 @@ import {
   type DataFrame,
   type DataTransformerConfig,
   type FieldConfigSource,
+  type GrafanaTheme2,
   type PanelPlugin,
   type PanelProps,
 } from '@grafana/data';
@@ -22,6 +23,22 @@ type SystemTransformations = (ctx: {
 export interface AdapterProps extends PanelProps {
   /** The adapter calls it when a draw is complete, also after each later draw (`state.1`). It is stable. */
   onReady: () => void;
+  /** `PrepareInput.session` of this `render` call. */
+  session: object;
+}
+
+/** The input of `Adapter.report`. */
+export interface ReportInput {
+  /** `PrepareInput.session` of the `render` call that drew the chart. */
+  session: object;
+  /** `panel.type`, `panel.options` and `panel.fieldConfig` of the viz spec, as the spec gives them. */
+  panelType: string;
+  specOptions: Record<string, unknown>;
+  specFieldConfig: Record<string, unknown>;
+  /** The options and the field config defaults after the defaults of the panel. */
+  options: Record<string, unknown>;
+  fieldDefaults: Record<string, unknown>;
+  theme: GrafanaTheme2;
 }
 
 export interface PrepareInput {
@@ -68,4 +85,9 @@ export interface Adapter {
    * the canvas on screen. With `null`, the image has no `canvas`: the data URL of another canvas shows it.
    */
   canvasImage?: (canvas: HTMLCanvasElement, scale: number) => string | null | undefined;
+  /**
+   * The chart report of the chart on screen, for `toReport` of the handle (`renderer.102`). With no function, the
+   * promise of `toReport` rejects.
+   */
+  report?: (input: ReportInput) => string;
 }

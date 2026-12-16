@@ -7,6 +7,7 @@ import { type ChartContext } from 'lib/echarts/charts/types';
 import { isLegendVisible, resolveLegendOptions } from 'lib/echarts/options/legend';
 import { resolveTimeZone } from 'lib/grafana/editor/cartesian/TimeZoneEditor';
 import { getRepresentativeFormatter } from 'lib/grafana/formatter';
+import { insertNullRows } from 'lib/grafana/insertNulls';
 import React, { type RefObject, useMemo, useState } from 'react';
 import { type InteractedRelationsView } from 'lib/echarts/relations/options/view';
 import { ChartContent } from './ChartContent';
@@ -67,9 +68,15 @@ export const PanelContent: React.FC<Props> = ({
   // Everything but the time selection. Split out because the selection is only meaningful
   // against the timeline below, so a context carrying both would be circular — and would
   // rebuild the whole stop list on every scrub.
+  // "Disconnect values" of the cartesian panel. The timeline panels apply theirs in `prepareTimeline`.
+  const frames = useMemo(
+    () => (family === 'cartesian' ? insertNullRows(data.series) : data.series),
+    [family, data.series]
+  );
+
   const baseContext: ChartContext = useMemo(
     () => ({
-      frames: data.series,
+      frames,
       annotations: data.annotations,
       queryRefIds,
       theme,
@@ -84,7 +91,7 @@ export const PanelContent: React.FC<Props> = ({
       replaceVariables,
     }),
     [
-      data.series,
+      frames,
       data.annotations,
       queryRefIds,
       theme,

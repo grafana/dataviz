@@ -29,11 +29,12 @@ This repository contains a **Grafana plugin**. You must Read @./.config/AGENTS/i
   - Run the canvas tests with `--ci` and `GEN_CANVAS_OUTPUT_ON_PASS=1`, for example
     `GEN_CANVAS_OUTPUT_ON_PASS=1 npx jest --ci <test file>`. The variable writes the payload of a new snapshot,
     because a new test fails with `--ci` and writes none without it.
-  - Render the payloads with `node scripts/canvas-shots.mjs --failing`. It writes one PNG per changed or new
-    snapshot.
-  - Add each PNG to the PR description with the name of its test. A changed or new snapshot shows Expected, Actual
-    and Diff. For a new snapshot, Expected and Actual are the same picture.
-  - If you cannot upload images to GitHub, give the PNG paths to the contributor, who adds them.
+  - Render the payloads with `node scripts/canvas-shots.mjs --failing --publish`. It writes one PNG per changed or
+    new snapshot, commits them to the branch `canvas-shots/<your branch>`, and prints a `git push` command and the
+    PR markdown. GitHub has no API to upload images, so do not try to upload them.
+  - Give the `git push` command to the contributor, or run it after they approve. It is a forced push. Put the
+    printed markdown in the PR description. It names each test. A changed or new snapshot shows Expected, Actual and Diff. For a new snapshot,
+    Expected and Actual are the same picture.
   - See [docs/agent-debugging.md](docs/agent-debugging.md#reviewing-canvas-snapshot-changes).
 - One kind of test per file, by name. `*.canvas.test.*`: **only** jest-canvas-mock
   baselines — every test asserts `toMatchCanvasSnapshot` and nothing else belongs there

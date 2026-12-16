@@ -4,6 +4,7 @@ import { type EChartsType } from 'lib/echarts/echarts';
 
 import { isAnnotationGesture } from 'lib/echarts/annotationGestures';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
+import { flameGraphFrameId } from 'lib/echarts/options/flameGraph';
 import { findHoveredPoint } from 'lib/echarts/tooltip/proximity';
 import { treemapDrillDownNodeId } from 'lib/echarts/treemapDrillDown';
 import { type EChartsTooltipTrigger, type TooltipModel, type TooltipSink } from 'lib/echarts/tooltip/types';
@@ -36,6 +37,9 @@ const isEdgeTarget = (target: TooltipTarget | null): boolean => target?.dataType
 
 /** Whether a chart event comes from the annotation markers (lib/echarts/options/annotationMarkers.ts). */
 const isAnnotationMarker = (params?: ECElementEvent): boolean => params?.seriesId === ANNOTATION_MARKER_SERIES_ID;
+
+const isDrillDown = (params: ECElementEvent): boolean =>
+  treemapDrillDownNodeId(params) !== undefined || flameGraphFrameId(params) !== undefined;
 
 /**
  * The box of the hovered marker element in window coordinates: its zrender bounding rect in the
@@ -305,7 +309,7 @@ export function useEChartsTooltip(
   // The box of the hovered annotation marker, also while pinned, so a click can re-pin onto it.
   const liveAnchorRef = useRef<TooltipAnchor | null>(null);
   const liveHitRef = useRef<TooltipTarget | null>(null);
-  // Whether the hovered mark is a treemap parent, whose click drills down instead of pinning.
+  // Whether a click on the hovered mark drills down instead of pinning.
   const drillDownHoverRef = useRef(false);
   // The pin function of the bound listeners, for `pinAt`.
   const pinWithRef = useRef<((item: EChartsTooltipState['pinnedItem']) => void) | null>(null);
@@ -515,7 +519,8 @@ export function useEChartsTooltip(
     const settleFocus = () => {
       // A graph's hidden edge values belong to whichever mark is focused, and this is the one
       // place that knows both halves of that — the cursor, and a pin that outranks it. A
-      // no-op for every chart with no hidden edge values, which is most of them.
+      // no-op for every chart with no hidden edge values, which is most of them. A hovered
+      // legend row replaces these values until its hover ends (`revealEdgeLabelsForLegend`).
       revealEdgeLabelsFor(zr, latestRef.current.pinned ? latestRef.current.pinnedItem : hoveredRef.current);
       if (!latestRef.current.pinned) {
         // Nobody is competing with the cursor, so ECharts' own hover emphasis is the
@@ -697,8 +702,8 @@ export function useEChartsTooltip(
         dataIndex: params.dataIndex,
         dataType: params.dataType,
       };
-      // A click on a treemap parent drills down (`useTreemapDrillDown`) and does not pin.
-      drillDownHoverRef.current = treemapDrillDownNodeId(params) !== undefined;
+      // A click that drills down (`useTreemapDrillDown`, `useFlameGraphZoom`) does not pin.
+      drillDownHoverRef.current = isDrillDown(params);
       scheduleSettle();
       if (isAnnotationMarker(params)) {
         liveAnchorRef.current = markerAnchor(params, containerRef.current);
@@ -801,7 +806,7 @@ export function useEChartsTooltip(
      */
     const onChartClick = (params: ECElementEvent) => {
       // A ctrl/cmd click adds an annotation (`useAnnotationGestures`) and does not pin, as core.
-      if (isAnnotationGesture(params.event?.event) || treemapDrillDownNodeId(params) !== undefined) {
+      if (isAnnotationGesture(params.event?.event) || isDrillDown(params)) {
         return;
       }
       const cur = latestRef.current;

@@ -1,6 +1,21 @@
-import { createTheme, type DataFrame, FieldType, getDefaultTimeRange, toDataFrame } from '@grafana/data';
-import { AxisPlacement, StackingMode, VizOrientation } from '@grafana/schema';
+import {
+  createTheme,
+  type DataFrame,
+  FieldType,
+  getDefaultTimeRange,
+  ThresholdsMode,
+  toDataFrame,
+} from '@grafana/data';
+import {
+  AxisPlacement,
+  GraphThresholdsStyleMode,
+  GraphTransform,
+  ScaleDistribution,
+  StackingMode,
+  VizOrientation,
+} from '@grafana/schema';
 import { type CartesianSingleValueSeriesType } from 'editor/types';
+import { toSymlog } from 'lib/echarts/axes/symlog';
 import { cartesianChartModule } from 'lib/echarts/charts/cartesian';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { getTimeBandCount } from 'lib/echarts/converters/timeSeries';
@@ -221,5 +236,71 @@ describe('cartesian bars: axis label', () => {
       outerBoundsMode: 'same',
       outerBoundsContain: 'all',
     });
+  });
+});
+
+describe('cartesian: Transform Constant', () => {
+  it('keeps the Constant line of the first series, and its layer, next to the threshold lines', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: ['a', 'b'] },
+        {
+          name: 'A',
+          type: FieldType.number,
+          values: [40, 90],
+          config: {
+            thresholds: {
+              mode: ThresholdsMode.Absolute,
+              steps: [
+                { value: -Infinity, color: 'green' },
+                { value: 100, color: 'red' },
+              ],
+            },
+            custom: {
+              thresholdsStyle: { mode: GraphThresholdsStyleMode.Line },
+              transform: GraphTransform.Constant,
+            },
+          },
+        },
+      ],
+    });
+    const [series] = build(context([frame], { zLevel: { series: 3 } } as Partial<PanelOptions>, 'line'))
+      .series as Array<{ markLine: { zlevel: number; animation: boolean; data: Array<{ yAxis: number }> } }>;
+    expect(series.markLine.data.map((line) => line.yAxis)).toEqual([40, 100]);
+    expect(series.markLine).toMatchObject({ zlevel: 3, animation: false });
+  });
+});
+
+describe('cartesian: symlog axis', () => {
+  it('puts the threshold marks at the symlog positions of the steps', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: ['a', 'b'] },
+        {
+          name: 'A',
+          type: FieldType.number,
+          values: [-40, 9000],
+          config: {
+            thresholds: {
+              mode: ThresholdsMode.Absolute,
+              steps: [
+                { value: -Infinity, color: 'green' },
+                { value: 100, color: 'red' },
+              ],
+            },
+            custom: {
+              thresholdsStyle: { mode: GraphThresholdsStyleMode.LineAndArea },
+              scaleDistribution: { type: ScaleDistribution.Symlog, log: 10, linearThreshold: 2 },
+            },
+          },
+        },
+      ],
+    });
+    const [series] = build(context([frame], {}, 'line')).series as Array<{
+      markLine: { data: Array<{ yAxis: number }> };
+      markArea: { data: Array<Array<{ yAxis?: number }>> };
+    }>;
+    expect(series.markLine.data.map((line) => line.yAxis)).toEqual([toSymlog(100, 2)]);
+    expect(series.markArea.data[0][1].yAxis).toBe(toSymlog(100, 2));
   });
 });

@@ -330,6 +330,11 @@ function overrideHidesViz(rule: ConfigOverrideRule): boolean {
   return isHideSeriesConfig(value) && value.viz;
 }
 
+/** Whether the saved `hideSeriesFrom` override (a legend click or the legend filter) hides series from the viz. */
+export function hasHideSeriesOverride(fieldConfig: FieldConfigSource): boolean {
+  return fieldConfig.overrides.some((rule) => isHideSeriesOverride(rule) && overrideHidesViz(rule));
+}
+
 /**
  * Whether a manual per-series `byName` `custom.hideFrom.viz` override targets
  * `name`. Exposed so row/series families can also match a slice by its underlying
@@ -397,6 +402,8 @@ export function getHiddenSeriesNames(fieldConfig: FieldConfigSource, seriesNames
  *   already-isolated series clears the override (all visible again).
  * - AppendToSelection (ctrl/cmd click, and pie/multi-value clicks): toggle just
  *   the clicked series in/out of the kept set.
+ * - SetExactly (the legend filter, `LegendSeriesFilter`): keep exactly the given
+ *   series, or clear the override for `null`.
  *
  * `seriesNames` is the full legend universe, needed to know when everything is
  * visible again (so the override can be dropped).
@@ -411,7 +418,13 @@ export function toggleSeriesVisibilityConfig(
   mode: SeriesVisibilityChangeMode,
   seriesNames: string[]
 ): FieldConfigSource {
-  // VizLegend always sends a single series name; ignore anything else.
+  // SetExactly (the legend filter): `label` is the full list of visible series, or `null` to show each series.
+  if (mode === SeriesVisibilityChangeMode.SetExactly) {
+    const rest = fieldConfig.overrides.filter((rule) => !isHideSeriesOverride(rule));
+    return { ...fieldConfig, overrides: label === null ? rest : [...rest, createHideOverride([label].flat())] };
+  }
+
+  // A legend item click always sends a single series name; ignore anything else.
   if (typeof label !== 'string') {
     debug('toggleSeriesVisibilityConfig::invalid label!', LOG_LEVELS.warn, { label });
     return fieldConfig;

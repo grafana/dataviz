@@ -11,6 +11,7 @@ import { TimeDragContext } from 'lib/components/TimeDragContext';
 import { TimeZoomOutContext } from 'lib/components/TimeZoomOutContext';
 import { TooltipActionContext } from 'lib/components/tooltip/tooltipActionContext';
 import React, { useEffect, useMemo } from 'react';
+import { AdapterView } from './AdapterView';
 import { type AnnotateController } from './annotate';
 import { CommitSignal } from './CommitSignal';
 import { dataIssueText } from './dataIssueText';
@@ -49,6 +50,8 @@ interface Props {
   onRenderError: (error: Error) => void;
   /** The ready signal of the adapter (`AdapterProps.onReady`). It must be stable. */
   onReady: () => void;
+  /** The key of the interaction state of the adapter (`AdapterProps.session`). */
+  session: object;
   timeNavigation?: {
     localRange?: TimeRange;
     onChangeTimeRange: SpecPanelProps['onChangeTimeRange'];
@@ -56,6 +59,8 @@ interface Props {
   };
   /** `toolbarStart` of the App, at the start of the toolbar (`renderer.81`). */
   toolbarStart?: HTMLElement;
+  /** `toolbarEnd` of the App, at the end of the toolbar (`renderer.113`). */
+  toolbarEnd?: HTMLElement;
   /** The Refresh and time picker controls. Only when the App gives `onRefresh` (`refresh.1`). */
   refresh?: RefreshOptions;
   /** The Table view button of the toolbar. */
@@ -83,16 +88,19 @@ export const RendererView = ({
   onPanelError,
   onRenderError,
   onReady,
+  session,
   timeNavigation,
   toolbarStart,
+  toolbarEnd,
   refresh,
   tableView,
 }: Props) => {
-  // `renderer.79`, `renderer.82`: with no `onRefresh`, an empty element gives no bar.
+  // `renderer.79`, `renderer.82`, `renderer.114`: with no `onRefresh`, empty elements give no bar.
   // shortcut: the Table view button shows only in this bar, so there is none with no bar. Upgrade when the contract
   // has a rule for the button (grafana/viz-contract#97).
   const startHasChildNodes = useHasChildNodes(toolbarStart);
-  const hasToolbar = refresh !== undefined || startHasChildNodes;
+  const endHasChildNodes = useHasChildNodes(toolbarEnd);
+  const hasToolbar = refresh !== undefined || startHasChildNodes || endHasChildNodes;
   const [toolbarHeight, toolbarRef] = useBoxHeight(TOOLBAR_HEIGHT_PX);
   // `renderer.10`, `renderer.88`, `renderer.79`, `renderer.83`: the bar, the title and the chart together fill `el`.
   const chartHeight = Math.max(
@@ -150,6 +158,7 @@ export const RendererView = ({
                   refresh={refresh}
                   tableView={tableView}
                   start={toolbarStart}
+                  end={toolbarEnd}
                   barRef={toolbarRef}
                   timeRange={prepared.timeRange}
                   timeZone={prepared.timeZone}
@@ -176,15 +185,17 @@ export const RendererView = ({
                       <TooltipActionContext.Provider value={pointAction}>
                         <PanelContextProvider value={panelContext}>
                           <AnnotationFormHostContext.Provider value={annotate}>
-                            {prepared.adapter.render({
-                              ...prepared.props,
-                              data: data ?? prepared.props.data,
-                              width,
-                              height: chartHeight,
-                              timeRange: timeNavigation?.localRange ?? prepared.props.timeRange,
-                              onChangeTimeRange: timeNavigation?.onChangeTimeRange ?? prepared.props.onChangeTimeRange,
-                              onReady,
-                            })}
+                            <AdapterView
+                              {...prepared.props}
+                              adapter={prepared.adapter}
+                              data={data ?? prepared.props.data}
+                              width={width}
+                              height={chartHeight}
+                              timeRange={timeNavigation?.localRange ?? prepared.props.timeRange}
+                              onChangeTimeRange={timeNavigation?.onChangeTimeRange ?? prepared.props.onChangeTimeRange}
+                              onReady={onReady}
+                              session={session}
+                            />
                           </AnnotationFormHostContext.Provider>
                         </PanelContextProvider>
                       </TooltipActionContext.Provider>

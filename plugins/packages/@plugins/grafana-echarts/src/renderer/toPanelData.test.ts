@@ -1,8 +1,9 @@
-import { type DataFrameJSON, DataTopic, FieldType } from '@grafana/data';
+import { type DataFrameJSON, DataFrameType, DataTopic, FieldType } from '@grafana/data';
 import { fixtureSpec } from 'test/rendererFixtures';
 import { ADAPTERS } from './adapters';
 import { parseSpec } from './parseSpec';
 import { runSystemTransformations, toSpecData } from './toPanelData';
+import { preparePanel } from './toPanelProps';
 import { type VizSpec } from './vizSpec';
 
 const parse = (input: unknown): VizSpec => {
@@ -111,4 +112,57 @@ describe('runSystemTransformations', () => {
     const entry = { ...cartesian, systemTransformations: () => [{ id: 'merge', options: {} }] };
     expect(() => runSystemTransformations(entry, [])).toThrow('merge');
   });
+});
+
+it('subtracts classic histogram buckets by timestamp only for the heatmap', () => {
+  const bucket = (le: string, times: number[], counts: number[]): DataFrameJSON => ({
+    schema: {
+      refId: 'A',
+      meta: { type: DataFrameType.TimeSeriesMulti },
+      fields: [
+        { name: 'Time', type: FieldType.time },
+        {
+          name: 'duration_seconds_bucket',
+          type: FieldType.number,
+          labels: { __name__: 'duration_seconds_bucket', le },
+        },
+      ],
+    },
+    data: { values: [times, counts] },
+  });
+  const input = spec(
+    {
+      A: {
+        frames: [
+          bucket('+Inf', [1000, 2000, 3000], [20, 20, 20]),
+          bucket('0.1', [1000, 2000, 3000], [20, 3, 7]),
+          bucket('1', [1000, 2000], [20, 12]),
+        ],
+      },
+    },
+    ['A']
+  );
+  // The ECharts adapter of the heatmap converts the frames in its `prepare` step (`prepareECharts`).
+  const heatmap = ADAPTERS['grafana-echartsheatmap-panel'];
+  const seriesOf = (adapter: typeof heatmap) => preparePanel(input, adapter).props.data.series;
+  input.panel.options = {};
+  expect(seriesOf(heatmap)).toHaveLength(3);
+  input.panel = parse({ ...input, panel: { ...input.panel, targets: [{ refId: 'A', format: 'heatmap' }] } }).panel;
+  input.panel.options = {};
+  expect(preparePanel(input, heatmap).props.options).toMatchObject({
+    filterValues: { le: 1e-9 },
+    yAxis: { unit: 's' },
+  });
+  input.panel.options = { yAxis: { unit: 'ms' } };
+  expect(preparePanel(input, heatmap).props.options.yAxis?.unit).toBe('ms');
+  const rows = seriesOf(heatmap);
+  expect(rows.map((frame) => frame.fields.map((field) => field.values))).toEqual([
+    [
+      [1000, 2000, 3000],
+      [20, 3, 7],
+      [0, 9, null],
+      [0, 8, null],
+    ],
+  ]);
+  expect(seriesOf(cartesian)).toHaveLength(3);
 });

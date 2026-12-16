@@ -171,6 +171,32 @@ describe('Panel canvas axis renders', () => {
     });
   });
 
+  // "Scale: Symlog" on a category axis: the ticks are powers of 10 on the two sides of zero, and each zero value
+  // draws at its own category. The snapshot has the axis layer and the series layer.
+  it('symlog axis: a line with mixed signs and zeros on a category axis', async () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: ['A', 'B', 'C', 'D', 'E', 'F'] },
+        {
+          ...generateNumberField('cpu', [-40, 0, 3, 9000, 0, 50]),
+          config: {
+            displayName: 'cpu',
+            custom: { scaleDistribution: { type: ScaleDistribution.Symlog, log: 10, linearThreshold: 1 } },
+          },
+        },
+      ],
+    });
+
+    const { container } = render(getComponent([frame], 'line', { zLevel, animation: { enabled: false } }));
+
+    const { defaultEvents, seriesEvents, axisEvents } = await getAxisCanvasEvents(container);
+
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
   // Two series with distinct units get one y-axis each; the per-field
   // `axisPlacement` override decides the side (or hides the axis). Verifies the
   // Phase 2 multi-axis layout across the placement combinations.
@@ -203,6 +229,26 @@ describe('Panel canvas axis renders', () => {
         width,
         height,
       });
+    });
+  });
+
+  // A Right field has its own axis and range, apart from the fields with its unit on the left axis (#915).
+  it('right axis for one field of a shared unit', async () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: ['A', 'B', 'C', 'D'] },
+        generateNumberField('large', [500, 2000, 1200, 800], 'bytes', AxisPlacement.Right),
+        generateNumberField('small', [5, 50, 20, 35], 'bytes'),
+        generateNumberField('alsoSmall', [10, 40, 30, 15], 'bytes'),
+      ],
+    });
+    const { container } = render(getComponent([frame], 'bar', { zLevel, animation: { enabled: false } }));
+
+    const { defaultEvents, seriesEvents, axisEvents } = await getAxisCanvasEvents(container);
+
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
     });
   });
 

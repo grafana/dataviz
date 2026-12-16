@@ -116,6 +116,8 @@ export interface CartesianBandLayout {
 /** The data-dependent part of one series for `buildCartesianSeries`. */
 export interface ResolvedSeriesValues {
   data: LineSeriesOption['data'];
+  /** A "Constant" series: where its line crosses the value axis (see `isConstant`). */
+  constantLine?: { xAxis: number } | { yAxis: number };
   labelTexts?: string[];
   labelFontSize?: number | null;
   barGaps?: { barCategoryGap: string; barGap: string };

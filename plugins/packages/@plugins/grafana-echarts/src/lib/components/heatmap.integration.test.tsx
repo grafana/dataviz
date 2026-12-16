@@ -7,6 +7,7 @@ import {
   largestCell,
   leRowsFrame,
   manyLeRowsFrame,
+  oneFieldFrames,
   renderHeatmap,
   sparseCellsFrame,
   wideSparseCellsFrame,
@@ -73,6 +74,16 @@ describe('heatmap Y bucket scale for le rows', () => {
     const messages = consoleError.mock.calls.map((args) => args.join(' '));
     consoleError.mockRestore();
     expect(messages.filter((message) => message.includes('AxisBreak'))).toEqual([]);
+  });
+});
+
+describe('heatmap one-field frames', () => {
+  it('draws one row for each frame and every cell', async () => {
+    const { seriesEvents } = await renderHeatmap(oneFieldFrames);
+    const rects = cellRects(seriesEvents);
+
+    expect(rects).toHaveLength(9);
+    expect(new Set(rects.map((rect) => Math.floor(rect.y))).size).toBe(3);
   });
 });
 

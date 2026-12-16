@@ -19,6 +19,7 @@ export type SeriesType =
   | 'tree'
   | 'treemap'
   | 'sunburst'
+  | 'flamegraph'
   | 'boxplot'
   | 'candlestick'
   | 'heatmap'
@@ -56,9 +57,9 @@ export type TimeAxisSupportsSeriesType = Extract<
 export type CartesianSingleValueSeriesType = Extract<SeriesType, 'line' | 'bar' | 'scatter' | 'effectScatter'>;
 export type MultiValueSeriesType = Extract<SeriesType, 'candlestick' | 'boxplot'>;
 export type HeatmapSeriesType = Extract<SeriesType, 'heatmap'>;
-// Hierarchy charts (treemap/sunburst) render a value-weighted tree rather than a
+// Hierarchy charts (treemap, sunburst and flame graph) render a value-weighted tree rather than a
 // cartesian axis. See echarts/converters/hierarchy.ts.
-export type HierarchySeriesType = Extract<SeriesType, 'treemap' | 'sunburst'>;
+export type HierarchySeriesType = Extract<SeriesType, 'treemap' | 'sunburst' | 'flamegraph'>;
 /** Funnel render type of the part-to-whole family. Reuses the pie slice model. */
 export type FunnelSeriesType = Extract<SeriesType, 'funnel'>;
 /** The routing token of the geo family. */
@@ -314,6 +315,7 @@ export interface EChartsFieldConfig extends HideableFieldConfig {
   stackGroup?: string;
   // Per-field y-axis placement. Fields are grouped onto one y-axis per distinct
   // unit; this controls which side that unit's axis renders on (or hides it).
+  // A `Right` field has its own axis, apart from the other fields of its unit.
   // Only `Left`, `Right`, `Hidden`, and `Auto` are meaningful for a y-axis.
   axisPlacement?: AxisPlacement;
   // Core "Transform". The cartesian family draws a `negative-Y` field below zero.
@@ -321,6 +323,8 @@ export interface EChartsFieldConfig extends HideableFieldConfig {
   // Core "Connect null values" of line series: `true`, `false`, or the longest gap (x units, ms on a
   // time axis) to connect over. See `lib/echarts/converters/spanNulls.ts`.
   spanNulls?: boolean | number;
+  // Core "Disconnect values": the longest time (ms) between two rows that the line joins. See `lib/grafana/insertNulls.ts`.
+  insertNulls?: boolean | number;
   // Core "Line interpolation" of line series. See `getLineInterpolation` in `lib/echarts/options/cartesian.ts`.
   lineInterpolation?: LineInterpolation;
   // Core "Bar alignment" of bar series on a time axis. See `resolveFieldBarAlignment`.

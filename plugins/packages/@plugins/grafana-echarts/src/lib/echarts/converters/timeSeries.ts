@@ -13,7 +13,13 @@ import {
   resolveFieldStack,
   resolveFieldStyleOptions,
 } from 'lib/echarts/converters/fieldOverrides';
-import { findColorByField, resolveDrawnPositions, resolveSeriesValues } from 'lib/echarts/converters/cartesianValues';
+import {
+  findColorByField,
+  constantValues,
+  isConstant,
+  resolveDrawnPositions,
+  resolveSeriesValues,
+} from 'lib/echarts/converters/cartesianValues';
 import { forEachTimeSeriesField, type TimeSeriesFieldRef } from 'lib/echarts/converters/frames';
 import { isSpanNullsThreshold, spannedRows } from 'lib/echarts/converters/spanNulls';
 import { type DrawnSeries, stackedLineSeries } from 'lib/echarts/converters/stackedLines';
@@ -23,6 +29,7 @@ import { buildCartesianSeries } from 'lib/echarts/options/cartesian';
 import { getSeriesDensity, getSeriesPerfOptions } from 'lib/echarts/performance/resolvers';
 import { getCartesianSeriesColor, getValueFormatter } from 'lib/echarts/style';
 import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
+import { getSchemeGradient } from 'lib/grafana/fields/gradientColors';
 
 /**
  * Convert Grafana time series DataFrames into ECharts series data.
@@ -113,6 +120,7 @@ export function timeSeriesToEChartsOption(
         lineInterpolation: resolveFieldLineInterpolation(field),
         ...(type === 'line' ? resolveFieldLineDash(field) : undefined),
         gradientMode: resolveFieldGradientMode(field),
+        schemeGradient: getSchemeGradient(field, theme),
       },
       type,
       seriesOptions,
@@ -124,35 +132,45 @@ export function timeSeriesToEChartsOption(
 /** The bar series of one hidden x axis of "Bar alignment": one series, or the series of one bar stack. */
 export interface BarAlignmentAxis {
   seriesIndexes: number[];
-  alignment: BarAlignment.Before | BarAlignment.After;
+  alignment: BarAlignment;
 }
 
 /**
- * Core "Bar alignment": the hidden x axes for the bar series that are not at the center of their time. ECharts
+ * Core "Bar alignment" and "Bar width factor": the hidden x axes for the bar series that are not at the center of
+ * their time, or that have their own bar width. ECharts
  * draws a bar at the center of its x value and has no option to move it. Thus each series of Before or After (or
  * each bar stack of them) is alone on a hidden x axis with the range of the time axis. The option builder puts an
- * empty bar series next to it and moves the bar with the gap between the two (`buildTimeOption`). Each bar keeps
+ * empty bar series next to it and moves the bar with the gap between the two (`buildTimeOption`). The bars of one
+ * x axis with different widths have the same left edge (`getOverlapBarGaps`), so only the last one is at the center
+ * of its time. Thus a Center series with its own width is alone on a hidden x axis too. Each bar keeps
  * its time as its x value, and all the x axes have the same range, so the tooltip reads the same time on each.
  * ECharts: https://echarts.apache.org/en/option.html#series-bar.xAxisIndex
  */
 export function getBarAlignmentAxes(ctx: CartesianContextWithOverlay): BarAlignmentAxis[] {
-  // Most panels have no alignment: do not make the sources for them.
-  if (!ctx.frames.some((frame) => frame.fields.some((field) => resolveFieldBarAlignment(field) !== 0))) {
+  // The field has its own bar width: its "Bar width factor" is not the panel "Bar width".
+  const ownWidth = (field: Field) => resolveFieldStyleOptions(field, ctx.options).barWidth !== ctx.options.barWidth;
+  // Most panels have no alignment and no bar width of a field: do not make the sources for them.
+  if (
+    !ctx.frames.some((frame) => frame.fields.some((field) => resolveFieldBarAlignment(field) !== 0 || ownWidth(field)))
+  ) {
     return [];
   }
-  const axes = new Map<string, BarAlignmentAxis>();
+  const axes = new Map<string, BarAlignmentAxis & { ownWidth: boolean }>();
   getTimeSeriesSources(ctx).sources.forEach((source, i) => {
-    const alignment = resolveFieldBarAlignment(source.field);
-    if (!source.isBar || alignment === BarAlignment.Center) {
+    if (!source.isBar) {
       return;
     }
-    // The bars of one stack are one column, so they are on one axis.
+    const alignment = resolveFieldBarAlignment(source.field);
+    // The bars of one stack are one column, so they are on one axis. ECharts gives the column the width of its
+    // first series (`getAlignmentBarWidth`).
     const key = source.stackId === undefined ? `series ${i}` : `stack ${alignment} ${source.stackId}`;
-    const axis = axes.get(key) ?? { seriesIndexes: [], alignment };
+    const axis = axes.get(key) ?? { seriesIndexes: [], alignment, ownWidth: ownWidth(source.field) };
     axis.seriesIndexes.push(i);
     axes.set(key, axis);
   });
-  return [...axes.values()];
+  return [...axes.values()]
+    .filter((axis) => axis.alignment !== BarAlignment.Center || axis.ownWidth)
+    .map(({ seriesIndexes, alignment }) => ({ seriesIndexes, alignment }));
 }
 
 /**
@@ -215,7 +233,10 @@ function getTimeSeriesSources(ctx: CartesianContextWithOverlay) {
  * Time series. The field override wins over the panel Stacking option (`resolveFieldStack`).
  */
 export function isTimeSeriesStacked(field: Field, type: SeriesType, stackAll: boolean): boolean {
-  return (type === 'bar' || type === 'line') && resolveFieldStack(field, stackAll);
+  // A "Constant" series is one line across the plot, so it is not in a stack.
+  return (
+    (type === 'bar' || type === 'line') && !isConstant(field, type === 'bar') && resolveFieldStack(field, stackAll)
+  );
 }
 
 /**
@@ -261,7 +282,8 @@ export function getDrawnSeries(
         ? spannedRows(timeField.values, field.values, spanNulls)
         : Array.from(field.values, (_, row) => row);
     const values: ArrayLike<number | null | undefined> = field.values;
-    return { rows, values: rows.map((row) => values[row] ?? null) };
+    const drawn = rows.map((row) => values[row] ?? null);
+    return isConstant(field, type === 'bar') ? { rows, ...constantValues(drawn) } : { rows, values: drawn };
   });
 }
 
