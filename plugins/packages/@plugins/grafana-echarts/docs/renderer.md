@@ -34,6 +34,8 @@ The module has three exports. Their types are in `renderer-api.d.ts` of the cont
 
 Drag across the plot to zoom in. Double-click the plot to zoom out. Drag the time axis labels to pan. The time axis moves during the drag. Pan sends one request when the drag ends. If the request fails, the time axis goes back. The Renderer ignores time range actions while a request runs.
 
+On a cartesian chart, drag the labels of a y axis to pan that axis. The pan sends no request. Double-click the labels to put the range back. New data also puts the range back.
+
 The renderer omits Reset time range in both toolbar and chart-only views. Without `onRefresh`, zoom and pan
 stay within the supplied data; double-click zooms out within that data.
 

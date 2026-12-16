@@ -33,6 +33,7 @@ import { useBrushTimeZoom } from './hooks/useBrushTimeZoom';
 import { useTimeAxisPan } from './hooks/useTimeAxisPan';
 import { useDoubleClickZoomOut } from './hooks/useDoubleClickZoomOut';
 import { useTouchGestures } from './hooks/useTouchGestures';
+import { useValueAxisPan } from './hooks/useValueAxisPan';
 import { TimeDragContext } from './TimeDragContext';
 import { TimeZoomOutContext } from './TimeZoomOutContext';
 import { ChartInitContext } from './chartInitContext';
@@ -300,6 +301,8 @@ export const EChart: React.FC<Props> = ({
     width,
     pan ?? undefined
   );
+  // Pan of a y axis with a drag of its labels (issue #559). The pan does not change the time range.
+  useValueAxisPan(!isPreview && chartContext.family === 'cartesian' ? chart : null);
   // A double click zooms the time range out, as core. The stream family has a time axis but no time brush.
   const zoomOut = useContext(TimeZoomOutContext);
   const zoomOutAxis = useMemo(

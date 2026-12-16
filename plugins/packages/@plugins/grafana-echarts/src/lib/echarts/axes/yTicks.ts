@@ -139,11 +139,16 @@ export function getCoreYAxisTicks(
   if (incr == null) {
     return { min, max };
   }
+  return { min, max, ticks: getTicksInRange(min, max, incr), decimals: getYTickDecimals(incr) };
+}
+
+/** The multiples of `incr` from `min` to `max`. */
+export function getTicksInRange(min: number, max: number, incr: number): number[] {
   const ticks: number[] = [];
   for (let tick = roundUp(min, incr); tick <= max; tick = fixFloat(tick + incr)) {
     ticks.push(tick === 0 ? 0 : tick);
   }
-  return { min, max, ticks, decimals: getYTickDecimals(incr) };
+  return ticks;
 }
 
 /** The value of an ECharts data item: the last dimension of `[x, value]`, or of `{ value: [x, value] }`. */
