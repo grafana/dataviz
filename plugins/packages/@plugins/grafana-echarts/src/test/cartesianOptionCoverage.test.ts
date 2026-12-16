@@ -46,6 +46,7 @@ const BASELINES: Record<string, string[]> = {
   orientation: [BARS[0], `${BARS[1]} draws horizontal bars, first category at the top`],
   showValues: [PANEL[0], `${PANEL[1]} advanced options shows value labels (Always)`],
   barWidth: [PANEL[0], `${PANEL[1]} advanced options narrows the bars (bar width)`],
+  groupWidth: [BARS[0], `${BARS[1]} fills the Group width of each category with a group of two bars`],
   barRadius: [PANEL[0], `${PANEL[1]} advanced options rounds the bar corners (bar radius)`],
   lineWidth: [PANEL[0], `${PANEL[1]} advanced options thickens the line (line width)`],
   fillOpacity: [PANEL[0], `${PANEL[1]} advanced options fills the area under the line (fill opacity)`],
