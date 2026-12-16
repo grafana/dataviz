@@ -325,9 +325,11 @@ function getLegendOnlyHiddenNames(fieldConfig: FieldConfigSource): string[] {
   for (const rule of fieldConfig.overrides) {
     const name = matcherName(rule);
     const value: unknown = rule.properties.find((p) => p.id === HIDE_FROM_PROP_ID)?.value;
-    if (name !== undefined && isHideSeriesConfig(value)) {
+    // Not `isHideSeriesConfig`: a panel JSON that a person wrote can have only the `legend` key.
+    if (name !== undefined && typeof value === 'object' && value !== null) {
+      const legendOnly = 'legend' in value && value.legend === true && !('viz' in value && value.viz);
       // A rule at the end wins, as in Grafana.
-      value.legend && !value.viz ? names.add(name) : names.delete(name);
+      legendOnly ? names.add(name) : names.delete(name);
     }
   }
   return [...names];

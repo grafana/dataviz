@@ -333,6 +333,10 @@ describe('toggleSeriesVisibilityConfig', () => {
       'mem',
     ]);
     expect(toggleSeriesVisibilityConfig(isolated, 'cpu', ToggleSelection, legendNames)).toEqual(config);
+
+    // A panel JSON that a person wrote can have only the `legend` key.
+    config.overrides[0].properties[0].value = { legend: true };
+    expect(keptOf(toggleSeriesVisibilityConfig(config, 'cpu', ToggleSelection, legendNames))).toEqual(['cpu', 'disk']);
   });
 
   it('preserves unrelated color overrides when toggling visibility', () => {

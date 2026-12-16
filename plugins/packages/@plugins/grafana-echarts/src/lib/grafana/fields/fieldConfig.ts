@@ -7,7 +7,7 @@ import {
 } from '@grafana/data';
 import type { EChartsFieldConfig } from 'editor/types';
 import { sampleByStride } from 'lib/grafana/sampling';
-import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
+import { getHiddenSeriesNames, isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 import { isNumberField } from 'lib/grafana/narrowing';
 import { type ConfigTypedField } from 'lib/grafana/types';
 
@@ -56,10 +56,19 @@ export function stripHiddenValueFields(frames: DataFrame[], fieldConfig: FieldCo
     return frames;
   }
 
+  // The Grafana matcher of the `hideSeriesFrom` override matches the field name or the display name. Thus a
+  // renamed series stays drawn when the kept names hold its field name, unless a `byName` rule hides it.
+  const hiddenByFieldName = getHiddenSeriesNames(
+    fieldConfig,
+    frames.flatMap((frame) => frame.fields.map((field) => field.name))
+  );
+  const isHidden = (field: Field, displayName: string) =>
+    hidden.has(displayName) && (hiddenByFieldName.has(field.name) || isSeriesHiddenByName(fieldConfig, displayName));
+
   return frames.map((frame) => ({
     ...frame,
     fields: frame.fields.filter(
-      (field) => !(isNumberField(field) && hidden.has(getFieldDisplayName(field, frame, frames)))
+      (field) => !(isNumberField(field) && isHidden(field, getFieldDisplayName(field, frame, frames)))
     ),
   }));
 }
