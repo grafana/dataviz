@@ -61,6 +61,19 @@ describe('x labels at a narrow width', () => {
     });
   });
 
+  // Core Bar chart "X-axis labels max length": it applies only to labels with a rotation.
+  it('cuts each rotated category label at the maximum length', async () => {
+    const { defaultEvents, axisEvents, seriesEvents } = await renderNarrow(hosts(), {
+      orientation: VizOrientation.Vertical,
+      xTickRotate: -45,
+      xTickLabelMaxLength: 6,
+    });
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width: NARROW,
+      height,
+    });
+  });
+
   it('draws a histogram', async () => {
     const { defaultEvents, axisEvents, seriesEvents } = await renderNarrow(requests(), { seriesType: 'histogram' });
     expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
