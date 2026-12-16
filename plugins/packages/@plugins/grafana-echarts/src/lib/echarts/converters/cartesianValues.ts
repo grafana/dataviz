@@ -14,6 +14,7 @@ import { type OptionDataValue } from 'echarts/types/src/util/types';
 import { toSymlog } from 'lib/echarts/axes/symlog';
 import { getSymlogThresholds } from 'lib/echarts/axes/yAxes';
 import { getBarRadius } from 'lib/echarts/options/cartesian';
+import { resolveFieldStyleOptions } from 'lib/echarts/converters/fieldOverrides';
 import { connectStackedLines, stackTop } from 'lib/echarts/converters/stackedLines';
 import {
   estimateBarThickness,
@@ -306,8 +307,12 @@ export function resolveSeriesValues(
   const labelTexts = sources.map((source, i) =>
     source.isBar ? getBarLabelTexts(source, drawn[i], percent, source.formatValue, theme) : undefined
   );
-  // A set "Bar width" fixes the bar thickness, so "Group width" does not make the bars thinner.
-  const labelGroupWidth = options.barWidth ? undefined : options.groupWidth;
+  // A "Bar width" of the panel or of the field fixes the bar thickness, so "Group width" does not make the bars
+  // thinner. A bar with no width still becomes thinner, and the labels of all bars have one size.
+  const fixedWidths = sources.every(
+    (source) => !source.isBar || resolveFieldStyleOptions(source.field, options).barWidth
+  );
+  const labelGroupWidth = fixedWidths ? undefined : options.groupWidth;
   const thickness = estimateBarThickness(layout.plotLength ?? 0, layout.bandCount, slots, labelGroupWidth);
   const barTexts = labelTexts.flatMap((texts) => texts ?? []).filter((text) => text !== '');
   const labelFontSize =
