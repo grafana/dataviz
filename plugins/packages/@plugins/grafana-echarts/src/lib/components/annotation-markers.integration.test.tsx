@@ -446,7 +446,7 @@ describe('annotation marker tooltip', () => {
     ];
     const chart = await renderPanel(TooltipDisplayMode.None, [withLinks]);
     await dispatch(chart, 'mousemove', ...markerCenter(chart, 1));
-    expect(screen.getByRole('link', { name: /Runbook 1/ })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Runbook 1' })).toHaveAttribute('href', 'http://example.com');
     expect(tooltipText()).not.toContain('Runbook 0');
   });
 

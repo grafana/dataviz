@@ -281,7 +281,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -1056,7 +1056,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -1761,7 +1761,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -2496,7 +2496,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -3248,7 +3248,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       },
@@ -4097,7 +4097,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -4583,7 +4583,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       },
@@ -5180,7 +5180,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -5752,7 +5752,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -6055,7 +6055,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -8277,7 +8277,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }
@@ -8851,7 +8851,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }
@@ -9150,7 +9150,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }
@@ -9444,7 +9444,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }
@@ -9889,7 +9889,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }
@@ -10314,7 +10314,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }

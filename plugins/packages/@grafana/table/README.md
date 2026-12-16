@@ -6,7 +6,7 @@ For now, this package exports the `TableNG` component that `@grafana/ui/unstable
 
 ## Use
 
-Install the package and its peers, `@grafana/ui` (13.3 or later) and `react` (19.2 or later).
+Install the package and its peers, `@grafana/ui` (`^13.3.0 || ^100.0.0`) and `react` (19.2 or later).
 
 ```tsx
 import { TableNG, type TableNGProps } from '@grafana/table';
@@ -16,7 +16,7 @@ import { TableNG, type TableNGProps } from '@grafana/table';
 
 ## Limits
 
-- `@grafana/ui/unstable` can change in any Grafana release. This package is tested with `@grafana/ui` 13.3.2 only.
+- `@grafana/ui/unstable` can change in any Grafana release. This package is tested with `@grafana/ui` 100.0.0.
 - In a Grafana plugin, `@grafana/ui` comes from the Grafana that runs the plugin. The table code that runs is the code of that Grafana version.
 
 ## Source

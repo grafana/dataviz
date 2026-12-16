@@ -58,6 +58,7 @@ describe('renderer.package.json', () => {
 
   test('accepts an installed version that is in the peer range', () => {
     assert.deepEqual(withPeers({ react: '^19.3.1', '@emotion/css': '^11.10.6' }), []);
+    assert.deepEqual(withPeers({ react: '^18.0.0 || ^19.0.0', '@emotion/css': '^11.13.0' }), []);
     assert.deepEqual(withPeers({ react: '^19.0.0', '@emotion/css': '^11.13.0' }), []);
   });
 
