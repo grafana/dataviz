@@ -45,6 +45,11 @@ const BASELINES: Record<string, string[]> = {
   stacking: [BARS[0], `${BARS[1]} fills the axis with each stack in 100% stacking`],
   orientation: [BARS[0], `${BARS[1]} draws horizontal bars, first category at the top`],
   showValues: [PANEL[0], `${PANEL[1]} advanced options shows value labels (Always)`],
+  barFillOpacity: [BARS[0], `${BARS[1]} draws %s`],
+  barsIncludeZero: [BARS[0], `${BARS[1]} draws %s`],
+  valueLabelPosition: [BARS[0], `${BARS[1]} draws %s`],
+  'text.valueSize': [BARS[0], `${BARS[1]} draws %s`],
+  colorByField: [BARS[0], `${BARS[1]} draws %s`],
   barWidth: [PANEL[0], `${PANEL[1]} advanced options narrows the bars (bar width)`],
   barRadius: [PANEL[0], `${PANEL[1]} advanced options rounds the bar corners (bar radius)`],
   lineWidth: [PANEL[0], `${PANEL[1]} advanced options thickens the line (line width)`],
@@ -124,21 +129,16 @@ const BASELINES: Record<string, string[]> = {
 
 /** Options that change the canvas and have no baseline. Remove an entry when its baseline is added. */
 const KNOWN_GAPS = [
-  'barFillOpacity',
-  'barsIncludeZero',
   'bucketCount',
   'bucketOffset',
   'combine',
-  'colorByField',
   // In Default mode, the chart ignores the stored values of the Advanced options.
   'editorMode',
   // These two options change the canvas only on a hover: the highlight of a bar, and the crosshair.
   'fullHighlight',
   'tooltip.mode',
   'performance.downsampling',
-  'text.valueSize',
   'timezone',
-  'valueLabelPosition',
   'xTickLabelMaxLength',
   'custom.axisCenteredZero',
   'custom.axisColorMode',
