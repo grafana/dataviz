@@ -81,6 +81,7 @@ export function buildPanelTooltip(
         formatHeader,
         multiValueDimensions,
         multiValueOffset: chartModule.tooltipDimensionOffset,
+        fieldConfig: ctx.fieldConfig,
       }),
     ctx.tooltipSink ?? NOOP_TOOLTIP_SINK,
     // A band over the hovered category; the default is the time crosshair.

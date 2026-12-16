@@ -2,6 +2,7 @@ import { getHierarchyIssue } from './hierarchyIssue';
 import { type VizLegendItem } from '@grafana/ui';
 import { type FieldConfigSource } from '@grafana/data';
 import { frameToHierarchy, getHierarchyValueFields, type HierarchyData } from 'lib/echarts/converters/hierarchy';
+import { getFlameGraphSeries, getFlameGraphViewport, makeFlameGraphColor } from 'lib/echarts/options/flameGraph';
 import {
   getSunburstSeries,
   getTreemapSeries,
@@ -10,9 +11,13 @@ import {
   makeHierarchyColorResolver,
 } from 'lib/echarts/options/hierarchy';
 import { DEFAULT_CHART_LEGEND } from 'lib/echarts/options/legend';
-import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
+import { unlistedIf } from 'lib/echarts/options/legendItems';
+import { getValueFormatter } from 'lib/echarts/style';
+import { getHiddenSeriesNames, isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 import {
+  type ChartContext,
   type ChartModule,
+  type EChartFlameGraphOption,
   type EChartSunburstSeriesOption,
   type EChartTreemapSeriesOption,
   type HierarchyChartContext,
@@ -30,12 +35,31 @@ function getHiddenRootNames(data: HierarchyData, fieldConfig: FieldConfigSource)
   );
 }
 
+/** The last tree of each list of frames, with the inputs that made it. */
+const trees = new WeakMap<object, { inputs: unknown[]; data: HierarchyData | null }>();
+
 /**
- * Hierarchy chart family: treemap and sunburst built from a value-weighted tree.
+ * The tree of the frames. `getViewport`, `buildOption` and `buildLegendItems` read the same frames, so the tree
+ * is made one time for each change of the data, the theme, the Levels option or the Value options.
+ */
+function getHierarchyData(ctx: ChartContext): HierarchyData | null {
+  const { hierarchyLevels, reduceOptions } = ctx.options;
+  const inputs = [ctx.theme, hierarchyLevels, reduceOptions];
+  const last = trees.get(ctx.frames);
+  if (last?.inputs.every((input, index) => input === inputs[index])) {
+    return last.data;
+  }
+  const data = frameToHierarchy(ctx.frames, ctx.theme, hierarchyLevels, reduceOptions);
+  trees.set(ctx.frames, { inputs, data });
+  return data;
+}
+
+/**
+ * Hierarchy chart family: treemap, sunburst and flame graph built from a value-weighted tree.
  *
  * The tree is reconstructed from either a flame-graph nested-set frame or a flat
- * categorical frame (see echarts/converters/hierarchy.ts). Both render variants
- * share the same model; `ctx.seriesType` selects treemap vs sunburst.
+ * categorical frame (see echarts/converters/hierarchy.ts). The render variants
+ * share the same model; `ctx.seriesType` selects one.
  */
 export const hierarchyChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
@@ -44,27 +68,44 @@ export const hierarchyChartModule: ChartModule = {
     return getHierarchyIssue(ctx.frames, ctx.options.reduceOptions);
   },
 
-  buildOption(ctx: HierarchyChartContext, _base): EChartTreemapSeriesOption | EChartSunburstSeriesOption | null {
-    const data = frameToHierarchy(ctx.frames, ctx.theme, ctx.options.hierarchyLevels, ctx.options.reduceOptions);
+  // The flame graph is one row for each level, so it can be higher than the panel.
+  getViewport(ctx, view) {
+    const data = ctx.seriesType === 'flamegraph' ? getHierarchyData(ctx) : null;
+    return data
+      ? getFlameGraphViewport(data, { ...view, hiddenRoots: getHiddenRootNames(data, ctx.fieldConfig) })
+      : undefined;
+  },
+
+  buildOption(
+    ctx: HierarchyChartContext,
+    { plotWidth = 0, plotHeight, viewRoot }
+  ): EChartTreemapSeriesOption | EChartSunburstSeriesOption | EChartFlameGraphOption | null {
+    const data = getHierarchyData(ctx);
     if (!data) {
       return null;
     }
 
+    const valueFields = getHierarchyValueFields(ctx.frames, ctx.options.reduceOptions);
     const seriesCtx: HierarchySeriesContext = {
       ...ctx,
-      valueFields: getHierarchyValueFields(ctx.frames, ctx.options.reduceOptions),
+      valueFields,
+      formatValue: valueFields[0] ? getValueFormatter(valueFields[0], ctx.theme, ctx.timeZone) : ctx.formatValue,
       // A legend click hides a top-level node, as a core pie hides a slice.
       hiddenRoots: getHiddenRootNames(data, ctx.fieldConfig),
     };
 
+    if (ctx.seriesType === 'flamegraph') {
+      const plot = { width: plotWidth, height: plotHeight, viewRoot };
+      return { ...hierarchyDefaultOptions, series: [getFlameGraphSeries(data, seriesCtx, plot)] };
+    }
     if (ctx.seriesType === 'sunburst') {
       return { ...hierarchyDefaultOptions, series: [getSunburstSeries(data, seriesCtx)] };
     }
     return { ...hierarchyDefaultOptions, series: [getTreemapSeries(data, seriesCtx)] };
   },
 
-  buildLegendItems(ctx): VizLegendItem[] {
-    const data = frameToHierarchy(ctx.frames, ctx.theme, ctx.options.hierarchyLevels, ctx.options.reduceOptions);
+  buildLegendItems(ctx: HierarchyChartContext): VizLegendItem[] {
+    const data = getHierarchyData(ctx);
     if (!data) {
       return [];
     }
@@ -72,19 +113,21 @@ export const hierarchyChartModule: ChartModule = {
     // Only top-level nodes are listed; deeper nodes inherit derived shades and
     // would overwhelm a flat legend. Swatch color mirrors the chart via the shared
     // resolver: a fixed-color override wins, then the field's by-value color
-    // scheme, then the classic palette by position.
+    // scheme, then the classic palette by position. The flame graph has its own
+    // colors (see `makeFlameGraphColor`).
     const hidden = getHiddenRootNames(data, ctx.fieldConfig);
-    const resolveColor = makeHierarchyColorResolver(
-      ctx.theme,
-      ctx.fieldConfig,
-      getHierarchyValueFields(ctx.frames, ctx.options.reduceOptions)[0]
-    );
+    const valueFields = getHierarchyValueFields(ctx.frames, ctx.options.reduceOptions);
+    const resolveColor = makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, valueFields[0]);
+    const frameColor =
+      ctx.seriesType === 'flamegraph' ? makeFlameGraphColor(data, { ...ctx, valueFields, hiddenRoots: hidden }) : null;
     return data.roots.map((root, index) => ({
       label: root.name,
       fieldName: root.name,
-      color: resolveColor(root.name, root.value, index, 0),
+      color: frameColor ? frameColor(root, index, 0) : resolveColor(root.name, root.value, index, 0),
       yAxis: 1,
       disabled: hidden.has(root.name),
+      // A "Fields with name" override that names the node sets `hideFrom.legend`.
+      data: unlistedIf(isSeriesHiddenByName(ctx.fieldConfig, root.name, 'legend')),
       getItemKey: () => `hierarchy-${index}`,
       getDisplayValues: () => [],
     }));

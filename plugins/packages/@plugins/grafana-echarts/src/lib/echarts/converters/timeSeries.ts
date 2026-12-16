@@ -29,6 +29,7 @@ import { buildCartesianSeries } from 'lib/echarts/options/cartesian';
 import { getSeriesDensity, getSeriesPerfOptions } from 'lib/echarts/performance/resolvers';
 import { getCartesianSeriesColor, getValueFormatter } from 'lib/echarts/style';
 import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
+import { getSchemeGradient } from 'lib/grafana/fields/gradientColors';
 
 /**
  * Convert Grafana time series DataFrames into ECharts series data.
@@ -119,6 +120,7 @@ export function timeSeriesToEChartsOption(
         lineInterpolation: resolveFieldLineInterpolation(field),
         ...(type === 'line' ? resolveFieldLineDash(field) : undefined),
         gradientMode: resolveFieldGradientMode(field),
+        schemeGradient: getSchemeGradient(field, theme),
       },
       type,
       seriesOptions,

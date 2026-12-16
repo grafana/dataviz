@@ -8,6 +8,7 @@ import {
 } from 'editor/types';
 import { type CoreHeatmapScheme } from 'lib/echarts/options/constants';
 import { type PerfSeriesOptions } from 'lib/echarts/performance/types';
+import { type SchemeGradient } from 'lib/grafana/fields/gradientColors';
 
 /** The continuous gradients of the heatmap cell layer. They have no steps. */
 export type HeatmapGradient = 'spectral' | 'blues' | 'turbo' | 'magma';
@@ -89,4 +90,6 @@ export interface CartesianSeriesInput {
   lineRoundCap?: boolean;
   /** Line series: the gradient of the line and of the fill (core `custom.gradientMode`). See `getLineGradientColors`. */
   gradientMode?: GraphGradientMode;
+  /** Line series: the colors of the gradient mode Scheme. See `getSchemeGradient`. */
+  schemeGradient?: SchemeGradient;
 }

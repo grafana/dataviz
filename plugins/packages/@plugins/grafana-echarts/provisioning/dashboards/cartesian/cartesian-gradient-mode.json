@@ -342,7 +342,7 @@
     },
     {
       "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
-      "description": "Known difference. Gradient mode Scheme with the color scheme From thresholds, fill opacity 50. Core colors the lines and the fills by the thresholds. The ECharts panel draws no gradient.",
+      "description": "Gradient mode Scheme with the color scheme From thresholds, fill opacity 50. The lines and the fills have the color of the threshold step at each value of the y axis.",
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "thresholds" },
@@ -376,12 +376,12 @@
           "rawFrameContent": "[{\"fields\": [{\"name\": \"time\", \"type\": \"time\", \"values\": [1767225600000, 1767226500000, 1767227400000, 1767228300000, 1767229200000, 1767230100000, 1767231000000, 1767231900000, 1767232800000, 1767233700000, 1767234600000, 1767235500000, 1767236400000, 1767237300000]}, {\"name\": \"a\", \"type\": \"number\", \"values\": [20, 25, 30, 28, 35, 30, 32, 38, 25, 30, 34, 40, 36, 35]}, {\"name\": \"b\", \"type\": \"number\", \"values\": [5, 8, 6, 9, 4, 7, 5, 6, 8, 6, 7, 9, 5, 9]}]}]"
         }
       ],
-      "title": "ECharts: Scheme (not supported)",
+      "title": "ECharts: Scheme",
       "type": "grafana-echartscartesian-panel"
     },
     {
       "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
-      "description": "Known difference. Gradient mode Scheme with the color scheme From thresholds, fill opacity 50. Core colors the lines and the fills by the thresholds. The ECharts panel draws no gradient.",
+      "description": "Gradient mode Scheme with the color scheme From thresholds, fill opacity 50. The lines and the fills have the color of the threshold step at each value of the y axis.",
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "thresholds" },
@@ -418,6 +418,601 @@
         }
       ],
       "title": "Core: Scheme",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. From thresholds with percentage steps at 50 and 80. The steps are at a percent of the data range of the y axis.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 80 }
+            ]
+          },
+          "custom": { "gradientMode": "scheme" }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 48 },
+      "id": 13,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" },
+        "seriesType": "line",
+        "lineWidth": 2,
+        "fillOpacity": 50,
+        "performance": { "showPoints": "never" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "ECharts: Scheme, percentage thresholds",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. From thresholds with percentage steps at 50 and 80. The steps are at a percent of the data range of the y axis.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 80 }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 50,
+            "gradientMode": "scheme",
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 48 },
+      "id": 14,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "Core: Scheme, percentage thresholds",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. The continuous color scheme Green-Yellow-Red. The colors are spread evenly over the data range of the y axis.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "continuous-GrYlRd" }, "custom": { "gradientMode": "scheme" } },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 56 },
+      "id": 15,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" },
+        "seriesType": "line",
+        "lineWidth": 2,
+        "fillOpacity": 50,
+        "performance": { "showPoints": "never" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "ECharts: Scheme, continuous color scheme",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. The continuous color scheme Green-Yellow-Red. The colors are spread evenly over the data range of the y axis.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "continuous-GrYlRd" },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 50,
+            "gradientMode": "scheme",
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 56 },
+      "id": 16,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "Core: Scheme, continuous color scheme",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. The continuous color scheme Green-Yellow-Red with a soft min of 0 and a soft max of 60. The colors are spread evenly from 0 to 60.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "continuous-GrYlRd" },
+          "custom": { "gradientMode": "scheme", "axisSoftMin": 0, "axisSoftMax": 60 }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 64 },
+      "id": 17,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" },
+        "seriesType": "line",
+        "lineWidth": 2,
+        "fillOpacity": 50,
+        "performance": { "showPoints": "never" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "ECharts: Scheme, continuous color scheme with soft limits",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. The continuous color scheme Green-Yellow-Red with a soft min of 0 and a soft max of 60. The colors are spread evenly from 0 to 60.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "continuous-GrYlRd" },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 50,
+            "gradientMode": "scheme",
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "axisSoftMax": 60
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 64 },
+      "id": 18,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "Core: Scheme, continuous color scheme with soft limits",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. From thresholds with absolute steps at 15 and 30, on a log axis of base 10.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 15 },
+              { "color": "red", "value": 30 }
+            ]
+          },
+          "custom": { "gradientMode": "scheme", "scaleDistribution": { "type": "log", "log": 10 } }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 72 },
+      "id": 19,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" },
+        "seriesType": "line",
+        "lineWidth": 2,
+        "fillOpacity": 50,
+        "performance": { "showPoints": "never" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "ECharts: Scheme, log axis",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. From thresholds with absolute steps at 15 and 30, on a log axis of base 10.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 15 },
+              { "color": "red", "value": 30 }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 50,
+            "gradientMode": "scheme",
+            "showPoints": "never",
+            "scaleDistribution": { "type": "log", "log": 10 }
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 72 },
+      "id": 20,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "Core: Scheme, log axis",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. From thresholds with percentage steps at 50 and 80, with stacked series. The data range has the stacked values.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 80 }
+            ]
+          },
+          "custom": { "gradientMode": "scheme" }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 80 },
+      "id": 21,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" },
+        "seriesType": "line",
+        "lineWidth": 2,
+        "fillOpacity": 50,
+        "stacking": "normal",
+        "performance": { "showPoints": "never" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "ECharts: Scheme, stacked",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. From thresholds with percentage steps at 50 and 80, with stacked series. The data range has the stacked values.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 50 },
+              { "color": "red", "value": 80 }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 50,
+            "gradientMode": "scheme",
+            "showPoints": "never",
+            "stacking": { "mode": "normal", "group": "A" }
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 80 },
+      "id": 22,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "Core: Scheme, stacked",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. From thresholds with absolute steps at 15 and 30. Series a has Fill below to b, and b has no fill. The band has the threshold colors.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 15 },
+              { "color": "red", "value": 30 }
+            ]
+          },
+          "custom": { "gradientMode": "scheme" }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "a" },
+            "properties": [{ "id": "custom.fillBelowTo", "value": "b" }]
+          },
+          { "matcher": { "id": "byName", "options": "b" }, "properties": [{ "id": "custom.fillOpacity", "value": 0 }] }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 88 },
+      "id": 23,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" },
+        "seriesType": "line",
+        "lineWidth": 2,
+        "fillOpacity": 50,
+        "performance": { "showPoints": "never" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "ECharts: Scheme with Fill below to",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. From thresholds with absolute steps at 15 and 30. Series a has Fill below to b, and b has no fill. The band has the threshold colors.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 15 },
+              { "color": "red", "value": 30 }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 50,
+            "gradientMode": "scheme",
+            "showPoints": "never"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "a" },
+            "properties": [{ "id": "custom.fillBelowTo", "value": "b" }]
+          },
+          { "matcher": { "id": "byName", "options": "b" }, "properties": [{ "id": "custom.fillOpacity", "value": 0 }] }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 88 },
+      "id": 24,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "Core: Scheme with Fill below to",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. The color scheme Classic palette. The colors of the palette are spread evenly over the data range of the y axis.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "gradientMode": "scheme" } },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 96 },
+      "id": 25,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" },
+        "seriesType": "line",
+        "lineWidth": 2,
+        "fillOpacity": 50,
+        "performance": { "showPoints": "never" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "ECharts: Scheme, classic palette",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. The color scheme Classic palette. The colors of the palette are spread evenly over the data range of the y axis.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 50,
+            "gradientMode": "scheme",
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 96 },
+      "id": 26,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "Core: Scheme, classic palette",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. The continuous color scheme Green-Yellow-Red with a soft min of 0 and a soft max of 60, on a log axis of base 10. The value 0 has no position on a log axis, so the gradient starts one decade below the axis minimum, as uPlot.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "continuous-GrYlRd" },
+          "custom": {
+            "gradientMode": "scheme",
+            "axisSoftMin": 0,
+            "axisSoftMax": 60,
+            "scaleDistribution": { "type": "log", "log": 10 }
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 104 },
+      "id": 27,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" },
+        "seriesType": "line",
+        "lineWidth": 2,
+        "fillOpacity": 50,
+        "performance": { "showPoints": "never" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "ECharts: Scheme, log axis with a color stop at 0",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Gradient mode Scheme, fill opacity 50. The continuous color scheme Green-Yellow-Red with a soft min of 0 and a soft max of 60, on a log axis of base 10. The value 0 has no position on a log axis, so the gradient starts one decade below the axis minimum, as uPlot.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "continuous-GrYlRd" },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 50,
+            "gradientMode": "scheme",
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "axisSoftMax": 60,
+            "scaleDistribution": { "type": "log", "log": 10 }
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 104 },
+      "id": 28,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"fields\":[{\"name\":\"time\",\"type\":\"time\",\"values\":[1767225600000,1767227400000,1767229200000,1767231000000,1767232800000,1767234600000,1767236400000,1767238200000]},{\"name\":\"a\",\"type\":\"number\",\"values\":[20,30,28,35,25,38,30,40]},{\"name\":\"b\",\"type\":\"number\",\"values\":[5,8,6,9,4,7,5,9]}]}]"
+        }
+      ],
+      "title": "Core: Scheme, log axis with a color stop at 0",
       "type": "timeseries"
     }
   ],

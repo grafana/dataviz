@@ -1,7 +1,9 @@
+import { hierarchySeriesTypes } from 'editor/constants';
 import {
   cartesianChartModule,
   gaugeChartModule,
   heatmapChartModule,
+  hierarchyChartModule,
   multivariateChartModule,
   partToWholeChartModule,
   pieChartModule,
@@ -47,6 +49,10 @@ describe('resolveChartModule', () => {
     expect(resolveChartModule('graph')).toBe(relationsChartModule);
     expect(resolveChartModule('sankey')).toBe(relationsChartModule);
     expect(resolveChartModule('chord')).toBe(relationsChartModule);
+  });
+
+  it('routes the hierarchy types to the shared module', () => {
+    expect(hierarchySeriesTypes.map(resolveChartModule)).toEqual(hierarchySeriesTypes.map(() => hierarchyChartModule));
   });
 
   it('routes themeRiver to the stream module', () => {

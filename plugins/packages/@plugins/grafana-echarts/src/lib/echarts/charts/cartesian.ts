@@ -362,7 +362,7 @@ function getBarLabelSpace(
  */
 function getBarFieldSets(
   fields: Field[],
-  ctx: CartesianContext,
+  ctx: Pick<ChartContext, 'seriesType' | 'options'>,
   stackLines = false
 ): { barFields: Set<Field>; percentFields: Set<Field>; symlog: Array<number | undefined> } {
   const types = fields.map((field) => resolveFieldSeriesType(field, ctx.seriesType));
@@ -724,8 +724,12 @@ export const cartesianChartModule: ChartModule = {
     if (isMultiValueSeriesType(seriesType)) {
       return buildMultiValueCartesianLegendItems({ ...ctx, seriesType });
     }
-    return framesHaveTimeField(ctx.frames)
-      ? buildTimeSeriesLegendItems(cartesianTimeFrames(ctx), ctx.theme, calcs, ctx.fieldConfig, ctx.timeZone)
-      : buildCategoryCartesianLegendItems(ctx.frames, ctx.theme, calcs, ctx.fieldConfig, ctx.timeZone);
+    if (!framesHaveTimeField(ctx.frames)) {
+      return buildCategoryCartesianLegendItems(ctx.frames, ctx.theme, calcs, ctx.fieldConfig, ctx.timeZone);
+    }
+    // One set of frames for the legend and the percent fields: the set holds the fields by identity.
+    const frames = cartesianTimeFrames(ctx);
+    const { percentFields } = getBarFieldSets(collectTimeSeriesFields(frames), ctx, true);
+    return buildTimeSeriesLegendItems(frames, ctx.theme, calcs, ctx.fieldConfig, ctx.timeZone, percentFields);
   },
 };

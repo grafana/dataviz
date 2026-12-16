@@ -27,6 +27,7 @@ import {
 import { type CartesianLayout, type CategoryCartesianData } from 'lib/echarts/converters/types';
 import { resolvePanelStacking } from 'lib/echarts/options/bars';
 import { buildCartesianSeries } from 'lib/echarts/options/cartesian';
+import { getSchemeGradient } from 'lib/grafana/fields/gradientColors';
 import { getDensityFromSeriesValues, getSeriesPerfOptions } from 'lib/echarts/performance/resolvers';
 import { getValueFormatter } from 'lib/echarts/style';
 import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
@@ -107,6 +108,7 @@ export function categoryCartesianToEChartsOption(
         lineInterpolation: resolveFieldLineInterpolation(sources[i].field),
         ...(resolvedType === 'line' ? resolveFieldLineDash(sources[i].field) : undefined),
         gradientMode: resolveFieldGradientMode(sources[i].field),
+        schemeGradient: getSchemeGradient(sources[i].field, theme),
       },
       resolvedType,
       seriesOptions,

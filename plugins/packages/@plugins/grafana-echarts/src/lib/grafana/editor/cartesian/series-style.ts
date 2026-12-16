@@ -21,7 +21,8 @@ export function addCartesianSeriesStyleFieldConfig(builder: FieldConfigEditorBui
       path: 'gradientMode',
       name: 'Gradient mode',
       category,
-      description: 'The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.',
+      description:
+        'The gradient of line series and of histogram bars. Empty draws no gradient. Scheme is for lines only.',
       settings: { options: getGraphFieldOptions().fillGradient },
     })
     .addSliderInput({

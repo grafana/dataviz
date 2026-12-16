@@ -6,6 +6,7 @@ import {
   getHiddenSeriesNames,
   getMarkPositionOverride,
   getSeriesColorOverride,
+  isSeriesHiddenByName,
   type LegendOverrides,
   mergeLegendOverrides,
   readLegendChange,
@@ -302,6 +303,43 @@ describe('toggleSeriesVisibilityConfig', () => {
     expect(toggleSeriesVisibilityConfig(hidden, 'mem', AppendToSelection, names)).toEqual(manual);
   });
 
+  it('keeps a series with only the Legend toggle of Hide in area drawn after each legend action', () => {
+    // `disk` draws and has no legend item, so the legend universe is `cpu`, `mem` and `net`.
+    const legendNames = ['cpu', 'mem', 'net'];
+    const config: FieldConfigSource = {
+      defaults: {},
+      overrides: [
+        {
+          matcher: { id: FieldMatcherID.byName, options: 'disk' },
+          properties: [{ id: 'custom.hideFrom', value: { viz: false, legend: true, tooltip: false } }],
+        },
+      ],
+    };
+    const keptOf = (next: FieldConfigSource) => next.overrides.at(-1)?.matcher.options.names;
+    const { ToggleSelection, AppendToSelection, SetExactly } = SeriesVisibilityChangeMode;
+
+    const isolated = toggleSeriesVisibilityConfig(config, 'cpu', ToggleSelection, legendNames);
+    expect(keptOf(isolated)).toEqual(['cpu', 'disk']);
+    expect(keptOf(toggleSeriesVisibilityConfig(config, 'cpu', AppendToSelection, legendNames))).toEqual([
+      'mem',
+      'net',
+      'disk',
+    ]);
+    expect(keptOf(toggleSeriesVisibilityConfig(config, ['mem'], SetExactly, legendNames))).toEqual(['mem', 'disk']);
+
+    // `net` stays hidden when the user adds `mem`, and a second click on `cpu` shows each series again.
+    expect(keptOf(toggleSeriesVisibilityConfig(isolated, 'mem', AppendToSelection, legendNames))).toEqual([
+      'cpu',
+      'disk',
+      'mem',
+    ]);
+    expect(toggleSeriesVisibilityConfig(isolated, 'cpu', ToggleSelection, legendNames)).toEqual(config);
+
+    // A panel JSON that a person wrote can have only the `legend` key.
+    config.overrides[0].properties[0].value = { legend: true };
+    expect(keptOf(toggleSeriesVisibilityConfig(config, 'cpu', ToggleSelection, legendNames))).toEqual(['cpu', 'disk']);
+  });
+
   it('preserves unrelated color overrides when toggling visibility', () => {
     const withColor = changeSeriesColorConfig(emptyConfig(), 'cpu', '#ff0000');
 
@@ -309,6 +347,35 @@ describe('toggleSeriesVisibilityConfig', () => {
 
     expect(getSeriesColorOverride(result, 'cpu', theme)).toBe('#ff0000');
     expect(getHiddenSeriesNames(result, names)).toEqual(new Set(['mem']));
+  });
+});
+
+describe('isSeriesHiddenByName', () => {
+  const rule = (name: string, value: { viz: boolean; legend: boolean; tooltip: boolean }) => ({
+    matcher: { id: FieldMatcherID.byName, options: name },
+    properties: [{ id: 'custom.hideFrom', value }],
+  });
+  const on = { viz: true, legend: true, tooltip: true };
+  const off = { viz: false, legend: false, tooltip: false };
+  const areas = ['viz', 'legend', 'tooltip'] as const;
+
+  // Grafana applies the overrides in order, so the last value of `custom.hideFrom` is the value of the field.
+  it.each(areas)('reads the %s toggle of the last override that names the series', (area) => {
+    const config = (...overrides: Array<ReturnType<typeof rule>>): FieldConfigSource => ({ defaults: {}, overrides });
+
+    expect(isSeriesHiddenByName(config(rule('cpu', on), rule('cpu', off)), 'cpu', area)).toBe(false);
+    expect(isSeriesHiddenByName(config(rule('cpu', off), rule('cpu', on)), 'cpu', area)).toBe(true);
+  });
+
+  it('does not read an override that names another series, or one with no `custom.hideFrom`', () => {
+    const color = {
+      matcher: { id: FieldMatcherID.byName, options: 'cpu' },
+      properties: [{ id: 'color', value: { mode: FieldColorModeId.Fixed, fixedColor: 'red' } }],
+    };
+    const config: FieldConfigSource = { defaults: {}, overrides: [rule('cpu', on), color, rule('mem', off)] };
+
+    expect(isSeriesHiddenByName(config, 'cpu', 'tooltip')).toBe(true);
+    expect(isSeriesHiddenByName(config, 'mem', 'tooltip')).toBe(false);
   });
 });
 

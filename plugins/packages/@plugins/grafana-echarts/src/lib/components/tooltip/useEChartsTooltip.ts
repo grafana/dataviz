@@ -4,6 +4,8 @@ import { type EChartsType } from 'lib/echarts/echarts';
 
 import { isAnnotationGesture } from 'lib/echarts/annotationGestures';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
+import { flameGraphFrameId } from 'lib/echarts/options/flameGraph';
+import { isEmptyTooltipModel } from 'lib/echarts/tooltip/model';
 import { findHoveredPoint } from 'lib/echarts/tooltip/proximity';
 import { treemapDrillDownNodeId } from 'lib/echarts/treemapDrillDown';
 import { type EChartsTooltipTrigger, type TooltipModel, type TooltipSink } from 'lib/echarts/tooltip/types';
@@ -36,6 +38,9 @@ const isEdgeTarget = (target: TooltipTarget | null): boolean => target?.dataType
 
 /** Whether a chart event comes from the annotation markers (lib/echarts/options/annotationMarkers.ts). */
 const isAnnotationMarker = (params?: ECElementEvent): boolean => params?.seriesId === ANNOTATION_MARKER_SERIES_ID;
+
+const isDrillDown = (params: ECElementEvent): boolean =>
+  treemapDrillDownNodeId(params) !== undefined || flameGraphFrameId(params) !== undefined;
 
 /**
  * The box of the hovered marker element in window coordinates: its zrender bounding rect in the
@@ -305,7 +310,7 @@ export function useEChartsTooltip(
   // The box of the hovered annotation marker, also while pinned, so a click can re-pin onto it.
   const liveAnchorRef = useRef<TooltipAnchor | null>(null);
   const liveHitRef = useRef<TooltipTarget | null>(null);
-  // Whether the hovered mark is a treemap parent, whose click drills down instead of pinning.
+  // Whether a click on the hovered mark drills down instead of pinning.
   const drillDownHoverRef = useRef(false);
   // The pin function of the bound listeners, for `pinAt`.
   const pinWithRef = useRef<((item: EChartsTooltipState['pinnedItem']) => void) | null>(null);
@@ -698,8 +703,8 @@ export function useEChartsTooltip(
         dataIndex: params.dataIndex,
         dataType: params.dataType,
       };
-      // A click on a treemap parent drills down (`useTreemapDrillDown`) and does not pin.
-      drillDownHoverRef.current = treemapDrillDownNodeId(params) !== undefined;
+      // A click that drills down (`useTreemapDrillDown`, `useFlameGraphZoom`) does not pin.
+      drillDownHoverRef.current = isDrillDown(params);
       scheduleSettle();
       if (isAnnotationMarker(params)) {
         liveAnchorRef.current = markerAnchor(params, containerRef.current);
@@ -784,8 +789,10 @@ export function useEChartsTooltip(
 
       // Nothing resolved to show (e.g. a click on empty grid after the previous
       // pin was dismissed): stay unpinned rather than freezing a stale tooltip.
+      // An empty model (a mark with `hideFrom.tooltip`) also stays unpinned: the pin
+      // draws nothing, and it stops each hover tooltip until a click in another place.
       const cur = latestRef.current;
-      if (!cur.visible || cur.model == null) {
+      if (!cur.visible || cur.model == null || isEmptyTooltipModel(cur.model)) {
         return;
       }
       update({ pinned: true, pinnedItem: target });
@@ -802,7 +809,7 @@ export function useEChartsTooltip(
      */
     const onChartClick = (params: ECElementEvent) => {
       // A ctrl/cmd click adds an annotation (`useAnnotationGestures`) and does not pin, as core.
-      if (isAnnotationGesture(params.event?.event) || treemapDrillDownNodeId(params) !== undefined) {
+      if (isAnnotationGesture(params.event?.event) || isDrillDown(params)) {
         return;
       }
       const cur = latestRef.current;

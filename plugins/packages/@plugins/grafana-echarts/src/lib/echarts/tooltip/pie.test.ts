@@ -165,4 +165,29 @@ describe('buildPieTooltipModel', () => {
       expect(labels(model.rows)).toEqual(['A', 'N']);
     });
   });
+
+  describe('hideFromTooltip', () => {
+    const withHidden: PieSliceModel[] = [slices[0], { ...slices[1], hideFromTooltip: true }, slices[2]];
+
+    it('drops the row of the slice in All mode, and keeps the share of the others', () => {
+      const model = buildPieTooltipModel(
+        withHidden,
+        TooltipDisplayMode.Multi,
+        theme
+      )(asParams({ dataIndex: 0, name: 'A', value: 30 }));
+
+      expect(labels(model.rows)).toEqual(['A', 'C']);
+      expect(values(model.rows)).toEqual(['30 (30%)', '20 (20%)']);
+    });
+
+    it('gives an empty model for the hovered slice in Single mode, so no tooltip shows', () => {
+      const build = buildPieTooltipModel(withHidden, TooltipDisplayMode.Single, theme);
+
+      expect(build(asParams({ dataIndex: 1, name: 'B', value: 50 }))).toEqual({
+        header: { label: '', value: '' },
+        rows: [],
+      });
+      expect(build(asParams({ dataIndex: 0, name: 'A', value: 30 })).rows).toHaveLength(1);
+    });
+  });
 });

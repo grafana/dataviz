@@ -1,7 +1,7 @@
 import { PanelOptionsEditorBuilder, type StandardEditorContext } from '@grafana/data';
 import path from 'node:path';
 import 'test/standardRegistries';
-import { parseTests } from 'test/testSource';
+import { parseRunningTests } from 'test/testSource';
 import { type PanelOptions } from 'types';
 
 jest.mock('@grafana/i18n', () => ({ initPluginTranslations: jest.fn(), t: (key: string) => key }));
@@ -48,7 +48,7 @@ describe('multivariate option baselines', () => {
   });
 
   it.each(Object.entries(BASELINES))('%s cites a canvas test that exists', (_option, testName) => {
-    const tests = parseTests(path.join(__dirname, '../lib/components/multivariate.canvas.test.tsx'));
+    const tests = parseRunningTests(path.join(__dirname, '../lib/components/multivariate.canvas.test.tsx'));
     expect(tests.map((test) => test.fullName)).toContain(testName);
   });
 });

@@ -4,7 +4,7 @@ import { LINE_STACK_GROUP_ID, STACK_GROUP_ID } from 'editor/cartesian';
 import { type CartesianSingleValueSeriesType, type PerformanceMode } from 'editor/types';
 import { isCartesianSingleValueSeriesType } from 'lib/echarts/charts/narrowing';
 import { type SpanNulls } from 'lib/echarts/converters/spanNulls';
-import { getFieldConfigFromField } from 'lib/grafana/fields/fieldConfig';
+import { getAxisGroupKey, getFieldConfigFromField } from 'lib/grafana/fields/fieldConfig';
 import { type PanelOptions } from 'types';
 
 /**
@@ -45,10 +45,11 @@ export function resolveFieldStack(field: Field, panelStack = false): boolean {
 export const DEFAULT_STACK_GROUP = 'A';
 
 /**
- * The ECharts `stack` id of a stacked field: its draw style (bar or line), its stack group and its unit, as the
- * stack key of core `getStackingGroups`, where the unit is the scale key. Fields with different units go on
- * different y-axes (`buildCartesianYAxes`), so they do not stack together. The default group keeps the id
- * without a group, and a field with no unit keeps the id without a unit.
+ * The ECharts `stack` id of a stacked field: its draw style (bar or line), its stack group and the key of its
+ * y-axis (`getAxisGroupKey`: the unit, and the Right placement), as the stack key of core `getStackingGroups`,
+ * where that key is the scale key. Fields on different y-axes (`buildCartesianYAxes`) do not stack together.
+ * The default group keeps the id without a group, and a field with no unit on a shared axis keeps the id
+ * without a key.
  * https://echarts.apache.org/en/option.html#series-bar.stack
  */
 export function getFieldStackId(field: Field, isBar: boolean): string {
@@ -56,7 +57,8 @@ export function getFieldStackId(field: Field, isBar: boolean): string {
   const config = getFieldConfigFromField(field);
   const group = config.custom?.stackGroup;
   const id = typeof group !== 'string' || group === '' || group === DEFAULT_STACK_GROUP ? base : `${base}:${group}`;
-  return config.unit ? `${id}@${config.unit}` : id;
+  const key = getAxisGroupKey(field);
+  return key ? `${id}@${key}` : id;
 }
 
 /**

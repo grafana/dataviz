@@ -96,6 +96,62 @@ describe('multivariateChartModule tooltips', () => {
   });
 });
 
+describe('multivariateChartModule radar option', () => {
+  const radarContext = (): ChartContext =>
+    ({
+      frames: [
+        toDataFrame({
+          fields: [
+            { name: 'host', type: FieldType.string, values: ['web-01'] },
+            { name: 'CPU %', type: FieldType.number, values: [62] },
+            { name: 'Memory %', type: FieldType.number, values: [71] },
+            { name: 'Disk %', type: FieldType.number, values: [34] },
+            { name: 'Network Mbit/s', type: FieldType.number, values: [410] },
+          ],
+        }),
+      ],
+      theme,
+      fieldConfig: noOverrides,
+      timeZone: 'utc',
+      seriesType: 'radar',
+      formatValue: (value: unknown) => ({ text: String(value) }),
+      options: {},
+    }) as unknown as ChartContext;
+
+  const rebuildsOnResize = (ctx: ChartContext) => {
+    const { rebuildOnResize } = multivariateChartModule;
+    return typeof rebuildOnResize === 'function' ? rebuildOnResize(ctx) : rebuildOnResize === true;
+  };
+
+  it('rebuilds on resize and sizes the web from the plot width and height', () => {
+    expect(rebuildsOnResize(radarContext())).toBe(true);
+
+    const narrow = multivariateChartModule.buildOption(radarContext(), {
+      isGrafanaLegend: true,
+      plotWidth: 240,
+      plotHeight: 300,
+    }) as { radar?: { radius?: number | string } };
+    const wide = multivariateChartModule.buildOption(radarContext(), {
+      isGrafanaLegend: true,
+      plotWidth: 400,
+      plotHeight: 300,
+    }) as { radar?: { radius?: number | string } };
+
+    const narrowRadius = narrow.radar?.radius;
+    const wideRadius = wide.radar?.radius;
+    expect(typeof narrowRadius).toBe('number');
+    expect(typeof wideRadius).toBe('number');
+    expect(wideRadius as number).toBeGreaterThan(narrowRadius as number);
+
+    const short = multivariateChartModule.buildOption(makeContext(), {
+      isGrafanaLegend: true,
+      plotWidth: 400,
+      plotHeight: 300,
+    }) as { radar?: { radius?: number | string } };
+    expect(short.radar?.radius).toBe('75%');
+  });
+});
+
 describe('multivariateChartModule parallel option', () => {
   const buildParallel = (options: Partial<PanelOptions> = {}) => {
     const ctx = {
@@ -122,6 +178,12 @@ describe('multivariateChartModule parallel option', () => {
 
   it('draws one parallel axis per number field', () => {
     expect(buildParallel().parallelAxis.map((axis) => axis.name)).toEqual(['Budget', 'Actual', 'Forecast']);
+  });
+
+  it('does not rebuild on resize, so its axis selection stays', () => {
+    const { rebuildOnResize } = multivariateChartModule;
+    const ctx = { ...makeContext(), seriesType: 'parallel' } as ChartContext;
+    expect(typeof rebuildOnResize === 'function' ? rebuildOnResize(ctx) : rebuildOnResize).toBe(false);
   });
 
   // ECharts' own default is 0.45, which reads as washed out against Grafana's

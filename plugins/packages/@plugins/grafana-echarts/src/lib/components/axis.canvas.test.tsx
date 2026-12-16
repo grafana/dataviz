@@ -232,6 +232,26 @@ describe('Panel canvas axis renders', () => {
     });
   });
 
+  // A Right field has its own axis and range, apart from the fields with its unit on the left axis (#915).
+  it('right axis for one field of a shared unit', async () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: ['A', 'B', 'C', 'D'] },
+        generateNumberField('large', [500, 2000, 1200, 800], 'bytes', AxisPlacement.Right),
+        generateNumberField('small', [5, 50, 20, 35], 'bytes'),
+        generateNumberField('alsoSmall', [10, 40, 30, 15], 'bytes'),
+      ],
+    });
+    const { container } = render(getComponent([frame], 'bar', { zLevel, animation: { enabled: false } }));
+
+    const { defaultEvents, seriesEvents, axisEvents } = await getAxisCanvasEvents(container);
+
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
   // A named right axis and points on the last time (#565): the name and the whole last point stay in the panel.
   it('right axis name and edge points', async () => {
     const field = generateNumberField('requests', [1, 3, 2, 4], undefined, AxisPlacement.Right);

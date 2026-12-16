@@ -13,8 +13,8 @@ import {
 // `@grafana/schema` of `coreVersion`: the values that the core panels accept.
 import { FieldColorModeId, SpecialValueMatch } from '@grafana/schema-core';
 import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
-import { migrateHistogramOption } from './histogramOption';
-import { PANELS } from './panels';
+import { ADAPTERS } from './adapters';
+import { migrateHistogramOption } from './adapters/echarts/histogramOption';
 
 /** The JSON Schema of an option value, with the keywords of `valueSchema` in `chart-options.schema.json` only. */
 export type ValueSchema = Record<string, unknown>;
@@ -127,8 +127,7 @@ export const SCHEMAS: Record<string, ValueSchema> = {
   // Custom field options.
   'custom.scaleDistribution': object({ type: { enum: ['linear', 'log'] }, log: { enum: [2, 10] } }, ['type']),
   'custom.lineStyle': object({ fill: { enum: ['solid', 'dash', 'dot'] }, dash: { type: 'array', items: number } }),
-  // The editor also has `scheme`, and the Renderer draws no gradient for it (`getLineGradientColors`).
-  'custom.gradientMode': { enum: ['none', 'opacity', 'hue'] },
+  'custom.gradientMode': { enum: ['none', 'opacity', 'hue', 'scheme'] },
   'custom.spanNulls': booleanOrThreshold,
   'custom.insertNulls': booleanOrThreshold,
   'custom.fillBelowTo': string,
@@ -376,14 +375,14 @@ export const isAtOrInside = (path: string, start: string) => path === start || p
 
 /**
  * The options of a chart row, as the panel reads them. The `histogram` row of the contract 1.38.0 has the
- * `histogram` switch, and the Renderer draws it as the `histogram` series type (`preparePanel`).
+ * `histogram` switch, and the Renderer draws it as the `histogram` series type (`prepareECharts`).
  */
 export const rowOptions = (row: (typeof chartTypes.charts)[number]): Record<string, unknown> =>
   migrateHistogramOption(row.options);
 
 /** The registered panel options of a chart row, each with its tier, or `undefined` when the builder hides it. */
 export function registeredPanelOptions(row: (typeof chartTypes.charts)[number]) {
-  const { plugin } = PANELS[row.panel];
+  const { plugin } = ADAPTERS[row.panel];
   const builder = new PanelOptionsEditorBuilder<Record<string, unknown>>();
   plugin.getPanelOptionsSupplier()(builder, { data: [], options: rowOptions(row) });
   const options = { ...plugin.defaults, ...rowOptions(row) };
@@ -398,7 +397,7 @@ export function registeredPanelOptions(row: (typeof chartTypes.charts)[number]) 
 
 /** The registered field options of the panel of a chart row. */
 export const registeredFieldOptions = (row: (typeof chartTypes.charts)[number]): FieldConfigPropertyItem[] =>
-  PANELS[row.panel].plugin.fieldConfigRegistry.list();
+  ADAPTERS[row.panel].plugin.fieldConfigRegistry.list();
 
 /** The `charts` of `chart-options.json`. It throws when a registered option has no schema. */
 export function chartOptions(): Record<string, ChartOptionLists> {
@@ -408,7 +407,7 @@ export function chartOptions(): Record<string, ChartOptionLists> {
       const rowPaths = Object.keys(rowOptions(row));
       const options = registeredPanelOptions(row).flatMap(({ item, tier }) =>
         // `delivery.17`: the `type` argument sets the paths of the row. The Renderer applies the options of each
-        // tier (`renderer.68`, `preparePanel`).
+        // tier (`renderer.68`, `prepareECharts`).
         tier === undefined || item.path in LEFT_OUT || rowPaths.some((path) => isAtOrInside(item.path, path))
           ? []
           : [toOption(item.path, item, tier, problems, coreOf('options', item.path, row.name))]

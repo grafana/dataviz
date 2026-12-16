@@ -124,6 +124,10 @@ function computePieSlices(
     const alias = aliasFor(index);
     const numeric = display.display.numeric;
     const value = typeof numeric === 'number' && Number.isFinite(numeric) ? numeric : undefined;
+    // The legend and tooltip toggles match the same names as the viz toggle: the display name, then the alias.
+    const hiddenFrom = (area: 'legend' | 'tooltip') =>
+      isSeriesHiddenByName(fieldConfig, name, area) ||
+      (alias !== undefined && isSeriesHiddenByName(fieldConfig, alias, area));
     // A fixed-color override (matched by display name, then the raw field-name
     // alias) always wins. It is already a CSS color.
     const override =
@@ -137,6 +141,8 @@ function computePieSlices(
       // slice position so slices stay distinct and stable.
       color: override ?? (display.display.color || getPaletteColorByIndex(index, theme)),
       hidden: hidden.has(name) || (alias !== undefined && isSeriesHiddenByName(fieldConfig, alias)),
+      hideFromLegend: hiddenFrom('legend'),
+      hideFromTooltip: hiddenFrom('tooltip'),
       field: toSliceField(display, name, value),
       // The real backing column + row, so the tooltip footer resolves the
       // slice's data links (the synthetic `field` above carries none).

@@ -26,9 +26,14 @@ import { getBarItemStyle } from 'lib/echarts/options/bars';
 import { getThemedLabelStyle } from 'lib/echarts/options/labels';
 import { type CartesianSeriesInput, type CartesianValueLabelInput } from 'lib/echarts/options/types';
 import { type PerfSeriesOptions } from 'lib/echarts/performance/types';
-import { getPlotGradient } from 'lib/echarts/plotGradient';
+import { getPlotGradient, getScaleGradient } from 'lib/echarts/plotGradient';
 import { formatEChartsValue } from 'lib/echarts/style';
-import { type GradientStop, getHueGradientStops, getOpacityGradientStops } from 'lib/grafana/fields/gradientColors';
+import {
+  type GradientStop,
+  getHueGradientStops,
+  getOpacityGradientStops,
+  type SchemeGradient,
+} from 'lib/grafana/fields/gradientColors';
 import { type PanelOptions } from 'types';
 
 /**
@@ -239,10 +244,13 @@ export function getCartesianAreaStyle(fillOpacity: number | undefined): LineSeri
 /**
  * The line color and the `areaStyle` of a line series for the core "Gradient mode" (`custom.gradientMode`), as core
  * `UPlotSeriesBuilder` (`getLineColor`, `getFill`):
- * - None (and Scheme, not supported yet): the color, and the color at the fill opacity.
+ * - None (and Scheme with no `schemeGradient`): the color, and the color at the fill opacity.
  * - Opacity: the color, and a gradient from the color at the fill opacity to transparent.
  * - Hue: a gradient of hues, and the same gradient at the fill opacity.
- * A fill opacity of 0 draws no area. Each gradient is from the top to the bottom of the plot (`getPlotGradient`).
+ * - Scheme (`schemeGradient`): the colors of the color scheme at values of the axis (`getScaleGradient`), and the
+ *   same gradient at the fill opacity.
+ * A fill opacity of 0 draws no area. The gradients of Opacity and Hue are from the top to the bottom of the plot
+ * (`getPlotGradient`).
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/config/UPlotSeriesBuilder.ts
  * https://echarts.apache.org/en/option.html#series-line.areaStyle.color
  */
@@ -250,8 +258,17 @@ export function getLineGradientColors(
   color: string | undefined,
   fillOpacity: number | undefined,
   gradientMode: GraphGradientMode | undefined,
-  isDark: boolean
+  isDark: boolean,
+  schemeGradient?: SchemeGradient
 ): { lineColor: string | LinearGradientObject | undefined; areaStyle: LineSeriesOption['areaStyle'] | undefined } {
+  if (schemeGradient) {
+    // The area has the fill opacity, so the color stops have none.
+    const areaStyle = getCartesianAreaStyle(fillOpacity);
+    return {
+      lineColor: getScaleGradient(schemeGradient),
+      areaStyle: areaStyle ? { ...areaStyle, color: getScaleGradient(schemeGradient) } : undefined,
+    };
+  }
   const opacity = Math.min(Math.max(fillOpacity ?? 0, 0), 100) / 100;
   // The color stops have the fill opacity, so the area has no opacity of its own.
   const area = (stops: GradientStop[]) => (opacity > 0 ? { color: getPlotGradient(stops), opacity: 1 } : undefined);
@@ -404,6 +421,7 @@ export function buildCartesianSeries(
     lineDash,
     lineRoundCap,
     gradientMode,
+    schemeGradient,
   } = input;
   const label = getCartesianValueLabel(
     {
@@ -470,7 +488,13 @@ export function buildCartesianSeries(
         ...(label && options.showValues !== 'always' ? { labelLayout: { hideOverlap: true } } : {}),
       };
     case 'line': {
-      const { lineColor, areaStyle } = getLineGradientColors(color, options.fillOpacity, gradientMode, theme.isDark);
+      const { lineColor, areaStyle } = getLineGradientColors(
+        color,
+        options.fillOpacity,
+        gradientMode,
+        theme.isDark,
+        schemeGradient
+      );
       return {
         ...common,
         type: 'line',
