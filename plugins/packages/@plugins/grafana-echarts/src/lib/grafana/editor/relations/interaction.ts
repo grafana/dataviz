@@ -4,7 +4,7 @@ import { addAdvancedBooleanSwitch } from 'lib/grafana/editor/common/advanced-opt
 import { type PanelOptions } from 'types';
 
 import { RELATIONS_FOCUS_ADJACENCY_DEFAULT, relationsInteractionCategoryName } from 'editor/relations/constants';
-import { isChordVariant, isGraphVariant, isSankeyVariant } from 'editor/relations/variants';
+import { isChordVariant, supportsNodePins } from 'editor/relations/variants';
 /**
  * Configure chart interaction.
  * https://echarts.apache.org/en/option.html#series-graph.roam
@@ -46,7 +46,7 @@ export function addRelationsInteractionOptions(builder: PanelOptionsEditorBuilde
     name: 'Draggable nodes',
     description: 'Let nodes be dragged. The new position is saved as a field override',
     category: interactionCategory,
-    showIf: (options) => isSankeyVariant(options) || (isGraphVariant(options) && options.relationsLayout === 'none'),
+    showIf: supportsNodePins,
   });
 
   builder.addBooleanSwitch({

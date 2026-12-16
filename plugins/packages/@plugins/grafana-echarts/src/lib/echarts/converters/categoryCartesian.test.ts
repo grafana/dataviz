@@ -1,4 +1,4 @@
-import { StackingMode } from '@grafana/schema';
+import { GraphTransform, StackingMode } from '@grafana/schema';
 import {
   createTheme,
   type DataFrame,
@@ -492,6 +492,26 @@ describe('categoryCartesianToEChartsOption', () => {
 
     expect(result.categories).toEqual(['a', 'b']);
     expect(result.series).toEqual([]);
+  });
+
+  // A dense line draws no symbols. The one drawn value of a "Constant" series has no line, so it keeps its symbol.
+  it('draws only the first value of a "Constant" line series, with its symbol', () => {
+    const rows = SYMBOL_VISIBLE_MAX_TOTAL_POINTS + 1;
+    const frame = toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: Array.from({ length: rows }, (_, i) => `c${i}`) },
+        {
+          name: 'limit',
+          type: FieldType.number,
+          values: Array.from({ length: rows }, (_, i) => i + 7),
+          config: { custom: { transform: GraphTransform.Constant } },
+        },
+      ],
+    });
+    const [series] = run([frame], 'line').series as Array<{ showSymbol: boolean; data: number[][] }>;
+    // Each item is `[category, drawn value, field value]`.
+    expect(series.data.filter(([, drawn]) => drawn != null)).toEqual([[0, 7, 7]]);
+    expect(series.showSymbol).toBe(true);
   });
 });
 

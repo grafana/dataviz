@@ -1295,6 +1295,92 @@
       "title": "Sunburst: Fields (errors)",
       "type": "grafana-echartshierarchy-panel",
       "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] }
+    },
+    {
+      "type": "row",
+      "title": "Flame graph (#707)",
+      "id": 30,
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 85 },
+      "panels": []
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "The classic palette, the default color scheme, gives each package one color, as core. Click a frame to focus it. Click the focused frame to pin its tooltip. Click a frame above it, or Reset zoom, to go back. Scroll to see the deeper levels.",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 86 },
+      "id": 31,
+      "options": {
+        "seriesType": "flamegraph",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "flame_graph"
+        }
+      ],
+      "title": "Flame graph (TestData flame graph)",
+      "type": "grafana-echartshierarchy-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "The Green-Yellow-Red (by value) color scheme colors each frame by its value. Each color scheme other than the classic palette colors the frames as the treemap.",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 86 },
+      "id": 32,
+      "options": {
+        "seriesType": "flamegraph",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "flame_graph"
+        }
+      ],
+      "title": "Flame graph: Color scheme by value",
+      "type": "grafana-echartshierarchy-panel",
+      "fieldConfig": { "defaults": { "color": { "mode": "continuous-GrYlRd" } }, "overrides": [] }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "A diff profile (valueRight and selfRight): green when the share of a frame decreases, gray when it does not change, red when it increases. The tooltip shows the baseline, the comparison and the change.",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 95 },
+      "id": 33,
+      "options": {
+        "seriesType": "flamegraph",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "level,value,self,label,valueRight,selfRight\n0,1000,0,total,1000,0\n1,400,100,net/http.(*conn).serve,200,100\n2,300,300,encoding/json.Marshal,100,100\n1,300,100,runtime.mcall,300,50\n2,200,200,runtime.schedule,250,250\n1,300,300,main.handler,500,300\n2,0,0,main.newFeature,200,200"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "level", "destinationType": "number" },
+              { "targetField": "value", "destinationType": "number" },
+              { "targetField": "self", "destinationType": "number" },
+              { "targetField": "valueRight", "destinationType": "number" },
+              { "targetField": "selfRight", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "Flame graph: diff profile",
+      "type": "grafana-echartshierarchy-panel",
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] }
     }
   ],
   "refresh": "",

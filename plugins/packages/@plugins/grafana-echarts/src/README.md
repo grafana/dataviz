@@ -16,7 +16,7 @@ ECharts Relations displays connected data as an interactive graph, Sankey diagra
 
 ## Requirements
 
-The panel requires Grafana 13.2.0 or later.
+The panel requires Grafana 13.3.0 or later.
 
 The panel reads wide data frames. Each numeric edge field defines one edge and needs labels that identify its source and target.
 

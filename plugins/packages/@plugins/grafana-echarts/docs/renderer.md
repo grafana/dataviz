@@ -2,7 +2,16 @@
 
 The Renderer is one ES module that draws a viz spec with the panels of this package. A viz spec is a JSON document that holds one panel and the data of its queries. The App of [grafana/mcp-grafana](https://github.com/grafana/mcp-grafana) loads the Renderer in an MCP Apps sandbox iframe. That iframe has no network and no Grafana server.
 
-The rules come from the viz contract 1.17.0, the `@grafana/viz-contract` npm package from [grafana/viz-contract](https://github.com/grafana/viz-contract). The package is a dependency in `package.json`, so `pnpm install` gets it. This repository has no copy of the contract. The source code is in `src/renderer/`.
+The rules come from the viz contract, the `@grafana/viz-contract` npm package from [grafana/viz-contract](https://github.com/grafana/viz-contract). The package is a dependency in `package.json`, and its version is the version of the contract, so `pnpm install` gets it. This repository has no copy of the contract. The source code is in `src/renderer/`.
+
+## Shell and adapters
+
+The source code has two parts.
+
+- **The shell** is each file in `src/renderer/` that is not in `src/renderer/adapters/`. It does what the contract specifies for each panel: the viz spec checks, the frames, the field overrides, the theme, the size, the toolbar, the refresh, the title, the notices, the error and no-data views, the states, and `render`, `update`, `toImage`, `toReport` and `destroy`. It has no code of a visualization. `shell.test.ts` fails if a shell file imports ECharts, `lib/echarts`, `modules/` or an adapter.
+- **An adapter** draws one panel type. `src/renderer/adapter.ts` is its interface: the panel plugin (for the option defaults and the field config registry), a function that draws the panel, and four optional parts. These are a step that runs before the field overrides and can give notices, the system transformations, the image of a canvas for `toImage`, and the chart report for `toReport`. An adapter calls `onReady` when a draw is complete, and it keeps its interaction state by the `session` key of the handle. An adapter needs no `plugin.json`.
+
+`src/renderer/adapters/index.ts` is the list of the adapters of the bundle, by `panel.type`. `index.ts` gives this list to the shell. `src/renderer/adapters/echarts/` has the ECharts adapters: the series type, the `series-truncated` cut, the legend changes of the user, the geo notices and the chart report. To add a visualization, add a directory in `src/renderer/adapters/` and add its adapters to the list.
 
 ## The module
 
@@ -19,6 +28,7 @@ The module has three exports. Their types are in `renderer-api.d.ts` of the cont
 - `onState` receives each new final state: `ready`, `no-data` or `error`, with the notices. The same state is in the `data-viz-state` and `data-viz-error` attributes of `el`.
 - `onRefresh` receives a request when the user clicks Refresh, picks a time range, zooms, zooms out or pans. Each request has a new `id`. Two handles of the same Renderer module never give the same `id`. `setRefreshed` gives the result of the request with that `id`, and does nothing for the `id` of an older request. The Renderer shows Refresh and the time picker only when the App gives `onRefresh`. In an error state, the time picker shows only when the Renderer can read the time range of the viz spec: not with `invalid-spec` or `unsupported-spec-version`.
 - If the App gives `toolbarStart`, an element, the Renderer shows it at the start of the toolbar, above the title and the chart, in each state. The App owns the element and changes its children when it needs to. With no `onRefresh`, an element with no child nodes gives no toolbar. The toolbar is one row as high as its content, and the chart takes the height that is left. When the row is too narrow, the element gets less width first. The element stays in the toolbar after `update`. `null` is the same as no element. The Renderer does not change the element, does not use a value that is not an element or that contains `el`, and on `destroy` takes the element out of its own toolbar only.
+- If the App gives `toolbarEnd`, an element, the Renderer shows it at the end of the toolbar, after the time controls (`renderer.113`). The rules of `toolbarStart` apply to it, but it gives up width after the element of `toolbarStart`, together with the message of a failed refresh, and the toolbar cuts the part that does not fit. The time controls keep their width. With no `onRefresh`, the toolbar shows when either element has a child node (`renderer.114`). If `toolbarEnd` is the element of `toolbarStart`, the Renderer uses it at the start only and writes the error (`renderer.115`).
 - If the App gives `onMessage`, the pinned tooltip shows Ask in chat for the selected field. A click sends the series name, labels, query ID and point to the App. A message holds one field. For a point with more than one field, for example a candlestick, the message holds the first field of the tooltip. A state timeline tooltip that shows all the lanes has no Ask in chat. A point that has no value in the tooltip has none also, for example a node that shows only its edges.
 - If the App gives `onAnnotate`, a chart with a time axis shows the Add annotation UI: the Add annotation button of the pinned tooltip, and a click or a drag with Ctrl or Cmd held down. Each save sends a request with a new `id`, the `time`, the `timeEnd` of a range, the `text` and the `tags`. The form is busy until `setAnnotated` gives the result of that `id`, or until `annotateTimeoutMs` passes. After `setAnnotated(id, true)`, the chart shows the annotation until `destroy`, also after an `update`. After a failed save or a timeout, the form stays open with its text and shows the message of `states.json`. Cancel or the Escape key closes the form. A click out of the form does not close it. Thus the form is 300 px wide (`HOSTED_FORM_WIDTH_PX`), not the 460 px of the Grafana panel: it leaves a part of the plot area free for the Ctrl or Cmd click that moves it.
 
@@ -40,7 +50,7 @@ The user can hide, show and color the items of the legend. The Renderer keeps th
 - An SVG image cannot load a font from a URL. If the font of the App is not a `data:` URL and is not installed, the text of the image has the fallback font.
 - If the browser does not let a page read a canvas that has an SVG `foreignObject`, the promise rejects.
 
-`toReport()` gives a promise of the chart report: a text of the chart on screen, for the model (`renderer.102` to `renderer.110`). It has the options line, the axis lines, the series lines, the legend line and the plot line. The promise rejects as the promise of `toImage` does. `src/renderer/toReport.ts` reads these parts:
+`toReport()` gives a promise of the chart report: a text of the chart on screen, for the model (`renderer.102` to `renderer.110`). It has the options line, the axis lines, the series lines, the legend line and the plot line. The promise rejects as the promise of `toImage` does, and for an adapter with no report. The adapter makes the report: `src/renderer/adapters/echarts/toReport.ts` reads these parts:
 
 - The options: the options and the field config defaults after the defaults of the panel, with the paths of the chart in `chartOptions.json`.
 - The axes: the extent of each scale in the model of ECharts. ECharts has no public API for it.
@@ -185,6 +195,7 @@ The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candl
 - `custom.stacking` in a `timeseries`, a `barchart` and a `candlestick`: nobody compared how the panel reads it with the core panel.
 - `custom.thresholdsStyle.mode`: the core option is `custom.thresholdsStyle`, an object.
 - `custom.pointSize`: with no value, the Renderer and core Time series draw points of different sizes. The other core panels do not have it.
+- `custom.barWidthFactor`: with no value, the Renderer draws the bar width of the panel, and core Time series draws 0.6. The other core panels do not have it.
 - The bar options in a `timeseries` and a `candlestick`: `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.
 - `barWidth`, `barRadius` and `xTickRotate` in a `barchart`: core Bar chart has other units or another name, and nobody compared them.
 - `xTickRotate` in a `histogram`: core Histogram does not have it.
@@ -284,6 +295,7 @@ The Renderer does not obey all of the contract yet.
 These are the rules of the `pending` list of `contractRules.json`:
 
 - The log (`renderer.96` to `renderer.101`, `delivery.35`): the Renderer reads no `onLog` and no `logLevel`, and it makes no log entry. The App gets no entry of the Renderer.
+- Presets (`delivery.39`): `chart-options.json` gives no `presets`, so no chart has a preset.
 
 These differences are not rules of the `pending` list:
 
@@ -294,7 +306,9 @@ These differences are not rules of the `pending` list:
 - The check of the core panels (`delivery.27`) reads the types of `@grafana/schema` of `coreVersion`. The types do not give the standard field options that a core panel registers, so the check does not compare them with the `fieldOptions` of a row of `core-panels.json` ([grafana/viz-contract#139](https://github.com/grafana/viz-contract/issues/139)). The `FieldConfig` type also has no `fieldMinMax`: the check reads that option as a boolean. The check does not read the parts of an object schema that lists no parts, for example the `options` of a value map in `mappings`. The check also does not fail when an object schema has a key that the core type does not have, because TypeScript accepts an object with more keys. No schema has such a key now.
 
 - The version of a panel (`delivery.23`): the Renderer build reads the version from the sources of the plugin build, not from a built `plugin.json`, because it does not build the plugins. The check of `delivery.24` reads the built files. For a panel that is released on its own, the version is the version of its standalone build, not of its copy in the app build. `delivery.23` does not say which build to read.
-- The `error-unsupported-panel-type` set of contract 1.31.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
+- The `error-unsupported-panel-type` set of contract 1.38.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
+
+- For heatmap panels (`spec.10`, `spec.11`), the Renderer converts each target with format `heatmap` separately. For one set of cumulative Prometheus buckets, it aligns samples by time and subtracts adjacent buckets to form heatmap rows. A missing sample gives a null cell. The bucket metric supplies a default axis unit of seconds or bytes when identifiable. An explicit axis unit takes precedence. [grafana/viz-contract#191](https://github.com/grafana/viz-contract/issues/191).
 
 This difference has a test that fails when the difference is fixed:
 

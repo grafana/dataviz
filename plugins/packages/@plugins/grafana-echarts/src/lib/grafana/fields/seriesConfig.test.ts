@@ -174,6 +174,38 @@ describe('getSeriesColorOverride', () => {
 });
 
 describe('toggleSeriesVisibilityConfig', () => {
+  it('SetExactly keeps the given series and replaces an earlier selection', () => {
+    const isolated = toggleSeriesVisibilityConfig(
+      emptyConfig(),
+      'cpu',
+      SeriesVisibilityChangeMode.ToggleSelection,
+      names
+    );
+
+    const result = toggleSeriesVisibilityConfig(
+      isolated,
+      ['mem', 'disk'],
+      SeriesVisibilityChangeMode.SetExactly,
+      names
+    );
+
+    expect(result.overrides).toHaveLength(1);
+    expect(getHiddenSeriesNames(result, names)).toEqual(new Set(['cpu']));
+  });
+
+  it('SetExactly with null shows each series', () => {
+    const isolated = toggleSeriesVisibilityConfig(
+      emptyConfig(),
+      'cpu',
+      SeriesVisibilityChangeMode.ToggleSelection,
+      names
+    );
+
+    expect(
+      toggleSeriesVisibilityConfig(isolated, null, SeriesVisibilityChangeMode.SetExactly, names).overrides
+    ).toEqual([]);
+  });
+
   it('isolates the clicked series on plain click (hides the rest)', () => {
     const result = toggleSeriesVisibilityConfig(
       emptyConfig(),

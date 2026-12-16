@@ -6,8 +6,10 @@ import {
   buildCartesianYAxes,
   getAxisGridSpacing,
   getAxisRange,
+  getFieldAxisSides,
   getSymlogThresholds,
 } from 'lib/echarts/axes/yAxes';
+import { getFieldStackId } from 'lib/echarts/converters/fieldOverrides';
 import { getCartesianAxisStyle } from 'lib/echarts/options/cartesian';
 
 const theme = createTheme();
@@ -85,6 +87,45 @@ describe('buildCartesianYAxes', () => {
 
     expect(yAxis[0].position).toBe('right');
     expect(yAxis[1].position).toBe('left');
+  });
+
+  it('gives a Right field its own axis, apart from a field with the same unit', () => {
+    const fields = [field('a', 'bytes', AxisPlacement.Right), field('b', 'bytes'), field('c', 'bytes')];
+    const { yAxis, seriesYAxisIndex } = build(fields);
+
+    expect(seriesYAxisIndex).toEqual([0, 1, 1]);
+    // Auto is the left side, because no axis is on the left before it.
+    expect(yAxis.map((axis) => axis.position)).toEqual(['right', 'left']);
+    expect(getFieldAxisSides(fields)).toEqual(['right', 'left', 'left']);
+    // The stack has the key of the axis: the Right field does not stack with the fields on the left axis.
+    const [right, left, alsoLeft] = fields.map((f) => getFieldStackId(f, true));
+    expect(left).toBe(alsoLeft);
+    expect(right).not.toBe(left);
+  });
+
+  it('gives the Right field its own percent axis in percent stacking', () => {
+    const fields = [field('a', 'bytes', AxisPlacement.Right), field('b', 'bytes'), field('c', 'bytes')];
+    const { yAxis, seriesYAxisIndex } = buildCartesianYAxes({
+      fields,
+      baseYAxis,
+      axisStyle,
+      theme,
+      fallbackFormatter: fallback,
+      percentFields: new Set(fields),
+    });
+
+    expect(seriesYAxisIndex).toEqual([0, 1, 1]);
+    expect(yAxis.map((axis) => [axis.position, axis.min, axis.max])).toEqual([
+      ['right', 0, 1],
+      ['left', 0, 1],
+    ]);
+  });
+
+  it('puts an Auto axis on the left after a Hidden axis', () => {
+    const fields = [field('a', 'bytes', AxisPlacement.Hidden), field('b', 'percent')];
+
+    expect(build(fields).yAxis[1].position).toBe('left');
+    expect(getFieldAxisSides(fields)).toEqual(['hidden', 'left']);
   });
 
   it('stacks multiple axes on the same side with increasing offsets', () => {

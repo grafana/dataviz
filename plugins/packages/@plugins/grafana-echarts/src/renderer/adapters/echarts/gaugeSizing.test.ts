@@ -7,8 +7,9 @@ import {
   resolveGaugeTextParts,
 } from 'lib/grafana/gauge/layout';
 import { layoutRepeaterCells } from 'lib/grafana/repeater/layout';
-import { chartPadding, TITLE_HEIGHT_PX, TOOLBAR_HEIGHT_PX } from './layout';
-import { DEFAULT_HEIGHT_PX } from './registry';
+import { TITLE_HEIGHT_PX, TOOLBAR_HEIGHT_PX } from '../../layout';
+import { DEFAULT_HEIGHT_PX } from '../../registry';
+import { chartPadding } from './padding';
 
 const FONT = 'Inter, Helvetica, Arial, sans-serif';
 /** The space that the Renderer keeps on each side of the gauge chart. */

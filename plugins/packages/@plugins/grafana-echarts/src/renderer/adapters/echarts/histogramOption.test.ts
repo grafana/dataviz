@@ -1,8 +1,8 @@
 import { fixtureSpec } from 'test/rendererFixtures';
 import { migrateHistogramOption } from './histogramOption';
-import { PANELS } from './panels';
-import { parseSpec } from './parseSpec';
-import { preparePanel } from './toPanelProps';
+import { parseSpec } from '../../parseSpec';
+import { preparePanel } from '../../toPanelProps';
+import { ECHARTS_ADAPTERS } from './index';
 
 describe('migrateHistogramOption', () => {
   it('changes the histogram switch to the histogram series type, and removes the switch', () => {
@@ -30,7 +30,7 @@ describe('preparePanel', () => {
       throw new Error(parsed.error.message);
     }
     expect(parsed.spec.panel.options).toMatchObject({ histogram: true });
-    const { options } = preparePanel(parsed.spec, PANELS[parsed.spec.panel.type]).props;
+    const { options } = preparePanel(parsed.spec, ECHARTS_ADAPTERS[parsed.spec.panel.type]).props;
     expect(options).toMatchObject({ seriesType: 'histogram' });
     expect(options).not.toHaveProperty('histogram');
   });

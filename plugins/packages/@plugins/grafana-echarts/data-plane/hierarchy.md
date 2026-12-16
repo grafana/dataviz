@@ -1,23 +1,25 @@
 # Hierarchy model
 
 The hierarchy model is a **value-weighted tree**: every node has a name and a
-number, and children nest inside their parent. It backs the two render variants
+number, and children nest inside their parent. It backs the three render variants
 of the hierarchy family panel:
 
 - **Treemap** (nested rectangles, the panel default) — `getTreemapSeries` in
   `src/lib/echarts/options/hierarchy.ts`
 - **Sunburst** (radial rings) — `getSunburstSeries` in the same file
+- **Flame graph** (one row for each level) — `getFlameGraphSeries` in
+  `src/lib/echarts/options/flameGraph.ts`
 
-Both variants are built by the same chart module
+The variants are built by the same chart module
 (`src/lib/echarts/charts/hierarchy.ts`), which picks the variant from the
-panel-level `ctx.seriesType`, and both consume one converter,
+panel-level `ctx.seriesType`, and all consume one converter,
 `frameToHierarchy` (`src/lib/echarts/converters/hierarchy.ts`). The converter
 returns a chart-agnostic model — `HierarchyData` (`{ roots: HierarchyNode[] }`)
 where each `HierarchyNode` is `{ name, value, self?, children? }`.
 
 ECharts also has a `tree` series, and `'tree'` is a member of the `SeriesType`
 union in `src/editor/types.ts`, but **no tree chart module ships**:
-`hierarchySeriesTypes` is `['treemap', 'sunburst']`
+`hierarchySeriesTypes` is `['treemap', 'sunburst', 'flamegraph']`
 (`src/editor/constants.ts`) and `resolveChartModule`
 (`src/lib/echarts/charts/registry.ts`) throws for any unregistered type. The
 reason is a property of the ECharts series, not of the data — see
@@ -278,6 +280,23 @@ after it style the rings from centre outward. The plugin does not set `levels`
 and sets `nodeClick: false`, so there is no drill-down and no return-to-parent
 ring.
 
+### `series.custom.data` for the flame graph
+
+ECharts has no flame graph series. `getFlameGraphSeries` calculates the bars from
+the tree and the width of the plot, and gives a `custom` series one data item for
+each bar. A frame under 0.5 px, and each frame below it, is not a data item. Thus
+the cost of a draw follows the bars that the user sees and not the rows of the
+profile. A new width or a new zoom calculates the bars again.
+
+The items have the order of the data, so the Sort option does not apply. Each item
+has the path of its names as its `id`, which is also the zoom state.
+
+A canvas that is larger than the browser can draw stays blank, so the chart
+stops at the levels that fit at the width and the pixel ratio of the panel, with
+a notice (`getFlameGraphViewport`). The color scheme of the field colors the
+frames (`makeFlameGraphColor`): the classic palette by the package of each
+frame, as core, and each other scheme as the treemap.
+
 ### `series.tree.data` — why there is no tree chart
 
 Two reasons, both about the series rather than the frame:
@@ -330,10 +349,9 @@ ECharts surface.
   (see the stack walk above), not as an error or a no-data view.
 - **`self` is decorative.** It is carried onto the ECharts item and printed in
   the tooltip, and nothing else. The diff-profile fields documented in the
-  [flame graph spec](./flame-graph.md), `valueRight` and `selfRight`, are
-  **unimplemented**. Neither name occurs anywhere in `src/`. Comparison
-  profiles render as their baseline side only. Treemap and sunburst support
-  the flame-graph frame, but the plugin has no custom flame renderer.
+  [flame graph spec](./flame-graph.md), `valueRight` and `selfRight`, are added
+  to `value` and `self`, as core does, so each chart draws the sum of both
+  profiles. Only the flame graph shows the change of each frame.
 - **First numeric field only** on the flat path, matching pie. Extra numeric
   fields are dropped rather than becoming a second level or a second series.
 - **Levels come from names, not from frame metadata.** The data plane has no
@@ -343,8 +361,8 @@ ECharts surface.
 - **A parent is a sum.** The flat path sums the leaves into the parent, also
   for a value where a sum has no meaning (a percent, a mean). A by-value Color
   scheme colors the parent from that sum.
-- **Field `config.unit` and display processing** apply to the tooltip via the
-  panel's `formatValue`, but node labels drawn inside the chart are ECharts'
+- **Field `config.unit` and display processing** of the first value field apply to
+  the tooltip, but node labels drawn inside the chart are ECharts'
   own, until the Labels option has Value or Percent. Then the plugin sets
   `label.formatter`, and the value has the unit of the field.
 - **Depth is capped visually.** `leafDepth` (default 5) means a profile deeper than five

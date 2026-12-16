@@ -235,6 +235,9 @@ export function parseSpec(input: unknown): ParseResult {
         options: isObject(panel.options) ? panel.options : {},
         fieldConfig: toFieldConfig(panel.fieldConfig),
         targetRefIds,
+        heatmapRefIds: toTargetRefIds(
+          Array.isArray(panel.targets) ? panel.targets.filter((t) => isObject(t) && t.format === 'heatmap') : []
+        ),
       },
       data: { ...data, results },
       notices: toNotices(input.notices),
