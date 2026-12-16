@@ -125,3 +125,48 @@ describe('bar style', () => {
     expect(Math.abs(after.x - time)).toBeLessThan(1);
   });
 });
+
+// Core Time series "Bar width factor" (#128): the factor of a field wins over the panel "Bar width".
+describe('bar width factor of a field', () => {
+  // The bars of one x axis with different widths have one left edge, so the field with a factor is on its own axis.
+  it.each([
+    ['first', [0.2, undefined]],
+    ['last', [undefined, 0.2]],
+  ])('draws each bar at the center of its time when the field with a factor is %s', async (_, factors) => {
+    const frame = (barWidthFactors: Array<number | undefined>) =>
+      toDataFrame({
+        fields: [
+          { name: 'time', type: FieldType.time, values: timeFrame('A', [1, 2, 3], []).fields[0].values },
+          ...barWidthFactors.map((barWidthFactor, i) => ({
+            name: `s${i}`,
+            type: FieldType.number,
+            values: [10 + i, 20 + i, 30 + i],
+            config: { custom: { barWidthFactor } },
+          })),
+        ],
+      });
+    const [panel] = barRects((await renderBars([frame([undefined])], { barWidth: 80 })).series);
+    const time = panel.x + panel.width / 2;
+    const rects = barRects((await renderBars([frame(factors)], { barWidth: 80 })).series);
+    // The two bars of the first time. The plot edge cuts the last bars, so an index does not find them.
+    const [narrow, wide] = rects
+      .filter((bar) => Math.abs(bar.x + bar.width / 2 - time) < panel.width)
+      .sort((a, b) => a.width - b.width);
+    expect(narrow.width / wide.width).toBeCloseTo(0.25, 1);
+    expect(Math.abs(wide.width - panel.width)).toBeLessThan(1);
+    expect(Math.abs(narrow.x + narrow.width / 2 - time)).toBeLessThan(1);
+    expect(Math.abs(wide.x + wide.width / 2 - time)).toBeLessThan(1);
+  });
+
+  it('keeps the edge of an aligned bar at its time', async () => {
+    const first = async (custom: Record<string, unknown>) => {
+      const frame = timeFrame('A', [1, 2, 3], [10, 20, 30]);
+      frame.fields[1].config = { custom };
+      return barRects((await renderBars([frame], { barWidth: 80 })).series)[0];
+    };
+    const center = await first({});
+    const after = await first({ barAlignment: 1, barWidthFactor: 0.2 });
+    expect(Math.abs(after.x - (center.x + center.width / 2))).toBeLessThan(1);
+    expect(after.width / center.width).toBeCloseTo(0.25, 1);
+  });
+});

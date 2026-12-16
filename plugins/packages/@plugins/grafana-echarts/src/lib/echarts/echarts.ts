@@ -136,7 +136,7 @@ registerEChartsModules([
 // registration order. See `registerEdgeLabelLayout`.
 registerEdgeLabelLayout();
 registerChordFill();
-// The core gradient modes of line series: a gradient over the plot area. See `plotGradient.ts`.
+// The core gradient modes of line series: a gradient over the plot area, or at values of the axis. See `plotGradient.ts`.
 registerLinePlotGradients();
 // The path of the cells of one color, for a binned heatmap in large mode.
 registerHeatmapCellsShape();

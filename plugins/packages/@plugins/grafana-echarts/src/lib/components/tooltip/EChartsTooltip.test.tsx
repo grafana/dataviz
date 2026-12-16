@@ -407,6 +407,50 @@ describe('EChartsTooltip', () => {
     expect(screen.queryByRole('button', { name: 'Add annotation' })).not.toBeInTheDocument();
   });
 
+  it('shows "Edit" and "Delete" on a pinned saved annotation only when the panel context permits', () => {
+    const saved = { id: '7', dashboardUID: 'dash', from: 1000, to: 1000 };
+    const annotation = { title: 'Deploy', text: 'v1', tags: ['release'], saved };
+    const editAnnotation = jest.fn();
+    const dismiss = jest.fn();
+    const onAnnotationDelete = jest.fn();
+    const can = jest.fn().mockReturnValue(true);
+    const ui = (over: Partial<EChartsTooltipState>, context: Partial<PanelContext>) => (
+      <PanelContextProvider value={context as PanelContext}>
+        <EChartsTooltip
+          state={state({ model: model({ rows: [], annotation }), ...over })}
+          dismiss={dismiss}
+          editAnnotation={editAnnotation}
+          mode={TooltipDisplayMode.Single}
+        />
+      </PanelContextProvider>
+    );
+    const permitted = { canEditAnnotations: can, canDeleteAnnotations: can };
+    const allowed = { ...permitted, onAnnotationUpdate: jest.fn(), onAnnotationDelete };
+    const buttons = () => ['Edit', 'Delete'].map((name) => screen.queryByRole('button', { name }));
+
+    // Not pinned, no permission, and an annotation with no id: no buttons.
+    const { rerender } = render(ui({}, allowed));
+    expect(buttons()).toEqual([null, null]);
+    rerender(ui({ pinned: true }, { onAnnotationDelete }));
+    expect(buttons()).toEqual([null, null]);
+    rerender(ui({ pinned: true, model: model({ rows: [], annotation: { tags: [] } }) }, allowed));
+    expect(buttons()).toEqual([null, null]);
+
+    // Permission with no handler: no button, because the press would store nothing.
+    rerender(ui({ pinned: true }, permitted));
+    expect(buttons()).toEqual([null, null]);
+    rerender(ui({ pinned: true }, { ...permitted, onAnnotationDelete }));
+    expect(buttons().map((button) => button != null)).toEqual([false, true]);
+
+    rerender(ui({ pinned: true }, allowed));
+    expect(can).toHaveBeenCalledWith('dash');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(editAnnotation).toHaveBeenCalledWith(annotation);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onAnnotationDelete).toHaveBeenCalledWith('7');
+    expect(dismiss).toHaveBeenCalled();
+  });
+
   it('shows the data links of an annotation also when not pinned, as core', () => {
     const annotation = { title: 'Deploy', tags: [], sources: [{ field: fieldWithLinks(), rowIndex: 0 }] };
     renderTooltip(state({ model: model({ rows: [], annotation }) }));

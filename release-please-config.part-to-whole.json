@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
-  "bootstrap-sha": "778a51643e17a44b8fa154cee782433ea86c174a",
+  "bootstrap-sha": "aab62784112400b7bbebb5fdde2fee79d247473c",
   "separate-pull-requests": true,
   "include-component-in-tag": true,
   "include-v-in-tag": true,
@@ -37,8 +37,8 @@
   "packages": {
     "plugins/packages/@plugins/grafana-echarts": {
       "release-type": "simple",
-      "component": "grafana-echartsparttowhole-panel",
-      "package-name": "grafana-echartsparttowhole-panel",
+      "component": "piechart",
+      "package-name": "piechart",
       "changelog-path": "src/modules/part-to-whole/CHANGELOG.md",
       "extra-files": [{ "type": "json", "path": "src/modules/part-to-whole/package.json", "jsonpath": "$.version" }],
       "exclude-paths": [

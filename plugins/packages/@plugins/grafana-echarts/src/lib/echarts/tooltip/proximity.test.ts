@@ -13,7 +13,13 @@ import {
   toDataFrame,
   type ValueFormatter,
 } from '@grafana/data';
-import { LegendDisplayMode, StackingMode, TooltipDisplayMode, type VizLegendOptions } from '@grafana/schema';
+import {
+  GraphTransform,
+  LegendDisplayMode,
+  StackingMode,
+  TooltipDisplayMode,
+  type VizLegendOptions,
+} from '@grafana/schema';
 import { seriesTypePath } from 'editor/constants';
 import { cartesianChartModule } from 'lib/echarts/charts/cartesian';
 import { type ChartContext } from 'lib/echarts/charts/types';
@@ -301,6 +307,27 @@ describe('findHoveredPoint', () => {
       seriesIndex: 1,
       dataIndex: 3,
     });
+  });
+
+  it('finds a "Constant" line at a time that is not the time of its first value', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: TIMES },
+        { name: 'a', type: FieldType.number, values: [40, 50, 60, 50, 40] },
+        {
+          name: 'limit',
+          type: FieldType.number,
+          values: [4, 7, 2, 9, 1],
+          config: { custom: { transform: GraphTransform.Constant } },
+        },
+      ],
+    });
+    const mounted = mount([frame]);
+    chart = mounted.chart;
+    // On the line (the first value, 4) at the second time. The series draws no point there.
+    const [x, y] = chart.convertToPixel({ seriesIndex: 1 }, [TIMES[1], 4]) as number[];
+
+    expect(findHoveredPoint(chart, { x, y }, mounted.series)).toMatchObject({ seriesIndex: 1, dataIndex: 1 });
   });
 
   describe('drawn data', () => {

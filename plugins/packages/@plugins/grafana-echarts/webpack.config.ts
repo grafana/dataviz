@@ -48,6 +48,7 @@ const standalonePluginKinds = [
 type StandaloneTarget = {
   id: string;
   pluginJson: string;
+  manifest?: { name?: string; description?: string };
   standalone?: { key: string; readme: string };
 };
 
@@ -128,7 +129,7 @@ const standaloneCopyPatterns = (manifest: PluginManifest, moduleDirectory: strin
   }
 
   return [
-    { from: `${moduleDirectory}/plugin.json`, to: 'plugin.json' },
+    { from: `${moduleDirectory}/plugin.json`, to: 'plugin.json', transform: () => JSON.stringify(manifest, null, 2) },
     ...assetPaths.map((assetPath) => ({ from: `${moduleDirectory}/${assetPath}`, to: assetPath })),
     {
       from: readme,
@@ -220,7 +221,15 @@ const pluginConfig = async (env: Env): Promise<Configuration> => {
   const appDistDir = env.withRelations ? APP_DEV_DIST_DIR : DIST_DIR;
   const rootManifest = readJson<PluginManifest>(path.resolve(process.cwd(), 'src/plugin.json'));
   const standaloneManifest = target
-    ? readJson<PluginManifest>(path.resolve(process.cwd(), target.pluginJson))
+    ? (() => {
+        const source = readJson<PluginManifest>(path.resolve(process.cwd(), target.pluginJson));
+        return {
+          ...source,
+          id: target.id,
+          name: target.manifest?.name ?? source.name,
+          info: { ...source.info, description: target.manifest?.description ?? source.info?.description },
+        };
+      })()
     : rootManifest;
   // Each standalone panel owns its version independently of the app package.
   const standalonePackage = readJson<PackageMetadata>(

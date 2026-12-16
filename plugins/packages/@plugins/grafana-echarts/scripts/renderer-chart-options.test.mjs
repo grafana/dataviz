@@ -24,7 +24,11 @@ const problemsAfter = (change) => {
 const option = { path: 'x', description: 'An option', tier: 'default', schema: { type: 'boolean' } };
 
 describe('the built plugin.json files', () => {
-  const versions = { 'app-panel': '1.0.0', 'grafana-relations-panel': '2.0.0' };
+  const versions = {
+    'app-panel': '1.0.0',
+    'grafana-relations-panel': '2.0.0',
+    'grafana-echartsparttowhole-panel': '3.0.0',
+  };
   /** The problems of a build folder with `plugin.json` files: the key is the folder of a file, from the root. */
   const problemsOf = (files) => {
     const dir = mkdtempSync(join(tmpdir(), 'panel-versions-'));
@@ -46,6 +50,15 @@ describe('the built plugin.json files', () => {
 
   test('of a standalone build pass with the version of the panel', () => {
     assert.deepEqual(problemsOf({ '': ['grafana-relations-panel', '2.0.0'] }), []);
+  });
+
+  test('checks a standalone identity against its source panel version', () => {
+    assert.deepEqual(problemsOf({ '': ['piechart', '3.0.0'] }), []);
+    assert.deepEqual(problemsOf({ '': ['piechart', '2.0.0'] }), [
+      'piechart: the built plugin.json has 2.0.0, but panels has 3.0.0',
+    ]);
+    assert.equal(chartOptionsFile().panels.piechart, undefined);
+    assert.ok(chartOptionsFile().panels['grafana-echartsparttowhole-panel']);
   });
 
   test('fail with another version, and with the placeholder of a file that is not built', () => {

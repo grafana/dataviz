@@ -96,13 +96,13 @@ export const TOOLTIP_DEFAULT_OPTIONS: Partial<OptionsWithTooltip> = {
  */
 export const heatmapSeriesTypes: HeatmapSeriesType[] = ['heatmap'];
 /**
- * Hierarchy types built from a value-weighted tree: treemap (nested rectangles)
- * and sunburst (radial rings). Both consume the same tree model, reconstructed
+ * Hierarchy types built from a value-weighted tree: treemap (nested rectangles),
+ * sunburst (radial rings) and flame graph (rows). Each consumes the same tree model, reconstructed
  * from a flame-graph nested-set frame or a flat categorical frame. Selecting the
  * hierarchy panel picks between these render variants. See
  * echarts/converters/hierarchy.ts.
  */
-export const hierarchySeriesTypes: HierarchySeriesType[] = ['treemap', 'sunburst'];
+export const hierarchySeriesTypes: HierarchySeriesType[] = ['treemap', 'sunburst', 'flamegraph'];
 /** Default of the treemap "Levels shown" option: the levels that the chart shows at one time. */
 export const HIERARCHY_LEAF_DEPTH_DEFAULT = 5;
 /**
@@ -112,6 +112,7 @@ export const HIERARCHY_LEAF_DEPTH_DEFAULT = 5;
 export const hierarchySeriesTypeOptions: Array<SelectableValue<HierarchySeriesType>> = [
   { value: 'treemap', label: 'Treemap' },
   { value: 'sunburst', label: 'Sunburst' },
+  { value: 'flamegraph', label: 'Flame graph' },
 ];
 /**
  * Grafana dataplane frame types that carry a heatmap. A frame tagged with one
@@ -125,8 +126,8 @@ export const heatmapFrameTypes: string[] = [DataFrameType.HeatmapRows, DataFrame
  * standard options already provide the threshold *steps* editor; this select
  * chooses how they are drawn (lines and/or filled regions), mirroring core
  * Grafana's time series "Show thresholds" option. The option list itself comes
- * from `@grafana/ui`'s `graphFieldOptions.thresholdsDisplayModes` (which already
- * omits the out-of-scope per-value `Series` mode); see the cartesian module.
+ * from `@grafana/ui`'s `graphFieldOptions.thresholdsDisplayModes` (which omits
+ * the schema value `series`, which core does not draw); see the cartesian module.
  */
 export const thresholdsCategoryName = 'Thresholds';
 export const thresholdsStyleModePath = 'thresholdsStyle.mode';

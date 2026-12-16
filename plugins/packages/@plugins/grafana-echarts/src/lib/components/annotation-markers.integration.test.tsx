@@ -1,6 +1,6 @@
 import { type DataFrame, DataTopic, FieldType, toDataFrame } from '@grafana/data';
 import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
 import { type CanvasRenderingContext2DEvent } from 'jest-canvas-mock';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
@@ -288,6 +288,35 @@ describe('annotation marker tooltip', () => {
     await dispatch(chart, 'mousemove', x + 42, y);
     expect(tooltipText()).toContain('Deploy');
     expect(tooltipEl()?.querySelector('[aria-label="Close"]')).not.toBeNull();
+  });
+
+  it('opens the editor with the text of a saved annotation on a click on Edit', async () => {
+    const saved = toDataFrame({
+      meta: { dataTopic: DataTopic.Annotations },
+      fields: [
+        ...annotationFrame.fields,
+        { name: 'id', type: FieldType.number, values: [7, 8] },
+        { name: 'dashboardUID', type: FieldType.string, values: ['dash', 'dash'] },
+      ],
+    });
+    // The context does not permit a new annotation: the edit form must stay open.
+    const chart = await renderTooltipPanel({
+      frames: [seriesFrame],
+      seriesType: 'line',
+      family: 'cartesian',
+      annotations: [saved],
+      options: { ...panelOptions, tooltip: { mode: TooltipDisplayMode.Single, sort: SortOrder.None } },
+      panelContext: { canEditAnnotations: () => true, onAnnotationUpdate: jest.fn() },
+    });
+    const [x, y] = markerCenter(chart, 1);
+    await dispatch(chart, 'mousemove', x, y);
+    await clickAt(chart, x, y);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+    expect(screen.getByText('Edit annotation')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Database upgrade');
+    // The edit closes the tooltip.
+    await waitFor(() => expect(tooltipEl()).toBeNull());
   });
 
   // The tooltip is a floating-ui `bottom` placement on the marker in core `AnnotationMarker`.

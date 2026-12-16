@@ -84,6 +84,11 @@ export type { HeatmapColorScalePlacement } from 'lib/echarts/options/types';
  */
 export interface PieChartLegendOptions extends VizLegendOptions {
   values?: PieLegendValue[];
+  /**
+   * Cartesian only: show the "Series visibility" filter in the legend. The path is the path of the core Time
+   * series panel, so a panel change keeps it. See `LegendSeriesFilter`.
+   */
+  enableFacetedFilter?: boolean;
 }
 
 /** Core's "Y bucket scale" (a `ScaleDistributionConfig`). Unset means "Auto": ordinal rows. */

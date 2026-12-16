@@ -287,6 +287,12 @@
         "core": { "root": "options", "path": "tooltip.maxWidth" }
       },
       {
+        "path": "legend.enableFacetedFilter",
+        "description": "Enable filter to display series based on labels or names",
+        "tier": "default",
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "text.valueSize",
         "description": "The font size of the value text, in pixels. Empty picks a size.",
         "tier": "default",
@@ -425,7 +431,7 @@
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] },
+        "schema": { "enum": ["constant", "negative-Y"] },
         "core": { "root": "fieldConfig", "path": "custom.transform" }
       },
       {
@@ -507,9 +513,9 @@
       },
       {
         "path": "custom.gradientMode",
-        "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
+        "description": "The gradient of line series and of histogram bars. Empty draws no gradient. Scheme is for lines only.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue"] },
+        "schema": { "enum": ["none", "opacity", "hue", "scheme"] },
         "core": { "root": "fieldConfig", "path": "custom.gradientMode" }
       },
       {
@@ -524,6 +530,19 @@
         "tier": "default",
         "schema": { "enum": ["auto", "always", "never"] },
         "core": { "root": "fieldConfig", "path": "custom.showPoints" }
+      },
+      {
+        "path": "custom.barWidthFactor",
+        "description": "The bar width of a bar series, as a part of the band (1 is the full band). Empty uses the panel option.",
+        "tier": "default",
+        "schema": { "type": "number", "minimum": 0.05, "maximum": 1 }
+      },
+      {
+        "path": "custom.showValues",
+        "description": "On labels each point or bar of the field. Off draws no labels. The panel option sets the default.",
+        "tier": "default",
+        "schema": { "type": "boolean" },
+        "core": { "root": "fieldConfig", "path": "custom.showValues" }
       },
       {
         "path": "custom.hideFrom",
@@ -1043,6 +1062,12 @@
         "core": { "root": "options", "path": "tooltip.maxWidth" }
       },
       {
+        "path": "legend.enableFacetedFilter",
+        "description": "Enable filter to display series based on labels or names",
+        "tier": "default",
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "text.valueSize",
         "description": "The font size of the value text, in pixels. Empty picks a size.",
         "tier": "default",
@@ -1182,7 +1207,7 @@
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] }
+        "schema": { "enum": ["constant", "negative-Y"] }
       },
       {
         "path": "custom.lineStyle",
@@ -1255,9 +1280,9 @@
       },
       {
         "path": "custom.gradientMode",
-        "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
+        "description": "The gradient of line series and of histogram bars. Empty draws no gradient. Scheme is for lines only.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue"] }
+        "schema": { "enum": ["none", "opacity", "hue", "scheme"] }
       },
       {
         "path": "custom.pointSize",
@@ -1270,6 +1295,18 @@
         "description": "Empty uses the panel option.",
         "tier": "default",
         "schema": { "enum": ["auto", "always", "never"] }
+      },
+      {
+        "path": "custom.barWidthFactor",
+        "description": "The bar width of a bar series, as a part of the band (1 is the full band). Empty uses the panel option.",
+        "tier": "default",
+        "schema": { "type": "number", "minimum": 0.05, "maximum": 1 }
+      },
+      {
+        "path": "custom.showValues",
+        "description": "On labels each point or bar of the field. Off draws no labels. The panel option sets the default.",
+        "tier": "default",
+        "schema": { "type": "boolean" }
       },
       {
         "path": "custom.hideFrom",
@@ -1730,6 +1767,12 @@
         "core": { "root": "options", "path": "tooltip.maxWidth" }
       },
       {
+        "path": "legend.enableFacetedFilter",
+        "description": "Enable filter to display series based on labels or names",
+        "tier": "default",
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "animation.enabled",
         "description": "Advanced. Animate on load and update. Off by default; costly on large datasets",
         "tier": "advanced",
@@ -1842,7 +1885,7 @@
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] }
+        "schema": { "enum": ["constant", "negative-Y"] }
       },
       {
         "path": "custom.lineStyle",
@@ -1918,9 +1961,9 @@
       },
       {
         "path": "custom.gradientMode",
-        "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
+        "description": "The gradient of line series and of histogram bars. Empty draws no gradient. Scheme is for lines only.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue"] },
+        "schema": { "enum": ["none", "opacity", "hue", "scheme"] },
         "core": { "root": "fieldConfig", "path": "custom.gradientMode" }
       },
       {
@@ -1934,6 +1977,18 @@
         "description": "Empty uses the panel option.",
         "tier": "default",
         "schema": { "enum": ["auto", "always", "never"] }
+      },
+      {
+        "path": "custom.barWidthFactor",
+        "description": "The bar width of a bar series, as a part of the band (1 is the full band). Empty uses the panel option.",
+        "tier": "default",
+        "schema": { "type": "number", "minimum": 0.05, "maximum": 1 }
+      },
+      {
+        "path": "custom.showValues",
+        "description": "On labels each point or bar of the field. Off draws no labels. The panel option sets the default.",
+        "tier": "default",
+        "schema": { "type": "boolean" }
       },
       {
         "path": "custom.hideFrom",
@@ -2447,6 +2502,12 @@
         "core": { "root": "options", "path": "tooltip.maxWidth" }
       },
       {
+        "path": "legend.enableFacetedFilter",
+        "description": "Enable filter to display series based on labels or names",
+        "tier": "default",
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "text.valueSize",
         "description": "The font size of the value text, in pixels. Empty picks a size.",
         "tier": "default",
@@ -2585,7 +2646,7 @@
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] }
+        "schema": { "enum": ["constant", "negative-Y"] }
       },
       {
         "path": "custom.lineStyle",
@@ -2658,9 +2719,9 @@
       },
       {
         "path": "custom.gradientMode",
-        "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
+        "description": "The gradient of line series and of histogram bars. Empty draws no gradient. Scheme is for lines only.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue"] }
+        "schema": { "enum": ["none", "opacity", "hue", "scheme"] }
       },
       {
         "path": "custom.pointSize",
@@ -2673,6 +2734,18 @@
         "description": "Empty uses the panel option.",
         "tier": "default",
         "schema": { "enum": ["auto", "always", "never"] }
+      },
+      {
+        "path": "custom.barWidthFactor",
+        "description": "The bar width of a bar series, as a part of the band (1 is the full band). Empty uses the panel option.",
+        "tier": "default",
+        "schema": { "type": "number", "minimum": 0.05, "maximum": 1 }
+      },
+      {
+        "path": "custom.showValues",
+        "description": "On labels each point or bar of the field. Off draws no labels. The panel option sets the default.",
+        "tier": "default",
+        "schema": { "type": "boolean" }
       },
       {
         "path": "custom.hideFrom",
@@ -3180,6 +3253,12 @@
         "schema": { "type": "integer" }
       },
       {
+        "path": "legend.enableFacetedFilter",
+        "description": "Enable filter to display series based on labels or names",
+        "tier": "default",
+        "schema": { "type": "boolean" }
+      },
+      {
         "path": "text.valueSize",
         "description": "The font size of the value text, in pixels. Empty picks a size.",
         "tier": "default",
@@ -3303,7 +3382,7 @@
         "path": "custom.transform",
         "description": "Graph styles: Transform",
         "tier": "default",
-        "schema": { "enum": ["negative-Y"] }
+        "schema": { "enum": ["constant", "negative-Y"] }
       },
       {
         "path": "custom.lineStyle",
@@ -3376,9 +3455,9 @@
       },
       {
         "path": "custom.gradientMode",
-        "description": "The gradient of line series and of histogram bars. Empty and Scheme draw no gradient.",
+        "description": "The gradient of line series and of histogram bars. Empty draws no gradient. Scheme is for lines only.",
         "tier": "default",
-        "schema": { "enum": ["none", "opacity", "hue"] }
+        "schema": { "enum": ["none", "opacity", "hue", "scheme"] }
       },
       {
         "path": "custom.pointSize",
@@ -3391,6 +3470,18 @@
         "description": "Empty uses the panel option.",
         "tier": "default",
         "schema": { "enum": ["auto", "always", "never"] }
+      },
+      {
+        "path": "custom.barWidthFactor",
+        "description": "The bar width of a bar series, as a part of the band (1 is the full band). Empty uses the panel option.",
+        "tier": "default",
+        "schema": { "type": "number", "minimum": 0.05, "maximum": 1 }
+      },
+      {
+        "path": "custom.showValues",
+        "description": "On labels each point or bar of the field. Off draws no labels. The panel option sets the default.",
+        "tier": "default",
+        "schema": { "type": "boolean" }
       },
       {
         "path": "custom.hideFrom",

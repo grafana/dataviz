@@ -1,6 +1,7 @@
 // The frames of the viz spec as the `PanelData` of the panel (`spec.11` to `spec.13`).
 import { type DataFrame, dataFrameFromJSON, DataTopic, dateTime, LoadingState, type TimeRange } from '@grafana/data';
 import { of } from 'rxjs';
+import { classicHistogramRows } from './classicHistogram';
 import { frameWithoutCallOuts } from './callOuts';
 import { type PanelEntry } from './panels';
 import { orderedResults } from './results';
@@ -8,6 +9,7 @@ import { type VizSpec } from './vizSpec';
 
 /** The parts of `PanelData` that come from the viz spec. The field overrides are applied in `toPanelProps`. */
 export interface SpecData {
+  classicHistogram?: { unit?: string };
   state: LoadingState;
   series: DataFrame[];
   annotations: DataFrame[];
@@ -57,21 +59,32 @@ export function runSystemTransformations(entry: PanelEntry, series: DataFrame[])
  * https://grafana.com/developers/plugin-tools/key-concepts/data-frames
  */
 export function toSpecData(spec: VizSpec, entry: PanelEntry): SpecData {
-  const frames = orderedResults(spec.panel.targetRefIds, spec.data.results).flatMap(([refId, result]) =>
-    result.frames.map((json) => {
+  const annotations: DataFrame[] = [];
+  let classicHistogram: SpecData['classicHistogram'];
+  const rows = orderedResults(spec.panel.targetRefIds, spec.data.results).flatMap(([refId, result]) => {
+    const series: DataFrame[] = [];
+    for (const json of result.frames) {
       const frame = frameWithoutCallOuts(dataFrameFromJSON(json));
-      // `spec.11`: each frame keeps its refId.
-      return frame.refId ? frame : { ...frame, refId };
-    })
-  );
-  const isAnnotation = (frame: DataFrame) => frame.meta?.dataTopic === DataTopic.Annotations;
+      const output = frame.meta?.dataTopic === DataTopic.Annotations ? annotations : series;
+      output.push(frame.refId ? frame : { ...frame, refId });
+    }
+    if (entry.family !== 'heatmap' || !spec.panel.heatmapRefIds?.includes(refId)) {
+      return series;
+    }
+    const converted = classicHistogramRows(series);
+    if (converted !== series) {
+      const metric = series[0].fields[1].labels?.__name__ ?? series[0].meta?.executedQueryString?.split('\n')[0];
+      const unit = metric?.match(/_(seconds|bytes)_bucket\b/)?.[1];
+      const inferred = unit === 'seconds' ? 's' : unit;
+      classicHistogram = { unit: classicHistogram && classicHistogram.unit !== inferred ? undefined : inferred };
+    }
+    return converted;
+  });
   return {
+    classicHistogram,
     state: LoadingState.Done,
-    series: runSystemTransformations(
-      entry,
-      frames.filter((frame) => !isAnnotation(frame))
-    ),
-    annotations: frames.filter(isAnnotation),
+    series: runSystemTransformations(entry, rows),
+    annotations,
     timeRange: toTimeRange(spec.data.range),
   };
 }

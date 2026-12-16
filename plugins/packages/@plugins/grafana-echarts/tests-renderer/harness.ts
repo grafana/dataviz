@@ -24,9 +24,11 @@ export interface HarnessOptions {
   onAnnotate?: boolean;
   /** The App gives `toolbarStart`, an element with one button. */
   toolbarStart?: boolean;
+  /** The App gives `toolbarEnd`, an element with one button of this width in px. */
+  toolbarEnd?: number;
   /** The test App: `table` is `scripts/renderer-harness/table.mjs`, and `spec` is its options. */
   bundle?: 'app' | 'table';
-  /** `false`: the `table` App does not replace `localStorage`. */
+  /** `false`: the App does not replace `localStorage` (`renderer.112`). */
   storageShim?: boolean;
 }
 
@@ -39,12 +41,13 @@ export function harnessPage(
     onMessage,
     onAnnotate,
     toolbarStart,
+    toolbarEnd,
     globalStyles,
     bundle = 'app',
     storageShim,
   }: HarnessOptions = {}
 ) {
-  const options = { size, onRefresh, onMessage, onAnnotate, toolbarStart, globalStyles, storageShim };
+  const options = { size, onRefresh, onMessage, onAnnotate, toolbarStart, toolbarEnd, globalStyles, storageShim };
   const inner = sandboxDocument(spec, bundleText(bundle), options);
   const srcdoc = inner.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   return `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
