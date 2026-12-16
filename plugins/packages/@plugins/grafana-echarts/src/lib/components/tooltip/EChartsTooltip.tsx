@@ -27,6 +27,7 @@ import {
   type TooltipRow,
   type TooltipSource,
 } from 'lib/echarts/tooltip/types';
+import { isEmptyTooltipModel } from 'lib/echarts/tooltip/model';
 import React, { useContext, useLayoutEffect, useRef } from 'react';
 import { TooltipActionContext } from './tooltipActionContext';
 import { AnnotationTooltipContent } from './AnnotationTooltipContent';
@@ -351,8 +352,7 @@ export const EChartsTooltip: React.FC<Props> = ({
     return null;
   }
 
-  const hasHeader = model.header != null && (model.header.label !== '' || model.header.value !== '');
-  if (!hasHeader && model.rows.length === 0) {
+  if (isEmptyTooltipModel(model)) {
     return null;
   }
 

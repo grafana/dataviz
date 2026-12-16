@@ -315,6 +315,26 @@ function createHideOverride(keptNames: string[]): SystemConfigOverrideRule {
   };
 }
 
+/**
+ * Names with only the Legend toggle of "Hide in area": the series draws and has no legend item. A legend action
+ * keeps them in the kept names, because the user cannot show them again from the legend.
+ */
+// shortcut: reads `byName` rules only, read the fields when a `byRegexp` or `byType` rule must also keep its series.
+function getLegendOnlyHiddenNames(fieldConfig: FieldConfigSource): string[] {
+  const names = new Set<string>();
+  for (const rule of fieldConfig.overrides) {
+    const name = matcherName(rule);
+    const value: unknown = rule.properties.find((p) => p.id === HIDE_FROM_PROP_ID)?.value;
+    // Not `isHideSeriesConfig`: a panel JSON that a person wrote can have only the `legend` key.
+    if (name !== undefined && typeof value === 'object' && value !== null) {
+      const legendOnly = 'legend' in value && value.legend === true && !('viz' in value && value.viz);
+      // A rule at the end wins, as in Grafana.
+      legendOnly ? names.add(name) : names.delete(name);
+    }
+  }
+  return [...names];
+}
+
 /** Names the `hideSeriesFrom` override keeps visible (its `byNames` list). */
 function getKeptNames(rule: ConfigOverrideRule): string[] {
   const options: unknown = rule.matcher.options;
@@ -326,8 +346,13 @@ function getKeptNames(rule: ConfigOverrideRule): string[] {
 
 /** Whether the `hideSeriesFrom` override actually hides from the viz. */
 function overrideHidesViz(rule: ConfigOverrideRule): boolean {
+  return overrideHidesFrom(rule, 'viz');
+}
+
+/** Whether the `custom.hideFrom` property of `rule` sets the toggle of `area`. */
+function overrideHidesFrom(rule: ConfigOverrideRule, area: keyof HideSeriesConfig): boolean {
   const value: unknown = rule.properties.find((p) => p.id === HIDE_FROM_PROP_ID)?.value;
-  return isHideSeriesConfig(value) && value.viz;
+  return isHideSeriesConfig(value) && value[area] === true;
 }
 
 /** Whether the saved `hideSeriesFrom` override (a legend click or the legend filter) hides series from the viz. */
@@ -341,8 +366,21 @@ export function hasHideSeriesOverride(fieldConfig: FieldConfigSource): boolean {
  * field name (mirroring Grafana's `byName` matcher, which matches the field name
  * or its display name), not just the display title.
  */
-export function isSeriesHiddenByName(fieldConfig: FieldConfigSource, name: string): boolean {
-  return fieldConfig.overrides.some((rule) => matcherName(rule) === name && overrideHidesViz(rule));
+export function isSeriesHiddenByName(
+  fieldConfig: FieldConfigSource,
+  name: string,
+  // Row/series families read `legend` and `tooltip` here too: a row has no field for Grafana to set the toggle on.
+  area: keyof HideSeriesConfig = 'viz'
+): boolean {
+  // The last override that names the series and has `custom.hideFrom` gives the value: Grafana applies the
+  // overrides in order, and each one replaces the whole value. A later one with the toggle off shows the series again.
+  let hidden = false;
+  for (const rule of fieldConfig.overrides) {
+    if (matcherName(rule) === name && rule.properties.some((p) => p.id === HIDE_FROM_PROP_ID)) {
+      hidden = overrideHidesFrom(rule, area);
+    }
+  }
+  return hidden;
 }
 
 /**
@@ -419,9 +457,12 @@ export function toggleSeriesVisibilityConfig(
   seriesNames: string[]
 ): FieldConfigSource {
   // SetExactly (the legend filter): `label` is the full list of visible series, or `null` to show each series.
+  const legendOnly = getLegendOnlyHiddenNames(fieldConfig);
+  const hideAllExcept = (kept: string[]) => createHideOverride([...new Set([...kept, ...legendOnly])]);
+
   if (mode === SeriesVisibilityChangeMode.SetExactly) {
     const rest = fieldConfig.overrides.filter((rule) => !isHideSeriesOverride(rule));
-    return { ...fieldConfig, overrides: label === null ? rest : [...rest, createHideOverride([label].flat())] };
+    return { ...fieldConfig, overrides: label === null ? rest : [...rest, hideAllExcept([label].flat())] };
   }
 
   // A legend item click always sends a single series name; ignore anything else.
@@ -441,20 +482,20 @@ export function toggleSeriesVisibilityConfig(
       mode === SeriesVisibilityChangeMode.ToggleSelection
         ? [label]
         : seriesNames.filter((name) => (name === label) === hidden.has(name));
-    return { ...fieldConfig, overrides: [...overrides, createHideOverride(kept)] };
+    return { ...fieldConfig, overrides: [...overrides, hideAllExcept(kept)] };
   }
 
   const overridesCopy = [...overrides];
   const [current] = overridesCopy.splice(currentIndex, 1);
 
   if (mode === SeriesVisibilityChangeMode.ToggleSelection) {
-    const existing = getKeptNames(current);
+    const existing = getKeptNames(current).filter((name) => !legendOnly.includes(name));
     // Clicking the already-isolated series restores all series.
     if (existing.length === 1 && existing[0] === label) {
       return { ...fieldConfig, overrides: overridesCopy };
     }
 
-    return { ...fieldConfig, overrides: [...overridesCopy, createHideOverride([label])] };
+    return { ...fieldConfig, overrides: [...overridesCopy, hideAllExcept([label])] };
   }
 
   // AppendToSelection: flip the clicked series in/out of the kept set.
@@ -463,9 +504,10 @@ export function toggleSeriesVisibilityConfig(
   // Everything kept again => nothing hidden => drop the override. A series that a manual `byName` override hides
   // is never in the kept names (see above), so it does not hold the override.
   const hidesNothing = seriesNames.every((name) => next.includes(name) || isSeriesHiddenByName(fieldConfig, name));
-  if (next.length >= seriesNames.length || hidesNothing) {
+  // No compare of lengths: the kept names can hold a series with no legend item, which is not in `seriesNames`.
+  if (hidesNothing) {
     return { ...fieldConfig, overrides: overridesCopy };
   }
 
-  return { ...fieldConfig, overrides: [...overridesCopy, createHideOverride(next)] };
+  return { ...fieldConfig, overrides: [...overridesCopy, hideAllExcept(next)] };
 }

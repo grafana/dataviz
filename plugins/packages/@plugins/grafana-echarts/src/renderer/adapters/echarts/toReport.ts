@@ -7,34 +7,27 @@ import { type ChartReportSource } from 'lib/components/chartReportContext';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { readGridRect } from 'lib/echarts/touchNav';
 import { isObject } from 'lib/grafana/panelChange/objects';
-import chartOptionLists from './chartOptions.json';
+import { type ReportInput } from '../../adapter';
+import chartOptionLists from '../../chartOptions.json';
 
 const MAX_SERIES = constants.maxReportSeries.value;
 const MAX_VALUE_CHARS = constants.maxMessageValueChars.value;
 
-export interface ReportInput {
-  source: ChartReportSource;
-  /** `panel.type` and `panel.options` of the viz spec, as the spec gives them. */
-  panelType: string;
-  specOptions: Record<string, unknown>;
-  specFieldConfig: Record<string, unknown>;
-  /** The options and the field config defaults after the defaults of the panel. */
-  options: Record<string, unknown>;
-  fieldDefaults: Record<string, unknown>;
-  theme: GrafanaTheme2;
-}
+/** What the chart report reads from the last draw of each `render` call (`renderer.102`). `EChartsPanel` sets it. */
+export const reportSources = new WeakMap<object, ChartReportSource>();
 
 export function chartReport(input: ReportInput): string {
-  const chart = input.source.chart.current;
-  if (!chart) {
+  const source = reportSources.get(input.session);
+  const chart = source?.chart.current;
+  if (!source || !chart) {
     throw new Error('toReport: the chart has no instance');
   }
-  const items = reportItems(input.source);
+  const items = reportItems(source);
   return [
     optionsLine(input),
     ...axisLines(chart, items),
     ...seriesLines(chart, items, input.theme),
-    `Legend: ${input.source.legendShown ? 'shown' : 'not shown'}`,
+    `Legend: ${source.legendShown ? 'shown' : 'not shown'}`,
     plotLine(chart),
   ].join('\n');
 }

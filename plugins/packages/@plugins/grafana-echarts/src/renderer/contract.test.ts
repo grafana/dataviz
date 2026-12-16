@@ -4,7 +4,7 @@ import panelTypes from '@grafana/viz-contract/registry/panel-types.json';
 import fs from 'node:fs';
 import path from 'node:path';
 import { allFixtureSets, FIXTURES_DIR, fixtureSets } from 'test/rendererFixtures';
-import { PANELS } from './panels';
+import { ADAPTERS } from './adapters';
 import { PANEL_IDS } from './registry';
 
 const sets = fixtureSets();
@@ -55,11 +55,12 @@ describe('viz contract', () => {
     expect(chartTypes.charts.filter((chart) => !ids.has(chart.panel))).toEqual([]);
   });
 
-  it('has one panel of this package for each panel type', () => {
-    expect([...PANEL_IDS].sort()).toEqual(pluginIds);
+  // A panel type can have an adapter with no `plugin.json` in this package, so the other direction is not a rule.
+  it('has a panel type for each panel of this package', () => {
+    expect(pluginIds.filter((id) => !PANEL_IDS.includes(id))).toEqual([]);
   });
 
-  it('has one Renderer panel for each panel type', () => {
-    expect(Object.keys(PANELS).sort()).toEqual([...PANEL_IDS].sort());
+  it('has one adapter for each panel type', () => {
+    expect(Object.keys(ADAPTERS).sort()).toEqual([...PANEL_IDS].sort());
   });
 });

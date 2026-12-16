@@ -4,6 +4,8 @@ import {
   denseCellsFrame,
   leRowsFrame,
   namedRowsFrame,
+  oneFieldFrames,
+  oneFieldLeFrames,
   renderHeatmap,
   sparseCellsFrame,
   wideSparseCellsFrame,
@@ -39,6 +41,18 @@ describe('heatmap core parity canvas', () => {
       });
       expect(cells).toMatchCanvasSnapshot(context, { width, height });
     });
+  });
+
+  it('one row for each one-field frame', async () => {
+    const { cells, context } = await renderCells(oneFieldFrames, {});
+    expect(cells).toMatchCanvasSnapshot(context, { width, height });
+  });
+
+  it('one row for each one-field le frame on the linear scale', async () => {
+    const { cells, context } = await renderCells(oneFieldLeFrames, {
+      rowsFrame: { yBucketScale: { type: 'linear' } },
+    });
+    expect(cells).toMatchCanvasSnapshot(context, { width, height });
   });
 
   describe('dense cells (calculate from data output)', () => {

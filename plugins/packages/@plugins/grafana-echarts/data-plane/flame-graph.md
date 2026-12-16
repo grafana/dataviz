@@ -11,18 +11,17 @@ data frame in a **nested set model**.
 
 > **Implemented.** This plugin consumes these frames: `frameToHierarchy`
 > (`src/lib/echarts/converters/hierarchy.ts`) rebuilds the call tree from the
-> nested set and renders it as a **treemap** or **sunburst** — see
+> nested set and renders it as a **treemap**, **sunburst** or **flame graph** — see
 > [hierarchy.md](./hierarchy.md). This doc describes the **input frame format**;
 > the hierarchy doc describes the tree model and the charts. ECharts has no native
-> flame/icicle series, so the classic left-aligned stacked-bar layout (a `custom`
-> `renderItem` series) remains unbuilt. The plugin does not include a custom flame
-> renderer.
+> flame graph series, so the flame graph is a `custom` series
+> (`src/lib/echarts/options/flameGraph.ts`).
 
 Live examples ship in `provisioning/dashboards/hierarchy.json` ("ECharts
 Hierarchy treemap and sunburst"): _Treemap (flame-graph nested set)_ and
 _Sunburst (flame-graph nested set)_ build the frame from TestData CSV content and
-are detected by field shape, while _Treemap (TestData flame graph)_ uses
-TestData's built-in `flame_graph` scenario, which carries the real
+are detected by field shape, while _Treemap (TestData flame graph)_ and
+_Flame graph (TestData flame graph)_ use TestData's built-in `flame_graph` scenario, which carries the real
 `meta.preferredVisualisationType` signal and an enum `label` field.
 
 Field names below come from Grafana's flame graph data transform
@@ -77,11 +76,13 @@ top table show baseline, comparison, and diff values.
 Both diff fields must be present together — supplying only one is a malformed
 frame.
 
-> **Spec only.** `valueRight` and `selfRight` are documented here for
-> completeness but are **not read anywhere in `src/`**: `flameGraphToRoots`
-> (`src/lib/echarts/converters/hierarchy.ts`) resolves only `level`, `value`,
-> `self`, and `label`, so a diff profile currently renders as its baseline side
-> alone.
+> **Read as core reads them.** In a diff profile, `value` and `self` are the
+> values of the baseline profile. When the frame has both diff fields,
+> `flameGraphToRoots` (`src/lib/echarts/converters/hierarchy.ts`) adds
+> `valueRight` and `selfRight` to them, as core Flame graph does, so each chart
+> draws the sum of both profiles. The flame graph also colors each frame by the
+> change of its share, and its tooltip shows the baseline, the comparison and
+> the change.
 
 ## Example
 

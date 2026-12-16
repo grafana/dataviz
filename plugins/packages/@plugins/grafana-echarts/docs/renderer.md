@@ -4,6 +4,15 @@ The Renderer is one ES module that draws a viz spec with the panels of this pack
 
 The rules come from the viz contract, the `@grafana/viz-contract` npm package from [grafana/viz-contract](https://github.com/grafana/viz-contract). The package is a dependency in `package.json`, and its version is the version of the contract, so `pnpm install` gets it. This repository has no copy of the contract. The source code is in `src/renderer/`.
 
+## Shell and adapters
+
+The source code has two parts.
+
+- **The shell** is each file in `src/renderer/` that is not in `src/renderer/adapters/`. It does what the contract specifies for each panel: the viz spec checks, the frames, the field overrides, the theme, the size, the toolbar, the refresh, the title, the notices, the error and no-data views, the states, and `render`, `update`, `toImage`, `toReport` and `destroy`. It has no code of a visualization. `shell.test.ts` fails if a shell file imports ECharts, `lib/echarts`, `modules/` or an adapter.
+- **An adapter** draws one panel type. `src/renderer/adapter.ts` is its interface: the panel plugin (for the option defaults and the field config registry), a function that draws the panel, and four optional parts. These are a step that runs before the field overrides and can give notices, the system transformations, the image of a canvas for `toImage`, and the chart report for `toReport`. An adapter calls `onReady` when a draw is complete, and it keeps its interaction state by the `session` key of the handle. An adapter needs no `plugin.json`.
+
+`src/renderer/adapters/index.ts` is the list of the adapters of the bundle, by `panel.type`. `index.ts` gives this list to the shell. `src/renderer/adapters/echarts/` has the ECharts adapters: the series type, the `series-truncated` cut, the legend changes of the user, the geo notices and the chart report. To add a visualization, add a directory in `src/renderer/adapters/` and add its adapters to the list.
+
 ## The module
 
 The module has three exports. Their types are in `renderer-api.d.ts` of the contract package (`@grafana/viz-contract/renderer-api`).
@@ -41,7 +50,7 @@ The user can hide, show and color the items of the legend. The Renderer keeps th
 - An SVG image cannot load a font from a URL. If the font of the App is not a `data:` URL and is not installed, the text of the image has the fallback font.
 - If the browser does not let a page read a canvas that has an SVG `foreignObject`, the promise rejects.
 
-`toReport()` gives a promise of the chart report: a text of the chart on screen, for the model (`renderer.102` to `renderer.110`). It has the options line, the axis lines, the series lines, the legend line and the plot line. The promise rejects as the promise of `toImage` does. `src/renderer/toReport.ts` reads these parts:
+`toReport()` gives a promise of the chart report: a text of the chart on screen, for the model (`renderer.102` to `renderer.110`). It has the options line, the axis lines, the series lines, the legend line and the plot line. The promise rejects as the promise of `toImage` does, and for an adapter with no report. The adapter makes the report: `src/renderer/adapters/echarts/toReport.ts` reads these parts:
 
 - The options: the options and the field config defaults after the defaults of the panel, with the paths of the chart in `chartOptions.json`.
 - The axes: the extent of each scale in the model of ECharts. ECharts has no public API for it.
@@ -187,7 +196,9 @@ The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candl
 - `custom.thresholdsStyle.mode`: the core option is `custom.thresholdsStyle`, an object.
 - `custom.pointSize`: with no value, the Renderer and core Time series draw points of different sizes. The other core panels do not have it.
 - `custom.barWidthFactor`: with no value, the Renderer draws the bar width of the panel, and core Time series draws 0.6. The other core panels do not have it.
-- The bar options in a `timeseries` and a `candlestick`: `xField`, `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.- `barWidth`, `barRadius` and `xTickRotate` in a `barchart`: core Bar chart has other units or another name, and nobody compared them.
+- The bar options in a `timeseries` and a `candlestick`: `xField`, `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.
+- `barWidth` and `xTickRotate` in a `barchart`: core Bar chart has another unit or another name, and nobody compared them.
+- `barRadius` in a `barchart`: it is in px, and core Bar chart sets a share of the bar width. See the [Bar chart parity doc](../src/modules/cartesian/parity/barchart.md).
 - `xTickRotate` in a `histogram`: core Histogram does not have it.
 - The line options in a `barchart`, a `histogram` and a `candlestick`: `custom.transform`, `custom.lineStyle`, `custom.spanNulls`, `custom.fillBelowTo`, `custom.lineInterpolation`, `custom.showPoints` and `custom.showValues`. Core Bar chart and core Histogram do not have them, and nobody compared them with core Candlestick.
 - `custom.barAlignment` in a `barchart`, a `histogram` and a `candlestick`: the cartesian panel reads it only for bars on a time axis, and the three core panels do not have it.
@@ -299,6 +310,8 @@ These differences are not rules of the `pending` list:
 
 - The version of a panel (`delivery.23`): the Renderer build reads the version from the sources of the plugin build, not from a built `plugin.json`, because it does not build the plugins. The check of `delivery.24` reads the built files. For a panel that is released on its own, the version is the version of its standalone build, not of its copy in the app build. `delivery.23` does not say which build to read.
 - The `error-unsupported-panel-type` set of contract 1.38.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
+
+- For heatmap panels (`spec.10`, `spec.11`), the Renderer converts each target with format `heatmap` separately. For one set of cumulative Prometheus buckets, it aligns samples by time and subtracts adjacent buckets to form heatmap rows. A missing sample gives a null cell. The bucket metric supplies a default axis unit of seconds or bytes when identifiable. An explicit axis unit takes precedence. [grafana/viz-contract#191](https://github.com/grafana/viz-contract/issues/191).
 
 This difference has a test that fails when the difference is fixed:
 

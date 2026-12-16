@@ -50,8 +50,8 @@ The [shipped graph-wide contract](./graph-wide.md) describes how the Relations p
 | [part-to-whole.md](./part-to-whole.md)             | pie, funnel                                               | Any numeric field, reduced via standard `reduceOptions`          |
 | [multivariate.md](./multivariate.md)               | radar and parallel coordinates                            | Numeric, one axis per numeric field and one item per row         |
 | [multi-value.md](./multi-value.md)                 | candlestick, boxplot                                      | TimeSeriesWide / Numeric (by name convention)                    |
-| [hierarchy.md](./hierarchy.md)                     | treemap, sunburst                                         | Flame-graph nested set, or Numeric (flat fallback)               |
-| [flame-graph.md](./flame-graph.md)                 | input frame format for treemap / sunburst                 | Flame graph (out of contract — nested set)                       |
+| [hierarchy.md](./hierarchy.md)                     | treemap, sunburst, flame graph                            | Flame-graph nested set, or Numeric (flat fallback)               |
+| [flame-graph.md](./flame-graph.md)                 | input frame format for treemap / sunburst / flame graph   | Flame graph (out of contract — nested set)                       |
 | [heatmap-binned.md](./heatmap-binned.md)           | continuous-axis heatmap (custom cell series)              | Heatmap (`heatmap-rows` / `heatmap-cells`)                       |
 | [heatmap-matrix.md](./heatmap-matrix.md)           | category x category heatmap (native series)               | Numeric (wide / pivot) — _not_ the Heatmap kind                  |
 | [graph-wide-proposed.md](./graph-wide-proposed.md) | Proposed specification for each graph consumer            | `graph-wide` with a `nodes` or `edges` role                      |

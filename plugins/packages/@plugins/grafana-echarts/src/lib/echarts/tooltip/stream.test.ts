@@ -91,6 +91,15 @@ describe('buildStreamTooltipModel', () => {
     expect(model.source).toBeUndefined();
   });
 
+  it('gives an empty model for a layer with hideFromTooltip, so no tooltip shows', () => {
+    const hidden = layers.map((layer) => ({ ...layer, hideFromTooltip: layer.name === 'error' }));
+    const build = buildStreamTooltipModel(hidden, ctx);
+
+    // ECharts gives the index of the hovered layer as `dataIndex`: 1 is the `error` layer.
+    expect(build(param(1, [2000, 2, 'debug'], 'debug'))).toEqual({ header: { label: '', value: '' }, rows: [] });
+    expect(build(param(0, [1000, 1, 'debug'], 'debug')).rows).toHaveLength(1);
+  });
+
   it('reads the first param of an array (axis-trigger shape)', () => {
     const model = buildStreamTooltipModel(layers, ctx)([param(0, [1000, 1, 'debug'], 'debug')]);
 

@@ -52,7 +52,7 @@ The rendered tests of each option are in
 | Transform: negative Y                   | `custom.transform`: the bar draws below zero; labels and tooltip show the field value | Supported     |
 | Transform: constant                     | none: the Transform option has Constant, and a bar series ignores it                  | Not supported |
 | Show thresholds (thresholds style)      | per-field `thresholdsStyle.mode` (vertical marks on horizontal bars)                  | Supported     |
-| Axis placement                          | per-field `axisPlacement`                                                             | Partial       |
+| Axis placement                          | per-field `axisPlacement`; a Right field has its own axis. See "Axis placement" below | Partial       |
 | Axis: label, width, grid, color, border | `addAxisConfig`: axis `name`, label `width`, `splitLine`, series color, `axisLine`    | Supported     |
 | Axis: scale, centered zero, soft limits | log axis, symlog positions on a value axis, symmetric range, `min`/`max` functions    | Supported     |
 | Hide in area                            | `custom.hideFrom`: `viz`, `legend` and `tooltip` each hide the series from that area  | Supported     |
@@ -63,10 +63,39 @@ Both keep the full standard field-config set. Thresholds and colored value
 mappings color each bar, as core. Note the per-field `stackSeries` switch is shown
 only when a field's `seriesType` override is `bar`.
 
+## Axis placement
+
+Core rules are in `prepConfig`
+([`barchart/utils.ts`](https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/barchart/utils.ts)).
+
+| Rule                                      | Core Bar chart                               | This panel                                                     | Status   |
+| ----------------------------------------- | -------------------------------------------- | -------------------------------------------------------------- | -------- |
+| One axis for each unit                    | yes                                          | yes                                                            | Same     |
+| Right field with the unit of other fields | own axis and range on the right              | own axis and range on the right                                | Same     |
+| Left, Right                               | that side                                    | that side                                                      | Same     |
+| Horizontal bars                           | Left is the bottom, Right is the top         | Left is the bottom, Right is the top                           | Same     |
+| Auto                                      | always the left side                         | left until an axis is on the left, then right (as Time series) | Accepted |
+| Hidden on one field of a unit             | the axis shows while one field is not hidden | the first field with a placement that is not Auto decides      | Accepted |
+| Hidden on the x field                     | hides the category axis                      | no effect                                                      | Accepted |
+
+The row "Right field with the unit of other fields" is the same as core `main` only. The core change is
+[grafana/grafana#138441](https://github.com/grafana/grafana/pull/138441), merged on 2026-12-07. Grafana 13.4.0
+and earlier draw one shared axis on the right for these fields. A stacked Right field stacks only with the other
+Right fields of its unit, because a stack is on one axis.
+
+The status stays Partial because of the three accepted differences. The Auto rule is deliberate: this panel is
+also the Time series panel, and a second unit on the right keeps the tick labels of the two units apart.
+
 ## Notes / gaps
 
 - A bar axis includes zero unless Min or Max is set, as core. A line-only axis
   fits the data, as core Time series.
+- "Soft min" and "Soft max" replace the zero of a bar axis on their end, as core
+  `prepConfig`. "Centered zero" makes the data range symmetric first, then the soft
+  limits apply, as core `UPlotScaleBuilder`: a soft limit farther from zero than
+  the data moves only its own end. Accepted difference: core adds 10% of padding
+  to an end that fits the data. Here that end is the data value or the ECharts
+  tick fit.
 - The classic palette counts only the value fields, as core
   `setClassicPaletteIdxs`. A label column does not move the series colors.
 - Stacked bars from several time frames join on time first, as core, so each
@@ -75,7 +104,17 @@ only when a field's `seriesType` override is `bar`.
   a time x-axis stays continuous (core Bar chart makes it ordinal), a time field
   is the x-axis before a string field, and a second unit draws its axis on the
   right (core Bar chart draws all Auto axes on the left).
-- Bar radius is in px: ECharts has no radius relative to the bar width.
+- Accepted difference (#911): bar radius is in px. Core sets it as a share of the
+  bar width, 0 to 0.5. ECharts `itemStyle.borderRadius` of a bar takes only px,
+  and the panel has only an estimate of the bar width before layout. The drawn
+  radius is the smallest of `barRadius`, half the bar width and the bar length.
+  Thus a bar narrower than twice the radius, and not shorter than half its width,
+  has the same half circle as core 0.5. With percent stacking, core draws square
+  bars and this panel rounds the top bar. A relative radius can come later and
+  keep the px values of saved dashboards: a second option for the share, or a
+  unit that `setMigrationHandler` sets to px for saved values. The work that
+  stays is to calculate the radius from the drawn bar width after layout and
+  after each resize.
 - Auto label size cannot measure the space above the tallest bar before layout,
   so the grid keeps one label row above the bars. Core hides the labels when no
   space is left.

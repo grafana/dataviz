@@ -26,7 +26,7 @@ declare const __PLUGIN_ID__: string;
 initPluginTranslations(__PLUGIN_ID__);
 
 // Hierarchy family panel: a value-weighted tree rendered as a treemap (nested
-// rectangles) or sunburst (radial rings). Both variants share the same tree
+// rectangles), sunburst (radial rings) or flame graph (rows). The variants share the same tree
 // model, reconstructed from a flame-graph nested-set frame or a flat categorical
 // frame (see echarts/converters/hierarchy.ts). The panel-level `seriesType`
 // picks the render variant.
@@ -42,7 +42,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
     },
   })
   .setPanelOptions((builder) => {
-    // Panel-level render variant: treemap vs sunburst.
+    // Panel-level render variant: treemap, sunburst or flame graph.
     builder.addRadio({
       path: seriesTypePath,
       name: 'Chart type',
@@ -76,7 +76,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
       category: ['Hierarchy'],
       defaultValue: HIERARCHY_LEAF_DEPTH_DEFAULT,
       settings: { integer: true, min: 1, max: 10 },
-      showIf: (options) => options.seriesType !== 'sunburst',
+      showIf: (options) => options.seriesType !== 'sunburst' && options.seriesType !== 'flamegraph',
     });
 
     // The same paths, values and defaults as the pie options: one option shape for Sort and Labels in the plugin.
@@ -87,6 +87,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
       category: ['Hierarchy'],
       defaultValue: PIE_SORT_DEFAULT,
       settings: { options: pieSortOptions },
+      showIf: (options) => options.seriesType !== 'flamegraph',
     });
     // Both generic arguments are necessary: see `addPieLabelOptions`.
     builder.addMultiSelect<PieLabel, SelectFieldConfigSettings<PieLabel>>({

@@ -1,0 +1,356 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": { "type": "grafana-testdata-datasource" },
+      "description": "Hide in area: Legend, in a \"Fields with name\" override that names the slice IT. IT has no legend item and still draws. Click \"Sales\" in the legend: Sales goes, and IT stays on the chart.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "IT" },
+            "properties": [{ "id": "custom.hideFrom", "value": { "viz": false, "legend": true, "tooltip": false } }]
+          }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 8, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {
+        "seriesType": "pie",
+        "reduceOptions": { "values": true, "calcs": [] },
+        "displayLabels": ["name"],
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "category,value\nSales,43\nAdmin,25\nIT,30"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": { "fields": {}, "conversions": [{ "targetField": "value", "destinationType": "number" }] }
+        }
+      ],
+      "title": "Pie: Legend toggle on IT",
+      "type": "grafana-echartsparttowhole-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource" },
+      "description": "Hide in area: Tooltip, in a \"Fields with name\" override that names the slice Admin. Tooltip mode Single: Admin shows no tooltip. A click on Admin pins nothing, and the other slices still show their tooltip.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Admin" },
+            "properties": [{ "id": "custom.hideFrom", "value": { "viz": false, "legend": false, "tooltip": true } }]
+          }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 8, "x": 8, "y": 0 },
+      "id": 2,
+      "options": {
+        "seriesType": "pie",
+        "reduceOptions": { "values": true, "calcs": [] },
+        "displayLabels": ["name"],
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "category,value\nSales,43\nAdmin,25\nIT,30"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": { "fields": {}, "conversions": [{ "targetField": "value", "destinationType": "number" }] }
+        }
+      ],
+      "title": "Pie: Tooltip toggle on Admin (Single)",
+      "type": "grafana-echartsparttowhole-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource" },
+      "description": "The same override as the panel on the left, with tooltip mode All. The tooltip lists Sales and IT. Admin has no row.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Admin" },
+            "properties": [{ "id": "custom.hideFrom", "value": { "viz": false, "legend": false, "tooltip": true } }]
+          }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 8, "x": 16, "y": 0 },
+      "id": 3,
+      "options": {
+        "seriesType": "pie",
+        "reduceOptions": { "values": true, "calcs": [] },
+        "displayLabels": ["name"],
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "category,value\nSales,43\nAdmin,25\nIT,30"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": { "fields": {}, "conversions": [{ "targetField": "value", "destinationType": "number" }] }
+        }
+      ],
+      "title": "Pie: Tooltip toggle on Admin (All)",
+      "type": "grafana-echartsparttowhole-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource" },
+      "description": "Two overrides. Legend on the row Team B: no legend item, and the polygon still draws. Tooltip on the axis field Power: the tooltip of each row has no Power row. Click \"Team A\" in the legend: the tooltip of Team A still lists Speed and Range.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Team B" },
+            "properties": [{ "id": "custom.hideFrom", "value": { "viz": false, "legend": true, "tooltip": false } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Power" },
+            "properties": [{ "id": "custom.hideFrom", "value": { "viz": false, "legend": false, "tooltip": true } }]
+          }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 8, "x": 0, "y": 9 },
+      "id": 4,
+      "options": {
+        "seriesType": "radar",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "team,Speed,Power,Range\nTeam A,80,70,60\nTeam B,60,90,50\nTeam C,70,50,85"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "Speed", "destinationType": "number" },
+              { "targetField": "Power", "destinationType": "number" },
+              { "targetField": "Range", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "Radar: Legend toggle on Team B, Tooltip toggle on Power",
+      "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource" },
+      "description": "Hide in area: Tooltip, in a \"Fields with name\" override that names the row Team C. The polygon of Team C shows no tooltip. Team A and Team B show their tooltip.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Team C" },
+            "properties": [{ "id": "custom.hideFrom", "value": { "viz": false, "legend": false, "tooltip": true } }]
+          }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 8, "x": 8, "y": 9 },
+      "id": 5,
+      "options": {
+        "seriesType": "radar",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "team,Speed,Power,Range\nTeam A,80,70,60\nTeam B,60,90,50\nTeam C,70,50,85"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "Speed", "destinationType": "number" },
+              { "targetField": "Power", "destinationType": "number" },
+              { "targetField": "Range", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "Radar: Tooltip toggle on Team C",
+      "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource" },
+      "description": "Two overrides. Legend on the node IT: no legend item, and the tile still draws. Tooltip on the node Admin: the tile shows no tooltip. Click \"Sales\" in the legend: Sales goes, and IT stays.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "IT" },
+            "properties": [{ "id": "custom.hideFrom", "value": { "viz": false, "legend": true, "tooltip": false } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Admin" },
+            "properties": [{ "id": "custom.hideFrom", "value": { "viz": false, "legend": false, "tooltip": true } }]
+          }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 8, "x": 16, "y": 9 },
+      "id": 6,
+      "options": {
+        "seriesType": "treemap",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "category,value\nSales,43\nAdmin,25\nIT,30"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": { "fields": {}, "conversions": [{ "targetField": "value", "destinationType": "number" }] }
+        }
+      ],
+      "title": "Treemap: Legend toggle on IT, Tooltip toggle on Admin",
+      "type": "grafana-echartshierarchy-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource" },
+      "description": "Two overrides. Legend on the layer warn: no legend item, and the ribbon still draws. Tooltip on the layer info: the ribbon of info shows no tooltip.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "warn" },
+            "properties": [{ "id": "custom.hideFrom", "value": { "viz": false, "legend": true, "tooltip": false } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "info" },
+            "properties": [{ "id": "custom.hideFrom", "value": { "viz": false, "legend": false, "tooltip": true } }]
+          }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 18 },
+      "id": 7,
+      "options": {
+        "seriesType": "themeRiver",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,level,count\n2026-07-29T00:00:00Z,error,4\n2026-07-29T00:00:00Z,warn,9\n2026-07-29T00:00:00Z,info,22\n2026-07-29T01:00:00Z,error,6\n2026-07-29T01:00:00Z,warn,7\n2026-07-29T01:00:00Z,info,26\n2026-07-29T02:00:00Z,error,3\n2026-07-29T02:00:00Z,warn,11\n2026-07-29T02:00:00Z,info,19\n2026-07-29T03:00:00Z,error,9\n2026-07-29T03:00:00Z,warn,6\n2026-07-29T03:00:00Z,info,24\n2026-07-29T04:00:00Z,error,5\n2026-07-29T04:00:00Z,warn,8\n2026-07-29T04:00:00Z,info,21"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "time", "destinationType": "time" },
+              { "targetField": "count", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "Theme river: Legend toggle on warn, Tooltip toggle on info",
+      "type": "grafana-echartsstream-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource" },
+      "description": "Hide in area: Tooltip, in a \"Fields with name\" override that names the field low. The tooltip of a candle lists Open, Close and High. It has no Low row.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "low" },
+            "properties": [{ "id": "custom.hideFrom", "value": { "viz": false, "legend": false, "tooltip": true } }]
+          }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 18 },
+      "id": 8,
+      "options": {
+        "seriesType": "candlestick",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,open,high,low,close\n2026-07-29T00:00:00Z,10,15,8,12\n2026-07-29T01:00:00Z,12,18,11,17\n2026-07-29T02:00:00Z,17,17,13,14\n2026-07-29T03:00:00Z,14,20,14,19\n2026-07-29T04:00:00Z,19,22,16,18"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "time", "destinationType": "time" },
+              { "targetField": "open", "destinationType": "number" },
+              { "targetField": "high", "destinationType": "number" },
+              { "targetField": "low", "destinationType": "number" },
+              { "targetField": "close", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "Candlestick: Tooltip toggle on the field low",
+      "type": "grafana-echartscartesian-panel"
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 39,
+  "tags": ["echarts", "legend", "tooltip", "field-config", "visibility"],
+  "templating": { "list": [] },
+  "time": { "from": "2026-07-28T23:00:00.000Z", "to": "2026-07-29T05:00:00.000Z" },
+  "timepicker": {},
+  "timezone": "utc",
+  "title": "ECharts Hide in area: Legend and Tooltip on rows",
+  "uid": "hide-in-area-rows",
+  "version": 1,
+  "weekStart": ""
+}

@@ -4,20 +4,18 @@ import { PanelContextProvider, ThemeContext, usePanelContext } from '@grafana/ui
 import { type RenderOptions } from '@grafana/viz-contract/renderer-api';
 import { AnnotationFormHostContext } from 'lib/components/annotations/annotationFormHostContext';
 import { ChartErrorBoundary } from 'lib/components/ChartErrorBoundary';
-import { ChartInitContext, type ChartInitListener } from 'lib/components/chartInitContext';
-import { ChartReportContext, type ChartReportListener } from 'lib/components/chartReportContext';
 import { ChartNotices } from 'lib/components/ChartNotices';
-import { Panel } from 'lib/components/Panel';
 import { PanelDataErrorViewContext } from 'lib/components/panelDataErrorViewContext';
 import { PanelErrorContext, type PanelErrorSignal } from 'lib/components/panelErrorContext';
 import { TimeDragContext } from 'lib/components/TimeDragContext';
 import { TimeZoomOutContext } from 'lib/components/TimeZoomOutContext';
 import { TooltipActionContext } from 'lib/components/tooltip/tooltipActionContext';
 import React, { useEffect, useMemo } from 'react';
+import { AdapterView } from './AdapterView';
 import { type AnnotateController } from './annotate';
 import { CommitSignal } from './CommitSignal';
 import { dataIssueText } from './dataIssueText';
-import { chartPadding, TITLE_HEIGHT_PX, TOOLBAR_HEIGHT_PX } from './layout';
+import { TITLE_HEIGHT_PX, TOOLBAR_HEIGHT_PX } from './layout';
 import { errorMessage } from './messages';
 import { NoDataView } from './NoDataView';
 import { toChartNotices } from './notices';
@@ -49,9 +47,10 @@ interface Props {
   onPanelError: PanelErrorSignal;
   /** A child threw while it rendered. */
   onRenderError: (error: Error) => void;
-  /** Called with each chart instance before its first draw. It must be stable. */
-  onChartInit: ChartInitListener;
-  onReportSource: ChartReportListener;
+  /** The ready signal of the adapter (`AdapterProps.onReady`). It must be stable. */
+  onReady: () => void;
+  /** The key of the interaction state of the adapter (`AdapterProps.session`). */
+  session: object;
   timeNavigation?: {
     localRange?: TimeRange;
     onChangeTimeRange: SpecPanelProps['onChangeTimeRange'];
@@ -68,9 +67,8 @@ interface Props {
 const renderDataIssue = (props: PanelDataErrorViewProps) => <RendererErrorView message={dataIssueText(props)} />;
 
 /**
- * What the Renderer shows for a viz spec, with the theme of the spec. The chart is `Panel`, not `plugin.panel`: that
- * adds the tag search and the error view of Grafana (see `lib/grafana/GrafanaPanelServices.tsx`, which the Renderer
- * build replaces with `src/renderer/GrafanaPanelServices.tsx`). The notices are a badge in
+ * What the Renderer shows for a viz spec, with the theme of the spec. The adapter of the panel type draws the chart
+ * (`Adapter.render`). The notices are a badge in
  * the top-left corner, so they do not cover the notices of the panel in the top-right corner. `panel.title` is above
  * the chart, below the Refresh bar (`renderer.88`).
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/themes/ThemeContext.tsx
@@ -86,8 +84,8 @@ export const RendererView = ({
   onCommit,
   onPanelError,
   onRenderError,
-  onChartInit,
-  onReportSource,
+  onReady,
+  session,
   timeNavigation,
   toolbarStart,
   toolbarEnd,
@@ -103,7 +101,6 @@ export const RendererView = ({
     0,
     height - (hasToolbar ? toolbarHeight : 0) - (prepared.title !== undefined ? TITLE_HEIGHT_PX : 0)
   );
-  const padding = prepared.kind === 'chart' ? chartPadding(prepared.props.family) : 0;
   const rootClass = useMemo(() => rootClassName(prepared.theme), [prepared.theme]);
   const pointAction = useMemo(
     () => (prepared.kind === 'chart' && onMessage ? askInChat(prepared.props.data.series, onMessage) : undefined),
@@ -144,73 +141,66 @@ export const RendererView = ({
 
   return (
     <ThemeContext.Provider value={prepared.theme}>
-      <ChartInitContext.Provider value={onChartInit}>
-        <ChartReportContext.Provider value={onReportSource}>
-          <TimeZoomOutContext.Provider value={refresh?.status.busy ? null : timeNavigation?.onZoomOut}>
-            <PanelErrorContext.Provider value={onPanelError}>
-              <PanelDataErrorViewContext.Provider value={renderDataIssue}>
-                {/* Before the chart, so its effect runs before the effect of the chart. */}
-                <CommitSignal prepared={prepared} onCommit={onCommit} />
-                <div className={rootClass} style={{ width, height }}>
-                  {hasToolbar && (
-                    <RendererToolbar
-                      refresh={refresh}
-                      start={toolbarStart}
-                      end={toolbarEnd}
-                      barRef={toolbarRef}
-                      timeRange={prepared.timeRange}
-                      timeZone={prepared.timeZone}
-                    />
-                  )}
-                  {prepared.title !== undefined && <RendererTitle title={prepared.title} />}
-                  <div style={{ position: 'relative', width, height: chartHeight }}>
-                    {prepared.kind === 'error' && <RendererErrorView message={prepared.error.message} />}
-                    {prepared.kind === 'no-data' && (
-                      <>
-                        <NoDataView noValue={prepared.noValue} />
-                        <ChartNotices notices={toChartNotices(prepared.notices)} corner="top-left" />
-                      </>
+      <TimeZoomOutContext.Provider value={refresh?.status.busy ? null : timeNavigation?.onZoomOut}>
+        <PanelErrorContext.Provider value={onPanelError}>
+          <PanelDataErrorViewContext.Provider value={renderDataIssue}>
+            {/* Before the chart, so its effect runs before the effect of the chart. */}
+            <CommitSignal prepared={prepared} onCommit={onCommit} />
+            <div className={rootClass} style={{ width, height }}>
+              {hasToolbar && (
+                <RendererToolbar
+                  refresh={refresh}
+                  start={toolbarStart}
+                  end={toolbarEnd}
+                  barRef={toolbarRef}
+                  timeRange={prepared.timeRange}
+                  timeZone={prepared.timeZone}
+                />
+              )}
+              {prepared.title !== undefined && <RendererTitle title={prepared.title} />}
+              <div style={{ position: 'relative', width, height: chartHeight }}>
+                {prepared.kind === 'error' && <RendererErrorView message={prepared.error.message} />}
+                {prepared.kind === 'no-data' && (
+                  <>
+                    <NoDataView noValue={prepared.noValue} />
+                    <ChartNotices notices={toChartNotices(prepared.notices)} corner="top-left" />
+                  </>
+                )}
+                {prepared.kind === 'chart' && (
+                  <ChartErrorBoundary
+                    resetKeys={[prepared.props]}
+                    onError={onRenderError}
+                    fallback={() => (
+                      <RendererErrorView message={errorMessage('render-error', { panelName: prepared.panelName })} />
                     )}
-                    {prepared.kind === 'chart' && (
-                      <ChartErrorBoundary
-                        resetKeys={[prepared.props]}
-                        onError={onRenderError}
-                        fallback={() => (
-                          <RendererErrorView
-                            message={errorMessage('render-error', { panelName: prepared.panelName })}
-                          />
-                        )}
-                      >
-                        <TimeDragContext.Provider value={refresh?.status.busy ? null : timeDrag}>
-                          <TooltipActionContext.Provider value={pointAction}>
-                            <PanelContextProvider value={panelContext}>
-                              <AnnotationFormHostContext.Provider value={annotate}>
-                                <div style={{ padding }}>
-                                  <Panel
-                                    {...prepared.props}
-                                    data={data ?? prepared.props.data}
-                                    width={Math.max(0, width - 2 * padding)}
-                                    height={Math.max(0, chartHeight - 2 * padding)}
-                                    timeRange={timeNavigation?.localRange ?? prepared.props.timeRange}
-                                    onChangeTimeRange={
-                                      timeNavigation?.onChangeTimeRange ?? prepared.props.onChangeTimeRange
-                                    }
-                                  />
-                                </div>
-                              </AnnotationFormHostContext.Provider>
-                            </PanelContextProvider>
-                          </TooltipActionContext.Provider>
-                        </TimeDragContext.Provider>
-                        <ChartNotices notices={toChartNotices(prepared.notices)} corner="top-left" />
-                      </ChartErrorBoundary>
-                    )}
-                  </div>
-                </div>
-              </PanelDataErrorViewContext.Provider>
-            </PanelErrorContext.Provider>
-          </TimeZoomOutContext.Provider>
-        </ChartReportContext.Provider>
-      </ChartInitContext.Provider>
+                  >
+                    <TimeDragContext.Provider value={refresh?.status.busy ? null : timeDrag}>
+                      <TooltipActionContext.Provider value={pointAction}>
+                        <PanelContextProvider value={panelContext}>
+                          <AnnotationFormHostContext.Provider value={annotate}>
+                            <AdapterView
+                              {...prepared.props}
+                              adapter={prepared.adapter}
+                              data={data ?? prepared.props.data}
+                              width={width}
+                              height={chartHeight}
+                              timeRange={timeNavigation?.localRange ?? prepared.props.timeRange}
+                              onChangeTimeRange={timeNavigation?.onChangeTimeRange ?? prepared.props.onChangeTimeRange}
+                              onReady={onReady}
+                              session={session}
+                            />
+                          </AnnotationFormHostContext.Provider>
+                        </PanelContextProvider>
+                      </TooltipActionContext.Provider>
+                    </TimeDragContext.Provider>
+                    <ChartNotices notices={toChartNotices(prepared.notices)} corner="top-left" />
+                  </ChartErrorBoundary>
+                )}
+              </div>
+            </div>
+          </PanelDataErrorViewContext.Provider>
+        </PanelErrorContext.Provider>
+      </TimeZoomOutContext.Provider>
     </ThemeContext.Provider>
   );
 };

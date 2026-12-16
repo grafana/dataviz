@@ -223,6 +223,45 @@ test('each legend item of the image is where it is on screen', async ({ page }, 
   expect(colors).toEqual(icons.map((icon) => icon.color));
 });
 
+test('the chart of the image is a redraw at imageScale, and not the canvas of the screen at a larger size', async ({
+  page,
+}, testInfo) => {
+  // contract-rule: renderer.93
+  await draw(page, fixtureSpec('prometheus-line'), NO_TOOLBAR);
+  // With a pixel ratio of 1, the canvas of the screen has one pixel for each `imageScale` pixels of the image.
+  expect(await page.evaluate(() => devicePixelRatio)).toBe(1);
+  const canvas = page.frameLocator('#app').locator('canvas').first();
+  const frame = (await page.locator('#app').boundingBox())!;
+  const box = (await canvas.boundingBox())!;
+  const { image } = await toImage(page);
+  await testInfo.attach('image.png', { body: Buffer.from(image!.data, 'base64'), contentType: 'image/png' });
+  // The count of pixels of the chart with a hard edge to the next pixel of the row. A canvas at a larger size has
+  // almost none: the browser smooths each edge across the added pixels.
+  const hardEdges = await page.evaluate(
+    async ({ data, box, scale }) => {
+      const picture = new Image();
+      picture.src = `data:image/png;base64,${data}`;
+      await picture.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = picture.width;
+      canvas.height = picture.height;
+      const context = canvas.getContext('2d')!;
+      context.drawImage(picture, 0, 0);
+      const part = context.getImageData(box.x * scale, box.y * scale, box.width * scale, box.height * scale).data;
+      let count = 0;
+      for (let i = 0; i + 4 < part.length; i += 4) {
+        if ([0, 1, 2].some((channel) => Math.abs(part[i + channel] - part[i + 4 + channel]) > 128)) {
+          count++;
+        }
+      }
+      return count;
+    },
+    { data: image!.data, box: { ...box, x: box.x - frame.x, y: box.y - frame.y }, scale: SCALE }
+  );
+  // The redraw has about 4000 of them, and the canvas of the screen at a larger size has 0.
+  expect(hardEdges).toBeGreaterThan(1000);
+});
+
 test('the image of a chart with two canvases has the colors of the chart on screen', async ({ page }, testInfo) => {
   // contract-rule: renderer.91
   // A heatmap of 3,000 cells has its cells on a canvas of their own. In the opacity mode the cells are partly

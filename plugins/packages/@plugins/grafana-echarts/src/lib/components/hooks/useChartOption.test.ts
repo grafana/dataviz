@@ -313,4 +313,22 @@ describe('useChartOption', () => {
       expect.objectContaining({ type: 'graph', zoom: 2, center: [10, 20] }),
     ]);
   });
+
+  it('rebuilds when the document loads a font', () => {
+    const fontSet = new EventTarget();
+    Object.defineProperty(document, 'fonts', { value: fontSet, configurable: true });
+    try {
+      buildOption.mockReturnValue({ series: [] });
+      const { chart, setOptionCalls } = createFakeChart();
+      renderHook(() => useChartOption(chart, ctx, options));
+
+      act(() => {
+        fontSet.dispatchEvent(new Event('loadingdone'));
+      });
+
+      expect(setOptionCalls).toHaveLength(2);
+    } finally {
+      Reflect.deleteProperty(document, 'fonts');
+    }
+  });
 });
