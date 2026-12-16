@@ -1,8 +1,15 @@
 import { DashboardCursorSync } from '@grafana/schema';
 import { usePanelContext } from '@grafana/ui';
 import { type EChartsType } from 'lib/echarts/echarts';
-import { getPlotSpan } from 'lib/echarts/plotArea';
-import { getGutterPadding, type Gutter, GutterEvent, type GutterReport, NO_GUTTER } from 'lib/grafana/gutterSync';
+import { getPlotRect } from 'lib/echarts/plotArea';
+import {
+  getGutterPadding,
+  type Gutter,
+  GutterEvent,
+  type GutterReport,
+  NO_GUTTER,
+  plotFits,
+} from 'lib/grafana/gutterSync';
 import { type RefObject, useEffect, useId, useRef, useState } from 'react';
 
 const widest = (a: Gutter, b: Gutter): Gutter => ({
@@ -10,39 +17,47 @@ const widest = (a: Gutter, b: Gutter): Gutter => ({
   right: Math.max(a.right, b.right),
 });
 
+interface Layout {
+  /** The data and the options of the chart. */
+  chartContext: unknown;
+  /** The size of the chart area (`box`). */
+  width: number;
+  height: number;
+  /** The width of the panel: the chart area, and a legend on its right. */
+  panelWidth: number;
+}
+
 /**
- * Aligns the plot of the chart with the plots of the other ECharts panels of the dashboard, so their x axes start
- * and end at the same screen positions. Returns the padding of the chart area (`box`). The y axis labels of each
- * panel set the gutter that its plot needs. Each panel sends its gutter on the event bus of the dashboard
- * (`GutterEvent`), and the panels use the widest one.
+ * Aligns the plot of the chart with the plots of the other ECharts panels of its dashboard column (the panels
+ * with the same left edge and the same width), so their x axes start and end at the same screen positions.
+ * Returns the padding of the chart area (`box`). The y axis labels of each panel set the gutter that its plot
+ * needs. Each panel sends its gutter on the event bus of the dashboard (`GutterEvent`), and the panels of a
+ * column use the widest one.
  *
  * Only with the dashboard setting "Shared crosshair" or "Shared tooltip" (`PanelContext.sync`), so the setting and
  * its keyboard shortcut also control the alignment. The chart reads the setting when it draws.
  * https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/modify-dashboard-settings/
- *
- * `chartContext`, `width` and `height` are the values that change the plot of the panel.
  */
 export function useGutterSync(
   chart: EChartsType | null,
   box: RefObject<HTMLElement | null>,
-  chartContext: unknown,
-  width: number,
-  height: number
+  { chartContext, width, height, panelWidth }: Layout
 ): Gutter {
   const { eventBus, sync } = usePanelContext();
   const id = useId();
   const [gutter, setGutter] = useState(NO_GUTTER);
-  // The widest gutter that the chart reported for these values. The padding changes the width of the chart, and
+  // The widest gutter that the chart reported for this layout. The padding changes the width of the chart, and
   // thus can change its gutter. A report that can only grow makes sure that the panels stop to send reports.
   const reported = useRef(NO_GUTTER);
   useEffect(() => {
     reported.current = NO_GUTTER;
-  }, [chartContext, width, height]);
-  // A host can give a new `sync` function with each render. A ref keeps the subscription for all renders.
-  const syncRef = useRef(sync);
+  }, [chartContext, width, height, panelWidth]);
+  // The values of the last render, for the listeners below, which stay for all renders. A host can give a new
+  // `sync` function with each render.
+  const latest = useRef({ sync, width, panelWidth });
   useEffect(() => {
-    syncRef.current = sync;
-  }, [sync]);
+    latest.current = { sync, width, panelWidth };
+  });
 
   // A host with no cursor sync, for example the Renderer, has no panels to align.
   const canSync = sync != null;
@@ -61,26 +76,35 @@ export function useGutterSync(
     const leave = () => {
       if (own) {
         own = undefined;
-        send({ id, x0: 0, x1: 0, ...NO_GUTTER });
+        send({ id, x: 0, width: 0, ...NO_GUTTER });
       }
       apply();
     };
     const measure = () => {
-      const span = getPlotSpan(chart);
+      const plot = getPlotRect(chart, true);
       const element = box.current;
+      const { sync: cursorSync, width: areaWidth, panelWidth: fullWidth } = latest.current;
       // shortcut: the chart reads the setting only when it draws, upgrade when `PanelContext` tells a change of it.
-      if (!span || !element || (syncRef.current?.() ?? DashboardCursorSync.Off) === DashboardCursorSync.Off) {
+      if (!plot || !element || (cursorSync?.() ?? DashboardCursorSync.Off) === DashboardCursorSync.Off) {
         leave();
         return;
       }
       // A classic scrollbar is between the chart and the right edge of the chart area.
       const scrollbar = Math.max(0, element.offsetWidth - element.clientWidth);
-      // Whole pixels: the padding keeps the canvas on the pixel grid, and the plots align to 1 px.
-      natural = { left: Math.round(span.x), right: Math.round(chart.getWidth() - span.x - span.width) + scrollbar };
+      // A legend on the right of the chart area is a part of the right gutter, so the plots of a column have one
+      // width. Whole pixels: the padding keeps the canvas on the pixel grid, and the plots align to 1 px.
+      natural = {
+        left: Math.round(plot.x),
+        right: Math.round(chart.getWidth() - plot.x - plot.width + fullWidth - areaWidth) + scrollbar,
+      };
+      // A panel whose own plot is too small does not set the plot of the other panels.
+      if (!plotFits(fullWidth, natural)) {
+        leave();
+        return;
+      }
       reported.current = widest(reported.current, natural);
-      const rect = element.getBoundingClientRect();
-      const next = { id, x0: Math.round(rect.left), x1: Math.round(rect.right), ...reported.current };
-      if (!own || (['x0', 'x1', 'left', 'right'] as const).some((key) => own?.[key] !== next[key])) {
+      const next = { id, x: Math.round(element.getBoundingClientRect().left), width: fullWidth, ...reported.current };
+      if (!own || (['x', 'width', 'left', 'right'] as const).some((key) => own?.[key] !== next[key])) {
         own = next;
         send(own);
       }

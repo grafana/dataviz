@@ -4,77 +4,129 @@ import { render, waitFor } from '@testing-library/react';
 import { type SeriesType } from 'editor/types';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { getInstanceByDom } from 'lib/echarts/echarts';
-import { getPlotSpan } from 'lib/echarts/plotArea';
+import { getPlotRect } from 'lib/echarts/plotArea';
 import React from 'react';
 import { getChart } from 'test/canvas';
 import { heatmapCanvasOptions, leRowsFrame } from 'test/heatmapCanvas';
-import { defaultTimeRange, getComponent, waitForFinished } from 'test/panel';
+import { defaultTimeRange, getComponent, waitForFinished, width as panelWidth } from 'test/panel';
 import { logVolumeFrame, streamCanvasOptions } from 'test/streamCanvas';
 import { stringsFrame, timelineCanvasOptions } from 'test/timelineCanvas';
 import { type PanelOptions } from 'types';
 
-// The plots of the panels of a dashboard start and end at the same positions:
+// The plots of the panels of a dashboard column start and end at the same positions:
 // - "Axis > Width" gives the y axis a fixed size, as core Time series.
-// - With "Shared crosshair", the panels use the widest gutter of all (`useGutterSync`).
+// - With "Shared crosshair", the panels of a column use the widest gutter of all (`useGutterSync`).
 
 const from = defaultTimeRange.from.valueOf();
 const to = defaultTimeRange.to.valueOf();
 
-const lineFrame = (max: number, custom: object = {}) =>
+const lineFrame = (max: number, config: object = {}) =>
   toDataFrame({
     fields: [
       { name: 'time', type: FieldType.time, values: [0, 1, 2, 3].map((i) => from + (i * (to - from)) / 3) },
-      { name: 'cpu', type: FieldType.number, values: [0, max / 4, max / 2, max], config: { custom } },
+      { name: 'cpu', type: FieldType.number, values: [0, max / 4, max / 2, max], config },
     ],
   });
 
-type PanelCase = [frames: DataFrame[], seriesType: SeriesType, options: Partial<PanelOptions>, family: ChartFamily];
+interface PanelCase {
+  frames: DataFrame[];
+  seriesType: SeriesType;
+  options: Partial<PanelOptions>;
+  family: ChartFamily;
+  /** The width of the panel. The default is the width of the test panel. */
+  width?: number;
+}
 
 const animationOff = { animation: { enabled: false } };
-const line = (max: number, custom?: object): PanelCase => [[lineFrame(max, custom)], 'line', animationOff, 'cartesian'];
+const line = (max: number, config?: object, more: Partial<PanelCase> = {}): PanelCase => ({
+  frames: [lineFrame(max, config)],
+  seriesType: 'line',
+  options: animationOff,
+  family: 'cartesian',
+  ...more,
+});
+/** A line with y axis labels of the given number of characters or more. */
+const longLabels = (chars: number) => line(1, { unit: `suffix:${'m'.repeat(chars)}` });
+const heatmap: PanelCase = {
+  frames: [leRowsFrame],
+  seriesType: 'heatmap',
+  options: heatmapCanvasOptions(),
+  family: 'heatmap',
+};
 
-/** The left and the right edge of each plot in its chart area, with the padding of the chart area. */
+const charts = (container: HTMLElement) =>
+  [...container.querySelectorAll<HTMLElement>('[_echarts_instance_]')].map((dom) => ({
+    chart: getInstanceByDom(dom)!,
+    box: dom.parentElement!,
+  }));
+
+/** The padding of the chart area of each panel. */
+const paddings = (container: HTMLElement) =>
+  charts(container).map(({ box }) => ({
+    left: parseFloat(box.style.paddingLeft),
+    right: parseFloat(box.style.paddingRight),
+  }));
+
+/** The left and the right edge of each plot in its panel: the gutter of the plot and the padding of the chart area. */
 const plotEdges = (container: HTMLElement) =>
-  [...container.querySelectorAll<HTMLElement>('[_echarts_instance_]')].map((dom) => {
-    const chart = getInstanceByDom(dom)!;
-    const span = getPlotSpan(chart)!;
-    const box = dom.parentElement!;
+  charts(container).map(({ chart, box }, index) => {
+    const plot = getPlotRect(chart, true)!;
+    const padding = paddings(container)[index];
     return {
-      left: Math.round(span.x) + parseFloat(box.style.paddingLeft),
-      right: Math.round(chart.getWidth() - span.x - span.width) + parseFloat(box.style.paddingRight),
+      left: Math.round(plot.x) + padding.left,
+      right: Math.round(chart.getWidth() - plot.x - plot.width) + padding.right,
     };
   });
 
+const settle = async (container: HTMLElement) => {
+  for (const { box } of charts(container)) {
+    await waitForFinished(getChart(box).chart);
+  }
+};
+
+/** Renders the panels in one dashboard. `rerender` draws the dashboard again, with other panels or other data. */
 const renderPanels = async (cases: PanelCase[], sync?: DashboardCursorSync) => {
   const context: PanelContext = {
     eventsScope: 'test',
     eventBus: new EventBusSrv(),
     sync: sync === undefined ? undefined : () => sync,
   };
-  const { container } = render(
+  const dashboard = (panels: PanelCase[]) => (
     <PanelContextProvider value={context}>
-      {cases.map(([frames, seriesType, options, family], index) => (
-        <React.Fragment key={index}>
-          {getComponent(frames, seriesType, options, undefined, { id: index }, family)}
+      {panels.map(({ frames, seriesType, options, family, width }, id) => (
+        <React.Fragment key={id}>
+          {getComponent(frames, seriesType, options, undefined, { id, ...(width ? { width } : {}) }, family)}
         </React.Fragment>
       ))}
     </PanelContextProvider>
   );
-  for (const dom of container.querySelectorAll<HTMLElement>('[_echarts_instance_]')) {
-    await waitForFinished(getChart(dom.parentElement!).chart);
-  }
-  return container;
+  const { container, rerender } = render(dashboard(cases));
+  await settle(container);
+  return { container, rerender: (panels: PanelCase[]) => rerender(dashboard(panels)) };
 };
 
+const shared = DashboardCursorSync.Crosshair;
+const NONE = { left: 0, right: 0 };
+
 describe('"Axis > Width"', () => {
+  const custom = (axisWidth: number) => ({ custom: { axisWidth } });
+
   it('starts the plot at the same position with short and long labels', async () => {
-    const [short, long] = plotEdges(await renderPanels([line(1, { axisWidth: 60 }), line(1e9, { axisWidth: 60 })]));
+    const { container } = await renderPanels([line(1, custom(60)), line(1e9, custom(60))]);
+    const [short, long] = plotEdges(container);
     expect(short.left).toBe(long.left);
   });
 
   it('starts the plot after the longest label when the width is not set', async () => {
-    const [short, long] = plotEdges(await renderPanels([line(1), line(1e9)]));
+    const { container } = await renderPanels([line(1), line(1e9)]);
+    const [short, long] = plotEdges(container);
     expect(short.left).toBeLessThan(long.left);
+  });
+
+  // Core gives the axis the size of the width. The panel has 8 px of padding to the left of the axis.
+  it.each([40, 80])('starts the plot at the width %s, as core', async (axisWidth) => {
+    const { container } = await renderPanels([line(1, custom(axisWidth))]);
+    expect(plotEdges(container)[0].left).toBe(axisWidth);
   });
 });
 
@@ -82,16 +134,16 @@ describe('plot alignment between panels', () => {
   const cases: PanelCase[] = [
     line(1),
     line(1e9),
-    [[leRowsFrame], 'heatmap', heatmapCanvasOptions(), 'heatmap'],
-    [[stringsFrame()], 'custom', timelineCanvasOptions(), 'timeline'],
-    [[logVolumeFrame], 'themeRiver', streamCanvasOptions(), 'stream'],
+    heatmap,
+    { frames: [stringsFrame()], seriesType: 'custom', options: timelineCanvasOptions(), family: 'timeline' },
+    { frames: [logVolumeFrame], seriesType: 'themeRiver', options: streamCanvasOptions(), family: 'stream' },
   ];
 
   it.each([DashboardCursorSync.Crosshair, DashboardCursorSync.Tooltip])(
     'gives each plot the same left and right edge with cursor sync %s',
     async (sync) => {
-      const container = await renderPanels(cases, sync);
-      const natural = plotEdges(await renderPanels(cases));
+      const { container } = await renderPanels(cases, sync);
+      const natural = plotEdges((await renderPanels(cases)).container);
       // Each plot is at the widest gutter of the panels with no alignment.
       const widest = {
         left: Math.max(...natural.map(({ left }) => left)),
@@ -102,26 +154,85 @@ describe('plot alignment between panels', () => {
   );
 
   it.each([undefined, DashboardCursorSync.Off])('keeps the plot of each panel with cursor sync %s', async (sync) => {
-    const edges = plotEdges(await renderPanels(cases, sync));
-    expect(new Set(edges.map(({ left }) => left)).size).toBeGreaterThan(1);
-    expect(edges.every(({ left, right }) => Number.isFinite(left) && Number.isFinite(right))).toBe(true);
+    const { container } = await renderPanels(cases, sync);
+    expect(paddings(container)).toEqual(cases.map(() => NONE));
   });
 
   it('gives the space back when the panel with the widest gutter leaves', async () => {
-    const context = { eventsScope: 'test', eventBus: new EventBusSrv(), sync: () => DashboardCursorSync.Crosshair };
-    const panel = ([frames, seriesType, options, family]: PanelCase, id: number) => (
-      <React.Fragment key={id}>{getComponent(frames, seriesType, options, undefined, { id }, family)}</React.Fragment>
-    );
-    const { container, rerender } = render(
-      <PanelContextProvider value={context as PanelContext}>{[line(1), line(1e9)].map(panel)}</PanelContextProvider>
-    );
-    await waitFor(() => expect(parseFloat(plotBox(container).style.paddingLeft)).toBeGreaterThan(0));
+    const { container, rerender } = await renderPanels([line(1), line(1e9)], shared);
+    await waitFor(() => expect(paddings(container)[0].left).toBeGreaterThan(0));
 
-    rerender(<PanelContextProvider value={context as PanelContext}>{[line(1)].map(panel)}</PanelContextProvider>);
-    await waitFor(() => expect(parseFloat(plotBox(container).style.paddingLeft)).toBe(0));
+    rerender([line(1)]);
+    await waitFor(() => expect(paddings(container)).toEqual([NONE]));
+  });
+
+  it('gives the space back when the labels of the panel with the widest gutter get shorter', async () => {
+    const { container, rerender } = await renderPanels([line(1), line(1e9)], shared);
+    await waitFor(() => expect(paddings(container)[0].left).toBeGreaterThan(0));
+
+    rerender([line(1), line(1)]);
+    await waitFor(() => expect(paddings(container)).toEqual([NONE, NONE]));
+  });
+
+  it('does not align a panel with a panel of an other width', async () => {
+    const { container } = await renderPanels([line(1), line(1e9, undefined, { width: panelWidth - 100 })], shared);
+    expect(paddings(container)).toEqual([NONE, NONE]);
+  });
+
+  // `VizLayout` puts the legend on the right only on a wide page, and jsdom gives the legend a width of 240 px
+  // (`jest-setup.js`).
+  it('ends each plot at the legend on the right of one panel', async () => {
+    document.body.style.width = '1400px';
+    const width = 800;
+    const rightLegend = { legend: { showLegend: true, displayMode: 'list', placement: 'right', calcs: [] } };
+    const { container } = await renderPanels(
+      [
+        line(1, undefined, { width, options: { ...animationOff, ...rightLegend } as Partial<PanelOptions> }),
+        line(1, undefined, { width }),
+      ],
+      shared
+    );
+    const legendWidth = width - charts(container)[0].box.clientWidth;
+    expect(legendWidth).toBeGreaterThan(0);
+    await waitFor(() => expect(paddings(container)).toEqual([NONE, { left: 0, right: legendWidth }]));
+  });
+  afterEach(() => {
+    document.body.style.width = '';
+  });
+
+  describe('a plot that would be smaller than half of the panel', () => {
+    it('does not give its gutter to the other panels', async () => {
+      const { container } = await renderPanels([line(1), longLabels(18)], shared);
+      // The y axis of the second panel takes more than half of the panel.
+      expect(plotEdges(container)[1].left).toBeGreaterThan(panelWidth / 2);
+      expect(paddings(container)).toEqual([NONE, NONE]);
+    });
+
+    it('keeps its own position', async () => {
+      // A wide gutter on the left of one panel and on the right of an other: each plot fits, the aligned plot does not.
+      const panels = [longLabels(10), heatmap];
+      const natural = plotEdges((await renderPanels(panels)).container);
+      expect(natural.every(({ left, right }) => left + right <= panelWidth / 2)).toBe(true);
+      expect(natural[0].left + natural[1].right).toBeGreaterThan(panelWidth / 2);
+
+      const { container } = await renderPanels(panels, shared);
+      expect(paddings(container)).toEqual([NONE, NONE]);
+    });
+  });
+
+  it('adds the width of a scrollbar of the chart area to the right gutter', async () => {
+    const { container } = await renderPanels([line(1), line(1)], shared);
+    const [{ chart, box }] = charts(container);
+    Object.defineProperty(box, 'offsetWidth', { value: box.clientWidth + 15 });
+    chart.resize();
+    await waitFor(() => expect(paddings(container)).toEqual([NONE, { left: 0, right: 15 }]));
+  });
+
+  it.each([
+    ['gets no padding', [line(1, undefined, { options: { ...animationOff, isPreview: true } }), line(1e9)]],
+    ['gives no gutter', [line(1), line(1e9, undefined, { options: { ...animationOff, isPreview: true } })]],
+  ])('a preview %s', async (_, panels) => {
+    const { container } = await renderPanels(panels, shared);
+    expect(paddings(container)).toEqual([NONE, NONE]);
   });
 });
-
-/** The chart area of the first panel. */
-const plotBox = (container: HTMLElement) =>
-  container.querySelector<HTMLElement>('[_echarts_instance_]')!.parentElement!;

@@ -1,37 +1,55 @@
-import { getGutterPadding, type GutterReport } from './gutterSync';
+import { getGutterPadding, type GutterReport, plotFits } from './gutterSync';
 
-const report = (id: string, x0: number, x1: number, left: number, right: number): GutterReport => ({
+const report = (id: string, x: number, width: number, left: number, right: number): GutterReport => ({
   id,
-  x0,
-  x1,
+  x,
+  width,
   left,
   right,
 });
 
 describe('getGutterPadding', () => {
-  const own = report('a', 100, 500, 40, 8);
+  const own = report('a', 100, 400, 40, 8);
 
   it('gives no padding to a panel with no peers', () => {
     expect(getGutterPadding(own, own, [])).toEqual({ left: 0, right: 0 });
   });
 
-  it('pads the plot to the widest gutter of the chart areas with the same edges', () => {
-    const peers = [report('b', 100, 500, 90, 20), report('c', 100, 500, 60, 30)];
+  it('pads the plot to the widest gutter of the panels of its column', () => {
+    const peers = [report('b', 100, 400, 90, 20), report('c', 100, 400, 60, 30)];
     expect(getGutterPadding(own, own, peers)).toEqual({ left: 50, right: 22 });
   });
 
   it('gives no padding to the panel with the widest gutter', () => {
-    expect(getGutterPadding(own, own, [report('b', 100, 500, 30, 4)])).toEqual({ left: 0, right: 0 });
+    expect(getGutterPadding(own, own, [report('b', 100, 400, 30, 4)])).toEqual({ left: 0, right: 0 });
   });
 
-  it('aligns each side only with the chart areas that share that edge', () => {
-    // The left half of the column: the same left edge, an other right edge.
-    expect(getGutterPadding(own, own, [report('b', 100, 300, 90, 60)])).toEqual({ left: 50, right: 0 });
-    // A chart area with a legend on its left: the same right edge only.
-    expect(getGutterPadding(own, own, [report('c', 220, 500, 90, 60)])).toEqual({ left: 0, right: 52 });
+  it('does not align with a panel of an other width or an other left edge', () => {
+    // The left half of the column: the same left edge, an other width.
+    expect(getGutterPadding(own, own, [report('b', 100, 200, 90, 60)])).toEqual({ left: 0, right: 0 });
+    // The next column: the same width, an other left edge.
+    expect(getGutterPadding(own, own, [report('c', 500, 400, 90, 60)])).toEqual({ left: 0, right: 0 });
   });
 
   it('pads from the gutter of the plot, also when the report of the panel is wider', () => {
     expect(getGutterPadding({ left: 30, right: 8 }, own, [])).toEqual({ left: 10, right: 0 });
+  });
+
+  it('gives no padding when the aligned plot would be smaller than half of the panel', () => {
+    // Left 150 and right 50 keep one half of the 400 px.
+    expect(getGutterPadding(own, own, [report('b', 100, 400, 150, 50)])).toEqual({ left: 110, right: 42 });
+    // One more pixel does not, on the left or on the right.
+    expect(getGutterPadding(own, own, [report('b', 100, 400, 151, 50)])).toEqual({ left: 0, right: 0 });
+    expect(getGutterPadding(own, own, [report('b', 100, 400, 150, 51)])).toEqual({ left: 0, right: 0 });
+    // The two gutters can come from two panels.
+    const peers = [report('b', 100, 400, 151, 8), report('c', 100, 400, 40, 50)];
+    expect(getGutterPadding(own, own, peers)).toEqual({ left: 0, right: 0 });
+  });
+});
+
+describe('plotFits', () => {
+  it('is true while the plot keeps half of the panel width', () => {
+    expect(plotFits(400, { left: 150, right: 50 })).toBe(true);
+    expect(plotFits(400, { left: 150, right: 51 })).toBe(false);
   });
 });

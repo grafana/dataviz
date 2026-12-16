@@ -314,6 +314,33 @@ describe('buildCartesianYAxes: core axis options', () => {
     expect(getAxisGridSpacing({ leftAxisCount: 1, rightAxisCount: 0, leftNameCount: 1 }).left).toBeGreaterThan(0);
   });
 
+  it('gives the labels a box for "Width" on a vertical axis, and only cuts them on horizontal bars', () => {
+    const labelOf = (horizontal: boolean) =>
+      buildCartesianYAxes({
+        fields: [withCustom('a', { axisWidth: 80 })],
+        baseYAxis,
+        axisStyle,
+        theme,
+        fallbackFormatter: fallback,
+        horizontal,
+      }).yAxis[0].axisLabel;
+    // The box is smaller than the width by the space that ECharts adds, so the axis has the size of core.
+    expect(labelOf(false)).toMatchObject({ width: 61, overflow: 'truncate', backgroundColor: 'transparent' });
+    // On horizontal bars the labels are along x: a box of this width for each label would hide labels.
+    expect(labelOf(true)).toMatchObject({ width: 80, overflow: 'truncate' });
+    expect(labelOf(true)).not.toHaveProperty('backgroundColor');
+  });
+
+  it('makes the label box of "Width" smaller for an axis with a name, which takes more space than in core', () => {
+    const { yAxis } = build([withCustom('a', { axisWidth: 80, axisLabel: 'Requests' })]);
+    expect(yAxis[0].axisLabel).toMatchObject({ width: 53 });
+  });
+
+  it('keeps a label box of 1 px or more for a small "Width"', () => {
+    const { yAxis } = build([withCustom('a', { axisWidth: 10 })]);
+    expect(yAxis[0].axisLabel).toMatchObject({ width: 1 });
+  });
+
   it('hides the grid lines with "Show grid lines: Off"', () => {
     const { yAxis } = build([withCustom('a', { axisGridShow: false })]);
     expect(yAxis[0].splitLine).toMatchObject({ show: false });

@@ -23,7 +23,7 @@
       "id": 1,
       "options": {
         "mode": "markdown",
-        "content": "This dashboard has the setting **Shared crosshair** (Settings > General > Panel options > Graph tooltip). With **Shared crosshair** or **Shared tooltip**, the ECharts panels with the same left edge start their plots at the same position, and the panels with the same right edge end their plots at the same position. Thus one time is at one screen position in each panel of a column.\n\nSet the dashboard setting to **Default** (or press `Ctrl+O` / `Cmd+O` until the crosshair is not shared), then refresh: each plot starts after its own y axis labels."
+        "content": "This dashboard has the setting **Shared crosshair** (Settings > General > Panel options > Graph tooltip). With **Shared crosshair** or **Shared tooltip**, the ECharts panels of a column (the panels with the same left edge and the same width) start and end their plots at the same positions. A panel with an other width keeps its own plot, as the two panels at the bottom.\n\nSet the dashboard setting to **Default** (or press `Ctrl+O` / `Cmd+O` until the crosshair is not shared), then refresh: each plot starts after its own y axis labels."
       },
       "title": "Plot alignment between panels",
       "type": "text"
@@ -80,7 +80,7 @@
     },
     {
       "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
-      "description": "The color scale is on the right of the plot. This panel has the widest right gutter of the column, so the other panels end their plots where this plot ends.",
+      "description": "The color scale is on the right of the plot, so this panel needs a wide right gutter.",
       "fieldConfig": { "defaults": {}, "overrides": [] },
       "gridPos": { "h": 6, "w": 24, "x": 0, "y": 16 },
       "id": 4,
@@ -155,9 +155,34 @@
     },
     {
       "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
-      "description": "A panel in the left half of the column: its left edge is the left edge of the panels above, so its plot starts where their plots start. Its right edge is not, so its plot ends at its own position.",
+      "description": "The legend is on the right of the chart. The legend is a part of the right gutter: this panel has the widest right gutter of the column, so the other panels end their plots where this plot ends.",
       "fieldConfig": { "defaults": {}, "overrides": [] },
-      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 33 },
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 33 },
+      "id": 9,
+      "options": {
+        "seriesType": "line",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "right", "calcs": [] },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 3,
+          "startValue": 50,
+          "min": 0,
+          "max": 100
+        }
+      ],
+      "title": "Time series: legend on the right",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "A panel with half of the width of the panels above. It is not in their column, so it keeps its own plot.",
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 39 },
       "id": 7,
       "options": {
         "seriesType": "line",
@@ -175,14 +200,14 @@
           "spread": 0.05
         }
       ],
-      "title": "Left half: short labels",
+      "title": "Half width: its own plot",
       "type": "grafana-echartscartesian-panel"
     },
     {
       "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
-      "description": "A panel in the right half of the column: its right edge is the right edge of the panels above, so its plot ends where their plots end.",
-      "fieldConfig": { "defaults": {}, "overrides": [] },
-      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 33 },
+      "description": "A panel with half of the width of the panels above, and long labels. It keeps its own plot.",
+      "fieldConfig": { "defaults": { "unit": "locale" }, "overrides": [] },
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 39 },
       "id": 8,
       "options": {
         "seriesType": "line",
@@ -194,13 +219,11 @@
           "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
           "refId": "A",
           "scenarioId": "random_walk",
-          "startValue": 0.5,
-          "min": 0,
-          "max": 1,
-          "spread": 0.05
+          "startValue": 1000000000,
+          "spread": 5000000
         }
       ],
-      "title": "Right half: short labels",
+      "title": "Half width, long labels: its own plot",
       "type": "grafana-echartscartesian-panel"
     }
   ],

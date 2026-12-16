@@ -64,6 +64,8 @@ interface Props {
   /** Chart-area size allocated by VizLayout. */
   width: number;
   height: number;
+  /** Width of the panel: the chart area, and a legend on its right. */
+  panelWidth: number;
   /**
    * Filled with the ECharts instance for the panel's siblings — the Grafana DOM
    * legend is rendered by `VizLayout`, outside this component, and its hover
@@ -90,6 +92,7 @@ export const EChart: React.FC<Props> = ({
   onOptionsChange,
   width,
   height,
+  panelWidth,
   instanceRef,
   relationsViewRef,
   onViewportNotices,
@@ -191,7 +194,7 @@ export const EChart: React.FC<Props> = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollbarWidth, setScrollbarWidth] = useState(0);
   // The padding that aligns the plot with the plots of the other panels of the dashboard.
-  const gutter = useGutterSync(isPreview ? null : chart, scrollRef, chartContext, width, height);
+  const gutter = useGutterSync(isPreview ? null : chart, scrollRef, { chartContext, width, height, panelWidth });
   // A classic scrollbar takes space in the box, so the plot is narrower by its width and the bars stay visible.
   const plotWidth = Math.max(0, width - scrollbarWidth - gutter.left - gutter.right);
   const plotHeight = Math.max(height, viewport?.minHeight ?? 0);
@@ -300,7 +303,7 @@ export const EChart: React.FC<Props> = ({
     axisRange,
     onChangeTimeRange,
     chartContext.timeZone,
-    width,
+    plotWidth,
     pan ?? undefined
   );
   // A double click zooms the time range out, as core. The stream family has a time axis but no time brush.
@@ -330,9 +333,9 @@ export const EChart: React.FC<Props> = ({
   const touchTime = useMemo(
     () =>
       timeAxis && pan !== null
-        ? { range: axisRange, onChangeTimeRange, timeZone: chartContext.timeZone, plotWidth: width, zoomOut, host: pan }
+        ? { range: axisRange, onChangeTimeRange, timeZone: chartContext.timeZone, plotWidth, zoomOut, host: pan }
         : null,
-    [timeAxis, pan, axisRange, onChangeTimeRange, chartContext.timeZone, width, zoomOut]
+    [timeAxis, pan, axisRange, onChangeTimeRange, chartContext.timeZone, plotWidth, zoomOut]
   );
   // The points of the touch navigation, made on the first touch after the data changes.
   const getTouchPoints = useMemo(() => {
