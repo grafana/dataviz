@@ -74,7 +74,9 @@ heap fails when it is more than 3x the core heap. The margin is there because th
 change between runs.
 
 The workflow `.github/workflows/daily-heatmap-bench.yml` runs the check one time each day, for the dense shape at
-1,000, 10,000 and 100,000 cells. It does not run on each PR, because the run takes many minutes.
+1,000, 10,000 and 100,000 cells. It does not run on each PR, because the run takes many minutes. Each run keeps
+`results.json` and the PNG files for seven days as the artifact `heatmap-bench`. A failed scheduled run opens the
+issue "The daily heatmap performance check failed", or adds a comment to that issue if it is open.
 
 ## `bench:relations-refresh`
 

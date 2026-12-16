@@ -342,6 +342,10 @@ retained as artifacts for seven days. The reporting job publishes each workspace
 the leading `@` after `dataviz/`, unless overridden in
 `.github/scripts/coverage-suites.json`. Scheduled reporting starts after the workflow merges.
 
+### Daily heatmap performance
+
+`daily-heatmap-bench.yml` runs at 05:47 UTC each day on the default branch and supports manual dispatch. It fails when the ECharts Heatmap is over a budget against the core Heatmap. A failed scheduled run opens an issue, or adds a comment to the open one. See ["The budget check"](plugins/packages/@plugins/grafana-echarts/scripts/bench/README.md#the-budget-check).
+
 ### Standalone commands
 
 Declare a target with its source manifest, `script: "build:standalone"`, positional `args: ["<target-id>"]`, and `standalone` metadata (key, README, optional server compose file and port). Run `node plugins/packages/@plugins/grafana-echarts/scripts/check-standalone.mjs` from the repository root. From the package, use `pnpm run build:standalone <id-or-key>`, `package:standalone`, `archive:standalone`, or `server:standalone` with that same argument. No per-target root script or webpack branch is required.
