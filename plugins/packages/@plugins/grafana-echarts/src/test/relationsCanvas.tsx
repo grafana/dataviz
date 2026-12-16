@@ -87,10 +87,10 @@ export const labelPositions = (events: CanvasRenderingContext2DEvent[], from = 0
   });
 
 /**
- * Move a real pointer over one graph node, so ECharts runs its own hover emphasis.
+ * The pixel position of one graph node.
  * https://echarts.apache.org/en/api.html#echartsInstance.convertToPixel
  */
-export const hoverGraphNode = async (chart: EChartsType, dataIndex: number): Promise<void> => {
+export const graphNodePixel = (chart: EChartsType, dataIndex: number): number[] => {
   // The series data layout is not in the public typings.
   const data = (
     chart as unknown as {
@@ -100,7 +100,15 @@ export const hoverGraphNode = async (chart: EChartsType, dataIndex: number): Pro
     .getModel()
     .getSeriesByIndex(0)
     .getData();
-  const [x, y] = chart.convertToPixel({ seriesIndex: 0 }, data.getItemLayout(dataIndex));
+  return chart.convertToPixel({ seriesIndex: 0 }, data.getItemLayout(dataIndex));
+};
+
+/**
+ * Move a real pointer over one graph node, so ECharts runs its own hover emphasis.
+ * https://echarts.apache.org/en/api.html#echartsInstance.convertToPixel
+ */
+export const hoverGraphNode = async (chart: EChartsType, dataIndex: number): Promise<void> => {
+  const [x, y] = graphNodePixel(chart, dataIndex);
   await dispatch(chart, 'mousemove', x, y);
   // The hover fades in (`getRelationsHoverAnimation`). Apply the hover state, then jump to its end.
   chart.resize({ width: chart.getWidth(), height: chart.getHeight() });

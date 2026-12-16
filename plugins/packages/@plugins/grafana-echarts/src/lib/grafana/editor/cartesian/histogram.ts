@@ -73,6 +73,7 @@ const PATHS_HIDDEN_IN_HISTOGRAM = [
   thresholdsStyleModePath,
   'pointSize',
   'showPoints',
+  'barWidthFactor',
   'showValues',
 ];
 

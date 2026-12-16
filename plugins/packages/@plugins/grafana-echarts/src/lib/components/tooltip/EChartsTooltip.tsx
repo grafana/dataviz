@@ -22,6 +22,7 @@ import {
 } from '@grafana/ui';
 import {
   type TooltipAdHocFilter,
+  type AnnotationTooltipContent as AnnotationContent,
   type TooltipFilters,
   type TooltipRow,
   type TooltipSource,
@@ -47,6 +48,8 @@ interface Props extends Pick<VizTooltipOptions, 'mode' | 'maxWidth' | 'maxHeight
    * `undefined` hides the button, as core does when `PanelContext.canAddAnnotations` is false.
    */
   annotate?: () => void;
+  /** Opens the annotation editor for the annotation of the tooltip: the "Edit" button of its header. */
+  editAnnotation?: (annotation: AnnotationContent) => void;
 }
 
 /** "filter for" operator (`=`); `AdHocFilterModel['operator']` is `'=' | '!='`. */
@@ -254,6 +257,15 @@ const getStyles = (theme: GrafanaTheme2) => ({
     fontFamily: theme.typography.fontFamilyMonospace,
     fontSize: theme.typography.fontSize,
     borderBottom: `1px solid ${theme.colors.border.weak}`,
+    display: 'flex',
+    alignItems: 'center',
+    '> :first-child': { flexGrow: 1 },
+  }),
+  // The edit and delete buttons, to the left of the close button of a pinned tooltip.
+  annotationActions: css({
+    display: 'flex',
+    gap: theme.spacing(1),
+    padding: theme.spacing(0, 4, 0, 1),
   }),
   // Matches core's tooltip CloseButton placement (absolute top-right).
   closeButton: css({
@@ -277,11 +289,23 @@ const getStyles = (theme: GrafanaTheme2) => ({
  * A hovered annotation marker shows the annotation under the header ({@link AnnotationTooltipContent}),
  * and the data links of the annotation frame in the footer. The tooltip is under the marker.
  * The footer of a data tooltip has an "Add annotation" button when the caller gives `annotate`.
- * Editing an annotation is not wired yet.
+ * The header of a pinned annotation that Grafana saved has the "Edit" and "Delete" buttons, as core
+ * `AnnotationTooltip`, when `PanelContext.canEditAnnotations` and `canDeleteAnnotations` permit. Difference
+ * from core: the buttons show only after a click on the marker pins the tooltip.
+ * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/timeseries/plugins/annotations/AnnotationTooltip.tsx
  */
-export const EChartsTooltip: React.FC<Props> = ({ state, dismiss, annotate, mode, maxWidth, maxHeight }) => {
+export const EChartsTooltip: React.FC<Props> = ({
+  state,
+  dismiss,
+  annotate,
+  editAnnotation,
+  mode,
+  maxWidth,
+  maxHeight,
+}) => {
   // Hooks must run before any early return (Rules of Hooks).
-  const { onAddAdHocFilter } = usePanelContext();
+  const { onAddAdHocFilter, canEditAnnotations, canDeleteAnnotations, onAnnotationUpdate, onAnnotationDelete } =
+    usePanelContext();
   const action = useContext(TooltipActionContext);
   const styles = useStyles2(getStyles);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -397,6 +421,13 @@ export const EChartsTooltip: React.FC<Props> = ({ state, dismiss, annotate, mode
       );
     }
   }
+  // As core: only an annotation that Grafana saved has the buttons (see `readAnnotations`).
+  const { annotation } = model;
+  const saved = annotation?.saved;
+  // With no update handler, a save of the editor stores nothing, so there is no "Edit" button.
+  const canEdit =
+    editAnnotation != null && onAnnotationUpdate != null && canEditAnnotations?.(saved?.dashboardUID) === true;
+  const canDelete = onAnnotationDelete != null && canDeleteAnnotations?.(saved?.dashboardUID) === true;
   return (
     <Portal>
       <div
@@ -421,6 +452,24 @@ export const EChartsTooltip: React.FC<Props> = ({ state, dismiss, annotate, mode
           {model.annotation != null ? (
             <div className={styles.annotationHeader}>
               <VizTooltipHeader item={model.header} isPinned={pinned} />
+              {pinned && annotation != null && saved != null && (canEdit || canDelete) && (
+                <div className={styles.annotationActions}>
+                  {canEdit && (
+                    <IconButton name="pen" size="sm" tooltip="Edit" onClick={() => editAnnotation?.(annotation)} />
+                  )}
+                  {canDelete && (
+                    <IconButton
+                      name="trash-alt"
+                      size="sm"
+                      tooltip="Delete"
+                      onClick={() => {
+                        onAnnotationDelete?.(saved.id);
+                        dismiss();
+                      }}
+                    />
+                  )}
+                </div>
+              )}
             </div>
           ) : (
             <VizTooltipHeader item={model.header} isPinned={pinned} />

@@ -1,7 +1,14 @@
-import { type EventBus, type FieldConfigSource } from '@grafana/data';
+import { type EventBus, type FieldConfigSource, FieldType, toDataFrame } from '@grafana/data';
 import { type VizLegendOptions } from '@grafana/schema';
-import { LegendDisplayMode, SeriesVisibilityChangeBehavior, type VizLegend } from '@grafana/ui';
+import {
+  LegendDisplayMode,
+  SeriesVisibilityChangeBehavior,
+  SeriesVisibilityChangeMode,
+  type VizLegend,
+} from '@grafana/ui';
 import { render, renderHook, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { toggleSeriesVisibilityConfig } from 'lib/grafana/fields/seriesConfig';
 import { type SeriesType } from 'editor/types';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import React from 'react';
@@ -120,6 +127,53 @@ describe('useLegend', () => {
     value.onSeriesColorChange('CPU', 'red');
 
     expect(onFieldConfigChange).toHaveBeenCalledTimes(1);
+  });
+
+  describe('the series visibility filter', () => {
+    // Two field names give the "By name" group, so the data has something to filter on.
+    const frames = [
+      toDataFrame({
+        fields: [
+          { name: 'time', type: FieldType.time, values: [1] },
+          { name: 'CPU', type: FieldType.number, values: [1] },
+          { name: 'Memory', type: FieldType.number, values: [2] },
+        ],
+      }),
+    ];
+    const filterContext = (enableFacetedFilter: boolean) =>
+      ({ seriesType: 'line', frames, options: { legend: { enableFacetedFilter } } }) as unknown as ChartContext;
+    const filterAction = (overrides: Partial<Parameters<typeof useLegend>[0]>) =>
+      legendProps(renderHook(() => useLegend(options(overrides))).result.current.renderLegend()).filterAction;
+
+    it('gives the legend the filter button when the option is on and the data has names to filter on', () => {
+      expect(filterAction({ chartContext: filterContext(true) })).toBeDefined();
+    });
+
+    it('clears a saved filter after a remount, where the selection is empty', async () => {
+      // The saved dashboard: the filter kept only CPU. A new mount has no selection state.
+      const saved = toggleSeriesVisibilityConfig(fieldConfig, ['CPU'], SeriesVisibilityChangeMode.SetExactly, []);
+      const onFieldConfigChange = jest.fn();
+      const { result } = renderHook(() =>
+        useLegend(options({ chartContext: filterContext(true), fieldConfig: saved, onFieldConfigChange }))
+      );
+      render(result.current.renderLegend());
+
+      await userEvent.click(screen.getByRole('button', { name: 'Series visibility' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+
+      // No override is left, so each series shows. `true` replaces the field config (`useSeriesVisibility`).
+      expect(onFieldConfigChange).toHaveBeenCalledWith({ defaults: {}, overrides: [] }, true);
+    });
+
+    it('gives no filter button when the option is off', () => {
+      expect(filterAction({ chartContext: filterContext(false) })).toBeUndefined();
+    });
+
+    it('gives no filter button to a read-only legend', () => {
+      const readonlyModule = { ...chartModule, legendReadonly: true } as unknown as ChartModule;
+
+      expect(filterAction({ chartContext: filterContext(true), chartModule: readonlyModule })).toBeUndefined();
+    });
   });
 
   it('keeps renderLegend stable across a re-render with unchanged inputs', () => {

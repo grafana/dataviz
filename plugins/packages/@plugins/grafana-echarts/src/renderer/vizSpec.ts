@@ -24,6 +24,7 @@ export interface VizSpec {
     fieldConfig: FieldConfigSource;
     /** The refIds of `panel.targets`, in order. Empty when the spec has no targets. */
     targetRefIds: string[];
+    heatmapRefIds?: string[];
   };
   data: {
     range: { from: number; to: number };

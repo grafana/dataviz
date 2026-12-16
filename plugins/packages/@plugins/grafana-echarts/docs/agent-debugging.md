@@ -33,5 +33,16 @@ steps again when a snapshot changed.
    legible on it.
 4. Read each PNG. A changed or new snapshot renders Expected | Actual | Diff in one image, so it is the before/after
    to hand the user. Include the paths in the summary.
+5. For the PR description, add `--publish` to step 3. The script commits the PNGs to the branch
+   `canvas-shots/<current branch>` with git plumbing (no checkout, no change to your branch), and writes the PR
+   markdown to `shots/pr-images.md`. The commit is always signed, because the repo refuses unsigned commits on all
+   branches. It prints the `git push` command, and the images render after the push. Get approval before the push:
+   it is a forced push. Use `--remote <name>` to push to a fork. With `--root`, the branch, the remote and the push
+   command come from the worktree of the payloads, not from the current directory. The image links use the push URL
+   of the remote. A reviewer skips this step.
+6. When the PR closes, the workflow `canvas-shots-cleanup.yml` deletes `canvas-shots/<branch>` in this repo. Every
+   clone and fetch downloads all branches, so the shots must not stay. After the deletion, the images in that PR
+   description do not render. The committed snapshots stay the record of what the canvas drew. For a PR from a fork,
+   the shots branch is in the fork, and its author deletes it.
 
 Run it from a checkout with node_modules installed (needs `@playwright/test` + `npx playwright install chromium`).

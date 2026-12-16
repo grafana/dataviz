@@ -16,6 +16,7 @@ function createFakeChart() {
   const dispatched: Dispatched[] = [];
   const chart = {
     isDisposed: () => false,
+    getZr: () => ({}),
     dispatchAction: (payload: Dispatched) => void dispatched.push(payload),
   };
   return { ref: { current: chart as unknown as EChartsType } as RefObject<EChartsType | null>, dispatched };

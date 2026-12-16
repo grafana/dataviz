@@ -258,6 +258,328 @@
       ],
       "title": "Bucket axis: labels at the bucket centers (named rows)",
       "type": "grafana-echartsheatmap-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Three Random Walk queries with labels le=1, le=5 and le=10, drawn as one row each on the Auto bucket scale.",
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 8,
+        "h": 11
+      },
+      "id": 4,
+      "options": {
+        "calculate": false,
+        "yAxis": {
+          "axisPlacement": "left",
+          "reverse": false,
+          "axisWidth": 100,
+          "decimals": 1
+        },
+        "rowsFrame": {
+          "layout": "auto"
+        },
+        "color": {
+          "mode": "opacity",
+          "fill": "#1F60C4",
+          "scale": "exponential",
+          "exponent": 0.5,
+          "scheme": "Oranges",
+          "steps": 128,
+          "reverse": false
+        },
+        "cellGap": 2,
+        "filterValues": {
+          "le": 1e-9
+        },
+        "tooltip": {
+          "mode": "single",
+          "yHistogram": false,
+          "showColorScale": false
+        },
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "exemplars": {
+          "color": "rgba(255,0,255,0.7)"
+        },
+        "annotations": {
+          "multiLane": false,
+          "clustering": -1
+        },
+        "calculation": {},
+        "cellRadius": 50,
+        "cellValues": {},
+        "showValue": "never"
+      },
+      "pluginVersion": "",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 1,
+          "startValue": 50,
+          "min": 0,
+          "max": 100,
+          "labels": "le=1"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "B",
+          "scenarioId": "random_walk",
+          "seriesCount": 1,
+          "startValue": 50,
+          "min": 0,
+          "max": 100,
+          "labels": "le=5"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "C",
+          "scenarioId": "random_walk",
+          "seriesCount": 1,
+          "startValue": 50,
+          "min": 0,
+          "max": 100,
+          "labels": "le=10"
+        }
+      ],
+      "title": "One-field le frames: Auto bucket scale",
+      "type": "grafana-echartsheatmap-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Three Random Walk queries with labels le=1, le=5 and le=10, drawn as one row each on the Linear bucket scale.",
+      "gridPos": {
+        "x": 8,
+        "y": 11,
+        "w": 8,
+        "h": 11
+      },
+      "id": 5,
+      "options": {
+        "calculate": false,
+        "yAxis": {
+          "axisPlacement": "left",
+          "reverse": false,
+          "axisWidth": 100,
+          "decimals": 1
+        },
+        "rowsFrame": {
+          "layout": "auto",
+          "yBucketScale": {
+            "type": "linear"
+          }
+        },
+        "color": {
+          "mode": "opacity",
+          "fill": "#1F60C4",
+          "scale": "exponential",
+          "exponent": 0.5,
+          "scheme": "Oranges",
+          "steps": 128,
+          "reverse": false
+        },
+        "cellGap": 2,
+        "filterValues": {
+          "le": 1e-9
+        },
+        "tooltip": {
+          "mode": "single",
+          "yHistogram": false,
+          "showColorScale": false
+        },
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "exemplars": {
+          "color": "rgba(255,0,255,0.7)"
+        },
+        "annotations": {
+          "multiLane": false,
+          "clustering": -1
+        },
+        "calculation": {},
+        "cellRadius": 50,
+        "cellValues": {},
+        "showValue": "never"
+      },
+      "pluginVersion": "",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 1,
+          "startValue": 50,
+          "min": 0,
+          "max": 100,
+          "labels": "le=1"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "B",
+          "scenarioId": "random_walk",
+          "seriesCount": 1,
+          "startValue": 50,
+          "min": 0,
+          "max": 100,
+          "labels": "le=5"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "C",
+          "scenarioId": "random_walk",
+          "seriesCount": 1,
+          "startValue": 50,
+          "min": 0,
+          "max": 100,
+          "labels": "le=10"
+        }
+      ],
+      "title": "One-field le frames: Linear bucket scale",
+      "type": "grafana-echartsheatmap-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Three Random Walk queries with labels le=1, le=5 and le=10, drawn as one row each on the Log bucket scale.",
+      "gridPos": {
+        "x": 16,
+        "y": 11,
+        "w": 8,
+        "h": 11
+      },
+      "id": 6,
+      "options": {
+        "calculate": false,
+        "yAxis": {
+          "axisPlacement": "left",
+          "reverse": false,
+          "axisWidth": 100,
+          "decimals": 1
+        },
+        "rowsFrame": {
+          "layout": "auto",
+          "yBucketScale": {
+            "type": "log",
+            "log": 10
+          }
+        },
+        "color": {
+          "mode": "opacity",
+          "fill": "#1F60C4",
+          "scale": "exponential",
+          "exponent": 0.5,
+          "scheme": "Oranges",
+          "steps": 128,
+          "reverse": false
+        },
+        "cellGap": 2,
+        "filterValues": {
+          "le": 1e-9
+        },
+        "tooltip": {
+          "mode": "single",
+          "yHistogram": false,
+          "showColorScale": false
+        },
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "exemplars": {
+          "color": "rgba(255,0,255,0.7)"
+        },
+        "annotations": {
+          "multiLane": false,
+          "clustering": -1
+        },
+        "calculation": {},
+        "cellRadius": 50,
+        "cellValues": {},
+        "showValue": "never"
+      },
+      "pluginVersion": "",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 1,
+          "startValue": 50,
+          "min": 0,
+          "max": 100,
+          "labels": "le=1"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "B",
+          "scenarioId": "random_walk",
+          "seriesCount": 1,
+          "startValue": 50,
+          "min": 0,
+          "max": 100,
+          "labels": "le=5"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "C",
+          "scenarioId": "random_walk",
+          "seriesCount": 1,
+          "startValue": 50,
+          "min": 0,
+          "max": 100,
+          "labels": "le=10"
+        }
+      ],
+      "title": "One-field le frames: Log bucket scale",
+      "type": "grafana-echartsheatmap-panel"
     }
   ]
 }

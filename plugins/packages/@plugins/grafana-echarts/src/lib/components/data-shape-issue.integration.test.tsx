@@ -42,6 +42,7 @@ const cases: Array<[ChartFamily, SeriesType, typeof stringOnly, Record<string, u
   ['multivariate', 'parallel', stringOnly, { message: 'Data is missing a number field' }],
   ['hierarchy', 'treemap', stringOnly, { message: 'Data is missing a number field' }],
   ['hierarchy', 'sunburst', stringOnly, { message: 'Data is missing a number field' }],
+  ['hierarchy', 'flamegraph', stringOnly, { message: 'Data is missing a number field' }],
   ['stream', 'themeRiver', numberOnly, { message: STREAM_ISSUE_MESSAGES['time-field-missing'] }],
   ['cartesian', 'boxplot', numberOnly, {}],
 ];

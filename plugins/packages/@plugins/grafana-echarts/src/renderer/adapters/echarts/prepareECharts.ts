@@ -1,5 +1,6 @@
 // The ECharts step of `preparePanel`: the legend changes of the user, the options that only these panels have, the
 // `series-truncated` cut (`state.19`) and the geo notices (`state.11`).
+import { type DataFrame } from '@grafana/data';
 import { type Notice } from '@grafana/viz-contract/renderer-api';
 import { editorModePath, seriesTypePath } from 'editor/constants';
 import { type ChartFamily, resolveSeriesType } from 'lib/echarts/charts/autoSeriesType';
@@ -12,6 +13,7 @@ import {
 } from 'lib/grafana/fields/seriesConfig';
 import { type PanelOptions } from 'types';
 import { type PrepareInput, type PrepareOutput } from '../../adapter';
+import { classicHistogramRows } from '../../classicHistogram';
 import { noticeMessage } from '../../messages';
 import { isObject } from '../../parseSpec';
 import { MAX_SERIES } from '../../registry';
@@ -34,6 +36,31 @@ const legends = new WeakMap<object, LegendOverrides>();
 const isPanelOptions = (options: unknown): options is PanelOptions => isObject(options);
 
 /**
+ * The frames of each query of `refIds` that are one Prometheus classic histogram become heatmap rows. `unit` is the
+ * unit that the metric names give, if they give one unit.
+ * shortcut: a query is the frames with one `refId`, not one entry of `data.results`. Upgrade when a result has
+ * frames with the refId of another query.
+ */
+function classicHistograms(series: DataFrame[], refIds: string[] = []): { series: DataFrame[]; unit?: string } {
+  const queries = new Map<string | undefined, DataFrame[]>();
+  for (const frame of series) {
+    queries.set(frame.refId, [...(queries.get(frame.refId) ?? []), frame]);
+  }
+  let histogram: { unit?: string } | undefined;
+  const rows = Array.from(queries).flatMap(([refId, frames]) => {
+    const converted = refId !== undefined && refIds.includes(refId) ? classicHistogramRows(frames) : frames;
+    if (converted !== frames) {
+      const metric = frames[0].fields[1].labels?.__name__ ?? frames[0].meta?.executedQueryString?.split('\n')[0];
+      const unit = metric?.match(/_(seconds|bytes)_bucket\b/)?.[1];
+      const inferred = unit === 'seconds' ? 's' : unit;
+      histogram = { unit: histogram && histogram.unit !== inferred ? undefined : inferred };
+    }
+    return converted;
+  });
+  return { series: rows, unit: histogram?.unit };
+}
+
+/**
  * The cut runs before the field overrides, only for the families of `TRUNCATED_FAMILIES`. A candlestick is not cut:
  * it draws one series from several number fields of the first frame, as `PanelContent` resolves the series type. A
  * boxplot draws one series for each frame, so its cut keeps the first frames.
@@ -53,6 +80,13 @@ export function prepareECharts(
   // `renderer.68`: the Renderer has no panel editor, so the editor mode of the viz spec has no effect. In the
   // Default mode, the panel draws each `advanced` option with its default (`applyEditorModeDefaults`).
   const options: PanelOptions = { ...migrated, [editorModePath]: 'advanced' };
+  if (family === 'heatmap') {
+    const rows = classicHistograms(series, spec.panel.heatmapRefIds);
+    series = rows.series;
+    if (rows.unit && !options.yAxis?.unit) {
+      options.yAxis = { ...options.yAxis, unit: rows.unit };
+    }
+  }
   const seriesType = resolveSeriesType(options[seriesTypePath], series, family);
   let cut = { series, omitted: 0 };
   if (seriesType === 'boxplot') {

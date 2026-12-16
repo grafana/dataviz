@@ -3,10 +3,11 @@ import { TooltipDisplayMode } from '@grafana/schema';
 import { usePanelContext } from '@grafana/ui';
 import { timeAtPixel } from 'lib/echarts/annotationGestures';
 import { isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
-import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
+import { type ChartContext, type ChartModule, type ChartNotice } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
 import { hasTimeAxis, hasTimeBrush } from 'lib/echarts/options/panelOption';
 import { shouldUseProximity } from 'lib/echarts/tooltip/proximity';
+import { type AnnotationTooltipContent } from 'lib/echarts/tooltip/types';
 import { type NavPoints } from 'lib/echarts/touchNav';
 import React, {
   type RefObject,
@@ -27,6 +28,7 @@ import { DataLinksMenu } from './DataLinksMenu';
 import { useDataLinkClicks } from './hooks/useDataLinkClicks';
 import { type PlacedAnnotationDraft, useAnnotationGestures } from './hooks/useAnnotationGestures';
 import { useTreemapDrillDown } from './hooks/useTreemapDrillDown';
+import { useFlameGraphZoom } from './hooks/useFlameGraphZoom';
 import { useBrushTimeZoom } from './hooks/useBrushTimeZoom';
 import { useTimeAxisPan } from './hooks/useTimeAxisPan';
 import { useDoubleClickZoomOut } from './hooks/useDoubleClickZoomOut';
@@ -38,6 +40,7 @@ import { type ReplacedChartState, readReplacedChartState, useChartOption } from 
 import { useChartResize } from './hooks/useChartResize';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useRelationsPersistence } from './hooks/useRelationsPersistence';
+import { ResetZoomButton } from './ResetZoomButton';
 import { EChartsTooltip } from './tooltip/EChartsTooltip';
 import { useEChartsTooltip } from './tooltip/useEChartsTooltip';
 
@@ -68,6 +71,8 @@ interface Props {
   instanceRef?: RefObject<EChartsType | null>;
   /** Keeps an interacted Relations view while empty states replace this chart. */
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
+  /** Receives the notices of the plot (`ChartViewport.notices`), which depend on the size of the panel. */
+  onViewportNotices?: (notices: ChartNotice[]) => void;
 }
 
 /**
@@ -86,6 +91,7 @@ export const EChart: React.FC<Props> = ({
   height,
   instanceRef,
   relationsViewRef,
+  onViewportNotices,
 }) => {
   const panelDOMRef = useRef<HTMLDivElement>(null);
   const isPreview = chartContext.options.isPreview === true;
@@ -167,6 +173,30 @@ export const EChart: React.FC<Props> = ({
   }, [instanceRef, onChartInit, devicePixelRatio]);
 
   const treemapRoot = useTreemapDrillDown(isPreview ? null : chart);
+  const { viewRoot, resetZoom } = useFlameGraphZoom(isPreview ? null : chart);
+  // A plot that is higher than the panel (`ChartModule.getViewport`) scrolls in a box as large as the panel.
+  const viewport = useMemo(
+    () => chartModule.getViewport?.(chartContext, { viewRoot, width, pixelRatio: devicePixelRatio }),
+    [chartContext, chartModule, viewRoot, width, devicePixelRatio]
+  );
+  const viewportNotices = viewport?.notices;
+  useEffect(() => {
+    if (viewportNotices?.length) {
+      onViewportNotices?.(viewportNotices);
+      return () => onViewportNotices?.([]);
+    }
+    return undefined;
+  }, [onViewportNotices, viewportNotices]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrollbarWidth, setScrollbarWidth] = useState(0);
+  // A classic scrollbar takes space in the box, so the plot is narrower by its width and the bars stay visible.
+  const plotWidth = width - scrollbarWidth;
+  const plotHeight = Math.max(height, viewport?.minHeight ?? 0);
+  const scrolls = plotHeight > height;
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    setScrollbarWidth(scrolls && box ? Math.max(0, box.offsetWidth - box.clientWidth) : 0);
+  }, [width, height, scrolls]);
   const pan = useContext(TimeDragContext);
   // Add an annotation from the chart, as core Time series: ctrl/cmd + click or drag, or the
   // tooltip's "Add annotation" button. Only when the dashboard lets the user add annotations
@@ -182,9 +212,10 @@ export const EChart: React.FC<Props> = ({
     // With no pan (a busy host), the brush stays for the ctrl/cmd drag of an annotation.
     brushEnabled: pan !== null || canAnnotate,
     isGrafanaLegend,
-    plotWidth: width,
-    plotHeight: height,
-    rebuildOnResize: chartModule.rebuildOnResize,
+    plotWidth,
+    plotHeight,
+    rebuildOnResize: chartModule.rebuildOnResize || viewport !== undefined,
+    viewRoot,
     tooltipSink,
     reportTooltipTrigger,
     relationsViewRef,
@@ -192,7 +223,7 @@ export const EChart: React.FC<Props> = ({
     replacedStateRef,
   });
 
-  useChartResize(chart, width, height, {
+  useChartResize(chart, plotWidth, plotHeight, {
     enabled: !isPreview,
     strategy: resizeStrategy,
     getSettledOption: getSettledResizeOption,
@@ -200,7 +231,7 @@ export const EChart: React.FC<Props> = ({
   const [annotationDraft, setAnnotationDraft] = useState<PlacedAnnotationDraft | null>(null);
   // A chart that cannot add an annotation closes the form, for example a new chart with no time axis.
   // https://react.dev/reference/react/useState#storing-information-from-previous-renders
-  if (!canAnnotate && annotationDraft != null) {
+  if (!canAnnotate && annotationDraft != null && annotationDraft.saved == null) {
     setAnnotationDraft(null);
   }
   const annotationHost = useContext(AnnotationFormHostContext);
@@ -238,6 +269,17 @@ export const EChart: React.FC<Props> = ({
       openAnnotationEditor({ from: time, to: time, position });
     }
   }, [chart, openAnnotationEditor]);
+  // The "Edit" button of an annotation tooltip opens the editor with the text and the tags of the annotation, as core.
+  const editAnnotationFromTooltip = useCallback(
+    ({ saved, text, tags }: AnnotationTooltipContent) => {
+      const position = tooltipPositionRef.current;
+      if (saved != null && position != null) {
+        const { id, from, to } = saved;
+        openAnnotationEditor({ from, to, position, saved: { id, description: text ?? '', tags } });
+      }
+    },
+    [openAnnotationEditor]
+  );
 
   // With no pan, the brush is only for an annotation drag: the handler clears the selection and does not zoom.
   useBrushTimeZoom(
@@ -320,24 +362,33 @@ export const EChart: React.FC<Props> = ({
 
   const content = (
     <>
+      {/* A scroll moves the chart under the tooltip, so the tooltip closes. */}
       <div
-        ref={panelDOMRef}
-        // A vertical swipe scrolls the page. On a pinned chart with pin navigation, every drag moves the pin.
-        // https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action
-        style={{
-          width,
-          height,
-          touchAction: touch ? (tooltipState.pinned && touchNav ? 'none' : 'pan-y') : undefined,
-        }}
-        role={accessibleText === undefined ? undefined : 'img'}
-        aria-label={accessibleText}
-      />
+        ref={scrollRef}
+        style={{ width, height, overflow: scrolls ? 'hidden auto' : undefined }}
+        onScroll={dismissTooltip}
+      >
+        <div
+          ref={panelDOMRef}
+          // A vertical swipe scrolls the page. On a pinned chart with pin navigation, every drag moves the pin.
+          // https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action
+          style={{
+            width: plotWidth,
+            height: plotHeight,
+            touchAction: touch ? (tooltipState.pinned && touchNav ? 'none' : 'pan-y') : undefined,
+          }}
+          role={accessibleText === undefined ? undefined : 'img'}
+          aria-label={accessibleText}
+        />
+      </div>
       {cells && <ChartCells cells={cells} />}
+      {viewport?.isZoomed && <ResetZoomButton onClick={resetZoom} />}
       {!isPreview && (
         <EChartsTooltip
           state={tooltipState}
           dismiss={dismissTooltip}
           annotate={canAnnotate ? annotateFromTooltip : undefined}
+          editAnnotation={editAnnotationFromTooltip}
           mode={tooltipMode}
           maxWidth={chartContext.options.tooltip?.maxWidth}
           maxHeight={chartContext.options.tooltip?.maxHeight}
@@ -345,7 +396,13 @@ export const EChart: React.FC<Props> = ({
       )}
       {dataLinksMenu != null && <DataLinksMenu menu={dataLinksMenu} onClose={closeDataLinksMenu} />}
       {annotationDraft != null && (
-        <AnnotationEditor draft={annotationDraft} timeZone={chartContext.timeZone} dismiss={closeAnnotationEditor} />
+        <AnnotationEditor
+          // A new form for each annotation, so that the text of one annotation does not stay for the next.
+          key={annotationDraft.saved?.id ?? 'new'}
+          draft={annotationDraft}
+          timeZone={chartContext.timeZone}
+          dismiss={closeAnnotationEditor}
+        />
       )}
     </>
   );

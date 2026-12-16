@@ -1,7 +1,7 @@
 import { getDuplicateFieldIssue, getFieldShapeIssue, getTextNumberIssue } from './dataShape';
 import { type Field } from '@grafana/data';
 import { BarAlignment, StackingMode } from '@grafana/schema';
-import { type BarSeriesOption } from 'echarts';
+import { type BarSeriesOption, type MarkLineComponentOption } from 'echarts';
 import {
   type CartesianAxisOption,
   type XAXisOption,
@@ -53,7 +53,7 @@ import { isHorizontalBars, resolvePanelStacking } from 'lib/echarts/options/bars
 import {
   cartesianCategoryDefaultOptions,
   cartesianTimeDefaultOptions,
-  getBarWidthPercent,
+  getAlignmentBarWidth,
   getCartesianAxisStyle,
   getTimeAxisBounds,
   getXTickRotate,
@@ -143,25 +143,25 @@ function buildTimeOption(
   const alignmentAxes = getBarAlignmentAxes(timeCtx);
   const alignmentBar = (axis: number) => ({
     xAxisIndex: axis + 1,
-    barWidth: `${getBarWidthPercent(options.barWidth)}%`,
+    // The column and its empty column have one width: the width of the first series of the axis.
+    barWidth: getAlignmentBarWidth(cartSeries[alignmentAxes[axis].seriesIndexes[0]]),
     barGap: alignmentAxes[axis].alignment === BarAlignment.Before ? '0%' : '-200%',
   });
+  // A Center axis has a bar with its own width ("Bar width factor"). It is alone on its axis, so ECharts draws
+  // it at the center of its time, and it needs no empty column.
+  const isCenter = (axis: number) => alignmentAxes[axis].alignment === BarAlignment.Center;
   const indexedSeries = cartSeries.map((cartesian, i) => {
     const axis = alignmentAxes.findIndex(({ seriesIndexes }) => seriesIndexes.includes(i));
     return {
       ...cartesian,
       yAxisIndex: axes.seriesYAxisIndex[i] ?? 0,
-      ...(axis >= 0 ? alignmentBar(axis) : {}),
+      ...(axis < 0 ? {} : isCenter(axis) ? { xAxisIndex: axis + 1 } : alignmentBar(axis)),
     };
   });
   // The empty second columns. They go after the data series, as the annotation series.
-  const alignmentSeries = alignmentAxes.map((_, axis): BarSeriesOption => ({
-    type: 'bar',
-    data: [],
-    silent: true,
-    tooltip: { show: false },
-    ...alignmentBar(axis),
-  }));
+  const alignmentSeries = alignmentAxes.flatMap((_, axis): BarSeriesOption[] =>
+    isCenter(axis) ? [] : [{ type: 'bar', data: [], silent: true, tooltip: { show: false }, ...alignmentBar(axis) }]
+  );
   const thresholdSeries = attachThresholdMarks(indexedSeries, cartesianThresholdMarks(ctx, false));
   // The annotation series go last, so the index of each data series stays its field index
   // (see `cartesianSeriesFields`): the lines and bands, then the markers under the plot.
@@ -573,11 +573,20 @@ function cartesianThresholdMarks(ctx: CartesianContext, horizontal: boolean): Th
  * Attach threshold overlays to the first series so the horizontal lines/regions
  * paint once on the shared y-axis rather than being duplicated per series.
  */
-function attachThresholdMarks<T>(series: T[], marks: ThresholdMarks | undefined): T[] {
+function attachThresholdMarks<T extends object>(series: T[], marks: ThresholdMarks | undefined): T[] {
   if (!marks || series.length === 0) {
     return series;
   }
-  return [{ ...series[0], ...marks }, ...series.slice(1)];
+  // The first series keeps the line of its "Constant" transform, and the layer of that line (see
+  // `buildCartesianSeries`).
+  const first: { markLine?: MarkLineComponentOption } = series[0];
+  const constant = first.markLine?.data ?? [];
+  const markLine = marks.markLine && {
+    ...marks.markLine,
+    ...first.markLine,
+    data: [...constant, ...(marks.markLine.data ?? [])],
+  };
+  return [{ ...series[0], ...marks, ...(markLine ? { markLine } : {}) }, ...series.slice(1)];
 }
 
 export const cartesianChartModule: ChartModule = {

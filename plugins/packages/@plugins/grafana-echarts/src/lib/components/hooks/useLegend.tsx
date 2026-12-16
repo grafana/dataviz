@@ -1,4 +1,4 @@
-import { type EventBus, type FieldConfigSource } from '@grafana/data';
+import { type EventBus, extractFacetedLabels, type FieldConfigSource } from '@grafana/data';
 import { type VizLegendOptions } from '@grafana/schema';
 import {
   PanelContextProvider,
@@ -13,9 +13,11 @@ import { partToWholeSeriesTypes } from 'editor/pie';
 import { type SeriesType } from 'editor/types';
 import { isHierarchySeriesType, isMultiValueSeriesType, isRelationsSeriesType } from 'lib/echarts/charts/narrowing';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
+import { LegendSeriesFilter } from 'lib/components/LegendSeriesFilter';
 import React, { useCallback, useMemo } from 'react';
 import { useLegendItems } from './useLegendItems';
 import { useSeriesColorChange } from './useSeriesColorChange';
+import { hasHideSeriesOverride } from 'lib/grafana/fields/seriesConfig';
 import { useSeriesVisibility } from './useSeriesVisibility';
 
 interface Options {
@@ -93,6 +95,15 @@ export function useLegend({
       ? SeriesVisibilityChangeBehavior.Hide
       : SeriesVisibilityChangeBehavior.Isolate;
 
+  // The "Series visibility" filter (cartesian option `legend.enableFacetedFilter`). No labels and one name give
+  // nothing to filter on, so the legend has no filter button.
+  const { frames, options } = chartContext;
+  const filterLabels = useMemo(
+    () => (isVizLegend && options?.legend?.enableFacetedFilter ? extractFacetedLabels(frames) : {}),
+    [isVizLegend, options, frames]
+  );
+  const hasFilter = !chartModule.legendReadonly && Object.keys(filterLabels).length > 0;
+
   const renderLegend = useCallback(
     () => (
       <VizLayout.Legend placement={resolvedLegend.placement} width={resolvedLegend.width}>
@@ -107,11 +118,30 @@ export function useLegend({
             isSortable={true}
             limit={resolvedLegend.limit}
             readonly={chartModule.legendReadonly}
+            filterAction={
+              hasFilter ? (
+                <LegendSeriesFilter
+                  frames={frames}
+                  labels={filterLabels}
+                  restricted={hasHideSeriesOverride(fieldConfig)}
+                />
+              ) : undefined
+            }
           />
         </PanelContextProvider>
       </VizLayout.Legend>
     ),
-    [legendContextValue, items, resolvedLegend, seriesVisibilityChangeBehavior, chartModule.legendReadonly]
+    [
+      legendContextValue,
+      items,
+      resolvedLegend,
+      seriesVisibilityChangeBehavior,
+      chartModule.legendReadonly,
+      hasFilter,
+      fieldConfig,
+      frames,
+      filterLabels,
+    ]
   );
 
   return { items, renderLegend };

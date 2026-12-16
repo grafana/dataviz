@@ -87,8 +87,8 @@ export function resolveChartModule(seriesType: SeriesType): ChartModule {
   if (isGaugeSeriesType(seriesType)) {
     return gaugeChartModule;
   }
-  // Treemap and sunburst share the hierarchy module; the module picks the render
-  // variant from the type.
+  // Treemap, sunburst and flame graph share the hierarchy module; the module picks
+  // the render variant from the type.
   if (isHierarchySeriesType(seriesType)) {
     return hierarchyChartModule;
   }

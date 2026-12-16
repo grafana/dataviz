@@ -36,8 +36,8 @@ export function getThresholdsStyleMode(field: ThresholdField): GraphThresholdsSt
 
 /**
  * Map a Grafana threshold display mode to render flags. Returns `null` when
- * nothing should be drawn: `Off`, or the per-value `Series` mode (coloring the
- * series by value), which is out of scope for this plugin.
+ * nothing should be drawn: `Off`, or the schema value `series`, which core does
+ * not draw.
  */
 export function thresholdDisplayForMode(mode: GraphThresholdsStyleMode): ThresholdDisplayFlags | null {
   switch (mode) {
@@ -107,8 +107,8 @@ function resolveStepValue(value: number, range?: { min: number; delta: number })
 }
 
 /**
- * First field whose threshold display is active (style not `Off`/`Series` and
- * steps configured). Thresholds render once on the shared value axis, so a
+ * First field whose threshold display is active (style not `Off` or the schema
+ * value `series`, which core does not draw, and steps configured). Thresholds render once on the shared value axis, so a
  * single representative field is enough; Grafana applies panel-default field
  * config to every field, so this covers the common case.
  */

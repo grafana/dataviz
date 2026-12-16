@@ -14,9 +14,9 @@ different render type.
 Core Time series exposes the full graph field config (draw style, line width,
 fill, points, stacking, per-axis config) plus the standard field-config set. This
 module keeps the standard field-config set and most of the graph field config:
-axis, line style, line interpolation, line width, fill opacity, gradient mode (Opacity and Hue),
-fill below to, bar alignment, points, stacking, Connect null values and Disconnect values. The gap is the gradient
-mode Scheme (see "Graph styles"). The module also reads the core option paths,
+axis, line style, line interpolation, line width, fill opacity, gradient mode,
+fill below to, bar alignment, points, stacking, Connect null values and Disconnect values. The module also reads the
+core option paths,
 so a switch from core Time series keeps the settings ([panelChange](../../../lib/grafana/panelChange/timeseries.ts)).
 
 ## Panel options
@@ -27,6 +27,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Tooltip: hover sort, hide zeros, max width         | `tooltip.sort`, `tooltip.hideZeros`, `tooltip.maxWidth` (React `VizTooltip`)                           | Supported     |
 | Legend: visibility, mode, placement, width, values | Grafana legend via `addLegendOptions`                                                                  | Supported     |
 | Legend: series show/hide + color (interactive)     | `VizLegend` writes `hideFrom`/color field-config overrides                                             | Supported     |
+| Legend: series visibility filter (names, labels)   | `legend.enableFacetedFilter` (`LegendSeriesFilter`). No pin to sidebar, collapsed groups or Select all | Partial       |
 | Axis: time zone editor                             | `timezone`: the first zone sets the time axis and the tooltip time. See "Notes / gaps"                 | Partial       |
 | Annotations: points and regions                    | `data.annotations` drawn as a dashed `markLine` (points, region edges) and a `markArea` band (regions) | Partial       |
 | Annotations: markers and tooltip                   | A `custom` series draws the markers under the plot; its item tooltip shows the annotation              | Partial       |
@@ -44,10 +45,11 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Style (lines/bars/points), line interpolation                              | `seriesType` (line/bar/scatter); per-field `lineInterpolation` -> ECharts `smooth` / `step`                           | Supported |
 | Line width, fill opacity                                                   | `lineWidth`, `fillOpacity` (panel options, Default tier, and per field) -> `lineStyle.width`, `areaStyle.opacity`     | Supported |
 | Line style (solid, dash, dots)                                             | per-field `lineStyle` (`LineStyleEditor`)                                                                             | Supported |
-| Gradient mode                                                              | per-field `gradientMode`: None, Opacity and Hue on line series. Scheme draws as None; bars draw no gradient           | Partial   |
+| Gradient mode                                                              | per-field `gradientMode`: None, Opacity, Hue and Scheme on line series. Bars draw no gradient                         | Partial   |
 | Fill below to                                                              | per-field `fillBelowTo` (override only): a band of two hidden stacked line series; not for stacked series or two axes | Partial   |
 | Bar alignment                                                              | per-field `barAlignment`: a bar series of Before or After is on a hidden x axis, moved by the ECharts `barGap`        | Supported |
-| Transform (Negative Y)                                                     | per-field `transform`; Constant is not supported                                                                      | Partial   |
+| Bar width factor                                                           | panel `barWidth` (a percent); per-field `barWidthFactor` (override only); a stack has the width of its first field    | Partial   |
+| Transform (Constant, Negative Y)                                           | per-field `transform`; Constant is a `markLine` at the first value. See "Notes / gaps"                                | Supported |
 | Connect null values                                                        | per-field `spanNulls` (Default tier): `true` -> `connectNulls`; a threshold (ms) spans shorter gaps                   | Supported |
 | Disconnect values                                                          | per-field `insertNulls`: a threshold (ms) adds a null row at each longer gap between two rows (`insertNullRows`)      | Supported |
 | Show points, point size                                                    | `showPoints` -> `series.showSymbol`, `pointSize` -> `symbolSize` (Default tier, and per field)                        | Supported |
@@ -56,7 +58,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Axis placement                                                             | per-field `axisPlacement`                                                                                             | Supported |
 | Axis: label, width, soft min/max, centered zero, color, border, grid lines | `commonOptionsBuilder.addAxisConfig`, read in `buildCartesianYAxes`                                                   | Supported |
 | Axis: scale (linear, log, symlog)                                          | per-field `scaleDistribution`; symlog draws symlog positions on a value axis (`axes/symlog.ts`)                       | Supported |
-| Show thresholds (thresholds style)                                         | per-field `thresholdsStyle.mode`; the `series` mode does not color the series                                         | Partial   |
+| Show thresholds (thresholds style)                                         | per-field `thresholdsStyle.mode`; percentage steps and the steps of a second y axis differ from core (#919)           | Partial   |
 | Hide in area (viz/legend/tooltip)                                          | `custom.hideFrom` (via `addHideFrom`)                                                                                 | Supported |
 
 Connect null values follows core `nullToUndefThreshold`. A threshold leaves the connected null rows out of the
@@ -74,15 +76,42 @@ across the new null row, as in core. Dashboard:
 (ECharts and core pairs). Tests: `insertNulls.test.ts`, `insert-nulls.integration.test.tsx`,
 `insert-nulls.canvas.test.tsx`.
 
+Show thresholds follows core `UPlotThresholds`, with these differences. Core draws the steps one time for each y
+scale, and a percentage step is a part of the range of that scale. The chart draws one overlay (#919). The steps
+are those of the first field that has a Show thresholds style and steps (`findThresholdField`). The overlay is on
+the first series, and thus on the y axis of that series (`attachThresholdMarks`).
+
+A percentage step is a part of the range of that field: `min + (percent / 100) * (max - min)`
+(`resolveFieldThresholds`). For a range from 100 to 200, the step 50% is at 150. The range is the Min and Max
+options, then the range of all the number fields, or of the field itself with Field min/max. This range is not the
+range of the y scale, so a soft min or max does not move the step. A time field has no range, and the chart then
+uses 0 to 100. With the style in the panel defaults, the first field is the time field, so the step 50% is at the
+value 50.
+
+One overlay cannot show the steps of two y axes. If only a field on the second y axis has the style, its steps are
+on the axis of the first series, which is the wrong axis. If a field before it also has the style, its steps are
+not drawn.
+
+The core lines are 2 px wide and the area alpha is 0.15. The chart lines are 1 px wide and the area alpha is 0.1.
+The schema value `series` draws nothing in the chart and in core, because core has no option and no renderer for
+it.
+
 Gradient mode follows core `UPlotSeriesBuilder` and `gradientFills.ts`. Opacity fills the area with a gradient from
 the series color at the fill opacity to transparent, and the line is solid. Hue draws the line and the fill with a
 gradient of hues. Each gradient is from the top to the bottom of the plot, so a series shows only a part of it
 (`registerLinePlotGradients`). The points and the tooltip keep the series color. Core draws the points of Hue with
-the gradient. Scheme draws as None, and bars draw no gradient. A Fill below to band has the gradient of its series.
+the gradient. Scheme draws the line and the fill with the colors of the color scheme at values of the y axis, as core
+`getScaleGradientFn`. The color scheme "From thresholds" gives one color band for each threshold step: at the value
+of the step, or at a percent of the gradient range. A continuous color scheme gives its colors, spread evenly over the
+gradient range. The gradient range is the Min and Max of the field, then the soft min and max, then the data range of
+the series on the same y axis. On a log axis, a color at 0 or below is one decade below the axis minimum, as uPlot.
+Scheme with a fixed color draws as None, as core, and Scheme on a symlog axis draws as
+None. Bars draw no gradient. A Fill below to band has the gradient of its series.
 With Opacity and no Fill opacity, the band is the series color at 35. Core draws a gradient from 35 to
 transparent. Dashboard:
 [cartesian-gradient-mode.json](../../../../provisioning/dashboards/cartesian/cartesian-gradient-mode.json) (ECharts
-and core pairs). Tests: `gradient-mode.canvas.test.tsx`, `gradient-mode.integration.test.tsx`, `cartesian.test.ts`.
+and core pairs). Tests: `gradient-mode.canvas.test.tsx`, `gradient-mode.integration.test.tsx`, `cartesian.test.ts`,
+`plotGradient.test.ts`, `gradientColors.test.ts`.
 
 Fill below to moves the fill of a line series from the axis to another series, as the uPlot band of core. ECharts has
 no band between two series, so the chart adds two hidden line series in one stack: the values of the target, and the
@@ -136,14 +165,24 @@ byValue + bySeries).
   field with a different scale its own axis. Thus an override that sets Symlog or Logarithmic on only the second
   field of a unit has no effect. A symlog axis with a base of 10 has no ticks between the powers of 10 (core has
   the ticks 2 to 9 with no label). Percent stacking keeps the percent axis, with no symlog scale.
+- Transform: Constant draws one line across the plot at the first value of a line or point series, with the
+  color, width and dash of the series. The tooltip shows the first value at each time, as core.
+  Differences from core: a bar series ignores Constant, and a Constant series is not in a stack. In core, a bar
+  series draws the line and no bars, and the stack adds the value at one time only. Core also shows the value in
+  the tooltip at the times of the other frames. The chart shows it only at the times of the frame of the series.
+  With a fill opacity, core fills the area below the line across the plot. The chart draws only the line.
 - ECharts-only: a single panel can mix cartesian render types per field (e.g. one
   field as `bar` over others as `line`) via the `seriesType` override.
-- Bar alignment: each x axis draws its own cursor line in the All tooltip mode. The lines are at the same time when
+- Bar width factor: a field with its own bar width is on a hidden x axis, as a bar of Before or After, so the bar
+  stays at the center of its time. The bars of one stack are one column, and ECharts gives the column one width:
+  the width of the first field of the stack. Core draws each stacked field with its own width.
+- Bar alignment and Bar width factor: each x axis draws its own cursor line in the All tooltip mode. The lines are at the same time when
   the series have the same times, so they look as one line. Series with different times can show two lines.
 - Show values: as core, a line draws the values only where it draws the points. The differences from core: the
   label of a negative point is above the point (core: below), bars show each value (core: only when each bar has
   30 px), and the font size comes from the panel text size (core: 12 px).
-- The remaining gaps are the gradient mode Scheme, annotation clustering and annotation edit/delete.
+- The remaining gaps are the gradient mode Scheme on a symlog axis, the Show thresholds differences and annotation
+  clustering.
   The source of truth for a switch from core Time series is
   [capabilities/timeseries.json](../../../lib/grafana/panelChange/capabilities/timeseries.json).
 - **Time zone** differs from core in three ways:
@@ -213,9 +252,24 @@ byValue + bySeries).
   annotations. Tests:
   [integration](../../../lib/components/annotation-create.integration.test.tsx). Tested
   on Grafana 13.2.0. Dashboard: `provisioning/dashboards/cartesian/cartesian-annotations.json`.
+- **Edit and delete an annotation**, as core. A click on a marker pins its tooltip. The header
+  of the pinned tooltip has an "Edit" button when `PanelContext.canEditAnnotations` is true, and
+  a "Delete" button when `PanelContext.canDeleteAnnotations` is true. A button shows only when
+  the panel context also has its handler (`onAnnotationUpdate`, `onAnnotationDelete`). As core, only an
+  annotation that Grafana saved has the buttons: its event has an id that is not 0, and a
+  `dashboardUID`. An event of an annotation query has no buttons, also when the query returns
+  an `id` column. Edit
+  opens the editor with the text and the tags, and Save sends the event to
+  `PanelContext.onAnnotationUpdate`. Delete calls `PanelContext.onAnnotationDelete` with no
+  confirmation, as core. Differences from core: the buttons show only on the pinned tooltip
+  (core shows them on hover), and the editor cannot change the time. The standalone renderer
+  gives no permission, so it shows no buttons. Tests:
+  [tooltip](../../../lib/components/tooltip/EChartsTooltip.test.tsx),
+  [editor](../../../lib/components/annotations/AnnotationEditor.test.tsx). Dashboard:
+  `provisioning/dashboards/cartesian/cartesian-annotations.json`.
 - Annotations: not supported yet. Clustering (`annotations.clustering`): core joins the
   point markers that are near each other into one region marker. The panel has no
-  clustering switch, and it draws each marker. Edit and delete of an annotation. The
+  clustering switch, and it draws each marker. The
   marker tooltip follows the cursor (core puts it under the marker),
   has no data links, and does not show when the tooltip mode is Hidden (core shows it).
   Its tags are in one theme color, and its time is in the font of the data tooltip header.
