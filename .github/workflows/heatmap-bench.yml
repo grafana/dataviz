@@ -1,29 +1,33 @@
 # Fails when the ECharts Heatmap is over a budget against the core Heatmap. The budgets are in
 # plugins/packages/@plugins/grafana-echarts/docs/performance.md.
-# Runs only for a PR that can change the speed of the heatmap: the heatmap module, the shared library
-# (src/lib), the dependencies of the package, the benchmark, and this file. Not a required check, so it
-# can have a `paths` filter.
+# Runs only for a PR that changes code that the heatmap loads: the heatmap module, the shared code
+# (src/lib, src/editor, src/development.ts, src/types.ts), the dependencies of the package, the
+# benchmark, and this file. Not a required check, so it can have a `paths` filter.
 name: Heatmap performance
 on:
   pull_request:
     paths:
       - plugins/packages/@plugins/grafana-echarts/src/modules/heatmap/**
+      # All of src/lib: the chart registry imports each chart type, so the heatmap loads the relations and geo code too.
       - plugins/packages/@plugins/grafana-echarts/src/lib/**
+      - plugins/packages/@plugins/grafana-echarts/src/editor/**
+      - plugins/packages/@plugins/grafana-echarts/src/development.ts
+      - plugins/packages/@plugins/grafana-echarts/src/types.ts
       - plugins/packages/@plugins/grafana-echarts/package.json
       - plugins/packages/@plugins/grafana-echarts/scripts/bench/heatmap-vs-core.mjs
       - .github/workflows/heatmap-bench.yml
       # Each release PR of grafana-echarts-renderer changes this file. That release contains the heatmap.
       - .release-please-manifest.json
-      # Library directories that the heatmap does not import.
-      - '!plugins/packages/@plugins/grafana-echarts/src/lib/echarts/relations/**'
-      - '!plugins/packages/@plugins/grafana-echarts/src/lib/echarts/geo/**'
-      - '!plugins/packages/@plugins/grafana-echarts/src/lib/grafana/geo/**'
       # Tests and docs do not change the build.
       - '!**/*.test.*'
       - '!**/__snapshots__/**'
       - '!**/*.md'
   workflow_dispatch:
 permissions: {}
+# A new push to a PR cancels the older run of that PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   bench:
     runs-on: ubuntu-latest

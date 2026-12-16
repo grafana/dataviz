@@ -74,9 +74,10 @@ heap fails when it is more than 3x the core heap. The margin is there because th
 change between runs.
 
 The workflow `.github/workflows/heatmap-bench.yml` runs the check for the dense shape at 1,000 and 100,000 cells.
-It runs on a PR that changes `src/modules/heatmap`, `src/lib`, `package.json`, the benchmark, or the workflow.
+It runs on a PR that changes `src/modules/heatmap`, the shared code (`src/lib`, `src/editor`, `src/development.ts`,
+`src/types.ts`), `package.json`, the benchmark, or the workflow.
 It also runs on each release PR of `grafana-echarts-renderer`, which is the release that contains the heatmap.
-A change to only tests, Markdown files, or the relations and geo directories of `src/lib` does not start it. A
+A change to only tests or Markdown files does not start it. A
 change to another module, for example the pie chart module or the renderer, does not start it. Each run keeps `results.json` and the PNG files for seven days as the
 artifact `heatmap-bench`.
 
