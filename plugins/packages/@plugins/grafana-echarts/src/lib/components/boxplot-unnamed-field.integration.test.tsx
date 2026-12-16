@@ -24,12 +24,11 @@ const unnamedFrame = {
 } as unknown as DataFrame;
 
 describe('Boxplot: frame with unnamed fields', () => {
-  // The frame has no five-number summary, so the panel shows the data error view (#189), not a render error (#867).
+  // The number field is raw data for a boxplot, so the check of the field names gives the issue. The panel shows
+  // the data error view (#189), not a render error (#867).
   it('shows the data error view and does not throw', () => {
     const { container } = renderWithGrafana(getComponent([unnamedFrame], 'boxplot', { animation: { enabled: false } }));
-    expect(screen.getByTestId('panel-data-error-view')).toHaveTextContent(
-      'A boxplot needs the number fields min, q1, median, q3 and max.'
-    );
+    expect(screen.getByTestId('panel-data-error-view')).toHaveTextContent('Two fields have the name undefined.');
     // The data error view sets data-viz-state="error" (#864). A throw would show the render error view in its place.
     expect(container.querySelectorAll('[data-viz-state="error"]')).toHaveLength(1);
     expect(container.querySelector('canvas')).toBeNull();

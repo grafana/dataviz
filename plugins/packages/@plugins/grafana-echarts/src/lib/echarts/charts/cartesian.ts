@@ -613,6 +613,18 @@ export const cartesianChartModule: ChartModule = {
   },
 
   getTooltipValueFormatter(ctx: CartesianContext) {
+    // Each item of a calculated boxplot comes from one raw field, so the item has the unit and decimals of its field.
+    const itemFields =
+      ctx.seriesType === 'boxplot'
+        ? resolveMultiValueSources({ ...ctx, seriesType: ctx.seriesType })[0]?.itemFields
+        : undefined;
+    if (itemFields) {
+      return indexedFormatterResolver(
+        getFieldValueFormatters(itemFields, ctx.theme, ctx.timeZone),
+        ctx.formatValue,
+        'dataIndex'
+      );
+    }
     const formatters = getFieldValueFormatters(cartesianSeriesFields(ctx), ctx.theme, ctx.timeZone);
     return indexedFormatterResolver(formatters, ctx.formatValue, 'seriesIndex');
   },
