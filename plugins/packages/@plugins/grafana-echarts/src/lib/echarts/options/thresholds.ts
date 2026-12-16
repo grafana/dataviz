@@ -25,8 +25,8 @@ export interface ThresholdMarks {
   markArea?: MarkAreaComponentOption;
 }
 
-/** Fill opacity for threshold regions; kept low so series stay legible. */
-const AREA_OPACITY = 0.1;
+/** Fill opacity for threshold regions, as core `UPlotThresholds`. */
+const AREA_OPACITY = 0.15;
 
 /**
  * Build the `markLine`/`markArea` overlays for a series from resolved threshold
@@ -59,7 +59,9 @@ function buildMarkLine(steps: ThresholdMark[], dashed: boolean, horizontal: bool
       .filter((step) => Number.isFinite(step.value))
       .map((step) => ({
         ...(horizontal ? { xAxis: step.value } : { yAxis: step.value }),
-        lineStyle: { color: step.color, type: dashed ? 'dashed' : 'solid' },
+        // 2 px wide, with 10 px dashes, as core `UPlotThresholds`.
+        // https://echarts.apache.org/en/option.html#series-line.markLine.lineStyle.type
+        lineStyle: { color: step.color, width: 2, type: dashed ? [10, 10] : 'solid' },
       })),
   };
 }

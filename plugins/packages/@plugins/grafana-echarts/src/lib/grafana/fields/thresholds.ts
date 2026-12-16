@@ -72,8 +72,15 @@ export function thresholdDisplayForMode(mode: GraphThresholdsStyleMode): Thresho
  * by-value color resolves (`getScaleCalculator`); the per-field
  * `getMinMaxAndDelta` is only a fallback for when no state range is present
  * (e.g. unit tests that build bare fields).
+ *
+ * `percentRange` replaces that range. The cartesian panel gives the range of the y scale
+ * (`getThresholdPercentRange`).
  */
-export function resolveFieldThresholds(field: Field, theme: GrafanaTheme2): ResolvedThreshold[] | null {
+export function resolveFieldThresholds(
+  field: Field,
+  theme: GrafanaTheme2,
+  percentRange?: { min: number; delta: number }
+): ResolvedThreshold[] | null {
   // Thresholds are a standard field config, so a plain `Field` suffices here.
   const thresholds = field.config.thresholds;
   if (!thresholds?.steps?.length) {
@@ -82,7 +89,7 @@ export function resolveFieldThresholds(field: Field, theme: GrafanaTheme2): Reso
 
   let range: { min: number; delta: number } | undefined;
   if (thresholds.mode === ThresholdsMode.Percentage) {
-    const { min, delta } = field.state?.range ?? getMinMaxAndDelta(field);
+    const { min, delta } = percentRange ?? field.state?.range ?? getMinMaxAndDelta(field);
     range = { min: min ?? 0, delta: delta ?? 0 };
   }
 
@@ -107,10 +114,31 @@ function resolveStepValue(value: number, range?: { min: number; delta: number })
 }
 
 /**
+ * The range of the percentage steps of `field`, as core `getGradientRange`
+ * (https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/config/gradientFills.ts).
+ * Each end is the Min or Max option, then the soft limit, then the smallest or largest value of `scaleFields`,
+ * the fields on the y scale of `field`. Fields with no number give 0 to 100.
+ */
+export function getThresholdPercentRange(field: ThresholdField, scaleFields: Field[]): { min: number; delta: number } {
+  // shortcut: the values of the fields, not the stack totals; use the drawn extents when stacked panels need it.
+  let [low, high] = [Infinity, -Infinity];
+  for (const scaleField of scaleFields) {
+    for (const value of scaleField.values) {
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        [low, high] = [Math.min(low, value), Math.max(high, value)];
+      }
+    }
+  }
+  const custom = field.config.custom;
+  const min = field.config.min ?? custom?.axisSoftMin ?? (low <= high ? low : 0);
+  const max = field.config.max ?? custom?.axisSoftMax ?? (low <= high ? high : 100);
+  return { min, delta: max - min };
+}
+
+/**
  * First field whose threshold display is active (style not `Off` or the schema
- * value `series`, which core does not draw, and steps configured). Thresholds render once on the shared value axis, so a
- * single representative field is enough; Grafana applies panel-default field
- * config to every field, so this covers the common case.
+ * value `series`, which core does not draw, and steps configured). Core draws the steps of the first such
+ * field of each y scale, so the caller gives the fields of one scale.
  */
 export function findThresholdField(fields: ThresholdField[]): ThresholdField | undefined {
   return fields.find(

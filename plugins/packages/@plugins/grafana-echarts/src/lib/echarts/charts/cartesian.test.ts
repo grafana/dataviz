@@ -271,6 +271,48 @@ describe('cartesian: Transform Constant', () => {
   });
 });
 
+describe('cartesian: Show thresholds', () => {
+  const thresholdConfig = (mode: ThresholdsMode, values: number[], custom: object = {}) => ({
+    thresholds: { mode, steps: [-Infinity, ...values].map((value) => ({ value, color: 'red' })) },
+    custom: { thresholdsStyle: { mode: GraphThresholdsStyleMode.Line }, ...custom },
+  });
+  const lines = (frame: DataFrame) =>
+    (build(context([frame], {}, 'line')).series as Array<{ markLine?: { data: Array<{ yAxis: number }> } }>).map(
+      (series) => series.markLine?.data.map((line) => line.yAxis)
+    );
+  const category = { name: 'category', type: FieldType.string, values: ['a', 'b'] };
+
+  it('puts a percentage step in the range of the values on the axis', () => {
+    const config = thresholdConfig(ThresholdsMode.Percentage, [50, 80]);
+    expect(
+      lines(toDataFrame({ fields: [category, { name: 'A', type: FieldType.number, values: [10, 95], config }] }))
+    ).toEqual([[52.5, 78]]);
+  });
+
+  it('puts a percentage step in the range of the soft limits', () => {
+    const config = thresholdConfig(ThresholdsMode.Percentage, [50, 80], { axisSoftMin: 0, axisSoftMax: 200 });
+    expect(
+      lines(toDataFrame({ fields: [category, { name: 'A', type: FieldType.number, values: [10, 95], config }] }))
+    ).toEqual([[100, 160]]);
+  });
+
+  it('draws the steps of a field on a second axis on the series of that axis', () => {
+    const frame = toDataFrame({
+      fields: [
+        category,
+        { name: 'A', type: FieldType.number, values: [1, 2] },
+        {
+          name: 'B',
+          type: FieldType.number,
+          values: [4000, 6000],
+          config: { unit: 'bytes', ...thresholdConfig(ThresholdsMode.Absolute, [5000]) },
+        },
+      ],
+    });
+    expect(lines(frame)).toEqual([undefined, [5000]]);
+  });
+});
+
 describe('cartesian: symlog axis', () => {
   it('puts the threshold marks at the symlog positions of the steps', () => {
     const frame = toDataFrame({
