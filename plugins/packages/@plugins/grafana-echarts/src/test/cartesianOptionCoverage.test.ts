@@ -43,6 +43,7 @@ const THRESHOLD_COLOR = [BARS[0], `${BARS[1]} fills each bar from its threshold 
 const BASELINES: Record<string, string[]> = {
   seriesType: [PANEL[0], `${PANEL[1]} renders default %s series`],
   stacking: [BARS[0], `${BARS[1]} fills the axis with each stack in 100% stacking`],
+  xField: [BARS[0], `${BARS[1]} draws the categories of the "X Axis" field, not of the first string field`],
   orientation: [BARS[0], `${BARS[1]} draws horizontal bars, first category at the top`],
   showValues: [PANEL[0], `${PANEL[1]} advanced options shows value labels (Always)`],
   barWidth: [PANEL[0], `${PANEL[1]} advanced options narrows the bars (bar width)`],

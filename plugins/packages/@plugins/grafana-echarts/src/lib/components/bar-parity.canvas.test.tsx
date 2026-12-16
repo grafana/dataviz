@@ -105,6 +105,18 @@ describe('cartesian bars: core Bar chart parity', () => {
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
 
+  it('draws the categories of the "X Axis" field, not of the first string field', async () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'region', type: FieldType.string, values: ['North', 'South', 'East', 'West'] },
+        { name: 'city', type: FieldType.string, values: ['Oslo', 'Rome', 'Riga', 'Cork'] },
+        { name: 'Sales', type: FieldType.number, values: [40, 25, 33, 50] },
+      ],
+    });
+    const { defaultEvents, seriesEvents } = await renderBars([frame], { xField: 'city' });
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
   it('stacks bars from two time frames on their shared timestamps', async () => {
     const hour = 60 * 60 * 1000;
     const start = 1783137600000;
