@@ -1,17 +1,31 @@
 # Fails when the ECharts Heatmap is over a budget against the core Heatmap. The budgets are in
 # plugins/packages/@plugins/grafana-echarts/docs/performance.md.
-# Daily and not on each PR: the run takes many minutes, and one daily run on a shared runner has less noise
-# to explain than a failed check on an unrelated PR.
-name: Daily heatmap performance
+# Runs only for a PR that can change the speed of the heatmap: the heatmap module, the shared library
+# (src/lib), the dependencies of the package, the benchmark, and this file. Not a required check, so it
+# can have a `paths` filter.
+name: Heatmap performance
 on:
-  schedule:
-    - cron: '47 5 * * *'
+  pull_request:
+    paths:
+      - plugins/packages/@plugins/grafana-echarts/src/modules/heatmap/**
+      - plugins/packages/@plugins/grafana-echarts/src/lib/**
+      - plugins/packages/@plugins/grafana-echarts/package.json
+      - plugins/packages/@plugins/grafana-echarts/scripts/bench/heatmap-vs-core.mjs
+      - .github/workflows/heatmap-bench.yml
+      # Library directories that the heatmap does not import.
+      - '!plugins/packages/@plugins/grafana-echarts/src/lib/echarts/relations/**'
+      - '!plugins/packages/@plugins/grafana-echarts/src/lib/echarts/geo/**'
+      - '!plugins/packages/@plugins/grafana-echarts/src/lib/grafana/geo/**'
+      # Tests and docs do not change the build.
+      - '!**/*.test.*'
+      - '!**/__snapshots__/**'
+      - '!**/*.md'
   workflow_dispatch:
 permissions: {}
 jobs:
   bench:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
     defaults:
@@ -42,13 +56,13 @@ jobs:
           url: http://127.0.0.1:3020/login
       - name: Install Playwright Browsers
         run: pnpm exec playwright install chromium --with-deps
-      # The 1,000-cell case draws one element for each cell. The larger cases draw in large mode.
-      # 500,000 cells and the sparse shape are not here, to keep the run short.
+      # The 1,000-cell case draws one element for each cell. The 100,000-cell case draws in large mode.
+      # The other sizes and the sparse shape are not here, to keep the run short.
       - name: Check the heatmap budgets
         env:
           # The benchmark writes results.json and the screenshots below the temporary directory.
           TMPDIR: ${{ runner.temp }}
-        run: pnpm run bench:heatmap 'dense-(1000|10000|100000)$'
+        run: pnpm run bench:heatmap 'dense-(1000|100000)$'
       - name: Upload the results and screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -56,28 +70,3 @@ jobs:
           name: heatmap-bench
           path: ${{ runner.temp }}/echarts-heatmap-vs-core-*
           retention-days: 7
-
-  # A failed scheduled run sends an email only to the user who last changed the cron line. The issue tells the squad.
-  # This job holds the write token and runs no repository code.
-  report:
-    needs: bench
-    if: failure() && github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      issues: write
-    steps:
-      - name: Open or update the issue
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          TITLE: The daily heatmap performance check failed
-        run: |
-          body="The run failed: $RUN_URL. The log has the result table, and the artifact \`heatmap-bench\` has the screenshots. See \"The budget check\" in plugins/packages/@plugins/grafana-echarts/scripts/bench/README.md."
-          number="$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')"
-          if [ -n "$number" ]; then
-            gh issue comment "$number" --body "$body"
-          else
-            gh issue create --title "$TITLE" --label plugin/echarts/heatmap --label area/ci --body "$body"
-          fi

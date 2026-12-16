@@ -2,7 +2,7 @@
 
 Manual benchmarks for the ECharts render path. **Not wired into CI** — they need a
 real browser, take a few minutes, and their absolute numbers are machine-specific.
-The one exception is `bench:heatmap`, which a daily workflow runs: see
+The one exception is `bench:heatmap`, which a workflow runs on some PRs: see
 "The budget check" below.
 Run them when you are changing how data reaches ECharts, or re-litigating one of
 the decisions in [docs/performance.md](../../docs/performance.md) or
@@ -73,10 +73,13 @@ result. Thus a time fails when it is more than 3x the core time and more than 75
 heap fails when it is more than 3x the core heap. The margin is there because the times of a shared CI runner
 change between runs.
 
-The workflow `.github/workflows/daily-heatmap-bench.yml` runs the check one time each day, for the dense shape at
-1,000, 10,000 and 100,000 cells. It does not run on each PR, because the run takes many minutes. Each run keeps
-`results.json` and the PNG files for seven days as the artifact `heatmap-bench`. A failed scheduled run opens the
-issue "The daily heatmap performance check failed", or adds a comment to that issue if it is open.
+The workflow `.github/workflows/heatmap-bench.yml` runs the check for the dense shape at 1,000 and 100,000 cells.
+It runs on a PR that changes `src/modules/heatmap`, `src/lib`, `package.json`, the benchmark, or the workflow.
+A change to only tests, Markdown files, or the relations and geo directories of `src/lib` does not start it. A
+change to another module, for example the pie chart module or the renderer, does not start it. Each run keeps `results.json` and the PNG files for seven days as the
+artifact `heatmap-bench`.
+
+The check is not a required check. If it fails on a PR that cannot change the speed of the heatmap, run it again.
 
 ## `bench:relations-refresh`
 
