@@ -185,9 +185,14 @@ describe('buildTimeSeriesLegendItems', () => {
     const [time, a, b] = frame.fields;
     const withFirst = toDataFrame({ fields: [time, first, a, b] });
     expect(
-      buildTimeSeriesLegendItems([withFirst], theme, [], fieldConfig, undefined, new Set(withFirst.fields.slice(2))).map(
-        (item) => item.yAxis
-      )
+      buildTimeSeriesLegendItems(
+        [withFirst],
+        theme,
+        [],
+        fieldConfig,
+        undefined,
+        new Set(withFirst.fields.slice(2))
+      ).map((item) => item.yAxis)
     ).toEqual([1, 2, 2]);
   });
 
