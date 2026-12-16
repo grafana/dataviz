@@ -348,6 +348,23 @@ describe('cartesian: Show thresholds', () => {
     expect(lines(frame)[0]).toEqual([52.5, 78]);
   });
 
+  it('puts a percentage step in the range of the one drawn value of a Constant line', () => {
+    const constant = { custom: { transform: GraphTransform.Constant } };
+    const frame = toDataFrame({
+      fields: [
+        category,
+        {
+          name: 'A',
+          type: FieldType.number,
+          values: [0, 20],
+          config: thresholdConfig(ThresholdsMode.Percentage, [50]),
+        },
+        { name: 'B', type: FieldType.number, values: [10, 1000], config: constant },
+      ],
+    });
+    expect(lines(frame)[0]).toEqual([10]);
+  });
+
   it('puts a percentage step in the range of the drawn values of a Negative Y field', () => {
     const config = thresholdConfig(ThresholdsMode.Percentage, [50, 80], { transform: GraphTransform.NegativeY });
     expect(

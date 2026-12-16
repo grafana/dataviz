@@ -562,12 +562,14 @@ function attachThresholdMarks<T extends object>(
   const fields: Field[] =
     seriesFields.length > 0 ? seriesFields : ctx.frames.flatMap((frame) => frame.fields).filter(isNumberField);
   const symlogs = getSymlogThresholds(seriesFields, resolvePanelStacking(ctx.options));
+  // A bar ignores the "Constant" transform (see `isConstant`), so its range has all its values.
+  const isBar = (field: Field) => resolveFieldSeriesType(field, ctx.seriesType) === 'bar';
   const result = [...series];
   for (const axis of new Set(fields.map((_, i) => axisOf[i] ?? 0))) {
     const axisFields = fields.filter((_, i) => (axisOf[i] ?? 0) === axis);
     const field = findThresholdField(axisFields);
     const display = field && thresholdDisplayForMode(getThresholdsStyleMode(field));
-    const steps = field && resolveFieldThresholds(field, ctx.theme, getThresholdPercentRange(field, axisFields));
+    const steps = field && resolveFieldThresholds(field, ctx.theme, getThresholdPercentRange(field, axisFields, isBar));
     const index = fields.indexOf(axisFields[0]);
     const target: { markLine?: MarkLineComponentOption } | undefined = result[index];
     if (!display || !steps || !target) {
