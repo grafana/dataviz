@@ -2,6 +2,8 @@
 
 Manual benchmarks for the ECharts render path. **Not wired into CI** — they need a
 real browser, take a few minutes, and their absolute numbers are machine-specific.
+The one exception is `bench:heatmap`, which a daily workflow runs: see
+"The budget check" below.
 Run them when you are changing how data reaches ECharts, or re-litigating one of
 the decisions in [docs/performance.md](../../docs/performance.md) or
 [docs/dataset.md](../../docs/dataset.md).
@@ -17,6 +19,7 @@ pnpm run bench:dirty-rect       # why useDirtyRect is off: the artifact + the no
 pnpm run bench:force-resize     # compare force-graph resize paths
 pnpm run bench:relations-refresh # measure full Relations data refreshes
 pnpm run bench:heatmap-vs-core  # compare the ECharts Heatmap with the core Heatmap (needs a running Grafana)
+pnpm run bench:heatmap          # the same, and fail when a measure is over its budget
 ```
 
 ## `bench:heatmap-vs-core`
@@ -60,6 +63,18 @@ Read the results with these limits:
 The command writes the result table to stdout, and `results.json` and one PNG for each panel to a new
 `echarts-heatmap-vs-core-*` directory in the system temporary directory. Look at the PNG files to make sure that each
 panel shows the data.
+
+### The budget check
+
+`pnpm run bench:heatmap` is `bench:heatmap-vs-core --check`. It takes the same optional regular expression. After the
+result table, it compares each measure with its budget in [docs/performance.md](../../docs/performance.md#budgets).
+The exit code is 1 when a measure is over its budget by a margin of 1.5x (`CHECK_MARGIN`), or when a measure has no
+result. Thus a time fails when it is more than 3x the core time and more than 75 ms longer than the core time. The
+heap fails when it is more than 3x the core heap. The margin is there because the times of a shared CI runner
+change between runs.
+
+The workflow `.github/workflows/daily-heatmap-bench.yml` runs the check one time each day, for the dense shape at
+1,000, 10,000 and 100,000 cells. It does not run on each PR, because the run takes many minutes.
 
 ## `bench:relations-refresh`
 

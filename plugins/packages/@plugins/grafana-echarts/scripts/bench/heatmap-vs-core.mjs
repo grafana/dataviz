@@ -3,6 +3,7 @@
  * GRAFANA_URL or GRAFANA_PORT selects the instance. An optional argument is a
  * regular expression that selects cases by name, for example `dense-1000$`. Without the `$`, the
  * expression also selects `dense-10000` and `dense-100000`.
+ * With `--check`, the exit code is 1 when a measure is over its budget.
  */
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,7 +13,14 @@ import playwright from '@playwright/test';
 const { chromium } = playwright;
 const grafanaUrl = process.env.GRAFANA_URL || `http://127.0.0.1:${process.env.GRAFANA_PORT || 3020}`;
 const outputDirectory = mkdtempSync(path.join(tmpdir(), 'echarts-heatmap-vs-core-'));
-const only = new RegExp(process.argv[2] ?? '');
+const args = process.argv.slice(2);
+const check = args.includes('--check');
+const only = new RegExp(args.find((arg) => arg !== '--check') ?? '');
+/** The budgets of docs/performance.md: 2x core, or for a time, no more than 50 ms longer than core. */
+const BUDGET_RATIO = 2;
+const BUDGET_SLACK_MS = 50;
+/** `--check` fails only when a measure is over its budget by this factor, so runner noise does not fail it. */
+const CHECK_MARGIN = 1.5;
 const DASHBOARD_UID = 'bench-heatmap-vs-core';
 const ITERATIONS = 5;
 /** A draw is complete when no canvas draw call occurs for this time. */
@@ -308,3 +316,22 @@ for (const { shape, cells, core, echarts } of results) {
   console.log(`| ${shape} | ${cells} | Ratio | ${ratios.join(' | ')} |`);
 }
 console.log(`Results and screenshots: ${outputDirectory}`);
+
+if (check) {
+  // Written as "not in budget", so a measure with no result (NaN) fails.
+  const over = (measure, core, echarts) =>
+    !(
+      echarts <= core * BUDGET_RATIO * CHECK_MARGIN ||
+      (measure !== 'heapMb' && echarts - core <= BUDGET_SLACK_MS * CHECK_MARGIN)
+    );
+  const failures = results.flatMap(({ name, core, echarts }) =>
+    measures
+      .filter((measure) => over(measure, core[measure], echarts[measure]))
+      .map((measure) => `${name} ${measure}: ECharts ${cell(echarts[measure], 0)}, core ${cell(core[measure], 0)}`)
+  );
+  if (failures.length > 0 || results.length === 0) {
+    console.error(`Over budget (${BUDGET_RATIO}x core, with a margin of ${CHECK_MARGIN}x), or no result:`);
+    console.error(failures.join('\n') || 'No case has this name.');
+    process.exitCode = 1;
+  }
+}

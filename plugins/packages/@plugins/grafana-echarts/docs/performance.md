@@ -540,4 +540,6 @@ Each budget is a ratio of the ECharts panel to the core panel in the same operat
 
 A time that is no more than 50 ms (three animation frames) longer than the core time is also in budget. The measurement has a resolution of one frame, and ECharts paints one frame after the option change, so a ratio of two small times has no value.
 
+A daily workflow runs `pnpm run bench:heatmap`, which fails when a measure is over its budget by a margin of 1.5x. See [scripts/bench/README.md](../scripts/bench/README.md#the-budget-check).
+
 Each measure is in budget at each size, for the dense shape and the sparse shape. The smallest margin is the time range at 500,000 dense cells: 1.9x.
