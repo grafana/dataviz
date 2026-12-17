@@ -20,11 +20,7 @@ import {
   resolveDrawnPositions,
   resolveSeriesValues,
 } from 'lib/echarts/converters/cartesianValues';
-import {
-  forEachTimeSeriesField,
-  framesHaveTimeField,
-  type TimeSeriesFieldRef,
-} from 'lib/echarts/converters/frames';
+import { forEachTimeSeriesField, framesHaveTimeField, type TimeSeriesFieldRef } from 'lib/echarts/converters/frames';
 import { isSpanNullsThreshold, spannedRows } from 'lib/echarts/converters/spanNulls';
 import { type DrawnSeries, stackedLineSeries } from 'lib/echarts/converters/stackedLines';
 import { type CartesianLayout } from 'lib/echarts/converters/types';
