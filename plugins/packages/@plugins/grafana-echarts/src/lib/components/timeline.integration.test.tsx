@@ -1,3 +1,4 @@
+import { type DataFrame, FieldType } from '@grafana/data';
 import { VisibilityMode } from '@grafana/schema';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { getAxisCanvasEvents, getComponent } from 'test/panel';
@@ -155,6 +156,29 @@ describe('state timeline pages', () => {
     expect(await laneNames()).not.toContain('cache');
     fireEvent.click(screen.getByRole('button', { name: '2' }));
     expect(await laneNames()).toEqual(['cache']);
+  });
+
+  const pagedPanel = (frames: DataFrame[], perPage: number) =>
+    getComponent(frames, 'custom', timelineCanvasOptions({ perPage }), undefined, undefined, 'timeline');
+  const axisTexts = async (container: HTMLElement) => barTexts((await getAxisCanvasEvents(container)).axisEvents);
+
+  it('shows the last page when the data changes and the selected page no longer exists', async () => {
+    const { container, rerender } = render(pagedPanel([statusGridFrame()], 2));
+    fireEvent.click(screen.getByRole('button', { name: '2' }));
+    expect(await axisTexts(container)).toContain('cache');
+    rerender(pagedPanel([singleLaneFrame()], 2));
+    expect(await axisTexts(container)).toContain('server A');
+  });
+
+  it('makes no page for a field that the panel cannot draw', async () => {
+    const frame = stringsFrame();
+    // Between the two lanes. Objects, because Grafana gives a type to an `other` field of numbers or strings.
+    const values = frame.fields[0].values.map(() => ({}));
+    frame.fields.splice(2, 0, { name: 'meta', type: FieldType.other, values, config: {} });
+    const { container } = render(pagedPanel([frame], 1));
+    fireEvent.click(screen.getByRole('button', { name: '2' }));
+    expect(await axisTexts(container)).toContain('server B');
+    expect(screen.queryByRole('button', { name: '3' })).toBeNull();
   });
 
   it('shows no page buttons with no page size', async () => {

@@ -1,16 +1,20 @@
 import { type DataFrame, FieldType } from '@grafana/data';
 import { Pagination } from '@grafana/ui';
+import { TIMELINE_VALUE_FIELD_TYPES } from 'lib/grafana/timeline/prepareTimeline';
 import React, { useMemo, useState } from 'react';
 import { useMeasure } from 'react-use';
 
-/** One frame for each value field, with the time fields of its frame. Core's `makeFramePerSeries`. */
+/**
+ * One frame for each field that the timeline can draw, with the time fields of its frame. Core's
+ * `makeFramePerSeries`, which core applies after its data prep drops the other fields. Thus no page is empty.
+ */
 function makeFramePerSeries(frames: DataFrame[]): DataFrame[] {
   return frames.flatMap((frame) => {
     const timeFields = frame.fields.filter((field) => field.type === FieldType.time);
     return timeFields.length === 0
       ? []
       : frame.fields
-          .filter((field) => field.type !== FieldType.time)
+          .filter((field) => TIMELINE_VALUE_FIELD_TYPES.includes(field.type))
           .map((field) => ({ ...frame, fields: [...timeFields, field] }));
   });
 }
