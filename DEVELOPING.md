@@ -344,7 +344,7 @@ the leading `@` after `dataviz/`, unless overridden in
 
 ### Heatmap performance
 
-`heatmap-bench.yml` runs on a PR that changes the heatmap module, the shared code (`src/lib`, `src/editor`), or `package.json` of `grafana-echarts`, on each release PR of `grafana-echarts-renderer`, and supports manual dispatch. It fails when the ECharts Heatmap is over a budget against the core Heatmap. It is not a required check, so it has a `paths` filter. See ["The budget check"](plugins/packages/@plugins/grafana-echarts/scripts/bench/README.md#the-budget-check).
+`heatmap-bench.yml` fails when the ECharts Heatmap is over a budget against the core Heatmap. It runs on a PR that changes code that the heatmap loads, and on each release PR of `grafana-echarts-renderer`. It is not a required check, so it has a `paths` filter. The list of the changes that start it is in ["The budget check"](plugins/packages/@plugins/grafana-echarts/scripts/bench/README.md#the-budget-check).
 
 ### Standalone commands
 

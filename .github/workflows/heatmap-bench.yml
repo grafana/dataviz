@@ -17,6 +17,7 @@ on:
       - plugins/packages/@plugins/grafana-echarts/scripts/bench/heatmap-vs-core.mjs
       - .github/workflows/heatmap-bench.yml
       # Each release PR of grafana-echarts-renderer changes this file. That release contains the heatmap.
+      # The other releases have their own manifest files (.release-please-manifest.<name>.json).
       - .release-please-manifest.json
       # Tests and docs do not change the build.
       - '!**/*.test.*'
