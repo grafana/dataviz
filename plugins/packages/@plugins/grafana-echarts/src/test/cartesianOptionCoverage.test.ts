@@ -158,6 +158,8 @@ const KNOWN_GAPS = [
   'custom.axisGridShow',
   'custom.axisWidth',
   'custom.hideFrom',
+  // The text never draws, but the text of a NaN bar sets the font size of all the bar value labels.
+  'field.noValue',
 ];
 
 const LEGEND = 'The Grafana legend is DOM, not canvas.';
@@ -178,7 +180,6 @@ const NOT_ON_CANVAS: Record<string, string> = {
   'tooltip.hideZeros': TOOLTIP,
   'tooltip.maxWidth': TOOLTIP,
   'tooltip.maxHeight': TOOLTIP,
-  'field.noValue': 'A null value has no value label on the canvas. The text shows only in the tooltip, which is DOM.',
   'field.links': TOOLTIP,
   'field.filterable': TOOLTIP,
 };
