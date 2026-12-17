@@ -210,10 +210,21 @@ export function rawBoxplotStats(values: Array<number | null | undefined>): RawBo
       upper = Math.max(upper, value);
     }
   }
-  // A sum of large values can overflow to infinity. Then each value is divided before it is added.
-  const mean = Number.isFinite(sum)
-    ? sum / count
-    : values.reduce<number>((acc, value) => (value != null && Number.isFinite(value) ? acc + value / count : acc), 0);
+  // A sum of large values can overflow to infinity. Then the mean is a running mean, which stays in the range
+  // of the values. The two divisions keep `value - mean` from an overflow with values of opposite signs.
+  let mean = sum / count;
+  if (!Number.isFinite(mean)) {
+    mean = 0;
+    let seen = 0;
+    for (const value of values) {
+      if (value != null && Number.isFinite(value)) {
+        seen++;
+        mean += value / seen - mean / seen;
+      }
+    }
+    // The mean of finite values is finite: a rounding error at the limit does not give infinity.
+    mean = Math.max(-Number.MAX_VALUE, Math.min(Number.MAX_VALUE, mean));
+  }
   // Equal outliers draw on the same spot, so each value is kept one time (a field of mostly zeros has many).
   return { box: [lower, q1, median, q3, upper], outliers: [...new Set(outliers)], mean };
 }

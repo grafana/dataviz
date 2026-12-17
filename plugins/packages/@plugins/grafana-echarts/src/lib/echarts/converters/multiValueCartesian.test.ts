@@ -694,9 +694,20 @@ describe('rawBoxplotStats', () => {
     { values: [0, 100, 101, 102], expected: { box: [75, 75, 100.5, 101.25, 102], outliers: [0], mean: 75.75 } },
     // The sum of the values overflows, and the mean does not.
     { values: [1e308, 1e308], expected: { box: [1e308, 1e308, 1e308, 1e308, 1e308], outliers: [], mean: 1e308 } },
+    // A third of the largest number, three times, rounds to more than the largest number.
+    {
+      values: [Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE],
+      expected: { box: new Array(5).fill(Number.MAX_VALUE), outliers: [], mean: Number.MAX_VALUE },
+    },
     { values: [], expected: { box: [null, null, null, null, null], outliers: [], mean: null } },
   ])('gives $expected for $values', ({ values, expected }) => {
     expect(rawBoxplotStats(values)).toEqual(expected);
+  });
+
+  it('gives a finite mean when the sum overflows and the values have opposite signs', () => {
+    const { mean } = rawBoxplotStats([Number.MAX_VALUE, Number.MAX_VALUE, -Number.MAX_VALUE]);
+
+    expect(mean).toBeCloseTo(Number.MAX_VALUE / 3, -295);
   });
 
   it('gives the outliers as points on the category index of their box, and the means with the option', () => {
