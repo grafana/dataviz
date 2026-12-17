@@ -71,7 +71,8 @@ const renderSynced = async (
     }
   });
   root.subscribe(DataHoverClearEvent, (event) => {
-    if (event.origin === eventBus) {
+    // The panel repeats a clear after 60 ms (`CLEAR_REPEAT_MS`), which can come before or after the wait of a test.
+    if (event.origin === eventBus && published.at(-1)?.type !== 'clear') {
       published.push({ type: 'clear' });
     }
   });
