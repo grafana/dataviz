@@ -198,6 +198,13 @@ describe('cartesianSuggestionsSupplier', () => {
       expect(result!.map((s) => s.options?.seriesType)).toEqual(['scatter', 'histogram']);
     });
 
+    // X and one series are in one frame. Each of these frames has an X field and no series.
+    it('gives no Scatter card for two frames with one number field each', () => {
+      const result = cartesianSuggestionsSupplier(getPanelDataSummary([categoryFrame(1, 5), categoryFrame(1, 5)]));
+
+      expect(result!.map((s) => s.name)).not.toContain('Scatter');
+    });
+
     // Past the category row ceiling the labelled branch withdraws, but a value axis
     // is not row-bounded, so the scatter reading still applies.
     it('falls through to scatter for a wide category table past the row ceiling', () => {

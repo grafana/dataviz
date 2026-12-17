@@ -97,6 +97,7 @@ import {
   type BaseOptionParts,
   type CartesianContext,
   type ChartContext,
+  type ChartDataIssue,
   type ChartModule,
   type ChartNotice,
   type EChartCartesianSeriesOption,
@@ -115,6 +116,24 @@ import { buildHistogramChartOption, buildHistogramLegendItems, getHistogramDataI
  */
 function hasXYSeries(ctx: Pick<ChartContext, 'frames' | 'seriesType'>): boolean {
   return framesHaveTimeField(ctx.frames) || isNumberXScatter(ctx.seriesType, false);
+}
+
+/**
+ * The data issue of a scatter on a number x axis with no series: no frame has a second number field to draw
+ * against the first. Core XY chart shows "No data" for the same frames. `ctx.frames` are the frames before the
+ * legend hides a field, so a scatter with each series hidden has no issue.
+ */
+function getNumberXScatterIssue(ctx: Pick<ChartContext, 'frames' | 'seriesType'>): ChartDataIssue | undefined {
+  if (
+    !isNumberXScatter(ctx.seriesType, framesHaveTimeField(ctx.frames)) ||
+    collectTimeSeriesFields(ctx.frames).length > 0
+  ) {
+    return undefined;
+  }
+  return {
+    reason: 'scatter-y-field-missing',
+    message: 'A scatter needs two number fields in one frame: the first is X, the second is Y',
+  };
 }
 
 /** The height in pixels of the time axis labels and the grid padding, below and above the value axes. */
@@ -658,7 +677,8 @@ export const cartesianChartModule: ChartModule = {
       getBoxplotDataIssue(ctx) ??
       getDuplicateFieldIssue(ctx.frames) ??
       getTextNumberIssue(ctx.frames) ??
-      getFieldShapeIssue(ctx.frames, { number: true })
+      getFieldShapeIssue(ctx.frames, { number: true }) ??
+      getNumberXScatterIssue(ctx)
     );
   },
 

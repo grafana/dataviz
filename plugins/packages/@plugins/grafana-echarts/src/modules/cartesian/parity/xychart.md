@@ -19,8 +19,9 @@ This module has no X/Y field-mapping editor. It applies the Auto rule of core:
   number x axis. Each other number field is one series. A string field does not
   change the rule. The x tick labels and the tooltip header have the unit and the
   decimals of the X field. The name of the X field is below the axis. The X field
-  takes no palette color, so the first series has the first color. A frame with
-  one number field draws no series.
+  takes no palette color, so the first series has the first color. The X field
+  stays when the legend hides the other fields. When no frame has a second
+  number field, the panel shows a message in place of the chart.
 - A frame has a time field: the chart keeps the time axis.
 
 The rule applies when the panel series type is `scatter` or `effectScatter`. A

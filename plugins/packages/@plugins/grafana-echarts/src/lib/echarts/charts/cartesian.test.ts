@@ -484,3 +484,59 @@ describe('cartesian scatter: number x axis (#1065)', () => {
     expect(build(context([frame])).xAxis).toMatchObject({ type: 'category' });
   });
 });
+
+describe('cartesian scatter: number x axis, data issue and line override (#1065)', () => {
+  const frame = (fields: Array<{ name: string; values: Array<number | null>; custom?: Record<string, unknown> }>) =>
+    toDataFrame({
+      fields: fields.map(({ name, values, custom }) => ({
+        name,
+        type: FieldType.number,
+        values,
+        config: custom ? { custom } : {},
+      })),
+    });
+
+  it('gives a data issue when no frame has a second number field, as "No data" of core XY chart', () => {
+    const one = context([frame([{ name: 'x', values: [1, 2] }])], {}, 'scatter');
+    expect(cartesianChartModule.getDataIssue?.(one)).toMatchObject({ reason: 'scatter-y-field-missing' });
+    // Two frames with one number field each have an X field and no series.
+    const twoFrames = context(
+      [frame([{ name: 'x', values: [1, 2] }]), frame([{ name: 'y', values: [3, 4] }])],
+      {},
+      'scatter'
+    );
+    expect(cartesianChartModule.getDataIssue?.(twoFrames)).toMatchObject({ reason: 'scatter-y-field-missing' });
+  });
+
+  it('gives no data issue with two number fields, or on a bar panel with one', () => {
+    const two = context(
+      [
+        frame([
+          { name: 'x', values: [1, 2] },
+          { name: 'y', values: [3, 4] },
+        ]),
+      ],
+      {},
+      'scatter'
+    );
+    expect(cartesianChartModule.getDataIssue?.(two)).toBeUndefined();
+    expect(cartesianChartModule.getDataIssue?.(context([frame([{ name: 'x', values: [1, 2] }])]))).toBeUndefined();
+  });
+
+  // A line override with a "Connect null values" threshold: the number x axis has an x distance, so the line
+  // connects, and the series has no point for the null row.
+  const lineFrame = () =>
+    frame([
+      { name: 'x', values: [1, 2, 3] },
+      { name: 'y', values: [5, null, 7], custom: { seriesType: 'line', spanNulls: 10 } },
+    ]);
+
+  it('gives no "Connect null values" notice for a line override', () => {
+    expect(cartesianChartModule.getNotices?.(context([lineFrame()], {}, 'scatter'))).toEqual([]);
+  });
+
+  it('maps the data index of a point back to its frame row', () => {
+    const resolve = cartesianChartModule.getTooltipFieldResolver?.(context([lineFrame()], {}, 'scatter'));
+    expect(resolve?.({ seriesIndex: 0, dataIndex: 1 })).toMatchObject({ rowIndex: 2 });
+  });
+});

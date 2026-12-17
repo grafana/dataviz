@@ -288,7 +288,7 @@ export const scoreCategoryCartesian = (summary: PanelDataSummary): Visualization
  * Cartesian scatter on a number x axis. The frames have no time field, so the first
  * number field of each frame is X and each other number field is one series, as the
  * Auto series mapping of core XY chart (see `isNumberXScatter`). Thus the scatter
- * needs two number fields. A string field does not change the rule.
+ * needs two number fields in one frame. A string field does not change the rule.
  *
  * There is no row limit, as `scoreCategoryCartesian` has: a value axis has space
  * for many points. `PREVIEW_MAX_ROWS` is the limit of the preview.
@@ -296,7 +296,8 @@ export const scoreCategoryCartesian = (summary: PanelDataSummary): Visualization
 export const scoreScatter = (summary: PanelDataSummary): VisualizationSuggestionScore | undefined => {
   if (
     summary.hasFieldType(FieldType.time) ||
-    summary.fieldCountByType(FieldType.number) < 2 ||
+    // X and one series are in one frame: two frames with one number field each draw no series.
+    !framesOf(summary).some((frame) => frame.fields.filter(isNumberField).length >= 2) ||
     summary.rowCountMax < 2
   ) {
     return undefined;
