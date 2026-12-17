@@ -249,6 +249,25 @@ describe('multiValueCartesianToEChartsOption', () => {
         expect(getLinks).toHaveBeenLastCalledWith({ valueRowIndex: testCase.sourceRow });
       });
 
+      it('gives each candle of a time that repeats its own source row, also after the join sorts the rows', () => {
+        // The two frames have the same times, not in time order. The two rows of the time 10 have the same value.
+        const times = [20, 10, 10];
+        const a = part('A', times, { open: [102, 100, 100], high: [1, 2, 3] });
+        const b = part('B', times, { low: times, close: times });
+        // The link target is the source row, so the two rows of the time 10 have different targets.
+        a.fields[1].getLinks = (config) => [
+          { href: `/row/${config.valueRowIndex}`, title: '', target: '_self', origin: a.fields[1] },
+        ];
+        const [open] = resolveMultiValueSources(makeContext([a, b], 'candlestick'))[0].fields;
+
+        expect(open.values).toEqual([100, 100, 102]);
+        expect([0, 1, 2].map((row) => open.getLinks!({ valueRowIndex: row })[0].href)).toEqual([
+          '/row/1',
+          '/row/2',
+          '/row/0',
+        ]);
+      });
+
       it('uses the fields of the first frame when two frames have full OHLC fields', () => {
         const second = part('ETH', [0, 60_000], { open: [1, 1], high: [2, 2], low: [0, 0], close: [1, 1] });
         const result = run([ohlcFrame(), second], 'candlestick');

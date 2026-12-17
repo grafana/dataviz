@@ -2,6 +2,7 @@ import {
   colorManipulator,
   type DataFrame,
   type Field,
+  FieldType,
   formatLabels,
   getFieldDisplayName,
   type GrafanaTheme2,
@@ -340,6 +341,12 @@ function resolveBoxplotSeries(
 }
 
 /**
+ * `JoinNullMode` "retain": the join keeps `null`s and fills rows a frame does not have with `undefined`.
+ * The constant is `@grafana/data` internal (`joinDataFrames.d.ts`).
+ */
+const NULL_RETAIN = 1;
+
+/**
  * The frame a candlestick reads. Several frames with a time field are joined on time, as the core candlestick
  * does, so one candle can use fields from several queries. A time that a frame does not have gives a gap in the
  * fields of that frame. If two frames have a field with the same name, the field of the first frame is used.
@@ -351,52 +358,52 @@ function resolveBoxplotSeries(
 function resolveCandlestickFrame(frames: DataFrame[]): DataFrame | undefined {
   const first = findCategoricalFrame(frames);
   const timed = frames.filter((frame) => frame.fields.some(isTimeField));
-  const joined = timed.length > 1 ? outerJoinDataFrames({ frames: timed }) : undefined;
+  // Each frame gets a last field with its row numbers. The join sorts and removes rows, and the row numbers go
+  // with them, so this field gives the source row of each joined row.
+  const numbered = timed.map((frame) => ({
+    ...frame,
+    fields: [
+      ...frame.fields,
+      { name: '', type: FieldType.number, config: {}, values: Array.from({ length: frame.length }, (_, row) => row) },
+    ],
+  }));
+  // One null mode for all fields, so that a value and its row number come from the same source row.
+  const joined = timed.length > 1 ? outerJoinDataFrames({ frames: numbered, nullMode: () => NULL_RETAIN }) : undefined;
   if (!joined) {
     return first;
   }
   const ohlc = CANDLESTICK_FIELDS.map((name) => findNumericFieldByName(joined, name));
-  const times = joined.fields.find(isTimeField)!.values;
-  const rows = times.flatMap((_, row) => (ohlc.some((field) => field?.values[row] != null) ? [row] : []));
-  // The join puts the time field first, then the other fields of each frame in frame order.
-  const sources = timed.flatMap((frame) => {
-    const time = frame.fields.find(isTimeField)!;
-    return frame.fields.filter((field) => field !== time).map((field) => ({ times: time.values, field }));
-  });
-  /** The source row that gave the value of a joined field at a joined row, or -1. */
-  const sourceRow = (index: number, row: number): number => {
-    const source = sources[index - 1];
-    if (!source) {
-      return -1;
-    }
-    // If the frames have the same times, the join keeps each row at its index, also for a time that repeats.
-    if (source.times.length === times.length && source.times.every((time, i) => time === times[i])) {
-      return row;
-    }
-    // If not, the join keeps one row for each time: the last row that has a value. The value finds that row.
-    for (let i = source.times.length - 1; i >= 0; i--) {
-      if (source.times[i] === times[row] && Object.is(source.field.values[i], joined.fields[index].values[row])) {
-        return i;
-      }
-    }
-    return -1;
-  };
+  const rows = joined.fields[0].values.flatMap((_, row) =>
+    ohlc.some((field) => field?.values[row] != null) ? [row] : []
+  );
+  // The join puts the time field first, then the other fields of each frame in frame order. These are the
+  // indexes of the row number fields.
+  let end = 0;
+  const rowNumberIndexes = timed.map((frame) => (end += frame.fields.length));
   return {
     ...joined,
     name: first?.name,
     length: rows.length,
-    fields: joined.fields.map((field, index) => ({
-      ...field,
-      values: rows.map((row): unknown => field.values[row]),
-      // A data link reads the row of the source frame, as core `regenerateLinksSupplier` (see `insertNulls.ts`).
-      // A time that the source frame does not have gives no row, so the value has no link.
-      getLinks:
-        field.getLinks &&
-        ((config) => {
-          const row = sourceRow(index, rows[config.valueRowIndex!]);
-          return row === -1 ? [] : field.getLinks!({ ...config, valueRowIndex: row });
-        }),
-    })),
+    fields: joined.fields.flatMap((field, index) => {
+      if (rowNumberIndexes.includes(index)) {
+        return [];
+      }
+      const rowNumbers = joined.fields[rowNumberIndexes.find((rowNumberIndex) => rowNumberIndex > index)!];
+      return [
+        {
+          ...field,
+          values: rows.map((row): unknown => field.values[row]),
+          // A data link reads the row of the source frame, as core `regenerateLinksSupplier` (see `insertNulls.ts`).
+          // A time that the source frame does not have gives no row, so the value has no link.
+          getLinks:
+            field.getLinks &&
+            ((config) => {
+              const row: unknown = rowNumbers.values[rows[config.valueRowIndex!]];
+              return typeof row === 'number' ? field.getLinks!({ ...config, valueRowIndex: row }) : [];
+            }),
+        },
+      ];
+    }),
   };
 }
 
