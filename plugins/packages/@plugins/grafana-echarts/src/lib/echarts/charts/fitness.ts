@@ -313,9 +313,9 @@ export const scoreScatter = (summary: PanelDataSummary): VisualizationSuggestion
  * `resolveMultiValueSeriesType`, the same strictly name-based detector
  * `resolveAutoSeriesType` routes on, which is what guarantees four arbitrary
  * numeric columns are never mistaken for a candlestick. Note it is deliberately
- * stricter than `resolveMultiValueFields`, whose boxplot path falls back to "the
- * first five numeric fields" at *render* time: a fallback is right once the user
- * has chosen the chart, and wrong when deciding whether to offer it.
+ * stricter than the boxplot converter, which calculates the five values from raw
+ * number fields at *render* time: that is right once the user has chosen the
+ * chart, and wrong when deciding whether to offer it.
  */
 export interface MultiValueSuggestion {
   seriesType: MultiValueSeriesType;

@@ -502,7 +502,30 @@ The times have a resolution of one animation frame, which is approximately 17 ms
 | sparse | 500,000 | ECharts |     437 ms | 411 ms |     447 ms | 17 ms | 99 MB |
 | sparse | 500,000 | Ratio   |       0.9x |   1.2x |       1.8x |  1.0x |  1.3x |
 
-The calculate-from-data shape was measured only at 1,000 cells, where it agrees with the dense shape: 35 ms (core) and 69 ms (ECharts) for the first draw, 16 ms and 33 ms for a resize, 13 ms and 26 ms for a time range, 16 ms and 16 ms for hover, and 28 MB and 34 MB of heap. The larger `calculate-*` cases were not measured. The panel calculates the buckets with the core transformer, which gives one dense cells frame, so the cell layer does the same work as for the dense shape.
+The calculate-from-data shape was measured on 2026-12-16, on the same machine and with the same versions. "Buckets" is the number of buckets that the panel calculates. "Drawn cells" is the approximate number of buckets that have a value, which is the number of cells that the panel draws.
+
+| Shape     | Buckets | Drawn cells | Panel   | First draw | Resize | Time range |     Hover |  Heap |
+| --------- | ------: | ----------: | ------- | ---------: | -----: | ---------: | --------: | ----: |
+| calculate |   1,000 |         900 | Core    |      41 ms |  17 ms |      13 ms |     16 ms | 28 MB |
+| calculate |   1,000 |         900 | ECharts |      67 ms |  25 ms |      23 ms |     17 ms | 34 MB |
+| calculate |   1,000 |         900 | Ratio   |       1.6x |   1.5x |       1.8x |      1.0x |  1.2x |
+| calculate |  10,000 |      10,000 | Core    |      59 ms |  28 ms |      31 ms |     15 ms | 30 MB |
+| calculate |  10,000 |      10,000 | ECharts |      71 ms |  31 ms |      34 ms |     17 ms | 33 MB |
+| calculate |  10,000 |      10,000 | Ratio   |       1.2x |   1.1x |       1.1x |      1.1x |  1.1x |
+| calculate | 100,000 |      50,000 | Core    |      90 ms |  51 ms |      56 ms |     13 ms | 38 MB |
+| calculate | 100,000 |      50,000 | ECharts |     122 ms |  58 ms |      90 ms | no result | 40 MB |
+| calculate | 100,000 |      50,000 | Ratio   |       1.4x |   1.1x |       1.6x | no result |  1.1x |
+| calculate | 500,000 |      85,000 | Core    |     133 ms |  68 ms |      95 ms |     12 ms | 57 MB |
+| calculate | 500,000 |      85,000 | ECharts |     224 ms |  58 ms |     189 ms |     18 ms | 50 MB |
+| calculate | 500,000 |      85,000 | Ratio   |       1.7x |   0.9x |       2.0x |      1.6x |  0.9x |
+
+Read the calculate rows with these limits:
+
+- Do not compare a calculate row with the dense row of the same number. The generated series have only the integer values 0 to 99, so no more than 100 rows have cells. The two largest cases draw 50,000 and 85,000 cells, not 100,000 and 500,000. No row measures the calculate shape with 500,000 drawn cells: see [issue 1012](https://github.com/grafana/dataviz/issues/1012).
+- At 100,000 buckets, each of the seven pointer positions of the command is on a gap for the ECharts panel, so the command gives no hover time for that panel.
+- With calculate, the first draw and the time range include the calculation of the buckets from 10 raw series. At 500,000 buckets, that input is 1.5 million points.
+
+The calculation costs the ECharts panel more than core, although the two panels use the same core transformer. At 500,000 buckets the ECharts time range is 131 ms longer than its resize, and the core time range is 27 ms longer than its resize. A second operation gave 134 ms and 43 ms. The dense shape does not have this difference. The cause is not known: see [issue 1011](https://github.com/grafana/dataviz/issues/1011).
 
 Two results are not related to the frame shape:
 
@@ -540,4 +563,71 @@ Each budget is a ratio of the ECharts panel to the core panel in the same operat
 
 A time that is no more than 50 ms (three animation frames) longer than the core time is also in budget. The measurement has a resolution of one frame, and ECharts paints one frame after the option change, so a ratio of two small times has no value.
 
+A workflow runs `pnpm run bench:heatmap` on each PR that changes the heatmap module or the shared library. The command fails when a measure is over its budget by a margin of 1.5x. See [scripts/bench/README.md](../scripts/bench/README.md#the-budget-check).
+
 Each measure is in budget at each size, for the dense shape and the sparse shape. The smallest margin is the time range at 500,000 dense cells: 1.9x.
+
+For the calculate shape, each measure that has a result is in budget, with one that is at the budget: the time range at 500,000 buckets. Two operations gave 2.0x (189 ms against 95 ms) and 1.85x (196 ms against 106 ms). One animation frame is approximately 0.18 on this ratio, so the measurement cannot show that this measure is below 2x. The hover of the ECharts panel at 100,000 buckets has no result.
+
+# Flame graph against core Flame graph
+
+The flame graph chart type of the Hierarchy panel draws each frame as an element of an ECharts custom series, the
+method that made the first heatmap slow (#610). This section records how it compares with core Flame graph
+(grafana/dataviz#711), and the budget for each measure.
+
+## Method
+
+`pnpm run bench:flame-graph-vs-core` opens each panel alone in a running Grafana, with the method of the heatmap
+benchmark. The cases and the measures are in
+[scripts/bench/README.md](../scripts/bench/README.md#benchflame-graph-vs-core): profiles of 1k, 10k and 100k rows with
+the shape of a CPU profile, and chains of 50, 800 and 2,500 levels.
+
+The reference operation was on 2026-12-16 with Grafana Enterprise 13.3.0, ECharts 6.1.0, the production build of the
+plugin, and headless Chromium 159.0.8154.6 on an Apple M5. The viewport was 1200 by 700 pixels. Each number is the
+median of five pages after one warmup page.
+
+## Results
+
+| Shape  |    Size | Panel   | First draw | Resize | Time range | Hover |  Zoom | Scroll |  Heap | Canvas |
+| ------ | ------: | ------- | ---------: | -----: | ---------: | ----: | ----: | -----: | ----: | -----: |
+| rows   |   1,000 | Core    |      45 ms |  31 ms |       6 ms | 12 ms | 11 ms |  17 ms | 31 MB |   1 MB |
+| rows   |   1,000 | ECharts |       7 ms |  31 ms |       6 ms | 13 ms |  7 ms |  17 ms | 32 MB |   3 MB |
+| rows   |   1,000 | Ratio   |       0.1x |   1.0x |       1.0x |  1.1x |  0.6x |   1.0x |  1.0x |   2.0x |
+| rows   |  10,000 | Core    |      53 ms |  31 ms |       1 ms | 12 ms | 10 ms |  17 ms | 36 MB |   2 MB |
+| rows   |  10,000 | ECharts |      11 ms |  31 ms |       2 ms | 13 ms |  6 ms |  17 ms | 34 MB |   4 MB |
+| rows   |  10,000 | Ratio   |       0.2x |   1.0x |       1.4x |  1.1x |  0.6x |   1.0x |  0.9x |   2.0x |
+| rows   | 100,000 | Core    |     148 ms |  31 ms |       9 ms | 12 ms | 10 ms |  17 ms | 99 MB |   2 MB |
+| rows   | 100,000 | ECharts |      24 ms |  31 ms |      12 ms | 13 ms |  6 ms |  17 ms | 48 MB |   5 MB |
+| rows   | 100,000 | Ratio   |       0.2x |   1.0x |       1.3x |  1.1x |  0.6x |   1.0x |  0.5x |   2.0x |
+| levels |      50 | Core    |      46 ms |  31 ms |       8 ms | 12 ms |   n/a |  17 ms | 30 MB |   2 MB |
+| levels |      50 | ECharts |      10 ms |  31 ms |       7 ms | 13 ms |  7 ms |  17 ms | 31 MB |   5 MB |
+| levels |      50 | Ratio   |       0.2x |   1.0x |       0.9x |  1.1x |   n/a |   1.0x |  1.0x |   2.0x |
+| levels |     800 | Core    |      43 ms |  31 ms |       6 ms | 13 ms |   n/a |  17 ms | 31 MB |  38 MB |
+| levels |     800 | ECharts |       7 ms |  31 ms |       7 ms | 13 ms |  7 ms |  17 ms | 31 MB |   7 MB |
+| levels |     800 | Ratio   |       0.2x |   1.0x |       1.0x |  1.0x |   n/a |   1.0x |  1.0x |   0.2x |
+| levels |   2,500 | Core    |      57 ms |  31 ms |       5 ms | 13 ms |   n/a |  17 ms | 32 MB | 120 MB |
+| levels |   2,500 | ECharts |       6 ms |  31 ms |       5 ms | 13 ms |  7 ms |  17 ms | 31 MB |   7 MB |
+| levels |   2,500 | Ratio   |       0.1x |   1.0x |       0.9x |  1.0x |   n/a |   1.0x |  1.0x |   0.1x |
+
+Core draws a chain of frames with one value as one bar, so a chain has no core zoom (`n/a`). Core shows its top table
+next to the flame graph, so its canvas is about half as wide.
+
+## How the panel draws the frames
+
+- A hover paints nothing, as in core. A frame has no emphasis state (`emphasisDisabled` in `getFlameGraphSeries`).
+  Before, the `highlight` of each hover changed the state of the hovered frame, and ECharts painted all frames again:
+  3,201 canvas calls and a clear of the whole canvas (20.2 million pixels) for each hover of a chain of 800 levels.
+- A chart that is higher than three panels draws only a window of three panels around the rows in view (`EChart`).
+  The box scrolls the window. When the rows in view come to less than half a panel from the edge of the window, the
+  window moves and the chart draws it again. Before, the canvas was as high as the chart, up to the largest canvas of
+  the browser: a resize of a chain of 2,500 levels took 182 ms (core 32 ms), its canvas took 144 MB, and the chart
+  showed 1,489 of the 2,500 levels at a pixel ratio of 1.
+
+## Budgets
+
+The budgets of the heatmap apply: 2x core for the first draw, the resize, the time range, the hover and the heap, or a
+time that is no more than 50 ms longer than the core time.
+
+Each measure is in budget at each size. The zoom, the scroll and the canvas have no budget. The zoom of core is an
+item of a menu, the longest frame of a scroll is one animation frame for both panels, and the canvas memory follows
+the width of the canvas.

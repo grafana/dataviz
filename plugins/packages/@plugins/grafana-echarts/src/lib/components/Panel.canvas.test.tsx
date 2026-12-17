@@ -257,6 +257,29 @@ describe('Panel canvas renders', () => {
           height,
         });
       });
+
+      it('renders one calculated box for each raw number field', async () => {
+        const raw = toDataFrame({
+          fields: [
+            { name: 'api', type: FieldType.number, values: [1, 2, 3, 4, 10] },
+            { name: 'db', type: FieldType.number, values: [5, 6, 9, null, null] },
+          ],
+        });
+        const { container } = render(
+          getComponent([raw], 'boxplot', {
+            zLevel: { series: SERIES_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+          width,
+          height,
+        });
+      });
     });
 
     // Advanced (Bar-chart-parity / ECharts) options. Each case sets one option in

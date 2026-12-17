@@ -69,16 +69,14 @@ export const hierarchyChartModule: ChartModule = {
   },
 
   // The flame graph is one row for each level, so it can be higher than the panel.
-  getViewport(ctx, view) {
+  getViewport(ctx, viewRoot) {
     const data = ctx.seriesType === 'flamegraph' ? getHierarchyData(ctx) : null;
-    return data
-      ? getFlameGraphViewport(data, { ...view, hiddenRoots: getHiddenRootNames(data, ctx.fieldConfig) })
-      : undefined;
+    return data ? getFlameGraphViewport(data, getHiddenRootNames(data, ctx.fieldConfig), viewRoot) : undefined;
   },
 
   buildOption(
     ctx: HierarchyChartContext,
-    { plotWidth = 0, plotHeight, viewRoot }
+    { plotWidth = 0, plotHeight, plotTop, viewRoot }
   ): EChartTreemapSeriesOption | EChartSunburstSeriesOption | EChartFlameGraphOption | null {
     const data = getHierarchyData(ctx);
     if (!data) {
@@ -95,7 +93,7 @@ export const hierarchyChartModule: ChartModule = {
     };
 
     if (ctx.seriesType === 'flamegraph') {
-      const plot = { width: plotWidth, height: plotHeight, viewRoot };
+      const plot = { width: plotWidth, height: plotHeight, top: plotTop, viewRoot };
       return { ...hierarchyDefaultOptions, series: [getFlameGraphSeries(data, seriesCtx, plot)] };
     }
     if (ctx.seriesType === 'sunburst') {

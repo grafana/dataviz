@@ -1,6 +1,7 @@
 import { type AbsoluteTimeRange } from '@grafana/data';
 import { graphic } from 'echarts/core';
 import { type EChartsType } from 'lib/echarts/echarts';
+import { getPlotRect, type Rect } from 'lib/echarts/plotArea';
 import { nearestIndex, type SeriesPoints } from 'lib/echarts/tooltip/proximity';
 
 // Touch navigation of a pinned tooltip (spike). A drag along the axis that the data index follows
@@ -90,43 +91,17 @@ export function pinchTimeRange(
   return { from: from + shift, to: Math.min(bounds.to, to + shift) };
 }
 
-/** A canvas rectangle. */
-export interface Rect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+export type { Rect };
 
-/**
- * The plot area of the first grid, to one pixel, or `null` when the center of the chart is not in a grid.
- * ECharts gives no rectangle of the grid, so a search from the center finds each edge with `containPixel`.
- * https://echarts.apache.org/en/api.html#echartsInstance.containPixel
- */
+/** The plot area of the first grid (`getPlotRect`) in whole pixels, or `null` for a chart with no grid. */
 export function readGridRect(chart: EChartsType): Rect | null {
-  const cx = chart.getWidth() / 2;
-  const cy = chart.getHeight() / 2;
-  const inGrid = (x: number, y: number) => chart.containPixel({ gridIndex: 0 }, [x, y]);
-  if (!inGrid(cx, cy)) {
+  const rect = getPlotRect(chart);
+  if (!rect) {
     return null;
   }
-  // The last value in the grid between `inside` and `outside`.
-  const edge = (inside: number, outside: number, contains: (v: number) => boolean) => {
-    while (Math.abs(outside - inside) > 0.5) {
-      const middle = (inside + outside) / 2;
-      if (contains(middle)) {
-        inside = middle;
-      } else {
-        outside = middle;
-      }
-    }
-    return Math.round(inside);
-  };
-  const x = edge(cx, -1, (v) => inGrid(v, cy));
-  const y = edge(cy, -1, (v) => inGrid(cx, v));
-  const right = edge(cx, chart.getWidth() + 1, (v) => inGrid(v, cy));
-  const bottom = edge(cy, chart.getHeight() + 1, (v) => inGrid(cx, v));
-  return { x, y, width: right - x, height: bottom - y };
+  const x = Math.round(rect.x);
+  const y = Math.round(rect.y);
+  return { x, y, width: Math.round(rect.x + rect.width) - x, height: Math.round(rect.y + rect.height) - y };
 }
 
 /** One line of the crosshair during a drag. */

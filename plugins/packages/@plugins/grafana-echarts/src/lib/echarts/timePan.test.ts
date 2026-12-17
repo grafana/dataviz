@@ -1,5 +1,8 @@
 import path from 'node:path';
-import { panTimeRange, rangeTransform } from './timePan';
+import type { YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
+import { AXIS_OFFSET_STEP } from 'lib/echarts/axes/yAxes';
+import { type EChartsType } from 'lib/echarts/echarts';
+import { panTimeRange, rangeTransform, yAxisAt } from './timePan';
 
 // Core `calculatePanRange` is `@internal` and not in the exports of `@grafana/ui`, so the test loads its file.
 // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/XAxisInteractionAreaPlugin.tsx
@@ -47,5 +50,48 @@ describe('rangeTransform', () => {
     // 1_300_000 is at 300 px of both ranges, and the start of the shown range goes to 0 px.
     expect(scale * 300 + shift).toBe(300);
     expect(scale * 150 + shift).toBe(0);
+  });
+});
+
+// Issue #559: which y axis has a point on its labels.
+describe('yAxisAt', () => {
+  // A plot grid from x 100 to 300 and y 10 to 200, in a chart of 400 px.
+  const chart = {
+    getWidth: () => 400,
+    containPixel: (_finder: unknown, [x, y]: number[]) => x >= 100 && x <= 300 && y >= 10 && y <= 200,
+  } as unknown as EChartsType;
+  const at = (axes: YAXisOption[], x: number, y = 100) => yAxisAt(chart, axes, x, y);
+
+  it('gives the axis of the side of the point, and no axis in the grid or out of its height', () => {
+    const axes: YAXisOption[] = [{ position: 'left' }, { position: 'right' }];
+    expect(at(axes, 80)).toBe(0);
+    expect(at(axes, 320)).toBe(1);
+    expect(at(axes, 200)).toBeNull();
+    expect(at(axes, 80, 5)).toBeNull();
+    expect(at(axes, 80, 205)).toBeNull();
+  });
+
+  it('gives each axis of a side its own step, and the outer axis the px to the edge of the chart', () => {
+    const axes: YAXisOption[] = [
+      { position: 'left', offset: AXIS_OFFSET_STEP },
+      { position: 'left', offset: 0 },
+    ];
+    expect(at(axes, 99)).toBe(1);
+    expect(at(axes, 100 - AXIS_OFFSET_STEP)).toBe(1);
+    expect(at(axes, 99 - AXIS_OFFSET_STEP)).toBe(0);
+    expect(at(axes, 1)).toBe(0);
+    // With one axis, that axis is the outer axis.
+    expect(at([{ position: 'left' }], 1)).toBe(0);
+  });
+
+  it.each<[string, YAXisOption]>([
+    ['a category axis', { type: 'category', position: 'left' }],
+    ['a time axis', { type: 'time', position: 'left' }],
+    ['a value axis along x (horizontal bars)', { type: 'value', position: 'bottom' }],
+    ['an axis with no labels', { position: 'left', axisLabel: { show: false } }],
+  ])('gives no pan to %s', (_name, axis) => {
+    expect(at([axis], 80)).toBeNull();
+    // The axis is also not the outer axis of the side.
+    expect(at([axis, { position: 'left', type: 'log' }], 1)).toBe(1);
   });
 });
