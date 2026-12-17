@@ -237,7 +237,8 @@ describe('Panel canvas axis renders', () => {
     { name: 'axisCenteredZero', custom: { axisCenteredZero: true } },
     { name: 'axisColorMode', custom: { axisColorMode: AxisColorMode.Series } },
     { name: 'axisGridShow', custom: { axisGridShow: false } },
-    { name: 'axisWidth', custom: { axisWidth: 20 } },
+    // The width 40 leaves a label box that cuts the 6 digit labels.
+    { name: 'axisWidth', custom: { axisWidth: 40 } },
   ])('draws the y-axis with $name', async ({ custom }) => {
     const field = generateNumberField('cpu', [100000, 200000, 300000, 100000]);
     field.config.custom = custom;
