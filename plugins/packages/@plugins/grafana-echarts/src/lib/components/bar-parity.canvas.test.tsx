@@ -11,9 +11,9 @@ import { type PanelOptions } from 'types';
 // The claims behind them (label texts, fills, bar shapes) are stated per option
 // in `integration-tests/bars/`.
 //
-// `editorMode: 'advanced'` is required — in Default mode
-// `applyCartesianEditorModeDefaults` resets `animation.enabled` back on and the
-// draw calls stop being deterministic.
+// `editorMode: 'advanced'` lets the suites pass their advanced options as-is.
+// In Default mode `applyEditorModeDefaults` resets those options to their defaults;
+// `ANIMATION_ENABLED_DEFAULT` is `false`, so the animation stays off.
 
 const categoryFrame = (fields: Array<{ name: string; values: number[]; config?: object }>) =>
   toDataFrame({
@@ -101,6 +101,36 @@ describe('cartesian bars: core Bar chart parity', () => {
         config: { color: { mode: FieldColorModeId.Thresholds }, thresholds },
       },
     ]);
+    const { defaultEvents, seriesEvents } = await renderBars([frame]);
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
+  // "Field min/max" (`fieldMinMax`): without it, the range is of the two fields, and each bar of `Small` is blue.
+  it('fills each bar from its percentage threshold step in the range of its field, with Field min/max on', async () => {
+    const config = {
+      color: { mode: FieldColorModeId.Thresholds },
+      fieldMinMax: true,
+      thresholds: {
+        mode: 'percentage',
+        steps: [
+          { value: -Infinity, color: 'blue' },
+          { value: 50, color: 'orange' },
+          { value: 90, color: 'red' },
+        ],
+      },
+    };
+    const frame = categoryFrame([
+      { name: 'Small', values: [10, 20, 30, 40], config },
+      { name: 'Large', values: [100, 200, 300, 400], config },
+    ]);
+    const { defaultEvents, seriesEvents } = await renderBars([frame]);
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
+  // Value mappings (`mappings`): the bar of 130 is red and its label is "Peak".
+  it('fills the bar that a value mapping matches with the mapping color, and labels it with the mapping text', async () => {
+    const mappings = [{ type: 'value', options: { 130: { text: 'Peak', color: 'red' } } }];
+    const frame = categoryFrame([{ name: 'Budget', values: [110, 102, 130, 105], config: { mappings } }]);
     const { defaultEvents, seriesEvents } = await renderBars([frame]);
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });

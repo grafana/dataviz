@@ -155,6 +155,8 @@ export interface CoreTimelineOptions {
   alignValue?: TimelineValueAlignment;
   /** Status history: cell width as a part of the time between samples, 0 to 1. */
   colWidth?: number;
+  /** Lanes for each page, 1 or more. Unset shows all the lanes with no page buttons. */
+  perPage?: number;
 }
 
 /**
@@ -236,6 +238,7 @@ export interface PanelOptions
   mergeValues?: CoreTimelineOptions['mergeValues'];
   alignValue?: CoreTimelineOptions['alignValue'];
   colWidth?: CoreTimelineOptions['colWidth'];
+  perPage?: CoreTimelineOptions['perPage'];
 
   /**
    * Legacy bar stacking switch. `true` reads as `stacking: 'normal'` when

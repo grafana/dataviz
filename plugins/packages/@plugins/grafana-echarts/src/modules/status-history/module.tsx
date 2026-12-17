@@ -8,6 +8,7 @@ import {
   addColWidthOption,
   addFillOpacityFieldOption,
   addLineWidthFieldOption,
+  addPerPageOption,
   addRowHeightOption,
   addShowValueOption,
 } from 'lib/grafana/editor/timeline/core-options';
@@ -40,6 +41,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsTimelineFieldConfig>(
     addShowValueOption(builder, category);
     addRowHeightOption(builder, category);
     addColWidthOption(builder, category);
+    addPerPageOption(builder, category);
     // Legend calcs are off: the legend lists states, as core's (`addLegendOptions(builder, false)`).
     addCommonLegendAndTooltip(builder, { includeLegendCalcs: false });
     return builder;

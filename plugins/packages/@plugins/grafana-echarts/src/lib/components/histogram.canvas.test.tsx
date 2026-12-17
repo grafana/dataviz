@@ -161,6 +161,21 @@ describe('cartesian histogram', () => {
     }
   );
 
+  it('draws the Scheme gradient of a continuous color scheme on the count axis', async () => {
+    const config = {
+      color: { mode: 'continuous-GrYlRd' },
+      custom: { gradientMode: GraphGradientMode.Scheme, fillOpacity: 60, lineWidth: 2 },
+    };
+    const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram(
+      [values({ Height: heights }, undefined, config)],
+      { bucketSize: 5 }
+    );
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
   // The x range includes 0, so a border that ECharts puts where x is 0 would be in the middle of the plot (#411).
   it('draws no Label, no border and no ticks of the count axis with Placement Hidden', async () => {
     const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram(

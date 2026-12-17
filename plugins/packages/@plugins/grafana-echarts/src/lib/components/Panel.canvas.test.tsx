@@ -22,12 +22,9 @@ import { getCanvasEvents, getComponent, getSeriesCanvasEvents, height, waitForFi
 // snapshots live in `axis.canvas.test.tsx`. See `test/canvas.ts`.
 
 describe('Panel canvas renders', () => {
-  // Cartesian panels render in Advanced editor mode so `applyCartesianEditorModeDefaults`
-  // passes the stored options through as-is. In Default mode it resets every advanced
-  // option to its default — including forcing `animation.enabled` back on, which would
-  // clobber the `animation: { enabled: false }` these snapshots rely on for determinism
-  // (same reason the pie canvas tests use Advanced mode). The Default-mode reset itself
-  // is covered by the `applyCartesianEditorModeDefaults` unit tests.
+  // `editorMode: 'advanced'` lets the suites pass their advanced options as-is.
+  // In Default mode `applyEditorModeDefaults` resets those options to their defaults;
+  // `ANIMATION_ENABLED_DEFAULT` is `false`, so the animation stays off.
   describe('cartesian', () => {
     const frame = toDataFrame({
       fields: [

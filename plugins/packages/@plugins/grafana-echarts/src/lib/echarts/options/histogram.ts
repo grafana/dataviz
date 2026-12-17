@@ -22,7 +22,14 @@ import { type HistogramModel, isOrdinalHistogram } from 'lib/echarts/converters/
 import { getCartesianGrid, OUTER_BOUNDS_GRID, X_AXIS_SPACE } from 'lib/echarts/grid/grid';
 import { clipRectByRect } from 'lib/echarts/options/binnedHeatmap';
 import { getBarFillColor } from 'lib/echarts/options/bars';
-import { type GradientStop, getHueGradientStops, getOpacityGradientStops } from 'lib/grafana/fields/gradientColors';
+import { getScaleGradientStops } from 'lib/echarts/plotGradient';
+import {
+  type GradientStop,
+  getHueGradientStops,
+  getOpacityGradientStops,
+  getSchemeGradient,
+  type SchemeGradient,
+} from 'lib/grafana/fields/gradientColors';
 import {
   getHistogramFieldStyles,
   getHistogramStackingGroups,
@@ -112,6 +119,11 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
   const axisStyle = getCartesianAxisStyle(theme);
   const countDisplay = getDisplay(model.counts[0], theme);
   const hoverOrder = getHoverOrder(model, rows, hidden);
+  const topRange = getHistogramTopRange(
+    rows,
+    (i) => !hidden.has(model.names[i]),
+    (j) => isBucketInRange(bounds, barRange, j)
+  );
   // One count axis for all series: each count field gets the unit of the first and one Placement, so the fields are
   // one unit group. The first Placement that is not Auto wins, and the first count field gives the other Axis
   // options. A count axis includes zero, as a bar axis.
@@ -133,24 +145,19 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
     colorOf: () => colors[0],
   });
   // Core pads the count axis above the highest bar: `uPlot.rangeNum` of the bar tops, with a soft min of 0
-  // (core `prepConfig`). Only the buckets in the x range count, as the uPlot scale of core. A 100% axis has no pad.
-  const tops = rows.flatMap((bars, i) =>
-    hidden.has(model.names[i])
-      ? []
-      : bars.filter((bar) => !isOutOfRange(bar[X_MIN], bar[X_MAX], barRange)).map((bar) => bar[TOP])
-  );
+  // (core `prepConfig`). `topRange` has only the shown fields and the buckets in the x range, as the uPlot scale
+  // of core. A 100% axis has no pad.
   // ECharts puts a label on an axis end that is not on a tick, so the pad needs the tick values of core. They
   // need the plot height. Before the height is known, the axis ends at the highest bar.
   const countCustom: GraphFieldConfig = getFieldConfigFromField(countAxisFields[0]).custom ?? {};
-  const topMax = tops.reduce((a, b) => Math.max(a, b), 0);
   // With no bar (each count is 0), core `rangeNum` gives 0 to 100. The axis then stays as ECharts fits it.
   const countAxis =
-    percent || topMax <= 0
+    percent || !(topRange[1] > 0)
       ? undefined
       : getCoreYAxisTicks(
           {
-            dataMin: tops.reduce((a, b) => Math.min(a, b)),
-            dataMax: topMax,
+            dataMin: topRange[0],
+            dataMax: topRange[1],
             softMin: 0,
             softMax: countCustom.axisSoftMax ?? undefined,
           },
@@ -158,7 +165,7 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
         );
   // Whole counts get no tick between two whole numbers. A frame that has buckets can have counts that are not
   // whole (rates). They get the ticks of core, with the decimals of the tick step.
-  const whole = tops.every(Number.isInteger);
+  const whole = rows.every((bars, i) => hidden.has(model.names[i]) || bars.every((bar) => Number.isInteger(bar[TOP])));
   const countTicks = whole ? countAxis?.ticks?.filter(Number.isInteger) : countAxis?.ticks;
   const tickDecimals = whole ? undefined : countAxis?.decimals;
   // The axis is also the style argument, so its label, tick and grid line options stay.
@@ -188,7 +195,14 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
             type: 'custom',
             coordinateSystem: 'cartesian2d',
             zlevel: options.zLevel?.series,
-            renderItem: makeHistogramRenderItem(colors[i], styles[i], theme, hoverOrder[i]),
+            renderItem: makeHistogramRenderItem(
+              colors[i],
+              styles[i],
+              theme,
+              hoverOrder[i],
+              getHistogramScheme(field, theme),
+              topRange
+            ),
             // The x extent spans both bounds, and the y extent spans the base and the top of each bar.
             // https://echarts.apache.org/en/option.html#series-custom.encode
             encode: { x: [X_MIN, X_MAX], y: [BASE, TOP], tooltip: [COUNT] },
@@ -264,10 +278,6 @@ function isPercentOnly(model: HistogramModel, styles: HistogramFieldStyle[], hid
   return shown.length > 0 && shown.every((style) => style.stacking === StackingMode.Percent);
 }
 
-/** True when the bucket is out of the x range: it has no bar, and it does not change the count axis. */
-const isOutOfRange = (xMin: number, xMax: number, range: { min?: number; max?: number }) =>
-  xMax <= (range.min ?? -Infinity) || xMin >= (range.max ?? Infinity);
-
 /**
  * The bar rows of each count field, as core `preparePlotData2` with the stacking groups. A stacked bar starts on
  * the top of the bars of the same bucket before it in its group. 100% stacking divides by the total of the
@@ -299,12 +309,17 @@ function getBarRows(
         bases[g][j] += height;
       }
       const [xMin, xMax] = [bounds.mins[j], bounds.maxs[j]];
-      if (isOutOfRange(xMin, xMax, range)) {
+      if (!isBucketInRange(bounds, range, j)) {
         return [xMin, xMax, 0, 0, 0];
       }
       return [xMin, xMax, base, base + height, count];
     });
   });
+}
+
+/** True when a part of bucket `j` is in the x range. */
+function isBucketInRange(bounds: BucketBounds, range: { min?: number; max?: number }, j: number): boolean {
+  return bounds.maxs[j] > (range.min ?? -Infinity) && bounds.mins[j] < (range.max ?? Infinity);
 }
 
 /**
@@ -336,13 +351,33 @@ function makeHistogramRenderItem(
   color: string,
   style: HistogramFieldStyle,
   theme: GrafanaTheme2,
-  hoverOrder: number[]
+  hoverOrder: number[],
+  scheme: SchemeGradient | undefined,
+  topRange: [number, number]
 ): CustomSeriesRenderItem {
   const { lineWidth } = style;
+  // The last scheme gradient: all bars of a draw have the same gradient, so one draw builds it one time.
+  let last: { key: string; value: ReturnType<typeof getHistogramSchemeFill> } | undefined;
   return (params, api) => {
     if (!Number(api.value(COUNT)) || !isRect(params.coordSys)) {
       return;
     }
+    const plot = params.coordSys;
+    const colorStyle = () => {
+      if (!scheme) {
+        return getHistogramFill(color, style, theme, plot);
+      }
+      // The count axis is linear, so the px of the counts 0 and 1 give the px of each count, and the axis range.
+      const zero = api.coord([api.value(X_MIN), 0])[1];
+      const step = api.coord([api.value(X_MIN), 1])[1] - zero;
+      const key = `${zero}|${step}|${plot.y}|${plot.height}`;
+      if (last?.key !== key) {
+        const axisRange: [number, number] = [(plot.y + plot.height - zero) / step, (plot.y - zero) / step];
+        const toPx = (count: number) => zero + count * step;
+        last = { key, value: getHistogramSchemeFill(scheme, style.fillOpacity, axisRange, topRange, toPx) };
+      }
+      return last.value;
+    };
     const start = api.coord([api.value(X_MIN), api.value(TOP)]);
     const end = api.coord([api.value(X_MAX), api.value(BASE)]);
     const shape = clipRectByRect(
@@ -361,7 +396,7 @@ function makeHistogramRenderItem(
     return {
       type: 'group',
       children: [
-        { type: 'rect', shape, style: { ...getHistogramFill(color, style, theme, params.coordSys), lineWidth } },
+        { type: 'rect', shape, style: { ...colorStyle(), lineWidth } },
         { type: 'rect', shape, style: { fill: color }, invisible: true, z2: hoverOrder[params.dataIndex] },
       ],
     };
@@ -370,7 +405,7 @@ function makeHistogramRenderItem(
 
 /**
  * The fill and the border of the bars of a field, as core `UPlotSeriesBuilder` (`getFill`, `getLineColor`):
- * - None (and Scheme, not supported yet): the color at the fill opacity, and a solid border.
+ * - None (and Scheme of a color scheme with no colors): the color at the fill opacity, and a solid border.
  * - Opacity: a gradient from the color at the fill opacity to transparent, and a solid border.
  * - Hue: a gradient of hues at the fill opacity. The border is the same gradient, solid.
  * Core draws one gradient over the plot, from its top to its bottom, so each bar shows a part of it.
@@ -394,6 +429,67 @@ export function getHistogramFill(
     default:
       return { fill: getBarFillColor(color, fillOpacity), stroke: color };
   }
+}
+
+/**
+ * The range of the bar tops of the shown fields, as core `getDataRange`: the range of a scheme with no min or max.
+ * `shown` tells if the field at an index of `rows` is shown. `inRange` tells if a bucket is in the x range: a
+ * bucket out of the range has a row with a top of 0 and no bar, so it is not in the range of the tops. An empty
+ * bucket in the x range is in it.
+ */
+export function getHistogramTopRange(
+  rows: number[][][],
+  shown: (index: number) => boolean,
+  inRange: (bucket: number) => boolean
+): [number, number] {
+  let min = Infinity;
+  let max = -Infinity;
+  // A loop, not `Math.min(...tops)`: a spread of many buckets can exceed the call stack.
+  rows.forEach((fieldRows, i) => {
+    if (shown(i)) {
+      fieldRows.forEach((row, j) => {
+        if (inRange(j)) {
+          min = Math.min(min, row[TOP]);
+          max = Math.max(max, row[TOP]);
+        }
+      });
+    }
+  });
+  return [min, max];
+}
+
+/**
+ * The scheme gradient of a count field (`getSchemeGradient`). The count axis is always linear, as core Histogram,
+ * so a Scale that the field has from another series type does not apply: a Symlog scale gives no scheme there.
+ */
+export function getHistogramScheme(field: Field, theme: GrafanaTheme2): SchemeGradient | undefined {
+  const config = getFieldConfigFromField(field);
+  return getSchemeGradient(
+    { ...field, config: { ...config, custom: { ...config.custom, scaleDistribution: undefined } } },
+    theme
+  );
+}
+
+/**
+ * The fill and the border of the bars of a field with the gradient mode Scheme, as core `getScaleGradientFn`: the
+ * colors of the color scheme at counts of the count axis, in px of the canvas (`global: true`). The fill has the
+ * fill opacity, and the border is solid. `axisRange` is the range of the count axis, `topRange` is the range of
+ * the bar tops, and `toPx` gives the px of a count.
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/config/gradientFills.ts
+ */
+export function getHistogramSchemeFill(
+  scheme: SchemeGradient,
+  fillOpacity: number,
+  axisRange: [number, number],
+  topRange: [number, number],
+  toPx: (count: number) => number
+): { fill: LinearGradientObject; stroke: LinearGradientObject } {
+  // Bars of one height, or no bars: the range of the axis, as the line series (`registerLinePlotGradients`).
+  const dataRange = topRange[1] > topRange[0] ? topRange : axisRange;
+  const { from, to, colorStops } = getScaleGradientStops(scheme, axisRange, () => dataRange, toPx);
+  const stroke: LinearGradientObject = { type: 'linear', x: 0, y: from, x2: 0, y2: to, colorStops, global: true };
+  const fill = colorStops.map((stop) => ({ ...stop, color: getBarFillColor(stop.color, fillOpacity) }));
+  return { fill: { ...stroke, colorStops: fill }, stroke };
 }
 
 /**

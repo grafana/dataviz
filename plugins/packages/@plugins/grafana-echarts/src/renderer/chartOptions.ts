@@ -279,11 +279,11 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
   },
   geomap: { options: ['view', 'controls.showZoom', 'controls.mouseWheelZoom', 'tooltip.mode'], fieldConfig: [] },
   'state-timeline': {
-    options: ['mergeValues', 'showValue', 'alignValue', 'rowHeight', ...LEGEND, ...TOOLTIP],
+    options: ['mergeValues', 'showValue', 'alignValue', 'rowHeight', 'perPage', ...LEGEND, ...TOOLTIP],
     fieldConfig: ['custom.lineWidth', 'custom.fillOpacity'],
   },
   'status-history': {
-    options: ['showValue', 'rowHeight', 'colWidth', ...LEGEND, ...TOOLTIP],
+    options: ['showValue', 'rowHeight', 'colWidth', 'perPage', ...LEGEND, ...TOOLTIP],
     fieldConfig: ['custom.lineWidth', 'custom.fillOpacity'],
   },
   gauge: { options: [...REDUCE, 'showThresholdMarkers'], fieldConfig: [] },
