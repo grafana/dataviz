@@ -723,14 +723,35 @@ describe('getHistogramTopRange', () => {
     ],
   ];
 
+  const all = () => true;
+
   it('gives the lowest and the highest bar top of the shown fields', () => {
-    expect(getHistogramTopRange(rows, () => true)).toEqual([1, 9]);
-    expect(getHistogramTopRange(rows, (i) => i === 0)).toEqual([2, 4]);
+    expect(getHistogramTopRange(rows, () => true, all)).toEqual([1, 9]);
+    expect(getHistogramTopRange(rows, (i) => i === 0, all)).toEqual([2, 4]);
+  });
+
+  it('leaves out a bucket that is out of the x range, and keeps an empty bucket that is in it', () => {
+    // The third bucket has a top of 0: it is out of the x range, or it is empty.
+    const withZero = [
+      [
+        [0, 1, 0, 4, 4],
+        [1, 2, 0, 9, 9],
+        [2, 3, 0, 0, 0],
+      ],
+    ];
+    expect(
+      getHistogramTopRange(
+        withZero,
+        () => true,
+        (j) => j < 2
+      )
+    ).toEqual([4, 9]);
+    expect(getHistogramTopRange(withZero, () => true, all)).toEqual([0, 9]);
   });
 
   it('reads more bars than a function call has arguments', () => {
     const many = [Array.from({ length: 200_000 }, (_, j) => [j, j + 1, 0, j, j])];
-    expect(getHistogramTopRange(many, () => true)).toEqual([0, 199_999]);
+    expect(getHistogramTopRange(many, () => true, all)).toEqual([0, 199_999]);
   });
 });
 

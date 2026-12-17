@@ -105,12 +105,17 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
   const scale = getXAxisScale(bounds);
   const range = getXAxisRange(model, bounds, scale);
   // A symlog axis uses the transformed bucket bounds. The raw bounds keep a bucket at the edge of the range.
-  const rows = getBarRows(model, bounds, groups, scale.type === 'symlog' ? (getBucketXRange(bounds) ?? {}) : range);
+  const barRange = scale.type === 'symlog' ? (getBucketXRange(bounds) ?? {}) : range;
+  const rows = getBarRows(model, bounds, groups, barRange);
   const axisRows = scale.type === 'symlog' ? getSymlogRows(rows, scale) : rows;
   const axisStyle = getCartesianAxisStyle(theme);
   const countDisplay = getDisplay(model.counts[0], theme);
   const hoverOrder = getHoverOrder(model, rows, hidden);
-  const topRange = getHistogramTopRange(rows, (i) => !hidden.has(model.names[i]));
+  const topRange = getHistogramTopRange(
+    rows,
+    (i) => !hidden.has(model.names[i]),
+    (j) => isBucketInRange(bounds, barRange, j)
+  );
   // One count axis for all series: each count field gets the unit of the first and one Placement, so the fields are
   // one unit group. The first Placement that is not Auto wins, and the first count field gives the other Axis
   // options. A count axis includes zero, as a bar axis.
@@ -257,12 +262,17 @@ function getBarRows(
         bases[g][j] += height;
       }
       const [xMin, xMax] = [bounds.mins[j], bounds.maxs[j]];
-      if (xMax <= (range.min ?? -Infinity) || xMin >= (range.max ?? Infinity)) {
+      if (!isBucketInRange(bounds, range, j)) {
         return [xMin, xMax, 0, 0, 0];
       }
       return [xMin, xMax, base, base + height, count];
     });
   });
+}
+
+/** True when a part of bucket `j` is in the x range. */
+function isBucketInRange(bounds: BucketBounds, range: { min?: number; max?: number }, j: number): boolean {
+  return bounds.maxs[j] > (range.min ?? -Infinity) && bounds.mins[j] < (range.max ?? Infinity);
 }
 
 /**
@@ -376,18 +386,26 @@ export function getHistogramFill(
 
 /**
  * The range of the bar tops of the shown fields, as core `getDataRange`: the range of a scheme with no min or max.
- * `shown` tells if the field at an index of `rows` is shown.
+ * `shown` tells if the field at an index of `rows` is shown. `inRange` tells if a bucket is in the x range: a
+ * bucket out of the range has a row with a top of 0 and no bar, so it is not in the range of the tops. An empty
+ * bucket in the x range is in it.
  */
-export function getHistogramTopRange(rows: number[][][], shown: (index: number) => boolean): [number, number] {
+export function getHistogramTopRange(
+  rows: number[][][],
+  shown: (index: number) => boolean,
+  inRange: (bucket: number) => boolean
+): [number, number] {
   let min = Infinity;
   let max = -Infinity;
   // A loop, not `Math.min(...tops)`: a spread of many buckets can exceed the call stack.
   rows.forEach((fieldRows, i) => {
     if (shown(i)) {
-      for (const row of fieldRows) {
-        min = Math.min(min, row[TOP]);
-        max = Math.max(max, row[TOP]);
-      }
+      fieldRows.forEach((row, j) => {
+        if (inRange(j)) {
+          min = Math.min(min, row[TOP]);
+          max = Math.max(max, row[TOP]);
+        }
+      });
     }
   });
   return [min, max];
