@@ -161,7 +161,10 @@ const HOVER = ['integration-tests/bars/hover.integration.test.tsx', 'bar hover a
  */
 const HOVER_TESTS: Record<string, string[]> = {
   fullHighlight: [HOVER[0], `${HOVER[1]} draws a band over the hovered category with "Highlight full area on hover"`],
-  'tooltip.mode': [HOVER[0], `${HOVER[1]} draws the crosshair at the hovered time with the tooltip mode %s: %s`],
+  'tooltip.mode': [
+    HOVER[0],
+    `${HOVER[1]} strokes the vertical crosshair line at the hovered time with the tooltip mode %s`,
+  ],
 };
 
 const LEGEND = 'The Grafana legend is DOM, not canvas.';

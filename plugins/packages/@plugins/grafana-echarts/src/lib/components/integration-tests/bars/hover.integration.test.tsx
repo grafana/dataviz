@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
 import { readLayeredCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
 import { CROSSHAIR_COLOR } from 'lib/echarts/tooltip/option';
-import { type BarCanvasEvent, categoryFrame, fills, strokes, timeFrame } from 'test/barCanvas';
+import { type BarCanvasEvent, categoryFrame, fills, timeFrame } from 'test/barCanvas';
 import { dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
 
@@ -45,6 +45,29 @@ const hoverFirstBar = (chart: EChartsType) => hoverBar(chart, 0);
 interface SeriesModel {
   getData: () => { getItemLayout: (i: number) => { x: number; y: number; width: number; height: number } };
 }
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+/** The end points of each line that the layer strokes with the crosshair color. */
+const crosshairLines = (events: BarCanvasEvent[]): Point[][] => {
+  const lines: Point[][] = [];
+  let crosshair = false;
+  for (const event of events) {
+    if (event.type === 'strokeStyle') {
+      crosshair = event.props.value === CROSSHAIR_COLOR;
+    } else if (event.type === 'stroke' && crosshair) {
+      // The canvas mock records the path of each stroke.
+      const path = event.props.path as BarCanvasEvent[];
+      lines.push(
+        path.filter(({ type }) => type === 'moveTo' || type === 'lineTo').map(({ props }) => props as unknown as Point)
+      );
+    }
+  }
+  return lines;
+};
 
 describe('bar hover and legend', () => {
   it('lists every series at the hovered category in the All tooltip', async () => {
@@ -91,13 +114,10 @@ describe('bar hover and legend', () => {
   });
 
   // The crosshair is the only mark that `tooltip.mode` draws on the canvas.
-  it.each([
-    [TooltipDisplayMode.Single, true],
-    [TooltipDisplayMode.Multi, true],
-    [TooltipDisplayMode.None, false],
-  ])('draws the crosshair at the hovered time with the tooltip mode %s: %s', async (mode, crosshair) => {
+  const crosshairAfterHover = async (mode: TooltipDisplayMode) => {
+    const frame = timeFrame('First', [1, 2, 3], [10, 20, 30]);
     const chart = await renderTooltipPanel({
-      frames: [timeFrame('First', [1, 2, 3], [10, 20, 30])],
+      frames: [frame],
       seriesType: 'bar',
       family: 'cartesian',
       options: {
@@ -110,8 +130,26 @@ describe('bar hover and legend', () => {
     });
     await hoverBar(chart, 1);
     chart.getZr().flush();
-    const drawn = strokes(readLayeredCanvasEvents(chart.getDom()).defaultEvents as BarCanvasEvent[]);
-    expect(drawn.has(CROSSHAIR_COLOR)).toBe(crosshair);
+    return {
+      lines: crosshairLines(readLayeredCanvasEvents(chart.getDom()).defaultEvents as BarCanvasEvent[]),
+      // https://echarts.apache.org/en/api.html#echartsInstance.convertToPixel
+      x: chart.convertToPixel({ xAxisIndex: 0 }, frame.fields[0].values[1]),
+    };
+  };
+
+  it.each([TooltipDisplayMode.Single, TooltipDisplayMode.Multi])(
+    'strokes the vertical crosshair line at the hovered time with the tooltip mode %s',
+    async (mode) => {
+      const { lines, x } = await crosshairAfterHover(mode);
+      const vertical = lines.filter(([from, to]) => from.x === to.x);
+      expect(vertical).toHaveLength(1);
+      // ZRender moves a 1 px line to the middle of a pixel.
+      expect(Math.abs(vertical[0][0].x - x)).toBeLessThanOrEqual(1);
+    }
+  );
+
+  it('strokes no crosshair line with the tooltip mode Hidden', async () => {
+    expect((await crosshairAfterHover(TooltipDisplayMode.None)).lines).toEqual([]);
   });
 
   it('lists only the hovered bar in the Single tooltip', async () => {
