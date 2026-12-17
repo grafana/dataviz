@@ -46,7 +46,7 @@ import {
   timeSeriesSyncedSeries,
   timeSeriesToEChartsOption,
 } from 'lib/echarts/converters/timeSeries';
-import { getCartesianGrid, getTimeCartesianGrid, OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
+import { getCartesianGrid, getTimeCartesianGrid, OUTER_BOUNDS_GRID, X_AXIS_SPACE } from 'lib/echarts/grid/grid';
 import { buildAnnotationMarkerSeries } from 'lib/echarts/options/annotationMarkers';
 import { buildAnnotationSeries, toCategoryAnnotationMarks } from 'lib/echarts/options/annotations';
 import { AXIS_FONT_SIZE } from 'lib/echarts/options/base';
@@ -104,9 +104,6 @@ import { buildHistogramChartOption, buildHistogramLegendItems, getHistogramDataI
 // time field render on a `category` axis built from the shared categorical
 // model.
 
-/** The height in pixels of the time axis labels and the grid padding, below and above the value axes. */
-const TIME_X_AXIS_SPACE = 30;
-
 /** Time-axis cartesian: `[time, value]` series on a time grid. */
 function buildTimeOption(
   ctx: ChartContext<CartesianSingleValueSeriesType, EChartsGraphFieldConfig>,
@@ -133,8 +130,8 @@ function buildTimeOption(
     ...getBarFieldSets(fields, ctx, true),
     colorOf: (field) => getCartesianSeriesColor(field, timeCtx.frames, theme),
     // The value axes are the plot height less the grid padding and the time axis labels.
-    ...(plotHeight != null && plotHeight > TIME_X_AXIS_SPACE
-      ? { coreTicks: { axisLength: plotHeight - TIME_X_AXIS_SPACE, fieldExtents: getSeriesExtents(cartSeries) } }
+    ...(plotHeight != null && plotHeight > X_AXIS_SPACE
+      ? { coreTicks: { axisLength: plotHeight - X_AXIS_SPACE, fieldExtents: getSeriesExtents(cartSeries) } }
       : {}),
   });
   // Core "Bar alignment": each bar series of Before or After is on a hidden x axis (`getBarAlignmentAxes`), with an

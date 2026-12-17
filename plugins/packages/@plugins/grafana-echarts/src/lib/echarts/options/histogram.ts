@@ -19,7 +19,7 @@ import { type XAXisOption, type YAXisOption } from 'echarts/types/src/coord/cart
 import { buildCartesianYAxes, getAxisGridSpacing } from 'lib/echarts/axes/yAxes';
 import { getCoreYAxisTicks } from 'lib/echarts/axes/yTicks';
 import { type HistogramModel, isOrdinalHistogram } from 'lib/echarts/converters/histogram';
-import { getCartesianGrid, OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
+import { getCartesianGrid, OUTER_BOUNDS_GRID, X_AXIS_SPACE } from 'lib/echarts/grid/grid';
 import { clipRectByRect } from 'lib/echarts/options/binnedHeatmap';
 import { getBarFillColor } from 'lib/echarts/options/bars';
 import { type GradientStop, getHueGradientStops, getOpacityGradientStops } from 'lib/grafana/fields/gradientColors';
@@ -72,9 +72,6 @@ const MAX_X_TICKS = 50;
 const X_LABEL_OVERHANG = 16;
 // `outerBounds` holds a rotated label in full, so the grid needs only the default 8 px padding on the right.
 const ROTATED_RIGHT_PADDING = 8;
-
-// shortcut: a fixed height for the x labels and the grid padding, upgrade when rotated labels need the same ticks as core.
-const X_AXIS_SPACE = 30;
 
 /** The relative tolerance of the bucket factor of a symlog axis. */
 const SYMLOG_FACTOR_TOLERANCE = 1e-6;
@@ -145,20 +142,25 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
   // ECharts puts a label on an axis end that is not on a tick, so the pad needs the tick values of core. They
   // need the plot height. Before the height is known, the axis ends at the highest bar.
   const countCustom: GraphFieldConfig = getFieldConfigFromField(countAxisFields[0]).custom ?? {};
+  const topMax = tops.reduce((a, b) => Math.max(a, b), 0);
+  // With no bar (each count is 0), core `rangeNum` gives 0 to 100. The axis then stays as ECharts fits it.
   const countAxis =
-    percent || tops.length === 0
+    percent || topMax <= 0
       ? undefined
       : getCoreYAxisTicks(
           {
             dataMin: tops.reduce((a, b) => Math.min(a, b)),
-            dataMax: tops.reduce((a, b) => Math.max(a, b)),
+            dataMax: topMax,
             softMin: 0,
             softMax: countCustom.axisSoftMax ?? undefined,
           },
           (input.plotHeight ?? 0) - X_AXIS_SPACE
         );
-  // A count is a whole number, so the axis has no tick between two whole numbers.
-  const countTicks = countAxis?.ticks?.filter(Number.isInteger);
+  // Whole counts get no tick between two whole numbers. A frame that has buckets can have counts that are not
+  // whole (rates). They get the ticks of core, with the decimals of the tick step.
+  const whole = tops.every(Number.isInteger);
+  const countTicks = whole ? countAxis?.ticks?.filter(Number.isInteger) : countAxis?.ticks;
+  const tickDecimals = whole ? undefined : countAxis?.decimals;
   // The axis is also the style argument, so its label, tick and grid line options stay.
   // https://echarts.apache.org/en/option.html#yAxis.axisTick.customValues
   const yAxis =
@@ -169,7 +171,8 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
           axisLabel: {
             customValues: countTicks,
             // ECharts keeps space for the label of the axis end, which it does not draw. An empty label has no width.
-            formatter: (value: number) => (Number.isInteger(value) ? formattedValueToString(countDisplay(value)) : ''),
+            formatter: (value: number) =>
+              countTicks.includes(value) ? formattedValueToString(countDisplay(value, tickDecimals)) : '',
           },
         })
       : axes.yAxis[0];
