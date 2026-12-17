@@ -10,17 +10,18 @@ import {
   type TimeRange,
   toDataFrame,
 } from '@grafana/data';
-import { DashboardCursorSync, SortOrder, TooltipDisplayMode } from '@grafana/schema';
+import { AxisPlacement, DashboardCursorSync, SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import { type PanelContext, PanelContextProvider } from '@grafana/ui';
 import { act, render, screen } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
 import { type SeriesType } from 'editor/types';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { readGridRect } from 'lib/echarts/touchNav';
+import { type Gutter, GutterEvent } from 'lib/grafana/gutterSync';
 import React from 'react';
 import { getChart } from 'test/canvas';
 import { leRowsFrame } from 'test/heatmapCanvas';
-import { defaultTimeRange, getComponent, waitForFinished } from 'test/panel';
+import { defaultTimeRange, getComponent, waitForFinished, width as panelWidth } from 'test/panel';
 import { clickAt, dispatch, tooltipEl, tooltipText } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
 
@@ -109,12 +110,28 @@ const publish = async (bus: EventBus, event: BusEvent) => {
 
 const hoverAt = (time: number) => new DataHoverEvent({ point: { time } });
 const crosshair = () => screen.getByTestId('cursor-sync-line');
+/** The position of the crosshair in the panel, in pixels. */
+const crosshairX = () => {
+  const { left, transform } = crosshair().style;
+  return parseFloat(left) + parseFloat(transform.replace('translate(', ''));
+};
 const xOf = (chart: EChartsType, time: number) => chart.convertToPixel({ xAxisIndex: 0 }, time) as number;
 const timeOf = (chart: EChartsType, x: number) => chart.convertFromPixel({ xAxisIndex: 0 }, x) as number;
 const pointOf = (chart: EChartsType, time: number, value: number) =>
   chart.convertToPixel({ seriesIndex: 0 }, [time, value]) as [number, number];
 // `readGridRect` takes the chart type of `lib/echarts/echarts`, the test has the one of `echarts`: the same instance.
 const plotOf = (chart: EChartsType) => readGridRect(chart as unknown as Parameters<typeof readGridRect>[0])!;
+/** The space on the left and on the right of the plot in the panel. */
+const gutterOf = (chart: EChartsType): Gutter => {
+  const { x, width } = plotOf(chart);
+  return { left: x, right: panelWidth - x - width };
+};
+// Another panel of the dashboard column needs this space next to its plot, so the panel moves its own plot
+// (`useGutterSync`). React renders after the `act` of `publish`, and the wait lets the frame of the publish come.
+const alignPlot = async (bus: EventBus, gutter: Gutter) => {
+  await publish(bus, new GutterEvent({ id: 'other', x: 0, width: panelWidth, ...gutter }));
+  await act(settle);
+};
 
 describe('shared crosshair and shared tooltip between panels', () => {
   it('publishes the time under the pointer, and a clear when the pointer leaves the chart', async () => {
@@ -151,6 +168,23 @@ describe('shared crosshair and shared tooltip between panels', () => {
 
     expect(crosshair().style.display).toBe('none');
     expect(tooltipText()).toBe('');
+  });
+
+  it('draws the crosshair at the first and at the last time of the axis, on the edges of the plot', async () => {
+    // The labels of these units put the edges of the plot between two pixels: 42.52 and 351.48.
+    const configs = [{ unit: 'suffix:a' }, { unit: 'suffix:ax', custom: { axisPlacement: AxisPlacement.Right } }];
+    const fields = configs.map((config, i) => ({ name: `s${i}`, type: FieldType.number, values: [10, 30], config }));
+    const edges = toDataFrame({ fields: [{ name: 'time', type: FieldType.time, values: [from, to] }, ...fields] });
+    const { chart, other } = await renderSynced(DashboardCursorSync.Crosshair, {
+      frames: [edges],
+      seriesType: 'line',
+      family: 'cartesian',
+    });
+    for (const time of [from, to]) {
+      await publish(other, hoverAt(time));
+      expect(crosshair().style.display).toBe('block');
+      expect(crosshairX()).toBe(Math.round(xOf(chart, time)));
+    }
   });
 
   it('shows no time out of the time axis', async () => {
@@ -243,6 +277,38 @@ describe('shared crosshair and shared tooltip between panels', () => {
     expect(plot.height).not.toBe(before);
     expect(crosshair().style.height).toBe(`${plot.height}px`);
     expect(crosshair().style.transform).toBe(`translate(${Math.round(xOf(chart, times[1]))}px, ${plot.y}px)`);
+  });
+
+  // The other panels of a column can move the plot, with no new data and no new panel size.
+  it.each([
+    ['left', { left: 40, right: 0 }],
+    ['right', { left: 0, right: 40 }],
+  ])('moves the crosshair with the plot when its column needs more space on the %s', async (_, more) => {
+    const { chart, other } = await renderSynced(DashboardCursorSync.Crosshair);
+    const { left, right } = gutterOf(chart);
+    const aligned = { left: left + more.left, right: right + more.right };
+    // The middle of the time range is in the middle of the plot.
+    const middle = (gutter: Gutter) => (gutter.left + panelWidth - gutter.right) / 2;
+    await publish(other, hoverAt(times[1]));
+    expect(Math.abs(crosshairX() - middle({ left, right }))).toBeLessThanOrEqual(1);
+
+    await alignPlot(other, aligned);
+    expect(Math.abs(crosshairX() - middle(aligned))).toBeLessThanOrEqual(1);
+  });
+
+  it('publishes the time under a pointer at rest again when its plot aligns with its column', async () => {
+    const { chart, other, published } = await renderSynced(DashboardCursorSync.Crosshair);
+    const { left, right } = gutterOf(chart);
+    const [x, y] = pointOf(chart, times[1], 20);
+    await dispatch(chart, 'mousemove', x, y);
+
+    // The chart moves 40 px to the right in the panel, and the pointer is at the same place.
+    await alignPlot(other, { left: left + 40, right });
+    expect(published.at(-1)).toEqual({ type: 'hover', time: timeOf(chart, x - 40) });
+
+    // The chart moves back, and keeps its width.
+    await alignPlot(other, { left, right: right + 40 });
+    expect(published.at(-1)).toEqual({ type: 'hover', time: timeOf(chart, x) });
   });
 
   it('publishes the time under the pointer again after new data, as core does', async () => {

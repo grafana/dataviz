@@ -4,7 +4,7 @@ import { timeAtPixel } from 'lib/echarts/annotationGestures';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { CROSSHAIR_COLOR } from 'lib/echarts/tooltip/option';
 import { type SyncedTooltip } from 'lib/echarts/tooltip/types';
-import { readGridRect, type Rect } from 'lib/echarts/touchNav';
+import { readGridRect } from 'lib/echarts/touchNav';
 import { connectCursorSync, type CursorSync } from 'lib/grafana/cursorSync';
 import { type CSSProperties, type RefObject, useEffect, useRef } from 'react';
 import { type EChartsTooltipController } from '../tooltip/types';
@@ -29,6 +29,9 @@ interface Options {
   tooltip: Pick<EChartsTooltipController, 'state' | 'showSynced' | 'hideSynced'>;
   syncedTooltip?: SyncedTooltip;
   showTooltip: boolean;
+  /** The left edge of the chart in the panel: the padding that aligns the plot with its column (`useGutterSync`). */
+  chartLeft: number;
+  /** The size of the chart. */
   width: number;
   height: number;
 }
@@ -42,23 +45,21 @@ export function useCursorSync(
   chart: EChartsType | null,
   containerRef: RefObject<HTMLElement | null>,
   lineRef: RefObject<HTMLElement | null>,
-  { tooltip, syncedTooltip, showTooltip, width, height }: Options
+  { tooltip, syncedTooltip, showTooltip, chartLeft, width, height }: Options
 ): void {
   const { eventBus, sync } = usePanelContext();
-  const latest = useRef({ tooltip, syncedTooltip, showTooltip, sync });
+  const latest = useRef({ tooltip, syncedTooltip, showTooltip, sync, chartLeft });
   useEffect(() => {
-    latest.current = { tooltip, syncedTooltip, showTooltip, sync };
+    latest.current = { tooltip, syncedTooltip, showTooltip, sync, chartLeft };
   });
-  const grid = useRef<Rect | null | undefined>(undefined);
   const connection = useRef<{ cursorSync: CursorSync; redraw: () => void } | null>(null);
 
-  // New data or a new size moves the time axis. The panel publishes the time under its pointer again, as core does
-  // after new data, and draws the last time of the other panel again. The effects of `useChartOption` and
+  // New data, a new size or a new alignment moves the time axis. The panel publishes the time under its pointer again,
+  // as core does after new data, and draws the last time of the other panel again. The effects of `useChartOption` and
   // `useChartResize` run before this effect, so the chart has the new axis.
   useEffect(() => {
-    grid.current = undefined;
     connection.current?.redraw();
-  }, [chart, syncedTooltip, width, height]);
+  }, [chart, syncedTooltip, chartLeft, width, height]);
 
   // A pinned tooltip publishes no move, so the other panels keep its time, as with the cursor lock of core. The
   // dismiss removes that time.
@@ -77,7 +78,8 @@ export function useCursorSync(
     }
     // https://echarts.apache.org/en/api.html#echartsInstance.getZr
     const zr = chart.getZr();
-    // The pointer on the chart, in chart pixels. `null` when the pointer is not on the chart.
+    // The pointer on the chart, in panel pixels, because a new alignment moves the chart under a pointer at rest.
+    // `null` when the pointer is not on the chart.
     let pointer: { x: number; y: number } | null = null;
     const isPinned = () => latest.current.tooltip.state.pinned;
 
@@ -90,16 +92,16 @@ export function useCursorSync(
       if (pointer != null || isPinned() || chart.isDisposed()) {
         return;
       }
-      grid.current ??= readGridRect(chart);
-      const rect = grid.current;
+      const rect = readGridRect(chart);
+      // In whole pixels, as the rectangle, so the first and the last time of the axis are in the plot.
       // https://echarts.apache.org/en/api.html#echartsInstance.convertToPixel
-      const x: unknown = chart.convertToPixel({ xAxisIndex: 0 }, time);
-      if (!rect || typeof x !== 'number' || !Number.isFinite(x) || x < rect.x || x > rect.x + rect.width) {
+      const x = Math.round(Number(chart.convertToPixel({ xAxisIndex: 0 }, time)));
+      if (!rect || Number.isNaN(x) || x < rect.x || x > rect.x + rect.width) {
         hide();
         return;
       }
       line.style.height = `${rect.height}px`;
-      line.style.transform = `translate(${Math.round(x)}px, ${rect.y}px)`;
+      line.style.transform = `translate(${x}px, ${rect.y}px)`;
       line.style.display = 'block';
 
       // As core, the synced tooltip shows only when all of the plot is in the window (`plotVisible`).
@@ -129,7 +131,7 @@ export function useCursorSync(
       if (pointer == null || isPinned()) {
         return;
       }
-      const time = timeAtPixel(chart, pointer.x, pointer.y);
+      const time = timeAtPixel(chart, pointer.x - latest.current.chartLeft, pointer.y);
       if (time == null) {
         cursorSync.clear();
       } else {
@@ -145,7 +147,7 @@ export function useCursorSync(
     };
 
     const onMove = (event: { offsetX: number; offsetY: number }) => {
-      pointer = { x: event.offsetX, y: event.offsetY };
+      pointer = { x: event.offsetX + latest.current.chartLeft, y: event.offsetY };
       hide();
       publish();
     };

@@ -265,8 +265,9 @@ export const EChart: React.FC<Props> = ({
     tooltip: { state: tooltipState, showSynced, hideSynced },
     syncedTooltip,
     showTooltip: tooltipMode !== TooltipDisplayMode.None,
-    width,
-    height,
+    chartLeft: gutter.left,
+    width: plotWidth,
+    height: plotHeight,
   });
   const [annotationDraft, setAnnotationDraft] = useState<PlacedAnnotationDraft | null>(null);
   // A chart that cannot add an annotation closes the form, for example a new chart with no time axis.
@@ -432,7 +433,14 @@ export const EChart: React.FC<Props> = ({
       </div>
       {cells && <ChartCells cells={cells} />}
       {viewport?.isZoomed && <ResetZoomButton onClick={resetZoom} />}
-      {syncedTooltip && <div ref={cursorSyncLineRef} style={CURSOR_SYNC_LINE_STYLE} data-testid="cursor-sync-line" />}
+      {/* Not in the scroll box, so the line starts after the padding of the box, where the chart starts. */}
+      {syncedTooltip && (
+        <div
+          ref={cursorSyncLineRef}
+          style={{ ...CURSOR_SYNC_LINE_STYLE, left: gutter.left }}
+          data-testid="cursor-sync-line"
+        />
+      )}
       {!isPreview && (
         <EChartsTooltip
           state={tooltipState}

@@ -18,7 +18,7 @@ const syncLine = (panel: Locator) => panel.locator('[data-testid="cursor-sync-li
 
 // The pointer goes to the middle of the plot and moves on for some frames, as a user moves it. After a hover of a
 // core panel, the first time from the bus hides the cursor of the core panels until a later move: see "Notes / gaps"
-// in `src/modules/cartesian/parity/timeseries.md`.
+// in `src/modules/cartesian/parity/timeseries.md`. Returns the x of the pointer.
 const hover = async (page: Page, target: Locator) => {
   const box = (await target.boundingBox())!;
   const x = box.x + box.width / 2;
@@ -28,6 +28,7 @@ const hover = async (page: Page, target: Locator) => {
     await page.waitForTimeout(50);
     await page.mouse.move(x + dx, y);
   }
+  return x + 6;
 };
 
 // A fast move to a place with no plot, as a user who leaves the panel.
@@ -92,4 +93,22 @@ test('a hover of the ECharts panel draws the cursor of the core panels, and a le
   await page.waitForTimeout(AFTER_THROTTLE_MS);
   await expect(coreCursor(core)).toHaveClass(/u-off/);
   await expect(coreCursor(coreHeatmap)).toHaveClass(/u-off/);
+});
+
+test('the crosshair is at the x of the pointer in a panel with an aligned plot', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'axis-alignment.json' }));
+  const long = dashboardPage.getPanelByTitle('Time series: long labels').locator;
+  const short = dashboardPage.getPanelByTitle('Time series: short labels').locator;
+  const canvasX = async (panel: Locator) => (await panel.locator('canvas').first().boundingBox())?.x ?? 0;
+  // The panel with the short labels moves its chart, so the two plots start at the same x (`docs/plot-alignment.md`).
+  await expect(long.locator('canvas').first()).toBeVisible();
+  await expect.poll(async () => (await canvasX(short)) - (await canvasX(long))).toBeGreaterThan(10);
+
+  const x = await hover(page, long.locator('canvas').first());
+  await expect(syncLine(short)).toBeVisible();
+  await expect.poll(async () => Math.abs(((await syncLine(short).boundingBox())?.x ?? 0) - x)).toBeLessThanOrEqual(1);
 });
