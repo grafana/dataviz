@@ -153,9 +153,9 @@ describe('multivariateChartModule radar option', () => {
 });
 
 describe('multivariateChartModule parallel option', () => {
-  const buildParallel = (options: Partial<PanelOptions> = {}) => {
+  const buildParallel = (options: Partial<PanelOptions> = {}, frame = tableFrame()) => {
     const ctx = {
-      frames: [tableFrame()],
+      frames: [frame],
       theme,
       fieldConfig: noOverrides,
       timeZone: 'utc',
@@ -164,10 +164,21 @@ describe('multivariateChartModule parallel option', () => {
       options,
     } as unknown as ChartContext;
     return multivariateChartModule.buildOption(ctx, { isGrafanaLegend: true } as never) as {
-      parallelAxis: Array<{ name: string }>;
+      parallelAxis: Array<{ name: string; inverse?: boolean; nameLocation?: string }>;
       series: Array<{ data: Array<{ name?: string }>; lineStyle?: { opacity?: number } }>;
     };
   };
+
+  it('reverses the axis of a field with Reverse, and keeps its name at the top', () => {
+    const frame = tableFrame();
+    frame.fields[2].config = { custom: { axisReverse: true } };
+
+    const [first, reversed] = buildParallel({}, frame).parallelAxis;
+
+    expect(reversed).toMatchObject({ inverse: true, nameLocation: 'start' });
+    expect(first).not.toHaveProperty('inverse');
+    expect(first).not.toHaveProperty('nameLocation');
+  });
 
   // The family renders one series, so `series.name` cannot identify a line and
   // the tooltip header falls back to the data item's own `name`. Dropping it

@@ -42,6 +42,15 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
     // hidden row names from that override (see `lib/grafana/fields/seriesConfig.ts`).
     useCustomConfig: (builder) => {
       commonOptionsBuilder.addHideFrom(builder);
+      // Hidden from the defaults: the option is for an override on one field.
+      // A radar axis has no `inverse` in ECharts, so the description states the limit.
+      builder.addBooleanSwitch({
+        path: 'axisReverse',
+        name: 'Reverse',
+        description: 'Show the parallel axis of this field with the largest value at the bottom. No effect on a radar.',
+        defaultValue: false,
+        hideFromDefaults: true,
+      });
     },
   })
   .setPanelOptions((builder) => {
