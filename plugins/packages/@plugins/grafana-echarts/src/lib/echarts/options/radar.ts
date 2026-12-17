@@ -1,4 +1,4 @@
-import { type GrafanaTheme2 } from '@grafana/data';
+import { formattedValueToString, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
 import { type VizLegendOptions } from '@grafana/schema';
 import { type RadarComponentOption, type RadarSeriesOption } from 'echarts';
 import { format } from 'echarts/core';
@@ -10,6 +10,7 @@ import {
   RADAR_SHAPE_DEFAULT,
   RADAR_SPLIT_NUMBER_DEFAULT,
   RADAR_SYMBOL_SIZE_DEFAULT,
+  RADAR_TICK_LABELS_DEFAULT,
 } from 'editor/radar';
 import { type RadarShape } from 'editor/types';
 import { type RadarIndicator } from 'lib/echarts/converters/radar';
@@ -112,6 +113,9 @@ const RADAR_MIN_RADIUS_RATIO = 0.5;
  * further from its anchor than a jsdom measurement suggests.
  */
 const RADAR_AXIS_NAME_GAP = 8;
+
+/** The ring count of ECharts when `radar.splitNumber` is not set. */
+const RADAR_DEFAULT_SPLIT_NUMBER = 5;
 
 /** Space between an indicator name and the panel edge. */
 const RADAR_AXIS_NAME_EDGE_GAP = 4;
@@ -248,7 +252,8 @@ export function getRadarComponent(
   theme: GrafanaTheme2,
   legend?: VizLegendOptions,
   plotWidth?: number,
-  plotHeight?: number
+  plotHeight?: number,
+  tickFormatters?: ValueFormatter[]
 ): RadarComponentOption {
   const hasNativeLegend = legend?.placement === 'bottom' || legend?.placement === 'right';
   const indicatorNames = indicator.map((axis) => axis.name);
@@ -262,9 +267,26 @@ export function getRadarComponent(
         )
       : undefined;
   const font = getRadarLabelFont(theme);
+  const outerTick = splitNumber != null && splitNumber > 0 ? splitNumber : RADAR_DEFAULT_SPLIT_NUMBER;
 
   return {
-    indicator,
+    // Each axis has its own scale, so each indicator has its own label formatter. ECharts keeps an
+    // `axisLabel` key of an indicator: `RadarModel.optionUpdated` merges the shared `axisLabel` into
+    // it without overwrite. The option docs do not list this key.
+    // https://github.com/apache/echarts/blob/6.1.0/src/coord/radar/RadarModel.ts
+    // Only the outer tick of each axis has a label. The labels of all ticks overlap near the center,
+    // where the axes meet. ECharts gives the formatter the tick index, and the outer tick is the ring count.
+    indicator: tickFormatters
+      ? indicator.map((axis, index) => ({
+          ...axis,
+          axisLabel: {
+            formatter: (value: number, tick: number) =>
+              tick === outerTick ? formattedValueToString(tickFormatters[index](value)) : '',
+          },
+        }))
+      : indicator,
+    // https://echarts.apache.org/en/option.html#radar.axisLabel
+    ...(tickFormatters ? { axisLabel: { show: true, ...getThemeTextStyle(theme), fontSize: AXIS_FONT_SIZE } } : {}),
     radius,
     axisNameGap: RADAR_AXIS_NAME_GAP,
     axisName: {
@@ -307,6 +329,7 @@ export const ADVANCED_RADAR_DEFAULTS: Partial<PanelOptions> = {
   radarLineWidth: RADAR_LINE_WIDTH_DEFAULT,
   radarSymbolSize: RADAR_SYMBOL_SIZE_DEFAULT,
   radarSplitNumber: RADAR_SPLIT_NUMBER_DEFAULT,
+  radarTickLabels: RADAR_TICK_LABELS_DEFAULT,
   animation: { enabled: RADAR_ANIMATION_ENABLED_DEFAULT },
 };
 

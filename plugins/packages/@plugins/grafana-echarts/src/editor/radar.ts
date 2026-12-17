@@ -99,6 +99,11 @@ export const radarSplitNumberPath = 'radarSplitNumber';
 /** Default radar ring count: unset (ECharts default, 5 rings), so nothing is written. */
 export const RADAR_SPLIT_NUMBER_DEFAULT: number | undefined = undefined;
 
+/** Panel option path for the radar tick labels (ECharts `radar.axisLabel.show`). Advanced. */
+export const radarTickLabelsPath = 'radarTickLabels';
+/** Default radar tick labels: off (no scale numbers on the axes). */
+export const RADAR_TICK_LABELS_DEFAULT = false;
+
 /**
  * Default animation: off, from the shared `ANIMATION_ENABLED_DEFAULT` — animation
  * is opt-in for every family. See that constant for why, and `docs/performance.md`.
