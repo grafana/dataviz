@@ -743,13 +743,12 @@ describe('rawBoxplotStats', () => {
 
     expect(seriesTypes()).toEqual(['boxplot', 'scatter', 'scatter']);
     // A legend click on another name hides the series `A`.
-    ctx.fieldConfig.overrides = [
-      {
-        __systemRef: 'hideSeriesFrom',
-        matcher: { id: 'byNames', options: { mode: 'exclude', names: ['B'], prefix: 'All except:', readOnly: true } },
-        properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } }],
-      },
-    ];
+    const hideA = {
+      __systemRef: 'hideSeriesFrom',
+      matcher: { id: 'byNames', options: { mode: 'exclude', names: ['B'], prefix: 'All except:', readOnly: true } },
+      properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } }],
+    };
+    ctx.fieldConfig.overrides = [hideA];
     expect(seriesTypes()).toEqual([]);
   });
 });
