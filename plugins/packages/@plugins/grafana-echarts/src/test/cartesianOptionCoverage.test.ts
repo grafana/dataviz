@@ -36,6 +36,7 @@ const AXIS_OPTION = [AXIS[0], `${AXIS[1]} draws the y-axis with $name`];
 const MIN_MAX = [AXIS[0], `${AXIS[1]} value axis honors explicit Min/Max bounds`];
 const UNIT = [CATEGORY[0], `${CATEGORY[1]} labels stacked bar segments with the field unit`];
 const THRESHOLD_COLOR = [BARS[0], `${BARS[1]} fills each bar from its threshold step`];
+const BAR_OPTION = [BARS[0], `${BARS[1]} draws %s`];
 
 /**
  * The canvas test that draws each option at a value that is not the default: the file in `src/lib/components` and
@@ -47,6 +48,11 @@ const BASELINES: Record<string, string[]> = {
   xField: [BARS[0], `${BARS[1]} draws the categories of the "X Axis" field, not of the first string field`],
   orientation: [BARS[0], `${BARS[1]} draws horizontal bars, first category at the top`],
   showValues: [PANEL[0], `${PANEL[1]} advanced options shows value labels (Always)`],
+  barFillOpacity: BAR_OPTION,
+  barsIncludeZero: BAR_OPTION,
+  valueLabelPosition: BAR_OPTION,
+  'text.valueSize': BAR_OPTION,
+  colorByField: BAR_OPTION,
   barWidth: [PANEL[0], `${PANEL[1]} advanced options narrows the bars (bar width)`],
   groupWidth: [BARS[0], `${BARS[1]} fills the Group width of each category with a group of two bars`],
   barRadius: [PANEL[0], `${PANEL[1]} advanced options rounds the bar corners (bar radius)`],
@@ -144,16 +150,11 @@ const BASELINES: Record<string, string[]> = {
 
 /** Options that change the canvas and have no baseline. Remove an entry when its baseline is added. */
 const KNOWN_GAPS = [
-  'barFillOpacity',
-  'barsIncludeZero',
-  'colorByField',
   // In Default mode, the chart ignores the stored values of the Advanced options.
   'editorMode',
   // These two options change the canvas only on a hover: the highlight of a bar, and the crosshair.
   'fullHighlight',
   'tooltip.mode',
-  'text.valueSize',
-  'valueLabelPosition',
   'field.fieldMinMax',
   'field.noValue',
   'field.mappings',
