@@ -607,6 +607,12 @@ export interface PanelOptions
   xTickRotate?: number;
 
   /**
+   * Boxplot: draw the mean of each calculated box as a marker (a scatter series). Off/unset draws none. A
+   * five-number frame has no raw values, so it has no mean. See `buildBoxplots`.
+   */
+  boxplotShowMean?: boolean;
+
+  /**
    * Radar (multivariate) fill area (Default tier; ECharts `series.areaStyle`):
    * fill each polygon with a uniform-opacity tint. Off/unset outlines only
    * (unchanged). See `getRadarAreaStyle`.

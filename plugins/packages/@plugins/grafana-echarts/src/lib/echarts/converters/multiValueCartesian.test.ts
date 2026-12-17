@@ -20,6 +20,7 @@ import {
   getBoxplotDataIssue,
   getCandlestickDataIssue,
   multiValueCartesianToEChartsOption,
+  rawBoxplotStats,
   resolveMultiValueSeriesType,
 } from 'lib/echarts/converters/multiValueCartesian';
 import { type PanelOptions } from 'types';
@@ -674,6 +675,58 @@ describe('getBoxplotDataIssue', () => {
     expect(getBoxplotDataIssue(makeContext([box([], [[]])], 'boxplot'))?.message).toBe(
       BOXPLOT_ISSUE_MESSAGES['boxplot-fields-missing']('min')
     );
+  });
+});
+
+describe('rawBoxplotStats', () => {
+  it.each([
+    // No outlier: the whiskers are the min and the max.
+    { values: [4, 1, 3, 2], expected: { box: [1, 1.75, 2.5, 3.25, 4], outliers: [], mean: 2.5 } },
+    // 10 is above q3 + 1.5 × IQR (7), and -9 is below q1 - 1.5 × IQR (-1).
+    { values: [1, 2, 3, 4, 10], expected: { box: [1, 2, 3, 4, 4], outliers: [10], mean: 4 } },
+    { values: [-9, 1, 2, 3, 4, 5, 6], expected: { box: [1, 1.5, 3, 4.5, 6], outliers: [-9], mean: 12 / 7 } },
+    // Equal outliers are all kept. Null and infinite values are not used.
+    {
+      values: [1, 1, 1, 1, 1, 1, 1, 1, 9, null, 9, Infinity],
+      expected: { box: [1, 1, 1, 1, 1], outliers: [9, 9], mean: 2.6 },
+    },
+    // The lower whisker does not go into the box: q1 is 75, and 0 is an outlier.
+    { values: [0, 100, 101, 102], expected: { box: [75, 75, 100.5, 101.25, 102], outliers: [0], mean: 75.75 } },
+    { values: [], expected: { box: [null, null, null, null, null], outliers: [], mean: null } },
+  ])('gives $expected for $values', ({ values, expected }) => {
+    expect(rawBoxplotStats(values)).toEqual(expected);
+  });
+
+  it('gives the outliers as points on the category index of their box, and the means with the option', () => {
+    const frame = toDataFrame({
+      refId: 'A',
+      fields: [
+        { name: 'a', type: FieldType.number, values: [1, 2, 3, 4] },
+        { name: 'b', type: FieldType.number, values: [1, 2, 3, 4, 10] },
+        { name: 'c', type: FieldType.number, values: [] },
+      ],
+    });
+    const ctx = makeContext([frame], 'boxplot');
+    const markers = (options: Partial<PanelOptions>) =>
+      multiValueCartesianToEChartsOption({ ...ctx, options: { ...ctx.options, ...options } })!.markers;
+
+    expect(markers({})).toMatchObject([{ name: 'Outlier', type: 'scatter', data: [[1, 10]] }]);
+    expect(markers({ boxplotShowMean: true })).toMatchObject([
+      { name: 'Outlier' },
+      {
+        name: 'Mean',
+        data: [
+          [0, 2.5],
+          [1, 4],
+          [2, null],
+        ],
+      },
+    ]);
+    // A five-number frame has no raw values.
+    const summary = toDataFrame({
+      fields: ['min', 'q1', 'median', 'q3', 'max'].map((name, i) => ({ name, type: FieldType.number, values: [i] })),
+    });
+    expect(multiValueCartesianToEChartsOption(makeContext([summary], 'boxplot'))!.markers).toEqual([]);
   });
 });
 

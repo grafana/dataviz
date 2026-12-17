@@ -32,6 +32,7 @@ import {
 import { isHistogramPanel } from 'lib/echarts/converters/histogram';
 import { isSpanNullsThreshold } from 'lib/echarts/converters/spanNulls';
 import {
+  BOXPLOT_OUTLIER_SERIES_INDEX,
   getBoxplotDataIssue,
   getCandlestickDataIssue,
   multiValueCartesianToEChartsOption,
@@ -454,7 +455,9 @@ function buildMultiValueOption(
   const visibleSeries = seriesArray.filter((chartSeries) => !hidden.has(String(chartSeries.name ?? '')));
   const thresholdSeries = attachThresholdMarks(visibleSeries, ctx, false);
   const annotationSeries = candlestickAnnotationSeries(ctx, multiValueData?.categories);
-  const series = [...thresholdSeries, ...annotationSeries];
+  // The outliers and the means of a calculated boxplot draw only with their box series.
+  const markers = visibleSeries.length > 0 ? (multiValueData?.markers ?? []) : [];
+  const series = [...thresholdSeries, ...markers, ...annotationSeries];
 
   return {
     ...cartesianCategoryDefaultOptions,
@@ -621,16 +624,25 @@ export const cartesianChartModule: ChartModule = {
 
   getTooltipValueFormatter(ctx: CartesianContext) {
     // Each item of a calculated boxplot comes from one raw field, so the item has the unit and decimals of its field.
-    const itemFields =
-      ctx.seriesType === 'boxplot'
-        ? resolveMultiValueSources({ ...ctx, seriesType: ctx.seriesType })[0]?.itemFields
-        : undefined;
+    const { itemFields, stats } =
+      (ctx.seriesType === 'boxplot' && resolveMultiValueSources({ ...ctx, seriesType: ctx.seriesType })[0]) || {};
     if (itemFields) {
-      return indexedFormatterResolver(
-        getFieldValueFormatters(itemFields, ctx.theme, ctx.timeZone),
-        ctx.formatValue,
-        'dataIndex'
-      );
+      const byField = (fields: Field[]) =>
+        indexedFormatterResolver(
+          getFieldValueFormatters(fields, ctx.theme, ctx.timeZone),
+          ctx.formatValue,
+          'dataIndex'
+        );
+      const byItem = byField(itemFields);
+      // The outliers of all fields are one series, so the field of each outlier is calculated at the first hover.
+      let byOutlier: ReturnType<typeof byField> | undefined;
+      return (item) => {
+        if (item.seriesIndex !== BOXPLOT_OUTLIER_SERIES_INDEX || !stats) {
+          return byItem(item);
+        }
+        byOutlier ??= byField(stats().flatMap(({ outliers }, index) => outliers.map(() => itemFields[index])));
+        return byOutlier(item);
+      };
     }
     const formatters = getFieldValueFormatters(cartesianSeriesFields(ctx), ctx.theme, ctx.timeZone);
     return indexedFormatterResolver(formatters, ctx.formatValue, 'seriesIndex');
@@ -717,7 +729,11 @@ export const cartesianChartModule: ChartModule = {
       return ['Open', 'Close', 'Low', 'High'];
     }
     if (ctx.seriesType === 'boxplot') {
-      return ['Min', 'Q1', 'Median', 'Q3', 'Max'];
+      // The whiskers of a calculated box stop before the outliers, so they are not the min and the max.
+      const calculated = resolveMultiValueSources({ ...ctx, seriesType: ctx.seriesType })[0]?.stats != null;
+      return calculated
+        ? ['Lower whisker', 'Q1', 'Median', 'Q3', 'Upper whisker']
+        : ['Min', 'Q1', 'Median', 'Q3', 'Max'];
     }
     return undefined;
   },

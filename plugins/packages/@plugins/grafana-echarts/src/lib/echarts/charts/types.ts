@@ -282,9 +282,10 @@ export type EChartBoxPlotSeriesOption = ComposeOption<BoxplotSeriesOption>;
 export type EChartEffectScatterSeriesOption = ComposeOption<EffectScatterSeriesOption>;
 
 // The line series is the annotation overlay (lib/echarts/options/annotations.ts), and the custom
-// series is the annotation markers (lib/echarts/options/annotationMarkers.ts).
+// series is the annotation markers (lib/echarts/options/annotationMarkers.ts). The scatter series is the
+// outliers and the means of a calculated boxplot (lib/echarts/converters/multiValueCartesian.ts).
 export type EChartMultiValueCartesianSeriesOption = ComposeOption<
-  CandlestickSeriesOption | BoxplotSeriesOption | LineSeriesOption | CustomSeriesOption
+  CandlestickSeriesOption | BoxplotSeriesOption | LineSeriesOption | CustomSeriesOption | ScatterSeriesOption
 >;
 export type EChartCartesianSeriesOption = ComposeOption<
   // The custom series is the annotation markers (lib/echarts/options/annotationMarkers.ts).
