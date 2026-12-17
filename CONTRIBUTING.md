@@ -27,6 +27,20 @@ package exceptions, and E2E checks. Build and inspect the affected plugin before
 Follow the [Grafana CLA process](https://grafana.com/docs/grafana/latest/developers/cla/)
 when prompted on your PR. Preserve each imported package's license and attribution.
 
+### Pre-commit hook
+
+Enable the hook one time for each clone. Worktrees of the clone use the same setting.
+
+```bash
+git config core.hooksPath .githooks
+```
+
+The hook stops a commit when `commit.gpgsign` is not `true`. Then, for each package that has staged
+files and a `.githooks/pre-commit` file, the hook runs that file with the staged files of the package.
+In `grafana-echarts`, it runs the Prettier check on the staged files and the Jest tests (unit, canvas
+and integration) that import them. To add checks for a different package, add an executable
+`.githooks/pre-commit` file to that package.
+
 ## Signed commits
 
 Every contributed commit must have a signature that GitHub verifies, including commits authored

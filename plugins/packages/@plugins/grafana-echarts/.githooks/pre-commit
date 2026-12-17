@@ -1,0 +1,10 @@
+#!/bin/sh
+# Run by the root .githooks/pre-commit. Arguments: the staged files of this package.
+set -e
+
+pnpm exec prettier --check --ignore-unknown "$@"
+# Unit, canvas and integration tests are all Jest tests. Only the tests that import a staged file run.
+pnpm exec jest --ci --passWithNoTests --findRelatedTests "$@"
+case " $* " in
+  *" scripts/"*) node --test 'scripts/*.test.mjs' ;;
+esac
