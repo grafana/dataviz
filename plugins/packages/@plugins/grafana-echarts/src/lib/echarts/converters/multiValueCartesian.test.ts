@@ -198,6 +198,39 @@ describe('multiValueCartesianToEChartsOption', () => {
         expect(resolveMultiValueSources(makeContext(frames, 'candlestick', range))[0].rows).toEqual([0, 1, 2]);
       });
 
+      it('leaves out a joined row without an OHLC value, so a query on another time grid adds no slot', () => {
+        const range = timeRange(0, 120_000);
+        const average = part('B', [0, 30_000, 60_000, 90_000, 120_000], { ma: [1, 2, 3, 4, 5] });
+        const result = run([ohlcFrame(), average], 'candlestick', range);
+
+        expect(result!.categories).toEqual(['1970-01-01T00:00:00.000Z', '1970-01-01T00:01:00.000Z']);
+        expect(result!.series[0]).toMatchObject({
+          data: [
+            [10, 18, 5, 20],
+            [15, 22, 12, 25],
+          ],
+        });
+      });
+
+      it('gives the link supplier of a field the row of its source frame', () => {
+        const a = part('A', [10, 20, 30], { open: [1, 2, 3], high: [1, 2, 3] });
+        const b = part('B', [0, 10, 20], { low: [1, 2, 3], close: [1, 2, 3] });
+        const getLinks = jest.fn().mockReturnValue([]);
+        a.fields[1].getLinks = getLinks;
+        b.fields[2].getLinks = getLinks;
+        // ECharts order: [open, close, low, high]. The joined rows are the times 0, 10, 20, 30.
+        const [open, close] = resolveMultiValueSources(makeContext([a, b], 'candlestick'))[0].fields;
+
+        open.getLinks!({ valueRowIndex: 1 });
+        expect(getLinks).toHaveBeenLastCalledWith({ valueRowIndex: 0 });
+        close.getLinks!({ valueRowIndex: 1 });
+        expect(getLinks).toHaveBeenLastCalledWith({ valueRowIndex: 1 });
+        // Frame B has no row at the time 30, so its supplier is not called.
+        getLinks.mockClear();
+        expect(close.getLinks!({ valueRowIndex: 3 })).toEqual([]);
+        expect(getLinks).not.toHaveBeenCalled();
+      });
+
       it('uses the fields of the first frame when two frames have full OHLC fields', () => {
         const second = part('ETH', [0, 60_000], { open: [1, 1], high: [2, 2], low: [0, 0], close: [1, 1] });
         const result = run([ohlcFrame(), second], 'candlestick');

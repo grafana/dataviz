@@ -24,6 +24,18 @@ semantics by field-name convention (open/high/low/close/volume) with a manual
 field-mapping fallback. This module infers the OHLC mapping in the converter and
 exposes no per-field mapping or candlestick-specific styling in the editor.
 
+## Several queries
+
+Several frames with a time field are joined on time, as core does
+([`fields.ts`](https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/candlestick/fields.ts)).
+One candle can use fields from several queries. If two frames have a field with the same
+name, the field of the first frame is used. The panel draws one candle series.
+
+- A joined row without an OHLC value is not drawn, because the category axis has one slot
+  for each row.
+- Automatic selection of the series type reads only the first query. If the OHLC fields
+  are in different queries, set the Series type option to candlestick.
+
 ## Panel options
 
 | Core Grafana option                       | ECharts equivalent                                                 | Status        |

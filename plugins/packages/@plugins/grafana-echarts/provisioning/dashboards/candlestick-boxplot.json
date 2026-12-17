@@ -432,8 +432,8 @@
       "gridPos": {
         "h": 9,
         "w": 12,
-        "x": 12,
-        "y": 28
+        "x": 0,
+        "y": 37
       },
       "id": 8,
       "options": {
@@ -500,6 +500,97 @@
       ],
       "title": "ECharts Candlestick — two queries joined on time",
       "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Comparison: the core (uPlot) candlestick panel with the same two queries as the panel to the left. Core joins the frames on the time field.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 37
+      },
+      "id": 9,
+      "options": {
+        "mode": "candles",
+        "candleStyle": "candles",
+        "colorStrategy": "open-close",
+        "includeAllFields": false,
+        "colors": {
+          "up": "#26A69A",
+          "down": "#EF5350"
+        },
+        "fields": {},
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,open,high\n2021-07-13T17:00:00Z,10,15\n2021-07-13T17:10:00Z,12,18\n2021-07-13T17:20:00Z,17,17\n2021-07-13T17:30:00Z,14,20\n2021-07-13T17:40:00Z,19,22\n2021-07-13T17:50:00Z,16,19\n2021-07-13T18:00:00Z,13,15"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "B",
+          "scenarioId": "csv_content",
+          "csvContent": "time,low,close\n2021-07-13T17:00:00Z,8,12\n2021-07-13T17:10:00Z,11,17\n2021-07-13T17:20:00Z,13,14\n2021-07-13T17:40:00Z,16,16\n2021-07-13T17:50:00Z,12,13\n2021-07-13T18:00:00Z,9,10"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              {
+                "targetField": "time",
+                "destinationType": "time"
+              },
+              {
+                "targetField": "open",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "high",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "low",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "close",
+                "destinationType": "number"
+              }
+            ]
+          }
+        }
+      ],
+      "title": "uPlot Candlestick — two queries joined on time (native)",
+      "type": "candlestick"
     }
   ],
   "refresh": "",

@@ -344,13 +344,42 @@ function resolveBoxplotSeries(
  * does, so one candle can use fields from several queries. A time that a frame does not have gives a gap in the
  * fields of that frame. If two frames have a field with the same name, the field of the first frame is used.
  * The joined frame keeps the name of the first frame, so the legend name and its color override do not change.
+ * A joined row without an OHLC value is left out: the category axis has one slot for each row, so the times of
+ * a query on another time grid make the candles thin.
  * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/candlestick/fields.ts
  */
 function resolveCandlestickFrame(frames: DataFrame[]): DataFrame | undefined {
   const first = findCategoricalFrame(frames);
   const timed = frames.filter((frame) => frame.fields.some(isTimeField));
   const joined = timed.length > 1 ? outerJoinDataFrames({ frames: timed }) : undefined;
-  return joined ? { ...joined, name: first?.name } : first;
+  if (!joined) {
+    return first;
+  }
+  const ohlc = CANDLESTICK_FIELDS.map((name) => findNumericFieldByName(joined, name));
+  const times = joined.fields.find(isTimeField)!.values;
+  const rows = times.flatMap((_, row) => (ohlc.some((field) => field?.values[row] != null) ? [row] : []));
+  // The join puts the time field first, then the other fields of each frame in frame order.
+  const sourceTimes = timed.flatMap((frame) => {
+    const time = frame.fields.find(isTimeField)!;
+    return frame.fields.filter((field) => field !== time).map(() => time.values);
+  });
+  return {
+    ...joined,
+    name: first?.name,
+    length: rows.length,
+    fields: joined.fields.map((field, index) => ({
+      ...field,
+      values: rows.map((row): unknown => field.values[row]),
+      // A data link reads the row of the source frame, as core `regenerateLinksSupplier` (see `insertNulls.ts`).
+      // A time that the source frame does not have gives no row, so the value has no link.
+      getLinks:
+        field.getLinks &&
+        ((config) => {
+          const row = sourceTimes[index - 1]?.indexOf(times[rows[config.valueRowIndex!]]) ?? -1;
+          return row === -1 ? [] : field.getLinks!({ ...config, valueRowIndex: row });
+        }),
+    })),
+  };
 }
 
 /** The fix steps for each candlestick data issue (#931). Rows are numbered from 1. */
