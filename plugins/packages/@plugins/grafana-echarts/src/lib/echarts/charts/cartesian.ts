@@ -46,7 +46,7 @@ import {
   timeSeriesSyncedSeries,
   timeSeriesToEChartsOption,
 } from 'lib/echarts/converters/timeSeries';
-import { getCartesianGrid, getTimeCartesianGrid, OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
+import { getCartesianGrid, getTimeCartesianGrid, OUTER_BOUNDS_GRID, X_AXIS_SPACE } from 'lib/echarts/grid/grid';
 import { buildAnnotationMarkerSeries } from 'lib/echarts/options/annotationMarkers';
 import {
   buildAnnotationSeries,
@@ -109,9 +109,6 @@ import { buildHistogramChartOption, buildHistogramLegendItems, getHistogramDataI
 // time field render on a `category` axis built from the shared categorical
 // model.
 
-/** The height in pixels of the time axis labels and the grid padding, below and above the value axes. */
-const TIME_X_AXIS_SPACE = 30;
-
 /** Time-axis cartesian: `[time, value]` series on a time grid. */
 function buildTimeOption(
   ctx: ChartContext<CartesianSingleValueSeriesType, EChartsGraphFieldConfig>,
@@ -138,8 +135,8 @@ function buildTimeOption(
     ...getBarFieldSets(fields, ctx, true),
     colorOf: (field) => getCartesianSeriesColor(field, timeCtx.frames, theme),
     // The value axes are the plot height less the grid padding and the time axis labels.
-    ...(plotHeight != null && plotHeight > TIME_X_AXIS_SPACE
-      ? { coreTicks: { axisLength: plotHeight - TIME_X_AXIS_SPACE, fieldExtents: getSeriesExtents(cartSeries) } }
+    ...(plotHeight != null && plotHeight > X_AXIS_SPACE
+      ? { coreTicks: { axisLength: plotHeight - X_AXIS_SPACE, fieldExtents: getSeriesExtents(cartSeries) } }
       : {}),
   });
   // Core "Bar alignment": each bar series of Before or After is on a hidden x axis (`getBarAlignmentAxes`), with an
@@ -460,7 +457,9 @@ function buildMultiValueOption(
   const visibleSeries = seriesArray.filter((chartSeries) => !hidden.has(String(chartSeries.name ?? '')));
   const thresholdSeries = attachThresholdMarks(visibleSeries, ctx, false);
   const annotationSeries = candlestickAnnotationSeries(ctx, multiValueData?.categories, gridWidth ?? plotWidth);
-  const series = [...thresholdSeries, ...annotationSeries];
+  // The outliers and the means of a calculated boxplot draw only with their box series.
+  const markers = visibleSeries.length > 0 ? (multiValueData?.markers ?? []) : [];
+  const series = [...thresholdSeries, ...markers, ...annotationSeries];
 
   return {
     ...cartesianCategoryDefaultOptions,
@@ -656,6 +655,7 @@ export const cartesianChartModule: ChartModule = {
 
   getTooltipValueFormatter(ctx: CartesianContext) {
     // Each item of a calculated boxplot comes from one raw field, so the item has the unit and decimals of its field.
+    // An outlier or a mean marker gives the data index of its box (see `buildTooltipModel`).
     const itemFields =
       ctx.seriesType === 'boxplot'
         ? resolveMultiValueSources({ ...ctx, seriesType: ctx.seriesType })[0]?.itemFields
@@ -752,7 +752,11 @@ export const cartesianChartModule: ChartModule = {
       return ['Open', 'Close', 'Low', 'High'];
     }
     if (ctx.seriesType === 'boxplot') {
-      return ['Min', 'Q1', 'Median', 'Q3', 'Max'];
+      // The whiskers of a calculated box stop before the outliers, so they are not the min and the max.
+      const calculated = resolveMultiValueSources({ ...ctx, seriesType: ctx.seriesType })[0]?.stats != null;
+      return calculated
+        ? ['Lower whisker', 'Q1', 'Median', 'Q3', 'Upper whisker']
+        : ['Min', 'Q1', 'Median', 'Q3', 'Max'];
     }
     return undefined;
   },

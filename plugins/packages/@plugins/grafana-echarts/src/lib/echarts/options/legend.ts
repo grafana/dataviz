@@ -25,6 +25,20 @@ export function resolveLegendOptions(module: ChartModule, options: PanelOptions)
 }
 
 /**
+ * The placement the legend draws with. `VizLayout` moves a right legend below the
+ * plot when the page is narrower than the large breakpoint, so the legend item
+ * list must use the same placement there.
+ */
+export function getRenderedLegendPlacement(
+  legend: VizLegendOptions | undefined,
+  theme: GrafanaTheme2
+): VizLegendOptions['placement'] {
+  const placement = legend?.placement ?? 'bottom';
+  const narrow = typeof document !== 'undefined' && document.body.clientWidth < theme.breakpoints.values.lg;
+  return placement === 'right' && narrow ? 'bottom' : placement;
+}
+
+/**
  * Whether the legend should be rendered at all, mirroring Core Grafana: a
  * legend is hidden when `showLegend` is false, `isVisible` is false, or the
  * display mode is `hidden`.

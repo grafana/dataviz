@@ -39,7 +39,7 @@ field is one axis. The Reduce transformation gives that frame. `seriesToWideFram
   name of the query. To name an axis, rename the query.
 - Each **label set** is one **row**. Its name is the values of the labels that are
   different between the series.
-- A label set with no series on an axis has a gap on that axis.
+- A label set with no series on an axis has a null value on that axis. A radar draws it at the center of the web. A parallel line skips that axis: it goes straight from the axis before to the axis after.
 - The unit and the decimals of an axis come from the first series of the axis.
 - More than 10,000 cells (axes × rows, `MULTIVARIATE_MAX_CELLS`) are not drawn. The
   panel shows a data issue that tells you to filter the query.

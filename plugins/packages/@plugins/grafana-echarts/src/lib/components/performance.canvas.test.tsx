@@ -1,7 +1,7 @@
-import { type DataFrame, FieldType, toDataFrame } from '@grafana/data';
+import { type DataFrame, dateTime, FieldType, toDataFrame } from '@grafana/data';
 import { render } from '@testing-library/react';
 import { normalizeCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
-import { getCanvasEvents, getComponent, height, width } from 'test/panel';
+import { defaultTimeRange, getCanvasEvents, getComponent, height, width } from 'test/panel';
 
 // Only the symbol threshold is mocked, so the lever can be crossed with a handful
 // of points. Rendering a real 100+ point chart would commit a snapshot of
@@ -12,7 +12,8 @@ import { getCanvasEvents, getComponent, height, width } from 'test/panel';
 // LTTB carries no threshold of ours, but it cannot disturb these snapshots
 // either: ECharts only samples a series with ~1.5x more points than the axis has
 // pixels, far past these sizes (see `lib/echarts/performance/constants.ts`), so
-// they stay about symbols alone.
+// they stay about symbols alone. The exception is the last test: it has 160 points
+// on a narrow panel, and it is the baseline of the Downsampling option.
 //
 // This is what `lib/echarts/performance/constants.ts` exists for as a separate
 // module: it can be mocked without touching the resolvers that read it.
@@ -23,6 +24,9 @@ jest.mock('lib/echarts/performance/constants', () => ({
 
 /** Mocked value of `SYMBOL_VISIBLE_MAX_TOTAL_POINTS` — a chart *total*, not per-series. */
 const MOCKED_MAX_TOTAL_POINTS = 3;
+
+/** A panel width at which 160 points are more than 1.5 points for each pixel of the x axis. */
+const NARROW = 100;
 
 /** A time frame with `series` numeric fields of `points` rows each, one hour apart. */
 const densityFrame = (points: number, series = 1): DataFrame =>
@@ -42,13 +46,15 @@ const densityFrame = (points: number, series = 1): DataFrame =>
     ],
   });
 
-const renderSeriesLayer = async (points: number, series = 1, panelOptions = {}) => {
+const renderSeriesLayer = async (points: number, series = 1, panelOptions = {}, panelProps = {}) => {
   const { container } = render(
-    getComponent([densityFrame(points, series)], 'line', {
-      zLevel: { series: SERIES_ZLEVEL },
-      animation: { enabled: false },
-      ...panelOptions,
-    })
+    getComponent(
+      [densityFrame(points, series)],
+      'line',
+      { zLevel: { series: SERIES_ZLEVEL }, animation: { enabled: false }, ...panelOptions },
+      undefined,
+      panelProps
+    )
   );
   const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
   return { defaultEvents, seriesEvents };
@@ -103,6 +109,23 @@ describe('Panel canvas performance fast path', () => {
     });
 
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
+  // The panel is narrow, so ECharts samples the 160 points with the default (see the LTTB note at the top).
+  // `performance.downsampling: false` draws each point.
+  it('draws each point of a dense line on a narrow panel when Downsampling is off', async () => {
+    const { defaultEvents, seriesEvents } = await renderSeriesLayer(
+      160,
+      1,
+      { performance: { downsampling: false } },
+      // The time range has the 160 hours of the points.
+      {
+        width: NARROW,
+        timeRange: { ...defaultTimeRange, to: dateTime(defaultTimeRange.from.valueOf() + 159 * 3600000) },
+      }
+    );
+
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width: NARROW, height });
   });
 });
 

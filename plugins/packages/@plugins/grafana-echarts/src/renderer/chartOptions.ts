@@ -81,6 +81,7 @@ const heatmapScale = object({ type: { enum: ['linear', 'log'] }, log: { enum: [2
  */
 export const SCHEMAS: Record<string, ValueSchema> = {
   // Panel options.
+  xField: string,
   colorByField: string,
   // The chart uses the first zone: an IANA name, `utc` or `browser` (`resolveTimeZone`).
   timezone: { type: 'array', items: string },
@@ -229,6 +230,7 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
   },
   barchart: {
     options: [
+      'xField',
       'stacking',
       'orientation',
       'fullHighlight',
@@ -277,11 +279,11 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
   },
   geomap: { options: ['view', 'controls.showZoom', 'controls.mouseWheelZoom', 'tooltip.mode'], fieldConfig: [] },
   'state-timeline': {
-    options: ['mergeValues', 'showValue', 'alignValue', 'rowHeight', ...LEGEND, ...TOOLTIP],
+    options: ['mergeValues', 'showValue', 'alignValue', 'rowHeight', 'perPage', ...LEGEND, ...TOOLTIP],
     fieldConfig: ['custom.lineWidth', 'custom.fillOpacity'],
   },
   'status-history': {
-    options: ['showValue', 'rowHeight', 'colWidth', ...LEGEND, ...TOOLTIP],
+    options: ['showValue', 'rowHeight', 'colWidth', 'perPage', ...LEGEND, ...TOOLTIP],
     fieldConfig: ['custom.lineWidth', 'custom.fillOpacity'],
   },
   gauge: { options: [...REDUCE, 'showThresholdMarkers'], fieldConfig: [] },

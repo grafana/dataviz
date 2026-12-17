@@ -63,7 +63,7 @@ gdev Histogram dashboard next to a core Histogram twin. The tests are
 | Stacking (field)            | `custom.stacking`: Off, Normal and 100%, with the stacking groups of core                                       | Supported |
 | Fill opacity                | `custom.fillOpacity` of each field                                                                              | Supported |
 | Line width                  | `custom.lineWidth` of each field: the width of the border of the bars                                           | Supported |
-| Gradient mode               | `custom.gradientMode`: None, Opacity and Hue. Scheme draws a solid fill                                         | Partial   |
+| Gradient mode               | `custom.gradientMode`: None, Opacity, Hue and Scheme                                                            | Supported |
 | Hide in area                | The legend toggle hides the bars. The hidden field still counts for the buckets                                 | Supported |
 | Min, max (x range)          | The x range, rounded to the bucket size, as core                                                                | Supported |
 | X scale (not an option)     | Linear. Log 2 for different bucket sizes, as core. Symlog for exponential buckets with a zero or negative bound | Supported |
@@ -72,7 +72,9 @@ The field settings Stacking, Fill opacity, Line width and Gradient mode have no 
 panel. A field with no setting uses the panel options `stacking` and `barFillOpacity`, and then the core defaults
 (Off and 80). A field with no Line width uses the core default 1: a histogram does not read the panel `lineWidth`. The fields of one stacking group have the same mode, group name and scale, as core
 `getStackingGroups`. The count axis is 0 to 100% only when each shown field stacks with 100%. The gradients of
-Opacity and Hue go from the top to the bottom of the plot, as core `gradientFills.ts`.
+Opacity and Hue go from the top to the bottom of the plot, as core `gradientFills.ts`. The gradient of Scheme has
+the colors of the color scheme at counts of the count axis: the steps of "From thresholds", or the colors of a
+scheme over the range of the bar tops. A fixed color has no scheme, so Scheme draws as None.
 
 For the `histogram` Series type, the editor hides the options that the bars do not read:
 
@@ -103,6 +105,7 @@ the first count field sets the other options. Thus an override of Label on a sec
 | Color                                      | Series: the axis has the color of the first series                         | Supported |
 | Show border                                | The line and the ticks of the count axis                                   | Supported |
 | Soft max                                   | The count axis includes the value. Not with only 100% stacking             | Supported |
+| Range (not an option)                      | 0 to the highest bar plus the pad of core (`uPlot.rangeNum`, 10%)          | Supported |
 | Scale (with Log base and Linear threshold) | A log axis cannot draw a bar, because each bar starts at 0                 | Hidden    |
 | Centered zero                              | A count is never negative, so the axis has nothing below 0                 | Hidden    |
 | Soft min                                   | The count axis starts at 0, and a count is never less than 0               | Hidden    |
@@ -113,7 +116,11 @@ The field Min and Max are the x range, not the range of the count axis (see Fiel
 
 ## Known differences
 
-- Core pads the count axis above the highest bar. The ECharts count axis ends at the highest bar.
+- When each count is a whole number, the count axis has ticks only on whole numbers. Core also draws ticks
+  between them for small counts, for example 0, 0.5, 1, 1.5, 2. Counts that are not whole numbers get the ticks
+  of core.
+- When each count is 0, the count axis is the axis that ECharts fits (0 to 1). Core draws no count labels.
+- Before the panel knows the plot height, the count axis ends at the highest bar, with no pad.
 - With a bucket offset, core puts the x ticks on multiples of the bucket size. ECharts starts the ticks at the
   lower bound of the first bucket.
 - A bucket option that is not valid does not show an error, as core. A negative size, or a size that is not a
@@ -136,5 +143,3 @@ The field Min and Max are the x range, not the range of the count axis (see Fiel
   The default Prometheus zero threshold (2^-128) is much smaller than that bound, so its zero bucket is 1 px wide.
 - A histogram with a bucket that starts at 0 and exponential buckets above 1 also uses a symlog x axis. Core keeps
   a linear axis for this frame.
-- Gradient mode Scheme draws the color at the fill opacity. Core draws a gradient of the color scheme on the
-  count axis.

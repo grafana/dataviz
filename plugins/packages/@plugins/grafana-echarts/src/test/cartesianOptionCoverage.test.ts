@@ -8,10 +8,10 @@ import { type PanelOptions } from 'types';
 jest.mock('@grafana/i18n', () => ({ initPluginTranslations: jest.fn(), t: (key: string) => key }));
 
 /**
- * **Each cartesian option that changes the canvas has a canvas baseline, or is a known gap.**
+ * **Each cartesian option that changes the canvas has a canvas baseline or a hover test, or is a known gap.**
  *
  * The options come from the options pane and from the field config of the module, standard and custom. Each option
- * must be in one of the three lists below. A new option that is in no list fails here, and so does an entry that names
+ * must be in one of the four lists below. A new option that is in no list fails here, and so does an entry that names
  * a test that does not exist.
  */
 const COMPONENTS = path.join(__dirname, '../lib/components');
@@ -32,9 +32,11 @@ const CONSTANT = [
 ];
 const EACH_STYLE = [STYLE[0], `${STYLE[1]} draws each series with the style of its field`];
 const SOFT_LIMITS = [GRADIENT[0], `${GRADIENT[1]} draws Scheme with %s`];
+const AXIS_OPTION = [AXIS[0], `${AXIS[1]} draws the y-axis with $name`];
 const MIN_MAX = [AXIS[0], `${AXIS[1]} value axis honors explicit Min/Max bounds`];
 const UNIT = [CATEGORY[0], `${CATEGORY[1]} labels stacked bar segments with the field unit`];
 const THRESHOLD_COLOR = [BARS[0], `${BARS[1]} fills each bar from its threshold step`];
+const BAR_OPTION = [BARS[0], `${BARS[1]} draws %s`];
 
 /**
  * The canvas test that draws each option at a value that is not the default: the file in `src/lib/components` and
@@ -43,19 +45,46 @@ const THRESHOLD_COLOR = [BARS[0], `${BARS[1]} fills each bar from its threshold 
 const BASELINES: Record<string, string[]> = {
   seriesType: [PANEL[0], `${PANEL[1]} renders default %s series`],
   stacking: [BARS[0], `${BARS[1]} fills the axis with each stack in 100% stacking`],
+  xField: [BARS[0], `${BARS[1]} draws the categories of the "X Axis" field, not of the first string field`],
   orientation: [BARS[0], `${BARS[1]} draws horizontal bars, first category at the top`],
+  // In Default mode, the chart ignores the stored values of the Advanced options.
+  editorMode: [
+    PANEL[0],
+    `${PANEL[1]} advanced options draws the value labels at the top in Default mode, with a stored position of inside`,
+  ],
   showValues: [PANEL[0], `${PANEL[1]} advanced options shows value labels (Always)`],
+  barFillOpacity: BAR_OPTION,
+  barsIncludeZero: BAR_OPTION,
+  valueLabelPosition: BAR_OPTION,
+  'text.valueSize': BAR_OPTION,
+  colorByField: BAR_OPTION,
   barWidth: [PANEL[0], `${PANEL[1]} advanced options narrows the bars (bar width)`],
   groupWidth: [BARS[0], `${BARS[1]} fills the Group width of each category with a group of two bars`],
   barRadius: [PANEL[0], `${PANEL[1]} advanced options rounds the bar corners (bar radius)`],
   lineWidth: [PANEL[0], `${PANEL[1]} advanced options thickens the line (line width)`],
   fillOpacity: [PANEL[0], `${PANEL[1]} advanced options fills the area under the line (fill opacity)`],
   pointSize: [PANEL[0], `${PANEL[1]} advanced options enlarges the points (point size)`],
+  boxplotShowMean: [
+    PANEL[0],
+    `${PANEL[1]} boxplot draws the outliers as points and the mean of each box as a marker (Show mean)`,
+  ],
   bucketSize: [HISTOGRAM[0], `${HISTOGRAM[1]} draws the buckets of two fields over each other`],
+  bucketCount: [HISTOGRAM[0], `${HISTOGRAM[1]} draws %s`],
+  bucketOffset: [HISTOGRAM[0], `${HISTOGRAM[1]} draws %s`],
+  combine: [HISTOGRAM[0], `${HISTOGRAM[1]} draws %s`],
   xTickRotate: [HISTOGRAM[0], `${HISTOGRAM[1]} rotates long bucket labels with X tick rotation -45`],
   xTickLabelSpacing: [
     'x-tick-overlap.canvas.test.tsx',
     'x labels at a narrow width draws category bars with a minimum label spacing',
+  ],
+  xTickLabelMaxLength: [
+    'x-tick-overlap.canvas.test.tsx',
+    'x labels at a narrow width cuts each rotated category label at the maximum length',
+  ],
+  timezone: [AXIS[0], `${AXIS[1]} time axis in the zone of the timezone option`],
+  'performance.downsampling': [
+    'performance.canvas.test.tsx',
+    'Panel canvas performance fast path draws each point of a dense line on a narrow panel when Downsampling is off',
   ],
   'performance.showPoints': [
     'performance.canvas.test.tsx',
@@ -86,6 +115,10 @@ const BASELINES: Record<string, string[]> = {
     HISTOGRAM[0],
     `${HISTOGRAM[1]} draws the Label and the border of the count axis with Placement %s`,
   ],
+  'custom.axisCenteredZero': AXIS_OPTION,
+  'custom.axisColorMode': AXIS_OPTION,
+  'custom.axisGridShow': AXIS_OPTION,
+  'custom.axisWidth': AXIS_OPTION,
   'custom.axisSoftMin': SOFT_LIMITS,
   'custom.axisSoftMax': SOFT_LIMITS,
   'custom.scaleDistribution': [AXIS[0], `${AXIS[1]} log axis ignores the soft max`],
@@ -118,6 +151,7 @@ const BASELINES: Record<string, string[]> = {
   'custom.fillOpacity': EACH_STYLE,
   'custom.pointSize': EACH_STYLE,
   'custom.showPoints': EACH_STYLE,
+  'custom.hideFrom': [STYLE[0], `${STYLE[1]} draws no line for a field with Hide in area: Viz`],
   'custom.showValues': [STYLE[0], `${STYLE[1]} draws the value at each point of a line with Show values on`],
   'field.min': MIN_MAX,
   'field.max': MIN_MAX,
@@ -125,37 +159,41 @@ const BASELINES: Record<string, string[]> = {
   'field.decimals': UNIT,
   'field.color': THRESHOLD_COLOR,
   'field.thresholds': THRESHOLD_COLOR,
+  'field.fieldMinMax': [
+    BARS[0],
+    `${BARS[1]} fills each bar from its percentage threshold step in the range of its field, with Field min/max on`,
+  ],
+  'field.mappings': [
+    BARS[0],
+    `${BARS[1]} fills the bar that a value mapping matches with the mapping color, and labels it with the mapping text`,
+  ],
+  // "Fill below to" finds its field by the display name.
+  'field.displayName': [
+    FILL_BELOW[0],
+    `${FILL_BELOW[1]} fills to the field that has the target name as its display name`,
+  ],
 };
 
 /** Options that change the canvas and have no baseline. Remove an entry when its baseline is added. */
 const KNOWN_GAPS = [
-  'barFillOpacity',
-  'barsIncludeZero',
-  'bucketCount',
-  'bucketOffset',
-  'combine',
-  'colorByField',
-  // In Default mode, the chart ignores the stored values of the Advanced options.
-  'editorMode',
-  // These two options change the canvas only on a hover: the highlight of a bar, and the crosshair.
-  'fullHighlight',
-  'tooltip.mode',
-  'performance.downsampling',
-  'text.valueSize',
-  'timezone',
-  'valueLabelPosition',
-  'xTickLabelMaxLength',
-  'custom.axisCenteredZero',
-  'custom.axisColorMode',
-  'custom.axisGridShow',
-  'custom.axisWidth',
-  'custom.hideFrom',
-  'field.fieldMinMax',
+  // The text never draws, but the text of a NaN bar sets the font size of all the bar value labels.
   'field.noValue',
-  'field.mappings',
-  // "Fill below to" and "Color by field" find their field by its display name.
-  'field.displayName',
 ];
+
+const HOVER = ['integration-tests/bars/hover.integration.test.tsx', 'bar hover and legend'];
+
+/**
+ * Options that change the canvas only on a hover: the highlight of a bar, and the crosshair. A baseline is a paint
+ * with no pointer, so each option has an integration test that asserts the drawn primitives after a hover: the file
+ * in `src/lib/components` and the full test name.
+ */
+const HOVER_TESTS: Record<string, string[]> = {
+  fullHighlight: [HOVER[0], `${HOVER[1]} draws a band over the hovered category with "Highlight full area on hover"`],
+  'tooltip.mode': [
+    HOVER[0],
+    `${HOVER[1]} strokes the vertical crosshair line at the hovered time with the tooltip mode %s`,
+  ],
+};
 
 const LEGEND = 'The Grafana legend is DOM, not canvas.';
 const TOOLTIP = 'The tooltip is DOM, not canvas.';
@@ -191,14 +229,20 @@ const registeredOptions = async () => {
 
 describe('cartesian option baselines', () => {
   it('has each option in one list, and no entry for an option that the editor does not have', async () => {
-    const listed = [...Object.keys(BASELINES), ...KNOWN_GAPS, ...Object.keys(NOT_ON_CANVAS)];
+    const lists = [BASELINES, HOVER_TESTS, NOT_ON_CANVAS].flatMap(Object.keys);
+    const listed = [...lists, ...KNOWN_GAPS];
     expect((await registeredOptions()).sort()).toEqual(listed.sort());
   });
 
-  it.each(Object.entries(BASELINES))(
-    '%s cites a canvas test that exists, in a file that names the option',
-    (option, [file, testName]) => {
-      const tests = parseTests(path.join(COMPONENTS, file)).filter((test) => test.snapshot && !test.skipped);
+  it.each([
+    ...Object.entries(BASELINES).map((entry) => [...entry, true] as const),
+    ...Object.entries(HOVER_TESTS).map((entry) => [...entry, false] as const),
+  ])(
+    '%s cites a test of its kind that exists, in a file that names the option',
+    (option, [file, testName], snapshot) => {
+      const tests = parseTests(path.join(COMPONENTS, file)).filter(
+        (test) => test.snapshot === snapshot && !test.skipped
+      );
       expect(tests.map((test) => test.fullName)).toContain(testName);
       // shortcut: this finds only a citation of a file that never names the option, upgrade when `parseTests` gives the test body.
       expect(readFileSync(path.join(COMPONENTS, file), 'utf8')).toContain(option.split('.').pop());

@@ -2,6 +2,12 @@
   "timeseries": {
     "options": [
       {
+        "path": "xField",
+        "description": "The field that gives the categories of the x-axis. A time field draws as categories.",
+        "tier": "default",
+        "schema": { "type": "string" }
+      },
+      {
         "path": "stacking",
         "description": "Stack the bar series, and the line and area series of a time axis. A field can opt out with its own \"Stacking\" override.",
         "tier": "default",
@@ -777,6 +783,13 @@
   },
   "barchart": {
     "options": [
+      {
+        "path": "xField",
+        "description": "The field that gives the categories of the x-axis. A time field draws as categories.",
+        "tier": "default",
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "xField" }
+      },
       {
         "path": "stacking",
         "description": "Stack the bar series, and the line and area series of a time axis. A field can opt out with its own \"Stacking\" override.",
@@ -2232,6 +2245,12 @@
   "candlestick": {
     "options": [
       {
+        "path": "xField",
+        "description": "The field that gives the categories of the x-axis. A time field draws as categories.",
+        "tier": "default",
+        "schema": { "type": "string" }
+      },
+      {
         "path": "stacking",
         "description": "Stack the bar series, and the line and area series of a time axis. A field can opt out with its own \"Stacking\" override.",
         "tier": "default",
@@ -2996,6 +3015,12 @@
   "boxplot": {
     "options": [
       {
+        "path": "xField",
+        "description": "The field that gives the categories of the x-axis. A time field draws as categories.",
+        "tier": "default",
+        "schema": { "type": "string" }
+      },
+      {
         "path": "stacking",
         "description": "Stack the bar series, and the line and area series of a time axis. A field can opt out with its own \"Stacking\" override.",
         "tier": "default",
@@ -3021,6 +3046,13 @@
         "description": "Use the color value for a sibling field to color each bar value.",
         "tier": "default",
         "schema": { "type": "string" }
+      },
+      {
+        "path": "boxplotShowMean",
+        "description": "Draw the mean of each box as a marker. Only a box that is calculated from raw values has a mean.",
+        "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" }
       },
       {
         "path": "showValues",
@@ -5742,6 +5774,13 @@
         "core": { "root": "options", "path": "rowHeight" }
       },
       {
+        "path": "perPage",
+        "description": "State timeline: Page size (enable pagination)",
+        "tier": "default",
+        "schema": { "type": "integer", "minimum": 1 },
+        "core": { "root": "options", "path": "perPage" }
+      },
+      {
         "path": "legend.showLegend",
         "description": "Show the legend.",
         "tier": "default",
@@ -6043,6 +6082,13 @@
         "default": 0.9,
         "schema": { "type": "number", "minimum": 0, "maximum": 1 },
         "core": { "root": "options", "path": "colWidth" }
+      },
+      {
+        "path": "perPage",
+        "description": "Status history: Page size (enable pagination)",
+        "tier": "default",
+        "schema": { "type": "integer", "minimum": 1 },
+        "core": { "root": "options", "path": "perPage" }
       },
       {
         "path": "legend.showLegend",

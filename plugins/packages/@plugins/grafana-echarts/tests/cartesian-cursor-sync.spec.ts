@@ -134,3 +134,33 @@ test('the crosshair is at the x of the pointer in a panel with an aligned plot',
   await expect(syncLine(short)).toBeVisible();
   await expect.poll(async () => Math.abs(((await syncLine(short).boundingBox())?.x ?? 0) - x)).toBeLessThanOrEqual(1);
 });
+
+test.describe('touch', () => {
+  test.use({ hasTouch: true });
+
+  test('a tapped panel shows the crosshair of the panel tapped after it', async ({
+    gotoDashboardPage,
+    readProvisionedDashboard,
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 1500 });
+    const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+    const line = dashboardPage.getPanelByTitle(ECHARTS).locator;
+    const bars = dashboardPage.getPanelByTitle('echarts: bars (All)').locator;
+    const text = page.getByText('Hover a panel', { exact: false }).first();
+    const lineCanvas = line.locator('canvas').first();
+    const barsCanvas = bars.locator('canvas').first();
+    await expect(lineCanvas).toBeVisible();
+    await expect(barsCanvas).toBeVisible();
+
+    const tap = async (target: Locator) => {
+      const box = (await target.boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    };
+
+    await tap(lineCanvas);
+    await tap(text);
+    await tap(barsCanvas);
+    await expect(syncLine(line)).toBeVisible();
+  });
+});
