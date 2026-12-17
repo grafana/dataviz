@@ -214,7 +214,7 @@ byValue + bySeries).
     the bus. Thus, after a hover of its own, a core panel shows its tooltip box in Shared crosshair mode for the time
     of an ECharts panel. Core to core does not. Also, the first time of an ECharts panel after such a hover hides the
     cursor of the core panels until a later move of the pointer, because core dispatches the kept event again when
-    its tooltip opens (`TooltipPlugin2`).
+    its tooltip opens (`TooltipPlugin2`). See [grafana/grafana#140776](https://github.com/grafana/grafana/issues/140776).
 - **Hide in area** has three toggles, as core. `viz` removes the series from the
   chart, and the series stays grey in the legend. `legend` removes the legend
   item. `tooltip` removes the tooltip row. A click on a legend item sets the
