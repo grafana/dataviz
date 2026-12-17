@@ -97,6 +97,22 @@ describe('Geo marker tooltip', () => {
     expect(tooltipText()).toBe('');
   });
 
+  // The heatmap series does not react to the mouse: hover targets of the point size give the tooltip.
+  const heatmap = (tooltip: boolean) => geoOptions('details', { type: 'heatmap', name: 'Heat', config: {}, tooltip });
+
+  it('heatmap layer: a hover on a point shows the rows of its row', async () => {
+    const { chart, berlin } = await renderGeoPanel(citiesFrame(), heatmap(true));
+    await dispatch(chart, 'mousemove', ...berlin);
+    expect(tooltipText()).toBe('HeatnameBerlinlat52.5lon13.4value90%');
+  });
+
+  it('heatmap layer: tooltip false shows no tooltip on hover or click', async () => {
+    const { chart, berlin } = await renderGeoPanel(citiesFrame(), heatmap(false));
+    await dispatch(chart, 'mousemove', ...berlin);
+    await clickAt(chart, ...berlin);
+    expect(tooltipText()).toBe('');
+  });
+
   it('a field with hideFrom.tooltip gives no row', async () => {
     const frame = citiesFrame();
     frame.fields[1].config.custom = { hideFrom: { tooltip: true, viz: false, legend: false } };
