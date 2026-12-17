@@ -485,7 +485,7 @@ export interface ChartModule {
   /**
    * Chart items to emphasise while the legend row labelled `label` is hovered —
    * see {@link LegendHighlightTarget}. Optional; families that omit it get no
-   * legend hover emphasis, which is the existing behaviour everywhere else.
+   * legend hover emphasis. Relations and multivariate implement it.
    */
   getLegendHighlightTargets?(ctx: ChartContext, label: string): LegendHighlightTarget[];
 

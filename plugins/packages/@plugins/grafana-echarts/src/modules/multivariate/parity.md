@@ -154,6 +154,11 @@ options are not in the editor, each for the reason given.
   so an untouched panel renders unchanged.
 - Parallel per-line color rides on each data item's `lineStyle.color` (ECharts has
   no per-line `itemStyle` for parallel), resolved from the row's palette color.
+- **A hover highlights one row.** A hover on a polygon or a polyline dims the other
+  rows (`series.emphasis.focus: 'self'`). A hover on a legend row does the same for
+  the visible row with that name (`getLegendHighlightTargets`). A pinned tooltip
+  keeps its row highlighted while the cursor moves to other rows. There is no
+  editor option.
 - **No proximity hover** for either render type — hovering _near_ a polygon or
   polyline does nothing; you must be on it. This is by design, not a gap. The
   proximity gate (`tooltip/proximity.ts`) admits only `line` / `scatter` /
