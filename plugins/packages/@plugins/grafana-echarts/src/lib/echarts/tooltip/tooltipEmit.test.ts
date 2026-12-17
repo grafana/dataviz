@@ -294,11 +294,12 @@ describe('tooltip emission through a real ECharts instance', () => {
   });
 
   describe('boxplot of raw values', () => {
-    // `b` has the outlier 100. Its unit shows that the outlier has the formatter of its field, not of `a`.
+    // `a` has the outlier 50 and `b` has the outlier 100. The units show that each marker has the formatter of
+    // its field.
     const rawContext = () => {
       const frame = toDataFrame({
         fields: [
-          { name: 'a', type: FieldType.number, values: [1, 2, 3, 4] },
+          { name: 'a', type: FieldType.number, values: [1, 2, 3, 4, 50], config: { unit: 'ms' } },
           { name: 'b', type: FieldType.number, values: [1, 2, 3, 4, 100], config: { unit: 'percent' } },
         ],
       });
@@ -321,12 +322,14 @@ describe('tooltip emission through a real ECharts instance', () => {
       ]);
     });
 
-    it('shows the value of an outlier under the category of its box', () => {
-      expect(rowsOf(1, 0)).toEqual([[{ label: '', value: 'b' }, [['Outlier', '100%']]]]);
+    it('shows the value of an outlier under the category of its box, with the unit of its field', () => {
+      expect(rowsOf(1, 0)).toEqual([[{ label: '', value: 'a' }, [['Outlier', '50 ms']]]]);
+      expect(rowsOf(1, 1)).toEqual([[{ label: '', value: 'b' }, [['Outlier', '100%']]]]);
     });
 
-    it('shows the mean of a box', () => {
-      expect(rowsOf(2, 0)).toEqual([[{ label: '', value: 'a' }, [['Mean', '2.50']]]]);
+    it('shows the mean of a box, with the unit of its field', () => {
+      expect(rowsOf(2, 0)).toEqual([[{ label: '', value: 'a' }, [['Mean', '12 ms']]]]);
+      expect(rowsOf(2, 1)).toEqual([[{ label: '', value: 'b' }, [['Mean', '22%']]]]);
     });
   });
 

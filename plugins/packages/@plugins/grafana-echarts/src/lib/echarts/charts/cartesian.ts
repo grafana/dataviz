@@ -32,7 +32,6 @@ import {
 import { isHistogramPanel } from 'lib/echarts/converters/histogram';
 import { isSpanNullsThreshold } from 'lib/echarts/converters/spanNulls';
 import {
-  BOXPLOT_OUTLIER_SERIES_INDEX,
   getBoxplotDataIssue,
   getCandlestickDataIssue,
   multiValueCartesianToEChartsOption,
@@ -624,25 +623,17 @@ export const cartesianChartModule: ChartModule = {
 
   getTooltipValueFormatter(ctx: CartesianContext) {
     // Each item of a calculated boxplot comes from one raw field, so the item has the unit and decimals of its field.
-    const { itemFields, stats } =
-      (ctx.seriesType === 'boxplot' && resolveMultiValueSources({ ...ctx, seriesType: ctx.seriesType })[0]) || {};
+    // An outlier or a mean marker gives the data index of its box (see `buildTooltipModel`).
+    const itemFields =
+      ctx.seriesType === 'boxplot'
+        ? resolveMultiValueSources({ ...ctx, seriesType: ctx.seriesType })[0]?.itemFields
+        : undefined;
     if (itemFields) {
-      const byField = (fields: Field[]) =>
-        indexedFormatterResolver(
-          getFieldValueFormatters(fields, ctx.theme, ctx.timeZone),
-          ctx.formatValue,
-          'dataIndex'
-        );
-      const byItem = byField(itemFields);
-      // The outliers of all fields are one series, so the field of each outlier is calculated at the first hover.
-      let byOutlier: ReturnType<typeof byField> | undefined;
-      return (item) => {
-        if (item.seriesIndex !== BOXPLOT_OUTLIER_SERIES_INDEX || !stats) {
-          return byItem(item);
-        }
-        byOutlier ??= byField(stats().flatMap(({ outliers }, index) => outliers.map(() => itemFields[index])));
-        return byOutlier(item);
-      };
+      return indexedFormatterResolver(
+        getFieldValueFormatters(itemFields, ctx.theme, ctx.timeZone),
+        ctx.formatValue,
+        'dataIndex'
+      );
     }
     const formatters = getFieldValueFormatters(cartesianSeriesFields(ctx), ctx.theme, ctx.timeZone);
     return indexedFormatterResolver(formatters, ctx.formatValue, 'seriesIndex');

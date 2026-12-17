@@ -692,6 +692,8 @@ describe('rawBoxplotStats', () => {
     },
     // The lower whisker does not go into the box: q1 is 75, and 0 is an outlier.
     { values: [0, 100, 101, 102], expected: { box: [75, 75, 100.5, 101.25, 102], outliers: [0], mean: 75.75 } },
+    // The sum of the values overflows, and the mean does not.
+    { values: [1e308, 1e308], expected: { box: [1e308, 1e308, 1e308, 1e308, 1e308], outliers: [], mean: 1e308 } },
     { values: [], expected: { box: [null, null, null, null, null], outliers: [], mean: null } },
   ])('gives $expected for $values', ({ values, expected }) => {
     expect(rawBoxplotStats(values)).toEqual(expected);

@@ -254,11 +254,14 @@ export function buildTooltipModel(
         if (tooltipNumeric(item.value) == null) {
           return [];
         }
+        // The category index of a marker is the data index of its box, so the marker has the formatter of the box.
+        const boxIndex: unknown = Array.isArray(item.value) ? item.value[0] : undefined;
+        const dataIndex = typeof boxIndex === 'number' ? boxIndex : item.dataIndex;
         return [
           {
             color: tooltipColor(item.color),
             label: getLabel(item, ''),
-            value: formatEChartsValue(item.value, resolveValueFormatter(item)),
+            value: formatEChartsValue(item.value, resolveValueFormatter({ seriesIndex: item.seriesIndex, dataIndex })),
             seriesIndex: item.seriesIndex,
           },
         ];

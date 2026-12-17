@@ -210,8 +210,12 @@ export function rawBoxplotStats(values: Array<number | null | undefined>): RawBo
       upper = Math.max(upper, value);
     }
   }
+  // A sum of large values can overflow to infinity. Then each value is divided before it is added.
+  const mean = Number.isFinite(sum)
+    ? sum / count
+    : values.reduce<number>((acc, value) => (value != null && Number.isFinite(value) ? acc + value / count : acc), 0);
   // Equal outliers draw on the same spot, so each value is kept one time (a field of mostly zeros has many).
-  return { box: [lower, q1, median, q3, upper], outliers: [...new Set(outliers)], mean: sum / count };
+  return { box: [lower, q1, median, q3, upper], outliers: [...new Set(outliers)], mean };
 }
 
 /**
@@ -232,7 +236,8 @@ export interface MultiValueSourceMapping {
   itemFields?: Array<Field<number>>;
   /**
    * Calculates the items of a calculated boxplot, one for each field of `itemFields`. Without it, the items are
-   * read from `fields` and `rows`. It sorts the values, so call it only when the result is necessary.
+   * read from `fields` and `rows`. It sorts the values, so only `buildBoxplots` calls it: the tooltip does not
+   * sort the values again.
    */
   stats?: () => RawBoxplotStats[];
 }
@@ -542,7 +547,6 @@ function buildBoxplots(
       getSeriesColor(fields[2] ?? itemFields?.[0], ctx.theme);
     const items = stats?.();
     if (items) {
-      // The outlier series is always there, so its series index is 1 (see `BOXPLOT_OUTLIER_SERIES_INDEX`).
       markers.push({
         name: 'Outlier',
         type: 'scatter',
@@ -581,9 +585,6 @@ function buildBoxplots(
   });
   return { series: boxes, markers };
 }
-
-/** The series index of the outliers of a calculated boxplot: the one box series is index 0. */
-export const BOXPLOT_OUTLIER_SERIES_INDEX = 1;
 
 /**
  * Convert Grafana frames into an ECharts multi-value cartesian chart: candlestick / boxplot.
