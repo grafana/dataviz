@@ -16,11 +16,9 @@ import { type PanelOptions } from 'types';
 //
 // Rendered in Advanced editor mode so the advanced options these tests exercise
 // (layout, line width/opacity) are respected as-is. In Default mode
-// `applyParallelEditorModeDefaults` resets every advanced option to its default —
-// including forcing `animation.enabled` back on, which would clobber the
-// `animation: { enabled: false }` these snapshots rely on for determinism. The
-// Default-mode reset itself is covered by the `applyParallelEditorModeDefaults`
-// unit tests.
+// `applyEditorModeDefaults` resets every advanced option to its default;
+// `ANIMATION_ENABLED_DEFAULT` is `false`, so the animation stays off. The Default-mode
+// reset itself is covered by the `applyEditorModeDefaults` unit tests.
 const canvasOptions = (extra: Partial<PanelOptions> = {}): Partial<PanelOptions> => ({
   zLevel: { series: SERIES_ZLEVEL },
   animation: { enabled: false },

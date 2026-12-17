@@ -52,6 +52,7 @@ afterEach(() => {
   act(() => handles.splice(0).forEach((handle) => handle.destroy()));
   consoleError.mockRestore();
   document.body.innerHTML = '';
+  document.body.style.width = '';
   localStorage.clear();
 });
 
@@ -223,5 +224,45 @@ describe('the legend overrides and the overrides of the viz spec', () => {
     // No legend item, so the user cannot make a legend override.
     expect(within(el).queryByTestId(/VizLegend series/)).toBeNull();
     expect(seriesNames(el)).toEqual([KEPT]);
+  });
+});
+
+describe('a right legend in a narrow frame', () => {
+  const right = () => {
+    const input: any = spec();
+    input.panel = {
+      ...input.panel,
+      options: {
+        ...input.panel.options,
+        legend: { showLegend: true, displayMode: 'list', placement: 'right', calcs: [] },
+      },
+    };
+    return input;
+  };
+  const wrapsInline = (el: HTMLElement, label: string) => {
+    let node: HTMLElement | null = within(el).getByText(label).parentElement;
+    while (node !== null && !node.querySelector('[_echarts_instance_]')) {
+      if (getComputedStyle(node).flexWrap === 'wrap') {
+        return true;
+      }
+      node = node.parentElement;
+    }
+    return false;
+  };
+
+  it('lays the entries out inline and wrapping, like a bottom legend', async () => {
+    document.body.style.width = '784px';
+    const { el } = draw(right());
+    await waitForState(el, 'ready');
+
+    expect(wrapsInline(el, KEPT)).toBe(true);
+  });
+
+  it('keeps the stacked right legend on a wide page', async () => {
+    document.body.style.width = '1400px';
+    const { el } = draw(right());
+    await waitForState(el, 'ready');
+
+    expect(wrapsInline(el, KEPT)).toBe(false);
   });
 });

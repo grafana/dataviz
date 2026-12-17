@@ -51,7 +51,7 @@ import {
   timeSeriesSyncedSeries,
   timeSeriesToEChartsOption,
 } from 'lib/echarts/converters/timeSeries';
-import { getCartesianGrid, getTimeCartesianGrid, OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
+import { getCartesianGrid, getTimeCartesianGrid, OUTER_BOUNDS_GRID, X_AXIS_SPACE } from 'lib/echarts/grid/grid';
 import { buildAnnotationMarkerSeries } from 'lib/echarts/options/annotationMarkers';
 import { buildAnnotationSeries, toCategoryAnnotationMarks } from 'lib/echarts/options/annotations';
 import { AXIS_FONT_SIZE } from 'lib/echarts/options/base';
@@ -136,9 +136,6 @@ function getNumberXScatterIssue(ctx: Pick<ChartContext, 'frames' | 'seriesType'>
   };
 }
 
-/** The height in pixels of the time axis labels and the grid padding, below and above the value axes. */
-const TIME_X_AXIS_SPACE = 30;
-
 /**
  * `[x, value]` series: on a time grid, or on the number x axis of a scatter panel with no time field. The
  * converter gives the first number field of a frame as X when the frame has no time field (`resolveTimeField`).
@@ -171,8 +168,8 @@ function buildTimeOption(
     ...getBarFieldSets(fields, ctx, true),
     colorOf: (field) => getCartesianSeriesColor(field, timeCtx.frames, theme, numberX),
     // The value axes are the plot height less the grid padding and the time axis labels.
-    ...(plotHeight != null && plotHeight > TIME_X_AXIS_SPACE
-      ? { coreTicks: { axisLength: plotHeight - TIME_X_AXIS_SPACE, fieldExtents: getSeriesExtents(cartSeries) } }
+    ...(plotHeight != null && plotHeight > X_AXIS_SPACE
+      ? { coreTicks: { axisLength: plotHeight - X_AXIS_SPACE, fieldExtents: getSeriesExtents(cartSeries) } }
       : {}),
   });
   // Core "Bar alignment": each bar series of Before or After is on a hidden x axis (`getBarAlignmentAxes`), with an

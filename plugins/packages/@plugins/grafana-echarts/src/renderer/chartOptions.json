@@ -5767,6 +5767,13 @@
         "core": { "root": "options", "path": "rowHeight" }
       },
       {
+        "path": "perPage",
+        "description": "State timeline: Page size (enable pagination)",
+        "tier": "default",
+        "schema": { "type": "integer", "minimum": 1 },
+        "core": { "root": "options", "path": "perPage" }
+      },
+      {
         "path": "legend.showLegend",
         "description": "Show the legend.",
         "tier": "default",
@@ -6068,6 +6075,13 @@
         "default": 0.9,
         "schema": { "type": "number", "minimum": 0, "maximum": 1 },
         "core": { "root": "options", "path": "colWidth" }
+      },
+      {
+        "path": "perPage",
+        "description": "Status history: Page size (enable pagination)",
+        "tier": "default",
+        "schema": { "type": "integer", "minimum": 1 },
+        "core": { "root": "options", "path": "perPage" }
       },
       {
         "path": "legend.showLegend",

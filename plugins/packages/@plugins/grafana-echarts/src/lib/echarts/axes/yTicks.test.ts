@@ -3,6 +3,7 @@ import {
   getCoreYRange,
   getCoreYTickIncrement,
   getSeriesExtents,
+  getTicksInRange,
   getYTickDecimals,
   getYTickSpace,
 } from 'lib/echarts/axes/yTicks';
@@ -74,6 +75,35 @@ describe('getCoreYAxisTicks', () => {
 
   it('has no ticks without a step', () => {
     expect(getCoreYAxisTicks({ dataMin: 1, dataMax: 4 }, 0)).toEqual({ min: 0.7, max: 4.3 });
+  });
+
+  // Regression: a step below 1e-12 rounded to 0 at 12 decimals, and the loop of the ticks did not end.
+  it('gives the ticks of a range below 1e-12, at the decimals of the step', () => {
+    expect(getCoreYAxisTicks({ dataMin: 0, dataMax: 1e-12, softMin: 0 }, 300)).toEqual({
+      min: 0,
+      max: 1.1e-12,
+      ticks: [0, 2e-13, 4e-13, 6e-13, 8e-13, 1e-12],
+      decimals: 13,
+    });
+  });
+});
+
+describe('getTicksInRange', () => {
+  it('gives the multiples of a step below 1e-12', () => {
+    expect(getTicksInRange(0, 3e-13, 1e-13)).toEqual([0, 1e-13, 2e-13, 3e-13]);
+  });
+
+  it('removes the float error of a multiple', () => {
+    expect(getTicksInRange(0, 0.5, 0.1)).toEqual([0, 0.1, 0.2, 0.3, 0.4, 0.5]);
+    expect(getTicksInRange(-0.2, 0.2, 0.1)).toEqual([-0.2, -0.1, 0, 0.1, 0.2]);
+  });
+
+  it('gives no ticks for a step that does not advance, and for more ticks than an axis can draw', () => {
+    expect(getTicksInRange(0, 1, 0)).toEqual([]);
+    expect(getTicksInRange(0, 1, -1)).toEqual([]);
+    expect(getTicksInRange(0, 1, NaN)).toEqual([]);
+    expect(getTicksInRange(0, 1, 1e-9)).toEqual([]);
+    expect(getTicksInRange(2, 1, 1)).toEqual([]);
   });
 });
 
