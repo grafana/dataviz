@@ -37,7 +37,8 @@ const a = { name: 'a', values: [20, 14, 25, 11, 18] };
 const b = { name: 'b', values: [23, 10, 30, 11, 15] };
 
 describe('cartesian series of different types on a time x axis', () => {
-  it.each<{ name: string; panelType: CartesianSingleValueSeriesType; fields: FieldSpec[]; stacking?: StackingMode }>([
+  // The type is on the table: the suite shape rule does not read `it.each<T>(`.
+  it.each([
     {
       name: 'draws a line field over the bars of a bar panel',
       panelType: 'bar',
@@ -60,7 +61,12 @@ describe('cartesian series of different types on a time x axis', () => {
       fields: [a, b, { name: 'target', values: [30, 22, 35, 20, 26], seriesType: 'line' }],
       stacking: StackingMode.Normal,
     },
-  ])('$name', async ({ panelType, fields, stacking }) => {
+  ] as Array<{
+    name: string;
+    panelType: CartesianSingleValueSeriesType;
+    fields: FieldSpec[];
+    stacking?: StackingMode;
+  }>)('$name', async ({ panelType, fields, stacking }) => {
     const { container } = render(component(panelType, fields, { stacking }));
     const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
