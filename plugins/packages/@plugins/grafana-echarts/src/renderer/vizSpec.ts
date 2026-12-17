@@ -25,6 +25,8 @@ export interface VizSpec {
     /** The refIds of `panel.targets`, in order. Empty when the spec has no targets. */
     targetRefIds: string[];
     heatmapRefIds?: string[];
+    /** The refIds of the targets with no `format` (`renderer.119`). */
+    noFormatRefIds?: string[];
   };
   data: {
     range: { from: number; to: number };

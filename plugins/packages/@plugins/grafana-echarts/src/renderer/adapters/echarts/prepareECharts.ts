@@ -36,19 +36,27 @@ const legends = new WeakMap<object, LegendOverrides>();
 const isPanelOptions = (options: unknown): options is PanelOptions => isObject(options);
 
 /**
- * The frames of each query of `refIds` that are one Prometheus classic histogram become heatmap rows. `unit` is the
- * unit that the metric names give, if they give one unit.
+ * The frames of each query of `refIds` that are one Prometheus classic histogram become heatmap rows. The frames of
+ * a query of `noFormat` also do, but only when the frames of each query are one classic histogram (`renderer.119`).
+ * `unit` is the unit that the metric names give, if they give one unit.
  * shortcut: a query is the frames with one `refId`, not one entry of `data.results`. Upgrade when a result has
  * frames with the refId of another query.
  */
-function classicHistograms(series: DataFrame[], refIds: string[] = []): { series: DataFrame[]; unit?: string } {
+function classicHistograms(
+  series: DataFrame[],
+  refIds: string[] = [],
+  noFormat: string[] = []
+): { series: DataFrame[]; unit?: string } {
   const queries = new Map<string | undefined, DataFrame[]>();
   for (const frame of series) {
     queries.set(frame.refId, [...(queries.get(frame.refId) ?? []), frame]);
   }
+  const all =
+    noFormat.length > 0 && Array.from(queries.values()).every((frames) => classicHistogramRows(frames) !== frames);
   let histogram: { unit?: string } | undefined;
   const rows = Array.from(queries).flatMap(([refId, frames]) => {
-    const converted = refId !== undefined && refIds.includes(refId) ? classicHistogramRows(frames) : frames;
+    const convert = refId !== undefined && (refIds.includes(refId) || (all && noFormat.includes(refId)));
+    const converted = convert ? classicHistogramRows(frames) : frames;
     if (converted !== frames) {
       const metric = frames[0].fields[1].labels?.__name__ ?? frames[0].meta?.executedQueryString?.split('\n')[0];
       const unit = metric?.match(/_(seconds|bytes)_bucket\b/)?.[1];
@@ -82,7 +90,7 @@ export function prepareECharts(
   // Default mode, the panel draws each `advanced` option with its default (`applyEditorModeDefaults`).
   const options: PanelOptions = { ...migrated, [editorModePath]: 'advanced' };
   if (family === 'heatmap') {
-    const rows = classicHistograms(series, spec.panel.heatmapRefIds);
+    const rows = classicHistograms(series, spec.panel.heatmapRefIds, spec.panel.noFormatRefIds);
     series = rows.series;
     if (rows.unit && !options.yAxis?.unit) {
       options.yAxis = { ...options.yAxis, unit: rows.unit };
