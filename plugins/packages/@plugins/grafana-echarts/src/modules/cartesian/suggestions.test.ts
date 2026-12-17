@@ -175,8 +175,15 @@ describe('cartesianSuggestionsSupplier', () => {
       expect(result!.every((s) => s.score === VisualizationSuggestionScore.Good)).toBe(true);
     });
 
+    // A scatter draws the second number field against the first, so one number field gives no card.
+    it('gives no Scatter card for a label + one value table', () => {
+      const result = cartesianSuggestionsSupplier(getPanelDataSummary([categoryFrame(1, 5)]));
+
+      expect(result!.map((s) => s.name)).toEqual(['Bar', 'Bar stacked', 'Histogram']);
+    });
+
     it(`returns void past ${CATEGORY_MAX_ROWS} rows when there is a single numeric field`, () => {
-      expect(cartesianSuggestionsSupplier(getPanelDataSummary([categoryFrame(1, CATEGORY_MAX_ROWS)]))).toHaveLength(4);
+      expect(cartesianSuggestionsSupplier(getPanelDataSummary([categoryFrame(1, CATEGORY_MAX_ROWS)]))).toHaveLength(3);
       expect(
         cartesianSuggestionsSupplier(getPanelDataSummary([categoryFrame(1, CATEGORY_MAX_ROWS + 1)]))
       ).toBeUndefined();

@@ -285,13 +285,13 @@ export const scoreCategoryCartesian = (summary: PanelDataSummary): Visualization
 };
 
 /**
- * Cartesian scatter over two numeric axes: no time field, so the first numeric
- * field becomes the X axis — matching `resolveTimeField`'s numeric fallback, which
- * is what the converter actually does with such a frame.
+ * Cartesian scatter on a number x axis. The frames have no time field, so the first
+ * number field of each frame is X and each other number field is one series, as the
+ * Auto series mapping of core XY chart (see `isNumberXScatter`). Thus the scatter
+ * needs two number fields. A string field does not change the rule.
  *
- * Deliberately not row-bounded like `scoreCategoryCartesian`: a scatter draws on a
- * *value* axis, where more points is the point. The preview cost is bounded by
- * `PREVIEW_MAX_ROWS` instead.
+ * There is no row limit, as `scoreCategoryCartesian` has: a value axis has space
+ * for many points. `PREVIEW_MAX_ROWS` is the limit of the preview.
  */
 export const scoreScatter = (summary: PanelDataSummary): VisualizationSuggestionScore | undefined => {
   if (

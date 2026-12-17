@@ -406,3 +406,63 @@ describe('cartesian: symlog axis', () => {
     expect(series.markArea.data[0][1].yAxis).toBe(toSymlog(100, 2));
   });
 });
+
+describe('cartesian scatter: number x axis (#1065)', () => {
+  const xyFrame = () =>
+    toDataFrame({
+      fields: [
+        { name: 'host', type: FieldType.string, values: ['a', 'b', 'c'] },
+        { name: 'duration', type: FieldType.number, values: [10, 1, 5], config: { unit: 'ms', decimals: 1 } },
+        { name: 'size', type: FieldType.number, values: [3, 4, 5] },
+        { name: 'count', type: FieldType.number, values: [6, 7, 8] },
+      ],
+    });
+
+  it('draws each other number field against the first number field, also with a string field', () => {
+    const option = build(context([xyFrame()], {}, 'scatter'));
+    expect(option.xAxis).toMatchObject({ type: 'value', scale: true });
+    expect(option.series).toEqual([
+      expect.objectContaining({
+        name: 'size',
+        type: 'scatter',
+        data: [
+          [10, 3],
+          [1, 4],
+          [5, 5],
+        ],
+      }),
+      expect.objectContaining({
+        name: 'count',
+        type: 'scatter',
+        data: [
+          [10, 6],
+          [1, 7],
+          [5, 8],
+        ],
+      }),
+    ]);
+  });
+
+  it('gives the x tick labels and the tooltip header the unit and the decimals of the X field', () => {
+    const ctx = context([xyFrame()], {}, 'scatter');
+    const { xAxis } = build(ctx) as { xAxis: { axisLabel: { formatter: (value: number) => string } } };
+    expect(xAxis.axisLabel.formatter(5)).toBe('5.0 ms');
+    const header = cartesianChartModule.getTooltipHeaderFormatter?.(ctx);
+    expect(header?.({ value: [5, 4], seriesIndex: 1 })).toEqual({
+      label: 'duration',
+      value: '5.0 ms',
+      coordinate: { type: 'number', value: 5 },
+    });
+  });
+
+  it('keeps the X field out of the legend', () => {
+    const items = cartesianChartModule.buildLegendItems(context([xyFrame()], {}, 'scatter'), []);
+    expect(items.map((item) => item.label)).toEqual(['size', 'count']);
+  });
+
+  it('keeps the category axis for a scatter override on a bar panel', () => {
+    const frame = xyFrame();
+    frame.fields[2].config = { custom: { seriesType: 'scatter' } };
+    expect(build(context([frame])).xAxis).toMatchObject({ type: 'category' });
+  });
+});

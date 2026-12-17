@@ -250,7 +250,7 @@ export interface TooltipModelOptions {
    * Formats the hovered x value for the header (e.g. Grafana time formatting on
    * time axes, where item-trigger params carry the raw `[time, value]` tuple).
    */
-  formatHeader?: (item: { value?: unknown; name?: string }) => TooltipHeaderItem | undefined;
+  formatHeader?: (item: { value?: unknown; name?: string; seriesIndex?: number }) => TooltipHeaderItem | undefined;
   /**
    * Labels for the dimensions a multi-value series packs into a single item, in
    * the series' own data order — `[Open, Close, Low, High]` for candlestick,

@@ -13,14 +13,26 @@ render type of the family-fixed Cartesian panel, selected per field via
 
 Core XY Chart is built around explicit **series mapping**: the user maps X and Y
 (and optional size/color) fields per series, either automatically or manually.
-This module plots numeric fields against the frame's time/first field like the
-other cartesian render types; it has no X/Y field-mapping editor.
+This module has no X/Y field-mapping editor. It applies the Auto rule of core:
+
+- The frames have no time field: the first number field of each frame is X, on a
+  number x axis. Each other number field is one series. A string field does not
+  change the rule. The x tick labels and the tooltip header have the unit and the
+  decimals of the X field. A frame with one number field draws no series.
+- A frame has a time field: the chart keeps the time axis.
+
+The rule applies when the panel series type is `scatter` or `effectScatter`. A
+`scatter` field override on a bar panel or a line panel stays on the category
+axis of that panel.
+
+The tooltip shows the point below the pointer, as core. Annotations have a time,
+so the number x axis draws none.
 
 ## Panel options
 
 | Core Grafana option                            | ECharts equivalent                                                                                                                                                                                                     | Status        |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| Series mapping (auto/manual)                   | none (fields plotted vs time/first field)                                                                                                                                                                              | Not supported |
+| Series mapping (auto/manual)                   | Auto only, with no option: the first number field is X                                                                                                                                                                 | Partial       |
 | Series editor (per-series X/Y/size/color/name) | none                                                                                                                                                                                                                   | Not supported |
 | Point size / size field                        | `pointSize` (one size for each point, Default tier); no size field                                                                                                                                                     | Partial       |
 | Color by field                                 | none (Color field config)                                                                                                                                                                                              | Partial       |
@@ -37,9 +49,10 @@ line style) that this module does not expose.
 
 ## Notes / gaps
 
-- The core XY Chart's X/Y field mapping is its defining feature and is **not**
-  supported here — this module treats scatter as a cartesian render variant, not a
-  free X/Y mapping surface.
+- The manual X/Y field mapping of core XY Chart is **not** supported. The X field
+  is always the first number field of the frame.
+- A bar field override on the number x axis ignores "Bar alignment" and "Bar
+  width factor".
 - `effectScatter` (animated points) is an ECharts-only render type with no core
   Grafana counterpart.
 
@@ -53,7 +66,7 @@ the registered runtime surface.
 | ---------------------------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `series` (scatter / effectScatter)                                                             | Supported       | `seriesType: scatter` / `effectScatter`; no `dataset` / `encode` X/Y field mapping.                                                            |
 | `grid`                                                                                         | Supported       | Single cartesian grid; spacing adapts to stacked y-axes and legend.                                                                            |
-| `xAxis` / `yAxis`                                                                              | Supported       | X follows the data (time or category); one y-axis per field unit.                                                                              |
+| `xAxis` / `yAxis`                                                                              | Supported       | X follows the data (time, or the first number field on a `value` axis); one y-axis per field unit.                                             |
 | `tooltip`                                                                                      | Supported       | Rendered by a React `@grafana/ui` `VizTooltip` overlay; mode maps to `trigger` (item / axis / none). Supports pin, data links, ad-hoc filters. |
 | `axisPointer`                                                                                  | Partial         | Crosshair via `tooltip.axisPointer`; shared on the time axis, per-item on category axes.                                                       |
 | `brush`                                                                                        | Partial         | `lineX` drag maps to the dashboard time range; time axis only.                                                                                 |
@@ -63,6 +76,6 @@ the registered runtime surface.
 | `color` / `textStyle`                                                                          | Supported       | Derived from the Grafana theme.                                                                                                                |
 | `visualMap`                                                                                    | Not implemented | Registered for the heatmap family only.                                                                                                        |
 | `dataZoom`                                                                                     | Not implemented | Range zoom is delegated to `brush` -> dashboard time range.                                                                                    |
-| `dataset`                                                                                      | Not implemented | No `dataset` / `encode` X/Y mapping; fields plot vs time/first field.                                                                          |
+| `dataset`                                                                                      | Not implemented | No `dataset` / `encode` X/Y mapping; fields plot vs the time field or the first number field.                                                  |
 | `toolbox` / `title` / `graphic` / `timeline` / `aria`                                          | Not implemented | Not registered.                                                                                                                                |
 | Other coordinate systems (`polar` / `parallel` / `singleAxis` / `geo` / `calendar` / `matrix`) | Not implemented | Cartesian `grid` only.                                                                                                                         |
