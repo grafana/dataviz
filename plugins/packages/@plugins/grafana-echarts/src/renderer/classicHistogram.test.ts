@@ -1,6 +1,7 @@
 import { DataFrameType, FieldType, toDataFrame } from '@grafana/data';
 import { classicHistogramRows } from './classicHistogram';
 
+// contract-rule: renderer.116
 it.each([
   { reason: 'multiple label sets', bounds: ['1', '+Inf'], pods: ['a', 'b'] },
   { reason: 'duplicate bounds', bounds: ['1', '1', '+Inf'], pods: ['a', 'a', 'a'] },

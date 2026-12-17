@@ -238,6 +238,9 @@ export function parseSpec(input: unknown): ParseResult {
         heatmapRefIds: toTargetRefIds(
           Array.isArray(panel.targets) ? panel.targets.filter((t) => isObject(t) && t.format === 'heatmap') : []
         ),
+        noFormatRefIds: toTargetRefIds(
+          Array.isArray(panel.targets) ? panel.targets.filter((t) => isObject(t) && t.format === undefined) : []
+        ),
       },
       data: { ...data, results },
       notices: toNotices(input.notices),
