@@ -66,6 +66,10 @@ const BASELINES: Record<string, string[]> = {
     OPTIONS[0],
     `${OPTIONS[1]} draws the markers of each frame in its own row, with no lines and no band`,
   ],
+  'annotations.clustering': [
+    OPTIONS[0],
+    `${OPTIONS[1]} joins the two points that are near each other into one region marker`,
+  ],
   'custom.seriesType': [CATEGORY[0], `${CATEGORY[1]} draws a line overlay over categorical bars`],
   'custom.stackSeries': [
     CATEGORY[0],

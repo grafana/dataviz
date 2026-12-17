@@ -8,8 +8,8 @@ import { getChart, SERIES_ZLEVEL } from 'test/canvas';
 import { getCanvasEvents, getComponent } from 'test/panel';
 
 // Claims about the core annotation panel options (`options.annotations`) on the cartesian panel,
-// read from the drawn primitives: the line width, the band opacity, "Hide lines and areas" and
-// "Enable multi-row annotations". The baselines are in `annotation-options.canvas.test.tsx`.
+// read from the drawn primitives: the line width, the band opacity, "Hide lines and areas",
+// "Enable multi-row annotations" and "Enable annotation clustering". The baselines are in `annotation-options.canvas.test.tsx`.
 
 const times = [1783137094497, 1783140694497, 1783144294497, 1783147894497];
 
@@ -178,6 +178,39 @@ describe('multi-row annotations', () => {
   });
 });
 
+// Three points of one annotation query. The first two are 5 min from each other: about 10 px in the
+// 3 h range of the 400 px panel. The third is more than 2 h after them.
+const nearPointsFrame = toDataFrame({
+  meta: { dataTopic: DataTopic.Annotations },
+  fields: [
+    { name: 'time', type: FieldType.time, values: [1783139000000, 1783139300000, 1783147000000] },
+    { name: 'color', type: FieldType.string, values: ['red', 'blue', 'green'] },
+  ],
+});
+
+describe('annotation clustering', () => {
+  it('draws a marker and a line for each point when the option is off', async () => {
+    const { chart, widths, bandAlphas } = await renderAnnotations({ clustering: -1 }, [nearPointsFrame]);
+    expect(markerRects(chart)).toHaveLength(3);
+    expect(widths).toEqual([2, 2, 2]);
+    expect(bandAlphas).toEqual([]);
+  });
+
+  it('joins the two points that are near each other into one region ("Enable annotation clustering")', async () => {
+    const { chart, widths, bandAlphas } = await renderAnnotations({ clustering: 24 }, [nearPointsFrame]);
+    const [cluster, point] = markerRects(chart);
+    expect(markerRects(chart)).toHaveLength(2);
+    // The cluster is a 5 px bar from the first point to the second. The other point keeps its 10 px triangle.
+    expect(cluster.height).toBe(5);
+    expect(cluster.width).toBeGreaterThan(5);
+    expect(cluster.width).toBeLessThan(24);
+    expect(point.width).toBe(10);
+    // A line at each edge of the cluster and a band between them, and the line of the other point.
+    expect(widths).toEqual([2, 2, 2]);
+    expect(bandAlphas).toEqual([0.1]);
+  });
+});
+
 describe('candlestick annotation options', () => {
   // OHLC rows at the times of `seriesFrame`.
   const ohlcFrame = toDataFrame({
@@ -191,17 +224,23 @@ describe('candlestick annotation options', () => {
     ],
   });
 
-  const renderCandles = async (annotations: VizAnnotations) => {
+  const renderCandles = async (annotations: VizAnnotations, frames = [pointFrame, regionFrame]) => {
     const { container } = render(
       getComponent(
         [ohlcFrame],
         'candlestick',
         { zLevel: { series: SERIES_ZLEVEL }, animation: { enabled: false }, editorMode: 'advanced', annotations },
-        { annotations: [pointFrame, regionFrame] }
+        { annotations: frames }
       )
     );
-    return dashedStrokes((await getCanvasEvents(container)).defaultEvents);
+    const strokes = dashedStrokes((await getCanvasEvents(container)).defaultEvents);
+    return { ...strokes, markers: markerRects(getChart(container).chart!) };
   };
+
+  it('joins the two points at one candle into one marker ("Enable annotation clustering")', async () => {
+    expect((await renderCandles({ clustering: -1 }, [nearPointsFrame])).markers).toHaveLength(3);
+    expect((await renderCandles({ clustering: 24 }, [nearPointsFrame])).markers).toHaveLength(2);
+  });
 
   it('reads the line width and the band opacity', async () => {
     const { widths, bandAlphas } = await renderCandles({ lines: { width: 4 }, regions: { opacity: 0.3 } });

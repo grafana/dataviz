@@ -60,6 +60,21 @@ const categoryFrame = () =>
     ],
   });
 
+describe('cartesian: annotation clustering', () => {
+  // The clusters come from the plot width, so a panel resize must build the option again.
+  it('builds the option again on a resize only with clustering on and an annotation frame', () => {
+    const rebuild = cartesianChartModule.rebuildOnResize as (ctx: ChartContext) => boolean;
+    const frame = toDataFrame({ fields: [{ name: 'time', type: FieldType.time, values: [1] }] });
+    const ctx = (clustering: number, annotations: DataFrame[]) => ({
+      ...context([], { annotations: { clustering } }),
+      annotations,
+    });
+    expect(rebuild(ctx(24, [frame]))).toBe(true);
+    expect(rebuild(ctx(-1, [frame]))).toBe(false);
+    expect(rebuild(ctx(24, []))).toBe(false);
+  });
+});
+
 describe('cartesian bars: orientation', () => {
   it('puts the categories on y in a tall panel, as core Auto orientation', () => {
     const option = build(context([categoryFrame()], { orientation: VizOrientation.Auto }), 300, 600);

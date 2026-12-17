@@ -39,7 +39,7 @@ exposes no per-field mapping or candlestick-specific styling in the editor.
 | Annotations: points and regions           | `data.annotations` at the nearest candle                           | Partial       |
 | Annotations: Hide lines and areas         | `options.annotations` lines and bands                              | Supported     |
 | Annotations: Enable multi-row annotations | `options.annotations.multiLane` hides the lines and bands, as core | Partial       |
-| Annotations: Enable annotation clustering | none                                                               | Not supported |
+| Annotations: Enable annotation clustering | `options.annotations.clustering`, by the distance between candles  | Partial       |
 | —                                         | `editorMode` radio (Default / Advanced tiers)                      | ECharts-only  |
 | —                                         | Advanced: `animation.enabled` (off by default)                     | Advanced      |
 

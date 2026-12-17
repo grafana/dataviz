@@ -451,6 +451,22 @@ describe('EChartsTooltip', () => {
     expect(dismiss).toHaveBeenCalled();
   });
 
+  it('shows each annotation of a cluster with its time, as core `AnnotationTooltipCluster`', () => {
+    const annotation = {
+      tags: [],
+      cluster: [
+        { time: '04:23:20', title: 'Deploy', tags: ['release'] },
+        { time: '04:28:20', text: 'Restart', tags: [] },
+      ],
+    };
+    renderTooltip(
+      state({ model: model({ header: { label: '2 annotations', value: 'range' }, rows: [], annotation }) })
+    );
+    for (const text of ['2 annotations', '04:23:20', 'Deploy', 'release', '04:28:20', 'Restart']) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+  });
+
   it('shows the data links of an annotation also when not pinned, as core', () => {
     const annotation = { title: 'Deploy', tags: [], sources: [{ field: fieldWithLinks(), rowIndex: 0 }] };
     renderTooltip(state({ model: model({ rows: [], annotation }) }));

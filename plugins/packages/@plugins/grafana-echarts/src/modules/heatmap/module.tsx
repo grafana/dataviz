@@ -119,9 +119,11 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(
     // frame has a time x field, as `frameToBinnedHeatmap` reads it.
     // shortcut: an overlay frame is read as a cell frame, so one with a first field that is not time hides
     // the options; filter with `frameHasCartesianOverride` if that occurs (it adds 4 KB to this entry file).
+    // The heatmap does not join the markers, so it has no "Enable annotation clustering" switch.
     addCartesianAnnotationOptions(
       builder,
-      (options, data) => options.heatmapLayout !== 'matrix' && (data ?? []).every(frameXIsTime)
+      (options, data) => options.heatmapLayout !== 'matrix' && (data ?? []).every(frameXIsTime),
+      false
     );
 
     return builder;
