@@ -159,6 +159,11 @@ export interface BaseOptionParts {
   /** Height in pixels that Grafana allocated to the ECharts plot. */
   plotHeight?: number;
   /**
+   * The width in pixels of the grid that the chart drew last, without its axes. ECharts calculates it in its
+   * layout, so the first build has none. Only for a family with `ChartModule.rebuildOnResize` and a grid.
+   */
+  gridWidth?: number;
+  /**
    * The first pixel of the chart that the plot shows. A chart that is higher than three panels draws only a window
    * of three panels around the rows in view (see `ChartModule.getViewport`). 0 for each other chart.
    */
@@ -450,6 +455,7 @@ export interface ChartModule {
 
   /**
    * True when `buildOption` calculates its layout in pixels from the plot size. A panel resize then builds the option again.
+   * A chart with a grid also builds the option again when a draw changes the grid width (`BaseOptionParts.gridWidth`).
    * A function decides for each render, like `singleTooltipOnly`.
    */
   rebuildOnResize?: boolean | ((ctx: ChartContext) => boolean);

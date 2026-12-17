@@ -21,14 +21,13 @@ type AnnotationContext = Pick<
 /**
  * The annotation series of a time x axis: the lines and bands, then the markers under the plot.
  * `style` replaces a part of the panel options, for a chart that does not draw that part.
- * With `plotWidth`, "Enable annotation clustering" joins the markers that are near each other.
+ * With `plotWidth`, "Enable annotation clustering" joins the markers that are near each other. `plotWidth` is
+ * the width of the grid (`BaseOptionParts.gridWidth`), as core uses the width of its plot.
  */
 export function buildTimeAnnotationSeries(ctx: AnnotationContext, style?: AnnotationStyle, plotWidth?: number) {
   const events = readAnnotations(ctx.annotations, ctx.theme);
   const display = { ...readAnnotationDisplay(ctx.options.annotations), ...style };
   const range = getTimeAxisBounds(ctx.timeRange);
-  // shortcut: the width is the chart with its value axes, not the grid, so marks join a little under 24 px;
-  // read the grid rect after the layout if a user sees a difference from core.
   const annotations: ResolvedAnnotation[] = display.clustering
     ? clusterAnnotationMarks(events, range, plotWidth)
     : events;

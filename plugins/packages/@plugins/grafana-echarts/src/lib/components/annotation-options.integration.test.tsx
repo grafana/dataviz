@@ -1,6 +1,6 @@
 import { type DataFrame, DataTopic, FieldType, toDataFrame } from '@grafana/data';
 import { type VizAnnotations } from '@grafana/schema';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
 import { type CanvasRenderingContext2DEvent } from 'jest-canvas-mock';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
@@ -105,13 +105,18 @@ const markerRects = (chart: EChartsType): BoundingRect[] => {
   return Array.from({ length: data.count() }, (_, index) => data.getItemGraphicEl(index).getBoundingRect());
 };
 
-/** The y of the bottom edge of the plot, from the grid rect of the chart model. */
-const plotBottom = (chart: EChartsType) => {
+/** The grid rect of the chart model: the plot without its axes. */
+const plotRect = (chart: EChartsType) => {
   // ECharts' model internals are not part of the public typings.
   const model = chart as unknown as {
     getModel: () => { getComponent: (type: string) => { coordinateSystem: { getRect: () => BoundingRect } } };
   };
-  const rect = model.getModel().getComponent('grid').coordinateSystem.getRect();
+  return model.getModel().getComponent('grid').coordinateSystem.getRect();
+};
+
+/** The y of the bottom edge of the plot. */
+const plotBottom = (chart: EChartsType) => {
+  const rect = plotRect(chart);
   return rect.y + rect.height;
 };
 
@@ -208,6 +213,32 @@ describe('annotation clustering', () => {
     // A line at each edge of the cluster and a band between them, and the line of the other point.
     expect(widths).toEqual([2, 2, 2]);
     expect(bandAlphas).toEqual([0.1]);
+  });
+
+  it('joins the markers by their distance in the plot, as core, not in the chart with its value axes', async () => {
+    const plot = plotRect((await renderAnnotations(undefined, [pointFrame])).chart);
+    // The value axis takes a part of the 400 px chart, so 23 px of the plot are less than 24 px of the chart.
+    expect(plot.width).toBeLessThan(380);
+    const gap = (23 / plot.width) * (times[3] - times[0]);
+    const frame = toDataFrame({
+      meta: { dataTopic: DataTopic.Annotations },
+      fields: [{ name: 'time', type: FieldType.time, values: [1783139000000, 1783139000000 + gap] }],
+    });
+    const { chart } = await renderAnnotations({ clustering: 24 }, [frame]);
+    // The chart reads the grid width after its first draw, and then joins the markers.
+    await waitFor(() => expect(markerRects(chart)).toHaveLength(1));
+  });
+
+  it('draws the cluster of two annotations at one time as a 5 px bar at that time, as core', async () => {
+    const sameTimeFrame = toDataFrame({
+      meta: { dataTopic: DataTopic.Annotations },
+      fields: [{ name: 'time', type: FieldType.time, values: [1783139000000, 1783139000000] }],
+    });
+    const [triangle] = markerRects((await renderAnnotations({ clustering: -1 }, [sameTimeFrame])).chart);
+    const bars = markerRects((await renderAnnotations({ clustering: 24 }, [sameTimeFrame])).chart);
+    expect(bars).toHaveLength(1);
+    expect(bars[0].width).toBe(5);
+    expect(bars[0].x + bars[0].width / 2).toBeCloseTo(triangle.x + triangle.width / 2, 5);
   });
 });
 

@@ -114,7 +114,7 @@ const TIME_X_AXIS_SPACE = 30;
 /** Time-axis cartesian: `[time, value]` series on a time grid. */
 function buildTimeOption(
   ctx: ChartContext<CartesianSingleValueSeriesType, EChartsGraphFieldConfig>,
-  { isGrafanaLegend, plotWidth, plotHeight }: BaseOptionParts
+  { isGrafanaLegend, plotWidth, plotHeight, gridWidth }: BaseOptionParts
 ): EChartCartesianSeriesOption | null {
   const { theme, options, formatValue, timeZone } = ctx;
   const timeCtx = { ...ctx, frames: cartesianTimeFrames(ctx) };
@@ -172,7 +172,8 @@ function buildTimeOption(
   const thresholdSeries = attachThresholdMarks(indexedSeries, ctx, false, axes.seriesYAxisIndex);
   // The annotation series go last, so the index of each data series stays its field index
   // (see `cartesianSeriesFields`): the lines and bands, then the markers under the plot.
-  const annotationSeries = buildTimeAnnotationSeries(ctx, undefined, plotWidth);
+  // Before the first draw, the grid width is not known. The chart width is the nearest value.
+  const annotationSeries = buildTimeAnnotationSeries(ctx, undefined, gridWidth ?? plotWidth);
   // The "Fill below to" bands go after the data series, for the same reason.
   const series = [
     ...applyFillBelowTo(thresholdSeries, resolveFillBelowTo(timeCtx.frames)),
@@ -409,7 +410,7 @@ function cartesianTimeFrames<V, C>(ctx: {
  */
 function buildMultiValueOption(
   ctx: ChartContext<MultiValueSeriesType>,
-  { isGrafanaLegend, plotWidth }: BaseOptionParts
+  { isGrafanaLegend, plotWidth, gridWidth }: BaseOptionParts
 ): EChartMultiValueCartesianSeriesOption | null {
   const { theme, options, formatValue, timeRange, timeZone } = ctx;
   // Hiding the candlestick via the legend strips the value fields the series is
@@ -457,7 +458,7 @@ function buildMultiValueOption(
   const hidden = getHiddenSeriesNames(ctx.fieldConfig, seriesNames);
   const visibleSeries = seriesArray.filter((chartSeries) => !hidden.has(String(chartSeries.name ?? '')));
   const thresholdSeries = attachThresholdMarks(visibleSeries, ctx, false);
-  const annotationSeries = candlestickAnnotationSeries(ctx, multiValueData?.categories, plotWidth);
+  const annotationSeries = candlestickAnnotationSeries(ctx, multiValueData?.categories, gridWidth ?? plotWidth);
   const series = [...thresholdSeries, ...annotationSeries];
 
   return {
@@ -494,7 +495,9 @@ function candlestickAnnotationSeries(
   }
   const zlevel = ctx.options.zLevel?.series;
   const display = readAnnotationDisplay(ctx.options.annotations);
-  const marks = display.clustering ? clusterAnnotationMarks(indexed.marks, indexed.range, plotWidth) : indexed.marks;
+  // The category axis gives each candle a band, so the plot is one band wider than the range of the indexes.
+  const bands = { min: indexed.range.min - 0.5, max: indexed.range.max + 0.5 };
+  const marks = display.clustering ? clusterAnnotationMarks(indexed.marks, bands, plotWidth) : indexed.marks;
   return [
     buildAnnotationSeries(marks, indexed.range, zlevel, display),
     buildAnnotationMarkerSeries(marks, indexed.range, { zlevel, multiLane: display.multiLane }),

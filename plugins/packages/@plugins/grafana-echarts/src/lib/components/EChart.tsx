@@ -255,6 +255,8 @@ export const EChart: React.FC<Props> = ({
     plotHeight,
     plotTop,
     rebuildOnResize: rebuildOnResize || viewport !== undefined,
+    // Not for a chart with only a viewport (the flame graph): it does not read the grid width.
+    measureGrid: rebuildOnResize,
     viewRoot,
     tooltipSink,
     reportTooltipTrigger,

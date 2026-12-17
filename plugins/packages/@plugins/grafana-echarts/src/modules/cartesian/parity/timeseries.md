@@ -244,7 +244,9 @@ byValue + bySeries).
   [integration](../../../lib/components/annotation-options.integration.test.tsx).
   Dashboard: `provisioning/dashboards/cartesian/cartesian-annotations.json`.
 - **Annotation markers** draw under the plot, as core `AnnotationMarker`: a 10 x 5 px
-  triangle at a point, and a 5 px bar under a region, in the event color. A hover on a
+  triangle at a point, and a 5 px bar under a region, in the event color. A bar is 5 px
+  wide or more, as core `getAnnoRegionBoxStyle`, so a short region and a cluster of
+  annotations at one time have a marker. A hover on a
   marker shows the annotation tooltip in Single and All mode: the time (a range for a
   region), the title and the text as sanitized HTML, and the tags. A click pins the
   tooltip. The markers are a `custom` series after the data series, so they are not in
@@ -296,11 +298,13 @@ byValue + bySeries).
   the latest end of the markers before it joins them. The cluster draws as one region from
   the first start to the latest end, in the color of the first annotation. Its tooltip shows
   the number of annotations and the time range, then the time, the title, the text and the
-  tags of each annotation. A panel resize calculates the clusters again. Candlestick joins
-  the marks by their distance on its category axis. Differences from core: the 24 px are a
-  part of the chart width with its value axes (core: of the plot width), so the markers join
-  at a little less than 24 px. The cluster tooltip has no "Edit" and no "Delete" button.
-  The heatmap panel has no clustering switch. Tests:
+  tags of each annotation. The 24 px are pixels of the plot without its axes, as core. The
+  chart reads the plot width after each draw, so the first draw uses the chart width, and a
+  panel resize calculates the clusters again. Candlestick joins the marks by their distance
+  on its category axis. Differences from core: the cluster tooltip has no "Edit" and no
+  "Delete" button, and it does not number its annotations (core: 1, 2, 3). Its header has the
+  count before the time range, as core since grafana/grafana#140019. Grafana 13.3 has the
+  time range first. The heatmap panel has no clustering switch. Tests:
   [rule](../../../lib/echarts/options/annotations.test.ts),
   [canvas baseline](../../../lib/components/annotation-options.canvas.test.tsx),
   [integration](../../../lib/components/annotation-options.integration.test.tsx).

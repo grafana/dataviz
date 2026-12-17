@@ -19,6 +19,7 @@ import { toSymlog } from 'lib/echarts/axes/symlog';
 import { cartesianChartModule } from 'lib/echarts/charts/cartesian';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { getTimeBandCount } from 'lib/echarts/converters/timeSeries';
+import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
 import { OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
 import { applyGrafanaFieldDefaults } from 'test/panel';
 import { type PanelOptions } from 'types';
@@ -72,6 +73,28 @@ describe('cartesian: annotation clustering', () => {
     expect(rebuild(ctx(24, [frame]))).toBe(true);
     expect(rebuild(ctx(-1, [frame]))).toBe(false);
     expect(rebuild(ctx(24, []))).toBe(false);
+  });
+
+  // Core joins the markers by their distance in the plot. The chart is wider than the grid by its value axes.
+  it('joins the markers by the grid width when the chart gives it, else by the chart width', () => {
+    const timeRange = getDefaultTimeRange();
+    const start = timeRange.from.valueOf();
+    // Two points at 20 px of a 300 px grid from each other: 26.7 px of the 400 px chart.
+    const gap = (20 / 300) * (timeRange.to.valueOf() - start);
+    const time = { name: 'time', type: FieldType.time, values: [start, start + gap] };
+    const series = toDataFrame({ fields: [time, { name: 'A', type: FieldType.number, values: [1, 2] }] });
+    const ctx = {
+      ...context([series], { annotations: { clustering: 24 } }, 'line'),
+      timeRange,
+      annotations: [toDataFrame({ fields: [time] })],
+    };
+    const markers = (gridWidth?: number) => {
+      const option = cartesianChartModule.buildOption(ctx, { isGrafanaLegend: true, plotWidth: 400, gridWidth });
+      const series = (option?.series ?? []) as Array<{ id?: string; data: unknown[] }>;
+      return series.find((entry) => entry.id === ANNOTATION_MARKER_SERIES_ID)?.data.length;
+    };
+    expect(markers()).toBe(2);
+    expect(markers(300)).toBe(1);
   });
 });
 
