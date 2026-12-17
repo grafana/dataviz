@@ -64,9 +64,10 @@ export interface RadarData {
 export function radarToEChartsOption(
   series: DataFrame[],
   theme: GrafanaTheme2,
-  fieldConfig?: FieldConfigSource
+  fieldConfig?: FieldConfigSource,
+  colorByField?: string
 ): RadarData | null {
-  const model = frameToMultivariate(series, theme, fieldConfig);
+  const model = frameToMultivariate(series, theme, fieldConfig, colorByField);
 
   if (!model) {
     return null;

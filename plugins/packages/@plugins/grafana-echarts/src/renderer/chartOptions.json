@@ -9144,6 +9144,12 @@
   "radar": {
     "options": [
       {
+        "path": "colorByField",
+        "description": "The number field whose value colors each row. The Color scheme must color by value, for example From thresholds. When not set, the first number field colors the rows.",
+        "tier": "default",
+        "schema": { "type": "string" }
+      },
+      {
         "path": "radarFillArea",
         "description": "Fill each polygon with a translucent tint",
         "tier": "default",
@@ -9442,6 +9448,12 @@
   },
   "parallel": {
     "options": [
+      {
+        "path": "colorByField",
+        "description": "The number field whose value colors each row. The Color scheme must color by value, for example From thresholds. When not set, the first number field colors the rows.",
+        "tier": "default",
+        "schema": { "type": "string" }
+      },
       {
         "path": "parallelSmooth",
         "description": "Curve each polyline through its axis crossings",

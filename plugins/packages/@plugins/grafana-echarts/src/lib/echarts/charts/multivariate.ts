@@ -40,7 +40,7 @@ function buildRadarOption(
   plotHeight?: number
 ): EChartRadarSeriesOption | null {
   const { frames, theme, options, fieldConfig } = ctx;
-  const radar = radarToEChartsOption(frames, theme, fieldConfig);
+  const radar = radarToEChartsOption(frames, theme, fieldConfig, options.colorByField);
 
   if (!radar) {
     return null;
@@ -94,7 +94,7 @@ function buildRadarOption(
  */
 function buildParallelOption(ctx: ChartContext, isGrafanaLegend: boolean): EChartParallelSeriesOption | null {
   const { frames, theme, options, fieldConfig } = ctx;
-  const parallel = parallelToEChartsOption(frames, theme, fieldConfig);
+  const parallel = parallelToEChartsOption(frames, theme, fieldConfig, options.colorByField);
 
   if (!parallel) {
     return null;
@@ -211,13 +211,13 @@ export const multivariateChartModule: ChartModule = {
   },
 
   buildLegendItems(ctx) {
-    return buildRadarLegendItems(ctx.frames, ctx.theme, ctx.fieldConfig);
+    return buildRadarLegendItems(ctx.frames, ctx.theme, ctx.fieldConfig, ctx.options.colorByField);
   },
 };
 
 /** The multivariate model of the panel data, which the tooltip resolvers index into. */
 function multivariateModel(ctx: ChartContext): MultivariateModel | null {
-  return frameToMultivariate(ctx.frames, ctx.theme, ctx.fieldConfig);
+  return frameToMultivariate(ctx.frames, ctx.theme, ctx.fieldConfig, ctx.options.colorByField);
 }
 
 /**

@@ -1,10 +1,12 @@
 import { PanelPlugin } from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 import { commonOptionsBuilder } from '@grafana/ui';
+import { colorByFieldPath } from 'editor/cartesian';
 import { seriesTypePath } from 'editor/constants';
 import { MULTIVARIATE_SERIES_TYPE_OPTIONS } from 'editor/radar';
 import { type EChartsFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { getMultivariateAxisNames } from 'lib/echarts/converters/multivariate';
 import { addAnimationOption } from 'lib/grafana/editor/common/animation';
 import { addEditorModeOption } from 'lib/grafana/editor/common/editor-mode';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
@@ -65,6 +67,22 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
         settings: { options: MULTIVARIATE_SERIES_TYPE_OPTIONS },
       });
     }
+
+    // "Color by": the axis whose value colors each row (see `frameToMultivariate`). The values are the axis
+    // names, because the series shape has axes that are not fields of the query result.
+    builder.addSelect({
+      path: colorByFieldPath,
+      name: 'Color by',
+      description:
+        'The number field whose value colors each row. The Color scheme must color by value, for example From thresholds. When not set, the first number field colors the rows.',
+      category: ['Multivariate'],
+      settings: {
+        options: [],
+        isClearable: true,
+        getOptions: async (context) =>
+          getMultivariateAxisNames(context.data).map((name) => ({ value: name, label: name })),
+      },
+    });
 
     // Radar options (Fill area = Default tier; shape / line width / symbol size /
     // rings = Advanced), gated on `isRadarSelected`. Each render helper omits its
