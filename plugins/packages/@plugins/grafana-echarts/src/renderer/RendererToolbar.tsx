@@ -4,6 +4,7 @@ import { type TimeZone } from '@grafana/schema';
 import { useStyles2 } from '@grafana/ui';
 import React from 'react';
 import { TOOLBAR_HEIGHT_PX } from './layout';
+import { type PresetOptions, PresetPicker } from './PresetPicker';
 import { RefreshButton } from './RefreshButton';
 import { type RefreshCause, type RefreshStatus } from './refresh';
 import { TimePicker } from './TimePicker';
@@ -20,6 +21,8 @@ export interface RefreshOptions {
 interface Props {
   /** The Refresh and time picker controls. Only when the App gives `onRefresh` (`refresh.1`). */
   refresh?: RefreshOptions;
+  /** The preset picker, before the time controls. Only for a chart that has presets (#751). */
+  presets?: PresetOptions;
   /** `toolbarStart` of the App (`renderer.81`). */
   start?: HTMLElement;
   /** `toolbarEnd` of the App, after the time controls (`renderer.113`). */
@@ -38,7 +41,7 @@ interface Props {
  * `fieldset` disables their buttons. The elements of the App are not in the `fieldset`.
  * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/fieldset#disabled
  */
-export const RendererToolbar = ({ refresh, start, end, barRef, timeRange, timeZone }: Props) => {
+export const RendererToolbar = ({ refresh, presets, start, end, barRef, timeRange, timeZone }: Props) => {
   const styles = useStyles2(getStyles);
   return (
     <div className={styles.bar} ref={barRef} {...{ [TOOLBAR_ATTRIBUTE]: '' }}>
@@ -46,6 +49,11 @@ export const RendererToolbar = ({ refresh, start, end, barRef, timeRange, timeZo
       <span className={styles.message} role="status" title={refresh?.status.message}>
         {refresh?.status.message}
       </span>
+      {presets && (
+        <div className={styles.controls}>
+          <PresetPicker {...presets} />
+        </div>
+      )}
       {refresh && (
         <fieldset className={styles.controls} disabled={refresh.status.busy} aria-busy={refresh.status.busy}>
           {timeRange && <TimePicker value={timeRange} timeZone={timeZone} onPick={refresh.onPick} />}
@@ -59,6 +67,8 @@ export const RendererToolbar = ({ refresh, start, end, barRef, timeRange, timeZo
 
 const getStyles = (theme: GrafanaTheme2) => ({
   bar: css({
+    // The positioned parent of the preset cards (`PresetPicker`).
+    position: 'relative',
     display: 'flex',
     alignItems: 'center',
     gap: theme.spacing(1),

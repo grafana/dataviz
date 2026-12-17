@@ -18,6 +18,7 @@ import { dataIssueText } from './dataIssueText';
 import { TITLE_HEIGHT_PX, TOOLBAR_HEIGHT_PX } from './layout';
 import { errorMessage } from './messages';
 import { NoDataView } from './NoDataView';
+import { type PresetOptions } from './PresetPicker';
 import { toChartNotices } from './notices';
 import { askInChat } from './pointMessage';
 import { type Prepared } from './prepare';
@@ -62,6 +63,8 @@ interface Props {
   toolbarEnd?: HTMLElement;
   /** The Refresh and time picker controls. Only when the App gives `onRefresh` (`refresh.1`). */
   refresh?: RefreshOptions;
+  /** The preset picker. Only for a chart that has presets (#751). */
+  presets?: PresetOptions;
 }
 
 const renderDataIssue = (props: PanelDataErrorViewProps) => <RendererErrorView message={dataIssueText(props)} />;
@@ -90,11 +93,12 @@ export const RendererView = ({
   toolbarStart,
   toolbarEnd,
   refresh,
+  presets,
 }: Props) => {
   // `renderer.79`, `renderer.82`, `renderer.114`: with no `onRefresh`, empty elements give no bar.
   const startHasChildNodes = useHasChildNodes(toolbarStart);
   const endHasChildNodes = useHasChildNodes(toolbarEnd);
-  const hasToolbar = refresh !== undefined || startHasChildNodes || endHasChildNodes;
+  const hasToolbar = refresh !== undefined || presets !== undefined || startHasChildNodes || endHasChildNodes;
   const [toolbarHeight, toolbarRef] = useBoxHeight(TOOLBAR_HEIGHT_PX);
   // `renderer.10`, `renderer.88`, `renderer.79`, `renderer.83`: the bar, the title and the chart together fill `el`.
   const chartHeight = Math.max(
@@ -150,6 +154,7 @@ export const RendererView = ({
               {hasToolbar && (
                 <RendererToolbar
                   refresh={refresh}
+                  presets={presets}
                   start={toolbarStart}
                   end={toolbarEnd}
                   barRef={toolbarRef}
