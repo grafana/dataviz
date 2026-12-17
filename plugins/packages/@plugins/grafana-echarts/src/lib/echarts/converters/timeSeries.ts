@@ -20,7 +20,11 @@ import {
   resolveDrawnPositions,
   resolveSeriesValues,
 } from 'lib/echarts/converters/cartesianValues';
-import { forEachTimeSeriesField, type TimeSeriesFieldRef } from 'lib/echarts/converters/frames';
+import {
+  forEachTimeSeriesField,
+  framesHaveTimeField,
+  type TimeSeriesFieldRef,
+} from 'lib/echarts/converters/frames';
 import { isSpanNullsThreshold, spannedRows } from 'lib/echarts/converters/spanNulls';
 import { type DrawnSeries, stackedLineSeries } from 'lib/echarts/converters/stackedLines';
 import { type CartesianLayout } from 'lib/echarts/converters/types';
@@ -227,7 +231,8 @@ function getTimeSeriesSources(ctx: CartesianContextWithOverlay) {
       drawnValues,
       connected,
       rows,
-      color: getCartesianSeriesColor(field, frames, theme),
+      // No time field: the frames are those of a scatter on a number x axis (see `isNumberXScatter`).
+      color: getCartesianSeriesColor(field, frames, theme, !framesHaveTimeField(frames)),
       xs: rows.map((row) => timeField.values[row]),
       isBar,
       stacked,

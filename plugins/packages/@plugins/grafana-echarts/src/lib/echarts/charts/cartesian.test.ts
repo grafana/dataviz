@@ -460,6 +460,24 @@ describe('cartesian scatter: number x axis (#1065)', () => {
     expect(items.map((item) => item.label)).toEqual(['size', 'count']);
   });
 
+  it('shows the name of the X field below the axis, as core XY chart', () => {
+    expect(build(context([xyFrame()], {}, 'scatter')).xAxis).toMatchObject({
+      name: 'duration',
+      nameLocation: 'middle',
+    });
+  });
+
+  it('gives the first series the first palette color, as core XY chart: the X field takes no color', () => {
+    const ctx = context([xyFrame()], {}, 'scatter');
+    const palette = theme.visualization.palette.map((name) => theme.visualization.getColorByName(name));
+    const items = cartesianChartModule.buildLegendItems(ctx, []);
+    expect(items.map((item) => item.color)).toEqual([palette[0], palette[1]]);
+    expect(build(ctx).series).toEqual([
+      expect.objectContaining({ itemStyle: expect.objectContaining({ color: palette[0] }) }),
+      expect.objectContaining({ itemStyle: expect.objectContaining({ color: palette[1] }) }),
+    ]);
+  });
+
   it('keeps the category axis for a scatter override on a bar panel', () => {
     const frame = xyFrame();
     frame.fields[2].config = { custom: { seriesType: 'scatter' } };

@@ -150,7 +150,7 @@ function buildTimeOption(
     fallbackFormatter: formatValue,
     zlevel: options.zLevel?.axis,
     ...getBarFieldSets(fields, ctx, true),
-    colorOf: (field) => getCartesianSeriesColor(field, timeCtx.frames, theme),
+    colorOf: (field) => getCartesianSeriesColor(field, timeCtx.frames, theme, numberX),
     // The value axes are the plot height less the grid padding and the time axis labels.
     ...(plotHeight != null && plotHeight > TIME_X_AXIS_SPACE
       ? { coreTicks: { axisLength: plotHeight - TIME_X_AXIS_SPACE, fieldExtents: getSeriesExtents(cartSeries) } }
@@ -217,7 +217,23 @@ function buildTimeOption(
   const numberXAxis = mergeAxisStyle<XAXisOption>(
     { type: 'value', scale: true },
     axisStyle,
-    { axisLabel: { hideOverlap: true, ...getXTickRotate(options.xTickRotate) } },
+    {
+      axisLabel: { hideOverlap: true, ...getXTickRotate(options.xTickRotate) },
+      // The name of the X field below the axis, as core XY chart.
+      // https://echarts.apache.org/en/option.html#xAxis.name
+      ...(xField
+        ? {
+            name: getFieldDisplayName(xField),
+            nameLocation: 'middle',
+            nameGap: 25,
+            nameTextStyle: {
+              color: theme.colors.text.primary,
+              fontFamily: theme.typography.fontFamily,
+              fontSize: AXIS_FONT_SIZE,
+            },
+          }
+        : {}),
+    },
     xField && getValueFormatter(xField, theme, timeZone)
   );
   const timeXAxis = mergeAxisStyle<XAXisOption>(cartesianTimeDefaultOptions.xAxis, axisStyle, {
