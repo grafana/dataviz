@@ -35,6 +35,7 @@ const SOFT_LIMITS = [GRADIENT[0], `${GRADIENT[1]} draws Scheme with %s`];
 const MIN_MAX = [AXIS[0], `${AXIS[1]} value axis honors explicit Min/Max bounds`];
 const UNIT = [CATEGORY[0], `${CATEGORY[1]} labels stacked bar segments with the field unit`];
 const THRESHOLD_COLOR = [BARS[0], `${BARS[1]} fills each bar from its threshold step`];
+const BAR_OPTION = [BARS[0], `${BARS[1]} draws %s`];
 
 /**
  * The canvas test that draws each option at a value that is not the default: the file in `src/lib/components` and
@@ -45,11 +46,11 @@ const BASELINES: Record<string, string[]> = {
   stacking: [BARS[0], `${BARS[1]} fills the axis with each stack in 100% stacking`],
   orientation: [BARS[0], `${BARS[1]} draws horizontal bars, first category at the top`],
   showValues: [PANEL[0], `${PANEL[1]} advanced options shows value labels (Always)`],
-  barFillOpacity: [BARS[0], `${BARS[1]} draws %s`],
-  barsIncludeZero: [BARS[0], `${BARS[1]} draws %s`],
-  valueLabelPosition: [BARS[0], `${BARS[1]} draws %s`],
-  'text.valueSize': [BARS[0], `${BARS[1]} draws %s`],
-  colorByField: [BARS[0], `${BARS[1]} draws %s`],
+  barFillOpacity: BAR_OPTION,
+  barsIncludeZero: BAR_OPTION,
+  valueLabelPosition: BAR_OPTION,
+  'text.valueSize': BAR_OPTION,
+  colorByField: BAR_OPTION,
   barWidth: [PANEL[0], `${PANEL[1]} advanced options narrows the bars (bar width)`],
   barRadius: [PANEL[0], `${PANEL[1]} advanced options rounds the bar corners (bar radius)`],
   lineWidth: [PANEL[0], `${PANEL[1]} advanced options thickens the line (line width)`],
