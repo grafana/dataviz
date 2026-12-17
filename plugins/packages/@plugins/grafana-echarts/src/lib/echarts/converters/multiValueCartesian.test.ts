@@ -16,6 +16,7 @@ import {
   framesLookMultiValue,
   CANDLESTICK_ISSUE_MESSAGES,
   BOXPLOT_ISSUE_MESSAGES,
+  fiveNumberSummary,
   getBoxplotDataIssue,
   getCandlestickDataIssue,
   multiValueCartesianToEChartsOption,
@@ -206,13 +207,58 @@ describe('multiValueCartesianToEChartsOption', () => {
       });
     });
 
-    it('falls back to the first five numeric fields when names do not match', () => {
-      const result = run([boxFrame(['a', 'b', 'c', 'd', 'e'])], 'boxplot');
+    it('calculates one item for each raw number field of all frames', () => {
+      const raw = (name: string, values: Array<number | null>): DataFrame =>
+        toDataFrame({ refId: 'A', fields: [{ name, type: FieldType.number, values }] });
+      const result = run([raw('h1', [4, 1, null, 3, 2]), raw('h2', [9, 5, 6]), raw('h3', [])], 'boxplot');
 
-      expect(result!.series[0].data).toEqual([
-        [1, 3, 5, 7, 9],
-        [2, 4, 6, 8, 10],
-      ]);
+      expect(result!.categories).toEqual(['h1', 'h2', 'h3']);
+      expect(result!.series).toHaveLength(1);
+      expect(result!.series[0]).toMatchObject({
+        name: 'A',
+        data: [
+          [1, 1.75, 2.5, 3.25, 4],
+          [5, 5.5, 6, 7.5, 9],
+          [null, null, null, null, null],
+        ],
+      });
+    });
+
+    it.each([
+      { refIds: ['A', 'B'], name: 'Boxplot' },
+      { refIds: ['', ''], name: 'Boxplot' },
+      { refIds: [undefined, undefined], name: 'Boxplot' },
+      { refIds: ['B', 'B'], name: 'B' },
+    ])('names the calculated series $name for the refIds $refIds', ({ refIds, name }) => {
+      const frames = refIds.map((refId, i) =>
+        toDataFrame({ refId, fields: [{ name: `h${i}`, type: FieldType.number, values: [1, 2] }] })
+      );
+
+      expect(run(frames, 'boxplot')!.series[0].name).toBe(name);
+    });
+
+    it('does not use the rows of a raw field that are outside the time range', () => {
+      const frame = toDataFrame({
+        fields: [
+          { name: 'time', type: FieldType.time, values: [0, 30_000, 60_000] },
+          { name: 'value', type: FieldType.number, values: [1, 2, 100] },
+        ],
+      });
+
+      expect(run([frame], 'boxplot', timeRange(0, 30_000))!.series[0].data).toEqual([[1, 1.25, 1.5, 1.75, 2]]);
+    });
+
+    it('formats the tooltip values of a calculated item with the unit of its field', () => {
+      const frame = toDataFrame({
+        fields: [
+          { name: 'a', type: FieldType.number, values: [1, 2] },
+          { name: 'b', type: FieldType.number, values: [1, 2], config: { unit: 'percent' } },
+        ],
+      });
+      const resolve = cartesianChartModule.getTooltipValueFormatter!(makeContext([frame], 'boxplot'));
+
+      expect(resolve({ seriesIndex: 0, dataIndex: 1, dimensionIndex: 0 })(1)).toMatchObject({ text: '1', suffix: '%' });
+      expect(resolve({ seriesIndex: 0, dataIndex: 0, dimensionIndex: 0 })(1).suffix).toBeUndefined();
     });
 
     it('ignores the time range for a categorical (non-time) frame', () => {
@@ -619,17 +665,32 @@ describe('getBoxplotDataIssue', () => {
     ).toBeUndefined();
   });
 
-  // The renderer draws the first five number fields when the named fields are missing, so these frames keep drawing.
-  it('gives no issue when the positional fallback finds five number fields, in any order', () => {
-    expect(
-      getBoxplotDataIssue(makeContext([box(['a', 'b', 'c', 'd', 'e'], [[5, 4, 3, 2, 1]])], 'boxplot'))
-    ).toBeUndefined();
+  // The panel calculates the five values of raw number fields, so these frames draw.
+  it('gives no issue for raw number fields', () => {
+    expect(getBoxplotDataIssue(makeContext([box(['a', 'b'], [[5, 4]])], 'boxplot'))).toBeUndefined();
   });
 
-  it('names a missing field only when the positional fallback also fails', () => {
-    const frame = box(['a', 'b', 'c', 'd'], [[1, 2, 3, 4]]);
-    expect(getBoxplotDataIssue(makeContext([frame], 'boxplot'))?.message).toBe(
+  it('names the first field when the data has no number field', () => {
+    expect(getBoxplotDataIssue(makeContext([box([], [[]])], 'boxplot'))?.message).toBe(
       BOXPLOT_ISSUE_MESSAGES['boxplot-fields-missing']('min')
     );
+  });
+});
+
+describe('fiveNumberSummary', () => {
+  it.each([
+    { values: [4, 1, 3, 2], expected: [1, 1.75, 2.5, 3.25, 4] },
+    { values: [9, 5, 6], expected: [5, 5.5, 6, 7.5, 9] },
+    // Null and NaN values are not used.
+    { values: [null, 5, NaN, 9, undefined, 6], expected: [5, 5.5, 6, 7.5, 9] },
+    // Infinite values are not used (a PromQL division by zero gives +Inf).
+    { values: [1, Infinity, 2, -Infinity, 3], expected: [1, 1.5, 2, 2.5, 3] },
+    // One value: five equal values.
+    { values: [7], expected: [7, 7, 7, 7, 7] },
+    // An empty group draws no box.
+    { values: [], expected: [null, null, null, null, null] },
+    { values: [null, NaN], expected: [null, null, null, null, null] },
+  ])('gives $expected for $values', ({ values, expected }) => {
+    expect(fiveNumberSummary(values)).toEqual(expected);
   });
 });

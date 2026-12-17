@@ -1,0 +1,182 @@
+import { DashboardCursorSync } from '@grafana/schema';
+import { usePanelContext } from '@grafana/ui';
+import { timeAtPixel } from 'lib/echarts/annotationGestures';
+import { type EChartsType } from 'lib/echarts/echarts';
+import { CROSSHAIR_COLOR } from 'lib/echarts/tooltip/option';
+import { type SyncedTooltip } from 'lib/echarts/tooltip/types';
+import { readGridRect } from 'lib/echarts/touchNav';
+import { connectCursorSync, type CursorSync } from 'lib/grafana/cursorSync';
+import { type CSSProperties, type RefObject, useEffect, useRef } from 'react';
+import { type EChartsTooltipController } from '../tooltip/types';
+
+// Core keeps this space for the scrollbars when it checks that the plot is in the window (`scrollbarWidth`).
+// https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/TooltipPlugin2.tsx
+const SCROLLBAR_WIDTH = 16;
+
+// The line at the time of another panel. It is a DOM element, as the cursor of uPlot, so a move does not draw the
+// chart again.
+export const CURSOR_SYNC_LINE_STYLE: CSSProperties = {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  width: 1,
+  display: 'none',
+  pointerEvents: 'none',
+  backgroundImage: `repeating-linear-gradient(to bottom, ${CROSSHAIR_COLOR} 0 4px, transparent 4px 6px)`,
+};
+
+interface Options {
+  tooltip: Pick<EChartsTooltipController, 'state' | 'showSynced' | 'hideSynced'>;
+  syncedTooltip?: SyncedTooltip;
+  showTooltip: boolean;
+  /** The left edge of the chart in the panel: the padding that aligns the plot with its column (`useGutterSync`). */
+  chartLeft: number;
+  /** The size of the chart. */
+  width: number;
+  height: number;
+}
+
+/**
+ * Connects the chart to the shared crosshair and the shared tooltip of the dashboard (see `connectCursorSync`). The
+ * pointer on the plot publishes its time. The time of another panel draws the line, and in Shared tooltip mode also
+ * the tooltip with the rows of `syncedTooltip`. The hover of this panel and a pinned tooltip come first.
+ */
+export function useCursorSync(
+  chart: EChartsType | null,
+  containerRef: RefObject<HTMLElement | null>,
+  lineRef: RefObject<HTMLElement | null>,
+  { tooltip, syncedTooltip, showTooltip, chartLeft, width, height }: Options
+): void {
+  const { eventBus, sync } = usePanelContext();
+  const latest = useRef({ tooltip, syncedTooltip, showTooltip, sync, chartLeft });
+  useEffect(() => {
+    latest.current = { tooltip, syncedTooltip, showTooltip, sync, chartLeft };
+  });
+  const connection = useRef<{ cursorSync: CursorSync; redraw: () => void } | null>(null);
+
+  // New data, a new size or a new alignment moves the time axis. The panel publishes the time under its pointer again,
+  // as core does after new data, and draws the last time of the other panel again. The effects of `useChartOption` and
+  // `useChartResize` run before this effect, so the chart has the new axis.
+  useEffect(() => {
+    connection.current?.redraw();
+  }, [chart, syncedTooltip, chartLeft, width, height]);
+
+  // A pinned tooltip publishes no move, so the other panels keep its time, as with the cursor lock of core. The
+  // dismiss removes that time.
+  const pinned = tooltip.state.pinned;
+  useEffect(() => {
+    if (!pinned) {
+      connection.current?.cursorSync.clear();
+    }
+  }, [pinned]);
+
+  useEffect(() => {
+    const line = lineRef.current;
+    const container = containerRef.current;
+    if (!chart || !line || !container || eventBus == null) {
+      return;
+    }
+    // https://echarts.apache.org/en/api.html#echartsInstance.getZr
+    const zr = chart.getZr();
+    // The pointer on the chart, in panel pixels, because a new alignment moves the chart under a pointer at rest.
+    // `null` when the pointer is not on the chart.
+    let pointer: { x: number; y: number } | null = null;
+    const isPinned = () => latest.current.tooltip.state.pinned;
+
+    const hide = () => {
+      line.style.display = 'none';
+      latest.current.tooltip.hideSynced();
+    };
+
+    const show = (time: number, mode: DashboardCursorSync) => {
+      if (pointer != null || isPinned() || chart.isDisposed()) {
+        return;
+      }
+      const rect = readGridRect(chart);
+      // In whole pixels, as the rectangle, so the first and the last time of the axis are in the plot.
+      // https://echarts.apache.org/en/api.html#echartsInstance.convertToPixel
+      const x = Math.round(Number(chart.convertToPixel({ xAxisIndex: 0 }, time)));
+      if (!rect || Number.isNaN(x) || x < rect.x || x > rect.x + rect.width) {
+        hide();
+        return;
+      }
+      line.style.height = `${rect.height}px`;
+      line.style.transform = `translate(${x}px, ${rect.y}px)`;
+      line.style.display = 'block';
+
+      // As core, the synced tooltip shows only when all of the plot is in the window (`plotVisible`).
+      const box = container.getBoundingClientRect();
+      const left = box.left + rect.x;
+      const top = box.top + rect.y;
+      const visible =
+        left >= 0 &&
+        top >= 0 &&
+        left + rect.width <= window.innerWidth - SCROLLBAR_WIDTH &&
+        top + rect.height <= window.innerHeight - SCROLLBAR_WIDTH;
+      const { tooltip, syncedTooltip, showTooltip } = latest.current;
+      const model = mode === DashboardCursorSync.Tooltip && showTooltip && visible ? syncedTooltip?.(time) : null;
+      if (model) {
+        tooltip.showSynced(model, { x: box.left + x, y: top + rect.height / 2 });
+      } else {
+        tooltip.hideSynced();
+      }
+    };
+
+    const cursorSync = connectCursorSync(eventBus, () => latest.current.sync?.() ?? DashboardCursorSync.Off, {
+      hover: show,
+      clear: hide,
+    });
+
+    const publish = () => {
+      if (pointer == null || isPinned()) {
+        return;
+      }
+      const time = timeAtPixel(chart, pointer.x - latest.current.chartLeft, pointer.y);
+      if (time == null) {
+        cursorSync.clear();
+      } else {
+        cursorSync.hover(time);
+      }
+    };
+    connection.current = {
+      cursorSync,
+      redraw: () => {
+        publish();
+        cursorSync.replay();
+      },
+    };
+
+    const onMove = (event: { offsetX: number; offsetY: number }) => {
+      pointer = { x: event.offsetX + latest.current.chartLeft, y: event.offsetY };
+      hide();
+      publish();
+    };
+    const onOut = () => {
+      pointer = null;
+      if (!isPinned()) {
+        cursorSync.clear();
+      }
+    };
+    // As core, a scroll that moves the panel hides the synced tooltip, because the tooltip does not move with the
+    // panel. The line is in the panel, so it stays. A scroll of another element, as a log panel, changes nothing.
+    const onScroll = (event: Event) => {
+      if (event.target instanceof Node && event.target.contains(container)) {
+        latest.current.tooltip.hideSynced();
+      }
+    };
+
+    zr.on('mousemove', onMove);
+    zr.on('globalout', onOut);
+    window.addEventListener('scroll', onScroll, true);
+    return () => {
+      if (!chart.isDisposed()) {
+        zr.off('mousemove', onMove);
+        zr.off('globalout', onOut);
+      }
+      window.removeEventListener('scroll', onScroll, true);
+      cursorSync.dispose();
+      connection.current = null;
+      hide();
+    };
+  }, [chart, containerRef, eventBus, lineRef]);
+}

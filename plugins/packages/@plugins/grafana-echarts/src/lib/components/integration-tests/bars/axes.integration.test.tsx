@@ -142,7 +142,7 @@ describe('bar value axis', () => {
 
   it('cuts long tick labels to the "Width"', async () => {
     const wide = categoryFrame([
-      { name: 'A', values: [1000000, 2000000, 3000000, 4000000], config: custom({ axisWidth: 20 }) },
+      { name: 'A', values: [1000000, 2000000, 3000000, 4000000], config: custom({ axisWidth: 50 }) },
     ]);
     const labels = drawnTexts((await renderBars([wide])).axis).map(({ text }) => text);
     expect(labels.some((label) => label.endsWith('...') || label.endsWith('…'))).toBe(true);

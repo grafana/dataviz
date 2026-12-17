@@ -383,6 +383,45 @@
       ],
       "title": "ECharts Boxplot — two queries side by side, one missing category",
       "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "One query of raw values. The panel calculates min, q1, median, q3 and max of each series over the dashboard time range, and draws one box for each series.",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 28
+      },
+      "id": 7,
+      "options": {
+        "seriesType": "boxplot",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 4
+        }
+      ],
+      "title": "ECharts Boxplot — calculated from one query of raw values",
+      "type": "grafana-echartscartesian-panel"
     }
   ],
   "refresh": "",

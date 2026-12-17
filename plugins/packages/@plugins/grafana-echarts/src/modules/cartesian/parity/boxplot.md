@@ -30,6 +30,44 @@ The x-axis has the categories of all frames, in the order they are first seen
 gap. If no frame has the five fields, the frames are joined on their time or
 category field and drawn as one series.
 
+### Raw values
+
+If no number field has one of the five names, the data is raw values. The panel
+calculates min, Q1, median, Q3 and max of each number field of all frames, and
+draws one series with one box for each field. The x-axis label is the display
+name of the field. A query grouped by a tag returns one series for each tag, so
+it draws one box for each tag over the dashboard time range.
+
+- Rows outside the dashboard time range and null, NaN and infinite values are
+  not used.
+- A field with no value keeps its label and draws no box. A field with one value
+  draws a flat line.
+- The quartiles use linear interpolation (the calculation of `number.quantile`
+  of ECharts, the default of numpy and R). The core reducers "25th %" and "75th %" take the
+  nearest value, so Q1 and Q3 can differ from a Stat panel on the same data:
+  1, 2, 3, 4 gives Q1 1.75 here and 2 in a Stat panel.
+- Each tooltip value has the unit and decimals of its raw field. A box has no
+  data links, because it comes from all rows of the field.
+- If only some of the five names are present, the panel shows the missing-field
+  error.
+- The output of the core Reduce transformation (Min, 25th %, Median, 75th %,
+  Max) has three of the five names, so the panel shows the error "Field q1 is
+  missing". Rename `25th %` to `q1` and `75th %` to `q3` with Organize fields to
+  draw it as a summary.
+- The output of the core Group by transformation (`value (min)`, `value (p25)`
+  and so on) has none of the five names, so it is read as raw values: the panel
+  draws one box for each calculation, and each box mixes the groups, with no
+  error. Rename the fields to `min`, `q1`, `median`, `q3` and `max` with
+  Organize fields to draw it as a summary.
+- All boxes share one value axis, with the unit of the first number field. A
+  field with a different unit and a much smaller range draws as a flat line.
+  The time series of this plugin give each unit its own axis.
+- All boxes are one series, so they share one color: the color of the first raw
+  field. A color override on one raw field does not change its box. A color
+  override on the series name changes all boxes. The series name is the refId
+  when all boxes come from one query, and `Boxplot` when they come from more
+  than one query or the refId is empty.
+
 Unlike candlestick's OHLC convention, box plot has **no Grafana-native field
 convention**; the five-number mapping is defined entirely by this plugin's
 converter.
@@ -39,7 +77,7 @@ converter.
 | Area                          | Status                                            |
 | ----------------------------- | ------------------------------------------------- |
 | Render type selection         | Panel-level Series type (multi-value frames only) |
-| Five-number field mapping     | Inferred in converter; no editor UI               |
+| Five-number field mapping     | By field name, or calculated; no editor UI        |
 | Tooltip mode                  | `tooltip.mode`                                    |
 | Legend                        | Grafana legend via `addLegendOptions`             |
 | Standard field-config options | Full set kept (Color customized)                  |
