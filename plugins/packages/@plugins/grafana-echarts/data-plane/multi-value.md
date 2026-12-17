@@ -51,7 +51,8 @@ Fields are resolved by a case-insensitive name convention:
   **`TimeSeriesWide`** response, or the Numeric kind) becomes one item of one
   series: `[min, Q1, median, Q3, max]` of its values (`fiveNumberSummary`). The
   category is the display name of the field, and the series name is the refId
-  of the first frame, then `"Boxplot"`. Rows outside the dashboard `timeRange`,
+  when all frames have the same one, then `"Boxplot"`. The series has the color
+  of the first raw field. Rows outside the dashboard `timeRange`,
   and null, NaN and infinite values are not used. A field with no value gives five
   nulls. The quartiles use linear interpolation.
 - Before mapping, fields that are not string, numeric, or time are stripped

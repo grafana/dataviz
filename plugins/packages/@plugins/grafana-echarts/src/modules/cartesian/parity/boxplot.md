@@ -62,6 +62,11 @@ it draws one box for each tag over the dashboard time range.
 - All boxes share one value axis, with the unit of the first number field. A
   field with a different unit and a much smaller range draws as a flat line.
   The time series of this plugin give each unit its own axis.
+- All boxes are one series, so they share one color: the color of the first raw
+  field. A color override on one raw field does not change its box. A color
+  override on the series name changes all boxes. The series name is the refId
+  when all boxes come from one query, and `Boxplot` when they come from more
+  than one query or the refId is empty.
 
 Unlike candlestick's OHLC convention, box plot has **no Grafana-native field
 convention**; the five-number mapping is defined entirely by this plugin's

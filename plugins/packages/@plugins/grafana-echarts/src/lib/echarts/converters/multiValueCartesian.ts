@@ -288,7 +288,8 @@ function resolveBoxplotSeries(
       categories: raw.map(({ field, frame }) => getFieldDisplayName(field, frame, frames) ?? ''),
       series: [
         {
-          name: frames[0].refId ?? 'Boxplot',
+          // The refId names the series only when all boxes come from one query. An empty refId is no name.
+          name: (new Set(raw.map(({ frame }) => frame.refId)).size === 1 && raw[0].frame.refId) || 'Boxplot',
           fields: [],
           rows: [],
           itemFields: raw.map(({ field }) => field),

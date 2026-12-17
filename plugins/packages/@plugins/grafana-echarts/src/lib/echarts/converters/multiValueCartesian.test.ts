@@ -224,6 +224,19 @@ describe('multiValueCartesianToEChartsOption', () => {
       });
     });
 
+    it.each([
+      { refIds: ['A', 'B'], name: 'Boxplot' },
+      { refIds: ['', ''], name: 'Boxplot' },
+      { refIds: [undefined, undefined], name: 'Boxplot' },
+      { refIds: ['B', 'B'], name: 'B' },
+    ])('names the calculated series $name for the refIds $refIds', ({ refIds, name }) => {
+      const frames = refIds.map((refId, i) =>
+        toDataFrame({ refId, fields: [{ name: `h${i}`, type: FieldType.number, values: [1, 2] }] })
+      );
+
+      expect(run(frames, 'boxplot')!.series[0].name).toBe(name);
+    });
+
     it('does not use the rows of a raw field that are outside the time range', () => {
       const frame = toDataFrame({
         fields: [
