@@ -27,20 +27,16 @@ export interface CursorSync {
 // Core tags the events of its uPlot panels `uplot`. Its panels ignore these events, because uPlot syncs them.
 // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/EventBusPlugin.tsx
 const UPLOT_TAG = 'uplot';
-// `EventBusPlugin` receives a clear through `throttleTime(50)`, before it ignores the `uplot` events. A `uplot` clear
-// just before the clear of this panel thus makes the core panels drop the clear of this panel. The second clear comes
-// after that time.
+// `EventBusPlugin` receives a clear through `throttleTime(50)`, before it ignores the `uplot` events. So core drops a clear
+// that comes just after another one. A core panel that had a hover also answers the clear of this panel with a `uplot`
+// clear, which the next core panels get first. It answers once in 100 ms, so a repeat after 60 ms gets to all of them.
 const CLEAR_REPEAT_MS = 60;
+const CLEAR_REPEATS = 3;
 
 // `u-over` is the uPlot element that gets the pointer events.
 // https://github.com/leeoniya/uPlot/blob/1.6.32/src/uPlot.js
-function isPointerOnUplot(): boolean {
-  for (const plot of document.getElementsByClassName('u-over')) {
-    if (plot.matches(':hover')) {
-      return true;
-    }
-  }
-  return false;
+function plotUnderPointer(): Element | undefined {
+  return [...document.getElementsByClassName('u-over')].find((plot) => plot.matches(':hover'));
 }
 
 export function connectCursorSync(
@@ -53,6 +49,8 @@ export function connectCursorSync(
   const own = new WeakSet<BusEvent>();
   // The last hover of another panel, until a clear ends it.
   let source: { origin: BusEvent['origin']; uplot: boolean; time: number } | null = null;
+  // The plot of each core panel that had a hover.
+  const plots = new Map<BusEvent['origin'], Element>();
   let frame = 0;
   let pending: number | null = null;
   let published = false;
@@ -70,7 +68,17 @@ export function connectCursorSync(
     frame = 0;
     if (pending != null) {
       published = true;
+      clearTimeout(repeat);
       publish(new DataHoverEvent({ point: { time: pending } }));
+    }
+  };
+
+  // A core panel under the pointer sets the cursors of all core panels, so it needs no clear of this panel.
+  const repeatClear = (left: number) => {
+    const plot = plotUnderPointer();
+    if (left > 0 && !(plot && [...plots.values()].includes(plot))) {
+      publish(new DataHoverClearEvent());
+      repeat = setTimeout(repeatClear, CLEAR_REPEAT_MS, left - 1);
     }
   };
 
@@ -81,22 +89,35 @@ export function connectCursorSync(
     if (published) {
       published = false;
       publish(new DataHoverClearEvent());
-      repeat = setTimeout(() => publish(new DataHoverClearEvent()), CLEAR_REPEAT_MS);
+      repeat = setTimeout(repeatClear, CLEAR_REPEAT_MS, CLEAR_REPEATS);
     }
   };
 
-  // A `uplot` hover is real only while the pointer is on a uPlot plot. uPlot keeps the last pointer event
+  // A `uplot` hover is real only while the pointer is on the plot of its panel. uPlot keeps the last pointer event
   // (`cursor.event`), so a core panel that had a hover publishes again the time that it gets from the bus. Core also
   // publishes the last hover of a panel after its clear, because `EventBusPlugin` throttles the two apart.
-  const isReal = (uplot: boolean) => !uplot || isPointerOnUplot();
+  const isReal = (uplot: boolean, origin: BusEvent['origin']) => {
+    if (!uplot) {
+      return true;
+    }
+    const plot = plotUnderPointer();
+    return plot != null && plot === (plots.get(origin) ?? plot);
+  };
 
   const hovers = eventBus.getStream(DataHoverEvent).subscribe((event) => {
     const time = event.payload?.point?.time;
     const uplot = event.tags?.has(UPLOT_TAG) === true;
-    if (isOwn(event) || typeof time !== 'number' || !Number.isFinite(time) || !isReal(uplot)) {
+    // A hover of core does not name its plot. Core publishes the first hover of a move in the pointer event on the plot,
+    // and the next ones from a timer.
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
+    const plot = uplot && window.event?.type === 'mousemove' ? plotUnderPointer() : undefined;
+    if (plot) {
+      plots.set(event.origin, plot);
+    }
+    if (isOwn(event) || typeof time !== 'number' || !Number.isFinite(time) || !isReal(uplot, event.origin)) {
       return;
     }
-    // Another panel has the pointer, so the second clear of this panel must not remove its time in core panels.
+    // Another panel has the pointer, so a repeated clear of this panel must not remove its time in core panels.
     clearTimeout(repeat);
     const sync = getSync();
     if (sync !== DashboardCursorSync.Off) {
@@ -106,13 +127,12 @@ export function connectCursorSync(
   });
 
   // A clear ends only the hover of its panel, because `EventBusPlugin` throttles the clear: the clear of the last panel
-  // can come after the first hover of the next panel. The uPlot panels move together, so each `uplot` clear ends a
-  // `uplot` hover.
+  // can come after the first hover of the next panel. Each clear also ends a `uplot` hover that is no longer real.
   const clears = eventBus.getStream(DataHoverClearEvent).subscribe((event) => {
     if (isOwn(event) || source == null) {
       return;
     }
-    if (event.origin === source.origin || (source.uplot && event.tags?.has(UPLOT_TAG) === true)) {
+    if (event.origin === source.origin || !isReal(source.uplot, source.origin)) {
       source = null;
       handlers.clear();
     }
@@ -123,7 +143,6 @@ export function connectCursorSync(
       if (getSync() === DashboardCursorSync.Off) {
         return;
       }
-      clearTimeout(repeat);
       pending = time;
       frame ||= requestAnimationFrame(flush);
     },
@@ -134,7 +153,7 @@ export function connectCursorSync(
         return;
       }
       const sync = getSync();
-      if (sync === DashboardCursorSync.Off || !isReal(source.uplot)) {
+      if (sync === DashboardCursorSync.Off || !isReal(source.uplot, source.origin)) {
         source = null;
         handlers.clear();
         return;

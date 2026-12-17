@@ -9,6 +9,7 @@ import { type Locator, type Page } from '@playwright/test';
 const CORE = 'core: Time series (All)';
 const CORE_HEATMAP = 'core: Heatmap (Single)';
 const ECHARTS = 'echarts: line (Single)';
+const HISTOGRAM = 'core: Histogram (no time axis)';
 // Longer than the throttle of core (100 ms), which publishes the last hover of a panel after its clear.
 const AFTER_THROTTLE_MS = 300;
 
@@ -34,12 +35,13 @@ const hover = async (page: Page, target: Locator) => {
 // A fast move to a place with no plot, as a user who leaves the panel.
 const leave = (page: Page) => page.mouse.move(0, 0);
 
-// A fast move across the plot and out of it. Core throttles its hover and its clear apart (100 ms), so it publishes
-// the last hover of the move after the clear.
-const sweepOut = async (page: Page, plot: Locator) => {
+// A fast move across the plot and out of it, to another plot or to a place with no plot. Core throttles its hover and
+// its clear apart (100 ms), so it publishes the last hover of the move after the clear.
+const sweepOut = async (page: Page, plot: Locator, to?: Locator) => {
   const box = (await plot.boundingBox())!;
+  const target = await to?.boundingBox();
   await page.mouse.move(box.x + box.width * 0.1, box.y + box.height / 2, { steps: 10 });
-  await leave(page);
+  await (target ? page.mouse.move(target.x + target.width / 2, target.y + target.height / 2) : leave(page));
 };
 
 const panelsOf = async (dashboardPage: DashboardPage) => {
@@ -66,6 +68,26 @@ test('a hover of a core panel draws the crosshair of the ECharts panel, and a le
   await sweepOut(page, core.locator('.u-over'));
   await expect(syncLine(echarts)).toBeHidden();
   // The line stays hidden after the last hover that core publishes after its clear.
+  await page.waitForTimeout(AFTER_THROTTLE_MS);
+  await expect(syncLine(echarts)).toBeHidden();
+});
+
+// The Histogram has a uPlot plot, but publishes no hover and no clear.
+test('a move from a core panel to a Histogram removes the crosshair of the ECharts panel', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 1500 });
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { core, echarts } = await panelsOf(dashboardPage);
+  const histogram = dashboardPage.getPanelByTitle(HISTOGRAM).locator.locator('.u-over');
+  await expect(histogram).toBeVisible();
+
+  await hover(page, core.locator('.u-over'));
+  await expect(syncLine(echarts)).toBeVisible();
+
+  await sweepOut(page, core.locator('.u-over'), histogram);
   await page.waitForTimeout(AFTER_THROTTLE_MS);
   await expect(syncLine(echarts)).toBeHidden();
 });

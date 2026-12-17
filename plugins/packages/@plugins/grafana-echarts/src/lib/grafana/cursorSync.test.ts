@@ -35,11 +35,18 @@ const hoverUplotPlot = () => {
   return () => plot.remove();
 };
 
+// Core publishes the first hover of a move in the pointer event on its plot.
+const moveOnPlot = (panel: EventBus, time: number) => {
+  window.addEventListener('mousemove', () => panel.publish(hover(time, ['uplot'])), { once: true });
+  window.dispatchEvent(new MouseEvent('mousemove'));
+};
+
 describe('connectCursorSync', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
+    document.body.replaceChildren();
   });
 
   describe('publish', () => {
@@ -95,15 +102,32 @@ describe('connectCursorSync', () => {
       expect(handlers.hover).not.toHaveBeenCalled();
     });
 
-    it('publishes the clear again after the clear window of core panels', () => {
+    it('publishes the clear three times again, each after the clear window of core panels', () => {
       const { cursorSync, other, published } = setup();
       cursorSync.hover(1);
       jest.advanceTimersByTime(FRAME_MS);
       cursorSync.clear();
+      // A hover that ends before its frame publishes nothing, so it does not stop the repeats.
+      cursorSync.hover(2);
+      cursorSync.clear();
       other.publish(hover(5, ['uplot']));
       jest.advanceTimersByTime(CLEAR_REPEAT_MS);
-
       expect(published()).toEqual([{ type: 'hover', time: 1 }, { type: 'clear' }, { type: 'clear' }]);
+
+      jest.advanceTimersByTime(10 * CLEAR_REPEAT_MS);
+      expect(published()).toHaveLength(5);
+    });
+
+    it('does not publish the clear again while the pointer is on a core panel', () => {
+      hoverUplotPlot();
+      const { cursorSync, other, published } = setup();
+      moveOnPlot(other, 5);
+      cursorSync.hover(1);
+      jest.advanceTimersByTime(FRAME_MS);
+      cursorSync.clear();
+      jest.advanceTimersByTime(10 * CLEAR_REPEAT_MS);
+
+      expect(published()).toEqual([{ type: 'hover', time: 1 }, { type: 'clear' }]);
     });
 
     it('does not publish the clear again when the panel or another panel shows a new time', () => {
@@ -184,11 +208,24 @@ describe('connectCursorSync', () => {
       const remove = hoverUplotPlot();
       const { handlers, other, third } = setup();
       other.publish(hover(6, ['uplot']));
+      // The late clear of the last core panel.
       third.publish(clear(['uplot']));
-      remove();
-
       expect(handlers.hover).toHaveBeenCalledWith(6, DashboardCursorSync.Tooltip);
+      expect(handlers.clear).not.toHaveBeenCalled();
+
+      remove();
+      third.publish(clear(['uplot']));
       expect(handlers.clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores the late hover of a core panel when the pointer is on the uPlot plot of another panel', () => {
+      const { handlers, other } = setup();
+      hoverUplotPlot();
+      moveOnPlot(other, 5);
+      hoverUplotPlot();
+      other.publish(hover(6, ['uplot']));
+
+      expect(handlers.hover.mock.calls).toEqual([[5, DashboardCursorSync.Tooltip]]);
     });
   });
 

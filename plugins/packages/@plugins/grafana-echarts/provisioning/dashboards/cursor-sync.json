@@ -125,6 +125,14 @@
         "tooltip": { "mode": "multi" },
         "legend": { "show": true }
       }
+    },
+    {
+      "id": 8,
+      "type": "histogram",
+      "title": "core: Histogram (no time axis)",
+      "gridPos": { "x": 0, "y": 27, "w": 12, "h": 8 },
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "panelId": 1, "refId": "A" }]
     }
   ],
   "schemaVersion": 41,
