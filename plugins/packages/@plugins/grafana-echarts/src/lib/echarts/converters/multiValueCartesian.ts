@@ -201,7 +201,7 @@ export function resolveMultiValueSources(ctx: ChartContext<MultiValueSeriesType>
     );
     return series.filter(({ name }) => !hidden.has(name));
   }
-  const frame = findCategoricalFrame(frames);
+  const frame = resolveCandlestickFrame(frames);
   const fields = frame && resolveMultiValueFields(frame, ctx.seriesType);
   return frame && fields ? [{ fields, rows: resolveRowIndices(frame, ctx.timeRange) }] : [];
 }
@@ -339,6 +339,20 @@ function resolveBoxplotSeries(
   };
 }
 
+/**
+ * The frame a candlestick reads. Several frames with a time field are joined on time, as the core candlestick
+ * does, so one candle can use fields from several queries. A time that a frame does not have gives a gap in the
+ * fields of that frame. If two frames have a field with the same name, the field of the first frame is used.
+ * The joined frame keeps the name of the first frame, so the legend name and its color override do not change.
+ * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/candlestick/fields.ts
+ */
+function resolveCandlestickFrame(frames: DataFrame[]): DataFrame | undefined {
+  const first = findCategoricalFrame(frames);
+  const timed = frames.filter((frame) => frame.fields.some(isTimeField));
+  const joined = timed.length > 1 ? outerJoinDataFrames({ frames: timed }) : undefined;
+  return joined ? { ...joined, name: first?.name } : first;
+}
+
 /** The fix steps for each candlestick data issue (#931). Rows are numbered from 1. */
 export const CANDLESTICK_ISSUE_MESSAGES = {
   'candlestick-time-missing': 'A candlestick needs a time field. Add a time field, or select another series type.',
@@ -360,7 +374,7 @@ export function getCandlestickDataIssue(ctx: ChartContext): ChartDataIssue | und
   if (!framesHaveTimeField(ctx.frames)) {
     return { reason: 'candlestick-time-missing', message: CANDLESTICK_ISSUE_MESSAGES['candlestick-time-missing'] };
   }
-  const frame = findCategoricalFrame(filterUnsupportedFields(ctx.frames));
+  const frame = resolveCandlestickFrame(filterUnsupportedFields(ctx.frames));
   const missing = CANDLESTICK_FIELDS.find((name) => !frame || !findNumericFieldByName(frame, name));
   if (!frame || missing) {
     return {
@@ -517,8 +531,8 @@ function buildBoxplots(
  * Convert Grafana frames into an ECharts multi-value cartesian chart: candlestick / boxplot.
  *
  * Each x position carries multiple aligned numeric dimensions instead of the
- * single value of line/bar. A candlestick uses only the first frame with a numeric
- * field (single-frame limitation shared with the categorical model). A boxplot
+ * single value of line/bar. A candlestick draws one series: several frames are joined
+ * on the time field (see `resolveCandlestickFrame`). A boxplot
  * draws one series for each frame. The context's
  * `seriesType` selects both the field mapping and the ECharts series type.
  *
@@ -542,7 +556,7 @@ export function multiValueCartesianToEChartsOption(
     return series.length > 0 ? { categories, series: buildBoxplots(series, ctx, zlevel) } : null;
   }
 
-  const frame = findCategoricalFrame(frames);
+  const frame = resolveCandlestickFrame(frames);
   if (!frame) {
     return null;
   }

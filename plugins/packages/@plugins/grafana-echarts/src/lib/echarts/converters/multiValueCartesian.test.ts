@@ -21,6 +21,7 @@ import {
   getCandlestickDataIssue,
   multiValueCartesianToEChartsOption,
   resolveMultiValueSeriesType,
+  resolveMultiValueSources,
 } from 'lib/echarts/converters/multiValueCartesian';
 import { type PanelOptions } from 'types';
 
@@ -162,6 +163,54 @@ describe('multiValueCartesianToEChartsOption', () => {
       });
 
       expect(run([frame], 'candlestick')).toBeNull();
+    });
+
+    describe('several frames (#481)', () => {
+      const part = (name: string, times: number[], fields: Record<string, number[]>): DataFrame =>
+        toDataFrame({
+          name,
+          fields: [
+            { name: 'time', type: FieldType.time, values: times },
+            ...Object.entries(fields).map(([field, values]) => ({ name: field, type: FieldType.number, values })),
+          ],
+        });
+
+      it('joins the fields of several queries on time into one candle series', () => {
+        const frames = [
+          part('A', [0, 60_000], { open: [10, 15], high: [20, 25] }),
+          part('B', [60_000, 120_000], { low: [12, 1], close: [22, 2] }),
+        ];
+        const range = timeRange(0, 120_000);
+        const result = run(frames, 'candlestick', range);
+
+        expect(result!.categories).toHaveLength(3);
+        expect(result!.series).toHaveLength(1);
+        // A time that one frame does not have gives a gap in the fields of that frame.
+        expect(result!.series[0]).toMatchObject({
+          name: 'A',
+          data: [
+            [10, null, null, 20],
+            [15, 22, 12, 25],
+            [null, 2, 1, null],
+          ],
+        });
+        expect(getCandlestickDataIssue(makeContext(frames, 'candlestick', range))).toBeUndefined();
+        expect(resolveMultiValueSources(makeContext(frames, 'candlestick', range))[0].rows).toEqual([0, 1, 2]);
+      });
+
+      it('uses the fields of the first frame when two frames have full OHLC fields', () => {
+        const second = part('ETH', [0, 60_000], { open: [1, 1], high: [2, 2], low: [0, 0], close: [1, 1] });
+        const result = run([ohlcFrame(), second], 'candlestick');
+
+        expect(result!.series).toHaveLength(1);
+        expect(result!.series[0]).toMatchObject({
+          name: 'BTC',
+          data: [
+            [10, 18, 5, 20],
+            [15, 22, 12, 25],
+          ],
+        });
+      });
     });
 
     it('places the series on the configured zlevel', () => {
