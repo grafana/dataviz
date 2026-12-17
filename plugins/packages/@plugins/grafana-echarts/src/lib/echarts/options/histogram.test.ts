@@ -5,6 +5,7 @@ import {
   dateTime,
   type DataFrame,
   type FieldConfig,
+  type FieldConfigSource,
   FieldMatcherID,
   FieldType,
   MappingType,
@@ -605,7 +606,7 @@ describe('histogram field settings', () => {
     });
 
     /** The count axis of a frame that has buckets, at a plot height of 330 px. */
-    const bucketAxisOf = (counts: Record<string, number[]>, fieldConfig = noOverrides) => {
+    const bucketAxisOf = (counts: Record<string, number[]>, fieldConfig: FieldConfigSource = noOverrides) => {
       const buckets = toDataFrame({
         fields: [
           { name: 'xMin', type: FieldType.number, values: [0, 1, 2] },
