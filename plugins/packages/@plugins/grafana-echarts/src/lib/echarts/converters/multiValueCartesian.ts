@@ -2,6 +2,7 @@ import {
   colorManipulator,
   type DataFrame,
   type Field,
+  FieldType,
   formatLabels,
   getFieldDisplayName,
   type GrafanaTheme2,
@@ -201,7 +202,7 @@ export function resolveMultiValueSources(ctx: ChartContext<MultiValueSeriesType>
     );
     return series.filter(({ name }) => !hidden.has(name));
   }
-  const frame = findCategoricalFrame(frames);
+  const frame = resolveCandlestickFrame(frames);
   const fields = frame && resolveMultiValueFields(frame, ctx.seriesType);
   return frame && fields ? [{ fields, rows: resolveRowIndices(frame, ctx.timeRange) }] : [];
 }
@@ -339,6 +340,73 @@ function resolveBoxplotSeries(
   };
 }
 
+/**
+ * `JoinNullMode` "retain": the join keeps `null`s and fills rows a frame does not have with `undefined`.
+ * The constant is `@grafana/data` internal (`joinDataFrames.d.ts`).
+ */
+const NULL_RETAIN = 1;
+
+/**
+ * The frame a candlestick reads. Several frames with a time field are joined on time, as the core candlestick
+ * does, so one candle can use fields from several queries. A time that a frame does not have gives a gap in the
+ * fields of that frame. If two frames have a field with the same name, the field of the first frame is used.
+ * The joined frame keeps the name of the first frame, so the legend name and its color override do not change.
+ * A joined row without an OHLC value is left out: the category axis has one slot for each row, so the times of
+ * a query on another time grid make the candles thin.
+ * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/candlestick/fields.ts
+ */
+function resolveCandlestickFrame(frames: DataFrame[]): DataFrame | undefined {
+  const first = findCategoricalFrame(frames);
+  const timed = frames.filter((frame) => frame.fields.some(isTimeField));
+  // Each frame gets a last field with its row numbers. The join sorts and removes rows, and the row numbers go
+  // with them, so this field gives the source row of each joined row.
+  const numbered = timed.map((frame) => ({
+    ...frame,
+    fields: [
+      ...frame.fields,
+      { name: '', type: FieldType.number, config: {}, values: Array.from({ length: frame.length }, (_, row) => row) },
+    ],
+  }));
+  // One null mode for all fields, so that a value and its row number come from the same source row.
+  const joined = timed.length > 1 ? outerJoinDataFrames({ frames: numbered, nullMode: () => NULL_RETAIN }) : undefined;
+  if (!joined) {
+    return first;
+  }
+  const ohlc = CANDLESTICK_FIELDS.map((name) => findNumericFieldByName(joined, name));
+  const rows = joined.fields[0].values.flatMap((_, row) =>
+    ohlc.some((field) => field?.values[row] != null) ? [row] : []
+  );
+  // The join puts the time field first, then the other fields of each frame in frame order. These are the
+  // indexes of the row number fields.
+  let end = 0;
+  const rowNumberIndexes = timed.map((frame) => (end += frame.fields.length));
+  return {
+    ...joined,
+    name: first?.name,
+    length: rows.length,
+    fields: joined.fields.flatMap((field, index) => {
+      if (rowNumberIndexes.includes(index)) {
+        return [];
+      }
+      const rowNumbers = joined.fields[rowNumberIndexes.find((rowNumberIndex) => rowNumberIndex > index)!];
+      return [
+        {
+          ...field,
+          values: rows.map((row): unknown => field.values[row]),
+          // A data link reads the row of the source frame, as core `regenerateLinksSupplier` (see `insertNulls.ts`).
+          // A time that the source frame does not have gives no row, so the value has no link.
+          getLinks:
+            field.getLinks &&
+            ((config) => {
+              const row: unknown = rowNumbers.values[rows[config.valueRowIndex!]];
+              return typeof row === 'number' ? field.getLinks!({ ...config, valueRowIndex: row }) : [];
+            }),
+        },
+      ];
+    }),
+  };
+}
+
 /** The fix steps for each candlestick data issue (#931). Rows are numbered from 1. */
 export const CANDLESTICK_ISSUE_MESSAGES = {
   'candlestick-time-missing': 'A candlestick needs a time field. Add a time field, or select another series type.',
@@ -360,7 +428,7 @@ export function getCandlestickDataIssue(ctx: ChartContext): ChartDataIssue | und
   if (!framesHaveTimeField(ctx.frames)) {
     return { reason: 'candlestick-time-missing', message: CANDLESTICK_ISSUE_MESSAGES['candlestick-time-missing'] };
   }
-  const frame = findCategoricalFrame(filterUnsupportedFields(ctx.frames));
+  const frame = resolveCandlestickFrame(filterUnsupportedFields(ctx.frames));
   const missing = CANDLESTICK_FIELDS.find((name) => !frame || !findNumericFieldByName(frame, name));
   if (!frame || missing) {
     return {
@@ -517,8 +585,8 @@ function buildBoxplots(
  * Convert Grafana frames into an ECharts multi-value cartesian chart: candlestick / boxplot.
  *
  * Each x position carries multiple aligned numeric dimensions instead of the
- * single value of line/bar. A candlestick uses only the first frame with a numeric
- * field (single-frame limitation shared with the categorical model). A boxplot
+ * single value of line/bar. A candlestick draws one series: several frames are joined
+ * on the time field (see `resolveCandlestickFrame`). A boxplot
  * draws one series for each frame. The context's
  * `seriesType` selects both the field mapping and the ECharts series type.
  *
@@ -542,7 +610,7 @@ export function multiValueCartesianToEChartsOption(
     return series.length > 0 ? { categories, series: buildBoxplots(series, ctx, zlevel) } : null;
   }
 
-  const frame = findCategoricalFrame(frames);
+  const frame = resolveCandlestickFrame(frames);
   if (!frame) {
     return null;
   }

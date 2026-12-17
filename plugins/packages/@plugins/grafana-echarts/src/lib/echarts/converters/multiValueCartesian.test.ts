@@ -21,6 +21,7 @@ import {
   getCandlestickDataIssue,
   multiValueCartesianToEChartsOption,
   resolveMultiValueSeriesType,
+  resolveMultiValueSources,
 } from 'lib/echarts/converters/multiValueCartesian';
 import { type PanelOptions } from 'types';
 
@@ -162,6 +163,124 @@ describe('multiValueCartesianToEChartsOption', () => {
       });
 
       expect(run([frame], 'candlestick')).toBeNull();
+    });
+
+    describe('several frames (#481)', () => {
+      const part = (name: string, times: number[], fields: Record<string, number[]>): DataFrame =>
+        toDataFrame({
+          name,
+          fields: [
+            { name: 'time', type: FieldType.time, values: times },
+            ...Object.entries(fields).map(([field, values]) => ({ name: field, type: FieldType.number, values })),
+          ],
+        });
+
+      it('joins the fields of several queries on time into one candle series', () => {
+        const frames = [
+          part('A', [0, 60_000], { open: [10, 15], high: [20, 25] }),
+          part('B', [60_000, 120_000], { low: [12, 1], close: [22, 2] }),
+        ];
+        const range = timeRange(0, 120_000);
+        const result = run(frames, 'candlestick', range);
+
+        expect(result!.categories).toHaveLength(3);
+        expect(result!.series).toHaveLength(1);
+        // A time that one frame does not have gives a gap in the fields of that frame.
+        expect(result!.series[0]).toMatchObject({
+          name: 'A',
+          data: [
+            [10, null, null, 20],
+            [15, 22, 12, 25],
+            [null, 2, 1, null],
+          ],
+        });
+        expect(getCandlestickDataIssue(makeContext(frames, 'candlestick', range))).toBeUndefined();
+        expect(resolveMultiValueSources(makeContext(frames, 'candlestick', range))[0].rows).toEqual([0, 1, 2]);
+      });
+
+      it('leaves out a joined row without an OHLC value, so a query on another time grid adds no slot', () => {
+        const range = timeRange(0, 120_000);
+        const average = part('B', [0, 30_000, 60_000, 90_000, 120_000], { ma: [1, 2, 3, 4, 5] });
+        const result = run([ohlcFrame(), average], 'candlestick', range);
+
+        expect(result!.categories).toEqual(['1970-01-01T00:00:00.000Z', '1970-01-01T00:01:00.000Z']);
+        expect(result!.series[0]).toMatchObject({
+          data: [
+            [10, 18, 5, 20],
+            [15, 22, 12, 25],
+          ],
+        });
+      });
+
+      it('gives the link supplier of a field the row of its source frame', () => {
+        const a = part('A', [10, 20, 30], { open: [1, 2, 3], high: [1, 2, 3] });
+        const b = part('B', [0, 10, 20], { low: [1, 2, 3], close: [1, 2, 3] });
+        const getLinks = jest.fn().mockReturnValue([]);
+        a.fields[1].getLinks = getLinks;
+        b.fields[2].getLinks = getLinks;
+        // ECharts order: [open, close, low, high]. The joined rows are the times 0, 10, 20, 30.
+        const [open, close] = resolveMultiValueSources(makeContext([a, b], 'candlestick'))[0].fields;
+
+        open.getLinks!({ valueRowIndex: 1 });
+        expect(getLinks).toHaveBeenLastCalledWith({ valueRowIndex: 0 });
+        close.getLinks!({ valueRowIndex: 1 });
+        expect(getLinks).toHaveBeenLastCalledWith({ valueRowIndex: 1 });
+        // Frame B has no row at the time 30, so its supplier is not called.
+        getLinks.mockClear();
+        expect(close.getLinks!({ valueRowIndex: 3 })).toEqual([]);
+        expect(getLinks).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        // The join keeps the last row of a time that repeats: open is 101 at the time 10.
+        { other: [10, 20], joinedRow: 0, sourceRow: 1 },
+        // With the same times in the two frames, the join keeps each row.
+        { other: [10, 10, 20], joinedRow: 0, sourceRow: 0 },
+        { other: [10, 10, 20], joinedRow: 1, sourceRow: 1 },
+      ])('gives the link supplier the row that gave the value when a time repeats (%o)', (testCase) => {
+        const a = part('A', [10, 10, 20], { open: [100, 101, 102], high: [1, 2, 3] });
+        const b = part('B', testCase.other, { low: testCase.other, close: testCase.other });
+        const getLinks = jest.fn().mockReturnValue([]);
+        a.fields[1].getLinks = getLinks;
+        const [open] = resolveMultiValueSources(makeContext([a, b], 'candlestick'))[0].fields;
+
+        expect(open.values[testCase.joinedRow]).toBe(a.fields[1].values[testCase.sourceRow]);
+        open.getLinks!({ valueRowIndex: testCase.joinedRow });
+        expect(getLinks).toHaveBeenLastCalledWith({ valueRowIndex: testCase.sourceRow });
+      });
+
+      it('gives each candle of a time that repeats its own source row, also after the join sorts the rows', () => {
+        // The two frames have the same times, not in time order. The two rows of the time 10 have the same value.
+        const times = [20, 10, 10];
+        const a = part('A', times, { open: [102, 100, 100], high: [1, 2, 3] });
+        const b = part('B', times, { low: times, close: times });
+        // The link target is the source row, so the two rows of the time 10 have different targets.
+        a.fields[1].getLinks = (config) => [
+          { href: `/row/${config.valueRowIndex}`, title: '', target: '_self', origin: a.fields[1] },
+        ];
+        const [open] = resolveMultiValueSources(makeContext([a, b], 'candlestick'))[0].fields;
+
+        expect(open.values).toEqual([100, 100, 102]);
+        expect([0, 1, 2].map((row) => open.getLinks!({ valueRowIndex: row })[0].href)).toEqual([
+          '/row/1',
+          '/row/2',
+          '/row/0',
+        ]);
+      });
+
+      it('uses the fields of the first frame when two frames have full OHLC fields', () => {
+        const second = part('ETH', [0, 60_000], { open: [1, 1], high: [2, 2], low: [0, 0], close: [1, 1] });
+        const result = run([ohlcFrame(), second], 'candlestick');
+
+        expect(result!.series).toHaveLength(1);
+        expect(result!.series[0]).toMatchObject({
+          name: 'BTC',
+          data: [
+            [10, 18, 5, 20],
+            [15, 22, 12, 25],
+          ],
+        });
+      });
     });
 
     it('places the series on the configured zlevel', () => {
