@@ -638,6 +638,14 @@ describe('histogram field settings', () => {
       expect((yAxis.axisLabel?.formatter as (value: number) => string)(0.54)).toBe('');
     });
 
+    // Regression: the tick step of these counts is below 1e-12, and the loop of the ticks did not end.
+    it('draws ticks for counts below 1e-12', () => {
+      const yAxis = bucketAxisOf({ count: [0, 1e-12, 0] });
+      expect(range(yAxis)).toEqual([undefined, 1.1e-12]);
+      expect(yAxis.axisTick?.customValues).toEqual([0, 2e-13, 4e-13, 6e-13, 8e-13, 1e-12]);
+      expect(labelsOf(yAxis).every((label) => label !== '')).toBe(true);
+    });
+
     it('does not count a hidden series for the pad', () => {
       const hideHigh = {
         defaults: {},
