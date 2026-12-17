@@ -3,6 +3,7 @@ import {
   DataFrameType,
   dateTime,
   type DataFrame,
+  type Field,
   type FieldConfig,
   FieldType,
   MappingType,
@@ -27,7 +28,13 @@ import { type ChartContext } from 'lib/echarts/charts/types';
 import { buildHistogramModel } from 'lib/echarts/converters/histogram';
 import { type TooltipModel } from 'lib/echarts/tooltip/types';
 import { type PanelOptions } from 'types';
-import { buildHistogramOption, getHistogramFill, getHistogramSchemeFill } from './histogram';
+import {
+  buildHistogramOption,
+  getHistogramFill,
+  getHistogramScheme,
+  getHistogramSchemeFill,
+  getHistogramTopRange,
+} from './histogram';
 import { buildPanelChartOption } from './panelOption';
 
 const theme = createTheme();
@@ -670,6 +677,18 @@ describe('getHistogramSchemeFill', () => {
     });
   });
 
+  it('puts the colors over the range of the axis when all bars have one height', () => {
+    const scheme = {
+      stops: [
+        [0, '#00ff00'],
+        [1, '#ff0000'],
+      ] as Array<[number, string]>,
+      discrete: false,
+      range: {},
+    };
+    expect(getHistogramSchemeFill(scheme, 50, [0, 10], [5, 5], toPx).stroke).toMatchObject({ y: 110, y2: 10 });
+  });
+
   it('draws a band for each threshold step, from the count of the step', () => {
     const scheme = {
       stops: [
@@ -688,6 +707,50 @@ describe('getHistogramSchemeFill', () => {
         { offset: 1, color: '#ff0000' },
       ],
     });
+  });
+});
+
+describe('getHistogramTopRange', () => {
+  // `[xMin, xMax, base, top, count]` rows of two fields.
+  const rows = [
+    [
+      [0, 1, 0, 2, 2],
+      [1, 2, 0, 4, 4],
+    ],
+    [
+      [0, 1, 0, 1, 1],
+      [1, 2, 0, 9, 9],
+    ],
+  ];
+
+  it('gives the lowest and the highest bar top of the shown fields', () => {
+    expect(getHistogramTopRange(rows, () => true)).toEqual([1, 9]);
+    expect(getHistogramTopRange(rows, (i) => i === 0)).toEqual([2, 4]);
+  });
+
+  it('reads more bars than a function call has arguments', () => {
+    const many = [Array.from({ length: 200_000 }, (_, j) => [j, j + 1, 0, j, j])];
+    expect(getHistogramTopRange(many, () => true)).toEqual([0, 199_999]);
+  });
+});
+
+describe('getHistogramScheme', () => {
+  const field = (custom: Record<string, unknown>): Field => ({
+    name: 'A',
+    type: FieldType.number,
+    values: [1],
+    config: { color: { mode: 'continuous-GrYlRd' }, custom },
+  });
+
+  it('gives the scheme of the gradient mode Scheme, also with a saved Symlog scale', () => {
+    const scheme = getHistogramScheme(field({ gradientMode: GraphGradientMode.Scheme }), theme);
+    expect(scheme?.stops.length).toBeGreaterThan(1);
+    const symlog = { gradientMode: GraphGradientMode.Scheme, scaleDistribution: { type: ScaleDistribution.Symlog } };
+    expect(getHistogramScheme(field(symlog), theme)).toEqual(scheme);
+  });
+
+  it('gives no scheme for another gradient mode', () => {
+    expect(getHistogramScheme(field({ gradientMode: GraphGradientMode.Hue }), theme)).toBeUndefined();
   });
 });
 

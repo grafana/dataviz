@@ -110,9 +110,7 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
   const axisStyle = getCartesianAxisStyle(theme);
   const countDisplay = getDisplay(model.counts[0], theme);
   const hoverOrder = getHoverOrder(model, rows, hidden);
-  // The range of the bar tops of the shown fields, as core `getDataRange`: the range of a scheme with no min or max.
-  const tops = rows.flatMap((fieldRows, i) => (hidden.has(model.names[i]) ? [] : fieldRows.map((row) => row[TOP])));
-  const topRange: [number, number] = [Math.min(...tops), Math.max(...tops)];
+  const topRange = getHistogramTopRange(rows, (i) => !hidden.has(model.names[i]));
   // One count axis for all series: each count field gets the unit of the first and one Placement, so the fields are
   // one unit group. The first Placement that is not Auto wins, and the first count field gives the other Axis
   // options. A count axis includes zero, as a bar axis.
@@ -150,7 +148,7 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
               styles[i],
               theme,
               hoverOrder[i],
-              getSchemeGradient(field, theme),
+              getHistogramScheme(field, theme),
               topRange
             ),
             // The x extent spans both bounds, and the y extent spans the base and the top of each bar.
@@ -301,6 +299,8 @@ function makeHistogramRenderItem(
   topRange: [number, number]
 ): CustomSeriesRenderItem {
   const { lineWidth } = style;
+  // The last scheme gradient: all bars of a draw have the same gradient, so one draw builds it one time.
+  let last: { key: string; value: ReturnType<typeof getHistogramSchemeFill> } | undefined;
   return (params, api) => {
     if (!Number(api.value(COUNT)) || !isRect(params.coordSys)) {
       return;
@@ -313,8 +313,13 @@ function makeHistogramRenderItem(
       // The count axis is linear, so the px of the counts 0 and 1 give the px of each count, and the axis range.
       const zero = api.coord([api.value(X_MIN), 0])[1];
       const step = api.coord([api.value(X_MIN), 1])[1] - zero;
-      const axisRange: [number, number] = [(plot.y + plot.height - zero) / step, (plot.y - zero) / step];
-      return getHistogramSchemeFill(scheme, style.fillOpacity, axisRange, topRange, (count) => zero + count * step);
+      const key = `${zero}|${step}|${plot.y}|${plot.height}`;
+      if (last?.key !== key) {
+        const axisRange: [number, number] = [(plot.y + plot.height - zero) / step, (plot.y - zero) / step];
+        const toPx = (count: number) => zero + count * step;
+        last = { key, value: getHistogramSchemeFill(scheme, style.fillOpacity, axisRange, topRange, toPx) };
+      }
+      return last.value;
     };
     const start = api.coord([api.value(X_MIN), api.value(TOP)]);
     const end = api.coord([api.value(X_MAX), api.value(BASE)]);
@@ -367,6 +372,37 @@ export function getHistogramFill(
     default:
       return { fill: getBarFillColor(color, fillOpacity), stroke: color };
   }
+}
+
+/**
+ * The range of the bar tops of the shown fields, as core `getDataRange`: the range of a scheme with no min or max.
+ * `shown` tells if the field at an index of `rows` is shown.
+ */
+export function getHistogramTopRange(rows: number[][][], shown: (index: number) => boolean): [number, number] {
+  let min = Infinity;
+  let max = -Infinity;
+  // A loop, not `Math.min(...tops)`: a spread of many buckets can exceed the call stack.
+  rows.forEach((fieldRows, i) => {
+    if (shown(i)) {
+      for (const row of fieldRows) {
+        min = Math.min(min, row[TOP]);
+        max = Math.max(max, row[TOP]);
+      }
+    }
+  });
+  return [min, max];
+}
+
+/**
+ * The scheme gradient of a count field (`getSchemeGradient`). The count axis is always linear, as core Histogram,
+ * so a Scale that the field has from another series type does not apply: a Symlog scale gives no scheme there.
+ */
+export function getHistogramScheme(field: Field, theme: GrafanaTheme2): SchemeGradient | undefined {
+  const config = getFieldConfigFromField(field);
+  return getSchemeGradient(
+    { ...field, config: { ...config, custom: { ...config.custom, scaleDistribution: undefined } } },
+    theme
+  );
 }
 
 /**
