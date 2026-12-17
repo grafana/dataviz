@@ -1,4 +1,6 @@
 import { VisibilityMode } from '@grafana/schema';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { getAxisCanvasEvents, getComponent } from 'test/panel';
 import {
   barRects,
   barTexts,
@@ -8,7 +10,9 @@ import {
   shortStateFrame,
   singleLaneFrame,
   startEndFrame,
+  statusGridFrame,
   stringsFrame,
+  timelineCanvasOptions,
 } from 'test/timelineCanvas';
 
 // State timeline core-parity claims, stated as counts and as differences between two
@@ -128,5 +132,33 @@ describe('state timeline value text', () => {
     const texts = barTexts((await renderTimeline([stringsFrame()])).seriesEvents);
     expect(texts).toContain('ERR');
     expect(texts.some((text) => text.includes('…') || text.includes('...'))).toBe(false);
+  });
+});
+
+describe('state timeline pages', () => {
+  it('shows the lanes of the selected page after a change of page', async () => {
+    const { container } = render(
+      getComponent(
+        [statusGridFrame()],
+        'custom',
+        timelineCanvasOptions({ perPage: 2 }),
+        undefined,
+        undefined,
+        'timeline'
+      )
+    );
+    const laneNames = async () =>
+      barTexts((await getAxisCanvasEvents(container)).axisEvents).filter((text) =>
+        ['api', 'db', 'cache'].includes(text)
+      );
+    expect(await laneNames()).toEqual(expect.arrayContaining(['api', 'db']));
+    expect(await laneNames()).not.toContain('cache');
+    fireEvent.click(screen.getByRole('button', { name: '2' }));
+    expect(await laneNames()).toEqual(['cache']);
+  });
+
+  it('shows no page buttons with no page size', async () => {
+    await renderTimeline([statusGridFrame()]);
+    expect(screen.queryByRole('navigation')).toBeNull();
   });
 });

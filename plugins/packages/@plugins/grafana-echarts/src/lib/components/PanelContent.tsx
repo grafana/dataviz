@@ -15,6 +15,7 @@ import { type InteractedRelationsView } from 'lib/echarts/relations/options/view
 import { ChartContent } from './ChartContent';
 import { DataIssueView } from './DataIssueView';
 import { resolveTimelineIndex } from './ChartTimeSlider';
+import { usePagination } from './hooks/usePagination';
 import { type PanelComponentProps } from './types';
 
 interface Props extends PanelComponentProps {
@@ -78,9 +79,13 @@ export const PanelContent: React.FC<Props> = ({
     [family, data.series, xField, theme, timeZone]
   );
 
+  // "Page size" of the timeline panels: the frames of the selected page, and the page buttons.
+  const isTimeline = family === 'timeline' || family === 'status-history';
+  const pagination = usePagination(frames, isTimeline ? options.perPage : undefined);
+
   const baseContext: ChartContext = useMemo(
     () => ({
-      frames,
+      frames: pagination.frames,
       annotations: data.annotations,
       queryRefIds,
       theme,
@@ -95,7 +100,7 @@ export const PanelContent: React.FC<Props> = ({
       replaceVariables,
     }),
     [
-      frames,
+      pagination.frames,
       data.annotations,
       queryRefIds,
       theme,
@@ -143,24 +148,28 @@ export const PanelContent: React.FC<Props> = ({
   }
 
   return (
-    <ChartContent
-      chartModule={chartModule}
-      chartContext={chartContext}
-      resolvedLegend={resolvedLegend}
-      isVizLegend={isVizLegend}
-      seriesType={seriesType}
-      timeline={timeline}
-      selectedTime={selectedTime}
-      onSelectTime={setPickedTime}
-      width={width}
-      height={height}
-      fieldConfig={fieldConfig}
-      timeZone={timeZone}
-      eventBus={eventBus}
-      onChangeTimeRange={onChangeTimeRange}
-      onFieldConfigChange={onFieldConfigChange}
-      onOptionsChange={onOptionsChange}
-      relationsViewRef={relationsViewRef}
-    />
+    <>
+      <ChartContent
+        chartModule={chartModule}
+        chartContext={chartContext}
+        resolvedLegend={resolvedLegend}
+        isVizLegend={isVizLegend}
+        seriesType={seriesType}
+        timeline={timeline}
+        selectedTime={selectedTime}
+        onSelectTime={setPickedTime}
+        width={width}
+        // The page buttons are below the chart and take their height from it, as core.
+        height={height - pagination.height}
+        fieldConfig={fieldConfig}
+        timeZone={timeZone}
+        eventBus={eventBus}
+        onChangeTimeRange={onChangeTimeRange}
+        onFieldConfigChange={onFieldConfigChange}
+        onOptionsChange={onOptionsChange}
+        relationsViewRef={relationsViewRef}
+      />
+      {pagination.element}
+    </>
   );
 };
