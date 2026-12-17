@@ -63,6 +63,7 @@ import { type NavPoints } from 'lib/echarts/touchNav';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { type DataLinkSupplier } from 'lib/grafana/dataLinks';
 import { type MarkerLegend } from 'lib/grafana/geo/legend';
+import { type RouteTrack } from 'lib/grafana/geo/routeTrack';
 import { type RepeaterCell } from 'lib/grafana/repeater/layout';
 import { type EChartsValueType, type FieldTypedDataFrame } from 'lib/grafana/types';
 import { type PanelOptions } from 'types';
@@ -498,6 +499,9 @@ export interface ChartModule {
 
   /** The legends of the map layers, in the lower left corner of the chart. Only geo implements it. */
   getMarkerLegends?(ctx: ChartContext): MarkerLegend[];
+
+  /** The rows of the map route layers, for the crosshair of the dashboard hover time. Only geo implements it. */
+  getRouteTracks?(ctx: ChartContext): RouteTrack[];
 
   /**
    * The timestamps this render can be stepped through, or `null` to draw no time slider —
