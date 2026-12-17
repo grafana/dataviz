@@ -31,10 +31,10 @@ numeric field into its own series.
 
 Fields are resolved by a case-insensitive name convention:
 
-| Series      | Field names (detection order)      | Fallback                            |
-| ----------- | ---------------------------------- | ----------------------------------- |
-| candlestick | `open`, `high`, `low`, `close`     | none — missing any field → `null`   |
-| boxplot     | `min`, `q1`, `median`, `q3`, `max` | first five numeric fields, in order |
+| Series      | Field names (detection order)      | Fallback                                     |
+| ----------- | ---------------------------------- | -------------------------------------------- |
+| candlestick | `open`, `high`, `low`, `close`     | none — missing any field → `null`            |
+| boxplot     | `min`, `q1`, `median`, `q3`, `max` | calculated from raw number fields, see below |
 
 - Each row becomes one item: the aligned dimension array
   (`field.values[row] ?? null` per field).
@@ -46,6 +46,15 @@ Fields are resolved by a case-insensitive name convention:
   repeats gets a number, from 2, so each name is unique. If no frame has the
   five fields, the frames are joined on their time or category field and drawn
   as one series.
+- If no number field has one of the five boxplot names, the data is **raw
+  values**. Each number field of all frames (a **`TimeSeriesMulti`** or
+  **`TimeSeriesWide`** response, or the Numeric kind) becomes one item of one
+  series: `[min, Q1, median, Q3, max]` of its values (`fiveNumberSummary`). The
+  category is the display name of the field, and the series name is the refId
+  when all frames have the same one, then `"Boxplot"`. The series has the color
+  of the first raw field. Rows outside the dashboard `timeRange`,
+  and null, NaN and infinite values are not used. A field with no value gives five
+  nulls. The quartiles use linear interpolation.
 - Before mapping, fields that are not string, numeric, or time are stripped
   (`filterUnsupportedFields`, `src/lib/grafana/filtering.ts`).
 
@@ -93,8 +102,9 @@ The chart draws on a **category** x-axis (one category per rendered row):
   series for each frame.
 - **Name-convention field mapping.** Candlestick requires `open`/`high`/`low`/
   `close` fields (returns `null` if any is missing). Boxplot has no Grafana-native
-  convention, so it uses `min`/`q1`/`median`/`q3`/`max` names or otherwise the
-  first five numeric fields — a plugin convention, not a spec.
+  convention, so it uses `min`/`q1`/`median`/`q3`/`max` names — a plugin
+  convention, not a spec. Without these names, it calculates the five values
+  from the raw number fields.
 - **Category axis, not a continuous time axis.** Even for time-based candlesticks
   the x-axis is categorical; time-range tracking is emulated by dropping
   out-of-range rows rather than pinning the axis extent.

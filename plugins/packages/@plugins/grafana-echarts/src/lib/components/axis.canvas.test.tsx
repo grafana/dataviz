@@ -1,5 +1,5 @@
 import { type DataFrame, DataFrameType, type Field, FieldType, toDataFrame } from '@grafana/data';
-import { AxisPlacement, ScaleDistribution } from '@grafana/schema';
+import { AxisColorMode, AxisPlacement, ScaleDistribution } from '@grafana/schema';
 import { render } from '@testing-library/react';
 import { type SeriesType } from 'editor/types';
 import { AXIS_ZLEVEL, normalizeCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
@@ -232,6 +232,28 @@ describe('Panel canvas axis renders', () => {
     });
   });
 
+  // Each axis field option at a value that is not the default (#1017).
+  it.each([
+    { name: 'axisCenteredZero', custom: { axisCenteredZero: true } },
+    { name: 'axisColorMode', custom: { axisColorMode: AxisColorMode.Series } },
+    { name: 'axisGridShow', custom: { axisGridShow: false } },
+    // The width 40 leaves a label box that cuts the 6 digit labels.
+    { name: 'axisWidth', custom: { axisWidth: 40 } },
+  ])('draws the y-axis with $name', async ({ custom }) => {
+    const field = generateNumberField('cpu', [100000, 200000, 300000, 100000]);
+    field.config.custom = custom;
+    const frame = toDataFrame({ fields: [generateTimeField(times), field] });
+
+    const { container } = render(getComponent([frame], 'line', { zLevel, animation: { enabled: false } }));
+
+    const { defaultEvents, seriesEvents, axisEvents } = await getAxisCanvasEvents(container);
+
+    expect(normalizeCanvasEvents(axisEvents)).toMatchCanvasSnapshot([...defaultEvents, ...seriesEvents], {
+      width,
+      height,
+    });
+  });
+
   // A Right field has its own axis and range, apart from the fields with its unit on the left axis (#915).
   it('right axis for one field of a shared unit', async () => {
     const frame = toDataFrame({
@@ -256,6 +278,22 @@ describe('Panel canvas axis renders', () => {
   it('right axis name and edge points', async () => {
     const field = generateNumberField('requests', [1, 3, 2, 4], undefined, AxisPlacement.Right);
     field.config.custom = { ...field.config.custom, axisLabel: 'Requests', showPoints: 'always', pointSize: 8 };
+    const frame = toDataFrame({ fields: [generateTimeField(times), field] });
+
+    const { container } = render(getComponent([frame], 'line', { zLevel, animation: { enabled: false } }));
+
+    const { defaultEvents, seriesEvents, axisEvents } = await getAxisCanvasEvents(container);
+
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
+  // "Axis > Width" with short tick labels (#997): each label is in a box, and the plot starts after the width.
+  it('axis width with short tick labels', async () => {
+    const field = generateNumberField('requests', [1, 3, 2, 4]);
+    field.config.custom = { axisWidth: 80 };
     const frame = toDataFrame({ fields: [generateTimeField(times), field] });
 
     const { container } = render(getComponent([frame], 'line', { zLevel, animation: { enabled: false } }));
