@@ -18,7 +18,7 @@ import { type CoreMapView } from 'lib/grafana/geo/view';
 import { BASEMAP_NAME } from './basemap';
 import { buildGeoJsonSeries } from './geojson';
 import { buildHeatmapHoverSeries, buildHeatmapLayer } from './heatmap';
-import { buildRouteSeries } from './route';
+import { buildRouteSeries, buildRouteTextSeries } from './route';
 import { WORLD_BOUNDING_COORDS, webMercator } from './projection';
 import { getMarkerSymbol } from './symbols';
 import { geoMarkerTooltip, type GeoTooltipContext } from './tooltip';
@@ -205,7 +205,9 @@ export function buildGeoOption(input: GeoMarkersInput): EChartGeoOption {
     }
   }
   for (const route of input.routes) {
-    series.push(buildRouteSeries(route, layerZ(route.layerIndex)));
+    const z = layerZ(route.layerIndex);
+    // OpenLayers draws the text of a style over its stroke.
+    series.push(buildRouteSeries(route, z), ...buildRouteTextSeries(route, z + 1));
   }
   return { geo: buildGeoComponent(input), series, ...(visualMap.length ? { visualMap } : {}) };
 }
