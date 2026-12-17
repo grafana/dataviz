@@ -531,7 +531,8 @@ describe('histogram field settings', () => {
         axisBorderShow: true,
       });
       expect(yAxis).toEqual(expect.objectContaining({ position: 'right', name: 'Requests' }));
-      expect(yAxis.axisLabel).toEqual(expect.objectContaining({ width: 80, color }));
+      // The label box of the width 80, for an axis with a name (`AXIS_WIDTH_SPACE` in `yAxes.ts`).
+      expect(yAxis.axisLabel).toEqual(expect.objectContaining({ width: 53, color }));
       expect(yAxis.splitLine?.show).toBe(false);
       // The line is on the axis side, not where x is 0.
       expect(yAxis.axisLine).toEqual({ show: true, onZero: false, lineStyle: { color } });

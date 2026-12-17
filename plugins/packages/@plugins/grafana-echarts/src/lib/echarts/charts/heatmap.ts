@@ -5,7 +5,13 @@ import { heatmapLayoutDefault } from 'lib/echarts/options/constants';
 import { DEFAULT_CHART_LEGEND } from 'lib/echarts/options/legend';
 import { getFieldValueFormatters } from 'lib/echarts/style';
 import { indexedFormatterResolver } from 'lib/echarts/tooltip/model';
-import { buildBinnedHeatmapLegendItems, buildBinnedHeatmapOption, getOverlayFrames } from './binnedHeatmap';
+import { type SyncedTooltip } from 'lib/echarts/tooltip/types';
+import {
+  buildBinnedHeatmapLegendItems,
+  buildBinnedHeatmapOption,
+  getBinnedHeatmapSyncedTooltip,
+  getOverlayFrames,
+} from './binnedHeatmap';
 import { buildMatrixHeatmapOption } from './matrixHeatmap';
 import {
   type ChartContext,
@@ -49,6 +55,15 @@ export const heatmapChartModule: ChartModule = {
   // as core Heatmap), which needs the item trigger. With an overlay, the axis trigger stays: it lists each
   // overlay series at the hovered time.
   singleTooltipOnly: (ctx) => getOverlayFrames(ctx).length === 0,
+
+  getSyncedTooltip(ctx: ChartContext<HeatmapSeriesType>) {
+    if ((ctx.options.heatmapLayout ?? heatmapLayoutDefault) === 'matrix') {
+      return undefined;
+    }
+    // Made at the first synced hover, not at each render.
+    let tooltip: SyncedTooltip | undefined;
+    return (time) => (tooltip ??= getBinnedHeatmapSyncedTooltip(ctx))(time);
+  },
 
   buildOption(
     ctx: ChartContext<HeatmapSeriesType>,

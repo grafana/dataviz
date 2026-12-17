@@ -30,7 +30,8 @@ The rendered tests of each option are in
 | X-axis labels minimum spacing          | `xTickLabelSpacing`: `axisLabel.interval` from the category width. Category x-axis only                                         | Supported     |
 | Show values (auto/always/never)        | `series.label` with the field display text. Auto labels bars only, with `labelLayout.hideOverlap`                               | Supported     |
 | Stacking (none/normal/percent)         | `stacking`; percent draws each stack as shares of its total. A per-field `stackSeries` override opts out                        | Supported     |
-| Group width, bar width                 | core defaults as `barCategoryGap` / `barGap`; `barWidth` sets a width in % of the category                                      | Partial       |
+| Group width                            | `groupWidth` as `barCategoryGap`, for two or more bars. No effect with `barWidth`, a field `barWidthFactor` or a time axis      | Supported     |
+| Bar width                              | core default as `barGap`; `barWidth` sets a width in % of the category, not of the slot in the group                            | Partial       |
 | Bar radius                             | `barRadius` in px, on the value end of unstacked bars and of the top stacked bar                                                | Partial       |
 | Highlight full area on hover           | `fullHighlight`: a `shadow` axis pointer on the category axis                                                                   | Supported     |
 | Color by field                         | `colorByField`: each bar takes the display color of that field in the same row                                                  | Supported     |

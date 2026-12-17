@@ -1,4 +1,6 @@
 import { type AbsoluteTimeRange } from '@grafana/data';
+import type { YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
+import { AXIS_OFFSET_STEP } from 'lib/echarts/axes/yAxes';
 import { type EChartsType } from 'lib/echarts/echarts';
 
 // Pan of the time range with a drag of the x-axis labels, as core time panels
@@ -63,4 +65,58 @@ export function msPerPixel(chart: EChartsType, x: number): number | null {
     return null;
   }
   return (b - a) / 100;
+}
+
+/**
+ * The index in `axes` of the y axis that has `[x, y]` on its labels, or `null`. `axes` is the y-axis list of the
+ * option that the chart draws. The point is beside the plot grid, at the height of the grid. The labels of an axis
+ * are the `AXIS_OFFSET_STEP` px on the side of the axis, moved out by the offset of the axis. The labels of the
+ * outer axis of a side go on to the edge of the chart, because a label can be wider than the step.
+ * Only a visible value or log axis on the left or the right has a pan (issue #559).
+ * https://echarts.apache.org/en/api.html#echartsInstance.containPixel
+ */
+export function yAxisAt(chart: EChartsType, axes: YAXisOption[], x: number, y: number): number | null {
+  const inGrid = (px: number) => chart.containPixel({ gridIndex: 0 }, [px, y]);
+  const center = chart.getWidth() / 2;
+  if (inGrid(x) || !inGrid(center)) {
+    return null;
+  }
+  const side = x < center ? 'left' : 'right';
+  const toGrid = side === 'left' ? 1 : -1;
+  const onSide = (axis: YAXisOption) =>
+    ((axis.type ?? 'value') === 'value' || axis.type === 'log') &&
+    (axis.position ?? 'left') === side &&
+    axis.axisLabel?.show !== false;
+  const index = axes.findIndex((axis) => {
+    if (!onSide(axis)) {
+      return false;
+    }
+    const offset = axis.offset ?? 0;
+    const near = x + toGrid * offset;
+    const outer = !axes.some((other) => onSide(other) && (other.offset ?? 0) > offset);
+    return !inGrid(near) && (outer || inGrid(near + toGrid * AXIS_OFFSET_STEP));
+  });
+  return index < 0 ? null : index;
+}
+
+/**
+ * The limits of y axis `yAxisIndex` after a drag of `dragPixels`: the values at the px of `limits`, moved by
+ * the drag. A drag down shows higher values. The scale of the axis converts the px, so a log axis moves in log
+ * space. `null` if the axis has no value at a px.
+ * https://echarts.apache.org/en/api.html#echartsInstance.convertFromPixel
+ */
+export function panValueLimits(
+  chart: EChartsType,
+  yAxisIndex: number,
+  limits: { min: number; max: number },
+  dragPixels: number
+): { min: number; max: number } | null {
+  const moved = (value: number) => {
+    const px = Number(chart.convertToPixel({ yAxisIndex }, value));
+    const next: unknown = chart.convertFromPixel({ yAxisIndex }, px - dragPixels);
+    return typeof next === 'number' && Number.isFinite(next) ? next : null;
+  };
+  const min = moved(limits.min);
+  const max = moved(limits.max);
+  return min === null || max === null ? null : { min, max };
 }
