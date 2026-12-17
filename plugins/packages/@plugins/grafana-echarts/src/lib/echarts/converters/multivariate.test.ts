@@ -1,4 +1,12 @@
-import { createTheme, type FieldConfigSource, FieldType, toDataFrame } from '@grafana/data';
+import {
+  createTheme,
+  FieldColorModeId,
+  type FieldConfig,
+  type FieldConfigSource,
+  FieldType,
+  ThresholdsMode,
+  toDataFrame,
+} from '@grafana/data';
 import { frameToMultivariate, seriesToWideFrame } from 'lib/echarts/converters/multivariate';
 
 const theme = createTheme();
@@ -66,6 +74,65 @@ describe('frameToMultivariate row names', () => {
     expect(items.map((item) => item.hidden)).toEqual([false, true, false]);
     expect(items[2].color).toBe(theme.visualization.getColorByName('red'));
     expect(items[0].color).not.toBe(items[2].color);
+  });
+});
+
+describe('frameToMultivariate color by value', () => {
+  const thresholds = {
+    mode: ThresholdsMode.Absolute,
+    steps: [
+      { value: -Infinity, color: 'green' },
+      { value: 50, color: 'red' },
+    ],
+  };
+  // `load` has the color config. `cpu` is the first axis, and has none.
+  const frame = (color: FieldConfig['color']) =>
+    toDataFrame({
+      fields: [
+        { name: 'host', type: FieldType.string, values: ['a', 'b', 'c'] },
+        { name: 'cpu', type: FieldType.number, values: [1, 2, 3] },
+        { name: 'load', type: FieldType.number, values: [10, 55, 100], config: { color, thresholds } },
+      ],
+    });
+  const colors = (color: FieldConfig['color'], colorByField?: string, fieldConfig?: FieldConfigSource) =>
+    frameToMultivariate([frame(color)], theme, fieldConfig, colorByField)!.items.map((item) => item.color);
+  const named = (name: string) => theme.visualization.getColorByName(name);
+  const palette = colors({ mode: FieldColorModeId.PaletteClassic }, 'load');
+
+  it('gives each row the threshold color of its value on the Color by field', () => {
+    expect(colors({ mode: FieldColorModeId.Thresholds }, 'load')).toEqual([named('green'), named('red'), named('red')]);
+  });
+
+  it('gives each row the color of a continuous scheme for its value on the Color by field', () => {
+    const [low, middle, high] = colors({ mode: FieldColorModeId.ContinuousGrYlRd }, 'load');
+    expect(new Set([low, middle, high]).size).toBe(3);
+    expect([low, middle, high]).not.toEqual(palette);
+  });
+
+  it('keeps the fixed color of a byName override on the name of a row', () => {
+    const fieldConfig: FieldConfigSource = {
+      defaults: {},
+      overrides: [
+        {
+          matcher: { id: 'byName', options: 'b' },
+          properties: [{ id: 'color', value: { mode: 'fixed', fixedColor: 'blue' } }],
+        },
+      ],
+    };
+    expect(colors({ mode: FieldColorModeId.Thresholds }, 'load', fieldConfig)).toEqual([
+      named('green'),
+      named('blue'),
+      named('red'),
+    ]);
+  });
+
+  it('keeps the palette colors when the scheme of the Color by field does not color by value', () => {
+    expect(palette).toEqual(frameToMultivariate([frame(undefined)], theme, undefined)!.items.map((item) => item.color));
+  });
+
+  it('uses the first number field when Color by is not set', () => {
+    // `cpu` has no by-value scheme, so the rows keep the palette colors.
+    expect(colors({ mode: FieldColorModeId.Thresholds })).toEqual(palette);
   });
 });
 

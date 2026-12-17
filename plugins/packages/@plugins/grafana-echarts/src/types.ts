@@ -267,7 +267,10 @@ export interface PanelOptions
   /** Name of the field that gives the categories of the x-axis (core Bar chart `xField`). See `applyXField`. */
   xField?: string;
 
-  /** Name of the field whose display color colors each bar (core Bar chart `colorByField`). */
+  /**
+   * Name of the field whose display color colors each bar (core Bar chart `colorByField`). On the multivariate
+   * panel, the name of the axis whose value colors each row (see `frameToMultivariate`).
+   */
   colorByField?: string;
 
   /** Highlight the full category on hover (core Bar chart `fullHighlight`). */

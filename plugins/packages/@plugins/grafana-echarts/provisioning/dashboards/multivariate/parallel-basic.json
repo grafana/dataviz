@@ -323,6 +323,57 @@
       ],
       "title": "Min and Max override on one axis (Speed)",
       "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Color by is Power, and the Color scheme is From thresholds. Each line takes the threshold color of its Power value: Team A (70) is orange, Team B (90) is red, Team C (50) is green. The legend shows the same colors.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 18 },
+      "id": 5,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "seriesType": "parallel",
+        "colorByField": "Power"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "team,Speed,Power,Range,Durability,Precision\nTeam A,80,70,60,90,55\nTeam B,60,90,50,70,80\nTeam C,70,50,85,60,95"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "Speed", "destinationType": "number" },
+              { "targetField": "Power", "destinationType": "number" },
+              { "targetField": "Range", "destinationType": "number" },
+              { "targetField": "Durability", "destinationType": "number" },
+              { "targetField": "Precision", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "Color by a field (Power, From thresholds)",
+      "type": "grafana-echartsmultivariate-panel"
     }
   ]
 }
