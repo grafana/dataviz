@@ -19,7 +19,7 @@
       "id": 1,
       "options": {
         "mode": "markdown",
-        "content": "Each panel sets the zoom and map controls (#510).\n\nCheck that the zoom buttons show only where the title says so. Scroll on each map: only the panels with mouse wheel zoom change the zoom. The map view options of #501 are not in this dashboard yet."
+        "content": "Each panel sets the zoom and map controls.\n\nCheck that the zoom buttons show only where the title says so. Scroll on each map: only the panels with mouse wheel zoom change the zoom. The map view options are not in this dashboard yet."
       }
     },
     {

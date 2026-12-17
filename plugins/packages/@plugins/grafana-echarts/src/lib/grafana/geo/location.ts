@@ -20,7 +20,8 @@ import { getGazetteer, type Gazetteer, type LonLat } from './gazetteer';
  * Differences from core:
  * - Positions are `[lon, lat]` pairs, not OpenLayers geometries (no `ol` dependency).
  * - The gazetteer is bundled and sync. Custom gazetteer URLs are not loaded.
- * - The `h3`, `wkt` and `geo` (geometry field) matchers of core are not ported.
+ * - Core has matchers for a field named `h3` or `wkt`, but no code reads them. They are not ported.
+ * - The `geo` (geometry field) matcher of core is not ported (#937).
  * - A geohash with a character outside the geohash alphabet gives no position. Core reads it as all bits set.
  * - A gazetteer URL and `airports.geojson` are not loaded. They give the warning "Gazetteer not found".
  */

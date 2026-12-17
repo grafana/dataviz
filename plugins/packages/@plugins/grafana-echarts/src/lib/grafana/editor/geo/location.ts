@@ -2,7 +2,7 @@ import { type Field, FieldType, type PanelOptionsEditorBuilder } from '@grafana/
 import { type FrameGeometrySource, FrameGeometrySourceMode, type MapLayerOptions } from '@grafana/schema';
 import { COUNTRIES_GAZETTEER_PATH, USA_STATES_GAZETTEER_PATH } from 'lib/grafana/geo/gazetteer';
 
-/** The location modes that `lib/grafana/geo/location.ts` reads. Core also has H3 and WKT (#384). */
+/** The location modes that `lib/grafana/geo/location.ts` reads: the modes of the core location editor. */
 const LOCATION_MODES = [
   { value: FrameGeometrySourceMode.Auto, label: 'Auto' },
   { value: FrameGeometrySourceMode.Coords, label: 'Coords' },
