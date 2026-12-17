@@ -353,6 +353,8 @@ export interface TimelineTooltipContext {
   timeZone: string;
   /** `samples` (status history) shows the sample time only, with no duration. */
   mode?: TimelineMode;
+  /** The All tooltip's sort and hide zeros. */
+  rowOptions?: TooltipRowOptions;
   /** Receives the hovered bar's content model; rendered by the React overlay. */
   tooltipSink?: TooltipSink;
 }

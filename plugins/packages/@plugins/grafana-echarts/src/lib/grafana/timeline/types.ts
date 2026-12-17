@@ -46,6 +46,10 @@ export interface TimelineSegment {
   end: number;
   /** Formatted value (`field.display`), the text drawn on the bar. */
   text: string;
+  /** Raw value, for the tooltip's hide zeros. */
+  value: unknown;
+  /** Numeric value from `field.display`, for the tooltip's sort. */
+  numeric: number;
   /** Value colour from `field.display`: the stroke and the tooltip swatch. */
   color: string;
   /** `color` with `custom.fillOpacity` applied. */

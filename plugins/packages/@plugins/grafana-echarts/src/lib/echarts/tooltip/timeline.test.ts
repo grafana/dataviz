@@ -1,4 +1,5 @@
 import { FieldType, toDataFrame } from '@grafana/data';
+import { SortOrder } from '@grafana/schema';
 import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { type TimelineModel } from 'lib/grafana/timeline/types';
 import {
@@ -17,6 +18,8 @@ const items: TimelineItem[] = [
       start: Date.UTC(2026, 0, 1, 10, 0),
       end: Date.UTC(2026, 0, 1, 11, 5),
       text: 'OK',
+      value: 'OK',
+      numeric: NaN,
       color: 'green',
       fillColor: 'green',
       textColor: 'white',
@@ -53,10 +56,12 @@ describe('buildTimelineTooltipModel', () => {
   });
 });
 
-const seg = (start: number, end: number, text: string, rowIndex: number) => ({
+const seg = (start: number, end: number, text: string, rowIndex: number, value: unknown = text) => ({
   start,
   end,
   text,
+  value,
+  numeric: Number(text),
   color: text === 'OK' ? 'green' : 'red',
   fillColor: 'x',
   textColor: 'white',
@@ -68,6 +73,20 @@ const multiModel: TimelineModel = {
   legendItems: [],
 };
 const at = (time: number) => [{ axisValue: time }] as unknown as TopLevelFormatterParams;
+const numberField = toDataFrame({
+  fields: [{ name: 'state', type: FieldType.number, values: [1] }],
+}).fields[0];
+const numericModel = (values: number[]): TimelineModel => ({
+  lanes: values.map((value, index) => ({
+    name: `L${index}`,
+    field: numberField,
+    lineWidth: 0,
+    segments: [seg(0, 10, String(value), 0, value)],
+  })),
+  legendItems: [],
+});
+const labelsAt = (model: TimelineModel, rowOptions?: { sort?: SortOrder; hideZeros?: boolean }): string[] =>
+  buildTimelineMultiTooltipModel(model, { timeZone: 'utc', rowOptions })(at(5)).rows.map((row) => row.label);
 
 describe('findTimelineSegment', () => {
   it('finds the bar that contains the time, with the end excluded', () => {
@@ -97,5 +116,27 @@ describe('buildTimelineMultiTooltipModel', () => {
   it('has no row for a lane with no state at that time', () => {
     const model = buildTimelineMultiTooltipModel(multiModel, { timeZone: 'utc' })(at(5));
     expect(model.rows.map((row) => row.label)).toEqual(['A']);
+  });
+
+  it('keeps the lane order with Sort None', () => {
+    expect(labelsAt(numericModel([10, 2]), { sort: SortOrder.None })).toEqual(['L0', 'L1']);
+  });
+
+  it('sorts numeric lanes by value, not by their text', () => {
+    expect(labelsAt(numericModel([-5, -10]), { sort: SortOrder.Ascending })).toEqual(['L1', 'L0']);
+    expect(labelsAt(numericModel([-5, -10]), { sort: SortOrder.Descending })).toEqual(['L0', 'L1']);
+  });
+
+  it('sorts string lanes by their text', () => {
+    const model: TimelineModel = {
+      lanes: [lane('A', [seg(0, 10, 'Zulu', 0)]), lane('B', [seg(0, 10, 'Alpha', 0)])],
+      legendItems: [],
+    };
+    expect(labelsAt(model, { sort: SortOrder.Ascending })).toEqual(['B', 'A']);
+    expect(labelsAt(model, { sort: SortOrder.Descending })).toEqual(['A', 'B']);
+  });
+
+  it('hides a lane whose value is zero', () => {
+    expect(labelsAt(numericModel([0, 2]), { hideZeros: true })).toEqual(['L1']);
   });
 });

@@ -16,6 +16,8 @@ const segment = (start: number, end: number, text: string) => ({
   start,
   end,
   text,
+  value: text,
+  numeric: NaN,
   color: 'green',
   fillColor: 'green',
   textColor: theme.colors.text.primary,

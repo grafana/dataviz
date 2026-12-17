@@ -1,14 +1,58 @@
+import { FieldType } from '@grafana/data';
+import { SortOrder } from '@grafana/schema';
 import { timeHeader } from './timeHeader';
 import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { fmtDuration } from 'lib/grafana/timeline/duration';
 import { type TimelineLane, type TimelineModel, type TimelineSegment } from 'lib/grafana/timeline/types';
-import { type TimelineTooltipContext, type TooltipModel } from 'lib/echarts/tooltip/types';
+import {
+  type TimelineTooltipContext,
+  type TooltipModel,
+  type TooltipRow,
+  type TooltipRowOptions,
+} from 'lib/echarts/tooltip/types';
 
 /** One drawn bar and the lane it belongs to, in series data order. */
 export interface TimelineItem {
   lane: TimelineLane;
   laneIndex: number;
   segment: TimelineSegment;
+}
+
+interface TimelineTooltipEntry {
+  lane: TimelineLane;
+  segment: TimelineSegment;
+  row: TooltipRow;
+}
+
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+const isNumericField = (lane: TimelineLane) =>
+  lane.field.type === FieldType.number || lane.field.type === FieldType.boolean || lane.field.type === FieldType.enum;
+
+/** Core sorts numeric fields by value, and all other fields by the displayed text. */
+function sortValue(segment: TimelineSegment, sort: SortOrder): number {
+  if (!Number.isNaN(segment.numeric)) {
+    return segment.numeric;
+  }
+  return sort === SortOrder.Descending ? Number.MIN_SAFE_INTEGER : Number.MAX_SAFE_INTEGER;
+}
+
+function orderTimelineRows(
+  entries: TimelineTooltipEntry[],
+  { sort, hideZeros }: TooltipRowOptions
+): TimelineTooltipEntry[] {
+  const rows = hideZeros ? entries.filter(({ segment }) => segment.value !== 0) : entries;
+  if (sort !== SortOrder.Ascending && sort !== SortOrder.Descending) {
+    return rows;
+  }
+  const numeric = rows.every(({ lane }) => isNumericField(lane));
+  const direction = sort === SortOrder.Ascending ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    const order = numeric
+      ? sortValue(a.segment, sort) - sortValue(b.segment, sort)
+      : collator.compare(a.segment.text, b.segment.text);
+    return order * direction;
+  });
 }
 
 /**
@@ -79,14 +123,15 @@ export function buildTimelineMultiTooltipModel(
     if (Number.isNaN(time)) {
       return { header: { label: '', value: '' }, rows: [] };
     }
-    const rows = model.lanes.flatMap((lane) => {
+    const rows = model.lanes.flatMap((lane): TimelineTooltipEntry[] => {
       const segment = findTimelineSegment(lane, time, cellWidth);
       if (!segment) {
         return [];
       }
       const source = { field: lane.field, rowIndex: segment.rowIndex };
-      return [{ color: segment.color, label: lane.name, value: segment.text, source }];
+      return [{ lane, segment, row: { color: segment.color, label: lane.name, value: segment.text, source } }];
     });
-    return { header: timeHeader(time, ctx.timeZone), rows };
+    const ordered = orderTimelineRows(rows, ctx.rowOptions ?? {});
+    return { header: timeHeader(time, ctx.timeZone), rows: ordered.map(({ row }) => row) };
   };
 }

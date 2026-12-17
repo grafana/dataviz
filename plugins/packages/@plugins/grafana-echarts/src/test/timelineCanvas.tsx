@@ -215,6 +215,20 @@ export const statusGridFrame = () => {
   });
 };
 
+/** A status grid with a lane whose value is zero, for the Hide zeros tooltip option. */
+export const zeroStatusGridFrame = () => {
+  const frame = statusGridFrame();
+  const [time, api, db, cache] = frame.fields;
+  return toDataFrame({
+    fields: [
+      { name: time.name, type: time.type, values: time.values },
+      { name: api.name, type: api.type, values: api.values, config: api.config },
+      { name: db.name, type: db.type, values: db.values.map(() => 0), config: db.config },
+      { name: cache.name, type: cache.type, values: cache.values, config: cache.config },
+    ],
+  });
+};
+
 /** Rows in `denseFrame`: more than the pixel width of the test grid. */
 export const DENSE_ROWS = 2000;
 

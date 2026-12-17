@@ -368,6 +368,8 @@ function buildSegments(
       start,
       end: mode === 'samples' ? start : next === values.length ? Math.max(rangeEnd, start) : times[next],
       text: display ? formattedValueToString(display) : String(value),
+      value,
+      numeric: display?.numeric ?? NaN,
       color,
       fillColor,
       textColor: theme.colors.getContrastText(fillColor, 3),

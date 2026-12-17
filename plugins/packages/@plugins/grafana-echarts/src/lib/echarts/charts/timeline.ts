@@ -123,7 +123,14 @@ export const timelineChartModule: ChartModule = {
       timelineMode(ctx) === 'samples'
         ? getSampleCellWidth(model, resolveTimelineOptions(ctx.options).colWidth)
         : undefined;
-    const produce = buildTimelineMultiTooltipModel(model, { timeZone: ctx.timeZone }, cellWidth);
+    const produce = buildTimelineMultiTooltipModel(
+      model,
+      {
+        timeZone: ctx.timeZone,
+        rowOptions: { sort: ctx.options.tooltip?.sort, hideZeros: ctx.options.tooltip?.hideZeros },
+      },
+      cellWidth
+    );
     return getSilentTooltipOption('axis', TooltipDisplayMode.Multi, produce, ctx.tooltipSink ?? NOOP_TOOLTIP_SINK);
   },
 

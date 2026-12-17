@@ -2463,7 +2463,7 @@
         "showValue": "always",
         "tooltip": {
           "mode": "multi",
-          "sort": "none",
+          "sort": "desc",
           "hideZeros": false
         }
       },
@@ -2554,7 +2554,7 @@
         "showValue": "always",
         "tooltip": {
           "mode": "multi",
-          "sort": "none",
+          "sort": "desc",
           "hideZeros": false
         }
       },
