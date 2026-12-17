@@ -35,6 +35,8 @@ export interface ResolvedAnnotation {
   id?: string;
   /** The dashboard of a saved annotation: the argument of `PanelContext.canEditAnnotations`. */
   dashboardUID?: string;
+  /** Set only for a cluster: the events that it joins (`clusterAnnotationMarks`). */
+  cluster?: ResolvedAnnotation[];
 }
 
 /** The annotation panel options (`options.annotations`) as the chart draws them. */
@@ -44,6 +46,8 @@ export interface AnnotationDisplay {
   /** `undefined` uses the default of the chart. 0 draws no band. */
   regionOpacity?: number;
   multiLane: boolean;
+  /** Join the markers that are near each other. As core, each `clustering` value more than 0 is on. */
+  clustering: boolean;
 }
 
 /**
@@ -116,13 +120,14 @@ export function countAnnotationLanes(frames: DataFrame[] | undefined): number {
  */
 export function readAnnotationDisplay(options: VizAnnotations | undefined): AnnotationDisplay {
   const multiLane = options?.multiLane === true;
+  const clustering = (options?.clustering ?? 0) > 0;
   const width = options?.lines?.width;
   const opacity = options?.regions?.opacity;
   const isOn = (value: number | undefined) => (value === undefined ? !multiLane : value > 0);
   if (!isOn(width) || !isOn(opacity)) {
-    return { lineWidth: 0, regionOpacity: 0, multiLane };
+    return { lineWidth: 0, regionOpacity: 0, multiLane, clustering };
   }
-  return { lineWidth: width, regionOpacity: opacity, multiLane };
+  return { lineWidth: width, regionOpacity: opacity, multiLane, clustering };
 }
 
 /** Core's filter of the frames that draw on the x axis (`getXAnnotationFrames`). */

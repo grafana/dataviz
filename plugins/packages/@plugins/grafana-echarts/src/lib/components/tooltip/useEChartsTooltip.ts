@@ -258,6 +258,8 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
  *   on `globalout`. Skipped entirely in proximity mode, where `mousemove` owns
  *   show *and* hide.
  * - ZRender `globalout` (cursor leaves the canvas) → hide immediately.
+ * - The tooltip of an annotation marker hides after {@link HIDE_DELAY_MS} in each case, and `hold`
+ *   keeps it open while the pointer is on it, so the user can use it without a pin, as core.
  * A pinned tooltip ignores all hover updates until dismissed.
  *
  * Proximity mode: when {@link EChartsTooltipOptions.series} is supplied, hover
@@ -325,6 +327,36 @@ export function useEChartsTooltip(
       hideTimerRef.current = null;
     }
   }, []);
+
+  const scheduleHide = useCallback(() => {
+    // A pending hide keeps its time: a move across data elements does not delay the hide of a marker tooltip.
+    if (hideTimerRef.current != null) {
+      return;
+    }
+    hideTimerRef.current = setTimeout(() => {
+      hideTimerRef.current = null;
+      update({ visible: false });
+    }, HIDE_DELAY_MS);
+  }, [update]);
+
+  /** True while the tooltip shows an annotation: the pointer can go onto that tooltip (`hold`), as core. */
+  const showsAnnotation = useCallback(
+    () => latestRef.current.visible && latestRef.current.model?.annotation != null,
+    [latestRef]
+  );
+
+  // The pointer is on the tooltip (`held`), or left it. The tooltip of an annotation is under its marker and
+  // stays open while the pointer is on it, as the tooltip of core `AnnotationMarker`. A pinned tooltip stays.
+  const hold = useCallback<EChartsTooltipController['hold']>(
+    (held) => {
+      if (held) {
+        cancelHide();
+      } else if (!latestRef.current.pinned) {
+        scheduleHide();
+      }
+    },
+    [cancelHide, latestRef, scheduleHide]
+  );
 
   /**
    * Move the emphasised datapoint to `hit` (or clear it), returning whether it
@@ -604,6 +636,12 @@ export function useEChartsTooltip(
         if (axisTriggered) {
           return;
         }
+        // The pointer can be on its way from a marker to the tooltip of its annotation, so that
+        // tooltip hides after the delay.
+        if (showsAnnotation()) {
+          scheduleHide();
+          return;
+        }
         // Nothing within the focus band. Core shows no Single tooltip here, and
         // hiding immediately (rather than after HIDE_DELAY_MS) is right because
         // the cursor is still inside the plot — there is no gap to bridge.
@@ -637,6 +675,12 @@ export function useEChartsTooltip(
         return;
       }
       focusPoint(null);
+      // The tooltip of an annotation is over the canvas, so a move onto it also leaves the canvas.
+      // It hides after the delay, and `hold` cancels the hide when the pointer is on the tooltip.
+      if (showsAnnotation()) {
+        scheduleHide();
+        return;
+      }
       cancelHide();
       update({ visible: false });
     };
@@ -694,17 +738,6 @@ export function useEChartsTooltip(
         return;
       }
       scheduleHide();
-    };
-
-    const scheduleHide = () => {
-      // A pending hide keeps its time: a move across data elements does not delay the hide of a marker tooltip.
-      if (hideTimerRef.current != null) {
-        return;
-      }
-      hideTimerRef.current = setTimeout(() => {
-        hideTimerRef.current = null;
-        update({ visible: false });
-      }, HIDE_DELAY_MS);
     };
 
     /**
@@ -896,7 +929,7 @@ export function useEChartsTooltip(
       }
       cancelHide();
     };
-  }, [chart, containerRef, cancelHide, focusPoint, latestRef, update]);
+  }, [chart, containerRef, cancelHide, focusPoint, latestRef, scheduleHide, showsAnnotation, update]);
 
   usePinnedDismiss(state.pinned, dismiss, containerRef);
 
@@ -917,5 +950,5 @@ export function useEChartsTooltip(
     [containerRef]
   );
 
-  return { state, sink, reportTrigger, dismiss, pinAt, showSynced, hideSynced };
+  return { state, sink, reportTrigger, dismiss, hold, pinAt, showSynced, hideSynced };
 }

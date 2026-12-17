@@ -1,6 +1,6 @@
 import { type DataFrame, DataTopic, FieldType, toDataFrame } from '@grafana/data';
 import { type VizAnnotations } from '@grafana/schema';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
 import { type CanvasRenderingContext2DEvent } from 'jest-canvas-mock';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
@@ -8,8 +8,8 @@ import { getChart, SERIES_ZLEVEL } from 'test/canvas';
 import { getCanvasEvents, getComponent } from 'test/panel';
 
 // Claims about the core annotation panel options (`options.annotations`) on the cartesian panel,
-// read from the drawn primitives: the line width, the band opacity, "Hide lines and areas" and
-// "Enable multi-row annotations". The baselines are in `annotation-options.canvas.test.tsx`.
+// read from the drawn primitives: the line width, the band opacity, "Hide lines and areas",
+// "Enable multi-row annotations" and "Enable annotation clustering". The baselines are in `annotation-options.canvas.test.tsx`.
 
 const times = [1783137094497, 1783140694497, 1783144294497, 1783147894497];
 
@@ -105,13 +105,18 @@ const markerRects = (chart: EChartsType): BoundingRect[] => {
   return Array.from({ length: data.count() }, (_, index) => data.getItemGraphicEl(index).getBoundingRect());
 };
 
-/** The y of the bottom edge of the plot, from the grid rect of the chart model. */
-const plotBottom = (chart: EChartsType) => {
+/** The grid rect of the chart model: the plot without its axes. */
+const plotRect = (chart: EChartsType) => {
   // ECharts' model internals are not part of the public typings.
   const model = chart as unknown as {
     getModel: () => { getComponent: (type: string) => { coordinateSystem: { getRect: () => BoundingRect } } };
   };
-  const rect = model.getModel().getComponent('grid').coordinateSystem.getRect();
+  return model.getModel().getComponent('grid').coordinateSystem.getRect();
+};
+
+/** The y of the bottom edge of the plot. */
+const plotBottom = (chart: EChartsType) => {
+  const rect = plotRect(chart);
   return rect.y + rect.height;
 };
 
@@ -178,6 +183,65 @@ describe('multi-row annotations', () => {
   });
 });
 
+// Three points of one annotation query. The first two are 5 min from each other: about 10 px in the
+// 3 h range of the 400 px panel. The third is more than 2 h after them.
+const nearPointsFrame = toDataFrame({
+  meta: { dataTopic: DataTopic.Annotations },
+  fields: [
+    { name: 'time', type: FieldType.time, values: [1783139000000, 1783139300000, 1783147000000] },
+    { name: 'color', type: FieldType.string, values: ['red', 'blue', 'green'] },
+  ],
+});
+
+describe('annotation clustering', () => {
+  it('draws a marker and a line for each point when the option is off', async () => {
+    const { chart, widths, bandAlphas } = await renderAnnotations({ clustering: -1 }, [nearPointsFrame]);
+    expect(markerRects(chart)).toHaveLength(3);
+    expect(widths).toEqual([2, 2, 2]);
+    expect(bandAlphas).toEqual([]);
+  });
+
+  it('joins the two points that are near each other into one region ("Enable annotation clustering")', async () => {
+    const { chart, widths, bandAlphas } = await renderAnnotations({ clustering: 24 }, [nearPointsFrame]);
+    const [cluster, point] = markerRects(chart);
+    expect(markerRects(chart)).toHaveLength(2);
+    // The cluster is a 5 px bar from the first point to the second. The other point keeps its 10 px triangle.
+    expect(cluster.height).toBe(5);
+    expect(cluster.width).toBeGreaterThan(5);
+    expect(cluster.width).toBeLessThan(24);
+    expect(point.width).toBe(10);
+    // A line at each edge of the cluster and a band between them, and the line of the other point.
+    expect(widths).toEqual([2, 2, 2]);
+    expect(bandAlphas).toEqual([0.1]);
+  });
+
+  it('joins the markers by their distance in the plot, as core, not in the chart with its value axes', async () => {
+    const plot = plotRect((await renderAnnotations(undefined, [pointFrame])).chart);
+    // The value axis takes a part of the 400 px chart, so 23 px of the plot are less than 24 px of the chart.
+    expect(plot.width).toBeLessThan(380);
+    const gap = (23 / plot.width) * (times[3] - times[0]);
+    const frame = toDataFrame({
+      meta: { dataTopic: DataTopic.Annotations },
+      fields: [{ name: 'time', type: FieldType.time, values: [1783139000000, 1783139000000 + gap] }],
+    });
+    const { chart } = await renderAnnotations({ clustering: 24 }, [frame]);
+    // The chart reads the grid width after its first draw, and then joins the markers.
+    await waitFor(() => expect(markerRects(chart)).toHaveLength(1));
+  });
+
+  it('draws the cluster of two annotations at one time as a 5 px bar at that time, as core', async () => {
+    const sameTimeFrame = toDataFrame({
+      meta: { dataTopic: DataTopic.Annotations },
+      fields: [{ name: 'time', type: FieldType.time, values: [1783139000000, 1783139000000] }],
+    });
+    const [triangle] = markerRects((await renderAnnotations({ clustering: -1 }, [sameTimeFrame])).chart);
+    const bars = markerRects((await renderAnnotations({ clustering: 24 }, [sameTimeFrame])).chart);
+    expect(bars).toHaveLength(1);
+    expect(bars[0].width).toBe(5);
+    expect(bars[0].x + bars[0].width / 2).toBeCloseTo(triangle.x + triangle.width / 2, 5);
+  });
+});
+
 describe('candlestick annotation options', () => {
   // OHLC rows at the times of `seriesFrame`.
   const ohlcFrame = toDataFrame({
@@ -191,17 +255,23 @@ describe('candlestick annotation options', () => {
     ],
   });
 
-  const renderCandles = async (annotations: VizAnnotations) => {
+  const renderCandles = async (annotations: VizAnnotations, frames = [pointFrame, regionFrame]) => {
     const { container } = render(
       getComponent(
         [ohlcFrame],
         'candlestick',
         { zLevel: { series: SERIES_ZLEVEL }, animation: { enabled: false }, editorMode: 'advanced', annotations },
-        { annotations: [pointFrame, regionFrame] }
+        { annotations: frames }
       )
     );
-    return dashedStrokes((await getCanvasEvents(container)).defaultEvents);
+    const strokes = dashedStrokes((await getCanvasEvents(container)).defaultEvents);
+    return { ...strokes, markers: markerRects(getChart(container).chart!) };
   };
+
+  it('joins the two points at one candle into one marker ("Enable annotation clustering")', async () => {
+    expect((await renderCandles({ clustering: -1 }, [nearPointsFrame])).markers).toHaveLength(3);
+    expect((await renderCandles({ clustering: 24 }, [nearPointsFrame])).markers).toHaveLength(2);
+  });
 
   it('reads the line width and the band opacity', async () => {
     const { widths, bandAlphas } = await renderCandles({ lines: { width: 4 }, regions: { opacity: 0.3 } });

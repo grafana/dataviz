@@ -39,7 +39,7 @@ exposes no per-field mapping or candlestick-specific styling in the editor.
 | Annotations: points and regions           | `data.annotations` at the nearest candle                           | Partial       |
 | Annotations: Hide lines and areas         | `options.annotations` lines and bands                              | Supported     |
 | Annotations: Enable multi-row annotations | `options.annotations.multiLane` hides the lines and bands, as core | Partial       |
-| Annotations: Enable annotation clustering | none                                                               | Not supported |
+| Annotations: Enable annotation clustering | `options.annotations.clustering`, by the distance between candles  | Partial       |
 | —                                         | `editorMode` radio (Default / Advanced tiers)                      | ECharts-only  |
 | —                                         | Advanced: `animation.enabled` (off by default)                     | Advanced      |
 
@@ -63,9 +63,12 @@ Color), matching core Candlestick which uses the timeseries graph field config.
   the nearest candle. A region with both edges nearest to one candle is one line.
   Marks before the first candle or after the last candle do not draw, and regions are
   clipped to the candles. Boxplot draws no annotations. The candlestick draws the
-  markers under the plot (a triangle for a point, a bar for a region), but no annotation tooltip. The annotation options (line width,
-  band opacity, multi-row) apply to the lines and bands as on the time axis
-  ([timeseries.md](./timeseries.md)). Tests:
+  markers under the plot (a triangle for a point, a bar for a region). A hover on a marker
+  shows the annotation tooltip of the time axis, with the time of the annotation and not
+  the time of its candle. The tooltip of a cluster shows each of its annotations. The
+  annotation options (line width, band opacity, multi-row, clustering) apply as on the time
+  axis ([timeseries.md](./timeseries.md)). Tests:
+  [marker tooltip](../../../lib/components/annotation-markers.integration.test.tsx),
   [canvas baseline](../../../lib/components/annotations.canvas.test.tsx),
   [integration](../../../lib/components/annotations.integration.test.tsx),
   [options integration](../../../lib/components/annotation-options.integration.test.tsx). Dashboard:

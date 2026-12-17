@@ -871,6 +871,124 @@
       ],
       "title": "Core Time series \u2014 data links of an annotation frame",
       "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "\"Enable annotation clustering\" is on (`options.annotations.clustering` is 24). Query B gives an annotation frame. Its three rollouts from 02:00 to 02:12 are near each other, so they draw as one orange region with one bar marker. The backup region (05:00 to 05:20) and the check at 05:25 also draw as one region. The restart at 04:00 keeps its line and its triangle. A hover on a cluster marker shows the number of annotations, the time range, and each annotation. A narrower panel joins more markers. Compare with the core Time series panel at the right.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 60
+      },
+      "id": 13,
+      "options": {
+        "seriesType": "line",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "annotations": {
+          "clustering": 24
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,cpu\n2021-01-01T00:00:00Z,40.0\n2021-01-01T01:00:00Z,59.4\n2021-01-01T02:00:00Z,49.1\n2021-01-01T03:00:00Z,24.9\n2021-01-01T04:00:00Z,23.7\n2021-01-01T05:00:00Z,47.5\n2021-01-01T06:00:00Z,59.8"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "B",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"meta\": {\"dataTopic\": \"annotations\"}, \"fields\": [{\"name\": \"time\", \"type\": \"time\", \"values\": [1609466400000, 1609466700000, 1609467120000, 1609473600000, 1609477200000, 1609478700000]}, {\"name\": \"timeEnd\", \"type\": \"time\", \"values\": [null, null, null, null, 1609478400000, null]}, {\"name\": \"isRegion\", \"type\": \"boolean\", \"values\": [false, false, false, false, true, false]}, {\"name\": \"color\", \"type\": \"string\", \"values\": [\"orange\", \"orange\", \"orange\", \"orange\", \"purple\", \"purple\"]}, {\"name\": \"title\", \"type\": \"string\", \"values\": [\"Rollout\", \"Rollout\", \"Rollout\", \"Restart\", \"Backup\", \"Backup check\"]}, {\"name\": \"text\", \"type\": \"string\", \"values\": [\"Rollout to zone a\", \"Rollout to zone b\", \"Rollout to zone c\", \"Restart of the API\", \"Backup window\", \"Check of the backup\"]}, {\"name\": \"tags\", \"type\": \"other\", \"values\": [[\"release\"], [\"release\"], [\"release\"], [\"ops\"], [\"ops\"], [\"ops\"]]}]}]"
+        }
+      ],
+      "title": "ECharts line \u2014 annotation clustering",
+      "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Core Time series panel with the same data, annotations and annotation options, for parity.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 60
+      },
+      "id": 14,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "annotations": {
+          "clustering": 24
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "time,cpu\n2021-01-01T00:00:00Z,40.0\n2021-01-01T01:00:00Z,59.4\n2021-01-01T02:00:00Z,49.1\n2021-01-01T03:00:00Z,24.9\n2021-01-01T04:00:00Z,23.7\n2021-01-01T05:00:00Z,47.5\n2021-01-01T06:00:00Z,59.8"
+        },
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "B",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"meta\": {\"dataTopic\": \"annotations\"}, \"fields\": [{\"name\": \"time\", \"type\": \"time\", \"values\": [1609466400000, 1609466700000, 1609467120000, 1609473600000, 1609477200000, 1609478700000]}, {\"name\": \"timeEnd\", \"type\": \"time\", \"values\": [null, null, null, null, 1609478400000, null]}, {\"name\": \"isRegion\", \"type\": \"boolean\", \"values\": [false, false, false, false, true, false]}, {\"name\": \"color\", \"type\": \"string\", \"values\": [\"orange\", \"orange\", \"orange\", \"orange\", \"purple\", \"purple\"]}, {\"name\": \"title\", \"type\": \"string\", \"values\": [\"Rollout\", \"Rollout\", \"Rollout\", \"Restart\", \"Backup\", \"Backup check\"]}, {\"name\": \"text\", \"type\": \"string\", \"values\": [\"Rollout to zone a\", \"Rollout to zone b\", \"Rollout to zone c\", \"Restart of the API\", \"Backup window\", \"Check of the backup\"]}, {\"name\": \"tags\", \"type\": \"other\", \"values\": [[\"release\"], [\"release\"], [\"release\"], [\"ops\"], [\"ops\"], [\"ops\"]]}]}]"
+        }
+      ],
+      "title": "Core Time series \u2014 annotation clustering",
+      "type": "timeseries"
     }
   ],
   "refresh": "",

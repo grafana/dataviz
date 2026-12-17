@@ -73,6 +73,8 @@ export interface EChartsTooltipController {
   reportTrigger: (trigger: EChartsTooltipTrigger) => void;
   /** Dismiss a pinned tooltip (used by the overlay's close affordances). */
   dismiss: () => void;
+  /** The pointer is on the tooltip (`true`), or left it. Keeps the tooltip of an annotation open under the pointer. */
+  hold: (held: boolean) => void;
   /**
    * Pin the tooltip beside the canvas pixel `offset`, as a click there (touch gestures). With no `target`, the
    * tooltip pins the item that the last hover found.

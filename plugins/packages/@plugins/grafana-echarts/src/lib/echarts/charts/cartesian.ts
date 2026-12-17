@@ -48,7 +48,11 @@ import {
 } from 'lib/echarts/converters/timeSeries';
 import { getCartesianGrid, getTimeCartesianGrid, OUTER_BOUNDS_GRID, X_AXIS_SPACE } from 'lib/echarts/grid/grid';
 import { buildAnnotationMarkerSeries } from 'lib/echarts/options/annotationMarkers';
-import { buildAnnotationSeries, toCategoryAnnotationMarks } from 'lib/echarts/options/annotations';
+import {
+  buildAnnotationSeries,
+  clusterAnnotationMarks,
+  toCategoryAnnotationMarks,
+} from 'lib/echarts/options/annotations';
 import { AXIS_FONT_SIZE } from 'lib/echarts/options/base';
 import { isHorizontalBars, resolvePanelStacking } from 'lib/echarts/options/bars';
 import {
@@ -68,6 +72,7 @@ import {
 } from 'lib/echarts/options/legendItems';
 import { buildThresholdMarks } from 'lib/echarts/options/thresholds';
 import { getCartesianSeriesColor, getFieldValueFormatters } from 'lib/echarts/style';
+import { buildAnnotationTooltipModel } from 'lib/echarts/tooltip/annotation';
 import { indexedFormatterResolver } from 'lib/echarts/tooltip/model';
 import { buildSyncedSeriesTooltip } from 'lib/echarts/tooltip/synced';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
@@ -84,7 +89,7 @@ import { getXTickSpacing } from 'lib/echarts/axes/xTickSpacing';
 import { getSeriesExtents } from 'lib/echarts/axes/yTicks';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { getTimeAxisLabelFormatter, isUtcTimeZone } from 'lib/grafana/timeAxisFormat';
-import { readAnnotationDisplay, readAnnotations } from 'lib/grafana/annotations';
+import { readAnnotationDisplay, readAnnotations, type ResolvedAnnotation } from 'lib/grafana/annotations';
 import { type FieldTypedDataFrame } from 'lib/grafana/types';
 import { type PanelOptions } from 'types';
 import { buildTimeAnnotationSeries, getAnnotationLaneMargin } from './annotations';
@@ -107,7 +112,7 @@ import { buildHistogramChartOption, buildHistogramLegendItems, getHistogramDataI
 /** Time-axis cartesian: `[time, value]` series on a time grid. */
 function buildTimeOption(
   ctx: ChartContext<CartesianSingleValueSeriesType, EChartsGraphFieldConfig>,
-  { isGrafanaLegend, plotWidth, plotHeight }: BaseOptionParts
+  { isGrafanaLegend, plotWidth, plotHeight, gridWidth }: BaseOptionParts
 ): EChartCartesianSeriesOption | null {
   const { theme, options, formatValue, timeZone } = ctx;
   const timeCtx = { ...ctx, frames: cartesianTimeFrames(ctx) };
@@ -165,7 +170,8 @@ function buildTimeOption(
   const thresholdSeries = attachThresholdMarks(indexedSeries, ctx, false, axes.seriesYAxisIndex);
   // The annotation series go last, so the index of each data series stays its field index
   // (see `cartesianSeriesFields`): the lines and bands, then the markers under the plot.
-  const annotationSeries = buildTimeAnnotationSeries(ctx);
+  // Before the first draw, the grid width is not known. The chart width is the nearest value.
+  const annotationSeries = buildTimeAnnotationSeries(ctx, undefined, gridWidth ?? plotWidth);
   // The "Fill below to" bands go after the data series, for the same reason.
   const series = [
     ...applyFillBelowTo(thresholdSeries, resolveFillBelowTo(timeCtx.frames)),
@@ -402,7 +408,7 @@ function cartesianTimeFrames<V, C>(ctx: {
  */
 function buildMultiValueOption(
   ctx: ChartContext<MultiValueSeriesType>,
-  isGrafanaLegend: boolean
+  { isGrafanaLegend, plotWidth, gridWidth }: BaseOptionParts
 ): EChartMultiValueCartesianSeriesOption | null {
   const { theme, options, formatValue, timeRange, timeZone } = ctx;
   // Hiding the candlestick via the legend strips the value fields the series is
@@ -450,7 +456,7 @@ function buildMultiValueOption(
   const hidden = getHiddenSeriesNames(ctx.fieldConfig, seriesNames);
   const visibleSeries = seriesArray.filter((chartSeries) => !hidden.has(String(chartSeries.name ?? '')));
   const thresholdSeries = attachThresholdMarks(visibleSeries, ctx, false);
-  const annotationSeries = candlestickAnnotationSeries(ctx, multiValueData?.categories);
+  const annotationSeries = candlestickAnnotationSeries(ctx, multiValueData?.categories, gridWidth ?? plotWidth);
   // The outliers and the means of a calculated boxplot draw only with their box series.
   const markers = visibleSeries.length > 0 ? (multiValueData?.markers ?? []) : [];
   const series = [...thresholdSeries, ...markers, ...annotationSeries];
@@ -470,13 +476,20 @@ function buildMultiValueOption(
  * the Time series panel): the lines and bands, then the markers under the plot (a triangle for a
  * point, a bar for a region). Each category label is the ISO time of its row (see
  * `multiValueCartesian`). Boxplot has no core panel with annotations, so it draws none.
+ * "Enable annotation clustering" joins the marks by their distance on the category axis.
+ * A hover on a marker shows the annotation tooltip, with the time of the event and not the time of its candle.
  */
-function candlestickAnnotationSeries(ctx: ChartContext<MultiValueSeriesType>, categories: unknown[] | undefined) {
+function candlestickAnnotationSeries(
+  ctx: ChartContext<MultiValueSeriesType>,
+  categories: unknown[] | undefined,
+  plotWidth: number | undefined
+) {
   if (ctx.seriesType !== 'candlestick' || !categories || !framesHaveTimeField(ctx.frames)) {
     return [];
   }
+  const events = readAnnotations(ctx.annotations, ctx.theme);
   const indexed = toCategoryAnnotationMarks(
-    readAnnotations(ctx.annotations, ctx.theme),
+    events,
     categories.map((label) => Date.parse(String(label)))
   );
   if (!indexed) {
@@ -484,9 +497,28 @@ function candlestickAnnotationSeries(ctx: ChartContext<MultiValueSeriesType>, ca
   }
   const zlevel = ctx.options.zLevel?.series;
   const display = readAnnotationDisplay(ctx.options.annotations);
+  // A mark is at the index of a candle. It keeps its event, because the tooltip shows the time of the event.
+  const sourced = indexed.marks.map((mark, index) => ({ ...mark, event: events[index] }));
+  // The category axis gives each candle a band, so the plot is one band wider than the range of the indexes.
+  const bands = { min: indexed.range.min - 0.5, max: indexed.range.max + 0.5 };
+  const marks = display.clustering ? clusterAnnotationMarks(sourced, bands, plotWidth) : sourced;
+  /** The event of a mark, or for a cluster its events in time order, with their time range. */
+  const eventOf = (mark: (typeof marks)[number]): ResolvedAnnotation => {
+    if ('event' in mark) {
+      return mark.event;
+    }
+    const cluster = mark.cluster.map((member) => member.event).sort((a, b) => a.time - b.time);
+    const timeEnd = Math.max(...cluster.map((event) => event.timeEnd ?? event.time));
+    return { time: cluster[0].time, timeEnd, color: mark.color, cluster };
+  };
   return [
-    buildAnnotationSeries(indexed.marks, indexed.range, zlevel, display),
-    buildAnnotationMarkerSeries(indexed.marks, indexed.range, { zlevel, multiLane: display.multiLane }),
+    buildAnnotationSeries(marks, indexed.range, zlevel, display),
+    buildAnnotationMarkerSeries(marks, indexed.range, {
+      tooltip: (index) => buildAnnotationTooltipModel(eventOf(marks[index]), ctx.timeZone),
+      sink: ctx.tooltipSink,
+      zlevel,
+      multiLane: display.multiLane,
+    }),
   ].filter((entry) => entry != null);
 }
 
@@ -600,6 +632,9 @@ export const cartesianChartModule: ChartModule = {
   sharedCategoryAxis: true,
   // A histogram bar has its own tooltip with the counts of its bucket (see `buildHistogramOption`).
   singleTooltipOnly: (ctx) => isHistogramPanel(ctx),
+  // Annotation clustering joins the marks by their distance in pixels (`clusterAnnotationMarks`).
+  rebuildOnResize: (ctx) =>
+    readAnnotationDisplay(ctx.options.annotations).clustering && (ctx.annotations?.length ?? 0) > 0,
 
   getDataIssue(ctx) {
     if (isHistogramPanel(ctx)) {
@@ -730,7 +765,6 @@ export const cartesianChartModule: ChartModule = {
     ctx: CartesianContext,
     parts
   ): EChartCartesianSeriesOption | EChartMultiValueCartesianSeriesOption | null {
-    const { isGrafanaLegend } = parts;
     // @todo gate invalid frames and always throw in internal methods
 
     const seriesType = ctx.seriesType;
@@ -741,7 +775,7 @@ export const cartesianChartModule: ChartModule = {
 
     if (isMultiValueSeriesType(seriesType)) {
       // @todo this is a unnecessary spread to get typescript playing nicely, I guess we need narrowing methods for context as well to avoid this
-      return buildMultiValueOption({ ...ctx, seriesType }, isGrafanaLegend);
+      return buildMultiValueOption({ ...ctx, seriesType }, parts);
     }
 
     if (isCartesianSingleValueSeriesType(ctx.seriesType)) {

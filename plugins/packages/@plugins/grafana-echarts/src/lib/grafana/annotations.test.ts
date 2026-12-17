@@ -122,7 +122,15 @@ describe('annotation lanes', () => {
 
 describe('readAnnotationDisplay', () => {
   it('keeps the chart defaults when the panel has no annotation options', () => {
-    expect(readAnnotationDisplay(undefined)).toEqual({ multiLane: false });
+    expect(readAnnotationDisplay(undefined)).toEqual({ multiLane: false, clustering: false });
+  });
+
+  it('turns clustering on for each value more than 0, as core', () => {
+    expect(readAnnotationDisplay({ clustering: 24 }).clustering).toBe(true);
+    expect(readAnnotationDisplay({ clustering: 0 }).clustering).toBe(false);
+    expect(readAnnotationDisplay({ clustering: -1 }).clustering).toBe(false);
+    // Also when the lines and the bands are hidden.
+    expect(readAnnotationDisplay({ clustering: 24, lines: { width: 0 } }).clustering).toBe(true);
   });
 
   it('reads the line width and the band opacity', () => {
@@ -130,11 +138,12 @@ describe('readAnnotationDisplay', () => {
       lineWidth: 4,
       regionOpacity: 0.3,
       multiLane: false,
+      clustering: false,
     });
   });
 
   it('hides the lines and the bands when the width or the opacity is 0, as core', () => {
-    const hidden = { lineWidth: 0, regionOpacity: 0, multiLane: false };
+    const hidden = { lineWidth: 0, regionOpacity: 0, multiLane: false, clustering: false };
     expect(readAnnotationDisplay({ lines: { width: 0 }, regions: { opacity: 0 } })).toEqual(hidden);
     // Core draws a band only in its line pass, so a width of 0 also hides the bands.
     expect(readAnnotationDisplay({ lines: { width: 0 }, regions: { opacity: 0.5 } })).toEqual(hidden);
@@ -142,11 +151,17 @@ describe('readAnnotationDisplay', () => {
   });
 
   it('hides the lines and the bands of multi-lane annotations until the panel sets them, as core', () => {
-    expect(readAnnotationDisplay({ multiLane: true })).toEqual({ lineWidth: 0, regionOpacity: 0, multiLane: true });
+    expect(readAnnotationDisplay({ multiLane: true })).toEqual({
+      lineWidth: 0,
+      regionOpacity: 0,
+      multiLane: true,
+      clustering: false,
+    });
     expect(readAnnotationDisplay({ multiLane: true, lines: { width: 2 }, regions: { opacity: 0.1 } })).toEqual({
       lineWidth: 2,
       regionOpacity: 0.1,
       multiLane: true,
+      clustering: false,
     });
   });
 });
