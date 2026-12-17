@@ -41,7 +41,8 @@ export function buildPanelChartOption(
     plotTop,
     viewRoot,
     tooltipSink,
-  }: BaseOptionParts & { tooltipSink?: TooltipSink }
+    getCursorTime,
+  }: BaseOptionParts & { tooltipSink?: TooltipSink; getCursorTime?: () => number | null }
 ): ECBasicOption | null {
   const chartModule = resolveChartModule(rawCtx.seriesType);
   if (!chartModule) {
@@ -57,7 +58,10 @@ export function buildPanelChartOption(
   // Axis type is data-driven for the cartesian family: Numeric frames render on a category axis, which changes the tooltip trigger and drops the time crosshair.
   const hasTimeField = framesHaveTimeField(ctx.frames);
   const axisType = panelTypeToAxis(ctx, hasTimeField);
-  const { option: tooltipOption, mode: tooltipMode } = buildPanelTooltip(ctx, chartModule, axisType);
+  const { option: tooltipOption, mode: tooltipMode } = buildPanelTooltip(ctx, chartModule, axisType, {
+    plotWidth,
+    getCursorTime,
+  });
 
   // No option means "nothing to draw from this data" — an empty response, or one
   // whose shape carries no chart. Every other family already falls back to the
@@ -106,12 +110,15 @@ export function buildPanelChartOption(
 }
 
 /** The synced tooltip of the family (`ChartModule.getSyncedTooltip`), from the context of the drawn chart. */
-export function buildPanelSyncedTooltip(rawCtx: ChartContext): SyncedTooltip | undefined {
+export function buildPanelSyncedTooltip(
+  rawCtx: ChartContext,
+  plot?: Pick<BaseOptionParts, 'plotWidth'>
+): SyncedTooltip | undefined {
   const chartModule = resolveChartModule(rawCtx.seriesType);
   if (!chartModule?.getSyncedTooltip) {
     return undefined;
   }
-  return chartModule.getSyncedTooltip(resolvePanelContext(rawCtx, NOOP_TOOLTIP_SINK));
+  return chartModule.getSyncedTooltip(resolvePanelContext(rawCtx, NOOP_TOOLTIP_SINK), plot);
 }
 
 function resolvePanelContext(rawCtx: ChartContext, sink: TooltipSink): ChartContext {

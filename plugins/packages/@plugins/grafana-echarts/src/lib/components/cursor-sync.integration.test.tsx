@@ -161,6 +161,60 @@ describe('shared crosshair and shared tooltip between panels', () => {
     expect(tooltipText()).toContain('mem50');
   });
 
+  it('shows each series at its own nearest point when their time steps differ', async () => {
+    const minute = 60_000;
+    const dense = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [0, 10, 20, 30, 40, 50, 60].map((m) => from + m * minute) },
+        { name: 'dense', type: FieldType.number, values: [20, 21, 23, 27, 31, 36, 42] },
+      ],
+    });
+    const sparse = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [from, from + 60 * minute] },
+        { name: 'sparse', type: FieldType.number, values: [50, 60] },
+      ],
+    });
+    const { other } = await renderSynced(DashboardCursorSync.Tooltip, {
+      frames: [dense, sparse],
+      seriesType: 'line',
+      family: 'cartesian',
+    });
+
+    await publish(other, hoverAt(from + 10 * minute));
+
+    expect(crosshair().style.display).toBe('block');
+    expect(tooltipText()).toContain('dense21');
+    expect(tooltipText()).toContain('sparse50');
+
+    await publish(other, hoverAt(from + 40 * minute));
+    expect(tooltipText()).toContain('dense31');
+    expect(tooltipText()).toContain('sparse60');
+  });
+
+  it('looks for a real point within 15 px of a null gap in the shared tooltip', async () => {
+    const minute = 60_000;
+    const gap = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [0, 5, 10].map((m) => from + m * minute) },
+        { name: 'gap', type: FieldType.number, values: [10, null, 20] },
+      ],
+    });
+    const { other } = await renderSynced(DashboardCursorSync.Tooltip, {
+      frames: [gap],
+      seriesType: 'line',
+      family: 'cartesian',
+    });
+
+    await publish(other, hoverAt(from + 4.8 * minute));
+    expect(tooltipText()).toContain('gap10');
+    expect(tooltipText()).not.toContain('gap20');
+
+    await publish(other, hoverAt(from + 5.2 * minute));
+    expect(tooltipText()).toContain('gap20');
+    expect(tooltipText()).not.toContain('gap10');
+  });
+
   it('hides the crosshair and the tooltip when the other panel publishes a clear', async () => {
     const { other } = await renderSynced(DashboardCursorSync.Tooltip);
     await publish(other, hoverAt(times[1]));

@@ -596,6 +596,27 @@ function attachThresholdMarks<T extends object>(
   return result;
 }
 
+/** The All tooltip of a time axis, built from the data: each series at its own nearest point. */
+function buildCartesianTimeTooltip(ctx: CartesianContext, plot?: Pick<BaseOptionParts, 'plotWidth'>) {
+  const seriesType = ctx.seriesType;
+  if (isHistogramPanel(ctx) || !isCartesianSingleValueSeriesType(seriesType) || !framesHaveTimeField(ctx.frames)) {
+    return undefined;
+  }
+  const from = ctx.timeRange.from.valueOf();
+  const span = ctx.timeRange.to.valueOf() - from;
+  const plotWidth = plot?.plotWidth;
+  const timeToPixel =
+    plotWidth != null && plotWidth > 0 && span > 0 ? (time: number) => ((time - from) / span) * plotWidth : undefined;
+  return buildSyncedSeriesTooltip(() => ({
+    series: timeSeriesSyncedSeries({ ...ctx, seriesType, frames: cartesianTimeFrames(ctx) }),
+    resolveValueFormatter: cartesianChartModule.getTooltipValueFormatter?.(ctx) ?? (() => ctx.formatValue),
+    resolveField: cartesianChartModule.getTooltipFieldResolver?.(ctx),
+    rowOptions: { sort: ctx.options.tooltip?.sort, hideZeros: ctx.options.tooltip?.hideZeros },
+    timeZone: ctx.timeZone,
+    timeToPixel,
+  }));
+}
+
 export const cartesianChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
   sharedCategoryAxis: true,
@@ -682,18 +703,12 @@ export const cartesianChartModule: ChartModule = {
     return timeSeriesHoverPoints({ ...ctx, seriesType, frames: cartesianTimeFrames(ctx) });
   },
 
-  getSyncedTooltip(ctx: CartesianContext) {
-    const seriesType = ctx.seriesType;
-    if (isHistogramPanel(ctx) || !isCartesianSingleValueSeriesType(seriesType) || !framesHaveTimeField(ctx.frames)) {
-      return undefined;
-    }
-    return buildSyncedSeriesTooltip(() => ({
-      series: timeSeriesSyncedSeries({ ...ctx, seriesType, frames: cartesianTimeFrames(ctx) }),
-      resolveValueFormatter: cartesianChartModule.getTooltipValueFormatter?.(ctx) ?? (() => ctx.formatValue),
-      resolveField: cartesianChartModule.getTooltipFieldResolver?.(ctx),
-      rowOptions: { sort: ctx.options.tooltip?.sort, hideZeros: ctx.options.tooltip?.hideZeros },
-      timeZone: ctx.timeZone,
-    }));
+  getTimeAllTooltip(ctx: CartesianContext, plot?: Pick<BaseOptionParts, 'plotWidth'>) {
+    return buildCartesianTimeTooltip(ctx, plot);
+  },
+
+  getSyncedTooltip(ctx: CartesianContext, plot?: Pick<BaseOptionParts, 'plotWidth'>) {
+    return buildCartesianTimeTooltip(ctx, plot);
   },
 
   getNavPoints(ctx: CartesianContext, plot) {

@@ -40,6 +40,8 @@ interface Options {
   viewRoot?: string;
   /** Receives hovered tooltip content; threaded into the option's formatters. */
   tooltipSink: TooltipSink;
+  /** The time under the cursor on the chart, for the exact time of the panel's own tooltip. */
+  getCursorTime?: () => number | null;
   /** Told the resolved `trigger` after each rebuild, which drives hide behavior. */
   reportTooltipTrigger: EChartsTooltipController['reportTrigger'];
   /** Keeps an interacted Relations view while empty states replace the chart. */
@@ -120,6 +122,7 @@ export function useChartOption(
     rebuildOnResize = false,
     viewRoot,
     tooltipSink,
+    getCursorTime,
     reportTooltipTrigger,
     relationsViewRef,
     treemapRoot,
@@ -137,6 +140,7 @@ export function useChartOption(
     plotTop,
     viewRoot,
     tooltipSink,
+    getCursorTime,
     reportTooltipTrigger,
   });
   const brushChart = useRef<EChartsType | null>(null);
@@ -162,9 +166,10 @@ export function useChartOption(
       plotTop,
       viewRoot,
       tooltipSink,
+      getCursorTime,
       reportTooltipTrigger,
     };
-  }, [isGrafanaLegend, plotHeight, plotTop, plotWidth, reportTooltipTrigger, tooltipSink, viewRoot]);
+  }, [getCursorTime, isGrafanaLegend, plotHeight, plotTop, plotWidth, reportTooltipTrigger, tooltipSink, viewRoot]);
 
   // A size measured before its font loads uses the fallback font. Draw the panel again when the document
   // loads a font, so the fitted text uses the loaded font.

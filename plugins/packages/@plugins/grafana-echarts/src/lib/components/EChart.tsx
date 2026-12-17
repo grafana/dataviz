@@ -159,6 +159,11 @@ export const EChart: React.FC<Props> = ({
     (x: number, y: number) => valuePanChart !== null && yAxisAt(valuePanChart, yAxesRef.current, x, y) !== null,
     [valuePanChart]
   );
+  const tooltipCursorRef = useRef<{ x: number; y: number } | null>(null);
+  const getCursorTime = useCallback(() => {
+    const cursor = tooltipCursorRef.current;
+    return cursor != null && chart != null ? timeAtPixel(chart, cursor.x, cursor.y) : null;
+  }, [chart]);
   const {
     sink: tooltipSink,
     reportTrigger: reportTooltipTrigger,
@@ -167,7 +172,11 @@ export const EChart: React.FC<Props> = ({
     pinAt: pinTooltipAt,
     showSynced,
     hideSynced,
-  } = useEChartsTooltip(isPreview ? null : chart, panelDOMRef, { series: proximitySeries, noPinAt: onYAxisLabels });
+  } = useEChartsTooltip(isPreview ? null : chart, panelDOMRef, {
+    series: proximitySeries,
+    noPinAt: onYAxisLabels,
+    cursorOffsetRef: tooltipCursorRef,
+  });
 
   const onChartInit = useContext(ChartInitContext);
   const devicePixelRatio = useDevicePixelRatio();
@@ -257,6 +266,7 @@ export const EChart: React.FC<Props> = ({
     rebuildOnResize: rebuildOnResize || viewport !== undefined,
     viewRoot,
     tooltipSink,
+    getCursorTime,
     reportTooltipTrigger,
     relationsViewRef,
     treemapRoot,
@@ -270,8 +280,8 @@ export const EChart: React.FC<Props> = ({
     getSettledOption: getSettledResizeOption,
   });
   const syncedTooltip = useMemo(
-    () => (timeAxis ? buildPanelSyncedTooltip(chartContext) : undefined),
-    [chartContext, timeAxis]
+    () => (timeAxis ? buildPanelSyncedTooltip(chartContext, { plotWidth }) : undefined),
+    [chartContext, timeAxis, plotWidth]
   );
   const cursorSyncLineRef = useRef<HTMLDivElement>(null);
   useCursorSync(syncedTooltip ? chart : null, panelDOMRef, cursorSyncLineRef, {

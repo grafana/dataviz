@@ -63,6 +63,8 @@ export interface EChartsTooltipOptions {
   hoverProximity?: number;
   /** True for a canvas point where a click pins no tooltip, for example the y-axis labels (`useValueAxisPan`). */
   noPinAt?: (x: number, y: number) => boolean;
+  /** The cursor position in canvas pixels, for the exact time of the panel's own tooltip. */
+  cursorOffsetRef?: { current: { x: number; y: number } | null };
 }
 
 export interface EChartsTooltipController {

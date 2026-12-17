@@ -1,7 +1,8 @@
 import { type TimeZone, TooltipDisplayMode } from '@grafana/schema';
-import { type TooltipOption } from 'echarts/types/dist/shared';
+import { type TooltipOption, type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { type EChartsAxisType } from 'lib/echarts/axes/converters';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
+import { type SyncedTooltip, type TooltipModel } from 'lib/echarts/tooltip/types';
 import { buildTooltipModel, NOOP_TOOLTIP_SINK } from 'lib/echarts/tooltip/model';
 import {
   getCategoryAxisPointer,
@@ -38,10 +39,29 @@ function makeHeaderValueFormatter(timeZone: TimeZone | undefined, multiValueDime
  * with no meaningful "All" tooltip fall back to Single, and the caller's
  * axisPointer has to reflect that rather than the requested mode.
  */
+function tooltipTime(params: TopLevelFormatterParams): number | undefined {
+  const first = Array.isArray(params) ? params[0] : params;
+  if (first == null) {
+    return undefined;
+  }
+  const raw: unknown = 'axisValue' in first ? first.axisValue : Array.isArray(first.value) ? first.value[0] : undefined;
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return raw;
+  }
+  if (typeof raw === 'string') {
+    const time = Date.parse(raw);
+    return Number.isFinite(time) ? time : undefined;
+  }
+  return undefined;
+}
+
+const EMPTY_TOOLTIP_MODEL: TooltipModel = { header: { label: '', value: '' }, rows: [] };
+
 export function buildPanelTooltip(
   ctx: ChartContext,
   chartModule: ChartModule,
-  axisType: EChartsAxisType
+  axisType: EChartsAxisType,
+  plot?: { plotWidth?: number; getCursorTime?: () => number | null }
 ): { option: TooltipOption; mode: TooltipDisplayMode } {
   // Families with no meaningful "All" tooltip clamp a persisted `multi` back to
   // Single: their editor no longer offers it, but a dashboard saved before that
@@ -71,18 +91,25 @@ export function buildPanelTooltip(
   const formatHeader = axisType === 'time' ? makeHeaderValueFormatter(ctx.timeZone, multiValueDimensions) : undefined;
 
   const sharedCategoryAxis = axisType === 'category' && chartModule.sharedCategoryAxis === true;
+  const timeAllTooltip: SyncedTooltip | undefined =
+    axisType === 'time' && mode === TooltipDisplayMode.Multi ? chartModule.getTimeAllTooltip?.(ctx, plot) : undefined;
   const option = getSilentTooltipOption(
     grafanaTooltipModeToEChartsTrigger(axisType, mode, chartModule.sharedCategoryAxis),
     mode,
-    (params) =>
-      buildTooltipModel(params, resolveValueFormatter, {
+    (params) => {
+      if (timeAllTooltip != null) {
+        const time = plot?.getCursorTime?.() ?? tooltipTime(params);
+        return (time != null ? timeAllTooltip(time) : null) ?? EMPTY_TOOLTIP_MODEL;
+      }
+      return buildTooltipModel(params, resolveValueFormatter, {
         rowOptions,
         resolveField,
         formatHeader,
         multiValueDimensions,
         multiValueOffset: chartModule.tooltipDimensionOffset,
         fieldConfig: ctx.fieldConfig,
-      }),
+      });
+    },
     ctx.tooltipSink ?? NOOP_TOOLTIP_SINK,
     // A band over the hovered category; the default is the time crosshair.
     sharedCategoryAxis ? getCategoryAxisPointer() : undefined

@@ -200,9 +200,6 @@ byValue + bySeries).
   The time of another panel draws a dashed line, and in Shared tooltip mode the tooltip with the All rows, also when
   the panel tooltip is Single, as core. After new data, the line draws again at the last time, and a hovered panel
   publishes the time under the pointer again, as core. Differences from core:
-  - Series with different time steps: core shows each series at its own nearest point. The panel shows only the
-    series that have a point at the nearest time, as its All tooltip. For example, with one series every 10 minutes
-    and one every hour, at 04:30 core shows `dense 21` and `sparse 30`, and the panel shows `dense 21`.
   - The panel draws no horizontal line for the time of another panel. Core draws it at the height of the pointer
     for another core panel, and at half of the plot height for a time from the bus (`EventBusPlugin`). The hover
     event of core gives the height in `point.panelRelY`.

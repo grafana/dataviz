@@ -576,7 +576,13 @@ export interface ChartModule {
    * `useCursorSync`). It has the All rows, also when the panel tooltip is Single, as core. With `undefined`, the
    * panel does not take part: it publishes no time and draws no line.
    */
-  getSyncedTooltip?(ctx: ChartContext): SyncedTooltip | undefined;
+  getSyncedTooltip?(ctx: ChartContext, plot?: Pick<BaseOptionParts, 'plotWidth'>): SyncedTooltip | undefined;
+
+  /**
+   * The panel's own All tooltip on a time axis, built from the drawn data so each series is at its own
+   * nearest point, as core. With `undefined`, the panel builds its All tooltip from the ECharts params.
+   */
+  getTimeAllTooltip?(ctx: ChartContext, plot?: Pick<BaseOptionParts, 'plotWidth'>): SyncedTooltip | undefined;
 
   /**
    * The family has no meaningful "All" tooltip, so a persisted

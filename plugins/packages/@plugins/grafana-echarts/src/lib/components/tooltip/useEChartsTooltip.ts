@@ -271,7 +271,7 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
 export function useEChartsTooltip(
   chart: EChartsType | null,
   containerRef: RefObject<HTMLElement | null>,
-  { series, hoverProximity, noPinAt }: EChartsTooltipOptions = {}
+  { series, hoverProximity, noPinAt, cursorOffsetRef }: EChartsTooltipOptions = {}
 ): EChartsTooltipController {
   const { state, latestRef, update } = useRafState<EChartsTooltipState>(HIDDEN);
 
@@ -557,6 +557,9 @@ export function useEChartsTooltip(
      * emphasis for proximity charts.
      */
     const onMove = (event: { offsetX: number; offsetY: number }) => {
+      if (cursorOffsetRef != null) {
+        cursorOffsetRef.current = { x: event.offsetX, y: event.offsetY };
+      }
       const rect = containerRef.current?.getBoundingClientRect();
       if (!rect) {
         return;
@@ -630,6 +633,9 @@ export function useEChartsTooltip(
      */
     const onGlobalOut = () => {
       hoveredRef.current = null;
+      if (cursorOffsetRef != null) {
+        cursorOffsetRef.current = null;
+      }
       if (latestRef.current.pinned) {
         // Leaving the canvas is a `mouseout` of whatever element the cursor was on,
         // so the pinned emphasis has just been cleared here too.
@@ -896,7 +902,7 @@ export function useEChartsTooltip(
       }
       cancelHide();
     };
-  }, [chart, containerRef, cancelHide, focusPoint, latestRef, update]);
+  }, [chart, containerRef, cancelHide, cursorOffsetRef, focusPoint, latestRef, update]);
 
   usePinnedDismiss(state.pinned, dismiss, containerRef);
 
