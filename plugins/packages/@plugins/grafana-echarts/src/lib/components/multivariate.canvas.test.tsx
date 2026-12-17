@@ -1,4 +1,5 @@
 import {
+  type DataFrame,
   FieldColorModeId,
   type FieldConfig,
   type FieldConfigSource,
@@ -57,6 +58,23 @@ const renderChart =
 const renderParallel = renderChart('parallel');
 const renderRadar = renderChart('radar');
 
+// The frame with a From thresholds scheme on its Power field: below 60 is green, from 60 is orange, from 80 is red.
+// The scheme and the thresholds are on the field: `testFieldConfigRegistry` does not register thresholds.
+const withPowerThresholds = (frame: DataFrame): DataFrame => {
+  const config: FieldConfig = {
+    color: { mode: FieldColorModeId.Thresholds },
+    thresholds: {
+      mode: ThresholdsMode.Absolute,
+      steps: [
+        { value: -Infinity, color: 'green' },
+        { value: 60, color: 'orange' },
+        { value: 80, color: 'red' },
+      ],
+    },
+  };
+  return { ...frame, fields: frame.fields.map((field) => (field.name === 'Power' ? { ...field, config } : field)) };
+};
+
 describe('multivariate (parallel) canvas renders', () => {
   // Each number field is one axis; each row is one polyline crossing them.
   const teamsFrame = toDataFrame({
@@ -85,23 +103,9 @@ describe('multivariate (parallel) canvas renders', () => {
   describe('color by', () => {
     // Each polyline takes the threshold color of its Power value: 70 is orange, 90 is red, 50 is green.
     it('the threshold color of the Color by field on each polyline', async () => {
-      // The scheme and the thresholds are on the field: `testFieldConfigRegistry` does not register thresholds.
-      const config: FieldConfig = {
-        color: { mode: FieldColorModeId.Thresholds },
-        thresholds: {
-          mode: ThresholdsMode.Absolute,
-          steps: [
-            { value: -Infinity, color: 'green' },
-            { value: 60, color: 'orange' },
-            { value: 80, color: 'red' },
-          ],
-        },
-      };
-      const frame = {
-        ...teamsFrame,
-        fields: teamsFrame.fields.map((field) => (field.name === 'Power' ? { ...field, config } : field)),
-      };
-      const { defaultEvents, seriesEvents } = await renderParallel([frame], { colorByField: 'Power' });
+      const { defaultEvents, seriesEvents } = await renderParallel([withPowerThresholds(teamsFrame)], {
+        colorByField: 'Power',
+      });
 
       expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
         width,
@@ -301,6 +305,18 @@ describe('multivariate (radar) canvas renders', () => {
       getComponent([teamsFrame], 'radar', canvasOptions(), undefined, undefined, 'multivariate', undefined)
     );
     const { defaultEvents, seriesEvents } = await getSeriesCanvasEvents(container);
+
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
+  // Each polygon takes the threshold color of its Power value: 70 is orange, 90 is red.
+  it('the threshold color of the Color by field on each polygon', async () => {
+    const { defaultEvents, seriesEvents } = await renderRadar([withPowerThresholds(teamsFrame)], {
+      colorByField: 'Power',
+    });
 
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
       width,
