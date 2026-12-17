@@ -37,8 +37,9 @@ git config core.hooksPath .githooks
 
 The hook stops a commit when `commit.gpgsign` is not `true`. Then, for each package that has staged
 files and a `.githooks/pre-commit` file, the hook runs that file with the staged files of the package.
-In `grafana-echarts`, it runs the Prettier check on the staged files and the Jest tests (unit, canvas
-and integration) that import them. To add checks for a different package, add an executable
+In `grafana-echarts`, it runs the Prettier check on the staged files, the contract rules check, the
+type check when a TypeScript file is staged, and the Jest tests (unit, canvas and integration) that
+import the staged files. To add checks for a different package, add an executable
 `.githooks/pre-commit` file to that package.
 
 ## Signed commits

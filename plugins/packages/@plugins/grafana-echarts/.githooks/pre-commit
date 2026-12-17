@@ -3,6 +3,11 @@
 set -e
 
 pnpm exec prettier --check --ignore-unknown "$@"
+pnpm run check:contract-rules
+# The type check reads the whole package: a staged file can break a file that is not staged.
+case " $* " in
+  *.ts\ * | *.tsx\ *) pnpm run type-check ;;
+esac
 # Unit, canvas and integration tests are all Jest tests. Only the tests that import a staged file run.
 pnpm exec jest --ci --passWithNoTests --findRelatedTests "$@"
 case " $* " in
