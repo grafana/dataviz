@@ -303,6 +303,43 @@ describe('toggleSeriesVisibilityConfig', () => {
     expect(toggleSeriesVisibilityConfig(hidden, 'mem', AppendToSelection, names)).toEqual(manual);
   });
 
+  it('keeps a series with only the Legend toggle of Hide in area drawn after each legend action', () => {
+    // `disk` draws and has no legend item, so the legend universe is `cpu`, `mem` and `net`.
+    const legendNames = ['cpu', 'mem', 'net'];
+    const config: FieldConfigSource = {
+      defaults: {},
+      overrides: [
+        {
+          matcher: { id: FieldMatcherID.byName, options: 'disk' },
+          properties: [{ id: 'custom.hideFrom', value: { viz: false, legend: true, tooltip: false } }],
+        },
+      ],
+    };
+    const keptOf = (next: FieldConfigSource) => next.overrides.at(-1)?.matcher.options.names;
+    const { ToggleSelection, AppendToSelection, SetExactly } = SeriesVisibilityChangeMode;
+
+    const isolated = toggleSeriesVisibilityConfig(config, 'cpu', ToggleSelection, legendNames);
+    expect(keptOf(isolated)).toEqual(['cpu', 'disk']);
+    expect(keptOf(toggleSeriesVisibilityConfig(config, 'cpu', AppendToSelection, legendNames))).toEqual([
+      'mem',
+      'net',
+      'disk',
+    ]);
+    expect(keptOf(toggleSeriesVisibilityConfig(config, ['mem'], SetExactly, legendNames))).toEqual(['mem', 'disk']);
+
+    // `net` stays hidden when the user adds `mem`, and a second click on `cpu` shows each series again.
+    expect(keptOf(toggleSeriesVisibilityConfig(isolated, 'mem', AppendToSelection, legendNames))).toEqual([
+      'cpu',
+      'disk',
+      'mem',
+    ]);
+    expect(toggleSeriesVisibilityConfig(isolated, 'cpu', ToggleSelection, legendNames)).toEqual(config);
+
+    // A panel JSON that a person wrote can have only the `legend` key.
+    config.overrides[0].properties[0].value = { legend: true };
+    expect(keptOf(toggleSeriesVisibilityConfig(config, 'cpu', ToggleSelection, legendNames))).toEqual(['cpu', 'disk']);
+  });
+
   it('preserves unrelated color overrides when toggling visibility', () => {
     const withColor = changeSeriesColorConfig(emptyConfig(), 'cpu', '#ff0000');
 

@@ -33,7 +33,12 @@ import {
  */
 
 /** Radar render: one indicator for each number field, one polygon for each visible row. */
-function buildRadarOption(ctx: ChartContext, isGrafanaLegend: boolean): EChartRadarSeriesOption | null {
+function buildRadarOption(
+  ctx: ChartContext,
+  isGrafanaLegend: boolean,
+  plotWidth?: number,
+  plotHeight?: number
+): EChartRadarSeriesOption | null {
   const { frames, theme, options, fieldConfig } = ctx;
   const radar = radarToEChartsOption(frames, theme, fieldConfig);
 
@@ -64,7 +69,9 @@ function buildRadarOption(ctx: ChartContext, isGrafanaLegend: boolean): EChartRa
       options.radarShape,
       options.radarSplitNumber,
       theme,
-      isGrafanaLegend ? undefined : options.legend
+      isGrafanaLegend ? undefined : options.legend,
+      plotWidth,
+      plotHeight
     ),
     series: [
       {
@@ -146,6 +153,11 @@ function buildParallelOption(ctx: ChartContext, isGrafanaLegend: boolean): EChar
 export const multivariateChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
 
+  // The radar radius is in pixels when a long indicator name needs room in a
+  // narrow panel. Parallel keeps ECharts' own resize layout, so a rebuild would
+  // drop its axis selection.
+  rebuildOnResize: (ctx) => ctx.seriesType !== 'parallel',
+
   getDataIssue(ctx) {
     return getMultivariateIssue(ctx.frames, ctx.theme, ctx.seriesType === 'parallel' ? 'parallel' : 'radar');
   },
@@ -188,14 +200,14 @@ export const multivariateChartModule: ChartModule = {
 
   buildOption(
     ctx: ChartContext,
-    { isGrafanaLegend }: BaseOptionParts
+    { isGrafanaLegend, plotWidth, plotHeight }: BaseOptionParts
   ): EChartRadarSeriesOption | EChartParallelSeriesOption | null {
     if (ctx.seriesType === 'parallel') {
       return buildParallelOption(ctx, isGrafanaLegend);
     }
     // Radar is the family default: an unset/`'Auto'` seriesType resolves to radar
     // upstream (see `resolveAutoSeriesType`), so anything not `parallel` is radar.
-    return buildRadarOption(ctx, isGrafanaLegend);
+    return buildRadarOption(ctx, isGrafanaLegend, plotWidth, plotHeight);
   },
 
   buildLegendItems(ctx) {

@@ -268,6 +268,22 @@ describe('Panel canvas axis renders', () => {
     });
   });
 
+  // "Axis > Width" with short tick labels (#997): each label is in a box, and the plot starts after the width.
+  it('axis width with short tick labels', async () => {
+    const field = generateNumberField('requests', [1, 3, 2, 4]);
+    field.config.custom = { axisWidth: 80 };
+    const frame = toDataFrame({ fields: [generateTimeField(times), field] });
+
+    const { container } = render(getComponent([frame], 'line', { zLevel, animation: { enabled: false } }));
+
+    const { defaultEvents, seriesEvents, axisEvents } = await getAxisCanvasEvents(container);
+
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
   // A named left axis in bar mode with short tick labels (#463): the label stays inside the panel.
   it('bar mode left axis name with short tick labels', async () => {
     const field = generateNumberField('requests', [1, 3, 2, 4], undefined, AxisPlacement.Left);

@@ -34,6 +34,8 @@ The module has three exports. Their types are in `renderer-api.d.ts` of the cont
 
 Drag across the plot to zoom in. Double-click the plot to zoom out. Drag the time axis labels to pan. The time axis moves during the drag. Pan sends one request when the drag ends. If the request fails, the time axis goes back. The Renderer ignores time range actions while a request runs.
 
+On a cartesian chart, drag the labels of a y axis to pan that axis. The pan sends no request. Double-click the labels to put the range back. New data also puts the range back.
+
 The renderer omits Reset time range in both toolbar and chart-only views. Without `onRefresh`, zoom and pan
 stay within the supplied data; double-click zooms out within that data.
 
@@ -45,7 +47,7 @@ The user can hide, show and color the items of the legend. The Renderer keeps th
 
 `toImage()` gives a promise of a PNG image of the title, the chart, the legend and the notices, as the user sees them (`renderer.90` to `renderer.95`). The image does not show the toolbar. After a refresh that fails, it shows the message of the toolbar at the top of the chart. The size is the size on screen times `imageScale`, and no side is longer than `maxImageSidePx`. The promise rejects when the state is not `ready`, after `destroy`, and when `update` or `destroy` comes before it settles. `src/renderer/toImage.ts` puts a copy of the DOM into an SVG `foreignObject` and draws it on a canvas, so it needs no network and no library. These are its limits:
 
-- The image has no scrollbars. A part that has a scrollbar on screen, for example a long legend, keeps the space of the scrollbar, and the image shows that part from its start.
+- The image has no scrollbars. A part that has a scrollbar on screen, for example a long legend, keeps the space of the scrollbar, and the image shows that part at its scroll position.
 - If the pointer is on the chart, the image does not show the tooltip, but it shows the crosshair and the highlighted point.
 - An SVG image cannot load a font from a URL. If the font of the App is not a `data:` URL and is not installed, the text of the image has the fallback font.
 - If the browser does not let a page read a canvas that has an SVG `foreignObject`, the promise rejects.
@@ -197,7 +199,8 @@ The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candl
 - `custom.pointSize`: with no value, the Renderer and core Time series draw points of different sizes. The other core panels do not have it.
 - `custom.barWidthFactor`: with no value, the Renderer draws the bar width of the panel, and core Time series draws 0.6. The other core panels do not have it.
 - The bar options in a `timeseries` and a `candlestick`: `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.
-- `barWidth`, `barRadius` and `xTickRotate` in a `barchart`: core Bar chart has other units or another name, and nobody compared them.
+- `barWidth` and `xTickRotate` in a `barchart`: core Bar chart has another unit or another name, and nobody compared them.
+- `barRadius` in a `barchart`: it is in px, and core Bar chart sets a share of the bar width. See the [Bar chart parity doc](../src/modules/cartesian/parity/barchart.md).
 - `xTickRotate` in a `histogram`: core Histogram does not have it.
 - The line options in a `barchart`, a `histogram` and a `candlestick`: `custom.transform`, `custom.lineStyle`, `custom.spanNulls`, `custom.fillBelowTo`, `custom.lineInterpolation`, `custom.showPoints` and `custom.showValues`. Core Bar chart and core Histogram do not have them, and nobody compared them with core Candlestick.
 - `custom.barAlignment` in a `barchart`, a `histogram` and a `candlestick`: the cartesian panel reads it only for bars on a time axis, and the three core panels do not have it.

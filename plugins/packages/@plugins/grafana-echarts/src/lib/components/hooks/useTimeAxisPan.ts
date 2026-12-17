@@ -78,7 +78,9 @@ export function useTimeAxisPan(
     };
 
     const onDown = (event: { offsetX: number; offsetY: number; event?: Event }) => {
-      if (endDrag !== undefined || !isOnXAxisLabels(chart, event.offsetX, event.offsetY)) {
+      // Only the main button pans. The other buttons are for the context menu of the browser.
+      const otherButton = event.event instanceof MouseEvent && event.event.button !== 0;
+      if (endDrag !== undefined || otherButton || !isOnXAxisLabels(chart, event.offsetX, event.offsetY)) {
         return;
       }
       const perPixel = msPerPixel(chart, event.offsetX);

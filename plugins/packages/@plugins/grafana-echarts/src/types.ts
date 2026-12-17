@@ -561,6 +561,12 @@ export interface PanelOptions
   barWidth?: number;
 
   /**
+   * Share of a category that a group of two or more bars fills, 0 to 1 (default 0.7, as core Bar chart
+   * `groupWidth`). See `getBarGaps`.
+   */
+  groupWidth?: number;
+
+  /**
    * Cartesian bar value axes include zero (default `true`, as core Bar chart). `false` fits the axis to the
    * data, as core Time series (`uPlot.rangeNum`). The Time series import sets `false`. See `getBarFieldSets`.
    */

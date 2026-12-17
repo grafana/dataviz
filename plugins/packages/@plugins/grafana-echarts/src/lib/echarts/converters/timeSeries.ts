@@ -29,6 +29,7 @@ import { buildCartesianSeries } from 'lib/echarts/options/cartesian';
 import { getSeriesDensity, getSeriesPerfOptions } from 'lib/echarts/performance/resolvers';
 import { getCartesianSeriesColor, getValueFormatter } from 'lib/echarts/style';
 import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
+import { type SyncedSeries } from 'lib/echarts/tooltip/synced';
 import { getSchemeGradient } from 'lib/grafana/fields/gradientColors';
 
 /**
@@ -191,6 +192,16 @@ export function timeSeriesHoverPoints(ctx: CartesianContextWithOverlay): SeriesP
     const position = positions[cartesianIndex++];
     return { x: sources[i].xs, y: sources[i].values.map((value, point) => (value == null ? null : position[point])) };
   });
+}
+
+export function timeSeriesSyncedSeries(ctx: CartesianContextWithOverlay): SyncedSeries[] {
+  const { refs, sources } = getTimeSeriesSources(ctx);
+  return refs.map(({ frame, field }, i) => ({
+    name: getFieldDisplayName(field, frame, ctx.frames),
+    color: sources[i].color,
+    x: sources[i].xs,
+    values: sources[i].values,
+  }));
 }
 
 /** The fields of the time-axis series, in series order, and the value source of each of them. */

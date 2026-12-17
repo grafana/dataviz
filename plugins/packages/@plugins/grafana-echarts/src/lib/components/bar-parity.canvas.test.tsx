@@ -76,6 +76,15 @@ describe('cartesian bars: core Bar chart parity', () => {
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
 
+  it('fills the Group width of each category with a group of two bars', async () => {
+    const frame = categoryFrame([
+      { name: 'Budget', values: [110, 102, 130, 105] },
+      { name: 'Actual', values: [125, 98, 121, 112] },
+    ]);
+    const { defaultEvents, seriesEvents } = await renderBars([frame], { groupWidth: 0.4 });
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
   it('fills each bar from its threshold step', async () => {
     const thresholds = {
       mode: 'absolute',

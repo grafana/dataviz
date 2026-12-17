@@ -178,6 +178,36 @@ describe('buildTimeSeriesLegendItems', () => {
     expect(items.map((item) => item.yAxis)).toEqual([1, 2, 2, 1]);
   });
 
+  it('keeps the stacked fields of two units on y axis 1 in percent stacking: they share the percent axis', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1, 2] },
+        { name: 'a', type: FieldType.number, values: [1, 2] },
+        { name: 'b', type: FieldType.number, values: [1, 2], config: { unit: 'ms' } },
+      ],
+    });
+    const yAxes = (percentFields?: Set<Field>) =>
+      buildTimeSeriesLegendItems([frame], theme, [], fieldConfig, undefined, percentFields).map((item) => item.yAxis);
+
+    expect(yAxes()).toEqual([1, 2]);
+    expect(yAxes(new Set(frame.fields.slice(1)))).toEqual([1, 1]);
+
+    // A first field with a third unit that does not stack has the left axis: the percent axis goes to the right.
+    const first = { name: 'first', type: FieldType.number, values: [1, 2], config: { unit: 'bytes' } };
+    const [time, a, b] = frame.fields;
+    const withFirst = toDataFrame({ fields: [time, first, a, b] });
+    expect(
+      buildTimeSeriesLegendItems(
+        [withFirst],
+        theme,
+        [],
+        fieldConfig,
+        undefined,
+        new Set(withFirst.fields.slice(2))
+      ).map((item) => item.yAxis)
+    ).toEqual([1, 2, 2]);
+  });
+
   it('gives each item a stable, unique key', () => {
     const items = buildTimeSeriesLegendItems([wideFrame()], theme, [], fieldConfig);
 

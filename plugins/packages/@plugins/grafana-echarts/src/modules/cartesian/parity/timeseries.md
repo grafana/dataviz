@@ -25,6 +25,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------- |
 | Tooltip: mode (Single/All/Hidden)                  | `tooltip.mode`                                                                                         | Supported     |
 | Tooltip: hover sort, hide zeros, max width         | `tooltip.sort`, `tooltip.hideZeros`, `tooltip.maxWidth` (React `VizTooltip`)                           | Supported     |
+| Dashboard Graph tooltip: crosshair, tooltip        | Hover time on the panel event bus, both ways. A synced tooltip has the All rows. See "Notes / gaps"    | Partial       |
 | Legend: visibility, mode, placement, width, values | Grafana legend via `addLegendOptions`                                                                  | Supported     |
 | Legend: series show/hide + color (interactive)     | `VizLegend` writes `hideFrom`/color field-config overrides                                             | Supported     |
 | Legend: series visibility filter (names, labels)   | `legend.enableFacetedFilter` (`LegendSeriesFilter`). No pin to sidebar, collapsed groups or Select all | Partial       |
@@ -58,7 +59,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Axis placement                                                             | per-field `axisPlacement`                                                                                             | Supported |
 | Axis: label, width, soft min/max, centered zero, color, border, grid lines | `commonOptionsBuilder.addAxisConfig`, read in `buildCartesianYAxes`                                                   | Supported |
 | Axis: scale (linear, log, symlog)                                          | per-field `scaleDistribution`; symlog draws symlog positions on a value axis (`axes/symlog.ts`)                       | Supported |
-| Show thresholds (thresholds style)                                         | per-field `thresholdsStyle.mode`; percentage steps and the steps of a second y axis differ from core (#919)           | Partial   |
+| Show thresholds (thresholds style)                                         | per-field `thresholdsStyle.mode`, for each y axis; percentage steps of stacked series differ from core                | Partial   |
 | Hide in area (viz/legend/tooltip)                                          | `custom.hideFrom` (via `addHideFrom`)                                                                                 | Supported |
 
 Connect null values follows core `nullToUndefThreshold`. A threshold leaves the connected null rows out of the
@@ -76,23 +77,21 @@ across the new null row, as in core. Dashboard:
 (ECharts and core pairs). Tests: `insertNulls.test.ts`, `insert-nulls.integration.test.tsx`,
 `insert-nulls.canvas.test.tsx`.
 
-Show thresholds follows core `UPlotThresholds`, with these differences. Core draws the steps one time for each y
-scale, and a percentage step is a part of the range of that scale. The chart draws one overlay (#919). The steps
-are those of the first field that has a Show thresholds style and steps (`findThresholdField`). The overlay is on
-the first series, and thus on the y axis of that series (`attachThresholdMarks`).
+Show thresholds follows core `UPlotThresholds`. The chart draws the steps one time for each y axis
+(`attachThresholdMarks`). The steps are those of the first field of the axis that has a Show thresholds style and
+steps (`findThresholdField`). The lines are 2 px wide, the dashes are 10 px, and the area alpha is 0.15.
 
-A percentage step is a part of the range of that field: `min + (percent / 100) * (max - min)`
-(`resolveFieldThresholds`). For a range from 100 to 200, the step 50% is at 150. The range is the Min and Max
-options, then the range of all the number fields, or of the field itself with Field min/max. This range is not the
-range of the y scale, so a soft min or max does not move the step. A time field has no range, and the chart then
-uses 0 to 100. With the style in the panel defaults, the first field is the time field, so the step 50% is at the
-value 50.
+A percentage step is a part of a range: `min + (percent / 100) * (max - min)` (`getThresholdPercentRange`, as core
+`getGradientRange`). Each end of the range is the Min or Max option, then the soft limit, then the smallest or
+largest value of the fields on the axis. For values from 10 to 95, the step 50% is at 52.5. With a soft min of 0
+and a soft max of 200, it is at 100.
 
-One overlay cannot show the steps of two y axes. If only a field on the second y axis has the style, its steps are
-on the axis of the first series, which is the wrong axis. If a field before it also has the style, its steps are
-not drawn.
+The differences from core: with stacked series, core uses the stack totals for the range, and the chart uses the
+field values. When all the values are equal, core uses the range of the y scale, and the chart puts each step at
+that value. Core draws an opaque line color with an alpha of 0.7, and the chart draws it opaque. Core draws the
+lines and bands below the series. The chart draws them below a line series, as core, and above the bars: a line
+goes across a tall bar, and a band tints the bar color.
 
-The core lines are 2 px wide and the area alpha is 0.15. The chart lines are 1 px wide and the area alpha is 0.1.
 The schema value `series` draws nothing in the chart and in core, because core has no option and no renderer for
 it.
 
@@ -171,6 +170,12 @@ byValue + bySeries).
   series draws the line and no bars, and the stack adds the value at one time only. Core also shows the value in
   the tooltip at the times of the other frames. The chart shows it only at the times of the frame of the series.
   With a fill opacity, core fills the area below the line across the plot. The chart draws only the line.
+- Axis width: the labels of the y axis are in a box, so the plot starts at the same position with short and long
+  labels, and at the position of core with the same width, also with an axis on the right or an axis label.
+  Tests: `gutter-sync.integration.test.tsx`, `axis.canvas.test.tsx`.
+- ECharts-only: with the dashboard setting Shared crosshair or Shared tooltip, the plots of the ECharts panels of
+  one dashboard column start and end at the same positions. See
+  [docs/plot-alignment.md](../../../../docs/plot-alignment.md).
 - ECharts-only: a single panel can mix cartesian render types per field (e.g. one
   field as `bar` over others as `line`) via the `seriesType` override.
 - Bar width factor: a field with its own bar width is on a hidden x axis, as a bar of Before or After, so the bar
@@ -191,6 +196,25 @@ byValue + bySeries).
   - The tooltip time uses the zone of the option. In core, the tooltip time stays in the dashboard zone.
   - A field with a date unit (for example `dateTimeAsIso`) does not use the option. Grafana formats the values of
     the Y axis and the legend with the dashboard zone before the panel reads them. Core shows the browser zone there.
+- **Dashboard Graph tooltip** (Shared crosshair, Shared tooltip). A hover publishes its time on the panel event bus.
+  The time of another panel draws a dashed line, and in Shared tooltip mode the tooltip with the All rows, also when
+  the panel tooltip is Single, as core. After new data, the line draws again at the last time, and a hovered panel
+  publishes the time under the pointer again, as core. Differences from core:
+  - Series with different time steps: core shows each series at its own nearest point. The panel shows only the
+    series that have a point at the nearest time, as its All tooltip. For example, with one series every 10 minutes
+    and one every hour, at 04:30 core shows `dense 21` and `sparse 30`, and the panel shows `dense 21`.
+  - The panel draws no horizontal line for the time of another panel. Core draws it at the height of the pointer
+    for another core panel, and at half of the plot height for a time from the bus (`EventBusPlugin`). The hover
+    event of core gives the height in `point.panelRelY`.
+  - A drag does not sync. Core shows the selected band on the other core panels through the cursor sync of uPlot,
+    not through the event bus. The zoom after the drag changes all panels.
+  - The line follows a core panel at most 10 times in each second, from point to point: core publishes through
+    `throttle(..., 100)`, with the time of the nearest point.
+  - uPlot keeps the last pointer event of a core panel (`cursor.event`), and core does not reset it for a time from
+    the bus. Thus, after a hover of its own, a core panel shows its tooltip box in Shared crosshair mode for the time
+    of an ECharts panel. Core to core does not. Also, the first time of an ECharts panel after such a hover hides the
+    cursor of the core panels until a later move of the pointer, because core dispatches the kept event again when
+    its tooltip opens (`TooltipPlugin2`). See [grafana/grafana#140776](https://github.com/grafana/grafana/issues/140776).
 - **Hide in area** has three toggles, as core. `viz` removes the series from the
   chart, and the series stays grey in the legend. `legend` removes the legend
   item. `tooltip` removes the tooltip row. A click on a legend item sets the

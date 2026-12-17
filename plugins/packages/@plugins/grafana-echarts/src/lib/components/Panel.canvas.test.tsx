@@ -7,7 +7,7 @@ import { type CartesianSingleValueSeriesType } from 'editor/types';
 import { getInstanceByDom } from 'lib/echarts/echarts';
 import { clickAt } from 'test/tooltipPointer';
 import { tileBox } from 'test/treemap';
-import { normalizeCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
+import { AXIS_ZLEVEL, normalizeCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
 import { getCanvasEvents, getComponent, getSeriesCanvasEvents, height, waitForFinished, width } from 'test/panel';
 
 // Integration test: render the real <Panel /> (React glue + ECharts init +
@@ -105,6 +105,48 @@ describe('Panel canvas renders', () => {
             },
           },
         ],
+      });
+
+      // The marks are on the default layer, not on the series layer. The axes go on their own layer, so the
+      // committed snapshot holds the grid lines and the marks. It does not record the order of the marks and the
+      // series, because they are on different layers.
+      it('draws dashed lines and bands on each of two y axes', async () => {
+        const steps = (value: number) => ({
+          custom: { thresholdsStyle: { mode: GraphThresholdsStyleMode.DashedAndArea } },
+          thresholds: {
+            mode: ThresholdsMode.Absolute,
+            steps: [
+              { value: -Infinity, color: 'green' },
+              { value, color: 'red' },
+            ],
+          },
+        });
+        const twoAxes = toDataFrame({
+          fields: [
+            frame.fields[0],
+            { name: 'cpu', type: FieldType.number, values: [10, 50, 90, 30], config: steps(40) },
+            {
+              name: 'bytes',
+              type: FieldType.number,
+              values: [4000, 6000, 5500, 4500],
+              config: { unit: 'bytes', ...steps(5000) },
+            },
+          ],
+        });
+        const { container } = render(
+          getComponent([twoAxes], 'line', {
+            zLevel: { series: SERIES_ZLEVEL, axis: AXIS_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot(seriesEvents, {
+          width,
+          height,
+        });
       });
 
       it('renders lines and filled regions', async () => {

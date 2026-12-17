@@ -19,6 +19,14 @@ import { fromSymlog, getSymlogRange, getSymlogTicks, toSymlog } from 'lib/echart
 export const AXIS_OFFSET_STEP = 50;
 /** Space (px) an axis name ("Axis > Label") takes beside the tick labels. */
 export const AXIS_NAME_SPACE = 20;
+/**
+ * Space (px) that ECharts adds to the label box of "Axis > Width" on a vertical axis: the grid padding (8), the
+ * label margin (8) and 3 px next to the text. The label box is smaller by this space, so the plot starts where
+ * core Time series starts it with the same width (measured in a browser, see `docs/plot-alignment.md`).
+ */
+const AXIS_WIDTH_SPACE = 19;
+/** Space (px) that an axis name takes in ECharts above the space that it takes in core (28 px against 20 px). */
+const AXIS_WIDTH_NAME_SPACE = 8;
 /** Unit group of the stacked fields in percent stacking: they share one percent axis. */
 const PERCENT_GROUP = '\0percent';
 
@@ -126,12 +134,13 @@ function resolveGroupSides(groups: Field[][], autoSide?: Side): Array<Side | 'hi
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/PlotLegend.tsx,
  * and `LegendTableItem` in
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/VizLegend/VizLegendTableItem.tsx).
+ * `percentFields` are the stacked fields in percent stacking: they share one axis.
  */
-export function getFieldAxisSides(fields: Field[]): Array<Side | 'hidden'> {
-  const { units, byUnit } = groupFieldsByUnit(fields, undefined);
+export function getFieldAxisSides(fields: Field[], percentFields?: Set<Field>): Array<Side | 'hidden'> {
+  const { units, byUnit } = groupFieldsByUnit(fields, percentFields);
   const sides = resolveGroupSides(units.map((unit) => byUnit.get(unit) ?? []));
   const sideOf = new Map(units.map((unit, groupIndex) => [unit, sides[groupIndex]]));
-  return fields.map((field) => sideOf.get(unitOf(field)) ?? 'left');
+  return fields.map((field) => sideOf.get(unitGroupOf(field, percentFields)) ?? 'left');
 }
 
 /**
@@ -325,7 +334,19 @@ export function buildCartesianYAxes(params: {
               // The powers of a symlog axis are near each other at a large range.
               // https://echarts.apache.org/en/option.html#yAxis.axisLabel.hideOverlap
               ...(threshold != null ? { hideOverlap: true } : {}),
-              ...(custom.axisWidth ? { width: custom.axisWidth, overflow: 'truncate' } : {}),
+              // "Axis > Width": a longer label is cut. On a vertical axis, the invisible background makes each
+              // label a box, so the plot starts at the same position with short and long labels, and at the
+              // position of core, which gives the axis this size. Without a background, ECharts measures only
+              // the text. https://echarts.apache.org/en/option.html#yAxis.axisLabel.backgroundColor
+              ...(custom.axisWidth
+                ? horizontal
+                  ? { width: custom.axisWidth, overflow: 'truncate' }
+                  : {
+                      width: Math.max(1, custom.axisWidth - AXIS_WIDTH_SPACE - (name ? AXIS_WIDTH_NAME_SPACE : 0)),
+                      overflow: 'truncate',
+                      backgroundColor: 'transparent',
+                    }
+                : {}),
             },
           }),
     };
@@ -384,7 +405,8 @@ function getGroupCoreTicks(
 /**
  * Value axis range and scale from the core axis options, as core Bar chart and
  * Time series. Explicit Min/Max pin the ends. "Soft min/max" extend the data
- * range to include them. "Centered zero" makes the range symmetric around 0. A
+ * range to include them. "Centered zero" makes the data range symmetric around 0,
+ * before the soft limits. A
  * bar axis includes zero (core Bar chart sets a soft min and max of 0). A percent axis is 0% to 100%.
  * With fields that do not stack, 0% and 100% are soft limits, as the core `UPlotScaleBuilder` for
  * `StackingMode.Percent`. Else
@@ -438,9 +460,11 @@ export function getAxisRange(params: {
   }
   if (custom.axisCenteredZero && !log) {
     const extent = (value: { min: number; max: number }) => Math.max(Math.abs(value.min), Math.abs(value.max));
+    // Core `UPlotScaleBuilder` makes the data extent symmetric, then applies the soft limits. So a soft
+    // limit farther from zero than the data moves only its own end.
     return {
-      min: params.min ?? ((value) => -extent(value)),
-      max: params.max ?? ((value) => extent(value)),
+      min: params.min ?? ((value) => Math.min(-extent(value), custom.axisSoftMin ?? 0)),
+      max: params.max ?? ((value) => Math.max(extent(value), custom.axisSoftMax ?? 0)),
     };
   }
   // Core `UPlotScaleBuilder` ignores soft limits on a log scale: `uPlot.rangeLog` fits the data only.

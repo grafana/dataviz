@@ -48,7 +48,9 @@ export function buildTimeSeriesLegendItems(
   theme: GrafanaTheme2,
   calcs: string[],
   fieldConfig: FieldConfigSource,
-  timeZone?: string
+  timeZone?: string,
+  /** Stacked fields of `series` in percent stacking: they share one axis. */
+  percentFields?: Set<Field>
 ): VizLegendItem[] {
   const refs: Array<{ frame: DataFrame; frameIndex: number; field: Field; fieldIndex: number; label: string }> = [];
   forEachTimeSeriesField(series, ({ frame, frameIndex, field, fieldIndex }) => {
@@ -62,7 +64,10 @@ export function buildTimeSeriesLegendItems(
   );
 
   // Item on the right axis: y axis 2, as core.
-  const sides = getFieldAxisSides(refs.map((ref) => ref.field));
+  const sides = getFieldAxisSides(
+    refs.map((ref) => ref.field),
+    percentFields
+  );
   const rightAxis = new Set(refs.filter((_, i) => sides[i] === 'right').map((ref) => ref.field));
 
   return refs.map(({ field, frameIndex, fieldIndex, label }) => ({

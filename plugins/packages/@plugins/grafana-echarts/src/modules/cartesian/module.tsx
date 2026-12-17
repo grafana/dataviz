@@ -168,7 +168,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       addCartesianBarAlignmentFieldConfig(builder);
 
       // Threshold display (writes the custom `thresholdsStyle.mode` field
-      // config; read back in `cartesianThresholdMarks`). The standard Thresholds
+      // config; read back in `attachThresholdMarks`). The standard Thresholds
       // section already edits the step values; this chooses how they render as
       // ECharts markLine/markArea overlays. Grouped with the standard Thresholds
       // category so it sits beside the steps editor. The option list is Grafana's
