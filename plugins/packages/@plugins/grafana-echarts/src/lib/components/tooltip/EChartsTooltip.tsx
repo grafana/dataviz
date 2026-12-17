@@ -265,7 +265,8 @@ const getStyles = (theme: GrafanaTheme2) => ({
     margin: 0,
     right: 5,
     top: 6,
-    zIndex: 1,
+    // Above the header of a cluster (`AnnotationTooltipHeader`, z-index 1), which is after the button in the document.
+    zIndex: 2,
   }),
 });
 

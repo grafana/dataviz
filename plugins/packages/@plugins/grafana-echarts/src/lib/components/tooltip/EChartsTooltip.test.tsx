@@ -516,6 +516,20 @@ describe('EChartsTooltip', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
       expect(onAnnotationDelete).toHaveBeenCalledWith('8');
     });
+
+    // The header of a cluster has a z-index, for its shadow over the list. jsdom has no layout, so the
+    // test reads the stacking order: the button is before the header in the document.
+    it('keeps the close button of a pinned tooltip above the header, so a click reaches it', () => {
+      const dismiss = jest.fn();
+      render(
+        <EChartsTooltip state={{ ...clusterState, pinned: true }} dismiss={dismiss} mode={TooltipDisplayMode.Single} />
+      );
+      const close = screen.getByRole('button', { name: 'Close' });
+      const header = screen.getByText('range').parentElement!;
+      expect(Number(getComputedStyle(close).zIndex)).toBeGreaterThan(Number(getComputedStyle(header).zIndex));
+      fireEvent.click(close);
+      expect(dismiss).toHaveBeenCalled();
+    });
   });
 
   it('lets the pointer go onto the tooltip of an annotation with no pin, and tells the controller', () => {

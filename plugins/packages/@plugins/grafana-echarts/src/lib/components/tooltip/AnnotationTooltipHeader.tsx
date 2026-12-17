@@ -44,7 +44,8 @@ const getStyles = (theme: GrafanaTheme2) => ({
     whiteSpace: 'nowrap',
     borderBottom: `1px solid ${theme.colors.border.weak}`,
   }),
-  // The header of a cluster stays above its list of annotations, which scrolls.
+  // The header of a cluster stays above its list of annotations, which scrolls. The close button of a pinned
+  // tooltip must stay above this header (`closeButton` in `EChartsTooltip`).
   cluster: css({ position: 'relative', zIndex: 1, boxShadow: theme.shadows.z1 }),
   index: css({ fontWeight: theme.typography.fontWeightBold }),
   time: css({ flexGrow: 1, fontFamily: theme.typography.fontFamilyMonospace }),
