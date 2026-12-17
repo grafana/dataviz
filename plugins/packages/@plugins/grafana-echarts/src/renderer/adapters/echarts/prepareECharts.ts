@@ -63,7 +63,8 @@ function classicHistograms(series: DataFrame[], refIds: string[] = []): { series
 /**
  * The cut runs before the field overrides, only for the families of `TRUNCATED_FAMILIES`. A candlestick is not cut:
  * it draws one series from several number fields of the first frame, as `PanelContent` resolves the series type. A
- * boxplot draws one series for each frame, so its cut keeps the first frames.
+ * boxplot draws one series for each five-number frame, so its cut keeps the first frames. A boxplot of raw
+ * values draws one box for each number field of the frames that stay.
  */
 export function prepareECharts(
   { spec, options: specOptions, fieldConfig: specFieldConfig, series, session, redraw }: PrepareInput,
@@ -90,8 +91,9 @@ export function prepareECharts(
   const seriesType = resolveSeriesType(options[seriesTypePath], series, family);
   let cut = { series, omitted: 0 };
   if (seriesType === 'boxplot') {
-    // shortcut: this counts each frame as one series, also a frame that the boxplot does not draw. Upgrade when
-    // a viz spec mixes boxplot frames with other frames.
+    // shortcut: this counts each frame as one series, also a frame that the boxplot does not draw, and a wide
+    // frame of raw fields is not cut. Upgrade when a viz spec mixes boxplot frames with other frames, or when
+    // the contract defines the series of a raw boxplot.
     cut = { series: series.slice(0, MAX_SERIES), omitted: Math.max(0, series.length - MAX_SERIES) };
   } else if (TRUNCATED_FAMILIES.has(family) && !isMultiValueSeriesType(seriesType)) {
     cut = truncateSeries(series, MAX_SERIES, { keepFramesWithNoNumberField: TEXT_FIELD_FAMILIES.has(family) });

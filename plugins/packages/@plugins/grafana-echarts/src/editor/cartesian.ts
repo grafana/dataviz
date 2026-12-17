@@ -264,8 +264,13 @@ export const CARTESIAN_BAR_BORDER_WIDTH_DEFAULT = 1;
 
 /** Share of a category that a group of bars fills: 0.7, the core Bar chart `groupWidth` default. */
 export const CARTESIAN_GROUP_WIDTH = 0.7;
+/** Panel option path for "Group width", 0 to 1 (core Bar chart `groupWidth`). */
+export const groupWidthPath = 'groupWidth';
 /** Share of its slot that one bar (or one stack) fills: 0.97, the core Bar chart `barWidth` default. */
 export const CARTESIAN_SLOT_WIDTH = 0.97;
+
+/** Panel option path for "X Axis" (core Bar chart `xField`). */
+export const xFieldPath = 'xField';
 
 /** Panel option path for "Color by field" (core Bar chart `colorByField`). */
 export const colorByFieldPath = 'colorByField';

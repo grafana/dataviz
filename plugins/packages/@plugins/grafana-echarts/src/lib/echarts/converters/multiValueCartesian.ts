@@ -3,6 +3,7 @@ import {
   type DataFrame,
   type Field,
   formatLabels,
+  getFieldDisplayName,
   type GrafanaTheme2,
   outerJoinDataFrames,
   type TimeRange,
@@ -27,7 +28,7 @@ import { type FieldTypedDataFrame } from 'lib/grafana/types';
 
 /** ECharts candlestick data order: `[open, close, low, high]`. */
 export const CANDLESTICK_FIELDS = ['open', 'high', 'low', 'close'];
-/** ECharts boxplot data order (also the plugin's positional convention). */
+/** ECharts boxplot data order, and the field names of a five-number frame. */
 export const BOXPLOT_FIELDS = ['min', 'q1', 'median', 'q3', 'max'];
 
 /** First numeric field whose name matches `name` (case-insensitive). A field without a name does not match. */
@@ -133,24 +134,41 @@ function resolveMultiValueCategories(
  * The frame's source fields in the order the ECharts series packs them, so a
  * hovered dimension maps back to the Grafana field it came from:
  * `[open, close, low, high]` for candlestick (see `CANDLESTICK_FIELDS` for the
- * Grafana naming), `[min, q1, median, q3, max]` for boxplot — falling back to
- * the first five numeric fields when the boxplot names are absent. Returns
- * `null` when the frame cannot supply a full set.
+ * Grafana naming), `[min, q1, median, q3, max]` for boxplot. Returns `null`
+ * when the frame cannot supply a full set.
  */
-export function resolveMultiValueFields(
-  frame: DataFrame,
-  seriesType: MultiValueSeriesType
-): Array<Field<number>> | null {
+function resolveMultiValueFields(frame: DataFrame, seriesType: MultiValueSeriesType): Array<Field<number>> | null {
   if (seriesType === 'candlestick') {
     const [open, high, low, close] = CANDLESTICK_FIELDS.map((name) => findNumericFieldByName(frame, name));
     return open && high && low && close ? [open, close, low, high] : null;
   }
 
-  const namedFields = BOXPLOT_FIELDS.map((name) => findNumericFieldByName(frame, name));
-  const fields = namedFields.every((field) => field !== undefined)
-    ? namedFields
-    : frame.fields.filter(isNumberField).slice(0, BOXPLOT_FIELDS.length);
-  return fields.length === BOXPLOT_FIELDS.length ? fields : null;
+  const fields = BOXPLOT_FIELDS.map((name) => findNumericFieldByName(frame, name));
+  return fields.every((field) => field !== undefined) ? fields : null;
+}
+
+/**
+ * `[min, q1, median, q3, max]` of raw values. Null, NaN and infinite values are not used: an infinite value
+ * moves the boxes of all fields off the chart. No value gives five nulls, so the item draws no box.
+ *
+ * The quartiles use linear interpolation, as numpy and R do by default. This is the calculation of
+ * `number.quantile` of ECharts, which is not imported: an import of the ECharts runtime here adds ECharts to
+ * the entry bundle of each panel.
+ * https://github.com/apache/echarts/blob/master/src/util/number.ts
+ */
+export function fiveNumberSummary(values: Array<number | null | undefined>): Array<number | null> {
+  const sorted = values.filter((value): value is number => Number.isFinite(value));
+  sorted.sort((a, b) => a - b);
+  return [0, 0.25, 0.5, 0.75, 1].map((p) => {
+    if (sorted.length === 0) {
+      return null;
+    }
+    const position = (sorted.length - 1) * p;
+    const lower = Math.floor(position);
+    // The last value has no upper neighbor: `p` is 1 there, so the fraction is 0.
+    const fraction = position - lower;
+    return fraction > 0 ? sorted[lower] + fraction * (sorted[lower + 1] - sorted[lower]) : sorted[lower];
+  });
 }
 
 /**
@@ -164,6 +182,11 @@ export function resolveMultiValueFields(
 export interface MultiValueSourceMapping {
   fields: Array<Field<number>>;
   rows: Array<number | undefined>;
+  /**
+   * The raw field of each item of a calculated boxplot, for the unit and decimals of the tooltip. Such an item
+   * comes from all rows of one field, so `fields` and `rows` are empty and no data link applies.
+   */
+  itemFields?: Array<Field<number>>;
 }
 
 /** One {@link MultiValueSourceMapping} for each drawn series, in series order. Empty when unavailable. */
@@ -231,17 +254,56 @@ function boxplotSeriesNames(frames: DataFrame[]): string[] {
 /** One boxplot series: its legend name and how its items map back to the frame. */
 interface BoxplotSeriesSource extends MultiValueSourceMapping {
   name: string;
+  /**
+   * Calculates the items of a calculated series. Without it, the items are read from `fields` and `rows`. An item
+   * can hold `null` at runtime (a gap), as the items of `rowValues`. Only `buildBoxplots` calls it, so the tooltip
+   * does not sort the values again.
+   */
+  data?: () => number[][];
+}
+
+/**
+ * The raw number fields of a calculated boxplot, each with its frame: all number fields of all frames. Empty
+ * when a number field has a five-number name, because that data is a summary with a field missing.
+ */
+function resolveRawBoxplotFields(frames: DataFrame[]): Array<{ field: Field<number>; frame: DataFrame }> {
+  const raw = frames.flatMap((frame) => frame.fields.filter(isNumberField).map((field) => ({ field, frame })));
+  return raw.some(({ field }) => BOXPLOT_FIELDS.includes(field.name?.toLowerCase())) ? [] : raw;
 }
 
 /**
  * The boxplot series of the frames and the categories they share. The x-axis has the categories of all frames in
  * the order they are first seen (time categories are in time order). `rows` has one entry for each category.
+ * Without a five-number frame, the one series has one calculated item for each raw number field, and the
+ * category is the display name of the field.
  */
 function resolveBoxplotSeries(
   frames: DataFrame[],
   timeRange?: TimeRange
 ): { categories: string[]; series: BoxplotSeriesSource[] } {
   const drawn = resolveBoxplotFrames(frames);
+  const raw = drawn.length === 0 ? resolveRawBoxplotFields(frames) : [];
+  if (raw.length > 0) {
+    return {
+      categories: raw.map(({ field, frame }) => getFieldDisplayName(field, frame, frames) ?? ''),
+      series: [
+        {
+          // The refId names the series only when all boxes come from one query. An empty refId is no name.
+          name: (new Set(raw.map(({ frame }) => frame.refId)).size === 1 && raw[0].frame.refId) || 'Boxplot',
+          fields: [],
+          rows: [],
+          itemFields: raw.map(({ field }) => field),
+          // Rows outside the dashboard time range are not used.
+          data: () =>
+            raw.map(
+              ({ field, frame }) =>
+                // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- ECharts has no type for a `null` gap
+                fiveNumberSummary(resolveRowIndices(frame, timeRange).map((row) => field.values[row])) as number[]
+            ),
+        },
+      ],
+    };
+  }
   const names = boxplotSeriesNames(drawn);
   const parts = drawn.map((frame, index) => {
     const rows = resolveRowIndices(frame, timeRange);
@@ -326,8 +388,8 @@ export const BOXPLOT_ISSUE_MESSAGES = {
 
 /**
  * The data issue of a boxplot, or `undefined` when the data fits. A boxplot needs the number fields min, q1,
- * median, q3 and max (or five number fields) in one frame, or across frames that join. The named fields must be
- * in order in each row of each drawn frame.
+ * median, q3 and max in one frame, or across frames that join, or raw number fields with none of these names.
+ * The named fields must be in order in each row of each drawn frame.
  */
 export function getBoxplotDataIssue(ctx: ChartContext): ChartDataIssue | undefined {
   if (ctx.seriesType !== 'boxplot') {
@@ -336,20 +398,20 @@ export function getBoxplotDataIssue(ctx: ChartContext): ChartDataIssue | undefin
   const frames = filterUnsupportedFields(ctx.frames);
   const drawn = resolveBoxplotFrames(frames);
   if (drawn.length === 0) {
+    if (resolveRawBoxplotFields(frames).length > 0) {
+      return undefined;
+    }
     const frame = findCategoricalFrame(frames);
     const missing = BOXPLOT_FIELDS.find((name) => !frame || !findNumericFieldByName(frame, name)) ?? BOXPLOT_FIELDS[0];
     return { reason: 'boxplot-fields-missing', message: BOXPLOT_ISSUE_MESSAGES['boxplot-fields-missing'](missing) };
   }
   for (const frame of drawn) {
-    // Only the named fields have an order to check. Five other number fields are drawn as they are.
-    const named = BOXPLOT_FIELDS.map((name) => findNumericFieldByName(frame, name));
-    if (named.some((field) => field === undefined)) {
-      continue;
-    }
+    // `resolveBoxplotFrames` returns only frames with a full field set.
+    const named = resolveMultiValueFields(frame, 'boxplot')!;
     for (let row = 0; row < frame.length; row++) {
       for (let i = 0; i < named.length - 1; i++) {
-        const lower = named[i]!.values[row];
-        const upper = named[i + 1]!.values[row];
+        const lower = named[i].values[row];
+        const upper = named[i + 1].values[row];
         if (lower != null && upper != null && lower > upper) {
           return {
             reason: 'boxplot-out-of-order',
@@ -418,8 +480,8 @@ function getBoxplotFillColor(color: string): string {
 /**
  * Boxplot series, one for each frame with five aligned numeric fields (see `resolveBoxplotSeries`). Boxplot has no
  * Grafana-native field convention, so fields are resolved by this plugin's name convention
- * (`min`/`q1`/`median`/`q3`/`max`, case-insensitive) and otherwise fall back to the first five numeric fields in
- * order. ECharts puts the series side by side in each category. The name is the frame name, then the refId.
+ * (`min`/`q1`/`median`/`q3`/`max`, case-insensitive). ECharts puts the series side by side in each category.
+ * The name is the frame name, then the refId. Raw data is one series of calculated items.
  * https://echarts.apache.org/en/option.html#series-boxplot
  */
 function buildBoxplots(
@@ -427,17 +489,19 @@ function buildBoxplots(
   ctx: ChartContext<MultiValueSeriesType>,
   zlevel: number | undefined
 ): BoxplotSeriesOption[] {
-  return series.map(({ name, fields, rows }) => {
+  return series.map(({ name, fields, rows, data, itemFields }) => {
     // A series maps to a legend item by name, so a fixed-color override is read by name. Without one, the
-    // median field gives a representative series color.
-    const color = getSeriesColorOverride(ctx.fieldConfig, name, ctx.theme) ?? getSeriesColor(fields[2], ctx.theme);
+    // median field (or the first raw field) gives a representative series color.
+    const color =
+      getSeriesColorOverride(ctx.fieldConfig, name, ctx.theme) ??
+      getSeriesColor(fields[2] ?? itemFields?.[0], ctx.theme);
     return {
       name,
       type: 'boxplot',
       zlevel,
       // ECharts types boxplot values as `number | '-'`, but the plugin uses `null` for gaps
       // we might get runtime values of null for missing values within echarts, but the types are on the input from grafana
-      data: rows.map((row) => rowValues(fields, row)),
+      data: data?.() ?? rows.map((row) => rowValues(fields, row)),
       // Boxplot draws its box border, whiskers and median with the stroke, and the
       // tooltip chip reads the stroke too. The fill is the same series color at lower
       // opacity so the solid median line stays visible on top of the box.

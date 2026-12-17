@@ -33,7 +33,7 @@ describe('readNavGrid on a drawn chart', () => {
     expect(up).toEqual({ seriesIndex: 2, dataIndex: 1 });
     expect(stepAcross(grid, up!, -1)).toEqual({ seriesIndex: 1, dataIndex: 1 });
     expect(stepAcross(grid, { seriesIndex: 1, dataIndex: 1 }, 1)).toEqual({ seriesIndex: 2, dataIndex: 1 });
-    // The rectangle that ECharts keeps for the grid. Only a test reads it: the model is private.
+    // The rectangle that ECharts keeps for the grid, read here from the model with no helper.
     const own = (
       chart as unknown as {
         getModel(): { getComponent(type: string, index: number): { coordinateSystem: { getRect(): Rect } } };

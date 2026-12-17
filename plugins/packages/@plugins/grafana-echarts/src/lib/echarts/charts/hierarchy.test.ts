@@ -107,7 +107,7 @@ describe('hierarchyChartModule flame graph', () => {
   it('makes the tree of the frames one time for the viewport, the option and the legend', () => {
     const chartCtx = flameCtx();
     jest.mocked(frameToHierarchy).mockClear();
-    hierarchyChartModule.getViewport?.(chartCtx, { width: 400, pixelRatio: 2 });
+    hierarchyChartModule.getViewport?.(chartCtx);
     hierarchyChartModule.buildOption(chartCtx, { isGrafanaLegend: true, plotWidth: 400, plotHeight: 300 });
     hierarchyChartModule.buildLegendItems(chartCtx, []);
     expect(frameToHierarchy).toHaveBeenCalledTimes(1);

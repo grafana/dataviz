@@ -291,11 +291,12 @@ profile. A new width or a new zoom calculates the bars again.
 The items have the order of the data, so the Sort option does not apply. Each item
 has the path of its names as its `id`, which is also the zoom state.
 
-A canvas that is larger than the browser can draw stays blank, so the chart
-stops at the levels that fit at the width and the pixel ratio of the panel, with
-a notice (`getFlameGraphViewport`). The color scheme of the field colors the
-frames (`makeFlameGraphColor`): the classic palette by the package of each
-frame, as core, and each other scheme as the treemap.
+A chart that is higher than three panels draws only a window of three panels
+around the rows in view (`EChart`), so the size of the canvas and the number of
+frames that a draw paints do not grow with the depth of the profile, and each
+level shows. The color scheme of the field colors the frames
+(`makeFlameGraphColor`): the classic palette by the package of each frame, as
+core, and each other scheme as the treemap.
 
 ### `series.tree.data` — why there is no tree chart
 

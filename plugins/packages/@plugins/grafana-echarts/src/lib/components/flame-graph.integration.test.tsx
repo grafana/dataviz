@@ -23,6 +23,15 @@ const profile = (value = [1000, 600, 400, 30, 300], label = LABELS) =>
   frameWith([0, 1, 2, 2, 1], value, label, [100, 170, 400, 30, 300]);
 const chain = (levels: number) =>
   frameWith([...Array(levels).keys()], Array(levels).fill(1), Array(levels).fill('recurse'));
+/** A root with a chain of frames for each count of levels, side by side. The frames of chain n are named `b<n>`. */
+const branches = (...counts: number[]) => {
+  const rows = counts.flatMap((levels, n) => Array.from({ length: levels }, (_, row) => ({ level: row + 1, n })));
+  return frameWith(
+    [0, ...rows.map(({ level }) => level)],
+    [counts.length, ...rows.map(() => 1)],
+    ['total', ...rows.map(({ n }) => `b${n}`)]
+  );
+};
 
 const panel = (frame: DataFrame) => getComponent([frame], 'flamegraph', {}, {}, {}, 'hierarchy');
 
@@ -138,11 +147,23 @@ describe('flame graph', () => {
     expect(tooltipText()).toBe('renderValue600 msSelf170 msOf total60%Of parent60%');
   });
 
+  it('paints nothing on a hover, as core, so a deep profile does not paint its whole canvas again', async () => {
+    const { chart } = await renderPanel();
+    const contexts = [...chart.getDom().querySelectorAll('canvas')].map((canvas) => canvas.getContext('2d')!);
+    contexts.forEach((context) => context.__clearDrawCalls());
+
+    await dispatch(chart, 'mousemove', 5, 10);
+    await dispatch(chart, 'mousemove', 5, 32);
+    expect(tooltipText()).toContain('render');
+    // ECharts applies the state of a hovered element in the next frame.
+    await act(() => new Promise((resolve) => setTimeout(resolve, DISPATCH_SETTLE_MS)));
+    expect(contexts.flatMap((context) => context.__getDrawCalls())).toEqual([]);
+  });
+
   it('is as high as its levels in a box that scrolls, only when they do not fit in the panel', async () => {
-    const { chart, refresh } = await renderPanel(chain(40));
+    const { chart, refresh } = await renderPanel(chain(20));
     const box = chart.getDom().parentElement!;
-    expect([chart.getHeight(), box.style.overflow]).toEqual([880, 'hidden auto']);
-    expect(screen.queryByRole('note')).toBeNull();
+    expect([chart.getHeight(), box.style.overflow]).toEqual([440, 'hidden auto']);
 
     await refresh(profile());
     expect([chart.getHeight(), box.style.overflow]).toEqual([parseInt(box.style.height, 10), '']);
@@ -175,13 +196,69 @@ describe('flame graph', () => {
     expect(tooltipText()).toBe('');
   });
 
-  it('tells the user when the browser cannot draw a canvas with each level', async () => {
+  it('draws a window of three panels of a higher chart, and moves it when the rows in view near its edge', async () => {
     const { chart } = await renderPanel(chain(1500));
+    const box = chart.getDom().parentElement!;
+    const { style } = chart.getDom();
+    // The box is as high as each of the 1,500 levels, and the plot is a window of three panels of 260 px.
+    expect([style.marginTop, chart.getHeight(), style.marginBottom]).toEqual(['0px', 780, `${1500 * 22 - 780}px`]);
+    expect(drawnFrames(chart)).toHaveLength(36);
 
-    expect(chart.getHeight()).toBe(1489 * 22);
-    expect(drawnFrames(chart)).toHaveLength(1489);
-    expect(screen.getByRole('note')).toHaveAccessibleName(
-      'The chart shows 1489 of 1500 levels. A browser cannot draw a higher chart.'
+    // A scroll to the level 1,000 moves the window, so that the rows in view are in its middle.
+    box.scrollTop = 1000 * 22;
+    fireEvent.scroll(box);
+    await waitForFinished(chart);
+    expect([style.marginTop, chart.getHeight()]).toEqual([`${1000 * 22 - 260}px`, 780]);
+    expect(drawnFrames(chart).map(({ y }) => y)).toEqual(Array.from({ length: 36 }, (_, row) => row * 22 - 4));
+
+    // A scroll that keeps the rows in view half a panel from the edge does not move the window.
+    box.scrollTop = 1000 * 22 + 100;
+    fireEvent.scroll(box);
+    expect(style.marginTop).toBe(`${1000 * 22 - 260}px`);
+
+    // Rows in view that are 129 px from the lower edge move the window, and then the same from the upper edge.
+    box.scrollTop = 1000 * 22 + 131;
+    fireEvent.scroll(box);
+    expect(style.marginTop).toBe('21871px');
+    box.scrollTop = 1000 * 22;
+    fireEvent.scroll(box);
+    expect(style.marginTop).toBe('21740px');
+  });
+
+  it('is only as high as the zoomed branch, and a reset gives back the levels of a deeper sibling', async () => {
+    // A root, a frame with no children, and a sibling of 2,500 levels.
+    const { chart } = await renderPanel(branches(1, 2500));
+    const box = chart.getDom().parentElement!;
+    const { style } = chart.getDom();
+    const scrollRange = () => [style.marginTop, chart.getHeight(), style.marginBottom, box.style.overflow];
+    expect(scrollRange()).toEqual(['0px', 780, `${2501 * 22 - 780}px`, 'hidden auto']);
+
+    // The zoom draws two rows, so the chart is as high as the panel and does not scroll.
+    await click(chart, 'b0');
+    expect(drawnFrames(chart).map(({ name }) => name)).toEqual(['total', 'b0']);
+    expect(scrollRange()).toEqual(['0px', 260, '0px', '']);
+
+    await userEvent.click(resetButton()!);
+    await waitForFinished(chart);
+    expect(scrollRange()).toEqual(['0px', 780, `${2501 * 22 - 780}px`, 'hidden auto']);
+  });
+
+  it('moves the window to the end of a chart that a zoom makes lower than the rows in view', async () => {
+    // A root with a chain of 100 levels and a chain of 1,500 levels.
+    const { chart } = await renderPanel(branches(100, 1500));
+    const box = chart.getDom().parentElement!;
+    const { style } = chart.getDom();
+    box.scrollTop = 90 * 22;
+    fireEvent.scroll(box);
+    await waitForFinished(chart);
+
+    // A zoom into a frame of the chain of 100 levels makes the chart 101 rows high. The window is then its last
+    // three panels, the rows 65 to 100, and each of them is a frame of the branch.
+    await click(chart, 'b0');
+    const top = 101 * 22 - 780;
+    expect([style.marginTop, chart.getHeight(), style.marginBottom]).toEqual([`${top}px`, 780, '0px']);
+    expect(drawnFrames(chart).map(({ name, y }) => [name, y])).toEqual(
+      Array.from({ length: 36 }, (_, row) => ['b0', (65 + row) * 22 - top])
     );
   });
 

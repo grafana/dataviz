@@ -271,7 +271,7 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
 export function useEChartsTooltip(
   chart: EChartsType | null,
   containerRef: RefObject<HTMLElement | null>,
-  { series, hoverProximity }: EChartsTooltipOptions = {}
+  { series, hoverProximity, noPinAt }: EChartsTooltipOptions = {}
 ): EChartsTooltipController {
   const { state, latestRef, update } = useRafState<EChartsTooltipState>(HIDDEN);
 
@@ -281,10 +281,10 @@ export function useEChartsTooltip(
   // Proximity inputs are read through a ref so a new `series` array identity (a
   // fresh one is built on every data change) doesn't re-bind the ZRender
   // listeners below.
-  const proximityRef = useRef({ series, hoverProximity });
+  const proximityRef = useRef({ series, hoverProximity, noPinAt });
   useEffect(() => {
-    proximityRef.current = { series, hoverProximity };
-  }, [series, hoverProximity]);
+    proximityRef.current = { series, hoverProximity, noPinAt };
+  }, [series, hoverProximity, noPinAt]);
 
   // The point last replayed into ECharts, so an unchanged hover doesn't
   // re-dispatch. `showTip` re-runs the formatter every time it is called, which
@@ -384,10 +384,27 @@ export function useEChartsTooltip(
         return;
       }
       cancelHide();
-      update({ model, visible: true });
+      update({ model, visible: true, synced: false });
     },
     [cancelHide, latestRef, update]
   );
+
+  const showSynced = useCallback<EChartsTooltipController['showSynced']>(
+    (model, position) => {
+      if (latestRef.current.pinned) {
+        return;
+      }
+      cancelHide();
+      update({ model, position, anchor: null, visible: true, synced: true, activeSeriesIndex: null });
+    },
+    [cancelHide, latestRef, update]
+  );
+
+  const hideSynced = useCallback(() => {
+    if (latestRef.current.synced) {
+      update({ visible: false, synced: false });
+    }
+  }, [latestRef, update]);
 
   /**
    * Records whether the panel's tooltip is item- or axis-triggered, which the
@@ -829,8 +846,20 @@ export function useEChartsTooltip(
       pinWith({ seriesIndex: params.seriesIndex, dataIndex: params.dataIndex, dataType: params.dataType });
     };
 
-    const onZrClick = (event?: { event?: Pick<MouseEvent, 'ctrlKey' | 'metaKey'> }) => {
+    const onZrClick = (event?: {
+      offsetX?: number;
+      offsetY?: number;
+      event?: Pick<MouseEvent, 'ctrlKey' | 'metaKey'>;
+    }) => {
       if (isAnnotationGesture(event?.event) || drillDownHoverRef.current) {
+        return;
+      }
+      // A click on the y-axis labels is for the pan of that axis. It pins no tooltip.
+      if (
+        event?.offsetX != null &&
+        event.offsetY != null &&
+        proximityRef.current.noPinAt?.(event.offsetX, event.offsetY)
+      ) {
         return;
       }
       // Both clicks fire for a click on an element and the order is not
@@ -888,5 +917,5 @@ export function useEChartsTooltip(
     [containerRef]
   );
 
-  return { state, sink, reportTrigger, dismiss, pinAt };
+  return { state, sink, reportTrigger, dismiss, pinAt, showSynced, hideSynced };
 }

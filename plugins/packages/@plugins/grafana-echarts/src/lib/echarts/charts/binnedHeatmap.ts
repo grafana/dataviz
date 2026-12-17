@@ -1,4 +1,4 @@
-import { getDisplayProcessor } from '@grafana/data';
+import { getDisplayProcessor, type TimeRange } from '@grafana/data';
 import { TooltipDisplayMode } from '@grafana/schema';
 import { type VizLegendItem } from '@grafana/ui';
 import { debug, LOG_LEVELS } from 'development';
@@ -31,7 +31,8 @@ import { HEATMAP_LARGE_THRESHOLD } from 'lib/echarts/options/constants';
 import { getHeatmapColorAt } from 'lib/echarts/options/heatmapVisualMap';
 import { getLargeBinnedHeatmapSeries } from 'lib/echarts/options/largeBinnedHeatmap';
 import { getValueFormatter } from 'lib/echarts/style';
-import { type BinnedHeatmapTooltipContext } from 'lib/echarts/tooltip/types';
+import { buildBinnedHeatmapSyncedTooltip } from 'lib/echarts/tooltip/binnedHeatmap';
+import { type BinnedHeatmapTooltipContext, type SyncedTooltip } from 'lib/echarts/tooltip/types';
 import {
   cartesianTimeDefaultOptions,
   getCartesianAxisStyle,
@@ -54,6 +55,18 @@ import {
 
 /** The canvas layer of the cells and the axes in large mode. It is below the default layer. */
 const LARGE_MODE_ZLEVEL = -1;
+
+interface SplitFrames {
+  overlayFrames: EChartsFrame[];
+  heatmapSourceFrames: ChartContext['frames'];
+  heatmap: BinnedHeatmapData | null;
+}
+
+// The split of the frames that the chart draws. The synced tooltip uses it too, so new data converts the heatmap once.
+const splitCache = new WeakMap<
+  ChartContext['frames'],
+  { options: PanelOptions; timeRange: TimeRange; split: SplitFrames }
+>();
 
 /** A single entry in the binned heatmap composite series (custom cells + cartesian overlays). */
 type BinnedHeatmapSeries = Exclude<NonNullable<EChartBinnedHeatmapOption['series']>, unknown[]>;
@@ -130,6 +143,43 @@ export function buildBinnedHeatmapOption(
 
   // Composite panel: the heatmap cell layer plus optional cartesian overlays (line/bar/scatter).
   // Overlay axes follow the bucket axis (index 0), so shift their indices by 1.
+  const { visualMap, tooltip } = getCellScale(ctx, heatmap, placement);
+
+  // shortcut: with a cartesian overlay, the cell layer keeps one element for each cell, because the All
+  // tooltip of ECharts reads the value of the nearest item. Upgrade if a large heatmap with an overlay is slow.
+  const large = cartSeries.length === 0 && heatmap.cells.length >= HEATMAP_LARGE_THRESHOLD;
+  // In large mode, the cells and the axes are on a canvas layer below the default layer. Each hover of a cell
+  // moves the axis pointer and the marker of the color scale. On the layer of the cells, each move paints all
+  // cells again, which takes 60 ms at 500,000 cells. The axes go with the cells, so their split lines stay
+  // below the cells.
+  // https://echarts.apache.org/en/option.html#series-custom.zlevel
+  const layered: PanelOptions = large
+    ? { ...options, zLevel: { series: LARGE_MODE_ZLEVEL, axis: LARGE_MODE_ZLEVEL, ...options.zLevel } }
+    : options;
+  const series = buildSeries(heatmap, ctx, layered, cartSeries, overlayAxes, large ? visualMap : undefined, tooltip);
+  const yAxis = buildYAxisOption(heatmap, axisStyle, layered, overlayAxes, plotHeight);
+  const grid = buildGridOption(isGrafanaLegend, options, overlayAxes, placement);
+  const xAxis = buildXAxisOption(heatmap, ctx, axisStyle, plotWidth, large ? layered.zLevel?.axis : undefined);
+
+  return { ...cartesianTimeDefaultOptions, grid, xAxis, yAxis, series, visualMap };
+}
+
+/** The synced tooltip of the Binned layout: the rows of the All mode for the column at the time. */
+export function getBinnedHeatmapSyncedTooltip(ctx: ChartContext<HeatmapSeriesType>): SyncedTooltip {
+  const { heatmap } = splitFrames(ctx);
+  if (heatmap == null || !heatmap.xIsTime) {
+    return () => null;
+  }
+  const placement = ctx.options.heatmapColorScale?.placement ?? 'right';
+  return buildBinnedHeatmapSyncedTooltip(heatmap, getCellScale(ctx, heatmap, placement).tooltip);
+}
+
+function getCellScale(
+  ctx: ChartContext<HeatmapSeriesType>,
+  heatmap: BinnedHeatmapData,
+  placement: HeatmapColorScalePlacement
+): { visualMap: VisualMapComponentOption; tooltip: BinnedHeatmapTooltipContext } {
+  const { theme, options, formatValue, timeZone } = ctx;
   // Core's `cellValues`: a set unit or decimals replaces that of the value field.
   // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/heatmap/fields.ts (`updateFieldDisplay`)
   const { unit, decimals } = options.cellValues ?? {};
@@ -158,32 +208,18 @@ export function buildBinnedHeatmapOption(
     color: options.color,
     formatDisplayValue,
   });
-
-  // shortcut: with a cartesian overlay, the cell layer keeps one element for each cell, because the All
-  // tooltip of ECharts reads the value of the nearest item. Upgrade if a large heatmap with an overlay is slow.
-  const large = cartSeries.length === 0 && heatmap.cells.length >= HEATMAP_LARGE_THRESHOLD;
-  // In large mode, the cells and the axes are on a canvas layer below the default layer. Each hover of a cell
-  // moves the axis pointer and the marker of the color scale. On the layer of the cells, each move paints all
-  // cells again, which takes 60 ms at 500,000 cells. The axes go with the cells, so their split lines stay
-  // below the cells.
-  // https://echarts.apache.org/en/option.html#series-custom.zlevel
-  const layered: PanelOptions = large
-    ? { ...options, zLevel: { series: LARGE_MODE_ZLEVEL, axis: LARGE_MODE_ZLEVEL, ...options.zLevel } }
-    : options;
-  const series = buildSeries(heatmap, ctx, layered, cartSeries, overlayAxes, large ? visualMap : undefined, {
-    theme,
-    timeZone,
-    formatValue: formatCellValue,
-    tooltipSink: ctx.tooltipSink,
-    allBuckets: options.tooltip?.mode === TooltipDisplayMode.Multi,
-    formatY: getBinnedHeatmapYFormatter(options.yAxis),
-    colorOf: (value) => getHeatmapColorAt(visualMap, value),
-  });
-  const yAxis = buildYAxisOption(heatmap, axisStyle, layered, overlayAxes, plotHeight);
-  const grid = buildGridOption(isGrafanaLegend, options, overlayAxes, placement);
-  const xAxis = buildXAxisOption(heatmap, ctx, axisStyle, plotWidth, large ? layered.zLevel?.axis : undefined);
-
-  return { ...cartesianTimeDefaultOptions, grid, xAxis, yAxis, series, visualMap };
+  return {
+    visualMap,
+    tooltip: {
+      theme,
+      timeZone,
+      formatValue: formatCellValue,
+      tooltipSink: ctx.tooltipSink,
+      allBuckets: options.tooltip?.mode === TooltipDisplayMode.Multi,
+      formatY: getBinnedHeatmapYFormatter(options.yAxis),
+      colorOf: (value) => getHeatmapColorAt(visualMap, value),
+    },
+  };
 }
 
 /**
@@ -321,7 +357,11 @@ function toRowsScale(scale: HeatmapYBucketScale | undefined): BinnedHeatmapRowsS
  * frame is drawn on top of the cells, while every other frame feeds the heatmap
  * layer.
  */
-function splitFrames(ctx: ChartContext) {
+function splitFrames(ctx: ChartContext): SplitFrames {
+  const cached = splitCache.get(ctx.frames);
+  if (cached?.options === ctx.options && cached.timeRange === ctx.timeRange) {
+    return cached.split;
+  }
   const overlayFrames = getOverlayFrames(ctx);
   const heatmapSourceFrames = ctx.frames.filter((frame) => !frameHasCartesianOverride(frame));
 
@@ -338,5 +378,7 @@ function splitFrames(ctx: ChartContext) {
     valueName: ctx.options.rowsFrame?.value,
   });
 
-  return { overlayFrames, heatmapSourceFrames, heatmap };
+  const split = { overlayFrames, heatmapSourceFrames, heatmap };
+  splitCache.set(ctx.frames, { options: ctx.options, timeRange: ctx.timeRange, split });
+  return split;
 }

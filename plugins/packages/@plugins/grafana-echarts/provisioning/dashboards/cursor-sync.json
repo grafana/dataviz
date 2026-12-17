@@ -1,0 +1,146 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "graphTooltip": 2,
+  "links": [],
+  "panels": [
+    {
+      "id": 7,
+      "type": "text",
+      "title": "",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 3 },
+      "options": {
+        "mode": "markdown",
+        "content": "Hover a panel: each other panel shows the crosshair at that time, and with **Shared tooltip** also the tooltip of that time (All rows, as core). Ctrl+O (Cmd+O on macOS) changes the dashboard **Graph tooltip**: Default, Shared crosshair, Shared tooltip."
+      }
+    },
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "core: Time series (All)",
+      "gridPos": { "x": 0, "y": 3, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "alias": "alpha",
+          "stringInput": "50.0,56.0,61.7,66.9,71.5,75.2,78.0,79.6,80.0,79.2,77.3,74.3,70.3,65.5,60.0,54.2,48.2,42.3,36.7,31.6,27.3,23.9,21.5,20.2,20.1,21.2,23.5,26.8,31.1,36.1,41.6,47.5,53.5,59.3,64.8,69.7,73.8"
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "B",
+          "scenarioId": "csv_metric_values",
+          "alias": "bravo",
+          "stringInput": "30.0,31.9,33.7,35.5,37.2,38.8,40.2,41.5,42.6,43.5,44.2,44.7,45.0,45.0,44.8,44.3,43.6,42.8,41.7,40.4,39.0,37.4,35.7,34.0,32.1,30.2,28.4,26.5,24.7,23.0,21.4,20.0,18.6,17.5,16.6,15.8,15.3"
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "C",
+          "scenarioId": "csv_metric_values",
+          "alias": "charlie",
+          "stringInput": "70.0,73.3,76.2,78.4,79.7,80.0,79.1,77.2,74.6,71.4,68.1,65.0,62.4,60.7,60.0,60.4,61.9,64.2,67.2,70.5,73.7,76.6,78.7,79.8,79.9,78.9,76.9,74.1,70.9,67.6,64.6,62.1,60.5,60.0,60.6,62.2,64.6"
+        }
+      ],
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi" }
+      }
+    },
+    {
+      "id": 2,
+      "type": "grafana-echartscartesian-panel",
+      "title": "echarts: line (Single)",
+      "gridPos": { "x": 12, "y": 3, "w": 12, "h": 8 },
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "panelId": 1, "refId": "A" }],
+      "options": {
+        "seriesType": "line",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      }
+    },
+    {
+      "id": 3,
+      "type": "heatmap",
+      "title": "core: Heatmap (Single)",
+      "gridPos": { "x": 0, "y": 11, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"schema\":{\"refId\":\"A\",\"meta\":{\"type\":\"heatmap-cells\"},\"fields\":[{\"name\":\"xMin\",\"type\":\"time\",\"config\":{\"interval\":1200000}},{\"name\":\"yMin\",\"type\":\"number\"},{\"name\":\"count\",\"type\":\"number\"}]},\"data\":{\"values\":[[1704067200000,1704067200000,1704067200000,1704067200000,1704067200000,1704067200000,1704067200000,1704068400000,1704068400000,1704068400000,1704068400000,1704068400000,1704068400000,1704068400000,1704069600000,1704069600000,1704069600000,1704069600000,1704069600000,1704069600000,1704069600000,1704070800000,1704070800000,1704070800000,1704070800000,1704070800000,1704070800000,1704070800000,1704072000000,1704072000000,1704072000000,1704072000000,1704072000000,1704072000000,1704072000000,1704073200000,1704073200000,1704073200000,1704073200000,1704073200000,1704073200000,1704073200000,1704074400000,1704074400000,1704074400000,1704074400000,1704074400000,1704074400000,1704074400000,1704075600000,1704075600000,1704075600000,1704075600000,1704075600000,1704075600000,1704075600000,1704076800000,1704076800000,1704076800000,1704076800000,1704076800000,1704076800000,1704076800000,1704078000000,1704078000000,1704078000000,1704078000000,1704078000000,1704078000000,1704078000000,1704079200000,1704079200000,1704079200000,1704079200000,1704079200000,1704079200000,1704079200000,1704080400000,1704080400000,1704080400000,1704080400000,1704080400000,1704080400000,1704080400000,1704081600000,1704081600000,1704081600000,1704081600000,1704081600000,1704081600000,1704081600000,1704082800000,1704082800000,1704082800000,1704082800000,1704082800000,1704082800000,1704082800000,1704084000000,1704084000000,1704084000000,1704084000000,1704084000000,1704084000000,1704084000000,1704085200000,1704085200000,1704085200000,1704085200000,1704085200000,1704085200000,1704085200000,1704086400000,1704086400000,1704086400000,1704086400000,1704086400000,1704086400000,1704086400000,1704087600000,1704087600000,1704087600000,1704087600000,1704087600000,1704087600000,1704087600000],[0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60,0,10,20,30,40,50,60],[1,14,4,17,7,20,10,8,21,11,1,14,4,17,15,5,18,8,21,11,1,22,12,2,15,5,18,8,6,19,9,22,12,2,15,13,3,16,6,19,9,22,20,10,23,13,3,16,6,4,17,7,20,10,23,13,11,1,14,4,17,7,20,18,8,21,11,1,14,4,2,15,5,18,8,21,11,9,22,12,2,15,5,18,16,6,19,9,22,12,2,23,13,3,16,6,19,9,7,20,10,23,13,3,16,14,4,17,7,20,10,23,21,11,1,14,4,17,7,5,18,8,21,11,1,14]]}}]"
+        }
+      ],
+      "options": {
+        "calculate": false,
+        "color": { "mode": "scheme", "scheme": "Spectral", "steps": 64 },
+        "cellGap": 1,
+        "tooltip": { "mode": "single" },
+        "legend": { "show": true }
+      }
+    },
+    {
+      "id": 4,
+      "type": "grafana-echartsheatmap-panel",
+      "title": "echarts: Heatmap (Single)",
+      "gridPos": { "x": 12, "y": 11, "w": 12, "h": 8 },
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "panelId": 3, "refId": "A" }],
+      "options": {
+        "calculate": false,
+        "color": { "mode": "scheme", "scheme": "Spectral", "steps": 64 },
+        "cellGap": 1,
+        "tooltip": { "mode": "single" },
+        "legend": { "show": true }
+      }
+    },
+    {
+      "id": 5,
+      "type": "grafana-echartscartesian-panel",
+      "title": "echarts: bars (All)",
+      "gridPos": { "x": 0, "y": 19, "w": 12, "h": 8 },
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "panelId": 1, "refId": "A" }],
+      "options": {
+        "seriesType": "bar",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi" }
+      }
+    },
+    {
+      "id": 6,
+      "type": "grafana-echartsheatmap-panel",
+      "title": "echarts: Heatmap (All)",
+      "gridPos": { "x": 12, "y": 19, "w": 12, "h": 8 },
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "panelId": 3, "refId": "A" }],
+      "options": {
+        "calculate": false,
+        "color": { "mode": "scheme", "scheme": "Spectral", "steps": 64 },
+        "cellGap": 1,
+        "tooltip": { "mode": "multi" },
+        "legend": { "show": true }
+      }
+    },
+    {
+      "id": 8,
+      "type": "histogram",
+      "title": "core: Histogram (no time axis)",
+      "gridPos": { "x": 0, "y": 27, "w": 12, "h": 8 },
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "panelId": 1, "refId": "A" }]
+    }
+  ],
+  "schemaVersion": 41,
+  "tags": ["cursor-sync", "core-parity"],
+  "templating": { "list": [] },
+  "time": { "from": "2024-01-01T00:00:00.000Z", "to": "2024-01-01T06:00:00.000Z" },
+  "timezone": "utc",
+  "title": "Shared crosshair and tooltip: core and ECharts",
+  "uid": "echarts-cursor-sync",
+  "version": 1
+}

@@ -76,6 +76,15 @@ describe('cartesian bars: core Bar chart parity', () => {
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
 
+  it('fills the Group width of each category with a group of two bars', async () => {
+    const frame = categoryFrame([
+      { name: 'Budget', values: [110, 102, 130, 105] },
+      { name: 'Actual', values: [125, 98, 121, 112] },
+    ]);
+    const { defaultEvents, seriesEvents } = await renderBars([frame], { groupWidth: 0.4 });
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
   it('fills each bar from its threshold step', async () => {
     const thresholds = {
       mode: 'absolute',
@@ -102,6 +111,18 @@ describe('cartesian bars: core Bar chart parity', () => {
       { name: 'Loss', values: [12, 30, 5, 20], config: { custom: { transform: GraphTransform.NegativeY } } },
     ]);
     const { defaultEvents, seriesEvents } = await renderBars([frame], { barRadius: 6 });
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
+  it('draws the categories of the "X Axis" field, not of the first string field', async () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'region', type: FieldType.string, values: ['North', 'South', 'East', 'West'] },
+        { name: 'city', type: FieldType.string, values: ['Oslo', 'Rome', 'Riga', 'Cork'] },
+        { name: 'Sales', type: FieldType.number, values: [40, 25, 33, 50] },
+      ],
+    });
+    const { defaultEvents, seriesEvents } = await renderBars([frame], { xField: 'city' });
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
 
