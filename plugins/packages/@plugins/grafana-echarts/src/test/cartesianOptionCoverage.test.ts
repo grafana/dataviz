@@ -68,6 +68,15 @@ const BASELINES: Record<string, string[]> = {
     'x-tick-overlap.canvas.test.tsx',
     'x labels at a narrow width draws category bars with a minimum label spacing',
   ],
+  xTickLabelMaxLength: [
+    'x-tick-overlap.canvas.test.tsx',
+    'x labels at a narrow width cuts each rotated category label at the maximum length',
+  ],
+  timezone: [AXIS[0], `${AXIS[1]} time axis in the zone of the timezone option`],
+  'performance.downsampling': [
+    'performance.canvas.test.tsx',
+    'Panel canvas performance fast path draws each point of a dense line on a narrow panel when Downsampling is off',
+  ],
   'performance.showPoints': [
     'performance.canvas.test.tsx',
     'Panel canvas performance fast path keeps point markers past the threshold when Show points is Always',
@@ -129,6 +138,7 @@ const BASELINES: Record<string, string[]> = {
   'custom.fillOpacity': EACH_STYLE,
   'custom.pointSize': EACH_STYLE,
   'custom.showPoints': EACH_STYLE,
+  'custom.hideFrom': [STYLE[0], `${STYLE[1]} draws no line for a field with Hide in area: Viz`],
   'custom.showValues': [STYLE[0], `${STYLE[1]} draws the value at each point of a line with Show values on`],
   'field.min': MIN_MAX,
   'field.max': MIN_MAX,
@@ -158,10 +168,6 @@ const KNOWN_GAPS = [
   // These two options change the canvas only on a hover: the highlight of a bar, and the crosshair.
   'fullHighlight',
   'tooltip.mode',
-  'performance.downsampling',
-  'timezone',
-  'xTickLabelMaxLength',
-  'custom.hideFrom',
   // The text never draws, but the text of a NaN bar sets the font size of all the bar value labels.
   'field.noValue',
 ];

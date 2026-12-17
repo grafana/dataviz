@@ -11,9 +11,9 @@ import { type PanelOptions } from 'types';
  * texts. Series, axes and grid paint on separate layers, so each reader takes the
  * layer it needs.
  *
- * `editorMode: 'advanced'` is required — in Default mode
- * `applyCartesianEditorModeDefaults` resets `animation.enabled` back on and the
- * draw calls stop being deterministic.
+ * `editorMode: 'advanced'` lets the suites pass their advanced options as-is.
+ * In Default mode `applyEditorModeDefaults` resets those options to their defaults;
+ * `ANIMATION_ENABLED_DEFAULT` is `false`, so the animation stays off.
  */
 
 /** A recorded draw call, with the canvas transform it ran under. */

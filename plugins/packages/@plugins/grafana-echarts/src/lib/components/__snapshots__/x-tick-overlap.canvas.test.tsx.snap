@@ -1,5 +1,52 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`x labels at a narrow width cuts each rotated category label at the maximum length 1`] = `
+[
+{"type":"save","props":{}},
+{"type":"setTransform","props":{"a":0.707107,"b":0.707107,"c":-0.707107,"d":0.707107,"e":36.546667,"f":220.798}},
+{"type":"globalAlpha","props":{"value":1}},
+{"type":"globalCompositeOperation","props":{"value":"source-over"}},
+{"type":"shadowOffsetX","props":{"value":0}},
+{"type":"shadowOffsetY","props":{"value":0}},
+{"type":"shadowColor","props":{"value":"#000000"}},
+{"type":"fillStyle","props":{"value":"#ccccdc"}},
+{"type":"globalAlpha","props":{"value":1}},
+{"type":"lineCap","props":{"value":"butt"}},
+{"type":"lineJoin","props":{"value":"miter"}},
+{"type":"miterLimit","props":{"value":2}},
+{"type":"font","props":{"value":"12px 'Inter', 'Helvetica', 'Arial', sans-serif"}},
+{"type":"textAlign","props":{"value":"left"}},
+{"type":"textBaseline","props":{"value":"middle"}},
+{"type":"fillText","props":{"text":"server...","x":0,"y":0,"maxWidth":null}},
+{"type":"setTransform","props":{"a":0.707107,"b":0.707107,"c":-0.707107,"d":0.707107,"e":64.973333,"f":220.798}},
+{"type":"font","props":{"value":"12px 'Inter', 'Helvetica', 'Arial', sans-serif"}},
+{"type":"textAlign","props":{"value":"left"}},
+{"type":"textBaseline","props":{"value":"middle"}},
+{"type":"fillText","props":{"text":"server...","x":0,"y":0,"maxWidth":null}},
+{"type":"setTransform","props":{"a":0.707107,"b":0.707107,"c":-0.707107,"d":0.707107,"e":93.4,"f":220.798}},
+{"type":"font","props":{"value":"12px 'Inter', 'Helvetica', 'Arial', sans-serif"}},
+{"type":"textAlign","props":{"value":"left"}},
+{"type":"textBaseline","props":{"value":"middle"}},
+{"type":"fillText","props":{"text":"server...","x":0,"y":0,"maxWidth":null}},
+{"type":"setTransform","props":{"a":0.707107,"b":0.707107,"c":-0.707107,"d":0.707107,"e":121.826667,"f":220.798}},
+{"type":"font","props":{"value":"12px 'Inter', 'Helvetica', 'Arial', sans-serif"}},
+{"type":"textAlign","props":{"value":"left"}},
+{"type":"textBaseline","props":{"value":"middle"}},
+{"type":"fillText","props":{"text":"server...","x":0,"y":0,"maxWidth":null}},
+{"type":"setTransform","props":{"a":0.707107,"b":0.707107,"c":-0.707107,"d":0.707107,"e":150.253333,"f":220.798}},
+{"type":"font","props":{"value":"12px 'Inter', 'Helvetica', 'Arial', sans-serif"}},
+{"type":"textAlign","props":{"value":"left"}},
+{"type":"textBaseline","props":{"value":"middle"}},
+{"type":"fillText","props":{"text":"server...","x":0,"y":0,"maxWidth":null}},
+{"type":"setTransform","props":{"a":0.707107,"b":0.707107,"c":-0.707107,"d":0.707107,"e":178.68,"f":220.798}},
+{"type":"font","props":{"value":"12px 'Inter', 'Helvetica', 'Arial', sans-serif"}},
+{"type":"textAlign","props":{"value":"left"}},
+{"type":"textBaseline","props":{"value":"middle"}},
+{"type":"fillText","props":{"text":"server...","x":0,"y":0,"maxWidth":null}},
+{"type":"restore","props":{}}
+]
+`;
+
 exports[`x labels at a narrow width draws a histogram 1`] = `
 [
 {"type":"save","props":{}},
