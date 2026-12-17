@@ -19,6 +19,8 @@ git diff --cached --name-only --diff-filter=ACMR |
     [ -x "$pkg/.githooks/pre-commit" ] || continue
     echo "pre-commit: $pkg"
     # Git runs here, at the root: a hook has GIT_DIR set, so Git in the package directory finds no prefix.
+    # The package hook gets no Git variables: a test that runs Git in a temporary directory would
+    # write to this clone.
     git diff --cached --name-only --diff-filter=ACMR --relative="$pkg/" -z |
-      (cd "$pkg" && xargs -0 ./.githooks/pre-commit)
+      (cd "$pkg" && unset $(git rev-parse --local-env-vars) && xargs -0 ./.githooks/pre-commit)
   done
