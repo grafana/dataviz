@@ -114,6 +114,18 @@ describe('cartesian bars: core Bar chart parity', () => {
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
 
+  it('draws the categories of the "X Axis" field, not of the first string field', async () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'region', type: FieldType.string, values: ['North', 'South', 'East', 'West'] },
+        { name: 'city', type: FieldType.string, values: ['Oslo', 'Rome', 'Riga', 'Cork'] },
+        { name: 'Sales', type: FieldType.number, values: [40, 25, 33, 50] },
+      ],
+    });
+    const { defaultEvents, seriesEvents } = await renderBars([frame], { xField: 'city' });
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
   it('stacks bars from two time frames on their shared timestamps', async () => {
     const hour = 60 * 60 * 1000;
     const start = 1783137600000;
@@ -126,6 +138,35 @@ describe('cartesian bars: core Bar chart parity', () => {
       });
     const frames = [timeFrame('A', [0.5, 1, 1.5, 2], [10, 20, 15, 25]), timeFrame('B', [1, 1.5, 2, 2.5], [5, 8, 6, 9])];
     const { defaultEvents, seriesEvents } = await renderBars(frames, { stacking: StackingMode.Normal });
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
+  // One option for each test, at a value that is not the default.
+  // `parseTests` does not read `it.each<T>(...)`, so the table has the type.
+  it.each([
+    ['a 30% fill (barFillOpacity)', { barFillOpacity: 30 }],
+    ['a value axis that does not start at zero (barsIncludeZero)', { barsIncludeZero: false }],
+    ['the value labels inside the bars (valueLabelPosition)', { valueLabelPosition: 'inside' }],
+    ['22 px value labels (text.valueSize)', { text: { valueSize: 22 } }],
+    ['the colors of the Actual field on the Budget bars (colorByField)', { colorByField: 'Actual' }],
+  ] as Array<[string, Partial<PanelOptions>]>)('draws %s', async (_name, options) => {
+    const thresholds = {
+      mode: 'absolute',
+      steps: [
+        { value: -Infinity, color: 'blue' },
+        { value: 100, color: 'orange' },
+        { value: 120, color: 'red' },
+      ],
+    };
+    const frame = categoryFrame([
+      { name: 'Budget', values: [110, 102, 130, 105] },
+      {
+        name: 'Actual',
+        values: [125, 98, 121, 112],
+        config: { color: { mode: FieldColorModeId.Thresholds }, thresholds },
+      },
+    ]);
+    const { defaultEvents, seriesEvents } = await renderBars([frame], options);
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
 });

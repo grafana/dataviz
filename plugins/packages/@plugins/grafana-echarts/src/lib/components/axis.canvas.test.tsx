@@ -1,5 +1,5 @@
 import { type DataFrame, DataFrameType, type Field, FieldType, toDataFrame } from '@grafana/data';
-import { AxisPlacement, ScaleDistribution } from '@grafana/schema';
+import { AxisColorMode, AxisPlacement, ScaleDistribution } from '@grafana/schema';
 import { render } from '@testing-library/react';
 import { type SeriesType } from 'editor/types';
 import { AXIS_ZLEVEL, normalizeCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
@@ -229,6 +229,28 @@ describe('Panel canvas axis renders', () => {
         width,
         height,
       });
+    });
+  });
+
+  // Each axis field option at a value that is not the default (#1017).
+  it.each([
+    { name: 'axisCenteredZero', custom: { axisCenteredZero: true } },
+    { name: 'axisColorMode', custom: { axisColorMode: AxisColorMode.Series } },
+    { name: 'axisGridShow', custom: { axisGridShow: false } },
+    // The width 40 leaves a label box that cuts the 6 digit labels.
+    { name: 'axisWidth', custom: { axisWidth: 40 } },
+  ])('draws the y-axis with $name', async ({ custom }) => {
+    const field = generateNumberField('cpu', [100000, 200000, 300000, 100000]);
+    field.config.custom = custom;
+    const frame = toDataFrame({ fields: [generateTimeField(times), field] });
+
+    const { container } = render(getComponent([frame], 'line', { zLevel, animation: { enabled: false } }));
+
+    const { defaultEvents, seriesEvents, axisEvents } = await getAxisCanvasEvents(container);
+
+    expect(normalizeCanvasEvents(axisEvents)).toMatchCanvasSnapshot([...defaultEvents, ...seriesEvents], {
+      width,
+      height,
     });
   });
 

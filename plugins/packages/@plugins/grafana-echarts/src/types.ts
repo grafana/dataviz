@@ -261,6 +261,9 @@ export interface PanelOptions
   /** Cartesian bar fill opacity, 0 to 100 (core Bar chart `fillOpacity`, default 80). */
   barFillOpacity?: number;
 
+  /** Name of the field that gives the categories of the x-axis (core Bar chart `xField`). See `applyXField`. */
+  xField?: string;
+
   /** Name of the field whose display color colors each bar (core Bar chart `colorByField`). */
   colorByField?: string;
 

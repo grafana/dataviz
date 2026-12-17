@@ -2,6 +2,12 @@
   "timeseries": {
     "options": [
       {
+        "path": "xField",
+        "description": "The field that gives the categories of the x-axis. A time field draws as categories.",
+        "tier": "default",
+        "schema": { "type": "string" }
+      },
+      {
         "path": "stacking",
         "description": "Stack the bar series, and the line and area series of a time axis. A field can opt out with its own \"Stacking\" override.",
         "tier": "default",
@@ -777,6 +783,13 @@
   },
   "barchart": {
     "options": [
+      {
+        "path": "xField",
+        "description": "The field that gives the categories of the x-axis. A time field draws as categories.",
+        "tier": "default",
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "xField" }
+      },
       {
         "path": "stacking",
         "description": "Stack the bar series, and the line and area series of a time axis. A field can opt out with its own \"Stacking\" override.",
@@ -2232,6 +2245,12 @@
   "candlestick": {
     "options": [
       {
+        "path": "xField",
+        "description": "The field that gives the categories of the x-axis. A time field draws as categories.",
+        "tier": "default",
+        "schema": { "type": "string" }
+      },
+      {
         "path": "stacking",
         "description": "Stack the bar series, and the line and area series of a time axis. A field can opt out with its own \"Stacking\" override.",
         "tier": "default",
@@ -2995,6 +3014,12 @@
   },
   "boxplot": {
     "options": [
+      {
+        "path": "xField",
+        "description": "The field that gives the categories of the x-axis. A time field draws as categories.",
+        "tier": "default",
+        "schema": { "type": "string" }
+      },
       {
         "path": "stacking",
         "description": "Stack the bar series, and the line and area series of a time axis. A field can opt out with its own \"Stacking\" override.",

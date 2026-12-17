@@ -32,9 +32,11 @@ const CONSTANT = [
 ];
 const EACH_STYLE = [STYLE[0], `${STYLE[1]} draws each series with the style of its field`];
 const SOFT_LIMITS = [GRADIENT[0], `${GRADIENT[1]} draws Scheme with %s`];
+const AXIS_OPTION = [AXIS[0], `${AXIS[1]} draws the y-axis with $name`];
 const MIN_MAX = [AXIS[0], `${AXIS[1]} value axis honors explicit Min/Max bounds`];
 const UNIT = [CATEGORY[0], `${CATEGORY[1]} labels stacked bar segments with the field unit`];
 const THRESHOLD_COLOR = [BARS[0], `${BARS[1]} fills each bar from its threshold step`];
+const BAR_OPTION = [BARS[0], `${BARS[1]} draws %s`];
 
 /**
  * The canvas test that draws each option at a value that is not the default: the file in `src/lib/components` and
@@ -43,8 +45,14 @@ const THRESHOLD_COLOR = [BARS[0], `${BARS[1]} fills each bar from its threshold 
 const BASELINES: Record<string, string[]> = {
   seriesType: [PANEL[0], `${PANEL[1]} renders default %s series`],
   stacking: [BARS[0], `${BARS[1]} fills the axis with each stack in 100% stacking`],
+  xField: [BARS[0], `${BARS[1]} draws the categories of the "X Axis" field, not of the first string field`],
   orientation: [BARS[0], `${BARS[1]} draws horizontal bars, first category at the top`],
   showValues: [PANEL[0], `${PANEL[1]} advanced options shows value labels (Always)`],
+  barFillOpacity: BAR_OPTION,
+  barsIncludeZero: BAR_OPTION,
+  valueLabelPosition: BAR_OPTION,
+  'text.valueSize': BAR_OPTION,
+  colorByField: BAR_OPTION,
   barWidth: [PANEL[0], `${PANEL[1]} advanced options narrows the bars (bar width)`],
   groupWidth: [BARS[0], `${BARS[1]} fills the Group width of each category with a group of two bars`],
   barRadius: [PANEL[0], `${PANEL[1]} advanced options rounds the bar corners (bar radius)`],
@@ -52,6 +60,9 @@ const BASELINES: Record<string, string[]> = {
   fillOpacity: [PANEL[0], `${PANEL[1]} advanced options fills the area under the line (fill opacity)`],
   pointSize: [PANEL[0], `${PANEL[1]} advanced options enlarges the points (point size)`],
   bucketSize: [HISTOGRAM[0], `${HISTOGRAM[1]} draws the buckets of two fields over each other`],
+  bucketCount: [HISTOGRAM[0], `${HISTOGRAM[1]} draws %s`],
+  bucketOffset: [HISTOGRAM[0], `${HISTOGRAM[1]} draws %s`],
+  combine: [HISTOGRAM[0], `${HISTOGRAM[1]} draws %s`],
   xTickRotate: [HISTOGRAM[0], `${HISTOGRAM[1]} rotates long bucket labels with X tick rotation -45`],
   xTickLabelSpacing: [
     'x-tick-overlap.canvas.test.tsx',
@@ -82,6 +93,10 @@ const BASELINES: Record<string, string[]> = {
     HISTOGRAM[0],
     `${HISTOGRAM[1]} draws the Label and the border of the count axis with Placement %s`,
   ],
+  'custom.axisCenteredZero': AXIS_OPTION,
+  'custom.axisColorMode': AXIS_OPTION,
+  'custom.axisGridShow': AXIS_OPTION,
+  'custom.axisWidth': AXIS_OPTION,
   'custom.axisSoftMin': SOFT_LIMITS,
   'custom.axisSoftMax': SOFT_LIMITS,
   'custom.scaleDistribution': [AXIS[0], `${AXIS[1]} log axis ignores the soft max`],
@@ -125,26 +140,14 @@ const BASELINES: Record<string, string[]> = {
 
 /** Options that change the canvas and have no baseline. Remove an entry when its baseline is added. */
 const KNOWN_GAPS = [
-  'barFillOpacity',
-  'barsIncludeZero',
-  'bucketCount',
-  'bucketOffset',
-  'combine',
-  'colorByField',
   // In Default mode, the chart ignores the stored values of the Advanced options.
   'editorMode',
   // These two options change the canvas only on a hover: the highlight of a bar, and the crosshair.
   'fullHighlight',
   'tooltip.mode',
   'performance.downsampling',
-  'text.valueSize',
   'timezone',
-  'valueLabelPosition',
   'xTickLabelMaxLength',
-  'custom.axisCenteredZero',
-  'custom.axisColorMode',
-  'custom.axisGridShow',
-  'custom.axisWidth',
   'custom.hideFrom',
   'field.fieldMinMax',
   'field.noValue',
