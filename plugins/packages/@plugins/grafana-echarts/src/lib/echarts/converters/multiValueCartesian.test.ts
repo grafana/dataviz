@@ -231,6 +231,24 @@ describe('multiValueCartesianToEChartsOption', () => {
         expect(getLinks).not.toHaveBeenCalled();
       });
 
+      it.each([
+        // The join keeps the last row of a time that repeats: open is 101 at the time 10.
+        { other: [10, 20], joinedRow: 0, sourceRow: 1 },
+        // With the same times in the two frames, the join keeps each row.
+        { other: [10, 10, 20], joinedRow: 0, sourceRow: 0 },
+        { other: [10, 10, 20], joinedRow: 1, sourceRow: 1 },
+      ])('gives the link supplier the row that gave the value when a time repeats (%o)', (testCase) => {
+        const a = part('A', [10, 10, 20], { open: [100, 101, 102], high: [1, 2, 3] });
+        const b = part('B', testCase.other, { low: testCase.other, close: testCase.other });
+        const getLinks = jest.fn().mockReturnValue([]);
+        a.fields[1].getLinks = getLinks;
+        const [open] = resolveMultiValueSources(makeContext([a, b], 'candlestick'))[0].fields;
+
+        expect(open.values[testCase.joinedRow]).toBe(a.fields[1].values[testCase.sourceRow]);
+        open.getLinks!({ valueRowIndex: testCase.joinedRow });
+        expect(getLinks).toHaveBeenLastCalledWith({ valueRowIndex: testCase.sourceRow });
+      });
+
       it('uses the fields of the first frame when two frames have full OHLC fields', () => {
         const second = part('ETH', [0, 60_000], { open: [1, 1], high: [2, 2], low: [0, 0], close: [1, 1] });
         const result = run([ohlcFrame(), second], 'candlestick');

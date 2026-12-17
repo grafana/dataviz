@@ -359,10 +359,28 @@ function resolveCandlestickFrame(frames: DataFrame[]): DataFrame | undefined {
   const times = joined.fields.find(isTimeField)!.values;
   const rows = times.flatMap((_, row) => (ohlc.some((field) => field?.values[row] != null) ? [row] : []));
   // The join puts the time field first, then the other fields of each frame in frame order.
-  const sourceTimes = timed.flatMap((frame) => {
+  const sources = timed.flatMap((frame) => {
     const time = frame.fields.find(isTimeField)!;
-    return frame.fields.filter((field) => field !== time).map(() => time.values);
+    return frame.fields.filter((field) => field !== time).map((field) => ({ times: time.values, field }));
   });
+  /** The source row that gave the value of a joined field at a joined row, or -1. */
+  const sourceRow = (index: number, row: number): number => {
+    const source = sources[index - 1];
+    if (!source) {
+      return -1;
+    }
+    // If the frames have the same times, the join keeps each row at its index, also for a time that repeats.
+    if (source.times.length === times.length && source.times.every((time, i) => time === times[i])) {
+      return row;
+    }
+    // If not, the join keeps one row for each time: the last row that has a value. The value finds that row.
+    for (let i = source.times.length - 1; i >= 0; i--) {
+      if (source.times[i] === times[row] && Object.is(source.field.values[i], joined.fields[index].values[row])) {
+        return i;
+      }
+    }
+    return -1;
+  };
   return {
     ...joined,
     name: first?.name,
@@ -375,7 +393,7 @@ function resolveCandlestickFrame(frames: DataFrame[]): DataFrame | undefined {
       getLinks:
         field.getLinks &&
         ((config) => {
-          const row = sourceTimes[index - 1]?.indexOf(times[rows[config.valueRowIndex!]]) ?? -1;
+          const row = sourceRow(index, rows[config.valueRowIndex!]);
           return row === -1 ? [] : field.getLinks!({ ...config, valueRowIndex: row });
         }),
     })),
