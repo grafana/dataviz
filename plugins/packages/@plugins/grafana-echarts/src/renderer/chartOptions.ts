@@ -54,6 +54,20 @@ export const LEFT_OUT: Record<string, string> = {
   calculate: 'The calculation uses the heatmap transformation of Grafana, and the Renderer has no Grafana.',
 };
 
+/**
+ * The registered field options that the file leaves out for one chart row only, with the reason for each
+ * (`delivery.17`): the Renderer does not apply them for that row. A key is the name of the row, then the id of
+ * the field option.
+ */
+export const LEFT_OUT_OF_ROW: Record<string, Record<string, string>> = {
+  // The editor hides the same Axis options in the histogram mode (`hideUnreadFieldConfigInHistogram`).
+  histogram: {
+    'custom.scaleDistribution': 'A log axis cannot draw a bar, because each bar starts at 0.',
+    'custom.axisCenteredZero': 'A count is never negative, so the count axis has nothing below 0.',
+    'custom.axisSoftMin': 'The count axis starts at 0, and a count is never less than 0.',
+  },
+};
+
 const string: ValueSchema = { type: 'string' };
 const number: ValueSchema = { type: 'number' };
 const boolean: ValueSchema = { type: 'boolean' };
@@ -246,7 +260,13 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
   // `lib/grafana/fields/histogramStyle.ts` reads the field options as core Histogram does.
   histogram: {
     options: ['bucketCount', 'bucketSize', 'bucketOffset', 'combine', ...LEGEND, 'legend.calcs', ...TOOLTIP],
-    fieldConfig: [...AXIS, 'custom.stacking', 'custom.lineWidth', 'custom.fillOpacity', 'custom.gradientMode'],
+    fieldConfig: [
+      ...AXIS.filter((path) => !(path in LEFT_OUT_OF_ROW.histogram)),
+      'custom.stacking',
+      'custom.lineWidth',
+      'custom.fillOpacity',
+      'custom.gradientMode',
+    ],
   },
   candlestick: { options: [...LEGEND, 'legend.calcs', ...TOOLTIP], fieldConfig: AXIS },
   // `reduceOptions.values` has no item: the preset of the core row sets it.
@@ -413,7 +433,7 @@ export function chartOptions(): Record<string, ChartOptionLists> {
           : [toOption(item.path, item, tier, problems, coreOf('options', item.path, row.name))]
       );
       const fieldConfig = registeredFieldOptions(row).flatMap((item) =>
-        item.id in LEFT_OUT
+        item.id in LEFT_OUT || item.id in (LEFT_OUT_OF_ROW[row.name] ?? {})
           ? []
           : [toOption(item.id, item, 'default', problems, coreOf('fieldConfig', item.id, row.name))]
       );

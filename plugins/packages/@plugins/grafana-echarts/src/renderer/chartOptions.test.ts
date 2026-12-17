@@ -16,6 +16,7 @@ import {
   CORE,
   isAtOrInside,
   LEFT_OUT,
+  LEFT_OUT_OF_ROW,
   registeredFieldOptions,
   registeredPanelOptions,
   rowOptions,
@@ -88,7 +89,10 @@ describe('chartOptions.json', () => {
       const ids = registeredFieldOptions(row)
         .map((item) => item.id)
         .filter((id) => !(id in LEFT_OUT));
-      expect(fieldConfig.map((option) => option.path)).toEqual(ids);
+      const leftOutOfRow = Object.keys(LEFT_OUT_OF_ROW[row.name] ?? {});
+      // An item of `LEFT_OUT_OF_ROW` is a registered field option, and the file does not have it.
+      expect(ids).toEqual(expect.arrayContaining(leftOutOfRow));
+      expect(fieldConfig.map((option) => option.path)).toEqual(ids.filter((id) => !leftOutOfRow.includes(id)));
     });
 
     // contract-rule: renderer.68. In the Default editor mode the panel draws each `advanced` option with its

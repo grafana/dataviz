@@ -109,6 +109,8 @@ the first count field sets the other options. Thus an override of Label on a sec
 
 Grafana 13.3 and later give the panel options to the field config editor, so the hidden options do not show there
 (`hideUnreadFieldConfigInHistogram`). In Grafana before 13.3, the three hidden options stay in the editor and do nothing.
+The `histogram` chart row of the Renderer does not list the three hidden options (`LEFT_OUT_OF_ROW` in
+`src/renderer/chartOptions.ts`).
 The field Min and Max are the x range, not the range of the count axis (see Field config).
 
 ## Known differences

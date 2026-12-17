@@ -1862,34 +1862,6 @@
         "core": { "root": "fieldConfig", "path": "custom.axisBorderShow" }
       },
       {
-        "path": "custom.scaleDistribution",
-        "description": "Axis: Scale",
-        "tier": "default",
-        "default": { "type": "linear" },
-        "schema": {
-          "type": "object",
-          "properties": { "type": { "enum": ["linear", "log"] }, "log": { "enum": [2, 10] } },
-          "required": ["type"],
-          "additionalProperties": false
-        },
-        "core": { "root": "fieldConfig", "path": "custom.scaleDistribution" }
-      },
-      {
-        "path": "custom.axisCenteredZero",
-        "description": "Axis: Centered zero",
-        "tier": "default",
-        "default": false,
-        "schema": { "type": "boolean" },
-        "core": { "root": "fieldConfig", "path": "custom.axisCenteredZero" }
-      },
-      {
-        "path": "custom.axisSoftMin",
-        "description": "Axis: Soft min",
-        "tier": "default",
-        "schema": { "type": "number" },
-        "core": { "root": "fieldConfig", "path": "custom.axisSoftMin" }
-      },
-      {
         "path": "custom.axisSoftMax",
         "description": "Axis: Soft max",
         "tier": "default",
