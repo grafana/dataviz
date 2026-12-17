@@ -215,6 +215,14 @@ describe('flame graph', () => {
     box.scrollTop = 1000 * 22 + 100;
     fireEvent.scroll(box);
     expect(style.marginTop).toBe(`${1000 * 22 - 260}px`);
+
+    // Rows in view that are 129 px from the lower edge move the window, and then the same from the upper edge.
+    box.scrollTop = 1000 * 22 + 131;
+    fireEvent.scroll(box);
+    expect(style.marginTop).toBe('21871px');
+    box.scrollTop = 1000 * 22;
+    fireEvent.scroll(box);
+    expect(style.marginTop).toBe('21740px');
   });
 
   it('is only as high as the zoomed branch, and a reset gives back the levels of a deeper sibling', async () => {

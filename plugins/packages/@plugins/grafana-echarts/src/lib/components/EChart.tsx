@@ -80,11 +80,6 @@ interface Props {
 }
 
 /**
- * Owns the ECharts instance and its React lifecycle: init/dispose, option
- * rebuilds, resize, and the time-axis brush handler. Rendered inside
- * VizLayout's render prop so it receives the chart-area size.
- */
-/**
  * The first pixel of the chart that a window of `plotHeight` shows, for a box of `height` that is scrolled to
  * `scrollTop`. The window moves when the rows in view come to less than half a panel from its edge, and then has
  * them in its middle. Thus a scroll draws the chart again after each half panel, and not at each scroll step.
@@ -96,6 +91,11 @@ function getPlotTop(top: number, scrollTop: number, height: number, plotHeight: 
   return nearEdge ? centered : Math.min(top, last);
 }
 
+/**
+ * Owns the ECharts instance and its React lifecycle: init/dispose, option
+ * rebuilds, resize, and the time-axis brush handler. Rendered inside
+ * VizLayout's render prop so it receives the chart-area size.
+ */
 export const EChart: React.FC<Props> = ({
   chartContext,
   chartModule,
@@ -405,13 +405,10 @@ export const EChart: React.FC<Props> = ({
       {/* A scroll moves the chart under the tooltip, so the tooltip closes. */}
       <div
         ref={scrollRef}
-        // A move of the window must not move the scroll: the browser keeps the place of the plot in view otherwise.
-        // https://developer.mozilla.org/en-US/docs/Web/CSS/overflow-anchor
         style={{
           width,
           height,
           overflow: scrolls ? 'hidden auto' : undefined,
-          overflowAnchor: 'none',
           boxSizing: 'border-box',
           paddingLeft: gutter.left,
           paddingRight: gutter.right,
