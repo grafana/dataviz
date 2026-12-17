@@ -103,6 +103,7 @@ the first count field sets the other options. Thus an override of Label on a sec
 | Color                                      | Series: the axis has the color of the first series                         | Supported |
 | Show border                                | The line and the ticks of the count axis                                   | Supported |
 | Soft max                                   | The count axis includes the value. Not with only 100% stacking             | Supported |
+| Range and ticks (not an option)            | 0 to the highest bar plus the pad of core (`uPlot.rangeNum`, 10%)          | Supported |
 | Scale (with Log base and Linear threshold) | A log axis cannot draw a bar, because each bar starts at 0                 | Hidden    |
 | Centered zero                              | A count is never negative, so the axis has nothing below 0                 | Hidden    |
 | Soft min                                   | The count axis starts at 0, and a count is never less than 0               | Hidden    |
@@ -113,7 +114,6 @@ The field Min and Max are the x range, not the range of the count axis (see Fiel
 
 ## Known differences
 
-- Core pads the count axis above the highest bar. The ECharts count axis ends at the highest bar.
 - With a bucket offset, core puts the x ticks on multiples of the bucket size. ECharts starts the ticks at the
   lower bound of the first bucket.
 - A bucket option that is not valid does not show an error, as core. A negative size, or a size that is not a

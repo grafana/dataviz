@@ -489,7 +489,12 @@ describe('histogram field settings', () => {
 
   // The Axis options of the first count field set the count axis (#411).
   describe('the Axis options', () => {
-    const yAxisOf = (custom: Record<string, unknown>, config: FieldConfig = {}, second?: Record<string, unknown>) => {
+    const yAxisOf = (
+      custom: Record<string, unknown>,
+      config: FieldConfig = {},
+      second?: Record<string, unknown>,
+      plotHeight?: number
+    ) => {
       const fields: Parameters<typeof customFrame>[0] = [['A', [1, 2, 11], custom]];
       if (second) {
         fields.push(['B', [3, 4, 12], second]);
@@ -502,6 +507,7 @@ describe('histogram field settings', () => {
         options: { legend, ...noPanelOptions } as PanelOptions,
         fieldConfig: noOverrides,
         isGrafanaLegend: true,
+        plotHeight,
       });
       const color = (option.series as CustomSeriesOption[])[0].itemStyle?.color;
       return { yAxis: option.yAxis as ValueAxisBaseOption & YAXisOption, grid: option.grid as GridOption, color };
@@ -582,6 +588,18 @@ describe('histogram field settings', () => {
     it('keeps the axis at 0 to 100% with Stacking 100%', () => {
       const { yAxis } = yAxisOf({ ...stack(StackingMode.Percent), axisSoftMax: 50 });
       expect(range(yAxis)).toEqual([0, 1]);
+      expect(range(yAxisOf({ ...stack(StackingMode.Percent) }, {}, undefined, 330).yAxis)).toEqual([0, 1]);
+    });
+
+    // The bar tops are 2 and 1. Core pads 10% of that range above the highest bar (#1001).
+    it('pads the count axis above the highest bar as core, with whole ticks, when the plot height is known', () => {
+      const { yAxis } = yAxisOf({}, {}, undefined, 330);
+      expect(range(yAxis)).toEqual([undefined, 2.1]);
+      expect(yAxis.axisTick?.customValues).toEqual([0, 1, 2]);
+      expect(yAxis.axisLabel?.customValues).toEqual([0, 1, 2]);
+      // A Soft max above the bars is the end of the axis. A Soft max below them does not remove the pad.
+      expect(range(yAxisOf({ axisSoftMax: 50 }, {}, undefined, 330).yAxis)).toEqual([undefined, 50]);
+      expect(range(yAxisOf({ axisSoftMax: 1 }, {}, undefined, 330).yAxis)).toEqual([undefined, 2.1]);
     });
   });
 

@@ -6,11 +6,18 @@ import {
   getDisplayProcessor,
   type GrafanaTheme2,
 } from '@grafana/data';
-import { AxisPlacement, GraphGradientMode, StackingMode, TooltipDisplayMode } from '@grafana/schema';
+import {
+  AxisPlacement,
+  type GraphFieldConfig,
+  GraphGradientMode,
+  StackingMode,
+  TooltipDisplayMode,
+} from '@grafana/schema';
 import { type CustomSeriesOption, type CustomSeriesRenderItem, type LinearGradientObject } from 'echarts';
 import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
-import { type XAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
+import { type XAXisOption, type YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { buildCartesianYAxes, getAxisGridSpacing } from 'lib/echarts/axes/yAxes';
+import { getCoreYAxisTicks } from 'lib/echarts/axes/yTicks';
 import { type HistogramModel, isOrdinalHistogram } from 'lib/echarts/converters/histogram';
 import { getCartesianGrid, OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
 import { clipRectByRect } from 'lib/echarts/options/binnedHeatmap';
@@ -66,6 +73,9 @@ const X_LABEL_OVERHANG = 16;
 // `outerBounds` holds a rotated label in full, so the grid needs only the default 8 px padding on the right.
 const ROTATED_RIGHT_PADDING = 8;
 
+// shortcut: a fixed height for the x labels and the grid padding, upgrade when rotated labels need the same ticks as core.
+const X_AXIS_SPACE = 30;
+
 /** The relative tolerance of the bucket factor of a symlog axis. */
 const SYMLOG_FACTOR_TOLERANCE = 1e-6;
 
@@ -76,6 +86,7 @@ export interface HistogramOptionInput {
   fieldConfig: FieldConfigSource;
   isGrafanaLegend: boolean;
   plotWidth?: number;
+  plotHeight?: number;
   tooltipSink?: TooltipSink;
 }
 
@@ -98,7 +109,8 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
   const scale = getXAxisScale(bounds);
   const range = getXAxisRange(model, bounds, scale);
   // A symlog axis uses the transformed bucket bounds. The raw bounds keep a bucket at the edge of the range.
-  const rows = getBarRows(model, bounds, groups, scale.type === 'symlog' ? (getBucketXRange(bounds) ?? {}) : range);
+  const barRange = scale.type === 'symlog' ? (getBucketXRange(bounds) ?? {}) : range;
+  const rows = getBarRows(model, bounds, groups, barRange);
   const axisRows = scale.type === 'symlog' ? getSymlogRows(rows, scale) : rows;
   const axisStyle = getCartesianAxisStyle(theme);
   const countDisplay = getDisplay(model.counts[0], theme);
@@ -123,6 +135,44 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
     percentFields: percent ? new Set(countAxisFields) : undefined,
     colorOf: () => colors[0],
   });
+  // Core pads the count axis above the highest bar: `uPlot.rangeNum` of the bar tops, with a soft min of 0
+  // (core `prepConfig`). Only the buckets in the x range count, as the uPlot scale of core. A 100% axis has no pad.
+  const tops = rows.flatMap((bars, i) =>
+    hidden.has(model.names[i])
+      ? []
+      : bars.filter((bar) => !isOutOfRange(bar[X_MIN], bar[X_MAX], barRange)).map((bar) => bar[TOP])
+  );
+  // ECharts puts a label on an axis end that is not on a tick, so the pad needs the tick values of core. They
+  // need the plot height. Before the height is known, the axis ends at the highest bar.
+  const countCustom: GraphFieldConfig = getFieldConfigFromField(countAxisFields[0]).custom ?? {};
+  const countAxis =
+    percent || tops.length === 0
+      ? undefined
+      : getCoreYAxisTicks(
+          {
+            dataMin: tops.reduce((a, b) => Math.min(a, b)),
+            dataMax: tops.reduce((a, b) => Math.max(a, b)),
+            softMin: 0,
+            softMax: countCustom.axisSoftMax ?? undefined,
+          },
+          (input.plotHeight ?? 0) - X_AXIS_SPACE
+        );
+  // A count is a whole number, so the axis has no tick between two whole numbers.
+  const countTicks = countAxis?.ticks?.filter(Number.isInteger);
+  // The axis is also the style argument, so its label, tick and grid line options stay.
+  // https://echarts.apache.org/en/option.html#yAxis.axisTick.customValues
+  const yAxis =
+    countAxis && countTicks
+      ? mergeAxisStyle<YAXisOption>(axes.yAxis[0], axes.yAxis[0], {
+          max: countAxis.max,
+          axisTick: { customValues: countTicks },
+          axisLabel: {
+            customValues: countTicks,
+            // ECharts keeps space for the label of the axis end, which it does not draw. An empty label has no width.
+            formatter: (value: number) => (Number.isInteger(value) ? formattedValueToString(countDisplay(value)) : ''),
+          },
+        })
+      : axes.yAxis[0];
   const spacing = getAxisGridSpacing(axes);
   const hasAxisName = (axes.leftNameCount ?? 0) + (axes.rightNameCount ?? 0) > 0;
 
@@ -179,7 +229,7 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
         },
       }
     ),
-    yAxis: axes.yAxis[0],
+    yAxis,
     series,
   };
 }
@@ -210,6 +260,10 @@ function isPercentOnly(model: HistogramModel, styles: HistogramFieldStyle[], hid
   const shown = styles.filter((_, i) => !hidden.has(model.names[i]));
   return shown.length > 0 && shown.every((style) => style.stacking === StackingMode.Percent);
 }
+
+/** True when the bucket is out of the x range: it has no bar, and it does not change the count axis. */
+const isOutOfRange = (xMin: number, xMax: number, range: { min?: number; max?: number }) =>
+  xMax <= (range.min ?? -Infinity) || xMin >= (range.max ?? Infinity);
 
 /**
  * The bar rows of each count field, as core `preparePlotData2` with the stacking groups. A stacked bar starts on
@@ -242,7 +296,7 @@ function getBarRows(
         bases[g][j] += height;
       }
       const [xMin, xMax] = [bounds.mins[j], bounds.maxs[j]];
-      if (xMax <= (range.min ?? -Infinity) || xMin >= (range.max ?? Infinity)) {
+      if (isOutOfRange(xMin, xMax, range)) {
         return [xMin, xMax, 0, 0, 0];
       }
       return [xMin, xMax, base, base + height, count];
