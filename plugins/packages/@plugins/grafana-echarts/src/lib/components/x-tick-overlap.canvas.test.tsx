@@ -68,7 +68,8 @@ describe('x labels at a narrow width', () => {
       xTickRotate: -45,
       xTickLabelMaxLength: 6,
     });
-    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+    // The x labels draw on the default layer, so the baseline is that layer.
+    expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([...axisEvents, ...seriesEvents], {
       width: NARROW,
       height,
     });

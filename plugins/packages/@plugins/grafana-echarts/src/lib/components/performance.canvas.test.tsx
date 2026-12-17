@@ -12,7 +12,8 @@ import { defaultTimeRange, getCanvasEvents, getComponent, height, width } from '
 // LTTB carries no threshold of ours, but it cannot disturb these snapshots
 // either: ECharts only samples a series with ~1.5x more points than the axis has
 // pixels, far past these sizes (see `lib/echarts/performance/constants.ts`), so
-// they stay about symbols alone.
+// they stay about symbols alone. The exception is the last test: it has 160 points
+// on a narrow panel, and it is the baseline of the Downsampling option.
 //
 // This is what `lib/echarts/performance/constants.ts` exists for as a separate
 // module: it can be mocked without touching the resolvers that read it.
