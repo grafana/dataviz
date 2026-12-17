@@ -144,7 +144,17 @@ export const PanelContent: React.FC<Props> = ({
   }, [chartModule, chartContext, data.state, hasQueryError]);
 
   if (dataIssue != null) {
-    return <DataIssueView data={data} panelId={id} fieldConfig={fieldConfig} message={dataIssue.message} />;
+    const issueView = <DataIssueView data={data} panelId={id} fieldConfig={fieldConfig} message={dataIssue.message} />;
+    // The issue can be of one page only, for example a lane with only null values. The page buttons stay, so
+    // the user can go to a page that has data.
+    return pagination.element ? (
+      <>
+        <div style={{ width, height: height - pagination.height }}>{issueView}</div>
+        {pagination.element}
+      </>
+    ) : (
+      issueView
+    );
   }
 
   return (

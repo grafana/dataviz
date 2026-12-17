@@ -41,7 +41,9 @@ export function usePagination(frames: DataFrame[], perPage?: number) {
     [lanes, size, current]
   );
 
-  if (size == null) {
+  // With no lane (no time field, or no field that the timeline can draw), the frames go through with no
+  // change, so the data prep gives the same data issue as with no page size.
+  if (size == null || lanes.length === 0) {
     return { frames, element: undefined, height: 0 };
   }
 

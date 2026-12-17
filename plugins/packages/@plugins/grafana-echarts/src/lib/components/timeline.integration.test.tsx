@@ -1,7 +1,8 @@
 import { type DataFrame, FieldType } from '@grafana/data';
 import { VisibilityMode } from '@grafana/schema';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { getAxisCanvasEvents, getComponent } from 'test/panel';
+import { TIMELINE_ISSUE_MESSAGES } from 'lib/grafana/timeline/prepareTimeline';
+import { getAxisCanvasEvents, getComponent, renderWithGrafana } from 'test/panel';
 import {
   barRects,
   barTexts,
@@ -179,6 +180,31 @@ describe('state timeline pages', () => {
     fireEvent.click(screen.getByRole('button', { name: '2' }));
     expect(await axisTexts(container)).toContain('server B');
     expect(screen.queryByRole('button', { name: '3' })).toBeNull();
+  });
+
+  it('keeps the page buttons on a page with a data issue, to go to a page with data', async () => {
+    const frame = stringsFrame();
+    frame.fields[1].values = frame.fields[1].values.map(() => null);
+    const { container } = renderWithGrafana(pagedPanel([frame], 1));
+    expect(
+      await screen.findByText(TIMELINE_ISSUE_MESSAGES['empty-state-fields'], { exact: false })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '2' }));
+    expect(await axisTexts(container)).toContain('server B');
+  });
+
+  it.each([
+    ['no time field', (frame: DataFrame) => frame.fields.shift(), TIMELINE_ISSUE_MESSAGES['no-time-field']],
+    [
+      'no graphable field',
+      (frame: DataFrame) => frame.fields.splice(1),
+      TIMELINE_ISSUE_MESSAGES['no-graphable-fields'],
+    ],
+  ])('shows the same data issue with a page size for %s', async (_name, change, message) => {
+    const frame = stringsFrame();
+    change(frame);
+    renderWithGrafana(pagedPanel([frame], 1));
+    expect(await screen.findByText(message, { exact: false })).toBeInTheDocument();
   });
 
   it('shows no page buttons with no page size', async () => {
