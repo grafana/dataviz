@@ -63,7 +63,7 @@ gdev Histogram dashboard next to a core Histogram twin. The tests are
 | Stacking (field)            | `custom.stacking`: Off, Normal and 100%, with the stacking groups of core                                       | Supported |
 | Fill opacity                | `custom.fillOpacity` of each field                                                                              | Supported |
 | Line width                  | `custom.lineWidth` of each field: the width of the border of the bars                                           | Supported |
-| Gradient mode               | `custom.gradientMode`: None, Opacity and Hue. Scheme draws a solid fill                                         | Partial   |
+| Gradient mode               | `custom.gradientMode`: None, Opacity, Hue and Scheme                                                            | Supported |
 | Hide in area                | The legend toggle hides the bars. The hidden field still counts for the buckets                                 | Supported |
 | Min, max (x range)          | The x range, rounded to the bucket size, as core                                                                | Supported |
 | X scale (not an option)     | Linear. Log 2 for different bucket sizes, as core. Symlog for exponential buckets with a zero or negative bound | Supported |
@@ -72,7 +72,9 @@ The field settings Stacking, Fill opacity, Line width and Gradient mode have no 
 panel. A field with no setting uses the panel options `stacking` and `barFillOpacity`, and then the core defaults
 (Off and 80). A field with no Line width uses the core default 1: a histogram does not read the panel `lineWidth`. The fields of one stacking group have the same mode, group name and scale, as core
 `getStackingGroups`. The count axis is 0 to 100% only when each shown field stacks with 100%. The gradients of
-Opacity and Hue go from the top to the bottom of the plot, as core `gradientFills.ts`.
+Opacity and Hue go from the top to the bottom of the plot, as core `gradientFills.ts`. The gradient of Scheme has
+the colors of the color scheme at counts of the count axis: the steps of "From thresholds", or the colors of a
+scheme over the range of the bar tops. A fixed color has no scheme, so Scheme draws as None.
 
 For the `histogram` Series type, the editor hides the options that the bars do not read:
 
@@ -136,5 +138,3 @@ The field Min and Max are the x range, not the range of the count axis (see Fiel
   The default Prometheus zero threshold (2^-128) is much smaller than that bound, so its zero bucket is 1 px wide.
 - A histogram with a bucket that starts at 0 and exponential buckets above 1 also uses a symlog x axis. Core keeps
   a linear axis for this frame.
-- Gradient mode Scheme draws the color at the fill opacity. Core draws a gradient of the color scheme on the
-  count axis.

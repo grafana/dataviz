@@ -27,7 +27,7 @@ import { type ChartContext } from 'lib/echarts/charts/types';
 import { buildHistogramModel } from 'lib/echarts/converters/histogram';
 import { type TooltipModel } from 'lib/echarts/tooltip/types';
 import { type PanelOptions } from 'types';
-import { buildHistogramOption, getHistogramFill } from './histogram';
+import { buildHistogramOption, getHistogramFill, getHistogramSchemeFill } from './histogram';
 import { buildPanelChartOption } from './panelOption';
 
 const theme = createTheme();
@@ -609,7 +609,7 @@ describe('getHistogramFill', () => {
   });
   const gradient = (colorStops: unknown) => ({ type: 'linear', x: 0, y: 10, x2: 0, y2: 110, colorStops, global: true });
 
-  it('fills with the color at the fill opacity and a solid border for None and Scheme', () => {
+  it('fills with the color at the fill opacity and a solid border for None, and for Scheme with no colors', () => {
     for (const mode of [GraphGradientMode.None, GraphGradientMode.Scheme]) {
       expect(getHistogramFill('#ff0000', style(mode), theme, plot)).toEqual({ fill: '#ff000080', stroke: '#ff0000' });
     }
@@ -632,6 +632,62 @@ describe('getHistogramFill', () => {
     // The fill has the fill opacity, and the border is solid.
     expect(typeof fill === 'object' && fill.colorStops[0].color).toMatch(/0\.5\)$/);
     expect(typeof stroke === 'object' && stroke.colorStops[0].color).toMatch(/^#/);
+  });
+});
+
+describe('getHistogramSchemeFill', () => {
+  // A count axis from 0 (y 110) to 10 (y 10).
+  const toPx = (count: number) => 110 - count * 10;
+
+  it('puts the colors of a scheme over the range of the bar tops, with the fill opacity on the fill only', () => {
+    const scheme = {
+      stops: [
+        [0, '#00ff00'],
+        [1, '#ff0000'],
+      ] as Array<[number, string]>,
+      discrete: false,
+      range: {},
+    };
+    const { fill, stroke } = getHistogramSchemeFill(scheme, 50, [0, 10], [2, 8], toPx);
+    expect(stroke).toEqual({
+      type: 'linear',
+      x: 0,
+      y: 90,
+      x2: 0,
+      y2: 30,
+      global: true,
+      colorStops: [
+        { offset: 0, color: '#00ff00' },
+        { offset: 1, color: '#ff0000' },
+      ],
+    });
+    expect(fill).toEqual({
+      ...stroke,
+      colorStops: [
+        { offset: 0, color: '#00ff0080' },
+        { offset: 1, color: '#ff000080' },
+      ],
+    });
+  });
+
+  it('draws a band for each threshold step, from the count of the step', () => {
+    const scheme = {
+      stops: [
+        [-Infinity, '#00ff00'],
+        [5, '#ff0000'],
+      ] as Array<[number, string]>,
+      discrete: true,
+    };
+    const { stroke } = getHistogramSchemeFill(scheme, 50, [0, 10], [2, 8], toPx);
+    expect(stroke).toMatchObject({
+      y: 110,
+      y2: 60,
+      colorStops: [
+        { offset: 0, color: '#00ff00' },
+        { offset: 1, color: '#00ff00' },
+        { offset: 1, color: '#ff0000' },
+      ],
+    });
   });
 });
 
