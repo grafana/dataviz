@@ -70,6 +70,40 @@ describe('getRadarComponent', () => {
     expect(getRadarComponent(indicator, 'polygon', 8, theme).splitNumber).toBe(8);
   });
 
+  it('shows no tick labels without formatters', () => {
+    const radar = getRadarComponent(indicator, 'polygon', undefined, theme);
+    expect(radar).not.toHaveProperty('axisLabel');
+    expect(radar.indicator).toBe(indicator);
+  });
+
+  it('labels the outer tick of each axis with the formatter of that axis', () => {
+    const formatters = [(value: unknown) => ({ text: `${value}`, suffix: ' km/h' }), () => ({ text: 'W' })];
+    const radar = getRadarComponent(indicator, 'polygon', 3, theme, undefined, undefined, undefined, formatters);
+    const label = (axis: number, value: number, tick: number) =>
+      // The indicator type of ECharts does not list `axisLabel`.
+      (radar.indicator as Array<{ axisLabel: { formatter: (value: number, tick: number) => string } }>)[
+        axis
+      ].axisLabel.formatter(value, tick);
+
+    expect(radar.axisLabel).toMatchObject({ show: true, color: theme.colors.text.primary, fontSize: 12 });
+    expect(radar.indicator?.[0]).toMatchObject(indicator[0]);
+    // 3 rings: tick 3 is the outer tick.
+    expect(label(0, 80, 3)).toBe('80 km/h');
+    expect(label(1, 90, 3)).toBe('W');
+    expect(label(0, 40, 2)).toBe('');
+  });
+
+  it('labels tick 5 when the ring count is not set', () => {
+    const radar = getRadarComponent(indicator, 'polygon', undefined, theme, undefined, undefined, undefined, [
+      () => ({ text: 'a' }),
+      () => ({ text: 'b' }),
+    ]);
+    const formatter = (
+      radar.indicator as Array<{ axisLabel: { formatter: (value: number, tick: number) => string } }>
+    )[1].axisLabel.formatter;
+    expect([formatter(90, 5), formatter(72, 4)]).toEqual(['b', '']);
+  });
+
   // ECharts' own 50% is a quarter of the panel's smaller dimension, which left
   // the web small in the middle of an otherwise empty canvas.
   it('grows the web well past the ECharts default', () => {

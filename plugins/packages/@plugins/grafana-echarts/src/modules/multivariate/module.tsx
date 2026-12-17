@@ -17,6 +17,7 @@ import { addRadarFillAreaOptions } from 'lib/grafana/editor/radar/fill-area';
 import { addRadarLineWidthOptions } from 'lib/grafana/editor/radar/line-width';
 import { addRadarShapeOptions } from 'lib/grafana/editor/radar/shape-select';
 import { addRadarSplitNumberOptions } from 'lib/grafana/editor/radar/split-number';
+import { addRadarTickLabelsOptions } from 'lib/grafana/editor/radar/tick-labels';
 import { addRadarSymbolSizeOptions } from 'lib/grafana/editor/radar/symbol-size';
 import { type PanelOptions } from 'types';
 import { multivariatePresetsSupplier } from './presets';
@@ -67,13 +68,14 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
     }
 
     // Radar options (Fill area = Default tier; shape / line width / symbol size /
-    // rings = Advanced), gated on `isRadarSelected`. Each render helper omits its
+    // rings / tick labels = Advanced), gated on `isRadarSelected`. Each render helper omits its
     // ECharts key at the default (see options/radar.ts).
     addRadarFillAreaOptions(builder);
     addRadarShapeOptions(builder);
     addRadarLineWidthOptions(builder);
     addRadarSymbolSizeOptions(builder);
     addRadarSplitNumberOptions(builder);
+    addRadarTickLabelsOptions(builder);
 
     // Parallel options (Smooth = Default tier; layout / line width / line opacity
     // = Advanced), gated on `isParallelSelected`. Each helper omits its ECharts key

@@ -350,6 +350,25 @@ describe('multivariate (radar) canvas renders', () => {
 
       expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width, height });
     });
+
+    // Eight axes, each with the unit of its own field: the densest radar that must stay readable.
+    it('tick labels', async () => {
+      const units = ['percent', 'ms', 'bytes', 'short', 'percent', 'ms', 'bytes', 'short'];
+      const frame = toDataFrame({
+        fields: [
+          { name: 'team', type: FieldType.string, values: ['Team A', 'Team B'] },
+          ...units.map((unit, index) => ({
+            name: `Axis ${index + 1}`,
+            type: FieldType.number,
+            values: [40 + index * 5, 80 - index * 5],
+            config: { unit, min: 0, max: 100 },
+          })),
+        ],
+      });
+      const { defaultEvents } = await renderRadar([frame], { ...fullChart, radarTickLabels: true });
+
+      expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width, height });
+    });
   });
 
   // The byName override names a row, as in the parallel suite.

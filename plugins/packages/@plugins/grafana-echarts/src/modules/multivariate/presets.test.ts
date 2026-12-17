@@ -27,6 +27,7 @@ const base = {
   radarLineWidth: undefined,
   radarSymbolSize: undefined,
   radarSplitNumber: undefined,
+  radarTickLabels: false,
   parallelSmooth: false,
   parallelLayout: 'horizontal',
   parallelLineWidth: undefined,
