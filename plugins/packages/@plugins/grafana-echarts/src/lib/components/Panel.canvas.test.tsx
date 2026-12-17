@@ -22,10 +22,10 @@ import { getCanvasEvents, getComponent, getSeriesCanvasEvents, height, waitForFi
 // snapshots live in `axis.canvas.test.tsx`. See `test/canvas.ts`.
 
 describe('Panel canvas renders', () => {
-  // Cartesian panels render in Advanced editor mode so `applyEditorModeDefaults`
-  // (`lib/echarts/options/editorMode.ts`) passes the stored options through as-is. In Default
-  // mode it resets every Advanced option to its default. One baseline in "advanced options"
-  // draws that reset.
+  // `editorMode: 'advanced'` lets the suites pass their advanced options as-is.
+  // In Default mode `applyEditorModeDefaults` resets those options to their defaults;
+  // `ANIMATION_ENABLED_DEFAULT` is `false`, so the animation stays off. One baseline in
+  // "advanced options" draws that reset.
   describe('cartesian', () => {
     const frame = toDataFrame({
       fields: [

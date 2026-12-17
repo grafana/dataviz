@@ -1,4 +1,4 @@
-import { FieldType, toDataFrame } from '@grafana/data';
+import { FieldMatcherID, FieldType, toDataFrame } from '@grafana/data';
 import { render } from '@testing-library/react';
 import { normalizeCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
 import { getCanvasEvents, getComponent, height, width } from 'test/panel';
@@ -59,6 +59,38 @@ describe('cartesian per-field series style', () => {
         zLevel: { series: SERIES_ZLEVEL },
         animation: { enabled: false },
       })
+    );
+    const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
+  // Core "Hide in area" (#72): the legend writes a `custom.hideFrom` override for `b`, so only `a` draws.
+  it('draws no line for a field with Hide in area: Viz', async () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: times },
+        { name: 'a', type: FieldType.number, values: [1, 3, 2, 4] },
+        { name: 'b', type: FieldType.number, values: [2, 1, 4, 3] },
+      ],
+    });
+    const { container } = render(
+      getComponent(
+        [frame],
+        'line',
+        { zLevel: { series: SERIES_ZLEVEL }, animation: { enabled: false } },
+        undefined,
+        undefined,
+        'cartesian',
+        {
+          defaults: {},
+          overrides: [
+            {
+              matcher: { id: FieldMatcherID.byName, options: 'b' },
+              properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } }],
+            },
+          ],
+        }
+      )
     );
     const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });

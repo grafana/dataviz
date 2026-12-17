@@ -61,6 +61,29 @@ describe('Panel canvas axis renders', () => {
     });
   });
 
+  // Core "Time zone" option (#131): the same chart as `grid`, which has the dashboard zone `utc`. Tokyo is 9 hours
+  // after UTC, so each x label shows a time that is 9 hours later.
+  it('time axis in the zone of the timezone option', async () => {
+    const frame = toDataFrame({
+      fields: [generateTimeField(times), generateNumberField('cpu', [10, 20, 30, 10])],
+    });
+
+    const { container } = render(
+      getComponent([frame], 'line', {
+        timezone: ['Asia/Tokyo'],
+        zLevel: { series: SERIES_ZLEVEL },
+        animation: { enabled: false },
+      })
+    );
+
+    const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+    expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot(seriesEvents, {
+      width,
+      height,
+    });
+  });
+
   // A single y-axis rendered by each axis-bearing chart family. Confirms every
   // renderer draws exactly one value/category axis on the dedicated axis layer.
   describe('single y-axis renderers', () => {

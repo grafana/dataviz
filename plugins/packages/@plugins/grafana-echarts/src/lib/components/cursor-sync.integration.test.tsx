@@ -71,7 +71,8 @@ const renderSynced = async (
     }
   });
   root.subscribe(DataHoverClearEvent, (event) => {
-    if (event.origin === eventBus) {
+    // The panel repeats a clear after 60 ms (`CLEAR_REPEAT_MS`), which can come before or after the wait of a test.
+    if (event.origin === eventBus && published.at(-1)?.type !== 'clear') {
       published.push({ type: 'clear' });
     }
   });
@@ -104,6 +105,22 @@ const renderSynced = async (
 const publish = async (bus: EventBus, event: BusEvent) => {
   await act(async () => {
     bus.publish(event);
+    await settle();
+  });
+};
+
+const touchTap = async (dom: HTMLElement, [x, y]: [number, number]) => {
+  await act(async () => {
+    const point = { clientX: x, clientY: y, identifier: 0 };
+    const fire = (type: string, touches: Array<typeof point>, changed: Array<typeof point>) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'touches', { value: touches });
+      Object.defineProperty(event, 'targetTouches', { value: touches });
+      Object.defineProperty(event, 'changedTouches', { value: changed });
+      dom.dispatchEvent(event);
+    };
+    fire('touchstart', [point], [point]);
+    fire('touchend', [], [point]);
     await settle();
   });
 };
@@ -238,6 +255,23 @@ describe('shared crosshair and shared tooltip between panels', () => {
       await settle();
     });
     expect(published.map(({ type }) => type)).toEqual(['hover', 'clear']);
+  });
+
+  it('draws the time of another panel after a touch pin is dismissed', async () => {
+    const { chart, other } = await renderSynced(DashboardCursorSync.Tooltip);
+    const [x, y] = pointOf(chart, times[1], 20);
+    await touchTap(chart.getDom(), [x, y]);
+
+    expect(tooltipText()).toContain('cpu20');
+
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await settle();
+    });
+    expect(tooltipText()).toBe('');
+    await publish(other, hoverAt(times[2]));
+
+    expect(crosshair().style.display).toBe('block');
   });
 
   it('shows the buckets of the heatmap column at the time of another panel', async () => {

@@ -9,9 +9,9 @@ import { getCanvasEvents, getComponent, theme } from 'test/panel';
 // (public/app/plugins/panel/barchart/utils.ts `formatValue`). No baseline here: the
 // drawn geometry is pinned in `categorical-cartesian.canvas.test.tsx`.
 //
-// `editorMode: 'advanced'` is required — in Default mode
-// `applyCartesianEditorModeDefaults` resets `animation.enabled` back on and the draw
-// calls stop being deterministic.
+// `editorMode: 'advanced'` lets the suites pass their advanced options as-is.
+// In Default mode `applyEditorModeDefaults` resets those options to their defaults;
+// `ANIMATION_ENABLED_DEFAULT` is `false`, so the animation stays off.
 
 const UNIT_CONFIG = { unit: 'percent', decimals: 1, custom: { stackSeries: true } };
 
