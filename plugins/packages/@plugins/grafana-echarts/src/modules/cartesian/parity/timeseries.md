@@ -277,8 +277,10 @@ byValue + bySeries).
   annotations. Tests:
   [integration](../../../lib/components/annotation-create.integration.test.tsx). Tested
   on Grafana 13.2.0. Dashboard: `provisioning/dashboards/cartesian/cartesian-annotations.json`.
-- **Edit and delete an annotation**, as core. A click on a marker pins its tooltip. The header
-  of the pinned tooltip has an "Edit" button when `PanelContext.canEditAnnotations` is true, and
+- **Edit and delete an annotation**, as core. The tooltip of a marker is under the marker, and
+  the pointer can go onto it with no pin: the tooltip stays open while the pointer is on it, so
+  the user can press its buttons and select its text. A click on a marker pins its tooltip. The
+  header of the tooltip has an "Edit" button when `PanelContext.canEditAnnotations` is true, and
   a "Delete" button when `PanelContext.canDeleteAnnotations` is true. A button shows only when
   the panel context also has its handler (`onAnnotationUpdate`, `onAnnotationDelete`). As core, only an
   annotation that Grafana saved has the buttons: its event has an id that is not 0, and a
@@ -286,8 +288,9 @@ byValue + bySeries).
   an `id` column. Edit
   opens the editor with the text and the tags, and Save sends the event to
   `PanelContext.onAnnotationUpdate`. Delete calls `PanelContext.onAnnotationDelete` with no
-  confirmation, as core. Differences from core: the buttons show only on the pinned tooltip
-  (core shows them on hover), and the editor cannot change the time. The standalone renderer
+  confirmation, as core. The header is as core `AnnotationTooltipHeader` in Grafana 13.3: the
+  time in the monospace font at the regular weight, with a line under it. Difference from
+  core: the editor cannot change the time. The standalone renderer
   gives no permission, so it shows no buttons. Tests:
   [tooltip](../../../lib/components/tooltip/EChartsTooltip.test.tsx),
   [editor](../../../lib/components/annotations/AnnotationEditor.test.tsx). Dashboard:
@@ -296,24 +299,25 @@ byValue + bySeries).
   `useAnnotationClustering`. The switch writes the core values: 24 for on, -1 for off. Each
   value more than 0 is on. In each annotation frame, a marker that starts 24 px or less after
   the latest end of the markers before it joins them. The cluster draws as one region from
-  the first start to the latest end, in the color of the first annotation. Its tooltip shows
-  the number of annotations and the time range, then the time, the title, the text and the
-  tags of each annotation. The 24 px are pixels of the plot without its axes, as core. The
+  the first start to the latest end, in the color of the first annotation. Its tooltip is as
+  core `AnnotationTooltipCluster` in Grafana 13.3. The header has the time range, and the
+  number of annotations at its right. Under it, each annotation has its own header (its
+  number, its time, and its "Edit" and "Delete" buttons) and its title, text and tags. The
+  first annotation and each second one after it have a zebra background. The list scrolls
+  when it is higher than 260 px. The 24 px are pixels of the plot without its axes, as core. The
   chart reads the plot width after each draw, so the first draw uses the chart width, and a
   panel resize calculates the clusters again. Candlestick joins the marks by their distance
-  on its category axis. Differences from core: the cluster tooltip has no "Edit" and no
-  "Delete" button, and it does not number its annotations (core: 1, 2, 3). Its header has the
-  count before the time range, as core since grafana/grafana#140019. Grafana 13.3 has the
-  time range first. The heatmap panel has no clustering switch. Tests:
+  on its category axis. Difference from core: core main has a new header since
+  grafana/grafana#140019 (the count before the time range), which no Grafana release has
+  yet. The heatmap panel has no clustering switch. Tests:
   [rule](../../../lib/echarts/options/annotations.test.ts),
+  [tooltip](../../../lib/components/tooltip/EChartsTooltip.test.tsx),
   [canvas baseline](../../../lib/components/annotation-options.canvas.test.tsx),
   [integration](../../../lib/components/annotation-options.integration.test.tsx).
   Dashboard: `provisioning/dashboards/cartesian/cartesian-annotations.json`.
 - Annotations: not supported yet. The
   marker tooltip follows the cursor (core puts it under the marker),
   has no data links, and does not show when the tooltip mode is Hidden (core shows it).
-  Its tags are in one theme color, and its time is in the font of the data tooltip header.
-  Core `Tag` colors and the monospace time would put the viz bundle over its size limit.
   The standalone renderer (#261) does not draw annotations. Candlestick draws lines and
   bands, but no markers and no tooltip.
 

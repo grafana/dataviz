@@ -407,7 +407,7 @@ describe('EChartsTooltip', () => {
     expect(screen.queryByRole('button', { name: 'Add annotation' })).not.toBeInTheDocument();
   });
 
-  it('shows "Edit" and "Delete" on a pinned saved annotation only when the panel context permits', () => {
+  it('shows "Edit" and "Delete" on a saved annotation only when the panel context permits, also with no pin', () => {
     const saved = { id: '7', dashboardUID: 'dash', from: 1000, to: 1000 };
     const annotation = { title: 'Deploy', text: 'v1', tags: ['release'], saved };
     const editAnnotation = jest.fn();
@@ -428,9 +428,10 @@ describe('EChartsTooltip', () => {
     const allowed = { ...permitted, onAnnotationUpdate: jest.fn(), onAnnotationDelete };
     const buttons = () => ['Edit', 'Delete'].map((name) => screen.queryByRole('button', { name }));
 
-    // Not pinned, no permission, and an annotation with no id: no buttons.
+    // As core, a hover shows the buttons: the pointer can go onto the tooltip of an annotation.
     const { rerender } = render(ui({}, allowed));
-    expect(buttons()).toEqual([null, null]);
+    expect(buttons().map((button) => button != null)).toEqual([true, true]);
+    // No permission, and an annotation with no id: no buttons.
     rerender(ui({ pinned: true }, { onAnnotationDelete }));
     expect(buttons()).toEqual([null, null]);
     rerender(ui({ pinned: true, model: model({ rows: [], annotation: { tags: [] } }) }, allowed));
@@ -451,20 +452,97 @@ describe('EChartsTooltip', () => {
     expect(dismiss).toHaveBeenCalled();
   });
 
-  it('shows each annotation of a cluster with its time, as core `AnnotationTooltipCluster`', () => {
-    const annotation = {
-      tags: [],
-      cluster: [
-        { time: '04:23:20', title: 'Deploy', tags: ['release'] },
-        { time: '04:28:20', text: 'Restart', tags: [] },
-      ],
-    };
-    renderTooltip(
-      state({ model: model({ header: { label: '2 annotations', value: 'range' }, rows: [], annotation }) })
+  describe('the tooltip of a cluster, as core `AnnotationTooltipCluster`', () => {
+    const saved = { id: '8', dashboardUID: 'dash', from: 2000, to: 2000 };
+    const cluster = [
+      { time: '04:23:20', title: 'Deploy', tags: ['release'] },
+      { time: '04:28:20', text: 'Restart', tags: [], saved },
+      { time: '04:30:00', text: 'Check', tags: [] },
+    ];
+    const clusterState = state({
+      model: model({ header: { label: '', value: 'range' }, rows: [], annotation: { tags: [], cluster } }),
+    });
+
+    it('has the count at the right of the time range, and each annotation with its number and its time', () => {
+      renderTooltip(clusterState);
+      // The header: the time range, then the count.
+      const range = screen.getByText('range');
+      expect(range.nextElementSibling).toHaveTextContent('3 annotations');
+      // Each annotation: its number, then its time, then its content.
+      for (const [index, time, content] of [
+        ['1', '04:23:20', 'Deploy'],
+        ['2', '04:28:20', 'Restart'],
+        ['3', '04:30:00', 'Check'],
+      ]) {
+        expect(screen.getByText(time).previousElementSibling).toHaveTextContent(index);
+        expect(screen.getByText(time).parentElement?.parentElement).toHaveTextContent(content);
+      }
+      expect(screen.getByText('release')).toBeInTheDocument();
+    });
+
+    it('gives the first and the third annotation a zebra background', () => {
+      renderTooltip(clusterState);
+      const rows = ['04:23:20', '04:28:20', '04:30:00'].map(
+        (time) => screen.getByText(time).parentElement?.parentElement
+      );
+      const [first, second, third] = rows.map((row) => row?.className);
+      expect(first).toBe(third);
+      expect(first).not.toBe(second);
+    });
+
+    it('gives the "Edit" and "Delete" buttons to each saved annotation of the cluster, with no pin', () => {
+      const editAnnotation = jest.fn();
+      const onAnnotationDelete = jest.fn();
+      const can = () => true;
+      const context = {
+        canEditAnnotations: can,
+        canDeleteAnnotations: can,
+        onAnnotationUpdate: jest.fn(),
+        onAnnotationDelete,
+      };
+      render(
+        <PanelContextProvider value={context as unknown as PanelContext}>
+          <EChartsTooltip
+            state={clusterState}
+            dismiss={jest.fn()}
+            editAnnotation={editAnnotation}
+            mode={TooltipDisplayMode.Single}
+          />
+        </PanelContextProvider>
+      );
+      // Only the second annotation is one that Grafana saved.
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      expect(editAnnotation).toHaveBeenCalledWith(cluster[1]);
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      expect(onAnnotationDelete).toHaveBeenCalledWith('8');
+    });
+  });
+
+  it('lets the pointer go onto the tooltip of an annotation with no pin, and tells the controller', () => {
+    const hold = jest.fn();
+    const ui = (tooltipState: EChartsTooltipState) => (
+      <EChartsTooltip state={tooltipState} dismiss={jest.fn()} hold={hold} mode={TooltipDisplayMode.Single} />
     );
-    for (const text of ['2 annotations', '04:23:20', 'Deploy', 'release', '04:28:20', 'Restart']) {
-      expect(screen.getByText(text)).toBeInTheDocument();
-    }
+    const { rerender } = render(ui(state({ model: model({ rows: [], annotation: { title: 'Deploy', tags: [] } }) })));
+    const wrapper = () => document.querySelector<HTMLElement>(`[${TOOLTIP_MARKER_ATTR}]`)!;
+    expect(wrapper().style.pointerEvents).toBe('auto');
+    fireEvent.mouseEnter(wrapper());
+    expect(hold).toHaveBeenLastCalledWith(true);
+    fireEvent.mouseLeave(wrapper());
+    expect(hold).toHaveBeenLastCalledWith(false);
+
+    // A data tooltip follows the cursor, so it stays click-through until a pin.
+    rerender(ui(state()));
+    expect(wrapper().style.pointerEvents).toBe('none');
+  });
+
+  it('shows the time of an annotation in the monospace font at the regular weight, as core', () => {
+    renderTooltip(
+      state({ model: model({ header: { label: '', value: 'MyTime' }, rows: [], annotation: { tags: [] } }) })
+    );
+    const style = getComputedStyle(screen.getByText('MyTime'));
+    expect(style.fontFamily).toContain('Mono');
+    expect(['', 'normal', '400']).toContain(style.fontWeight);
   });
 
   it('shows the data links of an annotation also when not pinned, as core', () => {

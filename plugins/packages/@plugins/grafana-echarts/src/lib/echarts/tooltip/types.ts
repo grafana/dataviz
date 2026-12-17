@@ -104,9 +104,9 @@ export interface AnnotationTooltipContent {
   sources?: TooltipSource[];
   /** Set only for an annotation that Grafana saved: the overlay can then show the edit and delete buttons. */
   saved?: { id: string; dashboardUID: string; from: number; to: number };
-  /** Set only for a cluster: the annotations that it joins. The overlay shows them in place of the title, text and tags. */
+  /** Set only for a cluster: the annotations that it joins. The overlay shows each with its own header, in place of the title, text and tags. */
   cluster?: AnnotationTooltipContent[];
-  /** Set only for an annotation of a cluster: its time, because the header has the time range of the cluster. */
+  /** Set only for an annotation of a cluster: the time of its own header. The header of the tooltip has the time range of the cluster. */
   time?: string;
 }
 

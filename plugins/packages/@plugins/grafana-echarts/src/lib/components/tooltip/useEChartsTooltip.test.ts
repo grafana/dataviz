@@ -135,6 +135,73 @@ describe('useEChartsTooltip', () => {
     expect(result.current.state.visible).toBe(false);
   });
 
+  // As core `AnnotationMarker`: the tooltip of an annotation is under its marker, and the pointer can go onto it.
+  describe('the tooltip of an annotation', () => {
+    const annotationModel: TooltipModel = { ...model, annotation: { tags: [] } };
+
+    it('stays open while the pointer is on it, and hides a short delay after the pointer leaves it', () => {
+      const fake = createFakeChart();
+      const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+      act(() => {
+        result.current.sink(annotationModel);
+        // The tooltip is over the canvas, so the pointer leaves the canvas when it goes onto the tooltip.
+        fake.emitZr('globalout');
+        result.current.hold(true);
+        jest.advanceTimersByTime(1000);
+      });
+      expect(result.current.state.visible).toBe(true);
+
+      act(() => {
+        result.current.hold(false);
+      });
+      expect(result.current.state.visible).toBe(true);
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+      expect(result.current.state.visible).toBe(false);
+    });
+
+    it('hides a short delay after the pointer leaves the canvas or the marker, with no pointer on it', () => {
+      const leave: Array<(fake: ReturnType<typeof createFakeChart>) => void> = [
+        (fake) => fake.emitZr('globalout'),
+        // In proximity mode, a move to a point with no series near it hides a data tooltip at once.
+        (fake) => fake.emitZr('mousemove', { offsetX: 10, offsetY: 500 }),
+      ];
+      for (const event of leave) {
+        const fake = createFakeChart();
+        const { result } = renderHook(() =>
+          useEChartsTooltip(fake.chart, containerRef, { series: proximitySeries, hoverProximity: 20 })
+        );
+        act(() => {
+          result.current.reportTrigger('item');
+          result.current.sink(annotationModel);
+          event(fake);
+        });
+        expect(result.current.state.visible).toBe(true);
+        act(() => {
+          jest.advanceTimersByTime(200);
+        });
+        expect(result.current.state.visible).toBe(false);
+      }
+    });
+
+    it('keeps a pinned tooltip when the pointer leaves it', () => {
+      const fake = createFakeChart();
+      const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+      act(() => {
+        result.current.sink(annotationModel);
+        fake.emitZr('click', { offsetX: 5, offsetY: 5 });
+      });
+      expect(result.current.state.pinned).toBe(true);
+      act(() => {
+        result.current.hold(false);
+        jest.advanceTimersByTime(200);
+      });
+      expect(result.current.state.visible).toBe(true);
+    });
+  });
+
   it('hides an item-triggered tooltip a short delay after mouseout', () => {
     const fake = createFakeChart();
     const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));

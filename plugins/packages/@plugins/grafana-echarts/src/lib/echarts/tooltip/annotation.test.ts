@@ -36,7 +36,7 @@ describe('buildAnnotationTooltipModel', () => {
 });
 
 describe('buildAnnotationTooltipModel for a cluster', () => {
-  it('shows the number of annotations and the time range, then each annotation with its time', () => {
+  it('has the time range in the header, and each annotation with its time and its own edit and delete data', () => {
     const model = buildAnnotationTooltipModel(
       {
         time: 1783139000000,
@@ -50,13 +50,19 @@ describe('buildAnnotationTooltipModel for a cluster', () => {
       'utc'
     );
     expect(model).toEqual({
-      header: { label: '2 annotations', value: '2026-07-04 04:23:20 - 2026-07-04 05:23:20' },
+      header: { label: '', value: '2026-07-04 04:23:20 - 2026-07-04 05:23:20' },
       rows: [],
-      // No `saved` and no `sources`: a cluster has no edit button, no delete button and no data links.
       annotation: {
         tags: [],
         cluster: [
-          { time: '2026-07-04 04:23:20', title: 'Deploy', text: undefined, tags: ['release'] },
+          {
+            time: '2026-07-04 04:23:20',
+            title: 'Deploy',
+            text: undefined,
+            tags: ['release'],
+            // The annotation that Grafana saved keeps its id, for its own "Edit" and "Delete" buttons.
+            saved: { id: '7', dashboardUID: 'dash', from: 1783139000000, to: 1783139000000 },
+          },
           { time: '2026-07-04 05:23:20', title: undefined, text: 'v1.3', tags: [] },
         ],
       },
