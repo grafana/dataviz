@@ -18,7 +18,7 @@ import { computeState } from './computeState';
 import { LOG_PREFIX } from './log';
 import { errorMessage } from './messages';
 import { type Prepared, prepare } from './prepare';
-import { applyPreset, presetsOf } from './presets';
+import { applyPreset, presetsOf, previewSpec } from './presets';
 import { type RefreshCause, RefreshController } from './refresh';
 import { DEFAULT_HEIGHT_PX } from './registry';
 import { RendererView } from './RendererView';
@@ -57,6 +57,8 @@ class Renderer {
   private input: unknown;
   /** The preset that the user picked (#751). It stays for the next viz spec, if its chart has the preset. */
   private preset: string | undefined;
+  /** The preview of each preset, by name: its own session, and the prepared view of the last viz spec. */
+  private readonly previews = new Map<string, { session: object; prepared?: Prepared }>();
   /** The key of the interaction state of the adapters (`PrepareInput.session`). */
   private readonly session = {};
   /** The `prepared` of the last view that React committed. Until it is `prepared`, the chart shows an earlier spec. */
@@ -100,6 +102,7 @@ class Renderer {
     this.updates++;
     this.signals = newSignals();
     this.input = spec;
+    this.previews.forEach((preview) => (preview.prepared = undefined));
     this.spec = applyPreset(spec, this.preset);
     this.localRange = undefined;
     this.prepared = prepare(this.spec, this.adapters, this.session, this.redraw);
@@ -283,6 +286,14 @@ class Renderer {
     this.draw();
   };
 
+  /** The preview of the preset `name`: the last viz spec with the preset, prepared once for each viz spec. */
+  private readonly preview = (name: string) => {
+    const entry = this.previews.get(name) ?? { session: {} };
+    this.previews.set(name, entry);
+    const prepared = (entry.prepared ??= prepare(previewSpec(this.input, name), this.adapters, entry.session));
+    return { prepared, session: entry.session };
+  };
+
   private readonly onPanelError = (message: string | null) => {
     this.signals.panelError = message;
     this.report();
@@ -365,7 +376,11 @@ class Renderer {
     this.root.render(
       <RendererView
         prepared={this.prepared}
-        presets={presets.length > 0 ? { list: presets, value: this.preset, onPick: this.onPickPreset } : undefined}
+        presets={
+          presets.length > 0
+            ? { list: presets, value: this.preset, onPick: this.onPickPreset, preview: this.preview }
+            : undefined
+        }
         onMessage={this.options?.onMessage}
         toolbarStart={this.toolbarStart}
         toolbarEnd={this.toolbarEnd}

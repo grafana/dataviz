@@ -45,3 +45,21 @@ export function applyPreset(spec: unknown, name: string | undefined): unknown {
   }
   return { ...spec, panel };
 }
+
+/** `threshold-value` as `Threshold value`. */
+export const presetLabel = (name: string) => name.charAt(0).toUpperCase() + name.slice(1).replaceAll('-', ' ');
+
+/**
+ * `spec` with the preset `name`, for a small preview: no interaction and no legend, as the preset cards of Grafana
+ * (`lib/echarts/charts/suggestionCards.ts`).
+ * shortcut: a preview draws each series and each row, give it the limits of `previewCardOptions` when a preview
+ * of a large viz spec is slow.
+ */
+export function previewSpec(spec: unknown, name: string): unknown {
+  const applied = applyPreset(spec, name);
+  if (!isObject(applied)) {
+    return applied;
+  }
+  const preview = withValue(applied.panel, ['options', 'isPreview'], true);
+  return { ...applied, panel: withValue(preview, ['options', 'legend', 'showLegend'], false) };
+}

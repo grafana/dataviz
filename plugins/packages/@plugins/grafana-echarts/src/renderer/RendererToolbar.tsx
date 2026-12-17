@@ -67,6 +67,8 @@ export const RendererToolbar = ({ refresh, presets, start, end, barRef, timeRang
 
 const getStyles = (theme: GrafanaTheme2) => ({
   bar: css({
+    // The positioned parent of the preset cards (`PresetPicker`).
+    position: 'relative',
     display: 'flex',
     alignItems: 'center',
     gap: theme.spacing(1),

@@ -1,5 +1,5 @@
 import { fixtureSpec } from 'test/rendererFixtures';
-import { applyPreset, presetsOf } from './presets';
+import { applyPreset, presetsOf, previewSpec } from './presets';
 
 describe('presets of a viz spec', () => {
   it('gives the presets of the chart of the spec, and none for a chart with no presets', () => {
@@ -16,6 +16,15 @@ describe('presets of a viz spec', () => {
     expect(applied.panel.options).toMatchObject({ orientation: 'horizontal', textMode: 'value_and_name' });
     expect(applied.panel.fieldConfig).toMatchObject({ defaults: { color: { mode: 'fixed', fixedColor: 'blue' } } });
     expect(JSON.stringify(spec)).toBe(before);
+  });
+
+  it('gives a preview the preset, with no legend and no interaction', () => {
+    const preview = previewSpec(fixtureSpec('smoke-nodeGraph'), 'circular-network') as { panel: { options: object } };
+    expect(preview.panel.options).toMatchObject({
+      relationsLayout: 'circular',
+      isPreview: true,
+      legend: { showLegend: false, placement: 'bottom' },
+    });
   });
 
   it('gives the same spec for no preset and for an unknown preset', () => {
