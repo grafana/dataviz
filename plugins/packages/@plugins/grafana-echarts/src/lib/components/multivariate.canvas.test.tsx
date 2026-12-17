@@ -202,6 +202,24 @@ describe('multivariate (parallel) canvas renders', () => {
     });
   });
 
+  describe('field Reverse', () => {
+    // Speed has its largest value at the bottom, so its lines cross that axis in the opposite order.
+    it('reverses one axis', async () => {
+      const frame = toDataFrame({
+        fields: teamsFrame.fields.map((field) =>
+          field.name === 'Speed' ? { ...field, config: { custom: { axisReverse: true } } } : field
+        ),
+      });
+
+      const { defaultEvents, seriesEvents } = await renderParallel([frame]);
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+        width,
+        height,
+      });
+    });
+  });
+
   describe('edge cases', () => {
     // One row → a single polyline across the axes.
     it('single line (one row)', async () => {
