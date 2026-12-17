@@ -138,6 +138,15 @@ function collectDataLinks(sources: TooltipSource[]): Array<LinkModel<Field>> {
   return dedupeBy(links, (link) => `${link.title}/${link.href}`);
 }
 
+/**
+ * The footer with the data links of an annotation, or nothing when it has no link. An annotation of a
+ * cluster has its own footer, with the links of its own row of the annotation frame.
+ */
+function annotationLinks(annotation: AnnotationContent): React.ReactNode {
+  const dataLinks = collectDataLinks(annotation.sources ?? []);
+  return dataLinks.length > 0 ? <VizTooltipFooter dataLinks={dataLinks} /> : null;
+}
+
 /** The footer's "filter for" buttons: one per label/value pair, deduped. */
 function collectAdHocFilters(
   pairs: TooltipAdHocFilter[],
@@ -371,10 +380,7 @@ export const EChartsTooltip: React.FC<Props> = ({
   if (model.annotation != null) {
     // The data links of the annotation frame, also on hover, as core `AnnotationTooltip`. No
     // filters and no "Add annotation" button.
-    const dataLinks = collectDataLinks(model.annotation.sources ?? []);
-    if (dataLinks.length > 0) {
-      footer = <VizTooltipFooter dataLinks={dataLinks} />;
-    }
+    footer = annotationLinks(model.annotation);
   } else if (pinned) {
     const sources = resolveActiveSources(state);
     const dataLinks = collectDataLinks(sources);
@@ -486,7 +492,7 @@ export const EChartsTooltip: React.FC<Props> = ({
             <VizTooltipHeader item={model.header} isPinned={pinned} />
           )}
           {annotation != null ? (
-            <AnnotationTooltipContent annotation={annotation} actions={annotationActions} />
+            <AnnotationTooltipContent annotation={annotation} actions={annotationActions} links={annotationLinks} />
           ) : (
             <VizTooltipContent
               items={items}

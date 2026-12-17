@@ -1,7 +1,7 @@
 import { type Field, FieldType, type LinkModel, toDataFrame } from '@grafana/data';
 import { TooltipDisplayMode } from '@grafana/schema';
 import { type PanelContext, PanelContextProvider } from '@grafana/ui';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { type TooltipModel } from 'lib/echarts/tooltip/types';
 import React from 'react';
 import { TOOLTIP_MARKER_ATTR } from './constants';
@@ -515,6 +515,45 @@ describe('EChartsTooltip', () => {
       expect(editAnnotation).toHaveBeenCalledWith(cluster[1]);
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
       expect(onAnnotationDelete).toHaveBeenCalledWith('8');
+    });
+
+    // Core shows only the links of the first row of the frame for a cluster. Each annotation has its own row.
+    it('shows the data links of each annotation under its content, from its own row of the frame', () => {
+      const field = toDataFrame({
+        fields: [
+          {
+            name: 'title',
+            type: FieldType.string,
+            values: ['Deploy', 'Restart'],
+            config: { links: [{ title: 'Runbook', url: 'http://x' }] },
+          },
+        ],
+      }).fields[0];
+      field.getLinks = ({ valueRowIndex }) => [
+        {
+          title: `Runbook ${valueRowIndex}`,
+          href: `http://x/${valueRowIndex}`,
+          target: '_self',
+          origin: field,
+        } as LinkModel,
+      ];
+      const linked = [
+        { time: '04:23:20', title: 'Deploy', tags: [], sources: [{ field, rowIndex: 0 }] },
+        { time: '04:28:20', title: 'Restart', tags: [], sources: [{ field, rowIndex: 1 }] },
+      ];
+      renderTooltip(
+        state({
+          model: model({ header: { label: '', value: 'range' }, rows: [], annotation: { tags: [], cluster: linked } }),
+        })
+      );
+      for (const [time, title, href] of [
+        ['04:23:20', 'Runbook 0', 'http://x/0'],
+        ['04:28:20', 'Runbook 1', 'http://x/1'],
+      ]) {
+        const row = screen.getByText(time).parentElement!.parentElement!;
+        expect(within(row).getByText(title).closest('a')).toHaveAttribute('href', href);
+      }
+      expect(screen.getAllByRole('link')).toHaveLength(2);
     });
 
     // The header of a cluster has a z-index, for its shadow over the list. jsdom has no layout, so the

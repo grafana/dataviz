@@ -307,7 +307,10 @@ byValue + bySeries).
   when it is higher than 260 px. The 24 px are pixels of the plot without its axes, as core. The
   chart reads the plot width after each draw, so the first draw uses the chart width, and a
   panel resize calculates the clusters again. Candlestick joins the marks by their distance
-  on its category axis. Difference from core: core main has a new header since
+  on its category axis, and the tooltip of its cluster shows the time of each annotation,
+  not the time of the candle. Differences from core: each annotation of a cluster shows the
+  data links of its own row of the annotation frame, under its content. Core shows only the
+  links of the first row of the frame for a cluster. Core main has a new header since
   grafana/grafana#140019 (the count before the time range), which no Grafana release has
   yet. The heatmap panel has no clustering switch. Tests:
   [rule](../../../lib/echarts/options/annotations.test.ts),
@@ -318,8 +321,7 @@ byValue + bySeries).
 - Annotations: not supported yet. The
   marker tooltip follows the cursor (core puts it under the marker),
   has no data links, and does not show when the tooltip mode is Hidden (core shows it).
-  The standalone renderer (#261) does not draw annotations. Candlestick draws lines and
-  bands, but no markers and no tooltip.
+  The standalone renderer (#261) does not draw annotations.
 
 ## ECharts API support
 

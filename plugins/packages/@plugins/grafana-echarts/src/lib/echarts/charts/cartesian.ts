@@ -72,6 +72,7 @@ import {
 } from 'lib/echarts/options/legendItems';
 import { buildThresholdMarks } from 'lib/echarts/options/thresholds';
 import { getCartesianSeriesColor, getFieldValueFormatters } from 'lib/echarts/style';
+import { buildAnnotationTooltipModel } from 'lib/echarts/tooltip/annotation';
 import { indexedFormatterResolver } from 'lib/echarts/tooltip/model';
 import { buildSyncedSeriesTooltip } from 'lib/echarts/tooltip/synced';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
@@ -88,7 +89,7 @@ import { getXTickSpacing } from 'lib/echarts/axes/xTickSpacing';
 import { getSeriesExtents } from 'lib/echarts/axes/yTicks';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { getTimeAxisLabelFormatter, isUtcTimeZone } from 'lib/grafana/timeAxisFormat';
-import { readAnnotationDisplay, readAnnotations } from 'lib/grafana/annotations';
+import { readAnnotationDisplay, readAnnotations, type ResolvedAnnotation } from 'lib/grafana/annotations';
 import { type FieldTypedDataFrame } from 'lib/grafana/types';
 import { type PanelOptions } from 'types';
 import { buildTimeAnnotationSeries, getAnnotationLaneMargin } from './annotations';
@@ -477,6 +478,7 @@ function buildMultiValueOption(
  * point, a bar for a region). Each category label is the ISO time of its row (see
  * `multiValueCartesian`). Boxplot has no core panel with annotations, so it draws none.
  * "Enable annotation clustering" joins the marks by their distance on the category axis.
+ * A hover on a marker shows the annotation tooltip, with the time of the event and not the time of its candle.
  */
 function candlestickAnnotationSeries(
   ctx: ChartContext<MultiValueSeriesType>,
@@ -486,8 +488,9 @@ function candlestickAnnotationSeries(
   if (ctx.seriesType !== 'candlestick' || !categories || !framesHaveTimeField(ctx.frames)) {
     return [];
   }
+  const events = readAnnotations(ctx.annotations, ctx.theme);
   const indexed = toCategoryAnnotationMarks(
-    readAnnotations(ctx.annotations, ctx.theme),
+    events,
     categories.map((label) => Date.parse(String(label)))
   );
   if (!indexed) {
@@ -495,12 +498,28 @@ function candlestickAnnotationSeries(
   }
   const zlevel = ctx.options.zLevel?.series;
   const display = readAnnotationDisplay(ctx.options.annotations);
+  // A mark is at the index of a candle. It keeps its event, because the tooltip shows the time of the event.
+  const sourced = indexed.marks.map((mark, index) => ({ ...mark, event: events[index] }));
   // The category axis gives each candle a band, so the plot is one band wider than the range of the indexes.
   const bands = { min: indexed.range.min - 0.5, max: indexed.range.max + 0.5 };
-  const marks = display.clustering ? clusterAnnotationMarks(indexed.marks, bands, plotWidth) : indexed.marks;
+  const marks = display.clustering ? clusterAnnotationMarks(sourced, bands, plotWidth) : sourced;
+  /** The event of a mark, or for a cluster its events in time order, with their time range. */
+  const eventOf = (mark: (typeof marks)[number]): ResolvedAnnotation => {
+    if ('event' in mark) {
+      return mark.event;
+    }
+    const cluster = mark.cluster.map((member) => member.event).sort((a, b) => a.time - b.time);
+    const timeEnd = Math.max(...cluster.map((event) => event.timeEnd ?? event.time));
+    return { time: cluster[0].time, timeEnd, color: mark.color, cluster };
+  };
   return [
     buildAnnotationSeries(marks, indexed.range, zlevel, display),
-    buildAnnotationMarkerSeries(marks, indexed.range, { zlevel, multiLane: display.multiLane }),
+    buildAnnotationMarkerSeries(marks, indexed.range, {
+      tooltip: (index) => buildAnnotationTooltipModel(eventOf(marks[index]), ctx.timeZone),
+      sink: ctx.tooltipSink,
+      zlevel,
+      multiLane: display.multiLane,
+    }),
   ].filter((entry) => entry != null);
 }
 

@@ -219,6 +219,53 @@ describe('candlestick annotation markers', () => {
   });
 });
 
+describe('candlestick annotation marker tooltip', () => {
+  // Two points 5 min from each other. The two are nearest to the second candle (04:51:34), so their markers
+  // are at that candle.
+  const pointsFrame = toDataFrame({
+    meta: { dataTopic: DataTopic.Annotations },
+    fields: [
+      { name: 'time', type: FieldType.time, values: [1783139000000, 1783139300000] },
+      { name: 'title', type: FieldType.string, values: ['Deploy', 'Restart'] },
+    ],
+  });
+  const renderCandles = (clustering: number) =>
+    renderTooltipPanel({
+      frames: [ohlcFrame],
+      seriesType: 'candlestick',
+      family: 'cartesian',
+      annotations: [pointsFrame],
+      options: {
+        ...panelOptions,
+        tooltip: { mode: TooltipDisplayMode.Single, sort: SortOrder.None },
+        annotations: { clustering },
+      },
+    });
+
+  it('shows the annotation of a marker with the time of the event, not the time of its candle', async () => {
+    const chart = await renderCandles(-1);
+    await dispatch(chart, 'mousemove', ...markerCenter(chart, 0));
+    expect(tooltipText()).toMatch(/2026-07-04 04:2[38]:20/);
+    expect(tooltipText()).toMatch(/Deploy|Restart/);
+    expect(tooltipText()).not.toContain('04:51');
+  });
+
+  it('shows each annotation of a cluster with its own time ("Enable annotation clustering")', async () => {
+    const chart = await renderCandles(24);
+    await dispatch(chart, 'mousemove', ...markerCenter(chart, 0));
+    for (const text of [
+      '2026-07-04 04:23:20 - 2026-07-04 04:28:20',
+      '2 annotations',
+      'Deploy',
+      'Restart',
+      '2026-07-04 04:28:20',
+    ]) {
+      expect(tooltipText()).toContain(text);
+    }
+    expect(tooltipText()).not.toContain('04:51');
+  });
+});
+
 describe('annotation marker tooltip', () => {
   it.each([TooltipDisplayMode.Single, TooltipDisplayMode.Multi])(
     'shows the time, title, text and tags of a point in %s mode',
