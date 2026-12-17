@@ -41,7 +41,7 @@ it draws one box for each tag over the dashboard time range.
 - Each whisker ends at the last value that is not more than 1.5 times the
   interquartile range (Q3 minus Q1) from the box. This is the rule of Tukey, the
   default of matplotlib and R. The values after the whiskers are outliers, and
-  each outlier draws as a point. Without outliers, the whiskers are the min and
+  each outlier draws as a point (equal outliers are one point). Without outliers, the whiskers are the min and
   the max. A whisker does not go into the box.
 - The tooltip of a box names the whiskers "Lower whisker" and "Upper whisker".
   The tooltip of an outlier shows its value.

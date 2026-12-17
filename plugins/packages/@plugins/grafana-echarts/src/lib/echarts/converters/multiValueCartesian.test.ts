@@ -685,10 +685,10 @@ describe('rawBoxplotStats', () => {
     // 10 is above q3 + 1.5 × IQR (7), and -9 is below q1 - 1.5 × IQR (-1).
     { values: [1, 2, 3, 4, 10], expected: { box: [1, 2, 3, 4, 4], outliers: [10], mean: 4 } },
     { values: [-9, 1, 2, 3, 4, 5, 6], expected: { box: [1, 1.5, 3, 4.5, 6], outliers: [-9], mean: 12 / 7 } },
-    // Equal outliers are all kept. Null and infinite values are not used.
+    // Equal outliers are one point. Null and infinite values are not used.
     {
       values: [1, 1, 1, 1, 1, 1, 1, 1, 9, null, 9, Infinity],
-      expected: { box: [1, 1, 1, 1, 1], outliers: [9, 9], mean: 2.6 },
+      expected: { box: [1, 1, 1, 1, 1], outliers: [9], mean: 2.6 },
     },
     // The lower whisker does not go into the box: q1 is 75, and 0 is an outlier.
     { values: [0, 100, 101, 102], expected: { box: [75, 75, 100.5, 101.25, 102], outliers: [0], mean: 75.75 } },
@@ -727,6 +727,30 @@ describe('rawBoxplotStats', () => {
       fields: ['min', 'q1', 'median', 'q3', 'max'].map((name, i) => ({ name, type: FieldType.number, values: [i] })),
     });
     expect(multiValueCartesianToEChartsOption(makeContext([summary], 'boxplot'))!.markers).toEqual([]);
+  });
+
+  it('draws the markers only with their box series', () => {
+    const frame = toDataFrame({
+      refId: 'A',
+      fields: [{ name: 'a', type: FieldType.number, values: [1, 2, 3, 4, 10] }],
+    });
+    const ctx = makeContext([frame], 'boxplot');
+    ctx.options.boxplotShowMean = true;
+    const seriesTypes = () => {
+      const series = cartesianChartModule.buildOption(ctx, { isGrafanaLegend: true })?.series;
+      return (Array.isArray(series) ? series : []).map(({ type }) => type);
+    };
+
+    expect(seriesTypes()).toEqual(['boxplot', 'scatter', 'scatter']);
+    // A legend click on another name hides the series `A`.
+    ctx.fieldConfig.overrides = [
+      {
+        __systemRef: 'hideSeriesFrom',
+        matcher: { id: 'byNames', options: { mode: 'exclude', names: ['B'], prefix: 'All except:', readOnly: true } },
+        properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } }],
+      },
+    ];
+    expect(seriesTypes()).toEqual([]);
   });
 });
 

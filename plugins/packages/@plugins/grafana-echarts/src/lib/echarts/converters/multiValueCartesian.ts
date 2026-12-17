@@ -210,7 +210,8 @@ export function rawBoxplotStats(values: Array<number | null | undefined>): RawBo
       upper = Math.max(upper, value);
     }
   }
-  return { box: [lower, q1, median, q3, upper], outliers, mean: sum / count };
+  // Equal outliers draw on the same spot, so each value is kept one time (a field of mostly zeros has many).
+  return { box: [lower, q1, median, q3, upper], outliers: [...new Set(outliers)], mean: sum / count };
 }
 
 /**
