@@ -44,7 +44,11 @@ export interface GeoTooltipContext {
  * field, deduplicated, as core.
  * https://echarts.apache.org/en/option.html#series-scatter.tooltip
  */
-export function geoMarkerTooltip(layer: GeoMarkers, data: GeoMarker[], ctx: GeoTooltipContext) {
+export function geoMarkerTooltip(
+  layer: Pick<GeoMarkers, 'frame' | 'name'>,
+  data: Array<Pick<GeoMarker, 'rowIndex'>>,
+  ctx: GeoTooltipContext
+) {
   const { frame } = layer;
   const produce = (params: TopLevelFormatterParams): TooltipModel => {
     const item = Array.isArray(params) ? params[0] : params;

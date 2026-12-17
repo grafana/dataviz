@@ -17,7 +17,7 @@ import { type BasemapStyle } from 'lib/grafana/geo/style';
 import { type CoreMapView } from 'lib/grafana/geo/view';
 import { BASEMAP_NAME } from './basemap';
 import { buildGeoJsonSeries } from './geojson';
-import { buildHeatmapLayer } from './heatmap';
+import { buildHeatmapHoverSeries, buildHeatmapLayer } from './heatmap';
 import { buildRouteSeries } from './route';
 import { WORLD_BOUNDING_COORDS, webMercator } from './projection';
 import { getMarkerSymbol } from './symbols';
@@ -200,6 +200,9 @@ export function buildGeoOption(input: GeoMarkersInput): EChartGeoOption {
     const layer = buildHeatmapLayer(heatmap, series.length, layerZ(heatmap.layerIndex));
     series.push(layer.series);
     visualMap.push(layer.visualMap);
+    if (heatmap.tooltip) {
+      series.push(buildHeatmapHoverSeries(heatmap, layerZ(heatmap.layerIndex), input.tooltip));
+    }
   }
   for (const route of input.routes) {
     series.push(buildRouteSeries(route, layerZ(route.layerIndex)));
