@@ -80,6 +80,30 @@ const tooltipOf = (frames: DataFrame[], options: Partial<PanelOptions>, seriesIn
 describe('buildHistogramOption', () => {
   const twoSeries = [frame({ A: [1, 2, 11], B: [3, 12, 13] })];
 
+  it('centers a narrower bar before clipping and preserves the full bucket hover area', () => {
+    const renderItem = optionFor(twoSeries, { barWidth: 60 })[0].renderItem!;
+    const coordSys = { type: 'cartesian2d', x: 3, y: 0, width: 12, height: 10 };
+    const params = {
+      context: {},
+      dataIndex: 0,
+      seriesId: 'A',
+      seriesName: 'A',
+      seriesIndex: 0,
+      coordSys,
+      encode: {},
+      dataIndexInside: 0,
+      dataInsideLength: 2,
+      itemPayload: {},
+    };
+    const api = {
+      value: (i: number) => [0, 10, 0, 2, 2][i],
+      coord: (point: number[]) => point,
+    } as Parameters<typeof renderItem>[1];
+    expect(renderItem(params, api)).toMatchObject({
+      children: [{ shape: { x: 3, width: 5 } }, { shape: { x: 3, width: 7 }, invisible: true }],
+    });
+  });
+
   it('draws each series from zero with Stacking Off', () => {
     expect(rowsOf(optionFor(twoSeries))).toEqual([
       [

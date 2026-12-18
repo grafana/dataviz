@@ -1,3 +1,4 @@
+import { lowerSettings } from './marks.mjs';
 import { validatorFor } from './options.mjs';
 
 // v0alpha0 is a closed preview. Reject unknown choices instead of drawing a different chart.
@@ -115,8 +116,7 @@ export function resolvePanel(spec) {
   }
   const { type, options: defaults } = panels[vizType];
   const { options: groups, layout, rowFill, showValue, ...shared } = settings;
-  // Validation permits only the family selected by vizType.
-  const native = groups && Object.values(groups)[0];
+  const { options: native, fieldConfig: resolvedFields } = lowerSettings(vizType, groups, fieldConfig);
   const options = { ...defaults, ...native, ...shared };
   if (native?.reduceOptions && defaults.reduceOptions) {
     options.reduceOptions = { ...defaults.reduceOptions, ...native.reduceOptions };
@@ -133,5 +133,5 @@ export function resolvePanel(spec) {
   if (options.legend?.displayMode === 'hidden') {
     options.legend = { ...options.legend, displayMode: 'list', showLegend: false };
   }
-  return { type, title, targets, fieldConfig, options };
+  return { type, title, targets, fieldConfig: resolvedFields, options };
 }

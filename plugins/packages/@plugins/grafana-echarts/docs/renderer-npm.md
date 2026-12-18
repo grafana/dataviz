@@ -53,6 +53,24 @@ settings for that chart. The preview uses a single chart as shorthand for a
 View settings such as `legend` and `tooltip` and mark settings such as `sort` and
 `displayLabels` sit beside `vizType`. The preview adds `options` for native panel settings.
 
+Style each mark under its own key. Multiple groups can be used together.
+
+```json
+{ "vizType": "bar", "options": { "bar": { "width": 60 } } }
+```
+
+```json
+{ "vizType": "line", "options": { "line": { "width": 3 }, "point": { "size": 6 } } }
+```
+
+Bar width is a percentage of a category band or histogram bucket (1–100), or
+of a gauge radius (10–100). Histogram width leaves the bucket boundaries and
+hover area unchanged. Line width and point size use pixels. Use
+`options.line.style.fill` for solid, dashed (`dash`) or dotted (`dot`) lines.
+Earlier preview documents must move `options.cartesian.barWidth` to
+`options.bar.width`, `lineWidth` to `options.line.width` (or `options.bar.borderWidth`
+on bars), and `pointSize` to `options.point.size`.
+
 For example, both pie and donut use the same family settings. Change just
 `vizType` to switch between them.
 
@@ -62,6 +80,9 @@ For example, both pie and donut use the same family settings. Change just
 
 | Settings            | Chart types                                                        |
 | ------------------- | ------------------------------------------------------------------ |
+| `options.bar`       | bar, histogram, gauge                                              |
+| `options.line`      | line, radar, parallel                                              |
+| `options.point`     | line, scatter, effectScatter, radar, bubble (maxSize)              |
 | `options.cartesian` | line, bar, scatter, effectScatter, histogram, candlestick, boxplot |
 | `options.pie`       | pie, donut                                                         |
 | `options.hierarchy` | treemap, sunburst                                                  |

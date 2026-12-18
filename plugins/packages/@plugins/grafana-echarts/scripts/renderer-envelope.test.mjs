@@ -265,7 +265,7 @@ test('lower GVS shorthand and nested panel options without leaking preview keys'
   const cases = [
     [{ vizType: 'pie', layout: 'donut' }, { pieType: 'donut' }],
     [
-      { vizType: 'bar', showValue: 'always', options: { cartesian: { barWidth: 42 } } },
+      { vizType: 'bar', showValue: 'always', options: { bar: { width: 42 } } },
       { showValues: 'always', barWidth: 42 },
     ],
     [
@@ -280,6 +280,20 @@ test('lower GVS shorthand and nested panel options without leaking preview keys'
       { vizType: 'map', tooltip: { mode: 'details' }, options: { map: { view: { id: 'zero' } } } },
       { tooltip: { mode: 'details' }, view: { id: 'zero' } },
     ],
+    [
+      { vizType: 'histogram', options: { bar: { width: 42, fillOpacity: 75 }, cartesian: { bucketCount: 10 } } },
+      { barWidth: 42, barFillOpacity: 75, bucketCount: 10 },
+    ],
+    [{ vizType: 'gauge', options: { bar: { width: 42 } } }, { barWidthFactor: 0.42 }],
+    [
+      { vizType: 'radar', options: { line: { width: 3 }, point: { size: 6 } } },
+      { radarLineWidth: 3, radarSymbolSize: 6 },
+    ],
+    [
+      { vizType: 'parallel', options: { line: { width: 3, smooth: true } } },
+      { parallelLineWidth: 3, parallelSmooth: true },
+    ],
+    [{ vizType: 'scatter', options: { point: { size: 6 } } }, { pointSize: 6 }],
     [{ vizType: 'graph', layout: 'circular' }, { relationsLayout: 'circular' }],
   ];
   for (const [spec, expected] of cases) {
@@ -298,6 +312,11 @@ test('lower GVS shorthand and nested panel options without leaking preview keys'
 test('reject incompatible families, duplicate spellings and invalid catalog values before updating', () => {
   const chart = withEnvelope(() => ({ update: () => assert.fail('unexpected update') }))(null, resource, context);
   for (const spec of [
+    { vizType: 'bar', options: { cartesian: { barWidth: 42 } } },
+    { vizType: 'bar', options: { bar: { width: 101 } } },
+    { vizType: 'gauge', options: { bar: { width: 9 } } },
+    { vizType: 'line', options: { bar: { width: 42 } } },
+    { vizType: 'scatter', options: { line: { width: 2 } } },
     { vizType: 'stat', options: { pie: { startAngle: 90 } } },
     { vizType: 'pie', options: { pie: { sort: 'desc' } } },
     { vizType: 'donut', options: { pie: { startAngle: 361 } } },
@@ -311,4 +330,31 @@ test('reject incompatible families, duplicate spellings and invalid catalog valu
   ]) {
     assert.throws(() => chart.update(context, { ...resource, spec }), /Unsupported spec/);
   }
+});
+
+test('combine line and point styles with panel settings and preserve field defaults', () => {
+  const fieldConfig = Object.freeze({ defaults: Object.freeze({ unit: 'ms' }) });
+  const spec = {
+    vizType: 'line',
+    fieldConfig,
+    options: {
+      point: { size: 6, show: 'always' },
+      cartesian: { performance: { downsampling: false } },
+      line: { width: 3, style: { fill: 'dash' }, interpolation: 'smooth' },
+    },
+  };
+  const render = withEnvelope((_, { panel }) => {
+    assert.deepEqual(panel.options, {
+      seriesType: 'line',
+      lineWidth: 3,
+      pointSize: 6,
+      performance: { showPoints: 'always', downsampling: false },
+    });
+    assert.deepEqual(panel.fieldConfig, {
+      defaults: { unit: 'ms', custom: { lineStyle: { fill: 'dash' }, lineInterpolation: 'smooth' } },
+      overrides: [],
+    });
+    return {};
+  });
+  render(null, { ...resource, spec }, context);
 });

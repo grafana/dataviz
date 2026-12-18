@@ -204,7 +204,8 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
               theme,
               hoverOrder[i],
               getHistogramScheme(field, theme),
-              topRange
+              topRange,
+              options.barWidth
             ),
             // The x extent spans both bounds, and the y extent spans the base and the top of each bar.
             // https://echarts.apache.org/en/option.html#series-custom.encode
@@ -360,7 +361,8 @@ function makeHistogramRenderItem(
   theme: GrafanaTheme2,
   hoverOrder: number[],
   scheme: SchemeGradient | undefined,
-  topRange: [number, number]
+  topRange: [number, number],
+  barWidth?: number
 ): CustomSeriesRenderItem {
   const { lineWidth } = style;
   // The last scheme gradient: all bars of a draw have the same gradient, so one draw builds it one time.
@@ -387,23 +389,32 @@ function makeHistogramRenderItem(
     };
     const start = api.coord([api.value(X_MIN), api.value(TOP)]);
     const end = api.coord([api.value(X_MAX), api.value(BASE)]);
-    const shape = clipRectByRect(
-      {
-        x: Math.min(start[0], end[0]),
-        y: Math.min(start[1], end[1]),
-        // 1 px or more, so a bucket that is thinner than 1 px shows (the zero bucket of a native histogram).
-        width: Math.max(Math.abs(end[0] - start[0]), 1),
-        height: Math.abs(end[1] - start[1]),
-      },
-      params.coordSys
-    );
+    const bucket = {
+      x: Math.min(start[0], end[0]),
+      y: Math.min(start[1], end[1]),
+      // 1 px or more, so a bucket that is thinner than 1 px shows (the zero bucket of a native histogram).
+      width: Math.max(Math.abs(end[0] - start[0]), 1),
+      height: Math.abs(end[1] - start[1]),
+    };
+    const shape = clipRectByRect(bucket, plot);
     if (!shape) {
       return;
+    }
+    // Size before clipping, so zooming into part of a bucket keeps its center fixed.
+    // The entire bucket remains a hover target, including the gap between bars.
+    let bar = shape;
+    if (barWidth != null && barWidth > 0 && barWidth < 100) {
+      const width = Math.max(1, (bucket.width * barWidth) / 100);
+      const visible = clipRectByRect({ ...bucket, x: bucket.x + (bucket.width - width) / 2, width }, plot);
+      if (!visible) {
+        return { type: 'rect', shape, invisible: true, z2: hoverOrder[params.dataIndex] };
+      }
+      bar = visible;
     }
     return {
       type: 'group',
       children: [
-        { type: 'rect', shape, style: { ...colorStyle(), lineWidth } },
+        { type: 'rect', shape: bar, style: { ...colorStyle(), lineWidth } },
         { type: 'rect', shape, style: { fill: color }, invisible: true, z2: hoverOrder[params.dataIndex] },
       ],
     };

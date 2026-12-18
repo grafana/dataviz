@@ -25,7 +25,7 @@ function sample(node, key) {
   if (node.initial !== undefined) {
     return node.initial;
   }
-  if (key === 'options' && node.props) {
+  if (key === 'options' && node.props && Object.keys(node.props).length === 1) {
     return { [Object.keys(node.props)[0]]: {} };
   }
   if (key === 'overrides') {

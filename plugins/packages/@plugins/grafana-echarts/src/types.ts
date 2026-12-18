@@ -564,7 +564,8 @@ export interface PanelOptions
 
   /**
    * Cartesian bar width as a percentage of the category band (Advanced; ECharts
-   * `series.barWidth`). Unset uses ECharts' auto width; `bar` series only. See
+   * `series.barWidth`) or histogram bucket. Unset uses ECharts' auto width
+   * for bars and the full bucket for histograms. See
    * `getBarWidth`.
    */
   barWidth?: number;

@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import Ajv from 'ajv';
 import standaloneCode from 'ajv/dist/standalone/index.js';
 
+import { marks } from './marks.mjs';
+
 const charts = createRequire(import.meta.url)('../../src/renderer/chartOptions.json');
 const families = {
   line: 'cartesian',
@@ -68,6 +70,11 @@ function publicPath(vizType, path) {
   return `options.${families[vizType] ?? vizType}.${path}`;
 }
 
+const cartesianStyles = new Set([
+  ...Object.values(marks.bar.bar),
+  ...Object.values(marks.line.line),
+  ...Object.values(marks.line.point),
+]);
 const group = () => ({ type: 'object', additionalProperties: false, properties: {} });
 export function optionSchema(vizType) {
   const root = group();
@@ -75,7 +82,35 @@ export function optionSchema(vizType) {
   if (vizType === 'flamegraph') {
     return root;
   }
-  for (const { path, schema, description, default: initial } of charts[aliases[vizType] ?? vizType].options) {
+  const chart = charts[aliases[vizType] ?? vizType];
+  const stylePaths = new Set();
+  for (const [mark, settings] of Object.entries(marks[vizType] ?? {})) {
+    const fields = group();
+    for (const [key, path] of Object.entries(settings)) {
+      stylePaths.add(path);
+      const catalog = path.startsWith('custom.') ? chart.fieldConfig : chart.options;
+      // Histograms draw bars in bucket coordinates and share the bar width scale.
+      const source = vizType === 'histogram' && path === 'barWidth' ? charts.barchart.options : catalog;
+      const entry = source.find((item) => item.path === path);
+      const value = { ...entry.schema, description: entry.description, default: entry.default };
+      if (path === 'barWidthFactor') {
+        value.minimum *= 100;
+        value.maximum *= 100;
+        if (value.default !== undefined) {
+          value.default *= 100;
+        }
+        value.description = 'Gauge bar width as a percentage of the radius.';
+      }
+      fields.properties[key] = value;
+    }
+    root.properties.options ??= group();
+    root.properties.options.properties[mark] = fields;
+  }
+  for (const { path, schema, description, default: initial } of chart.options) {
+    // The Cartesian catalog includes styles for other series in a mixed panel.
+    if (stylePaths.has(path) || (families[vizType] === 'cartesian' && cartesianStyles.has(path))) {
+      continue;
+    }
     if ((vizType === 'donut' && path === 'pieType') || (vizType === 'matrix' && path === 'heatmapLayout')) {
       continue;
     }
