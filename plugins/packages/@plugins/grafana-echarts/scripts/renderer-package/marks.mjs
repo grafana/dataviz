@@ -73,18 +73,20 @@ Object.assign(marks.histogram, {
 marks.heatmap = heatmap;
 marks.matrix = { 'scales.color': heatmap['scales.color'] };
 
-export function lowerSettings(vizType, groups, fieldConfig) {
-  const options = {};
+export function lowerSettings(vizType, { options: groups, axes, scales, performance }, fieldConfig) {
+  const options = performance ? { performance } : {};
+  const coordinates = { axes, scales };
   const custom = {};
   const styles = marks[vizType];
   for (const [group, values] of Object.entries(groups ?? {})) {
-    if (!styles?.[group] && group !== 'axes' && group !== 'scales') {
+    if (!styles?.[group]) {
       Object.assign(options, values);
     }
   }
   // Apply marks after panel settings so sibling paths such as performance.downsampling survive.
   for (const [group, paths] of Object.entries(styles ?? {})) {
-    const settings = group.split('.').reduce((node, part) => node?.[part], groups);
+    const [keyName, axis] = group.split('.');
+    const settings = axis ? coordinates[keyName]?.[axis] : groups?.[group];
     for (const [key, value] of Object.entries(settings ?? {})) {
       const path = paths[key].split('.');
       let target = options;

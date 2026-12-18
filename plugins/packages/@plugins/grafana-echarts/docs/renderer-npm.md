@@ -136,23 +136,24 @@ types and validators. Each chart accepts only its own settings within a family.
 For example, `bucketCount` belongs to histograms. Flame graphs share hierarchy legend and tooltip settings. When changing charts, remove incompatible settings before rendering.
 The playground keeps the last valid chart visible while you edit.
 
-### Axes, scales and visibility
+### Axes, scales, performance and visibility
 
-Set tick and label styling under `options.axes` and numeric ranges and distributions under `options.scales`. For example, use this `spec` with the line example to draw a right-hand log axis and turn off the whole legend and tooltip.
+Set tick and label styling under `axes` and numeric ranges and distributions under `scales`. For example, use this `spec` with the line example to draw a right-hand log axis and turn off the whole legend and tooltip.
 
 ```json
 {
   "vizType": "line",
-  "options": {
-    "axes": { "y": { "placement": "right", "label": "Requests" } },
-    "scales": { "y": { "type": "log", "log": 10 } }
-  },
+  "axes": { "y": { "placement": "right", "label": "Requests" } },
+  "scales": { "y": { "type": "log", "log": 10 } },
+  "performance": { "downsampling": false },
   "legend": { "showLegend": false },
   "tooltip": { "mode": "none" }
 }
 ```
 
-Move Cartesian `xTickRotate` and `xTickLabelSpacing` to `options.axes.x.tickRotate` and `options.axes.x.tickLabelSpacing`. Log bases can be 2 or 10. Histograms support only `softMax` on the count scale. Heatmaps and matrices can hide the color scale with `options.scales.color.placement` set to `"none"`.
+**Preview migration.** Move `options.axes` and `options.scales` directly onto `spec`. Move `options.cartesian.performance.downsampling` to `spec.performance.downsampling` for lines. Omit it for other charts. Keep point visibility in `options.point.show`. Remove animation settings, including graph layout animation. Motion is reserved for a future extension.
+
+Move Cartesian `xTickRotate` and `xTickLabelSpacing` to `axes.x.tickRotate` and `axes.x.tickLabelSpacing`. Log bases can be 2 or 10. Histograms support only `softMax` on the count scale. Heatmaps and matrices can hide the color scale with `scales.color.placement` set to `"none"`.
 
 ## Standalone
 

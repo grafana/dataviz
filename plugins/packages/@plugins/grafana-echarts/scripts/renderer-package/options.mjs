@@ -44,7 +44,7 @@ const aliases = {
 // GVS view properties and the single mark's properties sit beside vizType.
 // All other panel paths stay nested under options. One writable path per setting.
 function publicPath(vizType, path) {
-  if (path.startsWith('legend.') || path.startsWith('tooltip.') || path === 'sort') {
+  if (path.startsWith('performance.') || path.startsWith('legend.') || path.startsWith('tooltip.') || path === 'sort') {
     return path;
   }
   if (path === 'pieType' || path === 'relationsLayout') {
@@ -163,17 +163,24 @@ export function optionSchema(vizType) {
       }
       fields.properties[key] = value;
     }
-    root.properties.options ??= group();
     const [groupKey, axis] = mark.split('.');
-    const groups = root.properties.options.properties;
     if (axis) {
-      groups[groupKey] ??= group();
-      groups[groupKey].properties[axis] = fields;
+      root.properties[groupKey] ??= group();
+      root.properties[groupKey].properties[axis] = fields;
     } else {
-      groups[groupKey] = fields;
+      root.properties.options ??= group();
+      root.properties.options.properties[groupKey] = fields;
     }
   }
   for (const { path, schema, description, default: initial } of chart.options) {
+    // Motion belongs to a future extension. Only line series use downsampling.
+    if (
+      path.startsWith('animation.') ||
+      path === 'relationsLayoutAnimation' ||
+      (path === 'performance.downsampling' && vizType !== 'line')
+    ) {
+      continue;
+    }
     // Flame graphs share hierarchy controls. Matrix cells use category axes.
     if (vizType === 'flamegraph' && !path.startsWith('legend.') && !path.startsWith('tooltip.')) {
       continue;

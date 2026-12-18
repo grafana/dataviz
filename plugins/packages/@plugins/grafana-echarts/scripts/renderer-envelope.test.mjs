@@ -332,7 +332,12 @@ test('reject incompatible families, duplicate spellings and invalid catalog valu
     { vizType: 'pie', displayLabels: ['name', 'name'] },
     { vizType: 'pie', options: { pie: { sliceBorderWidth: 1.5 } } },
     { vizType: 'line', options: { cartesian: { seriesType: 'bar' } } },
-    { vizType: 'line', options: { cartesian: { performance: { downsampling: 'yes' } } } },
+    { vizType: 'line', performance: { downsampling: 'yes' } },
+    { vizType: 'line', options: { cartesian: { performance: { downsampling: false } } } },
+    { vizType: 'bar', performance: { downsampling: false } },
+    { vizType: 'line', options: { cartesian: { animation: { enabled: true } } } },
+    { vizType: 'pie', options: { pie: { animation: { enabled: true } } } },
+    { vizType: 'graph', options: { relations: { relationsLayoutAnimation: true } } },
     { vizType: 'map', options: { map: { layers: [{ type: 'route' }] } } },
     { vizType: 'graph', tooltip: { mode: 'multi' } },
     { vizType: 'flamegraph', options: { hierarchy: { hierarchyLeafDepth: 2 } } },
@@ -345,9 +350,9 @@ test('combine line and point styles with panel settings and preserve field defau
   const spec = {
     vizType: 'line',
     unit: 'ms',
+    performance: { downsampling: false },
     options: {
       point: { size: 6, show: 'always' },
-      cartesian: { performance: { downsampling: false } },
       line: { width: 3, style: { fill: 'dash' }, interpolation: 'smooth' },
     },
   };
@@ -466,10 +471,8 @@ test('resolve axes, scales and whole-chart visibility alongside field overrides'
     vizType: 'line',
     unit: 'ms',
     overrides: [{ field: 'Search', visibility: { legend: false } }],
-    options: {
-      axes: { x: { tickRotate: 30 }, y: { placement: 'right', label: 'Latency' } },
-      scales: { y: { type: 'log', log: 10 } },
-    },
+    axes: { x: { tickRotate: 30 }, y: { placement: 'right', label: 'Latency' } },
+    scales: { y: { type: 'log', log: 10 } },
     legend: { showLegend: false },
     tooltip: { mode: 'none' },
   };
@@ -489,18 +492,21 @@ test('resolve axes, scales and whole-chart visibility alongside field overrides'
   }
   assert.throws(() => resolve({ vizType: 'stat', overrides: spec.overrides }), /visibility/);
   assert.throws(() => resolve({ vizType: 'line', visibility: { viz: true } }), TypeError);
-  for (const options of [
-    { cartesian: { xTickRotate: 10 } },
+  for (const settings of [
+    { options: { cartesian: { xTickRotate: 10 } } },
+    { options: { axes: spec.axes } },
+    { options: { scales: spec.scales } },
     { scales: { y: { log: 2 } } },
     { scales: { y: { type: 'log', log: 3 } } },
     { axes: { y: { placement: 'top' } } },
   ]) {
-    assert.throws(() => resolve({ vizType: 'line', options }), TypeError);
+    assert.throws(() => resolve({ vizType: 'line', ...settings }), TypeError);
   }
-  assert.throws(() => resolve({ vizType: 'histogram', options: { scales: { y: { type: 'log' } } } }), TypeError);
+  assert.throws(() => resolve({ vizType: 'histogram', scales: { y: { type: 'log' } } }), TypeError);
   const heatmap = resolve({
     vizType: 'heatmap',
-    options: { axes: { y: { reverse: true } }, scales: { y: { type: 'log', log: 2 }, color: { placement: 'none' } } },
+    axes: { y: { reverse: true } },
+    scales: { y: { type: 'log', log: 2 }, color: { placement: 'none' } },
   });
   assert.deepEqual(heatmap.options.rowsFrame, { yBucketScale: { type: 'log', log: 2 } });
   assert.deepEqual(heatmap.options.yAxis, { reverse: true });
@@ -540,7 +546,7 @@ test('keep guides with thresholds and round-trip the supported Grafana subset', 
   ]);
   assert.deepEqual(fromGrafanaFieldConfig(panel.fieldConfig), before);
   assert.deepEqual(fields, before);
-  const styled = resolve({ vizType: 'line', ...fields, options: { axes: { y: { placement: 'right' } } } });
+  const styled = resolve({ vizType: 'line', ...fields, axes: { y: { placement: 'right' } } });
   assert.equal(styled.fieldConfig.defaults.custom.thresholdsStyle.mode, 'line+area');
   assert.equal(styled.fieldConfig.defaults.custom.axisPlacement, 'right');
   for (const spec of [

@@ -75,13 +75,17 @@ export function resolvePanel(spec) {
     const path = error.instancePath.replaceAll('/', '.') + (key ? '.' + key : '');
     throw new TypeError(`Unsupported spec${path} for ${vizType}: ${error.message}`);
   }
-  const scale = settings.options?.scales?.y;
+  const scale = settings.scales?.y;
   if (scale?.log !== undefined && scale.type !== 'log') {
-    throw new TypeError('options.scales.y.log requires type "log"');
+    throw new TypeError('scales.y.log requires type "log"');
   }
   const { type, options: defaults } = panels[vizType];
-  const { options: groups, layout, rowFill, showValue, ...shared } = settings;
-  const { options: native, fieldConfig: resolvedFields } = lowerSettings(vizType, groups, fieldConfig);
+  const { options: groups, axes, scales, performance, layout, rowFill, showValue, ...shared } = settings;
+  const { options: native, fieldConfig: resolvedFields } = lowerSettings(
+    vizType,
+    { options: groups, axes, scales, performance },
+    fieldConfig
+  );
   const options = { ...defaults, ...native, ...shared };
   if (native?.reduceOptions && defaults.reduceOptions) {
     options.reduceOptions = { ...defaults.reduceOptions, ...native.reduceOptions };
