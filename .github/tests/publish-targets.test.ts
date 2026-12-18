@@ -37,6 +37,30 @@ for (const missing of ['lint', 'typecheck', 'test:ci', 'build', 'packageManager'
 	});
 }
 
+test('dispatch choices match metadata', () => {
+	const result = spawnSync('node', [join(REPO, '.github/scripts/sync-publish-inputs.mjs'), '--check'], { cwd: REPO, encoding: 'utf8' });
+	assert.equal(result.status, 0, result.stderr);
+});
+for (const { dir, publish } of publishingTargets) {
+	const { name, directory, provisioned } = publish;
+	test(`${name} resolves through real publishing metadata`, (t) => {
+		const validated = spawnSync('node', [script], { cwd: REPO, input: discovered.stdout, encoding: 'utf8' });
+		assert.equal(validated.status, 0, validated.stderr);
+		const output = join(tempDir(t), 'output');
+		const result = spawnSync('node', [join(REPO, '.github/scripts/select-publish-target.mjs')], {
+			cwd: REPO, input: validated.stdout, encoding: 'utf8', env: { ...process.env, PLUGIN: name, ENVIRONMENT: publish.environments[0], GITHUB_OUTPUT: output },
+		});
+		assert.equal(result.status, 0, result.stderr);
+		assert.equal(readFileSync(output, 'utf8'), `directory=${join(dir, directory)}\nname=${name}\nprovisioned=${provisioned}\n`);
+	});
+}
+test('branch publishing stays catalog-only and releases stay disabled', () => {
+	const workflow = readFileSync(join(REPO, '.github/workflows/plugin-publish.yml'), 'utf8');
+	assert.ok(workflow.includes("trigger-argo: ${{ inputs.branch == 'main' && needs.prepare.outputs.provisioned == 'true' }}"));
+	assert.ok(workflow.includes('disable-github-release: true'));
+	assert.ok(workflow.includes('default: Relations'));
+});
+
 test('an independent workspace plugin can use its own package as the publishing directory', (t) => {
 	const root = tempDir(t);
 	writeJson(join(root, 'plugins/package.json'), { packageManager: 'pnpm@11.29.0' });

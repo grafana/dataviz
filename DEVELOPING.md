@@ -375,7 +375,7 @@ both standalone ECharts panels and plugins in their own workspace packages.
 upstream CD, not the source directory used by the local build and validator.
 `automatic` opts release tags into catalog publishing. `provisioned` allows main
 and release-tag rollout; branch builds remain catalog-only. Each new plugin must
-choose these policies explicitly. Pie supports manual publishing only.
+choose these policies explicitly. Pie catalog publishing is disabled pending approval for its core plugin ID.
 
 ### Standalone commands
 
