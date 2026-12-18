@@ -806,5 +806,62 @@ describe('useEChartsTooltip', () => {
       expect(pointerTooltip).not.toHaveBeenCalled();
       expect(result.current.state.visible).toBe(false);
     });
+
+    it('shows no tooltip for a new option after a dismissed touch pin', () => {
+      const fake = createFakeChart();
+      const { result } = renderPointer(fake, modelAt);
+
+      act(() => result.current.pinAt(null, [30, 40]));
+      expect(result.current.state.pinned).toBe(true);
+      act(() => result.current.dismiss());
+      act(() => result.current.reportTrigger('axis'));
+
+      expect(result.current.state.visible).toBe(false);
+    });
+
+    it('shows no tooltip for a new option after a touch on a place with no content', () => {
+      const fake = createFakeChart();
+      const { result, rerender } = renderPointer(fake, () => null);
+
+      act(() => {
+        moveTo(fake, 30, 40);
+        result.current.pinAt(null, [30, 40]);
+      });
+      rerender({ pointerTooltip: modelAt });
+      act(() => result.current.reportTrigger('axis'));
+
+      expect(result.current.state.visible).toBe(false);
+    });
+
+    it('follows new options again from the first move after a dismiss', () => {
+      const fake = createFakeChart();
+      const { result, rerender } = renderPointer(fake, modelAt);
+
+      act(() => moveTo(fake, 10, 20));
+      act(() => fake.emitZr('click'));
+      act(() => result.current.dismiss());
+      act(() => result.current.reportTrigger('axis'));
+      expect(result.current.state.visible).toBe(false);
+
+      act(() => moveTo(fake, 11, 20));
+      rerender({ pointerTooltip: (x, y) => modelAt(x + 100, y) });
+      act(() => result.current.reportTrigger('axis'));
+
+      expect(result.current.state).toMatchObject({ visible: true, model: modelAt(111, 20) });
+    });
+
+    it('pins at the pointer from a click that dismisses the previous pin', () => {
+      const fake = createFakeChart();
+      const { result } = renderPointer(fake, modelAt);
+
+      act(() => moveTo(fake, 10, 20));
+      act(() => fake.emitZr('click'));
+      act(() => moveTo(fake, 50, 60));
+      act(() => void fireEvent.mouseDown(document.body));
+      expect(result.current.state.pinned).toBe(false);
+      act(() => fake.emitZr('click'));
+
+      expect(result.current.state).toMatchObject({ pinned: true, model: modelAt(50, 60) });
+    });
   });
 });

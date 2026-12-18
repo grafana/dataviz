@@ -317,6 +317,9 @@ export function useEChartsTooltip(
   // conversions take. Kept beside the window position because the overlay needs
   // one and a tooltip formatter needs the other.
   const liveOffsetRef = useRef<{ x: number; y: number } | null>(null);
+  // Whether a new option shows the pointer tooltip again at `liveOffsetRef`. Each pointer move sets it. A dismiss and a
+  // touch pin clear it, and keep the offset: a click on a pinned chart dismisses on `mousedown`, then pins at the offset.
+  const hoverActiveRef = useRef(false);
   // The box of the hovered annotation marker, also while pinned, so a click can re-pin onto it.
   const liveAnchorRef = useRef<TooltipAnchor | null>(null);
   const liveHitRef = useRef<TooltipTarget | null>(null);
@@ -424,11 +427,14 @@ export function useEChartsTooltip(
    */
   const reportTrigger = useCallback((trigger: EChartsTooltipTrigger) => {
     triggerRef.current = trigger;
-    showPointerTooltipRef.current?.();
+    if (hoverActiveRef.current) {
+      showPointerTooltipRef.current?.();
+    }
   }, []);
 
   const dismiss = useCallback(() => {
     cancelHide();
+    hoverActiveRef.current = false;
     // Read before `focusPoint` clears it, so the pin's own downplay below can tell whether
     // this already covered it.
     const focused = lastHitRef.current;
@@ -592,6 +598,7 @@ export function useEChartsTooltip(
       const position = { x: rect.left + event.offsetX, y: rect.top + event.offsetY };
       livePositionRef.current = position;
       liveOffsetRef.current = { x: event.offsetX, y: event.offsetY };
+      hoverActiveRef.current = true;
 
       const { series: seriesPoints, hoverProximity: proximity } = proximityRef.current;
       // ZRender offsets are already relative to the canvas, which is the
@@ -948,6 +955,7 @@ export function useEChartsTooltip(
       }
       livePositionRef.current = { x: rect.left + x, y: rect.top + y };
       liveOffsetRef.current = { x, y };
+      hoverActiveRef.current = false;
       if (target != null) {
         liveAnchorRef.current = null;
         liveHitRef.current = target;
