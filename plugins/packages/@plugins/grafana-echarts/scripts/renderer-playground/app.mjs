@@ -4,9 +4,9 @@ import { EditorView, keymap } from '@codemirror/view';
 import { indentWithTab } from '@codemirror/commands';
 import { json, jsonParseLinter } from '@codemirror/lang-json';
 import { linter } from '@codemirror/lint';
-import { autocompletion, startCompletion } from '@codemirror/autocomplete';
+import { acceptCompletion, autocompletion, pickedCompletion, startCompletion } from '@codemirror/autocomplete';
 import { oneDark } from '@codemirror/theme-one-dark';
-import { getLocation, findNodeAtLocation, parseTree } from 'jsonc-parser';
+import { format, getLocation, findNodeAtLocation, parseTree } from 'jsonc-parser';
 import { render, version } from '@grafana/viz-renderer/standalone';
 
 import { cases, live, resource, snapshot } from './examples.mjs';
@@ -77,6 +77,34 @@ function sample(node, key) {
 }
 const fieldNames = () =>
   context?.data.flatMap((f) => f.fields.filter((s) => s.type === 'number').map((s) => s.name)) || [];
+// Format the touched lines in the same undo step as accepting the suggestion.
+function insertFormatted(template) {
+  return (view, completion, from, to) => {
+    const { state } = view;
+    const sibling = /^\s*"/.test(state.doc.sliceString(to));
+    const insert = template + (sibling ? ',' : '');
+    const changes = state.changes({ from, to, insert });
+    const doc = changes.apply(state.doc);
+    const offset = doc.lineAt(from).from;
+    const length = doc.lineAt(from + insert.length).to - offset;
+    const edits = format(doc.toString(), { offset, length }, { insertSpaces: true, tabSize: 2 });
+    const anchor = from + template.length - (/(?:\{\}|\[\]|"")$/.test(template) ? 1 : 0);
+    view.dispatch(
+      {
+        changes,
+        selection: { anchor },
+        annotations: pickedCompletion.of(completion),
+        userEvent: 'input.complete',
+        scrollIntoView: true,
+      },
+      {
+        sequential: true,
+        changes: edits.map((edit) => ({ from: edit.offset, to: edit.offset + edit.length, insert: edit.content })),
+      }
+    );
+  };
+}
+
 function complete(c) {
   const text = c.state.doc.toString(),
     pos = c.pos;
@@ -110,11 +138,11 @@ function complete(c) {
     return null;
   }
   const prefix = text.slice(from, pos).replace(/^"/, '').toLowerCase();
-  const add = (label, apply, detail, type, info) => {
+  const add = (label, template, detail, type, info) => {
     if (!c.explicit && !String(label).toLowerCase().startsWith(prefix)) {
       return;
     }
-    options.push({ label: String(label), apply, detail, type, info });
+    options.push({ label: String(label), apply: insertFormatted(template), detail, type, info });
   };
   if (loc.isAtPropertyKey) {
     const parent = findNodeAtLocation(tree, path);
@@ -156,6 +184,11 @@ function complete(c) {
   }
   if (!options.length) {
     return null;
+  }
+  // Explicit completion keeps alternatives available, with prefix matches first for Tab.
+  if (c.explicit && prefix) {
+    const rank = (option) => (option.label.toLowerCase().startsWith(prefix) ? 0 : 1);
+    options.sort((a, b) => rank(a) - rank(b));
   }
   return { from, to, options, filter: false };
 }
@@ -205,8 +238,8 @@ const editor = new EditorView({
     json(),
     editorTheme.of(oneDark),
     linter(jsonParseLinter()),
-    keymap.of([indentWithTab, { key: 'Alt-/', run: startCompletion }]),
-    autocompletion({ override: [complete], activateOnTyping: true, activateOnTypingDelay: 60 }),
+    keymap.of([{ key: 'Tab', run: acceptCompletion }, indentWithTab, { key: 'Alt-/', run: startCompletion }]),
+    autocompletion({ override: [complete], interactionDelay: 0, activateOnTyping: true, activateOnTypingDelay: 60 }),
     EditorView.updateListener.of((u) => {
       const p = u.state.selection.main.head,
         line = u.state.doc.lineAt(p);

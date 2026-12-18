@@ -86,7 +86,8 @@ const spec = { vizType: 'line', ...fromGrafanaFieldConfig(panel.fieldConfig) } a
 ## Chart settings
 
 Start with `vizType`. In the playground, press Ctrl+Space inside `spec` to see
-settings for that chart. The preview uses a single chart as shorthand for a
+settings for that chart. Press Tab to accept a suggestion and format it in place.
+With the menu closed, Tab indents as usual. The preview uses a single chart as shorthand for a
 [GVS mark](https://github.com/grafana/grafana-viz-spec/blob/7b62ccc0/packages/viz-spec/schema/v0alpha1/spec.schema.json#L253).
 View settings such as `legend` and `tooltip` and mark settings such as `sort` and
 `displayLabels` sit beside `vizType`. The preview adds `options` for native panel settings.
