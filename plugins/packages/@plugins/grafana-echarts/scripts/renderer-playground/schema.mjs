@@ -41,8 +41,28 @@ function schema(types, depth = 0) {
   if (first.flags & ts.TypeFlags.Number) {
     return { type: 'number' };
   }
+  // Mapping options are a discriminated union. Keep the option shapes separate
+  // so switching the mapping type also changes its available keys.
+  if (members.every((m) => m.getProperty('type') && m.getProperty('options'))) {
+    const variants = {};
+    for (const m of members) {
+      const kind = checker.getTypeOfPropertyOfType(m, 'type').value;
+      variants[kind] = schema([checker.getTypeOfPropertyOfType(m, 'options')], depth + 1);
+    }
+    return { props: { type: { values: Object.keys(variants) }, options: { variants } } };
+  }
+  const indexed = first.getStringIndexType();
+  if (indexed) {
+    return { props: {}, additional: schema([indexed], depth + 1) };
+  }
   const props = {};
   for (const key of new Set(members.flatMap((m) => m.getProperties().map((p) => p.name)))) {
+    // The editor resolves override values by id using overrideFields. Traversing
+    // their combined union would mix unrelated shapes and repeat every mapping.
+    if (key === 'value' && members.every((m) => m.getProperty('id'))) {
+      props[key] = {};
+      continue;
+    }
     const types = members.map((m) => checker.getTypeOfPropertyOfType(m, key)).filter(Boolean);
     props[key] = schema(types, depth + 1);
   }

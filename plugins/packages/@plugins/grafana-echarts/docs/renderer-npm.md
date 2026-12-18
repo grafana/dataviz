@@ -47,7 +47,18 @@ keep field presentation in `fieldConfig`. The preview stores this object inside
 the saved panel spec. GVS panel models place it alongside `options.spec`.
 
 Both `fieldConfig.defaults` and `byName` override properties accept `unit`,
-`decimals` (0–15), `min`, `max`, `color` and `thresholds`. To color the regional
+`decimals` (0–15), `min`, `max`, `fieldMinMax`, `color`, `thresholds` and `mappings`.
+Use `fieldMinMax: true` to calculate a separate range for each numeric field.
+Use `noValue` for missing values except on graph, Sankey and chord charts.
+Mappings support exact values, ranges, regular expressions and special values.
+
+For example, add this to `spec.fieldConfig.defaults` to label zero values.
+
+```json
+{ "mappings": [{ "type": "value", "options": { "0": { "text": "Offline" } } }] }
+```
+
+To color the regional
 orders bars by value, add this to `spec.fieldConfig.defaults`.
 
 ```json

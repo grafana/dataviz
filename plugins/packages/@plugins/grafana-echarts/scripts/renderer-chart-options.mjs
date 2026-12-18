@@ -183,6 +183,9 @@ export function tsType(schema, openObject = 'any') {
     case 'array':
       return `Array<${schema.items ? tsType(schema.items, openObject) : 'unknown'}>`;
     case 'object': {
+      if (!schema.properties && typeof schema.additionalProperties === 'object') {
+        return `Record<string, ${tsType(schema.additionalProperties, openObject)}>`;
+      }
       const required = schema.required ?? [];
       const parts = Object.entries(schema.properties ?? {}).map(
         ([key, part]) => `${JSON.stringify(key)}${required.includes(key) ? '' : '?'}: ${tsType(part, openObject)}`

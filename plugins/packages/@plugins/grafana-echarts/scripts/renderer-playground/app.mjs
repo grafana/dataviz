@@ -28,6 +28,18 @@ function sample(node, key) {
   if (key === 'options' && node.props && Object.keys(node.props).length === 1) {
     return { [Object.keys(node.props)[0]]: {} };
   }
+  if (key === 'noValue') {
+    return 'N/A';
+  }
+  if (key === 'mappings') {
+    return [{ type: 'value', options: { 0: { text: 'Offline' } } }];
+  }
+  if (node.variants) {
+    return {};
+  }
+  if (node.additional?.props?.text) {
+    return { 0: { text: 'Offline' } };
+  }
   if (key === 'overrides') {
     return [
       {
@@ -92,7 +104,11 @@ function complete(c) {
       ? findNodeAtLocation(tree, [...path.slice(0, property + 2), 'id'])?.value
       : undefined;
   for (const [index, part] of path.entries()) {
-    node = typeof part === 'number' ? node?.items : node?.props?.[part];
+    node = typeof part === 'number' ? node?.items : (node?.props?.[part] ?? node?.additional);
+    if (node?.variants) {
+      const kind = findNodeAtLocation(tree, [...path.slice(0, index), 'type'])?.value;
+      node = Object.hasOwn(node.variants, kind) ? node.variants[kind] : undefined;
+    }
     if (field && index === property + 1 && node?.props) {
       if (Object.hasOwn(SCHEMA.overrideFields, field)) {
         node = { props: { ...node.props, value: SCHEMA.overrideFields[field] } };
@@ -150,6 +166,9 @@ function complete(c) {
     }
     if (field && node.type === 'number' && path.at(-3) === 'properties') {
       vals = field === 'decimals' ? [0, 1, 2] : [0, 1, 2, 100];
+    }
+    if ((name === 'from' || name === 'to') && path.at(-2) === 'options') {
+      vals = [null, 0, 100];
     }
     if (name === 'value' && path.at(-3) === 'steps') {
       vals = [null, 0, 80];

@@ -408,3 +408,48 @@ test('allow literal display names only on matched fields', () => {
     assert.throws(() => chart.update(context, input(config)), TypeError);
   }
 });
+
+test('standard mappings, per-field ranges and missing values work as defaults or overrides', () => {
+  const result = { text: 'Offline', color: 'red' };
+  const mappings = [
+    { type: 'value', options: { 0: result } },
+    { type: 'range', options: { from: null, to: 0, result } },
+    { type: 'regex', options: { pattern: '^down$', result } },
+    { type: 'special', options: { match: 'null', result } },
+  ];
+  const configs = (defaults) => [
+    { defaults },
+    {
+      overrides: [
+        {
+          matcher: { id: 'byName', options: 'Search' },
+          properties: Object.entries(defaults).map(([id, value]) => ({ id, value })),
+        },
+      ],
+    },
+  ];
+  const input = (fieldConfig, vizType = 'stat') => ({ ...resource, spec: { vizType, fieldConfig } });
+  for (const fieldConfig of configs({ fieldMinMax: true, noValue: 'N/A', mappings })) {
+    const render = withEnvelope((_, { panel }) => {
+      assert.deepEqual(panel.fieldConfig, fieldConfig);
+      return { update: () => assert.fail('unexpected update') };
+    });
+    const chart = render(null, input(fieldConfig), context);
+    for (const type of ['graph', 'sankey', 'chord']) {
+      assert.throws(() => chart.update(context, input(fieldConfig, type)), /noValue/);
+    }
+    for (const invalid of [
+      { fieldMinMax: 'true' },
+      { noValue: false },
+      { mappings: {} },
+      { mappings: [{ type: 'value', options: { 0: 'Offline' } }] },
+      { mappings: [{ type: 'range', options: { from: 1, result } }] },
+      { mappings: [{ type: 'regex', options: { pattern: 1, result } }] },
+      { mappings: [{ type: 'special', options: { match: 'unknown', result } }] },
+    ]) {
+      for (const config of configs(invalid)) {
+        assert.throws(() => chart.update(context, input(config)), TypeError);
+      }
+    }
+  }
+});

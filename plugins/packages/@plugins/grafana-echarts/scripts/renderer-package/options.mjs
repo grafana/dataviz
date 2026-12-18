@@ -76,12 +76,21 @@ const cartesianStyles = new Set([
   ...Object.values(marks.line.point),
 ]);
 const group = () => ({ type: 'object', additionalProperties: false, properties: {} });
-// Grafana standard field settings have the same schema in every catalog row.
+// Use the standard field schemas shared by the panels that register them.
 // GVS ADR-0001 keeps these in fieldConfig for defaults and matched overrides.
 export const fieldDefaults = group();
-for (const key of ['unit', 'decimals', 'min', 'max', 'color', 'thresholds']) {
+for (const key of ['unit', 'decimals', 'min', 'max', 'color', 'thresholds', 'fieldMinMax', 'noValue', 'mappings']) {
   const { schema } = charts.timeseries.fieldConfig.find((entry) => entry.path === key);
-  fieldDefaults.properties[key] = schema;
+  if (key === 'mappings') {
+    // Exact values are arbitrary keys. Each has the same result shape as a range.
+    const mappings = structuredClone(schema);
+    const variant = (type) =>
+      mappings.items.anyOf.find((item) => item.properties.type.enum.includes(type)).properties.options;
+    variant('value').additionalProperties = variant('range').properties.result;
+    fieldDefaults.properties[key] = mappings;
+  } else {
+    fieldDefaults.properties[key] = schema;
+  }
 }
 
 export function optionSchema(vizType) {

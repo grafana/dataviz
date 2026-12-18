@@ -25,17 +25,21 @@ type FieldProperty = {
   [K in keyof OverrideFields]-?: { id: K; value: Required<OverrideFields>[K] };
 }[keyof OverrideFields];
 
-interface Presentation {
+type RelationChart = 'graph' | 'sankey' | 'chord';
+interface Presentation<K = string> {
   title?: string;
   targets?: Array<{ refId: string }>;
   fieldConfig?: {
-    defaults?: FieldDefaults;
-    overrides?: Array<{ matcher: { id: 'byName'; options: string }; properties: FieldProperty[] }>;
+    defaults?: K extends RelationChart ? Omit<FieldDefaults, 'noValue'> : FieldDefaults;
+    overrides?: Array<{
+      matcher: { id: 'byName'; options: string };
+      properties: Array<K extends RelationChart ? Exclude<FieldProperty, { id: 'noValue' }> : FieldProperty>;
+    }>;
   };
 }
 
 export type ExplicitSpec = {
-  [K in keyof ChartSettings]: Presentation & { vizType: K; task?: never } & ChartSettings[K];
+  [K in keyof ChartSettings]: Presentation<K> & { vizType: K; task?: never } & ChartSettings[K];
 }[keyof ChartSettings];
 
 /** Authored intent is preserved for hosts. This preview cannot render it. */

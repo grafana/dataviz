@@ -112,6 +112,13 @@ export function resolvePanel(spec) {
       throw new TypeError('Unsupported spec.' + key);
     }
   }
+  if (
+    panels[vizType].type === 'grafana-relations-panel' &&
+    (fieldConfig?.defaults?.noValue !== undefined ||
+      fieldConfig?.overrides?.some((rule) => rule.properties.some((property) => property.id === 'noValue')))
+  ) {
+    throw new TypeError(`Unsupported fieldConfig.noValue for ${vizType}`);
+  }
   const validate = validatorFor(vizType);
   if (!validate(settings)) {
     const error = validate.errors[0];
