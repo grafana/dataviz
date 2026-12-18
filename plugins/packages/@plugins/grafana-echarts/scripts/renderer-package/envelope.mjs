@@ -1,4 +1,4 @@
-import { linePanel } from './line.mjs';
+import { cartesianPanel } from './cartesian.mjs';
 
 function queryResults(panel, { data, errors }, encode) {
   if (!Array.isArray(data)) {
@@ -28,7 +28,7 @@ function toContract(resource, context, encode) {
   ) {
     throw new TypeError("Expected { apiVersion: 'visualization.grafana.app/v0alpha0', kind: 'Visualization', spec }");
   }
-  const panel = linePanel(resource.spec);
+  const panel = cartesianPanel(resource.spec);
   const { timeRange, capturedAt, theme, timeZone, notices } = context;
   return {
     specVersion: 1,

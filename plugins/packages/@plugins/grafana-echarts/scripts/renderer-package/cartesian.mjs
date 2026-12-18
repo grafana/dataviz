@@ -45,7 +45,7 @@ const legendOptions = {
 
 const supported = {
   title: text,
-  vizType: oneOf('line'),
+  vizType: oneOf('line', 'bar', 'scatter', 'effectScatter', 'candlestick', 'boxplot', 'histogram'),
   targets: (items) =>
     Array.isArray(items) && items.every((target) => check(target, { refId: text }, 'target') && Boolean(target.refId)),
   legend: (value) => check(value, legendOptions, 'legend'),
@@ -61,13 +61,13 @@ const supported = {
     ),
 };
 
-export function linePanel(spec) {
+export function cartesianPanel(spec) {
   if (spec != null && Object.hasOwn(spec, 'task')) {
     throw new TypeError('The intent extension (spec.task) is unavailable in this renderer');
   }
   check(spec, supported, 'spec');
   if (!Object.hasOwn(spec, 'vizType')) {
-    throw new TypeError('Expected vizType "line"');
+    throw new TypeError('Expected an explicit Cartesian vizType');
   }
   const options = { seriesType: spec.vizType };
   if (spec.legend) {

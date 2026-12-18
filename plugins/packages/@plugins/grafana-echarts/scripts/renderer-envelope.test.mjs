@@ -134,7 +134,8 @@ test('unsupported decisions fail before drawing or replacing a working chart', (
   const chart = render(null, resource, context);
   for (const spec of [
     {},
-    { vizType: 'bar' },
+    { vizType: 'pie' },
+    { vizType: 'Auto' },
     { type: 'grafana-echartscartesian-panel' },
     { vizType: 'line', layers: [{ mark: 'line' }] },
     { vizType: 'line', animation: true },
@@ -161,4 +162,21 @@ test('reject intent before drawing even when an explicit line is present', () =>
   }
   chart.update(context);
   assert.deepEqual(calls, [line, line]);
+});
+
+test('each explicit Cartesian choice reaches the panel on render and update', () => {
+  const calls = [];
+  const render = withEnvelope((_, spec) => {
+    calls.push(spec.panel);
+    return { update: (next) => calls.push(next.panel) };
+  });
+  const types = ['line', 'bar', 'scatter', 'effectScatter', 'candlestick', 'boxplot', 'histogram'];
+  const chart = render(null, resource, context);
+  for (const vizType of types.slice(1)) {
+    chart.update(context, { ...resource, spec: { vizType } });
+  }
+  assert.deepEqual(
+    calls,
+    types.map((seriesType) => ({ ...line, options: { seriesType } }))
+  );
 });

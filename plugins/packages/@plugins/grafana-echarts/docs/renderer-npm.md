@@ -1,6 +1,6 @@
 # @grafana/viz-renderer
 
-Render time series as lines in a browser. The host supplies Grafana data frames.
+Render Cartesian charts in a browser. The host supplies Grafana data frames.
 This preview has no datasource client or dependency on a separate Viz Spec checkout.
 
 ## Experimental input
@@ -9,13 +9,25 @@ Save the resource with its API version. Keep the data and time range separate.
 The schema will change. Pin the package version during this preview.
 
 `VisualizationSpec` describes what a host can save. It accepts either an
-`ExplicitSpec` with `vizType: 'line'` or an `IntentSpec` with a `task` and optional
+`ExplicitSpec` with a required `vizType` or an `IntentSpec` with a `task` and optional
 `vizType`. The preview renders only `ExplicitSpec`. Both `render` and `update` throw
-a `TypeError` for any spec containing `task`, even with an explicit line.
+a `TypeError` for any spec containing `task`, even with an explicit chart type.
 Hosts can check `'task' in resource.spec` and preserve the document until the
 intent extension is available.
 
-Supply a time field and numeric series. New numeric series can appear on refresh.
+Choose a `vizType` that matches the supplied frames. The renderer uses the
+Cartesian panel's field conventions.
+
+| `vizType`                  | Example input                                                          |
+| -------------------------- | ---------------------------------------------------------------------- |
+| `line`                     | Time and numeric series                                                |
+| `bar`                      | String categories or time and numeric series                           |
+| `scatter`, `effectScatter` | Time and numeric series drawn as points                                |
+| `histogram`                | Numeric samples for bucket counts                                      |
+| `candlestick`              | Time and numeric fields named `open`, `high`, `low`, `close`           |
+| `boxplot`                  | Categories and numeric fields named `min`, `q1`, `median`, `q3`, `max` |
+
+New numeric series can appear on refresh.
 There is no field selection,
 general planner or extension support. Unsupported spec properties and choices
 throw a `TypeError` before the current chart changes.

@@ -46,7 +46,7 @@ interface Presentation {
 }
 
 export interface ExplicitSpec extends Presentation {
-  vizType: 'line';
+  vizType: 'line' | 'bar' | 'scatter' | 'effectScatter' | 'candlestick' | 'boxplot' | 'histogram';
   task?: never;
 }
 
