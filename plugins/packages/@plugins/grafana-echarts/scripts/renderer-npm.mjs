@@ -16,7 +16,7 @@ for (const file of RELEASE_FILES) {
     copyFileSync(join(DIST_DIR, file), join(out, file));
   }
 }
-for (const file of ['index.js', 'index.d.ts', 'envelope.mjs']) {
+for (const file of ['index.js', 'index.d.ts', 'envelope.mjs', 'line.mjs']) {
   copyFileSync(join('scripts/renderer-package', file), join(out, file));
 }
 // Standalone consumers can supply plain frames without installing Grafana type dependencies.
@@ -41,7 +41,6 @@ const pkg = {
     ...assets,
     '.': { types: './index.d.ts', import: './index.js' },
     './standalone': { types: './standalone.d.ts', import: './standalone.js' },
-    './chart-options.json': './chart-options.json',
   },
   peerDependencies,
   // Only the root entry needs host packages.

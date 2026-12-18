@@ -1,3 +1,5 @@
+import { linePanel } from './line.mjs';
+
 function queryResults(panel, { data, errors }, encode) {
   if (!Array.isArray(data)) {
     throw new TypeError('Expected data to be an array of Grafana DataFrames');
@@ -26,11 +28,12 @@ function toContract(resource, context, encode) {
   ) {
     throw new TypeError("Expected { apiVersion: 'visualization.grafana.app/v0alpha0', kind: 'Visualization', spec }");
   }
+  const panel = linePanel(resource.spec);
   const { timeRange, capturedAt, theme, timeZone, notices } = context;
   return {
     specVersion: 1,
-    panel: resource.spec,
-    data: { range: timeRange, capturedAt, results: queryResults(resource.spec, context, encode) },
+    panel,
+    data: { range: timeRange, capturedAt, results: queryResults(panel, context, encode) },
     theme,
     timeZone,
     notices,

@@ -1,34 +1,80 @@
 # @grafana/viz-renderer
 
-Render a Grafana viz spec in a browser. Supply a panel and its query data in the
-[Grafana viz contract](https://github.com/grafana/viz-contract) format.
-The renderer does not query a datasource.
+Render time series as lines in a browser. The host supplies Grafana data frames.
+This preview has no datasource client or dependency on a separate Viz Spec checkout.
 
 ## Experimental input
 
-The panel format will change. Persist the `Visualization` resource with its
-`apiVersion`. Its `spec` is the panel configuration. Keep query results and
-the time range separate. Pin the package version during this preview.
+Save the resource with its API version. Keep the data and time range separate.
+The schema will change. Pin the package version during this preview.
 
-This package follows Grafana's dashboard resource conventions. The proposed
-`Visualization` kind is local to the renderer. It has no Grafana API endpoint.
-Optional `metadata` is ignored. The renderer selects the internal contract
-version. An unsupported `apiVersion`, wrong `kind`, or missing `spec` throws
-a `TypeError` before the chart changes.
+| Saved choice                         | Meaning                                                        |
+| ------------------------------------ | -------------------------------------------------------------- |
+| `{ task: 'trend' }`                  | Record the analytical intent. This version defaults to a line. |
+| `{ vizType: 'line' }`                | Request a line explicitly.                                     |
+| `{ task: 'trend', vizType: 'line' }` | Record intent and pin the line choice.                         |
+
+All three use the existing time series renderer. Supply a time field and numeric
+series. New numeric series can appear on refresh. There is no field selection,
+general planner or extension support. Unsupported spec properties and choices
+throw a `TypeError` before the current chart changes.
+
+The optional `title` and `targets` (query reference IDs only) belong to the saved
+spec. Targets order results and do not filter fields. Legend options include
+`showLegend`, `displayMode` (list, table, hidden), `placement` (bottom, right) and
+`calcs` (min, max, mean, sum, last, lastNotNull). Tooltip modes are single, multi
+and none. Field defaults and byName overrides accept unit, decimals, min and max.
 
 ## Standalone
 
-Install the package with `npm install @grafana/viz-renderer`. Use a browser bundler.
-For server-rendered apps, import the module after the element mounts in the browser.
+Install the local tarball with `npm install <path-to-tarball>`. Use a browser
+bundler. Import the module after the document body exists. Save only `resource`.
+The resource has no Grafana API endpoint. Optional metadata is ignored.
 
 ```js
 import { render } from '@grafana/viz-renderer/standalone';
 
-export function mountChart(element, panel, context) {
-  element.style.height = '360px';
-  const resource = { apiVersion: 'visualization.grafana.app/v0alpha0', kind: 'Visualization', spec: panel };
-  return render(element, resource, context, { onState: console.log });
-}
+const container = document.createElement('div');
+container.style.height = '360px';
+document.body.append(container);
+
+// Persist this resource.
+const resource = {
+  apiVersion: 'visualization.grafana.app/v0alpha0',
+  kind: 'Visualization',
+  metadata: { name: 'service-traffic' },
+  spec: {
+    task: 'trend',
+    vizType: 'line',
+    title: 'Requests per second',
+    legend: { displayMode: 'table', placement: 'right', calcs: ['mean'] },
+    tooltip: { mode: 'multi' },
+    fieldConfig: { defaults: { unit: 'reqps' }, overrides: [] },
+    targets: [{ refId: 'A' }],
+  },
+};
+
+// Supply a fresh snapshot for each query run.
+const to = Date.now();
+const from = to - 5 * 60_000;
+const times = Array.from({ length: 6 }, (_, i) => from + i * 60_000);
+const frame = {
+  refId: 'A',
+  length: times.length,
+  fields: [
+    { name: 'Time', type: 'time', config: {}, values: times },
+    { name: 'Search', type: 'number', config: {}, values: [32, 41, 38, 55, 48, 62] },
+    { name: 'Checkout', type: 'number', config: {}, values: [12, 18, 15, 22, 19, 28] },
+    { name: 'Catalog', type: 'number', config: {}, values: [45, 38, 51, 44, 61, 54] },
+  ],
+};
+
+const context = {
+  timeRange: { from, to },
+  capturedAt: to,
+  data: [frame],
+};
+const chart = render(container, resource, context, { onState: console.log });
 ```
 
 Pass `{ timeRange: { from, to }, capturedAt, data }` as the context.

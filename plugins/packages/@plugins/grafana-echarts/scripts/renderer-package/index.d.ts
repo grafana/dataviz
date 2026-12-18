@@ -18,12 +18,40 @@ export type {
   SeriesRef,
 } from './renderer.js';
 
+interface FieldDefaults {
+  unit?: string;
+  decimals?: number;
+  min?: number;
+  max?: number;
+}
+
+type FieldProperty = {
+  [K in keyof FieldDefaults]-?: { id: K; value: Required<FieldDefaults>[K] };
+}[keyof FieldDefaults];
+
+/** The task records intent. The optional explicit mark pins the chart choice. */
+export type VisualizationSpec = ({ task: 'trend'; vizType?: 'line' } | { task?: 'trend'; vizType: 'line' }) & {
+  title?: string;
+  targets?: Array<{ refId: string }>;
+  legend?: {
+    showLegend?: boolean;
+    displayMode?: 'list' | 'table' | 'hidden';
+    placement?: 'bottom' | 'right';
+    calcs?: Array<'min' | 'max' | 'mean' | 'sum' | 'last' | 'lastNotNull'>;
+  };
+  tooltip?: { mode?: 'single' | 'multi' | 'none' };
+  fieldConfig?: {
+    defaults?: FieldDefaults;
+    overrides?: Array<{ matcher: { id: 'byName'; options: string }; properties: FieldProperty[] }>;
+  };
+};
+
 /** Save this resource independently of query results. The panel format is experimental. */
 export interface Visualization {
   apiVersion: 'visualization.grafana.app/v0alpha0';
   kind: 'Visualization';
   metadata?: Record<string, unknown>;
-  spec: { type: string; [field: string]: unknown };
+  spec: VisualizationSpec;
 }
 
 export interface RenderContext {
