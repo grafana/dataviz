@@ -307,6 +307,10 @@ export function useEChartsTooltip(
   // point has to re-pin onto that point — which needs where the cursor actually
   // is now, not where the frozen pin sits.
   const livePositionRef = useRef<EChartsTooltipState['position']>(null);
+  // The same cursor in the canvas' own coordinates, which is what chart pixel
+  // conversions take. Kept beside the window position because the overlay needs
+  // one and a tooltip formatter needs the other.
+  const liveOffsetRef = useRef<{ x: number; y: number } | null>(null);
   // The box of the hovered annotation marker, also while pinned, so a click can re-pin onto it.
   const liveAnchorRef = useRef<TooltipAnchor | null>(null);
   const liveHitRef = useRef<TooltipTarget | null>(null);
@@ -563,6 +567,7 @@ export function useEChartsTooltip(
       }
       const position = { x: rect.left + event.offsetX, y: rect.top + event.offsetY };
       livePositionRef.current = position;
+      liveOffsetRef.current = { x: event.offsetX, y: event.offsetY };
 
       const { series: seriesPoints, hoverProximity: proximity } = proximityRef.current;
       // ZRender offsets are already relative to the canvas, which is the
@@ -630,6 +635,7 @@ export function useEChartsTooltip(
      */
     const onGlobalOut = () => {
       hoveredRef.current = null;
+      liveOffsetRef.current = null;
       if (latestRef.current.pinned) {
         // Leaving the canvas is a `mouseout` of whatever element the cursor was on,
         // so the pinned emphasis has just been cleared here too.
@@ -908,6 +914,7 @@ export function useEChartsTooltip(
         return;
       }
       livePositionRef.current = { x: rect.left + x, y: rect.top + y };
+      liveOffsetRef.current = { x, y };
       if (target != null) {
         liveAnchorRef.current = null;
         liveHitRef.current = target;
@@ -917,5 +924,7 @@ export function useEChartsTooltip(
     [containerRef]
   );
 
-  return { state, sink, reportTrigger, dismiss, pinAt, showSynced, hideSynced };
+  const getPointerOffset = useCallback(() => liveOffsetRef.current, []);
+
+  return { state, sink, reportTrigger, dismiss, getPointerOffset, pinAt, showSynced, hideSynced };
 }

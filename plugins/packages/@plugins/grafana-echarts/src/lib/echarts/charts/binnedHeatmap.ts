@@ -18,6 +18,7 @@ import {
   type BinnedHeatmapRowsScale,
   frameToBinnedHeatmap,
 } from 'lib/echarts/converters/binnedHeatmap';
+import { placeHeatmapExemplars } from 'lib/echarts/converters/binnedHeatmapExemplars';
 import { collectTimeSeriesFields } from 'lib/echarts/converters/frames';
 import { timeSeriesToEChartsOption } from 'lib/echarts/converters/timeSeries';
 import { getHeatmapGrid } from 'lib/echarts/grid/grid';
@@ -27,11 +28,13 @@ import {
   getBinnedHeatmapYAxis,
   getBinnedHeatmapYFormatter,
 } from 'lib/echarts/options/binnedHeatmap';
-import { HEATMAP_LARGE_THRESHOLD } from 'lib/echarts/options/constants';
+import { HEATMAP_EXEMPLAR_COLOR_DEFAULT, HEATMAP_LARGE_THRESHOLD } from 'lib/echarts/options/constants';
+import { buildExemplarMarkerSeries } from 'lib/echarts/options/exemplarMarkers';
 import { getHeatmapColorAt } from 'lib/echarts/options/heatmapVisualMap';
 import { getLargeBinnedHeatmapSeries } from 'lib/echarts/options/largeBinnedHeatmap';
 import { getValueFormatter } from 'lib/echarts/style';
 import { buildBinnedHeatmapSyncedTooltip } from 'lib/echarts/tooltip/binnedHeatmap';
+import { buildExemplarTooltipModel } from 'lib/echarts/tooltip/exemplar';
 import { type BinnedHeatmapTooltipContext, type SyncedTooltip } from 'lib/echarts/tooltip/types';
 import {
   cartesianTimeDefaultOptions,
@@ -40,6 +43,7 @@ import {
   mergeAxisStyle,
 } from 'lib/echarts/options/cartesian';
 import { buildTimeSeriesLegendItems } from 'lib/echarts/options/legendItems';
+import { readExemplarFrame } from 'lib/grafana/exemplars';
 import { getDefaultShortValueFieldConfig } from 'lib/grafana/fields/fieldConfig';
 import { calculateHeatmapFrames } from 'lib/grafana/heatmap/calculate';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
@@ -78,6 +82,26 @@ type BinnedHeatmapSeries = Exclude<NonNullable<EChartBinnedHeatmapOption['series
  */
 const buildAnnotationSeries = (ctx: ChartContext<HeatmapSeriesType>) =>
   buildTimeAnnotationSeries(ctx, { regionOpacity: 0 });
+
+/**
+ * The exemplar markers, as core Heatmap. A calculated heatmap shows them at their values, as core.
+ * https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/heatmap/#exemplars
+ */
+const buildExemplarSeries = (ctx: ChartContext<HeatmapSeriesType>, heatmap: BinnedHeatmapData) => {
+  const frame = readExemplarFrame(ctx.annotations, ctx.replaceVariables);
+  if (!frame) {
+    return [];
+  }
+  const points = placeHeatmapExemplars(heatmap, frame);
+  const series = buildExemplarMarkerSeries(points, {
+    color: ctx.theme.visualization.getColorByName(ctx.options.exemplars?.color ?? HEATMAP_EXEMPLAR_COLOR_DEFAULT),
+    tooltip: (index) => buildExemplarTooltipModel(frame, points[index].rowIndex, ctx.theme, ctx.timeZone),
+    sink: ctx.tooltipSink,
+    // Not the layer of the cells in large mode, so a hover of a marker does not draw the cells again.
+    zlevel: ctx.options.zLevel?.series,
+  });
+  return series ? [series] : [];
+};
 
 /**
  * Frames drawn as cartesian overlays (line/bar/scatter) on top of the heatmap cells, selected by the per-field override.
@@ -336,9 +360,10 @@ const buildSeries = (
     // https://echarts.apache.org/en/option.html#series-line.animation
     series.push({ ...cartesian, animation: false, yAxisIndex: (overlayAxes?.seriesYAxisIndex[i] ?? 0) + 1 });
   });
-  // The annotation series go last, so the index of the cells and of each overlay series does not change.
+  // The exemplar and annotation series go last, so the index of the cells and of each overlay series does not
+  // change. The annotation lines draw over the markers, as core.
   if (heatmap.xIsTime) {
-    series.push(...buildAnnotationSeries(ctx));
+    series.push(...buildExemplarSeries(ctx, heatmap), ...buildAnnotationSeries(ctx));
   }
   return series;
 };

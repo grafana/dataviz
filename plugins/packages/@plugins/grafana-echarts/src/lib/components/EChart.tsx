@@ -1,7 +1,7 @@
 import { type AbsoluteTimeRange, type FieldConfigSource } from '@grafana/data';
 import { TooltipDisplayMode } from '@grafana/schema';
 import { usePanelContext } from '@grafana/ui';
-import { timeAtPixel } from 'lib/echarts/annotationGestures';
+import { timeAtPixel, timeAtSingleAxisPixel } from 'lib/echarts/annotationGestures';
 import { isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
@@ -164,10 +164,22 @@ export const EChart: React.FC<Props> = ({
     reportTrigger: reportTooltipTrigger,
     state: tooltipState,
     dismiss: dismissTooltip,
+    getPointerOffset,
     pinAt: pinTooltipAt,
     showSynced,
     hideSynced,
   } = useEChartsTooltip(isPreview ? null : chart, panelDOMRef, { series: proximitySeries, noPinAt: onYAxisLabels });
+  // A theme river hovers a whole layer, so the item params cannot say which point
+  // is under the cursor. Give its formatter the pointer's time instead.
+  const getTooltipPointerTime = useMemo(() => {
+    if (chart == null || chartContext.seriesType !== 'themeRiver') {
+      return undefined;
+    }
+    return () => {
+      const offset = getPointerOffset();
+      return offset == null ? null : timeAtSingleAxisPixel(chart, offset.x, offset.y);
+    };
+  }, [chart, chartContext.seriesType, getPointerOffset]);
 
   const onChartInit = useContext(ChartInitContext);
   const devicePixelRatio = useDevicePixelRatio();
@@ -246,6 +258,11 @@ export const EChart: React.FC<Props> = ({
     () => !isPreview && hasTimeBrush(chartContext, chartModule) && !isMultiValueSeriesType(chartContext.seriesType),
     [chartContext, chartModule, isPreview]
   );
+  // The stream family has a time axis but no time brush.
+  const isTimeChart = useMemo(
+    () => !isPreview && hasTimeAxis(chartContext) && !isMultiValueSeriesType(chartContext.seriesType),
+    [chartContext, isPreview]
+  );
   const canAnnotate = timeAxis && canAddAnnotations?.() === true;
   useChartOption(chart, chartContext, {
     // With no pan (a busy host), the brush stays for the ctrl/cmd drag of an annotation.
@@ -257,6 +274,7 @@ export const EChart: React.FC<Props> = ({
     rebuildOnResize: rebuildOnResize || viewport !== undefined,
     viewRoot,
     tooltipSink,
+    tooltipPointerTime: getTooltipPointerTime,
     reportTooltipTrigger,
     relationsViewRef,
     treemapRoot,
@@ -270,12 +288,13 @@ export const EChart: React.FC<Props> = ({
     getSettledOption: getSettledResizeOption,
   });
   const syncedTooltip = useMemo(
-    () => (timeAxis ? buildPanelSyncedTooltip(chartContext) : undefined),
-    [chartContext, timeAxis]
+    () => (isTimeChart ? buildPanelSyncedTooltip(chartContext) : undefined),
+    [chartContext, isTimeChart]
   );
   const cursorSyncLineRef = useRef<HTMLDivElement>(null);
   const cursorSyncSelectionRef = useRef<HTMLDivElement>(null);
-  useCursorSync(syncedTooltip ? chart : null, panelDOMRef, cursorSyncLineRef, cursorSyncSelectionRef, {
+  useCursorSync(isTimeChart ? chart : null, panelDOMRef, cursorSyncLineRef, cursorSyncSelectionRef, {
+    chartContext,
     tooltip: { state: tooltipState, showSynced, hideSynced },
     syncedTooltip,
     showTooltip: tooltipMode !== TooltipDisplayMode.None,
@@ -357,14 +376,10 @@ export const EChart: React.FC<Props> = ({
   );
   // Pan of a y axis with a drag of its labels (issue #559). The pan does not change the time range.
   useValueAxisPan(valuePanChart, yAxesRef, dismissTooltip);
-  // A double click zooms the time range out, as core. The stream family has a time axis but no time brush.
+  // A double click zooms the time range out, as core.
   const zoomOut = useContext(TimeZoomOutContext);
-  const zoomOutAxis = useMemo(
-    () => !isPreview && hasTimeAxis(chartContext) && !isMultiValueSeriesType(chartContext.seriesType),
-    [chartContext, isPreview]
-  );
   useDoubleClickZoomOut(
-    zoomOutAxis && zoomOut !== null ? chart : null,
+    isTimeChart && zoomOut !== null ? chart : null,
     axisRange,
     onChangeTimeRange,
     zoomOut ?? undefined
@@ -454,14 +469,14 @@ export const EChart: React.FC<Props> = ({
       {cells && <ChartCells cells={cells} />}
       {viewport?.isZoomed && <ResetZoomButton onClick={resetZoom} />}
       {/* Not in the scroll box, so the line starts after the padding of the box, where the chart starts. */}
-      {syncedTooltip && (
+      {isTimeChart && (
         <div
           ref={cursorSyncLineRef}
           style={{ ...CURSOR_SYNC_LINE_STYLE, left: gutter.left }}
           data-testid="cursor-sync-line"
         />
       )}
-      {syncedTooltip && (
+      {isTimeChart && (
         <div
           ref={cursorSyncSelectionRef}
           style={{ ...cursorSyncSelectionStyle(chartContext.theme), left: gutter.left }}

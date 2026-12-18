@@ -29,6 +29,7 @@ so a panel switched from core keeps its settings.
 | Page size (enable pagination)   | `perPage`, no default. Page buttons below the chart. The legend lists the states of the page         | Supported     | [integration: shows the lanes of the selected page after a change of page][integration], [integration: shows no page buttons with no page size][integration], [integration: makes no page for a field that the panel cannot draw][integration], [integration: shows the last page when the data changes and the selected page no longer exists][integration] | [parity dashboard][db-parity] · [#29][live-29] |
 | Legend                          | Read-only `VizLegend`: threshold steps, or state colours                                             | Supported     | [unit: lists each state with its mapped colour][prepare], [unit: lists threshold steps in threshold colour mode][prepare], [unit: has no items in a continuous colour mode][prepare]                                                                                                                                                                         | [parity dashboard][db-parity] · [#7][live-7]   |
 | Tooltip mode                    | Single, All and Hidden. All lists each lane at the hovered time. Sort and hide zeros are not applied | Partial       | [unit: shows start - end, the lane value with its swatch, and the duration][tooltip] · [integration: lists the state of each lane at the hovered time in the All tooltip][tooltip-int]                                                                                                                                                                       | [parity dashboard][db-parity] · [#5][live-5]   |
+| Dashboard Graph tooltip         | Crosshair, and each lane at that time in the shared tooltip. See "Differences from core"             | Partial       | [integration: lists the state of each lane at the time of another panel, also in a Single State timeline][sync]                                                                                                                                                                                                                                              | [shared crosshair dashboard][db-sync]          |
 | Annotations                     | —                                                                                                    | Not supported | —                                                                                                                                                                                                                                                                                                                                                            | —                                              |
 
 ## Field options
@@ -60,6 +61,12 @@ so a panel switched from core keeps its settings.
 - **X axis ticks.** ECharts puts fewer ticks on the time axis than core (hourly against every 30
   minutes on a 6 h range). All the time-axis families share this.
 - **Hover.** Core lightens the hovered bar. This panel does not.
+- **Shared crosshair and shared tooltip.** The time in the header of the shared tooltip is the time of
+  the other panel. Core shows the start of one of the listed states. Core State timeline publishes the
+  start of the hovered state, not the time of the pointer. Thus, for a hover of a core State timeline,
+  the line is at the start of that state. Core lightens the bars at that time, and this panel does not.
+  The other differences are the ones of Time series. See "Notes / gaps" in
+  [timeseries.md](../cartesian/parity/timeseries.md).
 - **Data outside the time range.** Core shows "Data outside time range" and a "Zoom to data"
   button. This panel shows an empty plot.
 - **Tooltip duration with `mergeValues` off.** Core measures to the next _different_ state. This
@@ -76,7 +83,9 @@ so a panel switched from core keeps its settings.
 [options]: ../../lib/echarts/options/timeline.test.ts
 [tooltip]: ../../lib/echarts/tooltip/timeline.test.ts
 [tooltip-int]: ../../lib/components/timeline-tooltip.integration.test.tsx
+[sync]: ../../lib/components/cursor-sync.integration.test.tsx
 [db-parity]: ../../../provisioning/dashboards/timeline/timeline-core-parity.json
+[db-sync]: ../../../provisioning/dashboards/cursor-sync.json
 [live-3]: http://localhost:3001/d/echarts-state-timeline-parity?viewPanel=3
 [live-5]: http://localhost:3001/d/echarts-state-timeline-parity?viewPanel=5
 [live-7]: http://localhost:3001/d/echarts-state-timeline-parity?viewPanel=7

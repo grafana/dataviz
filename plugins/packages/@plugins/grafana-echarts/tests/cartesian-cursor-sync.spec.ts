@@ -10,6 +10,14 @@ const CORE = 'core: Time series (All)';
 const CORE_HEATMAP = 'core: Heatmap (Single)';
 const ECHARTS = 'echarts: line (Single)';
 const HISTOGRAM = 'core: Histogram (no time axis)';
+const BUBBLE = 'echarts: Stream (bubble)';
+const TIME_PANELS = [
+  'echarts: State timeline (Single)',
+  'echarts: Status history (Single)',
+  'echarts: Stream (river)',
+  BUBBLE,
+];
+const ALL_PANELS_VIEWPORT = { width: 1280, height: 2600 };
 // Longer than the throttle of core (100 ms), which publishes the last hover of a panel after its clear.
 const AFTER_THROTTLE_MS = 300;
 
@@ -53,6 +61,14 @@ const panelsOf = async (dashboardPage: DashboardPage) => {
   await expect(coreHeatmap.locator('.u-over')).toBeVisible();
   await expect(echarts.locator('canvas').first()).toBeVisible();
   return { core, coreHeatmap, echarts };
+};
+
+const timePanelsOf = async (dashboardPage: DashboardPage) => {
+  const panels = TIME_PANELS.map((title) => dashboardPage.getPanelByTitle(title).locator);
+  for (const panel of panels) {
+    await expect(panel.locator('canvas').first()).toBeVisible();
+  }
+  return panels;
 };
 
 test('a hover of a core panel draws the crosshair of the ECharts panel, and a leave removes it', async ({
@@ -141,10 +157,10 @@ test('a drag on the ECharts line draws its range on the other ECharts panels, an
   readProvisionedDashboard,
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 1500 });
+  await page.setViewportSize(ALL_PANELS_VIEWPORT);
   const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
   const { echarts } = await panelsOf(dashboardPage);
-  const others = ['echarts: bars (All)', 'echarts: Heatmap (Single)'].map(
+  const others = ['echarts: bars (All)', 'echarts: Heatmap (Single)', ...TIME_PANELS].map(
     (title) => dashboardPage.getPanelByTitle(title).locator
   );
   for (const panel of others) {
@@ -184,6 +200,67 @@ test('a drag on the ECharts line draws its range on the other ECharts panels, an
   }
 });
 
+test('a hover of a core panel draws the crosshair of State timeline, Status history and Stream, and a leave removes it', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  await page.setViewportSize(ALL_PANELS_VIEWPORT);
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { core } = await panelsOf(dashboardPage);
+  const panels = await timePanelsOf(dashboardPage);
+
+  await hover(page, core.locator('.u-over'));
+  for (const panel of panels) {
+    await expect(syncLine(panel)).toBeVisible();
+  }
+
+  await sweepOut(page, core.locator('.u-over'));
+  await page.waitForTimeout(AFTER_THROTTLE_MS);
+  for (const panel of panels) {
+    await expect(syncLine(panel)).toBeHidden();
+  }
+});
+
+test('a hover of State timeline, Status history and Stream draws the cursor of a core panel, and a leave removes it', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  await page.setViewportSize(ALL_PANELS_VIEWPORT);
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { core, echarts } = await panelsOf(dashboardPage);
+
+  for (const panel of await timePanelsOf(dashboardPage)) {
+    const canvas = panel.locator('canvas').first();
+    await hover(page, canvas);
+    await expect(coreCursor(core)).not.toHaveClass(/u-off/);
+    await expect(syncLine(echarts)).toBeVisible();
+
+    await sweepOut(page, canvas);
+    await page.waitForTimeout(AFTER_THROTTLE_MS);
+    await expect(coreCursor(core)).toHaveClass(/u-off/);
+    await expect(syncLine(echarts)).toBeHidden();
+  }
+});
+
+test('the shared tooltip lists the lanes of State timeline and Status history at the time of a core panel', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  await page.setViewportSize(ALL_PANELS_VIEWPORT);
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { core } = await panelsOf(dashboardPage);
+  await timePanelsOf(dashboardPage);
+
+  await hover(page, core.locator('.u-over'));
+  const lanes = page.locator('[data-echarts-tooltip]').filter({ hasText: 'api' });
+  await expect(lanes).toHaveCount(2);
+  await expect(lanes.filter({ hasText: /api\s*OK\s*db\s*OK$/ })).toBeVisible();
+  await expect(lanes.filter({ hasText: /03:00:00\s*api\s*70\s*db\s*30$/ })).toBeVisible();
+});
+
 test.describe('touch', () => {
   test.use({ hasTouch: true });
 
@@ -211,5 +288,21 @@ test.describe('touch', () => {
     await tap(text);
     await tap(barsCanvas);
     await expect(syncLine(line)).toBeVisible();
+  });
+
+  test('a tap on a Stream panel leaves no crosshair on the other panels', async ({
+    gotoDashboardPage,
+    readProvisionedDashboard,
+    page,
+  }) => {
+    await page.setViewportSize(ALL_PANELS_VIEWPORT);
+    const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+    const { echarts } = await panelsOf(dashboardPage);
+    await timePanelsOf(dashboardPage);
+
+    const plot = (await dashboardPage.getPanelByTitle(BUBBLE).locator.locator('canvas').first().boundingBox())!;
+    await page.touchscreen.tap(plot.x + plot.width / 2, plot.y + plot.height * 0.3);
+    await page.waitForTimeout(AFTER_THROTTLE_MS);
+    await expect(syncLine(echarts)).toBeHidden();
   });
 });

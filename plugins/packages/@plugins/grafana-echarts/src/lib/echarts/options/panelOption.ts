@@ -41,6 +41,7 @@ export function buildPanelChartOption(
     plotTop,
     viewRoot,
     tooltipSink,
+    tooltipPointerTime,
   }: BaseOptionParts & { tooltipSink?: TooltipSink }
 ): ECBasicOption | null {
   const chartModule = resolveChartModule(rawCtx.seriesType);
@@ -62,7 +63,14 @@ export function buildPanelChartOption(
   // No option means "nothing to draw from this data" — an empty response, or one
   // whose shape carries no chart. Every other family already falls back to the
   // no-data view for that, so this does too rather than throwing.
-  const echartOption = chartModule.buildOption(ctx, { isGrafanaLegend, plotWidth, plotHeight, plotTop, viewRoot });
+  const echartOption = chartModule.buildOption(ctx, {
+    isGrafanaLegend,
+    plotWidth,
+    plotHeight,
+    plotTop,
+    viewRoot,
+    tooltipPointerTime,
+  });
   if (!echartOption) {
     debug('No chart option resolved', LOG_LEVELS.debug, ctx);
     return null;

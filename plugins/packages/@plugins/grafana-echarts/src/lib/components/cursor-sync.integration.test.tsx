@@ -6,6 +6,7 @@ import {
   DataHoverEvent,
   DataSelectEvent,
   dateTime,
+  dateTimeFormat,
   type EventBus,
   EventBusSrv,
   FieldType,
@@ -24,6 +25,7 @@ import React from 'react';
 import { getChart } from 'test/canvas';
 import { leRowsFrame } from 'test/heatmapCanvas';
 import { defaultTimeRange, getComponent, waitForFinished, width as panelWidth } from 'test/panel';
+import { statusGridFrame, stringsFrame } from 'test/timelineCanvas';
 import { clickAt, dispatch, tooltipEl, tooltipText } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
 
@@ -54,9 +56,15 @@ const SETTLE_MS = 50;
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 
+interface TestPanel {
+  frames: DataFrame[];
+  seriesType: SeriesType;
+  family: ChartFamily;
+}
+
 const renderSynced = async (
   sync: DashboardCursorSync,
-  panel: { frames: DataFrame[]; seriesType: SeriesType; family: ChartFamily } = {
+  panel: TestPanel = {
     frames: [frame],
     seriesType: 'line',
     family: 'cartesian',
@@ -104,7 +112,7 @@ const renderSynced = async (
       )}
     </PanelContextProvider>
   );
-  const { container, rerender } = render(ui(panel.frames, defaultTimeRange));
+  const { container, rerender, unmount } = render(ui(panel.frames, defaultTimeRange));
   const chart = getChart(container).chart!;
   await waitForFinished(chart);
   // New data or a new size, as a refresh or a resize of the dashboard gives it. `rerender` runs the effects at once,
@@ -118,7 +126,7 @@ const renderSynced = async (
     rerender(ui(panel.frames, defaultTimeRange, undefined, { ...panelContext, eventBus: bus }));
     await act(settle);
   };
-  return { chart, other, published, selections, refresh, rebind };
+  return { chart, other, published, selections, refresh, rebind, unmount };
 };
 
 const publish = async (bus: EventBus, event: BusEvent) => {
@@ -552,5 +560,148 @@ describe('shared crosshair and shared tooltip between panels', () => {
       await refresh([cpuAndMem([11, 21, 31], [41, 51, 61])], defaultTimeRange);
       expect(selections.at(-1)).toBeNull();
     });
+  });
+});
+
+describe('shared crosshair and shared tooltip of State timeline, Status history and Stream', () => {
+  const minutes = (count: number) => count * 60_000;
+  const gridX = (chart: EChartsType, time: number) => xOf(chart, time);
+  const singleAxisX = (chart: EChartsType, time: number) => chart.convertToPixel('singleAxis', [time])[0];
+
+  const stateTimeline: TestPanel = { frames: [stringsFrame()], seriesType: 'custom', family: 'timeline' };
+  const statusHistory: TestPanel = { frames: [statusGridFrame()], seriesType: 'custom', family: 'status-history' };
+  const stream: TestPanel = { frames: [frame], seriesType: 'themeRiver', family: 'stream' };
+  const bubbles: Partial<PanelOptions> = { streamChartType: 'bubble' };
+
+  const panels = [
+    { name: 'State timeline', panel: stateTimeline, options: {}, toX: gridX },
+    { name: 'Status history', panel: statusHistory, options: {}, toX: gridX },
+    { name: 'river', panel: stream, options: {}, toX: singleAxisX },
+    { name: 'bubble', panel: stream, options: bubbles, toX: singleAxisX },
+  ];
+
+  it.each(panels)(
+    'publishes the time under the pointer of a $name panel, and a clear when the pointer leaves',
+    async ({ panel, options, toX }) => {
+      const { chart, published } = await renderSynced(DashboardCursorSync.Crosshair, panel, options);
+      const x = toX(chart, times[1]);
+      await dispatch(chart, 'mousemove', x, 100);
+      await dispatch(chart, 'mouseout', x, 100);
+
+      expect(published[0].type).toBe('hover');
+      expect(published[0].time).toBeCloseTo(times[1], 0);
+      expect(published[1]).toEqual({ type: 'clear' });
+    }
+  );
+
+  it.each(panels)(
+    'draws the crosshair of a $name panel at the time of another panel, until a clear',
+    async ({ panel, options, toX }) => {
+      const { chart, other } = await renderSynced(DashboardCursorSync.Crosshair, panel, options);
+      await publish(other, hoverAt(times[2]));
+
+      expect(crosshair().style.display).toBe('block');
+      expect(crosshairX()).toBe(Math.round(toX(chart, times[2])));
+      expect(parseFloat(crosshair().style.height)).toBeGreaterThan(chart.getHeight() / 2);
+      expect(tooltipText()).toBe('');
+
+      await publish(other, new DataHoverClearEvent());
+      expect(crosshair().style.display).toBe('none');
+    }
+  );
+
+  it.each(panels)(
+    'draws the crosshair of a $name panel again after new data, on the new time axis',
+    async ({ panel, options, toX }) => {
+      const { chart, other, refresh } = await renderSynced(DashboardCursorSync.Crosshair, panel, options);
+      await publish(other, hoverAt(times[2]));
+      const before = crosshairX();
+      await refresh(panel.frames, movedRange);
+
+      expect(crosshairX()).not.toBe(before);
+      expect(crosshairX()).toBe(Math.round(toX(chart, times[2])));
+    }
+  );
+
+  it.each(panels)('draws the drag range of another panel on a $name panel', async ({ panel, options, toX }) => {
+    const { chart, other } = await renderSynced(DashboardCursorSync.Crosshair, panel, options);
+    await publish(other, hoverAt(times[0]));
+    await publish(other, selectAt(times[0], times[2]));
+    const left = Math.round(toX(chart, times[0]));
+
+    expect(band().style.display).toBe('block');
+    expect(band().style.transform).toContain(`translate(${left}px`);
+    expect(band().style.width).toBe(`${Math.round(toX(chart, times[2])) - left}px`);
+    expect(band().style.height).toBe(crosshair().style.height);
+  });
+
+  it.each(panels.slice(0, 2))('publishes the range of a drag on a $name panel', async ({ panel, options }) => {
+    const { chart, selections } = await renderSynced(DashboardCursorSync.Crosshair, panel, options);
+    const [x1, x2] = [gridX(chart, times[0]), gridX(chart, times[1])];
+    await press(chart, x1, x2, 100);
+    expect(selections.at(-1)).toEqual(rangeOf(chart, x1, x2));
+
+    await dispatch(chart, 'mouseup', x2, 100);
+    expect(selections.at(-1)).toBeNull();
+  });
+
+  it('publishes the time between two rows of a bubble panel', async () => {
+    const { chart, published } = await renderSynced(DashboardCursorSync.Crosshair, stream, bubbles);
+    const betweenRows = chart.getHeight() * 0.45;
+    expect(chart.containPixel({ singleAxisIndex: 'all' } as object, [200, betweenRows])).toBe(false);
+    await dispatch(chart, 'mousemove', singleAxisX(chart, times[1]), betweenRows);
+
+    expect(published[0].time).toBeCloseTo(times[1], 0);
+  });
+
+  it('publishes nothing for a touch that ECharts handles, and still draws the time of another panel', async () => {
+    const { chart, other, published } = await renderSynced(DashboardCursorSync.Crosshair, stream);
+    await dispatch(chart, 'mousemove', singleAxisX(chart, times[1]), 100, { zrByTouch: true });
+    expect(published).toEqual([]);
+
+    await publish(other, hoverAt(times[2]));
+    expect(crosshair().style.display).toBe('block');
+  });
+
+  it('lists the state of each lane at the time of another panel, also in a Single State timeline', async () => {
+    const { other } = await renderSynced(DashboardCursorSync.Tooltip, stateTimeline);
+    await publish(other, hoverAt(from + minutes(19)));
+    expect(tooltipText()).toContain(dateTimeFormat(from + minutes(19), { timeZone: 'utc' }));
+    expect(tooltipText()).toMatch(/server A\s*OK\s*server B\s*ERROR$/);
+
+    await publish(other, hoverAt(from + minutes(50)));
+    expect(tooltipText()).toMatch(/server A\s*WARN$/);
+  });
+
+  it('lists the last states of a State timeline at the end of the time range', async () => {
+    const { other } = await renderSynced(DashboardCursorSync.Tooltip, stateTimeline);
+    await publish(other, hoverAt(to));
+
+    expect(crosshair().style.display).toBe('block');
+    expect(tooltipText()).toMatch(/server A\s*WARN\s*server B\s*OK$/);
+  });
+
+  it('lists the nearest sample of a Status history for a time between two cells', async () => {
+    const { other } = await renderSynced(DashboardCursorSync.Tooltip, statusHistory);
+    await publish(other, hoverAt(from + minutes(10.5)));
+
+    expect(tooltipText()).toContain(dateTimeFormat(from + minutes(20), { timeZone: 'utc' }));
+    expect(tooltipText()).toMatch(/api\s*20\s*db\s*55\s*cache\s*5$/);
+  });
+
+  it('draws only the crosshair of a Hidden tooltip State timeline and of a Stream panel in Shared tooltip mode', async () => {
+    const hidden: Partial<PanelOptions> = { tooltip: { mode: TooltipDisplayMode.None, sort: SortOrder.None } };
+    for (const [panel, options] of [
+      [stateTimeline, hidden],
+      [stream, {}],
+      [stream, bubbles],
+    ] as const) {
+      const { other, unmount } = await renderSynced(DashboardCursorSync.Tooltip, panel, options);
+      await publish(other, hoverAt(times[1]));
+
+      expect(crosshair().style.display).toBe('block');
+      expect(tooltipText()).toBe('');
+      unmount();
+    }
   });
 });

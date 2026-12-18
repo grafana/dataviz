@@ -457,6 +457,51 @@ describe('EChartsTooltip', () => {
     expect(screen.getByText('MyLink')).toBeInTheDocument();
   });
 
+  it('shows the data links of an exemplar also when not pinned, and no filters or "Add annotation", as core', () => {
+    const sources = [
+      { field: fieldWithLinks(), rowIndex: 0 },
+      { field: fieldWithLabels(), rowIndex: 0 },
+    ];
+    const ui = (over: Partial<TooltipModel>, pinned: boolean) => (
+      <PanelContextProvider value={{ onAddAdHocFilter: jest.fn() } as unknown as PanelContext}>
+        <EChartsTooltip
+          state={state({ pinned, model: model(over) })}
+          dismiss={jest.fn()}
+          annotate={jest.fn()}
+          mode={TooltipDisplayMode.Single}
+        />
+      </PanelContextProvider>
+    );
+    // A data tooltip of the same field, pinned: the footer has the filters and the "Add annotation" button.
+    const { rerender } = render(ui({ source: sources[1] }, true));
+    expect(screen.getByRole('button', { name: /Filter for/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add annotation' })).toBeInTheDocument();
+
+    rerender(ui({ exemplar: { sources } }, false));
+    expect(screen.getByText('MyLink')).toBeInTheDocument();
+    rerender(ui({ exemplar: { sources } }, true));
+    expect(screen.getByText('MyLink')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Filter for/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add annotation' })).not.toBeInTheDocument();
+  });
+
+  it('scrolls the rows of an exemplar with a max height also in the Single mode, as core', () => {
+    const rowsStyle = () => screen.getByText('Series A').closest<HTMLElement>('[style]')?.style;
+    const ui = (over: Partial<TooltipModel>) => (
+      <EChartsTooltip
+        state={state({ model: model(over) })}
+        dismiss={jest.fn()}
+        mode={TooltipDisplayMode.Single}
+        maxHeight={120}
+      />
+    );
+    // A data tooltip scrolls only in the All mode.
+    const { rerender } = render(ui({}));
+    expect(rowsStyle()?.maxHeight ?? '').toBe('');
+    rerender(ui({ exemplar: { sources: [] } }));
+    expect(rowsStyle()).toMatchObject({ maxHeight: '120px', overflowY: 'auto' });
+  });
+
   it('places the tooltip of an annotation under its anchor, and a data tooltip at the cursor', () => {
     const anchor = { x: 100, y: 200, width: 10, height: 5 };
     const annotation = { title: 'Deploy', tags: [] };

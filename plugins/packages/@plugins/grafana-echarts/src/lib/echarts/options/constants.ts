@@ -105,6 +105,9 @@ export const isCoreHeatmapScheme = (scheme: unknown): scheme is CoreHeatmapSchem
 /** The default of core `color.steps`. */
 export const HEATMAP_COLOR_STEPS_DEFAULT = 64;
 
+/** The default of core `exemplars.color`. */
+export const HEATMAP_EXEMPLAR_COLOR_DEFAULT = 'rgba(255,0,255,0.7)';
+
 /**
  * The colors of a core scheme, low value -> high value: `steps` samples of the d3 scheme, as `quantizeScheme`
  * of core makes them (see the core file above).

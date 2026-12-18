@@ -108,4 +108,5 @@ export const HEATMAP_OPTION_BASELINES: Record<string, Record<Layout, Entry>> = {
   ),
   'annotations.multiLane': binnedOnly(parity('annotations: a point and a region in two rows, with lines and no band')),
   annotations: binnedOnly(parity('annotations: a point and a region in two rows, with lines and no band')),
+  'exemplars.color': binnedOnly(parity('exemplars: markers at the bucket centers, in the exemplar color')),
 };

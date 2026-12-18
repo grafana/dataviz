@@ -1,12 +1,11 @@
 import { type AbsoluteTimeRange, colorManipulator, type GrafanaTheme2 } from '@grafana/data';
 import { DashboardCursorSync } from '@grafana/schema';
 import { usePanelContext } from '@grafana/ui';
-import { timeAtPixel } from 'lib/echarts/annotationGestures';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { brushEndToTimeRange, isBrushEvent } from 'lib/echarts/timeBrush';
+import { readTimePlot } from 'lib/echarts/timePlot';
 import { CROSSHAIR_COLOR } from 'lib/echarts/tooltip/option';
 import { type SyncedTooltip } from 'lib/echarts/tooltip/types';
-import { readGridRect } from 'lib/echarts/touchNav';
 import { connectCursorSync, type CursorSync } from 'lib/grafana/cursorSync';
 import { type CSSProperties, type RefObject, useEffect, useRef } from 'react';
 import { type EChartsTooltipController } from '../tooltip/types';
@@ -38,6 +37,7 @@ export const cursorSyncSelectionStyle = (theme: GrafanaTheme2): CSSProperties =>
 });
 
 interface Options {
+  chartContext: unknown;
   tooltip: Pick<EChartsTooltipController, 'state' | 'showSynced' | 'hideSynced'>;
   syncedTooltip?: SyncedTooltip;
   showTooltip: boolean;
@@ -58,7 +58,7 @@ export function useCursorSync(
   containerRef: RefObject<HTMLElement | null>,
   lineRef: RefObject<HTMLElement | null>,
   selectionRef: RefObject<HTMLElement | null>,
-  { tooltip, syncedTooltip, showTooltip, chartLeft, width, height }: Options
+  { chartContext, tooltip, syncedTooltip, showTooltip, chartLeft, width, height }: Options
 ): void {
   const { eventBus, sync } = usePanelContext();
   const latest = useRef({ tooltip, syncedTooltip, showTooltip, sync, chartLeft });
@@ -72,7 +72,7 @@ export function useCursorSync(
   // `useChartResize` run before this effect, so the chart has the new axis.
   useEffect(() => {
     connection.current?.redraw();
-  }, [chart, syncedTooltip, chartLeft, width, height]);
+  }, [chart, chartContext, chartLeft, width, height]);
 
   // A pinned tooltip publishes no move, so the other panels keep its time, as with the cursor lock of core. The
   // dismiss removes that time.
@@ -106,14 +106,15 @@ export function useCursorSync(
       if (pointer != null || isPinned() || chart.isDisposed()) {
         return;
       }
-      const rect = readGridRect(chart);
+      const plot = readTimePlot(chart);
       // In whole pixels, as the rectangle, so the first and the last time of the axis are in the plot.
       // https://echarts.apache.org/en/api.html#echartsInstance.convertToPixel
-      const x = Math.round(Number(chart.convertToPixel({ xAxisIndex: 0 }, time)));
-      if (!rect || Number.isNaN(x) || x < rect.x || x > rect.x + rect.width) {
+      const x = plot ? Math.round(plot.timeToX(time)) : NaN;
+      if (!plot || Number.isNaN(x) || x < plot.rect.x || x > plot.rect.x + plot.rect.width) {
         hide();
         return;
       }
+      const { rect } = plot;
       line.style.height = `${rect.height}px`;
       line.style.transform = `translate(${x}px, ${rect.y}px)`;
       line.style.display = 'block';
@@ -138,15 +139,12 @@ export function useCursorSync(
 
     const showSelection = (range: AbsoluteTimeRange | null) => {
       band.style.display = 'none';
-      const rect = range == null ? null : readGridRect(chart);
-      if (range == null || rect == null) {
+      const plot = range == null ? null : readTimePlot(chart);
+      if (range == null || plot == null) {
         return;
       }
-      const toX = (time: number) =>
-        Math.min(
-          Math.max(Math.round(Number(chart.convertToPixel({ xAxisIndex: 0 }, time))), rect.x),
-          rect.x + rect.width
-        );
+      const { rect } = plot;
+      const toX = (time: number) => Math.min(Math.max(Math.round(plot.timeToX(time)), rect.x), rect.x + rect.width);
       const left = toX(range.from);
       const width = toX(range.to) - left;
       if (width > 0) {
@@ -167,7 +165,7 @@ export function useCursorSync(
       if (pointer == null || isPinned()) {
         return;
       }
-      const time = timeAtPixel(chart, pointer.x - latest.current.chartLeft, pointer.y);
+      const time = readTimePlot(chart)?.timeAt(pointer.x - latest.current.chartLeft, pointer.y);
       if (time == null) {
         cursorSync.clear();
       } else {
@@ -182,7 +180,12 @@ export function useCursorSync(
       },
     };
 
-    const onMove = (event: { offsetX: number; offsetY: number }) => {
+    const onMove = (event: { offsetX: number; offsetY: number; zrByTouch?: boolean }) => {
+      // A touch that scrolls the dashboard also comes here as a move, and no `globalout` removes its time.
+      // https://github.com/ecomfe/zrender/blob/master/src/dom/HandlerProxy.ts
+      if (event.zrByTouch) {
+        return;
+      }
       pointer = { x: event.offsetX + latest.current.chartLeft, y: event.offsetY };
       hide();
       publish();

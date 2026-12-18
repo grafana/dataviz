@@ -83,6 +83,16 @@ describe('heatmap module', () => {
     expect(showIf(options('binned', 'scheme'), cells(FieldType.number), annotations)).toBe(false);
   });
 
+  // As core, the editor shows the exemplar color when an annotation frame has the exemplar result type.
+  it('shows the exemplar color only with exemplars, in the Binned layout', async () => {
+    const showIf = await showIfOf('exemplars.color');
+    const frame = (resultType: string) => [toDataFrame({ meta: { custom: { resultType } }, fields: [] })];
+    expect(showIf(options('binned', 'scheme'), [], frame('exemplar'))).toBe(true);
+    expect(showIf(options('matrix', 'scheme'), [], frame('exemplar'))).toBe(false);
+    expect(showIf(options('binned', 'scheme'), [], frame('matrix'))).toBe(false);
+    expect(showIf(options('binned', 'scheme'), [])).toBe(false);
+  });
+
   it('hides the heatmap color scheme in the Binned layout with the opacity mode', async () => {
     const showIf = await showIfOf('heatmapColorScheme');
     expect(showIf(options('binned', 'opacity'))).toBe(false);
