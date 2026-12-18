@@ -272,7 +272,8 @@ $('reset').onclick = () => replace(pretty(resource(idx)));
 $('refresh').onclick = () => load();
 $('theme').onclick = () => {
   theme = theme === 'dark' ? 'light' : 'dark';
-  $('theme').textContent = theme === 'dark' ? 'Light chart' : 'Dark chart';
+  $('theme').setAttribute('aria-pressed', String(theme === 'light'));
+  $('theme').title = theme === 'dark' ? 'Switch to light chart' : 'Switch to dark chart';
   draw();
 };
 $('format').onclick = () => {

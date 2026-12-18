@@ -66,6 +66,17 @@ button:hover,
 select:hover {
   background-color: #313644;
 }
+#theme {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+#theme[aria-pressed='false'] .moon,
+#theme[aria-pressed='true'] .sun {
+  display: none;
+}
 button:disabled {
   opacity: 0.5;
 }
