@@ -39,8 +39,8 @@ const SUPPLIERS = [
 ];
 
 /**
- * `effectScatter` is deliberately never suggested, and is the one routable type
- * excluded here.
+ * The routable types with no card. The card of `flamegraph` is in grafana/dataviz#754.
+ * `effectScatter` is deliberately never suggested.
  *
  * It is the ripple-animation scatter, which ECharts intends for a handful of
  * highlighted points (`getSeriesPerfOptions` leaves it out of the fast path for the
@@ -48,7 +48,7 @@ const SUPPLIERS = [
  * suggestions pane, which is the opposite of what the preview caps are for — and it
  * is a decoration of `scatter`, which *is* offered. Still selectable by hand.
  */
-const UNSUGGESTED_SERIES_TYPES = ['effectScatter'];
+const UNSUGGESTED_SERIES_TYPES = ['effectScatter', 'flamegraph'];
 
 const timeFrame = (numericFields: number, rows = 3) =>
   createDataFrame({

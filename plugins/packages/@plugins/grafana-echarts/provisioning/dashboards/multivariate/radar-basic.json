@@ -113,6 +113,90 @@
       ],
       "title": "Radar (default)",
       "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Standard Min and Max options. A Max override of 200 on the Speed field sets the outer bound of the Speed axis only, so each polygon stops before half of that axis. The other axes use the largest visible value.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Speed" },
+            "properties": [{ "id": "max", "value": 200 }]
+          }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 8, "x": 8, "y": 0 },
+      "id": 2,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "seriesType": "radar"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "team,Speed,Power,Range,Durability,Precision\nTeam A,80,70,60,90,55\nTeam B,60,90,50,70,80\nTeam C,70,50,85,60,95"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "Speed", "destinationType": "number" },
+              { "targetField": "Power", "destinationType": "number" },
+              { "targetField": "Range", "destinationType": "number" },
+              { "targetField": "Durability", "destinationType": "number" },
+              { "targetField": "Precision", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "Max override on one axis (Speed)",
+      "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Narrow four-column radar with long indicator names. The web keeps its lower radius limit and the names are cut to the room left at that radius.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 4, "x": 16, "y": 0 },
+      "id": 3,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "seriesType": "radar"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "team,Error rate percent,Saturation percent,node_filesystem_avail_bytes,node_filesystem_read_bytes_total\nTeam A,72,61,84,58\nTeam B,55,78,66,91\nTeam C,81,52,73,69"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "Error rate percent", "destinationType": "number" },
+              { "targetField": "Saturation percent", "destinationType": "number" },
+              { "targetField": "node_filesystem_avail_bytes", "destinationType": "number" },
+              { "targetField": "node_filesystem_read_bytes_total", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "Narrow radar with long names",
+      "type": "grafana-echartsmultivariate-panel"
     }
   ]
 }

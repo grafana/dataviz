@@ -62,16 +62,20 @@ export function isHorizontalBars(
 }
 
 /**
- * ECharts bar spacing for core's default group and bar widths. One bar (or one
- * stack) per category fills 97% of it; a group of bars fills 70%, and each bar
- * fills 97% of its slot in the group.
+ * ECharts bar spacing for core's group and bar widths. One bar (or one stack)
+ * per category fills 97% of it; a group of bars fills `groupWidth` of it (the
+ * "Group width" option, default 70%), and each bar fills 97% of its slot in the group.
  * https://echarts.apache.org/en/option.html#series-bar.barCategoryGap
  * https://echarts.apache.org/en/option.html#series-bar.barGap
  */
-export function getBarGaps(slotsPerCategory: number): { barCategoryGap: string; barGap: string } {
-  const groupWidth = slotsPerCategory > 1 ? CARTESIAN_GROUP_WIDTH : CARTESIAN_SLOT_WIDTH;
+export function getBarGaps(slotsPerCategory: number, groupWidth?: number): { barCategoryGap: string; barGap: string } {
   const barGap = (1 - CARTESIAN_SLOT_WIDTH) / CARTESIAN_SLOT_WIDTH;
-  return { barCategoryGap: toPercent(1 - groupWidth), barGap: toPercent(barGap) };
+  return { barCategoryGap: toPercent(1 - groupShare(slotsPerCategory, groupWidth)), barGap: toPercent(barGap) };
+}
+
+/** Share of a category that its bars fill. "Group width" (0 to 1) only applies to a group of two or more bars, as core. */
+function groupShare(slotsPerCategory: number, groupWidth = CARTESIAN_GROUP_WIDTH): number {
+  return slotsPerCategory > 1 ? Math.min(1, Math.max(0, groupWidth)) : CARTESIAN_SLOT_WIDTH;
 }
 
 /**
@@ -161,12 +165,17 @@ export function toPercentOfTotal(stacked: Array<Array<number | null>>): Array<Ar
  * size the value labels and to space the x tick labels, as core does from the
  * drawn bar geometry.
  */
-export function estimateBarThickness(plotLength: number, bandCount: number, slotsPerBand: number): number {
+export function estimateBarThickness(
+  plotLength: number,
+  bandCount: number,
+  slotsPerBand: number,
+  groupWidth?: number
+): number {
   if (bandCount <= 0 || plotLength <= 0) {
     return 0;
   }
-  const groupWidth = slotsPerBand > 1 ? CARTESIAN_GROUP_WIDTH : CARTESIAN_SLOT_WIDTH;
-  return ((plotLength / bandCount) * groupWidth * CARTESIAN_SLOT_WIDTH) / Math.max(1, slotsPerBand);
+  const share = groupShare(slotsPerBand, groupWidth);
+  return ((plotLength / bandCount) * share * CARTESIAN_SLOT_WIDTH) / Math.max(1, slotsPerBand);
 }
 
 /**

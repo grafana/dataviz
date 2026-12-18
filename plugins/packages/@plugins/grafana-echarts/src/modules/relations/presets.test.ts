@@ -6,7 +6,7 @@ import {
   RELATIONS_SANKEY_MAX_NODES,
 } from 'lib/echarts/charts/suggestionLimits';
 import { type PanelOptions } from 'types';
-import { RELATIONS_PRESET_BASE, relationsPresetsSupplier } from './presets';
+import { RELATIONS_PRESET_BASE, RELATIONS_PRESETS, relationsPresetsSupplier } from './presets';
 
 const edgesFrame = (rows: number, times?: number[]) =>
   createDataFrame({
@@ -68,6 +68,13 @@ describe('relationsPresetsSupplier', () => {
       { name: 'Mutual relations', description: 'Show dense or cyclic traffic between pairs.' },
       { name: 'Time network', description: 'Show how a network changes over a time range.' },
     ]);
+  });
+
+  // `chart-options.json` of the Renderer has the presets of the list only. The values of a preset change with the
+  // node count, so the names are equal.
+  it('returns only presets of RELATIONS_PRESETS', () => {
+    const names = relationsPresetsSupplier({ dataSummary: rangedSummary() })?.map(({ name }) => name);
+    expect(RELATIONS_PRESETS.map(({ name }) => name)).toEqual(names);
   });
 
   it('returns only presets whose automatic node and edge budgets fit', () => {

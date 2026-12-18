@@ -1,16 +1,15 @@
 // The notices of the Renderer (`state.7` to `state.11`): first the notices that the Renderer raises, then the
 // notices of the viz spec.
 import { type Notice } from '@grafana/viz-contract/renderer-api';
-import { type ChartNotice } from 'lib/echarts/charts/types';
-import { geoNotices } from './geoNotices';
+import { type ChartNotices } from 'lib/components/ChartNotices';
+import { type ComponentProps } from 'react';
 import { noticeMessage } from './messages';
-import { MAX_SERIES, panelType } from './registry';
 import { orderedResults } from './results';
 import { isUnitId } from './units';
 import { type VizSpec } from './vizSpec';
 
-/** The notices that the Renderer raises, in the order of `notices.json`. `omittedSeries` comes from the cut. */
-export function rendererNotices(spec: VizSpec, omittedSeries: number): Notice[] {
+/** The notices that the Renderer raises for each panel, in the order of `notices.json`. */
+export function rendererNotices(spec: VizSpec): Notice[] {
   const notices: Notice[] = [];
 
   // `query-failed`: one notice for each entry with an error, when another entry has no error. When each entry has
@@ -31,24 +30,16 @@ export function rendererNotices(spec: VizSpec, omittedSeries: number): Notice[] 
     notices.push({ code: 'unit-unknown', message: noticeMessage('unit-unknown', { unit }) });
   }
 
-  if (omittedSeries > 0) {
-    notices.push({
-      code: 'series-truncated',
-      message: noticeMessage('series-truncated', { omitted: omittedSeries, maxSeries: MAX_SERIES }),
-    });
-  }
-
-  // The geo notices (`state.11`).
-  if (panelType(spec.panel.type)?.family === 'geo') {
-    notices.push(...geoNotices(spec.panel.options));
-  }
-
   return notices;
 }
 
-/** The notices that the chart shows: the notices of the Renderer, then the notices of the viz spec (`state.7`). */
-export const allNotices = (spec: VizSpec, omittedSeries: number): Notice[] => [
-  ...rendererNotices(spec, omittedSeries),
+/**
+ * The notices that the chart shows: the notices of the Renderer and of the adapter, then the notices of the viz spec
+ * (`state.7`).
+ */
+export const allNotices = (spec: VizSpec, adapterNotices: Notice[]): Notice[] => [
+  ...rendererNotices(spec),
+  ...adapterNotices,
   ...spec.notices,
 ];
 
@@ -56,5 +47,5 @@ export const allNotices = (spec: VizSpec, omittedSeries: number): Notice[] => [
 const WARNING_CODES = new Set(['query-failed', 'series-truncated', 'geo-map-tiles', 'geo-offline-file']);
 
 /** The notices as the badge of `ChartNotices` shows them. */
-export const toChartNotices = (notices: Notice[]): ChartNotice[] =>
+export const toChartNotices = (notices: Notice[]): ComponentProps<typeof ChartNotices>['notices'] =>
   notices.map((notice) => ({ severity: WARNING_CODES.has(notice.code) ? 'warning' : 'info', text: notice.message }));

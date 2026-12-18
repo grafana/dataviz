@@ -2,6 +2,7 @@ import { FieldType, type FieldConfigEditorBuilder, identityOverrideProcessor } f
 import { type LineStyle } from '@grafana/schema';
 import { type EChartsGraphFieldConfig } from 'editor/types';
 import { LineStyleEditor } from 'lib/grafana/editor/cartesian/LineStyleEditor';
+import { showIfLineFieldConfig } from './series-types';
 
 /**
  * Register the core Time series "Line style" field config (`custom.lineStyle`: `fill` solid, dash or dot,
@@ -20,7 +21,7 @@ export function addCartesianLineStyleFieldConfig(builder: FieldConfigEditorBuild
     override: LineStyleEditor,
     shouldApply: (field) => field.type === FieldType.number,
     // Only line series read it, as "Connect null values" (`addCartesianSpanNullsFieldConfig`).
-    showIf: (config) => config.seriesType === undefined || config.seriesType === 'Auto' || config.seriesType === 'line',
+    showIf: showIfLineFieldConfig,
     process: identityOverrideProcessor,
   });
 }

@@ -115,3 +115,16 @@ jobs:
           name: renderer-sandbox-traces
           path: plugins/packages/@plugins/grafana-echarts/test-results
           retention-days: 5
+
+  # The one check of this workflow that a branch rule can require, as in plugin-ci.yml.
+  result:
+    name: Renderer result
+    needs: [discover, renderer]
+    # always(): a failed need would skip this job, and a skipped job counts as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Fail if a needed job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

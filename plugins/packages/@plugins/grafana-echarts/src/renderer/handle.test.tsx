@@ -1,4 +1,3 @@
-import { type ChartInitListener } from 'lib/components/chartInitContext';
 import { type PanelErrorSignal } from 'lib/components/panelErrorContext';
 import { act } from '@testing-library/react';
 import { useEffect, useLayoutEffect } from 'react';
@@ -11,7 +10,7 @@ let view: {
   prepared: Prepared;
   onCommit: (prepared: Prepared) => void;
   onPanelError: PanelErrorSignal;
-  onChartInit: ChartInitListener;
+  onReady: () => void;
 };
 
 /** A view that commits its spec, and gives a panel error signal of `null` when it unmounts, as `DataIssueView` does. */
@@ -34,9 +33,7 @@ describe('RenderHandle', () => {
       const handle = render(el, fixtureSpec('smoke-timeseries'), { onState });
       destroy = () => handle.destroy();
     });
-    const listeners: Array<() => void> = [];
-    view.onChartInit({ on: (_event: string, listener: () => void) => listeners.push(listener) } as never);
-    listeners.forEach((listener) => listener());
+    view.onReady();
     view.onPanelError('Two fields have the name v.');
     await Promise.resolve();
     expect(onState.mock.calls.map(([state]) => state.state)).toEqual(['ready', 'error']);

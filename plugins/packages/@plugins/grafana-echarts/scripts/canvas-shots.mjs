@@ -19,16 +19,24 @@
  * single PNG is the before/after. An unchanged one renders Actual only.
  *
  * Flags: --root <payload dir> --out <dir> --viewer <url> --scale <n> --background <css color>
- *        --failing --no-context
+ *        --failing --no-context --publish --remote <git remote, default origin>
+ *
+ * GitHub has no API to attach an image to a PR description, a comment or a review. `--publish` commits
+ * the PNGs of this run to the ref `refs/pr-images/<current branch>` without a checkout, then prints the
+ * `git push` command and the markdown (also written to `<out>/pr-images.md`). The image links use the
+ * commit SHA, so they render as soon as the push is done. The commit is always signed. The ref is not a
+ * branch, so no clone downloads the images. The workflow `pr-images-cleanup.yml` deletes it some weeks
+ * after the PR closes. `pr-images.mjs` publishes any other image file in the same way.
  * The viewer paints each canvas on a fixed dark background, so a light-theme case has dark
  * text on a dark background. Shoot such a case with `--background '#ffffff'`.
  * Run it from a checkout with `node_modules` installed (Playwright + its Chromium:
  * `npx playwright install chromium`). `--root` may point at any absolute payload
  * directory, so one viewer instance can serve payloads from several worktrees.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { publishImages, publishTarget } from './canvas-shots-git.mjs';
 
 // Resolved from the working directory rather than this file, so a git worktree without
 // its own `node_modules` still works when run from a checkout that has them.
@@ -39,7 +47,7 @@ const PAYLOAD_DIR = '.jest-canvas-mock-compare';
 const PAYLOAD_API = '/__jest-canvas-payload__';
 
 const argv = process.argv.slice(2);
-const VALUE_FLAGS = new Set(['--root', '--out', '--viewer', '--scale', '--background']);
+const VALUE_FLAGS = new Set(['--root', '--out', '--viewer', '--scale', '--background', '--remote']);
 const flag = (name, fallback) => {
   const at = argv.indexOf(`--${name}`);
   return at === -1 ? fallback : argv[at + 1];
@@ -52,7 +60,13 @@ const scale = Number(flag('scale', 2));
 const background = flag('background');
 const failingOnly = argv.includes('--failing');
 const hideContext = argv.includes('--no-context');
+const publish = argv.includes('--publish');
+const remote = flag('remote', 'origin');
 const requested = argv.filter((arg, i) => !arg.startsWith('--') && !VALUE_FLAGS.has(argv[i - 1]));
+
+// Checked before the browser starts, so a bad remote or branch fails before the screenshots.
+// Read in the payload directory: with `--root`, the payloads, their branch and their remote are in another worktree.
+const publishTo = publish ? publishTarget(root, remote) : undefined;
 
 const listUrl = `${viewer}${PAYLOAD_API}?payloadRoot=${encodeURIComponent(root)}&list=1&meta=1`;
 const index = await fetch(listUrl)
@@ -73,6 +87,7 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: scale });
 const page = await context.newPage();
+const shots = [];
 
 for (const file of files) {
   await page.goto(`${viewer}/?payloadRoot=${encodeURIComponent(root)}&file=${encodeURIComponent(file)}`, {
@@ -124,7 +139,19 @@ for (const file of files) {
   const png = clip ? await page.screenshot({ clip }) : await page.locator('.wrap').screenshot();
   const target = path.join(out, `${file.replace(/^jest-canvas-compare-/, '').replace(/\.json$/, '')}.png`);
   writeFileSync(target, png);
+  shots.push({ file, target });
   console.log(`${passed(file) ? 'unchanged' : 'CHANGED  '}  ${target}`);
 }
 
 await browser.close();
+
+if (publishTo) {
+  // Each picture has the name of its test as the title.
+  const images = shots.map(({ file, target }) => ({
+    file: target,
+    title: JSON.parse(readFileSync(path.join(root, file), 'utf8')).testName,
+  }));
+  const { markdown, report } = publishImages(images, publishTo);
+  writeFileSync(path.join(out, 'pr-images.md'), markdown);
+  console.log(`${report}\nThe markdown is also in ${path.join(out, 'pr-images.md')}`);
+}

@@ -166,6 +166,9 @@ workflow runs.
 
 ## 6. Repo-specific gotchas
 
+- **End `dependencies.grafanaDependency` with `-0`** (`>=13.3.0-0`, not
+  `>=13.3.0`), also when you raise the version. The catalog refuses to publish
+  a Grafana-owned plugin whose range excludes pre-release builds.
 - **`grafana/dataViz` is internal**, so every `github.com/grafana/dataViz` URL
   404s for end users until the repo is made public. That has to land before a
   plugin is next published. Check with an unauthenticated

@@ -1,9 +1,13 @@
 import {
+  ByNamesMatcherMode,
   createTheme,
   DataFrameType,
   dateTime,
   type DataFrame,
+  type Field,
   type FieldConfig,
+  type FieldConfigSource,
+  FieldMatcherID,
   FieldType,
   MappingType,
   toDataFrame,
@@ -27,7 +31,13 @@ import { type ChartContext } from 'lib/echarts/charts/types';
 import { buildHistogramModel } from 'lib/echarts/converters/histogram';
 import { type TooltipModel } from 'lib/echarts/tooltip/types';
 import { type PanelOptions } from 'types';
-import { buildHistogramOption, getHistogramFill } from './histogram';
+import {
+  buildHistogramOption,
+  getHistogramFill,
+  getHistogramScheme,
+  getHistogramSchemeFill,
+  getHistogramTopRange,
+} from './histogram';
 import { buildPanelChartOption } from './panelOption';
 
 const theme = createTheme();
@@ -109,6 +119,64 @@ describe('buildHistogramOption', () => {
     expect(option.xAxis).toMatchObject({ type: 'value', min: 0, max: 20, interval: 10 });
   });
 
+  it('puts the x ticks on multiples of the bucket size with a bucket offset, as core xSplits', () => {
+    // The buckets are -5 to 5 and 5 to 15. Core starts the ticks at -10, which is out of the range.
+    const model = buildHistogramModel(twoSeries, { bucketSize: 10, bucketOffset: 5 }, theme)!;
+    const option = buildHistogramOption({
+      model,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 400,
+    });
+    expect(option.xAxis).toMatchObject({
+      min: -5,
+      max: 15,
+      axisTick: { customValues: [0, 10] },
+      axisLabel: { customValues: [0, 10] },
+    });
+    expect(option.xAxis).not.toHaveProperty('interval');
+  });
+
+  it.each([
+    ['epoch millisecond values', 3600000, [1783145520000, 1783150200000, 1783153800000, 1783158120000]],
+    ['values near 1e10', 10, [10000000012, 10000000025, 10000000035, 10000000047]],
+  ])('keeps the interval for %s with no bucket offset', (_name, bucketSize, values) => {
+    const model = buildHistogramModel([frame({ A: values })], { bucketSize }, theme)!;
+    const option = buildHistogramOption({
+      model,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 400,
+    });
+    expect(option.xAxis).toMatchObject({ interval: bucketSize });
+    expect(option.xAxis).not.toHaveProperty('axisTick.customValues');
+  });
+
+  it('gives each tick in the range for large values with a bucket offset', () => {
+    const model = buildHistogramModel(
+      [frame({ A: [10000000012, 10000000025, 10000000035, 10000000047] })],
+      { bucketSize: 10, bucketOffset: 5 },
+      theme
+    )!;
+    const option = buildHistogramOption({
+      model,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 400,
+    });
+    expect(option.xAxis).toMatchObject({
+      min: 10000000005,
+      max: 10000000055,
+      axisTick: { customValues: [10000000010, 10000000020, 10000000030, 10000000040, 10000000050] },
+    });
+  });
+
   it('rotates the x labels with "X tick rotation", and sets no rotation for 0', () => {
     const xAxisFor = (xTickRotate: number) =>
       buildHistogramOption({
@@ -148,6 +216,200 @@ describe('buildHistogramOption', () => {
       [1.5, 3, 0, 2, 2],
       [3, 6, 0, 0, 0],
       [6, 12, 0, 4, 4],
+    ]);
+  });
+
+  it('keeps uniform time buckets linear when their ratios are close to 1', () => {
+    const hours = [0, 0.5, 1, 1.2, 2, 2.2, 2.4, 3, 4, 4.2, 5, 6, 6.2, 7, 8, 9];
+    const started = hours.map((hour) => 1783137600000 + hour * 3_600_000);
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: started.map((_, i) => 1783137600000 + i * 60_000) },
+        { name: 'Started', type: FieldType.number, values: started, config: { unit: 'dateTimeAsIso' } },
+      ],
+    });
+    const option = buildHistogramOption({
+      model: buildHistogramModel([frame], { bucketSize: 3_600_000 }, theme)!,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 400,
+    });
+    expect(option.xAxis).toMatchObject({ type: 'value', min: 1783137600000, max: 1783173600000, interval: 7200000 });
+    expect(option.xAxis).not.toHaveProperty('logBase');
+    const rows = rowsOf(option.series as CustomSeriesOption[])[0] as number[][];
+    expect(rows[0]).toEqual([1783137600000, 1783141200000, 0, 2, 2]);
+  });
+
+  it('ignores the tiny zero threshold when it sets the symlog threshold', () => {
+    // A native histogram with the default Prometheus zero threshold (2^-128) and 16 exponential buckets.
+    const threshold = 2 ** -128;
+    const yMin = [-threshold];
+    const yMax = [threshold];
+    const count = [40];
+    for (let i = 0; i < 16; i++) {
+      yMin.push(0.001 * 2 ** i);
+      yMax.push(0.001 * 2 ** (i + 1));
+      count.push(i + 1);
+    }
+    const cells = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMax', type: FieldType.time, values: yMin.map(() => 1) },
+        { name: 'yMin', type: FieldType.number, values: yMin },
+        { name: 'yMax', type: FieldType.number, values: yMax },
+        { name: 'count', type: FieldType.number, values: count },
+      ],
+    });
+    const option = buildHistogramOption({
+      model: buildHistogramModel([cells], {}, theme)!,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 400,
+    });
+    // The tiny zero bounds map to almost 0, and the positive buckets start at 1, so each bucket spans one axis unit.
+    expect(option.xAxis).toMatchObject({ type: 'value', min: 0 });
+    const maxBound = yMax[yMax.length - 1];
+    expect((option.xAxis as { max: number }).max).toBeCloseTo(1 + Math.log2(maxBound / 0.001), 10);
+    const rows = rowsOf(option.series as CustomSeriesOption[])[0] as number[][];
+    expect(rows[0].slice(2)).toEqual([0, 40, 40]);
+    expect(rows[0][0]).toBeLessThan(0);
+    expect(rows[0][1]).toBeGreaterThan(0);
+    expect(rows[0][0]).toBeCloseTo(0, 10);
+    expect(rows[0][1]).toBeCloseTo(0, 10);
+    expect(rows[1]).toEqual([1, 2, 0, 1, 1]);
+    for (const [min, max] of rows.slice(1)) {
+      expect(max - min).toBeCloseTo(1, 10);
+    }
+  });
+
+  it('draws six negative and six positive exponential buckets on a symlog x axis', () => {
+    // Real Prometheus bounds for schema 1: 2 ** (k / 2), with six buckets on each side and a zero bucket.
+    const yMin: number[] = [];
+    const yMax: number[] = [];
+    const count: number[] = [];
+    for (let i = 5; i >= 0; i--) {
+      yMin.push(-(2 ** ((i + 1) / 2)));
+      yMax.push(-(2 ** (i / 2)));
+      count.push(6 - i);
+    }
+    yMin.push(-1);
+    yMax.push(1);
+    count.push(40);
+    for (let i = 0; i < 6; i++) {
+      yMin.push(2 ** (i / 2));
+      yMax.push(2 ** ((i + 1) / 2));
+      count.push(i + 1);
+    }
+    const cells = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMax', type: FieldType.time, values: yMin.map(() => 1) },
+        { name: 'yMin', type: FieldType.number, values: yMin },
+        { name: 'yMax', type: FieldType.number, values: yMax },
+        { name: 'count', type: FieldType.number, values: count },
+      ],
+    });
+    const option = buildHistogramOption({
+      model: buildHistogramModel([cells], {}, theme)!,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 800,
+    });
+    // The lowest bound is close to -7 after the transform. Its float error must not add an empty step at -8.
+    expect(option.xAxis).toMatchObject({ type: 'value', min: -7, interval: 2 });
+    expect(option.xAxis).not.toHaveProperty('logBase');
+    const rows = rowsOf(option.series as CustomSeriesOption[])[0] as number[][];
+    const expectedRows = [
+      [-7, -6, 1],
+      [-6, -5, 2],
+      [-5, -4, 3],
+      [-4, -3, 4],
+      [-3, -2, 5],
+      [-2, -1, 6],
+      [-1, 1, 40],
+      [1, 2, 1],
+      [2, 3, 2],
+      [3, 4, 3],
+      [4, 5, 4],
+      [5, 6, 5],
+      [6, 7, 6],
+    ];
+    expect(rows).toHaveLength(expectedRows.length);
+    for (const [i, [min, max, count]] of expectedRows.entries()) {
+      expect(rows[i][0]).toBeCloseTo(min, 10);
+      expect(rows[i][1]).toBeCloseTo(max, 10);
+      expect(rows[i].slice(2)).toEqual([0, count, count]);
+    }
+    const { axisLabel } = option.xAxis as { axisLabel: { formatter: (value: number) => string } };
+    expect([-7, 0, 7].map(axisLabel.formatter)).toEqual(['-8', '0', '8']);
+  });
+
+  it('keeps the width of a zero bucket that is below the symlog threshold', () => {
+    const cellsFor = (positiveMins: number[]) =>
+      toDataFrame({
+        meta: { type: DataFrameType.HeatmapCells },
+        fields: [
+          { name: 'xMax', type: FieldType.time, values: positiveMins.map(() => 1) },
+          { name: 'yMin', type: FieldType.number, values: [-0.001, ...positiveMins] },
+          { name: 'yMax', type: FieldType.number, values: [0.001, ...positiveMins.map((value) => value * 2)] },
+          { name: 'count', type: FieldType.number, values: [40, ...positiveMins.map((_, i) => i + 1)] },
+        ],
+      });
+    const optionForCells = (positiveMins: number[]) =>
+      buildHistogramOption({
+        model: buildHistogramModel([cellsFor(positiveMins)], {}, theme)!,
+        theme,
+        options: { legend } as unknown as PanelOptions,
+        fieldConfig: noOverrides,
+        isGrafanaLegend: true,
+        plotWidth: 400,
+      });
+
+    // The first present positive bucket is 0.004, so the zero bucket is below the threshold and keeps 0.5 axis units.
+    const gap = optionForCells([0.004, 0.008]);
+    expect(gap.xAxis).toMatchObject({ type: 'value', min: -1, max: 3 });
+    const gapRows = rowsOf(gap.series as CustomSeriesOption[])[0] as number[][];
+    expect(gapRows[0][0]).toBeCloseTo(-0.25, 10);
+    expect(gapRows[0][1]).toBeCloseTo(0.25, 10);
+
+    // Adding the bucket 0.001 to 0.002 lowers the threshold to 0.001, so the same zero bucket is 2 axis units wide.
+    const adjacent = optionForCells([0.001, 0.004, 0.008]);
+    const adjacentRows = rowsOf(adjacent.series as CustomSeriesOption[])[0] as number[][];
+    expect(adjacentRows[0][0]).toBeCloseTo(-1, 10);
+    expect(adjacentRows[0][1]).toBeCloseTo(1, 10);
+  });
+
+  it('draws exponential buckets that start at 0 on a symlog x axis', () => {
+    const cells = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMax', type: FieldType.time, values: [1, 1, 1, 1] },
+        { name: 'yMin', type: FieldType.number, values: [0, 1, 2, 4] },
+        { name: 'yMax', type: FieldType.number, values: [1, 2, 4, 8] },
+        { name: 'count', type: FieldType.number, values: [1, 2, 3, 4] },
+      ],
+    });
+    const option = buildHistogramOption({
+      model: buildHistogramModel([cells], {}, theme)!,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 400,
+    });
+    expect(option.xAxis).toMatchObject({ type: 'value', min: 0, max: 4, interval: 1 });
+    expect(option.xAxis).not.toHaveProperty('logBase');
+    expect(rowsOf(option.series as CustomSeriesOption[])[0]).toEqual([
+      [0, 1, 0, 1, 1],
+      [1, 2, 0, 2, 2],
+      [2, 3, 0, 3, 3],
+      [3, 4, 0, 4, 4],
     ]);
   });
 
@@ -295,7 +557,12 @@ describe('histogram field settings', () => {
 
   // The Axis options of the first count field set the count axis (#411).
   describe('the Axis options', () => {
-    const yAxisOf = (custom: Record<string, unknown>, config: FieldConfig = {}, second?: Record<string, unknown>) => {
+    const yAxisOf = (
+      custom: Record<string, unknown>,
+      config: FieldConfig = {},
+      second?: Record<string, unknown>,
+      plotHeight?: number
+    ) => {
       const fields: Parameters<typeof customFrame>[0] = [['A', [1, 2, 11], custom]];
       if (second) {
         fields.push(['B', [3, 4, 12], second]);
@@ -308,6 +575,7 @@ describe('histogram field settings', () => {
         options: { legend, ...noPanelOptions } as PanelOptions,
         fieldConfig: noOverrides,
         isGrafanaLegend: true,
+        plotHeight,
       });
       const color = (option.series as CustomSeriesOption[])[0].itemStyle?.color;
       return { yAxis: option.yAxis as ValueAxisBaseOption & YAXisOption, grid: option.grid as GridOption, color };
@@ -337,7 +605,8 @@ describe('histogram field settings', () => {
         axisBorderShow: true,
       });
       expect(yAxis).toEqual(expect.objectContaining({ position: 'right', name: 'Requests' }));
-      expect(yAxis.axisLabel).toEqual(expect.objectContaining({ width: 80, color }));
+      // The label box of the width 80, for an axis with a name (`AXIS_WIDTH_SPACE` in `yAxes.ts`).
+      expect(yAxis.axisLabel).toEqual(expect.objectContaining({ width: 53, color }));
       expect(yAxis.splitLine?.show).toBe(false);
       // The line is on the axis side, not where x is 0.
       expect(yAxis.axisLine).toEqual({ show: true, onZero: false, lineStyle: { color } });
@@ -387,6 +656,82 @@ describe('histogram field settings', () => {
     it('keeps the axis at 0 to 100% with Stacking 100%', () => {
       const { yAxis } = yAxisOf({ ...stack(StackingMode.Percent), axisSoftMax: 50 });
       expect(range(yAxis)).toEqual([0, 1]);
+      expect(range(yAxisOf({ ...stack(StackingMode.Percent) }, {}, undefined, 330).yAxis)).toEqual([0, 1]);
+    });
+
+    // The bar tops are 2 and 1. Core pads 10% of that range above the highest bar (#1001).
+    it('pads the count axis above the highest bar as core, with whole ticks, when the plot height is known', () => {
+      const { yAxis } = yAxisOf({}, {}, undefined, 330);
+      expect(range(yAxis)).toEqual([undefined, 2.1]);
+      expect(yAxis.axisTick?.customValues).toEqual([0, 1, 2]);
+      expect(yAxis.axisLabel?.customValues).toEqual([0, 1, 2]);
+      // A Soft max above the bars is the end of the axis. A Soft max below them does not remove the pad.
+      expect(range(yAxisOf({ axisSoftMax: 50 }, {}, undefined, 330).yAxis)).toEqual([undefined, 50]);
+      expect(range(yAxisOf({ axisSoftMax: 1 }, {}, undefined, 330).yAxis)).toEqual([undefined, 2.1]);
+    });
+
+    /** The count axis of a frame that has buckets, at a plot height of 330 px. */
+    const bucketAxisOf = (counts: Record<string, number[]>, fieldConfig: FieldConfigSource = noOverrides) => {
+      const buckets = toDataFrame({
+        fields: [
+          { name: 'xMin', type: FieldType.number, values: [0, 1, 2] },
+          { name: 'xMax', type: FieldType.number, values: [1, 2, 3] },
+          ...Object.entries(counts).map(([name, values]) => ({ name, type: FieldType.number, values })),
+        ],
+      });
+      const option = buildHistogramOption({
+        model: buildHistogramModel([buckets], {}, theme)!,
+        theme,
+        options: { legend } as unknown as PanelOptions,
+        fieldConfig,
+        isGrafanaLegend: true,
+        plotHeight: 330,
+      });
+      return option.yAxis as ValueAxisBaseOption & YAXisOption;
+    };
+    const labelsOf = (yAxis: ValueAxisBaseOption) => {
+      const format = yAxis.axisLabel?.formatter as (value: number) => string;
+      return (yAxis.axisLabel?.customValues as number[]).map(format);
+    };
+
+    it('uses the ticks of core, with decimals, for counts that are not whole numbers', () => {
+      const yAxis = bucketAxisOf({ count: [0.2, 0.5, 0.1] });
+      expect(range(yAxis)).toEqual([undefined, 0.54]);
+      expect(yAxis.axisTick?.customValues).toEqual([0, 0.1, 0.2, 0.3, 0.4, 0.5]);
+      expect(labelsOf(yAxis)).toEqual(['0', '0.1', '0.2', '0.3', '0.4', '0.5']);
+      // The end of the axis is not a tick. Its label is empty, so ECharts keeps no space for it.
+      expect((yAxis.axisLabel?.formatter as (value: number) => string)(0.54)).toBe('');
+    });
+
+    // Regression: the tick step of these counts is below 1e-12, and the loop of the ticks did not end.
+    it('draws ticks for counts below 1e-12', () => {
+      const yAxis = bucketAxisOf({ count: [0, 1e-12, 0] });
+      expect(range(yAxis)).toEqual([undefined, 1.1e-12]);
+      expect(yAxis.axisTick?.customValues).toEqual([0, 2e-13, 4e-13, 6e-13, 8e-13, 1e-12]);
+      expect(labelsOf(yAxis).every((label) => label !== '')).toBe(true);
+    });
+
+    it('does not count a hidden series for the pad', () => {
+      const hideHigh = {
+        defaults: {},
+        overrides: [
+          {
+            __systemRef: 'hideSeriesFrom',
+            matcher: { id: FieldMatcherID.byNames, options: { mode: ByNamesMatcherMode.exclude, names: ['low'] } },
+            properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: true } }],
+          },
+        ],
+      };
+      const counts = { low: [1, 2, 1], high: [10, 20, 10] };
+      expect(range(bucketAxisOf(counts))).toEqual([undefined, 22]);
+      // The tops of `low` are 1 and 2: the pad is 10% of that range.
+      expect(range(bucketAxisOf(counts, hideHigh))).toEqual([undefined, 2.1]);
+    });
+
+    it('keeps the axis of ECharts when each count is 0', () => {
+      const yAxis = bucketAxisOf({ count: [0, 0, 0] });
+      expect(range(yAxis)).toEqual([undefined, undefined]);
+      expect(yAxis.axisTick?.customValues).toBeUndefined();
     });
   });
 
@@ -414,7 +759,7 @@ describe('getHistogramFill', () => {
   });
   const gradient = (colorStops: unknown) => ({ type: 'linear', x: 0, y: 10, x2: 0, y2: 110, colorStops, global: true });
 
-  it('fills with the color at the fill opacity and a solid border for None and Scheme', () => {
+  it('fills with the color at the fill opacity and a solid border for None, and for Scheme with no colors', () => {
     for (const mode of [GraphGradientMode.None, GraphGradientMode.Scheme]) {
       expect(getHistogramFill('#ff0000', style(mode), theme, plot)).toEqual({ fill: '#ff000080', stroke: '#ff0000' });
     }
@@ -437,6 +782,139 @@ describe('getHistogramFill', () => {
     // The fill has the fill opacity, and the border is solid.
     expect(typeof fill === 'object' && fill.colorStops[0].color).toMatch(/0\.5\)$/);
     expect(typeof stroke === 'object' && stroke.colorStops[0].color).toMatch(/^#/);
+  });
+});
+
+describe('getHistogramSchemeFill', () => {
+  // A count axis from 0 (y 110) to 10 (y 10).
+  const toPx = (count: number) => 110 - count * 10;
+
+  it('puts the colors of a scheme over the range of the bar tops, with the fill opacity on the fill only', () => {
+    const scheme = {
+      stops: [
+        [0, '#00ff00'],
+        [1, '#ff0000'],
+      ] as Array<[number, string]>,
+      discrete: false,
+      range: {},
+    };
+    const { fill, stroke } = getHistogramSchemeFill(scheme, 50, [0, 10], [2, 8], toPx);
+    expect(stroke).toEqual({
+      type: 'linear',
+      x: 0,
+      y: 90,
+      x2: 0,
+      y2: 30,
+      global: true,
+      colorStops: [
+        { offset: 0, color: '#00ff00' },
+        { offset: 1, color: '#ff0000' },
+      ],
+    });
+    expect(fill).toEqual({
+      ...stroke,
+      colorStops: [
+        { offset: 0, color: '#00ff0080' },
+        { offset: 1, color: '#ff000080' },
+      ],
+    });
+  });
+
+  it('puts the colors over the range of the axis when all bars have one height', () => {
+    const scheme = {
+      stops: [
+        [0, '#00ff00'],
+        [1, '#ff0000'],
+      ] as Array<[number, string]>,
+      discrete: false,
+      range: {},
+    };
+    expect(getHistogramSchemeFill(scheme, 50, [0, 10], [5, 5], toPx).stroke).toMatchObject({ y: 110, y2: 10 });
+  });
+
+  it('draws a band for each threshold step, from the count of the step', () => {
+    const scheme = {
+      stops: [
+        [-Infinity, '#00ff00'],
+        [5, '#ff0000'],
+      ] as Array<[number, string]>,
+      discrete: true,
+    };
+    const { stroke } = getHistogramSchemeFill(scheme, 50, [0, 10], [2, 8], toPx);
+    expect(stroke).toMatchObject({
+      y: 110,
+      y2: 60,
+      colorStops: [
+        { offset: 0, color: '#00ff00' },
+        { offset: 1, color: '#00ff00' },
+        { offset: 1, color: '#ff0000' },
+      ],
+    });
+  });
+});
+
+describe('getHistogramTopRange', () => {
+  // `[xMin, xMax, base, top, count]` rows of two fields.
+  const rows = [
+    [
+      [0, 1, 0, 2, 2],
+      [1, 2, 0, 4, 4],
+    ],
+    [
+      [0, 1, 0, 1, 1],
+      [1, 2, 0, 9, 9],
+    ],
+  ];
+
+  const all = () => true;
+
+  it('gives the lowest and the highest bar top of the shown fields', () => {
+    expect(getHistogramTopRange(rows, () => true, all)).toEqual([1, 9]);
+    expect(getHistogramTopRange(rows, (i) => i === 0, all)).toEqual([2, 4]);
+  });
+
+  it('leaves out a bucket that is out of the x range, and keeps an empty bucket that is in it', () => {
+    // The third bucket has a top of 0: it is out of the x range, or it is empty.
+    const withZero = [
+      [
+        [0, 1, 0, 4, 4],
+        [1, 2, 0, 9, 9],
+        [2, 3, 0, 0, 0],
+      ],
+    ];
+    expect(
+      getHistogramTopRange(
+        withZero,
+        () => true,
+        (j) => j < 2
+      )
+    ).toEqual([4, 9]);
+    expect(getHistogramTopRange(withZero, () => true, all)).toEqual([0, 9]);
+  });
+
+  it('reads more bars than a function call has arguments', () => {
+    const many = [Array.from({ length: 200_000 }, (_, j) => [j, j + 1, 0, j, j])];
+    expect(getHistogramTopRange(many, () => true, all)).toEqual([0, 199_999]);
+  });
+});
+
+describe('getHistogramScheme', () => {
+  const field = (custom: Record<string, unknown>): Field => ({
+    name: 'A',
+    type: FieldType.number,
+    values: [1],
+    config: { color: { mode: 'continuous-GrYlRd' }, custom },
+  });
+
+  it('gives the scheme of the gradient mode Scheme, also with a saved Symlog scale', () => {
+    const scheme = getHistogramScheme(field({ gradientMode: GraphGradientMode.Scheme }), theme);
+    expect(scheme?.stops.length).toBeGreaterThan(1);
+    const symlog = { gradientMode: GraphGradientMode.Scheme, scaleDistribution: { type: ScaleDistribution.Symlog } };
+    expect(getHistogramScheme(field(symlog), theme)).toEqual(scheme);
+  });
+
+  it('gives no scheme for another gradient mode', () => {
+    expect(getHistogramScheme(field({ gradientMode: GraphGradientMode.Hue }), theme)).toBeUndefined();
   });
 });
 

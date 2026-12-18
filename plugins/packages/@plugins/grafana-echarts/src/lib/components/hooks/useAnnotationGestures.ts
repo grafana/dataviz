@@ -6,6 +6,8 @@ import { type RefObject, useEffect, useRef } from 'react';
 /** A draft and the window position where its editor opens. */
 export interface PlacedAnnotationDraft extends AnnotationDraft {
   position: { x: number; y: number };
+  /** Set for an annotation that exists: the editor starts with its text and tags, and updates it. */
+  saved?: { id: string; description: string; tags: string[] };
 }
 
 /** The part of a ZRender pointer event that this hook reads. `event` is the DOM event. */

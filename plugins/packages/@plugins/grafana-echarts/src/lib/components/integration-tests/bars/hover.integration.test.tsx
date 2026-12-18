@@ -2,7 +2,8 @@ import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import { screen } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
 import { readLayeredCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
-import { type BarCanvasEvent, categoryFrame, fills } from 'test/barCanvas';
+import { CROSSHAIR_COLOR } from 'lib/echarts/tooltip/option';
+import { type BarCanvasEvent, categoryFrame, fills, timeFrame } from 'test/barCanvas';
 import { dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
 
@@ -32,17 +33,41 @@ const renderPanel = (options: Partial<PanelOptions>, hideB: object = {}) =>
     },
   });
 
-/** Hover the middle of the first Alpha bar, read off the laid-out bar rather than guessed. */
-const hoverFirstBar = async (chart: EChartsType) => {
+/** Hover the middle of a bar of the first series, read off the laid-out bar rather than guessed. */
+const hoverBar = async (chart: EChartsType, dataIndex: number) => {
   // `getModel` is not part of the public typings; see `markPoint` in `test/tooltipPointer.tsx`.
   const model = (chart as unknown as { getModel: () => { getSeriesByIndex: (i: number) => SeriesModel } }).getModel();
-  const { x, y, width, height } = model.getSeriesByIndex(0).getData().getItemLayout(0);
+  const { x, y, width, height } = model.getSeriesByIndex(0).getData().getItemLayout(dataIndex);
   await dispatch(chart, 'mousemove', x + width / 2, y + height / 2);
 };
+const hoverFirstBar = (chart: EChartsType) => hoverBar(chart, 0);
 
 interface SeriesModel {
   getData: () => { getItemLayout: (i: number) => { x: number; y: number; width: number; height: number } };
 }
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+/** The end points of each line that the layer strokes with the crosshair color. */
+const crosshairLines = (events: BarCanvasEvent[]): Point[][] => {
+  const lines: Point[][] = [];
+  let crosshair = false;
+  for (const event of events) {
+    if (event.type === 'strokeStyle') {
+      crosshair = event.props.value === CROSSHAIR_COLOR;
+    } else if (event.type === 'stroke' && crosshair) {
+      // The canvas mock records the path of each stroke.
+      const path = event.props.path as BarCanvasEvent[];
+      lines.push(
+        path.filter(({ type }) => type === 'moveTo' || type === 'lineTo').map(({ props }) => props as unknown as Point)
+      );
+    }
+  }
+  return lines;
+};
 
 describe('bar hover and legend', () => {
   it('lists every series at the hovered category in the All tooltip', async () => {
@@ -50,6 +75,81 @@ describe('bar hover and legend', () => {
     await hoverFirstBar(chart);
     expect(tooltipText()).toContain('Alpha');
     expect(tooltipText()).toContain('Bravo');
+  });
+
+  // Core "Bar alignment" (#122): a bar that is not at the center of its time keeps its row in the All tooltip.
+  it.each([
+    ['a Before bar and an After bar', [-1, 1], {}],
+    ['a Before bar and a line', [-1, 0], { custom: { seriesType: 'line' } }],
+  ])('lists %s at the hovered time in the All tooltip', async (_, alignments, second) => {
+    const frame = timeFrame('First', [1, 2, 3], [10, 20, 30]);
+    frame.fields[1].config = { custom: { barAlignment: alignments[0] } };
+    frame.fields.push({
+      ...frame.fields[1],
+      name: 'Second',
+      values: [12, 18, 22],
+      config: { custom: { barAlignment: alignments[1] }, ...second },
+    });
+    const chart = await renderTooltipPanel({
+      frames: [frame],
+      seriesType: 'bar',
+      family: 'cartesian',
+      options: {
+        zLevel: { series: SERIES_ZLEVEL },
+        animation: { enabled: false },
+        editorMode: 'advanced',
+        showValues: 'never',
+        // A wide bar: its middle is far from its time.
+        barWidth: 70,
+        tooltip: { mode: TooltipDisplayMode.Multi, sort: SortOrder.None },
+      },
+    });
+    // The middle of the second bar of First. Each row is the value of that time, not of the time before.
+    await hoverBar(chart, 1);
+    expect(tooltipText()).toContain('First20');
+    expect(tooltipText()).toContain('Second18');
+    // The time axis draws no cursor line when it has no series: the hidden axes draw the one line at the time.
+    const [timeAxis] = chart.getOption().xAxis as Array<{ axisPointer?: { show?: unknown } }>;
+    expect(timeAxis.axisPointer?.show === false).toBe(alignments.every((alignment) => alignment !== 0));
+  });
+
+  // The crosshair is the only mark that `tooltip.mode` draws on the canvas.
+  const crosshairAfterHover = async (mode: TooltipDisplayMode) => {
+    const frame = timeFrame('First', [1, 2, 3], [10, 20, 30]);
+    const chart = await renderTooltipPanel({
+      frames: [frame],
+      seriesType: 'bar',
+      family: 'cartesian',
+      options: {
+        zLevel: { series: SERIES_ZLEVEL },
+        animation: { enabled: false },
+        editorMode: 'advanced',
+        showValues: 'never',
+        tooltip: { mode, sort: SortOrder.None },
+      },
+    });
+    await hoverBar(chart, 1);
+    chart.getZr().flush();
+    return {
+      lines: crosshairLines(readLayeredCanvasEvents(chart.getDom()).defaultEvents as BarCanvasEvent[]),
+      // https://echarts.apache.org/en/api.html#echartsInstance.convertToPixel
+      x: chart.convertToPixel({ xAxisIndex: 0 }, frame.fields[0].values[1]),
+    };
+  };
+
+  it.each([TooltipDisplayMode.Single, TooltipDisplayMode.Multi])(
+    'strokes the vertical crosshair line at the hovered time with the tooltip mode %s',
+    async (mode) => {
+      const { lines, x } = await crosshairAfterHover(mode);
+      const vertical = lines.filter(([from, to]) => from.x === to.x);
+      expect(vertical).toHaveLength(1);
+      // ZRender moves a 1 px line to the middle of a pixel.
+      expect(Math.abs(vertical[0][0].x - x)).toBeLessThanOrEqual(1);
+    }
+  );
+
+  it('strokes no crosshair line with the tooltip mode Hidden', async () => {
+    expect((await crosshairAfterHover(TooltipDisplayMode.None)).lines).toEqual([]);
   });
 
   it('lists only the hovered bar in the Single tooltip', async () => {

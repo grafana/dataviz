@@ -20,6 +20,11 @@ describe('buildAnnotationTooltipModel', () => {
     expect(model.annotation).toEqual({ tags: [] });
   });
 
+  it('gives the id, the dashboard and the times of a saved annotation, for edit and delete', () => {
+    const model = buildAnnotationTooltipModel({ time: 100, color: 'red', id: '7', dashboardUID: 'dash' }, 'utc');
+    expect(model.annotation?.saved).toEqual({ id: '7', dashboardUID: 'dash', from: 100, to: 100 });
+  });
+
   it('gives a source for each field with data links, at the row of the event', () => {
     const field = toDataFrame({ fields: [{ name: 'title', type: FieldType.string, values: ['a', 'b'] }] }).fields[0];
     const model = buildAnnotationTooltipModel(

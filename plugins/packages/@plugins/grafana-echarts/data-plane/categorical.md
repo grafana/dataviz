@@ -17,7 +17,7 @@ These inputs include the [Grafana Numeric kind](https://grafana.com/developers/d
 
 ## How a frame is read
 
-In [`frames.ts`](../src/lib/echarts/converters/frames.ts), `findCategoryField` selects the first string field. `resolveCategoriesFromFrame` uses its values as category labels. If the frame has no string field, the helper returns the row indices as strings (`"0"`, `"1"`, and so on). Converters with their own label rules are listed above.
+In [`frames.ts`](../src/lib/echarts/converters/frames.ts), `findCategoryField` selects the first string field. `resolveCategoriesFromFrame` uses its values as category labels. If the frame has no string field, the helper returns the row indices as strings (`"0"`, `"1"`, and so on). Converters with their own label rules are listed above. The "X Axis" option of a cartesian bar panel makes the named field the first string field before the converters run (`applyXField`).
 
 ## Divergences from the data plane spec
 

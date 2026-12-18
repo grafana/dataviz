@@ -1,6 +1,6 @@
 import { createDataFrame, FieldType, getPanelDataSummary } from '@grafana/data';
 import { STAT_PREVIEW_MAX_SERIES } from 'lib/echarts/charts/suggestionLimits';
-import { statPresetsSupplier } from './presets';
+import { STAT_PRESETS, statPresetsSupplier } from './presets';
 
 const frame = () =>
   createDataFrame({
@@ -55,6 +55,11 @@ describe('statPresetsSupplier', () => {
       'Threshold value',
       'Threshold background with sparkline',
     ]);
+  });
+
+  // `chart-options.json` of the Renderer has the presets of the list only.
+  it('gives only presets of STAT_PRESETS', () => {
+    expect(STAT_PRESETS).toEqual(expect.arrayContaining([...presets(1), ...presets(2), ...presets(5)]));
   });
 
   it('gives no preset for no data and for data with no number field', () => {

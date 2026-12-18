@@ -1,10 +1,16 @@
-import { type FieldConfigEditorBuilder, type SelectableValue } from '@grafana/data';
+import { type FieldConfigEditorBuilder, type StandardEditorContext, type SelectableValue } from '@grafana/data';
 import { commonOptionsBuilder } from '@grafana/ui';
 
 import { describeOption } from 'lib/grafana/editor/common/describeOption';
 import { addRelationsFilterConfig } from 'lib/grafana/editor/relations/filters';
 
 import { type EChartsRelationsFieldConfig, type RelationsLineType } from 'editor/relations/types';
+import { supportsNodePins } from 'editor/relations/variants';
+import { type PanelOptions } from 'types';
+
+const showNodePinOverride = ({ options }: StandardEditorContext<PanelOptions>): boolean =>
+  !!options && supportsNodePins(options);
+
 /** Per-mark custom field config for the relations family. */
 
 const NODE_CATEGORY = ['Node'];
@@ -20,7 +26,9 @@ const lineTypeOptions: Array<SelectableValue<RelationsLineType>> = [
   { value: 'dotted', label: 'Dotted' },
 ];
 
-export function addRelationsCustomConfig(builder: FieldConfigEditorBuilder<EChartsRelationsFieldConfig>): void {
+export function addRelationsCustomConfig(
+  builder: FieldConfigEditorBuilder<EChartsRelationsFieldConfig, PanelOptions>
+): void {
   builder
     .addNumberInput({
       path: 'nodeRadius',
@@ -40,6 +48,7 @@ export function addRelationsCustomConfig(builder: FieldConfigEditorBuilder<EChar
     // Fixed layout requires both coordinates on every node.
     .addNumberInput({
       path: 'fixedX',
+      showIfOverride: showNodePinOverride,
       name: 'Fixed x',
       description: 'Pin this node horizontally. Only applied when every node pins both x and y',
       category: NODE_CATEGORY,
@@ -47,6 +56,7 @@ export function addRelationsCustomConfig(builder: FieldConfigEditorBuilder<EChar
     })
     .addNumberInput({
       path: 'fixedY',
+      showIfOverride: showNodePinOverride,
       name: 'Fixed y',
       description: 'Pin this node vertically. Only applied when every node pins both x and y',
       category: NODE_CATEGORY,

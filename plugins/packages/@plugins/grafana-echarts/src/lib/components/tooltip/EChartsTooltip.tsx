@@ -12,25 +12,24 @@ import {
   Portal,
   usePanelContext,
   useStyles2,
-  VizTooltipColorIndicator,
-  VizTooltipColorPlacement,
-  VizTooltipContent,
   VizTooltipFooter,
   VizTooltipHeader,
-  type VizTooltipItem,
   VizTooltipWrapper,
 } from '@grafana/ui';
 import {
   type TooltipAdHocFilter,
+  type AnnotationTooltipContent as AnnotationContent,
   type TooltipFilters,
   type TooltipRow,
   type TooltipSource,
 } from 'lib/echarts/tooltip/types';
+import { isEmptyTooltipModel } from 'lib/echarts/tooltip/model';
 import React, { useContext, useLayoutEffect, useRef } from 'react';
 import { TooltipActionContext } from './tooltipActionContext';
 import { AnnotationTooltipContent } from './AnnotationTooltipContent';
 import { TOOLTIP_MARKER_ATTR } from './constants';
 import { anchorTransform, cursorTransform } from './placement';
+import { TooltipRows } from './TooltipRows';
 import { type EChartsTooltipState } from './types';
 
 /**
@@ -47,31 +46,14 @@ interface Props extends Pick<VizTooltipOptions, 'mode' | 'maxWidth' | 'maxHeight
    * `undefined` hides the button, as core does when `PanelContext.canAddAnnotations` is false.
    */
   annotate?: () => void;
+  /** Opens the annotation editor for the annotation of the tooltip: the "Edit" button of its header. */
+  editAnnotation?: (annotation: AnnotationContent) => void;
 }
 
 /** "filter for" operator (`=`); `AdHocFilterModel['operator']` is `'=' | '!='`. */
 const FILTER_FOR: AdHocFilterModel['operator'] = '=';
 /** "filter out" operator (`!=`), applied to the whole hovered mark at once. */
 const FILTER_OUT: AdHocFilterModel['operator'] = '!=';
-
-/**
- * Map a model row to a `VizTooltipItem`.
- *
- * The active (bold) row is the row's own `emphasis` when the model set one (pie
- * marks its hovered slice), otherwise the proximity-focused series. Core only
- * emphasises a row in Multi mode — in Single mode there is one row and bolding
- * it would just be noise — so `activeSeriesIndex` is passed as `null` there.
- */
-function rowToItem(row: TooltipRow, activeSeriesIndex: number | null): VizTooltipItem {
-  return {
-    label: row.label,
-    value: row.value,
-    color: row.color,
-    colorIndicator: VizTooltipColorIndicator.series,
-    colorPlacement: VizTooltipColorPlacement.first,
-    isActive: row.emphasis ?? (row.seriesIndex != null && row.seriesIndex === activeSeriesIndex),
-  };
-}
 
 /**
  * The filters a hovered item offers, grouped the way the footer renders them.
@@ -190,6 +172,12 @@ function groupedLabelFilters(
  * row per packed dimension, each backed by its own field, and those rows all
  * share the item's series index — so all of them match and the footer shows the
  * union of their links.
+ *
+ * A pin without a chart item (`pinnedItem` null, for example when only ZRender's
+ * click fired) still resolves when every row belongs to one series: the rows'
+ * shared index is the only series the tooltip describes, as a single focused
+ * radar polygon or multi-value Single tooltip. Rows spanning several series keep
+ * the footer empty because no one of them was clicked.
  */
 function resolveActiveSources(state: EChartsTooltipState): TooltipSource[] {
   const { model, pinnedItem } = state;
@@ -199,11 +187,19 @@ function resolveActiveSources(state: EChartsTooltipState): TooltipSource[] {
   if (model.source != null) {
     return [model.source];
   }
-  const seriesIndex = pinnedItem?.seriesIndex;
+  const seriesIndex = pinnedItem?.seriesIndex ?? singleRowSeriesIndex(model.rows);
   if (seriesIndex == null) {
     return [];
   }
   return model.rows.flatMap((row) => (row.seriesIndex === seriesIndex && row.source != null ? [row.source] : []));
+}
+
+function singleRowSeriesIndex(rows: TooltipRow[]): number | undefined {
+  const [first] = rows;
+  if (first?.seriesIndex == null || !rows.every((row) => row.seriesIndex === first.seriesIndex)) {
+    return undefined;
+  }
+  return first.seriesIndex;
 }
 
 /**
@@ -240,6 +236,15 @@ const getStyles = (theme: GrafanaTheme2) => ({
     fontFamily: theme.typography.fontFamilyMonospace,
     fontSize: theme.typography.fontSize,
     borderBottom: `1px solid ${theme.colors.border.weak}`,
+    display: 'flex',
+    alignItems: 'center',
+    '> :first-child': { flexGrow: 1 },
+  }),
+  // The edit and delete buttons, to the left of the close button of a pinned tooltip.
+  annotationActions: css({
+    display: 'flex',
+    gap: theme.spacing(1),
+    padding: theme.spacing(0, 4, 0, 1),
   }),
   // Matches core's tooltip CloseButton placement (absolute top-right).
   closeButton: css({
@@ -262,12 +267,26 @@ const getStyles = (theme: GrafanaTheme2) => ({
  * with the focused field's data links and label-based ad-hoc filters.
  * A hovered annotation marker shows the annotation under the header ({@link AnnotationTooltipContent}),
  * and the data links of the annotation frame in the footer. The tooltip is under the marker.
+ * A hovered exemplar marker shows the fields of the exemplar, and their data links in the footer.
+ * https://github.com/grafana/grafana/blob/main/public/app/features/visualization/data-hover/ExemplarTooltip.tsx
  * The footer of a data tooltip has an "Add annotation" button when the caller gives `annotate`.
- * Editing an annotation is not wired yet.
+ * The header of a pinned annotation that Grafana saved has the "Edit" and "Delete" buttons, as core
+ * `AnnotationTooltip`, when `PanelContext.canEditAnnotations` and `canDeleteAnnotations` permit. Difference
+ * from core: the buttons show only after a click on the marker pins the tooltip.
+ * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/timeseries/plugins/annotations/AnnotationTooltip.tsx
  */
-export const EChartsTooltip: React.FC<Props> = ({ state, dismiss, annotate, mode, maxWidth, maxHeight }) => {
+export const EChartsTooltip: React.FC<Props> = ({
+  state,
+  dismiss,
+  annotate,
+  editAnnotation,
+  mode,
+  maxWidth,
+  maxHeight,
+}) => {
   // Hooks must run before any early return (Rules of Hooks).
-  const { onAddAdHocFilter } = usePanelContext();
+  const { onAddAdHocFilter, canEditAnnotations, canDeleteAnnotations, onAnnotationUpdate, onAnnotationDelete } =
+    usePanelContext();
   const action = useContext(TooltipActionContext);
   const styles = useStyles2(getStyles);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -313,8 +332,7 @@ export const EChartsTooltip: React.FC<Props> = ({ state, dismiss, annotate, mode
     return null;
   }
 
-  const hasHeader = model.header != null && (model.header.label !== '' || model.header.value !== '');
-  if (!hasHeader && model.rows.length === 0) {
+  if (isEmptyTooltipModel(model)) {
     return null;
   }
 
@@ -323,18 +341,22 @@ export const EChartsTooltip: React.FC<Props> = ({ state, dismiss, annotate, mode
   // when rows map 1:1 to series — a multi-value item (candlestick/boxplot)
   // expands into several rows sharing one series index, so bolding "the" active
   // row would bold all of them. Fall back to no active row in that case.
-  const activeSeriesIndex = mode === TooltipDisplayMode.Multi ? state.activeSeriesIndex : null;
-  const activeRowCount = model.rows.filter((row) => row.seriesIndex === activeSeriesIndex).length;
-  const items = model.rows.map((row) => rowToItem(row, activeRowCount === 1 ? activeSeriesIndex : null));
+  // A synced tooltip has the All rows, so it is a Multi tooltip, as core (`viaSync ? TooltipDisplayMode.Multi : mode`).
+  // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/timeseries/TimeSeriesPanel.tsx
+  const displayMode = state.synced ? TooltipDisplayMode.Multi : mode;
+  const activeSeriesIndex = displayMode === TooltipDisplayMode.Multi ? state.activeSeriesIndex : null;
+  // A model can give other rows for the pinned tooltip (see `TooltipModel.pinnedRows`).
+  const rows = (pinned && model.pinnedRows) || model.rows;
+  const activeRowCount = rows.filter((row) => row.seriesIndex === activeSeriesIndex).length;
 
   // The footer is interactive, so it is only shown when pinned (the tooltip only
   // receives pointer events when pinned). Mirrors core Grafana, which shows the
   // links/filters footer for the focused series once pinned.
   let footer: React.ReactNode = null;
-  if (model.annotation != null) {
-    // The data links of the annotation frame, also on hover, as core `AnnotationTooltip`. No
-    // filters and no "Add annotation" button.
-    const dataLinks = collectDataLinks(model.annotation.sources ?? []);
+  if (model.annotation != null || model.exemplar != null) {
+    // The data links of the annotation or the exemplar, also on hover, as core `AnnotationTooltip` and
+    // `ExemplarTooltip`. No filters and no "Add annotation" button.
+    const dataLinks = collectDataLinks(model.annotation?.sources ?? model.exemplar?.sources ?? []);
     if (dataLinks.length > 0) {
       footer = <VizTooltipFooter dataLinks={dataLinks} />;
     }
@@ -342,7 +364,8 @@ export const EChartsTooltip: React.FC<Props> = ({ state, dismiss, annotate, mode
     const sources = resolveActiveSources(state);
     const dataLinks = collectDataLinks(sources);
     const [source] = sources;
-    const onPointAction = action && source ? action.resolve(model, source) : undefined;
+    // The action gets the rows that the tooltip shows, which can be `pinnedRows`.
+    const onPointAction = action && source ? action.resolve({ ...model, rows }, source) : undefined;
     const pointAction = action && onPointAction && (
       <div className={styles.actionSection}>
         <Button
@@ -380,6 +403,13 @@ export const EChartsTooltip: React.FC<Props> = ({ state, dismiss, annotate, mode
       );
     }
   }
+  // As core: only an annotation that Grafana saved has the buttons (see `readAnnotations`).
+  const { annotation } = model;
+  const saved = annotation?.saved;
+  // With no update handler, a save of the editor stores nothing, so there is no "Edit" button.
+  const canEdit =
+    editAnnotation != null && onAnnotationUpdate != null && canEditAnnotations?.(saved?.dashboardUID) === true;
+  const canDelete = onAnnotationDelete != null && canDeleteAnnotations?.(saved?.dashboardUID) === true;
   return (
     <Portal>
       <div
@@ -404,6 +434,24 @@ export const EChartsTooltip: React.FC<Props> = ({ state, dismiss, annotate, mode
           {model.annotation != null ? (
             <div className={styles.annotationHeader}>
               <VizTooltipHeader item={model.header} isPinned={pinned} />
+              {pinned && annotation != null && saved != null && (canEdit || canDelete) && (
+                <div className={styles.annotationActions}>
+                  {canEdit && (
+                    <IconButton name="pen" size="sm" tooltip="Edit" onClick={() => editAnnotation?.(annotation)} />
+                  )}
+                  {canDelete && (
+                    <IconButton
+                      name="trash-alt"
+                      size="sm"
+                      tooltip="Delete"
+                      onClick={() => {
+                        onAnnotationDelete?.(saved.id);
+                        dismiss();
+                      }}
+                    />
+                  )}
+                </div>
+              )}
             </div>
           ) : (
             <VizTooltipHeader item={model.header} isPinned={pinned} />
@@ -411,10 +459,14 @@ export const EChartsTooltip: React.FC<Props> = ({ state, dismiss, annotate, mode
           {model.annotation != null ? (
             <AnnotationTooltipContent annotation={model.annotation} />
           ) : (
-            <VizTooltipContent
-              items={items}
+            <TooltipRows
+              rows={rows}
+              activeSeriesIndex={activeRowCount === 1 ? activeSeriesIndex : null}
               isPinned={pinned}
-              scrollable={isTooltipScrollable({ mode, maxHeight })}
+              // Core `ExemplarTooltip` scrolls with a max height in each tooltip mode.
+              scrollable={
+                model.exemplar != null ? maxHeight != null : isTooltipScrollable({ mode: displayMode, maxHeight })
+              }
               maxHeight={maxHeight}
             />
           )}

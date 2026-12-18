@@ -12,9 +12,9 @@ import { getCanvasEvents, getComponent, height, width } from 'test/panel';
 // scatter is one arc per point, so a series drawn with the wrong type moves the
 // snapshot.
 //
-// `editorMode: 'advanced'` is required — in Default mode
-// `applyCartesianEditorModeDefaults` resets `animation.enabled` back on and the
-// draw calls stop being deterministic.
+// `editorMode: 'advanced'` lets the suites pass their advanced options as-is.
+// In Default mode `applyEditorModeDefaults` resets those options to their defaults;
+// `ANIMATION_ENABLED_DEFAULT` is `false`, so the animation stays off.
 
 /** A value frame carrying its own category (label) column, as a separate query returns. */
 const valueFrame = (

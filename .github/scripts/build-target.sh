@@ -21,12 +21,15 @@ source "$(dirname "$0")/annotations.sh"
 # `^...` builds the package's workspace dependencies but not the package
 # itself; exits 0 when it has none. --summarize keeps these cache entries
 # when root CI prunes the turbo cache.
-pnpm turbo run build --filter "$PKG^..." --summarize
+# `pnpm run build` is the root script `turbo build`. Not `pnpm turbo`: that
+# puts the relative `./node_modules/.bin` first in PATH, so turbo finds pnpm
+# there and cannot start it from a package directory.
+pnpm run build --filter "$PKG^..." --summarize
 script_args=()
 while IFS= read -r arg; do
 	script_args+=("$arg")
 done < <(jq -r '.[]' <<<"${SCRIPT_ARGS:-[]}")
-pnpm --filter "$PKG" run "$SCRIPT" "${script_args[@]}" "$@"
+pnpm --filter "$PKG" run "$SCRIPT" ${script_args[@]+"${script_args[@]}"} "$@"
 
 if [ -z "${ID:-}" ]; then
 	exit 0

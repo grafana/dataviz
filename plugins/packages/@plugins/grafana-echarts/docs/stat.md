@@ -4,6 +4,8 @@ ECharts Stat shows one large value for each series, with its name and a sparklin
 [Stat panel](https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/stat/) on an ECharts
 canvas. It has the options of the Stat panel, with the same names and the same defaults.
 
+![An ECharts Stat panel with four values, each with its name and a sparkline](img/stat-four-values.png)
+
 The panel is part of the ECharts app plugin. It is not a standalone plugin.
 
 ## Data requirements
@@ -75,25 +77,28 @@ Add data links in the **Data links** field option.
 - A value with one link shows the pointer cursor. A click opens the link.
 - A value with two links or more shows the menu cursor. A click opens a menu with the links.
 
-You cannot open a link with the keyboard.
+A value with links takes the keyboard focus. Enter opens the link or the menu, and Space opens the menu. A
+value with one link shows the title of the link as a browser tooltip.
 
 ## Many values
 
 The panel has no limit for the number of values. The cells get smaller as the number of values increases, and
 a small cell draws no sparkline. A panel with 200 values draws in one ECharts series.
 
+Each value also has one DOM element above the canvas, for the keyboard and the screen reader. With thousands of
+values, a resize of the panel is slow, as in the Stat panel: 1 to 2 seconds for 2000 values.
+
 ## Assistive tools
 
-The chart is one image for a screen reader. Its text is the name and the value of each cell, with the percent
-change when the panel shows one, for example "cpu: 72%, change 106%; memory: 65%".
+A screen reader reads each cell as text: the name and the value of the cell, with the percent change when the
+panel shows one, for example "cpu: 72%, change 106%".
+
+When the text mode hides the name or the value of a cell, the cell shows the hidden part as a browser tooltip.
+On a value with one link, this tooltip replaces the title of the link.
 
 ## Differences from the Stat panel
 
-- A value has no browser tooltip. The Stat panel shows the title of a link, or the name that the text mode
-  hides, as a tooltip.
-- You cannot move to a value with the keyboard, and a screen reader reads all values as one text.
 - With no value, the panel shows a message, and not the "No value" text as a large value.
-- The sparkline has a gap only for a null value. The Stat panel also makes a gap where rows are missing.
 - The colors in the middle of a background gradient differ a little from the Stat panel.
 
 The [parity document](../src/modules/stat/parity.md) has the full list, with the test for each option.

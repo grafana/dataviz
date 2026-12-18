@@ -86,6 +86,16 @@ export function addColWidthOption(builder: Builder, category: string[]) {
   });
 }
 
+/** `perPage`: core's name, path and input limits. No default: unset shows all the lanes. */
+export function addPerPageOption(builder: Builder, category: string[]) {
+  builder.addNumberInput({
+    path: 'perPage',
+    name: 'Page size (enable pagination)',
+    category,
+    settings: { min: 1, step: 1, integer: true },
+  });
+}
+
 /** `custom.lineWidth`: the bar border, in pixels. */
 export function addLineWidthFieldOption(
   builder: FieldBuilder,

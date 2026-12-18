@@ -30,7 +30,7 @@ digraph release_flow {
     style="rounded,dashed"; color="#5470c6"; fontcolor="#5470c6";
     node [shape=box, style="rounded,filled", fillcolor="#ffffff"];
 
-    rp_job [label="release-please job\ncontents: read, id-token: write\n\n1. GitHub App token (grafana-plugins-platform-bot,\n    GATB grant in deployment_tools)\n2. release-please-action\n3. discover-plugins\n4. release-matrix.sh: released path → build target"];
+    rp_job [label="release-please job\ncontents: read, id-token: write\n\n1. GitHub App token (grafana-plugins-platform-bot,\n    GATB grant in the internal deploy configuration)\n2. release-please-action\n3. discover-plugins\n4. release-matrix.sh: released path → build target"];
     build_job [label="build job  (one per released plugin)\ncontents: read, id-token: write, attestations: write\n\ncheckout tagged commit → setup-workspace\n→ build-target.sh (id + version check)\n→ Vault signing token → plugin-package (sign + zip)\n→ plugin-validator → attest provenance\n→ upload artifact"];
     attach_job [label="attach job\ncontents: write, no checkout, no repo code\n\ndownload artifact\n→ softprops/action-gh-release\n→ publish the release"];
 

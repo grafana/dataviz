@@ -1,4 +1,4 @@
-import { type Field, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
+import { type Field, type FieldConfigSource, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
 import { type VizTooltipOptions } from '@grafana/schema';
 import { type TooltipOption } from 'echarts/types/dist/shared';
 import { type TimelineMode } from 'lib/grafana/timeline/types';
@@ -49,6 +49,11 @@ export interface TooltipModel {
   header: TooltipHeaderItem;
   rows: TooltipRow[];
   /**
+   * The rows of the pinned tooltip, when they are not `rows`. The binned heatmap sets it in the All mode:
+   * as core Heatmap, a pinned tooltip shows only the rows of the hovered cell.
+   */
+  pinnedRows?: TooltipRow[];
+  /**
    * Source field + row of the single hovered item (present only when one item is
    * focused, i.e. Single mode / a single hovered slice). The React footer reads
    * data links and label-based ad-hoc filters from it. Kept as raw `Field`/row so
@@ -84,6 +89,16 @@ export interface TooltipModel {
    * `AnnotationTooltip`) under the header, in place of the rows. The header has the time.
    */
   annotation?: AnnotationTooltipContent;
+  /**
+   * The hovered exemplar marker. When set, the overlay shows the rows as core `ExemplarTooltip`: the footer has
+   * the data links of the exemplar, also when the tooltip is not pinned, and no filters or other buttons.
+   */
+  exemplar?: ExemplarTooltipContent;
+}
+
+/** The data links of an exemplar tooltip: the fields of the exemplar frame, at the row of the exemplar. */
+export interface ExemplarTooltipContent {
+  sources: TooltipSource[];
 }
 
 /**
@@ -97,6 +112,8 @@ export interface AnnotationTooltipContent {
   tags: string[];
   /** The fields of the annotation frame with data links, at the row of the event. */
   sources?: TooltipSource[];
+  /** Set only for an annotation that Grafana saved: the overlay can then show the edit and delete buttons. */
+  saved?: { id: string; dashboardUID: string; from: number; to: number };
 }
 
 /**
@@ -218,6 +235,9 @@ export type TooltipValueFormatterResolver = (item: {
  */
 export type TooltipSink = (model: TooltipModel) => void;
 
+/** The tooltip of the panel at the time of another panel, or `null` when it has no row at that time. */
+export type SyncedTooltip = (time: number) => TooltipModel | null;
+
 /**
  * The "All"-mode tooltip options shared with Grafana's common tooltip: hide rows
  * whose value is exactly zero, and order rows by value. Both only apply in Multi
@@ -258,24 +278,36 @@ export interface TooltipModelOptions {
    * items hold only the axis values, so they use `0`.
    */
   multiValueOffset?: number;
+  /**
+   * The overrides of the panel. A multi-value tooltip reads `custom.hideFrom.tooltip` from the
+   * "Fields with name" overrides: one that names the item, or the field of a dimension.
+   */
+  fieldConfig?: FieldConfigSource;
 }
 
 /**
- * ECharts tree data item shared by the treemap and sunburst series (both accept
- * `{ name, value, children, itemStyle }`). `self` and `sourceRowIndex` are
- * carried through as extra fields so the tooltip can surface them; ECharts
+ * ECharts data item of the hierarchy series: a tree item of the treemap and sunburst series (both accept
+ * `{ name, value, children, itemStyle }`), or one frame of the flame graph `custom` series, with no children.
+ * `self` and `sourceRowIndex` are carried through as extra fields so the tooltip can surface them; ECharts
  * preserves unknown data props.
  */
 export interface HierarchyTreeItem {
-  /** Unique path id, so a treemap drill down finds the node (see `treemapDrillDownNodeId`). */
+  /**
+   * Unique path id, so a treemap drill down finds the node (see `treemapDrillDownNodeId`), and the zoom of a
+   * flame graph frame (see `flameGraphFrameId`).
+   */
   id?: string;
   name: string;
   value?: number;
   self?: number;
+  /** The part of `value` of the comparison profile, in a diff profile (`HierarchyNode.valueRight`). */
+  valueRight?: number;
   itemStyle?: { color: string };
   /** Sunburst only: contrast text for the node color (see `getSunburstSeries`). */
   label?: { color: string };
   children?: HierarchyTreeItem[];
+  /** The value of the parent node, for the share of the parent in the tooltip. */
+  parentValue?: number;
   /** Source row (see `HierarchyNode.sourceRowIndex`) for footer data links. */
   sourceRowIndex?: number;
   /** Source field (see `HierarchyNode.sourceFieldIndex`). An index, because ECharts clones the item. */
@@ -289,8 +321,14 @@ export interface HierarchyTreeItem {
  */
 export interface HierarchyTooltipContext {
   formatValue: ValueFormatter;
+  /** The sum of the visible top-level nodes, for the share of the total. */
+  total?: number;
+  /** The part of `total` of the comparison profile, in a diff profile. */
+  totalRight?: number;
   /** The numeric fields sizing the nodes; the footer resolves the data links of the field of the node. */
   valueFields?: Field[];
+  /** The overrides that can hide the tooltip of a node by its name (`custom.hideFrom.tooltip`). */
+  fieldConfig?: FieldConfigSource;
 }
 
 /**
@@ -303,6 +341,12 @@ export interface StreamTooltipContext {
   theme: GrafanaTheme2;
   timeZone: string;
   formatValue: ValueFormatter;
+  /**
+   * The time under the cursor. The river emits one graphic per layer, so ECharts'
+   * item params give the layer index but not the point within the layer; the
+   * hovered point is the one nearest this time.
+   */
+  tooltipPointerTime?: () => number | null;
 }
 
 /** Theme + formatting context the binned heatmap tooltip needs to match Grafana. */
@@ -310,6 +354,12 @@ export interface BinnedHeatmapTooltipContext {
   theme: GrafanaTheme2;
   timeZone: string;
   formatValue: ValueFormatter;
+  /** The "All" tooltip mode: one row for each bucket of the hovered column. Binned layout only. */
+  allBuckets?: boolean;
+  /** Formats a bucket bound of the Bucket row: a number, or the label of an ordinal bucket. */
+  formatY?: (bound: number | string) => string;
+  /** The color of a cell value on the color scale, for the rows of the cells that are not hovered. */
+  colorOf?: (value: number) => string | undefined;
   /** Receives the hovered cell's content model; rendered by the React overlay. */
   tooltipSink?: TooltipSink;
 }

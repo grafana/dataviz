@@ -337,3 +337,77 @@ describe('write tokens never run PR code', () => {
 		});
 	}
 });
+
+// `main` requires the `result` job of these workflows (DEVELOPING.md, "GitHub Actions workflows"). A job that is
+// missing from its `needs`, or a result job that a failed need can skip, lets a failed run pass the required check.
+describe('result jobs cover every job of their workflow', () => {
+	// Jobs that only post PR comments: their failure must not block a merge.
+	const notNeeded = ['compatibility-report'];
+
+	for (const name of ['plugin-ci.yml', 'renderer.yml', 'i18n-verify.yml']) {
+		test(name, () => {
+			const all = jobs(`.github/workflows/${name}`);
+			const result = all.find((job) => job.name === 'result');
+			assert.ok(result, 'has no result job');
+			assert.ok(result.lines.includes('    if: always()'), 'the result job needs `if: always()`');
+			assert.ok(
+				result.lines.some((line) =>
+					line.endsWith("if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')"),
+				),
+				'the result job needs the step that fails on a failed or cancelled need',
+			);
+			const needs = /^ {4}needs: \[(.*)\]$/.exec(result.lines.find((line) => /^ {4}needs:/.test(line)) ?? '');
+			assert.deepEqual(
+				needs?.[1].split(', ').sort(),
+				all
+					.map((job) => job.name)
+					.filter((job) => job !== 'result' && !notNeeded.includes(job))
+					.sort(),
+			);
+		});
+	}
+
+	// The Bench upload runs inside the reusable workflow that `e2e` calls, so its failure would fail `Plugin CI result`.
+	test('bench-report.yml: a failed upload does not fail its caller', () => {
+		const report = jobs('.github/workflows/bench-report.yml').find((job) => job.name === 'report');
+		assert.ok(report?.lines.includes('    continue-on-error: true'));
+	});
+});
+
+// A release that a release-please run creates is never reported again. If a later run failed the job, the matrix
+// step and the build of that release would not run, and the draft would stay empty.
+describe('release-please.yml: a failed release-please run does not stop the builds of the other runs', () => {
+	const all = jobs('.github/workflows/release-please.yml');
+	const runs = steps(all.find((job) => job.name === 'release-please')?.lines ?? []).filter((step) =>
+		step.some((line) => /uses: \S+\/actions\/release-please$/.test(line)),
+	);
+
+	test('each run continues on error', () => {
+		assert.equal(runs.length, 3);
+		for (const run of runs) {
+			assert.ok(run.includes('        continue-on-error: true'), run[0]);
+		}
+	});
+
+	test('the failure of each run reaches the job that fails the workflow', () => {
+		const ids = runs.map((run) => /^ {8}id: (\S+)$/.exec(run.find((line) => /^ {8}id:/.test(line)) ?? '')?.[1]);
+		const failed = all.find((job) => job.name === 'release-please')?.lines.find((line) => /^ {6}failed:/.test(line)) ?? '';
+		for (const id of ids) {
+			assert.ok(id && failed.includes(`steps.${id}.outcome == 'failure'`), `the failed output does not read step '${id}'`);
+		}
+		const result = all.find((job) => job.name === 'release-please-result');
+		assert.ok(result?.lines.includes("    if: needs.release-please.outputs.failed == 'true'"));
+		assert.ok(result?.lines.some((line) => /^\s+exit 1$/.test(line)));
+	});
+});
+
+test('release build steps pass the target arguments to build-target.sh', () => {
+	const builds = jobs('.github/workflows/release-please.yml')
+		.flatMap((job) => steps(job.lines))
+		.map((step) => step.join('\n'))
+		.filter((step) => /run:.*build-target\.sh/.test(step) && /^\s+SCRIPT:/m.test(step));
+	assert.ok(builds.length > 0, 'no release build steps found');
+	for (const step of builds) {
+		assert.match(step, /^\s+SCRIPT_ARGS: \$\{\{ toJSON\(matrix\.release\.args \|\| fromJSON\('\[\]'\)\) \}\}$/m);
+	}
+});

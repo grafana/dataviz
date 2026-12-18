@@ -75,7 +75,7 @@ const FAMILIES: FamilyCase[] = [
 ];
 
 /** Families with no Advanced tier at all: the dispatch must fall through to identity. */
-const NO_ADVANCED_TIER: SeriesType[] = ['heatmap', 'treemap', 'sunburst'];
+const NO_ADVANCED_TIER: SeriesType[] = ['heatmap', 'treemap', 'sunburst', 'flamegraph'];
 
 /** Every Advanced key a real panel could be holding, whatever family it belongs to. */
 const everyAdvancedKey = (): Array<keyof PanelOptions> =>

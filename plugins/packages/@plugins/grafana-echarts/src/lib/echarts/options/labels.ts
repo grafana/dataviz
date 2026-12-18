@@ -1,4 +1,4 @@
-import { type GrafanaTheme2 } from '@grafana/data';
+import { colorManipulator, type GrafanaTheme2 } from '@grafana/data';
 import { getThemeTextStyle } from 'lib/echarts/options/base';
 
 /**
@@ -79,11 +79,14 @@ export function getThemedLabelStyle(theme: GrafanaTheme2, opts: ThemedLabelStyle
  * `inside` slice label). Wraps Grafana core's `theme.colors.getContrastText` so
  * every family picks the same readable color for a given background. A fill
  * that is not a color (e.g. a hand-edited fixed color) makes core throw, so the
- * label falls back to the theme text color.
+ * label falls back to the theme text color. A fill with an `opacity` under 1
+ * shows the panel background through it, so the label contrasts with the mix.
  */
-export function resolveContrastLabelColor(theme: GrafanaTheme2, bgColor: string): string {
+export function resolveContrastLabelColor(theme: GrafanaTheme2, bgColor: string, opacity = 1): string {
   try {
-    return theme.colors.getContrastText(bgColor);
+    // `getContrastText` mixes a color with an alpha into the background of the theme.
+    const { alpha, asHexString } = colorManipulator;
+    return theme.colors.getContrastText(opacity < 1 ? alpha(asHexString(bgColor), opacity) : bgColor);
   } catch {
     return theme.colors.text.primary;
   }
