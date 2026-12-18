@@ -88,8 +88,18 @@ const cartesianStyles = new Set([
 const group = () => ({ type: 'object', additionalProperties: false, properties: {} });
 // Use the standard field schemas shared by the panels that register them.
 const fieldDefaults = group();
-for (const key of ['unit', 'decimals', 'min', 'max', 'color', 'thresholds', 'fieldMinMax', 'noValue', 'mappings']) {
-  const { schema } = charts.timeseries.fieldConfig.find((entry) => entry.path === key);
+const fieldSchema = (key) => charts.timeseries.fieldConfig.find((entry) => entry.path === key).schema;
+fieldDefaults.properties.domain = {
+  ...group(),
+  minProperties: 1,
+  properties: {
+    min: fieldSchema('min'),
+    max: fieldSchema('max'),
+    infer: { enum: ['shared', 'perField'] },
+  },
+};
+for (const key of ['unit', 'decimals', 'color', 'thresholds', 'noValue', 'mappings']) {
+  const schema = fieldSchema(key);
   if (key === 'mappings') {
     // Exact values are arbitrary keys. Each has the same result shape as a range.
     const mappings = structuredClone(schema);

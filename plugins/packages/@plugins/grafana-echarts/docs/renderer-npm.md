@@ -69,7 +69,19 @@ Try this `spec` with the service traffic example.
 }
 ```
 
-Defaults and overrides accept `unit`, `decimals` (0–15), `min`, `max`, `fieldMinMax`, `color`, `thresholds`, and `mappings`. Use `noValue` for missing values except on graph, Sankey and chord charts. Use `fieldMinMax: true` to calculate a separate range per numeric field. Mappings support exact values, ranges, regular expressions and special values.
+Defaults and overrides accept `unit`, `decimals` (0–15), `domain`, `color`, `thresholds`, and `mappings`. Use `noValue` for missing values except on graph, Sankey and chord charts. Mappings support exact values, ranges, regular expressions and special values.
+
+Use `domain.min` and `domain.max` to supply explicit bounds. For missing bounds, `domain.infer` defaults to `"shared"` across numeric fields. Choose `"perField"` for independent calculations. An override inherits each omitted setting. This controls field ranges for values such as gauge fills and colors. Fields sharing a chart axis keep that axis.
+
+```json
+{
+  "vizType": "gauge",
+  "domain": { "min": 0, "infer": "perField" },
+  "overrides": [{ "field": "Search", "domain": { "max": 500 } }]
+}
+```
+
+Earlier preview documents must move `min` and `max` under `domain` and replace `fieldMinMax: true` with `domain.infer: "perField"` or `false` with `"shared"`. The Grafana import adapter converts these automatically. Channel-specific bounds such as `scales.y.softMax` stay in place.
 
 The null step sets the base color. Percentage thresholds use the field range, so a step of `0.8` marks 80% of that range. Cartesian guides support `off`, `line`, `dashed`, `area`, `line+area` and `dashed+area`. A rule can set just `thresholds.show` to reuse existing steps. Set `color.mode` to `"thresholds"` for threshold-based coloring.
 

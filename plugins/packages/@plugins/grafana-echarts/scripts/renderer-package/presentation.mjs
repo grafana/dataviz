@@ -2,6 +2,12 @@ import { fieldKeys, presentationFor, validatorFor } from './options.mjs';
 
 const guide = 'custom.thresholdsStyle.mode';
 const hidden = 'custom.hideFrom';
+const nativeFields = [
+  ...fieldKeys.filter((key) => key !== 'domain' && key !== 'overrides'),
+  'min',
+  'max',
+  'fieldMinMax',
+];
 
 function validate(fields, validator) {
   if (!validator(fields)) {
@@ -44,8 +50,16 @@ function convertSteps(thresholds, convert) {
   };
 }
 
-function properties({ thresholds, visibility, ...values }) {
+function properties({ domain, thresholds, visibility, ...values }) {
   const entries = Object.entries(values);
+  // Only write authored bounds. Omitted override properties inherit the defaults.
+  if (domain) {
+    const { infer, ...bounds } = domain;
+    entries.push(...Object.entries(bounds));
+    if (infer !== undefined) {
+      entries.push(['fieldMinMax', infer === 'perField']);
+    }
+  }
   if (thresholds) {
     const { show, ...definition } = thresholds;
     if (definition.steps) {
@@ -104,7 +118,7 @@ function only(value, keys) {
 
 function importFields(entries, override) {
   const result = {};
-  const allowed = fieldKeys.filter((key) => key !== 'overrides');
+  const allowed = [...nativeFields];
   if (override) {
     allowed.push('displayName', hidden);
   }
@@ -114,7 +128,16 @@ function importFields(entries, override) {
       throw new TypeError('Unsupported or duplicate field property ' + id);
     }
     seen.add(id);
-    if (id === guide) {
+    if (id === 'min' || id === 'max') {
+      result.domain ??= {};
+      result.domain[id] = value;
+    } else if (id === 'fieldMinMax') {
+      if (typeof value !== 'boolean') {
+        throw new TypeError('Expected boolean fieldMinMax');
+      }
+      result.domain ??= {};
+      result.domain.infer = value ? 'perField' : 'shared';
+    } else if (id === guide) {
       result.thresholds = { ...result.thresholds, show: value };
     } else if (id === 'thresholds') {
       only(value, ['mode', 'steps']);
@@ -133,7 +156,7 @@ function importFields(entries, override) {
 export function fromGrafanaFieldConfig(config) {
   only(config, ['defaults', 'overrides']);
   const { defaults = {}, overrides = [] } = config;
-  only(defaults, [...fieldKeys.filter((key) => key !== 'overrides'), 'custom']);
+  only(defaults, [...nativeFields, 'custom']);
   const { custom = {}, ...values } = defaults;
   only(custom, ['thresholdsStyle']);
   const entries = Object.entries(values);

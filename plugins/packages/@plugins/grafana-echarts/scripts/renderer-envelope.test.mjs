@@ -546,7 +546,7 @@ test('standard mappings, per-field ranges and missing values work as defaults or
   ];
   const configs = (values) => [values, { overrides: [{ field: 'Search', ...values }] }];
   const input = (fields, vizType = 'stat') => ({ ...resource, spec: { vizType, ...fields } });
-  for (const fieldConfig of configs({ fieldMinMax: true, noValue: 'N/A', mappings })) {
+  for (const fieldConfig of configs({ domain: { infer: 'perField' }, noValue: 'N/A', mappings })) {
     const render = withEnvelope((_, { panel }) => {
       assert.deepEqual(fromGrafanaFieldConfig(panel.fieldConfig), fieldConfig);
       return { update: () => assert.fail('unexpected update') };
@@ -556,7 +556,14 @@ test('standard mappings, per-field ranges and missing values work as defaults or
       assert.throws(() => chart.update(context, input(fieldConfig, type)), /noValue/);
     }
     for (const invalid of [
-      { fieldMinMax: 'true' },
+      { fieldMinMax: true },
+      { min: 0 },
+      { max: 100 },
+      { domain: {} },
+      { domain: { infer: 'field' } },
+      { domain: { min: '0' } },
+      { domain: { max: null } },
+      { domain: { scope: 'shared' } },
       { noValue: false },
       { mappings: {} },
       { mappings: [{ type: 'value', options: { 0: 'Offline' } }] },
@@ -762,4 +769,41 @@ test('percentage thresholds use fractions in defaults and overrides, including G
   for (const value of [80, -0.1, 1.1]) {
     assert.throws(() => resolve(value), TypeError);
   }
+});
+
+test('map explicit field bounds and inference independently without changing scale settings', () => {
+  const resolve = (spec) =>
+    withEnvelope((_, { panel }) => panel)(null, { ...resource, spec: { vizType: 'line', ...spec } }, context);
+  const fields = {
+    domain: { min: 0, infer: 'perField' },
+    overrides: [
+      { field: 'Search', domain: { max: 500, infer: 'shared' } },
+      { field: 'Checkout', domain: { min: -10 } },
+    ],
+  };
+  const before = structuredClone(fields);
+  const { fieldConfig } = resolve(fields);
+  assert.deepEqual(fieldConfig, {
+    defaults: { min: 0, fieldMinMax: true },
+    overrides: [
+      {
+        matcher: { id: 'byName', options: 'Search' },
+        properties: [
+          { id: 'max', value: 500 },
+          { id: 'fieldMinMax', value: false },
+        ],
+      },
+      { matcher: { id: 'byName', options: 'Checkout' }, properties: [{ id: 'min', value: -10 }] },
+    ],
+  });
+  assert.deepEqual(fromGrafanaFieldConfig(fieldConfig), before);
+  assert.deepEqual(fields, before);
+  assert.deepEqual(resolve({ domain: { min: 0, max: 100 }, scales: { y: { softMax: 90 } } }).fieldConfig.defaults, {
+    min: 0,
+    max: 100,
+    custom: { axisSoftMax: 90 },
+  });
+  assert.deepEqual(fromGrafanaFieldConfig({ defaults: { fieldMinMax: false } }), { domain: { infer: 'shared' } });
+  assert.throws(() => fromGrafanaFieldConfig({ defaults: { fieldMinMax: 'false' } }), TypeError);
+  assert.throws(() => fromGrafanaFieldConfig({ defaults: { domain: { min: 0 } } }), TypeError);
 });

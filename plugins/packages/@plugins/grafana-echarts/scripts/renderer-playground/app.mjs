@@ -28,6 +28,9 @@ function sample(node, key) {
   if (key === 'options' && node.props && Object.keys(node.props).length === 1) {
     return { [Object.keys(node.props)[0]]: {} };
   }
+  if (key === 'domain') {
+    return { infer: 'shared' };
+  }
   if (key === 'noValue') {
     return 'N/A';
   }
