@@ -14,6 +14,10 @@ import { type BrushAreaParam } from 'echarts/types/src/component/brush/BrushMode
 // https://echarts.apache.org/en/option.html#brush
 
 export type BrushEndEvent = { areas: BrushAreaParam[] };
+
+export const isBrushEvent = (event: unknown): event is BrushEndEvent =>
+  event != null && typeof event === 'object' && 'areas' in event && Array.isArray(event.areas);
+
 /**
  * ECharts `brush` config bound to the primary time x-axis. `lineX` selects a
  * time span across the full height; `removeOnClick` discards a stray click.

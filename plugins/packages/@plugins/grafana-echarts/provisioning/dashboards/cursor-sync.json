@@ -11,7 +11,7 @@
       "gridPos": { "x": 0, "y": 0, "w": 24, "h": 3 },
       "options": {
         "mode": "markdown",
-        "content": "Hover a panel: each other panel shows the crosshair at that time, and with **Shared tooltip** also the tooltip of that time (All rows, as core). Ctrl+O (Cmd+O on macOS) changes the dashboard **Graph tooltip**: Default, Shared crosshair, Shared tooltip."
+        "content": "Hover a panel: each other panel shows the crosshair at that time, and with **Shared tooltip** also the tooltip of that time (All rows, as core). A drag on an ECharts panel shows its range on the other ECharts panels. Ctrl+O (Cmd+O on macOS) changes the dashboard **Graph tooltip**: Default, Shared crosshair, Shared tooltip."
       }
     },
     {

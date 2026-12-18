@@ -1,5 +1,5 @@
 import type BrushModel from 'echarts/types/src/component/brush/BrushModel';
-import { brushEndToTimeRange } from 'lib/echarts/timeBrush';
+import { brushEndToTimeRange, isBrushEvent } from 'lib/echarts/timeBrush';
 
 describe('brushEndToTimeRange', () => {
   it('maps a lineX selection to an absolute time range', () => {
@@ -100,5 +100,16 @@ describe('brushEndToTimeRange', () => {
 
       expect(brushEndToTimeRange(event, { type: 'category', data: ['alpha', 'beta'] })).toBeNull();
     });
+  });
+});
+
+describe('isBrushEvent', () => {
+  it('is true only for an event with a list of areas', () => {
+    expect(isBrushEvent({ areas: [] })).toBe(true);
+    expect(isBrushEvent({ areas: [{ coordRange: [1000, 5000] }] })).toBe(true);
+    expect(isBrushEvent({ areas: {} })).toBe(false);
+    expect(isBrushEvent({})).toBe(false);
+    expect(isBrushEvent(null)).toBe(false);
+    expect(isBrushEvent('brush')).toBe(false);
   });
 });

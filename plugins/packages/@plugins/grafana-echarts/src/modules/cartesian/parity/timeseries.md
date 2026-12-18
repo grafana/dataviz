@@ -206,8 +206,10 @@ byValue + bySeries).
   - The panel draws no horizontal line for the time of another panel. Core draws it at the height of the pointer
     for another core panel, and at half of the plot height for a time from the bus (`EventBusPlugin`). The hover
     event of core gives the height in `point.panelRelY`.
-  - A drag does not sync. Core shows the selected band on the other core panels through the cursor sync of uPlot,
-    not through the event bus. The zoom after the drag changes all panels.
+  - A drag shows its range on the other ECharts panels until the release, in the style of the core range. The panel
+    publishes the range as a `DataSelectEvent` on the panel event bus. Core sends its range through the cursor sync
+    of uPlot and does not read this event, so the range does not show between core and ECharts panels. The zoom
+    after the drag changes all panels.
   - The line follows a core panel at most 10 times in each second, from point to point: core publishes through
     `throttle(..., 100)`, with the time of the nearest point.
   - uPlot keeps the last pointer event of a core panel (`cursor.event`), and core does not reset it for a time from

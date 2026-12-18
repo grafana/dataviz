@@ -41,7 +41,7 @@ import { TimeZoomOutContext } from './TimeZoomOutContext';
 import { ChartInitContext } from './chartInitContext';
 import { type ReplacedChartState, readReplacedChartState, useChartOption } from './hooks/useChartOption';
 import { useChartResize } from './hooks/useChartResize';
-import { CURSOR_SYNC_LINE_STYLE, useCursorSync } from './hooks/useCursorSync';
+import { CURSOR_SYNC_LINE_STYLE, cursorSyncSelectionStyle, useCursorSync } from './hooks/useCursorSync';
 import { useGutterSync } from './hooks/useGutterSync';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useRelationsPersistence } from './hooks/useRelationsPersistence';
@@ -274,7 +274,8 @@ export const EChart: React.FC<Props> = ({
     [chartContext, timeAxis]
   );
   const cursorSyncLineRef = useRef<HTMLDivElement>(null);
-  useCursorSync(syncedTooltip ? chart : null, panelDOMRef, cursorSyncLineRef, {
+  const cursorSyncSelectionRef = useRef<HTMLDivElement>(null);
+  useCursorSync(syncedTooltip ? chart : null, panelDOMRef, cursorSyncLineRef, cursorSyncSelectionRef, {
     tooltip: { state: tooltipState, showSynced, hideSynced },
     syncedTooltip,
     showTooltip: tooltipMode !== TooltipDisplayMode.None,
@@ -458,6 +459,13 @@ export const EChart: React.FC<Props> = ({
           ref={cursorSyncLineRef}
           style={{ ...CURSOR_SYNC_LINE_STYLE, left: gutter.left }}
           data-testid="cursor-sync-line"
+        />
+      )}
+      {syncedTooltip && (
+        <div
+          ref={cursorSyncSelectionRef}
+          style={{ ...cursorSyncSelectionStyle(chartContext.theme), left: gutter.left }}
+          data-testid="cursor-sync-selection"
         />
       )}
       {!isPreview && (

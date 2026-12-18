@@ -1,4 +1,11 @@
-import { type BusEvent, DataHoverClearEvent, DataHoverEvent, type EventBus } from '@grafana/data';
+import {
+  type AbsoluteTimeRange,
+  type BusEvent,
+  DataHoverClearEvent,
+  DataHoverEvent,
+  DataSelectEvent,
+  type EventBus,
+} from '@grafana/data';
 import { DashboardCursorSync } from '@grafana/schema';
 
 // The shared crosshair and the shared tooltip of the dashboard (Graph tooltip). A panel publishes the time under the
@@ -12,6 +19,7 @@ export interface CursorSyncHandlers {
   hover: (time: number, sync: DashboardCursorSync) => void;
   /** Removes the time of another panel. */
   clear: () => void;
+  select: (range: AbsoluteTimeRange | null) => void;
 }
 
 export interface CursorSync {
@@ -19,6 +27,7 @@ export interface CursorSync {
   hover: (time: number) => void;
   /** Publishes that the pointer left the plot. */
   clear: () => void;
+  select: (range: AbsoluteTimeRange | null) => void;
   /** Gives the last time of another panel to `hover` of the handlers again, if no clear ended it. */
   replay: () => void;
   dispose: () => void;
@@ -39,6 +48,8 @@ function plotUnderPointer(): Element | undefined {
   return [...document.getElementsByClassName('u-over')].find((plot) => plot.matches(':hover'));
 }
 
+const isTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+
 export function connectCursorSync(
   eventBus: EventBus,
   getSync: () => DashboardCursorSync,
@@ -55,6 +66,9 @@ export function connectCursorSync(
   let pending: number | null = null;
   let published = false;
   let repeat: ReturnType<typeof setTimeout> | undefined;
+  let selection: { origin: BusEvent['origin']; range: AbsoluteTimeRange } | null = null;
+  let pendingRange: AbsoluteTimeRange | null = null;
+  let selected = false;
 
   const isOwn = (event: BusEvent) => own.has(event) || event.origin === eventBus;
 
@@ -70,6 +84,12 @@ export function connectCursorSync(
       published = true;
       clearTimeout(repeat);
       publish(new DataHoverEvent({ point: { time: pending } }));
+      pending = null;
+    }
+    if (pendingRange != null) {
+      selected = true;
+      publish(new DataSelectEvent({ point: { time: pendingRange.to }, down: { time: pendingRange.from } }));
+      pendingRange = null;
     }
   };
 
@@ -83,13 +103,24 @@ export function connectCursorSync(
   };
 
   const clear = () => {
-    cancelAnimationFrame(frame);
-    frame = 0;
     pending = null;
     if (published) {
       published = false;
       publish(new DataHoverClearEvent());
       repeat = setTimeout(repeatClear, CLEAR_REPEAT_MS, CLEAR_REPEATS);
+    }
+  };
+
+  const select = (range: AbsoluteTimeRange | null) => {
+    if (range != null && getSync() !== DashboardCursorSync.Off) {
+      pendingRange = range;
+      frame ||= requestAnimationFrame(flush);
+      return;
+    }
+    pendingRange = null;
+    if (selected) {
+      selected = false;
+      publish(new DataSelectEvent({ point: { time: null } }));
     }
   };
 
@@ -138,6 +169,21 @@ export function connectCursorSync(
     }
   });
 
+  const selects = eventBus.getStream(DataSelectEvent).subscribe((event) => {
+    if (isOwn(event)) {
+      return;
+    }
+    const from = event.payload?.down?.time;
+    const to = event.payload?.point?.time;
+    if (isTime(from) && isTime(to) && getSync() !== DashboardCursorSync.Off) {
+      selection = { origin: event.origin, range: { from: Math.min(from, to), to: Math.max(from, to) } };
+      handlers.select(selection.range);
+    } else if (selection != null && selection.origin === event.origin) {
+      selection = null;
+      handlers.select(null);
+    }
+  });
+
   return {
     hover: (time) => {
       if (getSync() === DashboardCursorSync.Off) {
@@ -147,8 +193,16 @@ export function connectCursorSync(
       frame ||= requestAnimationFrame(flush);
     },
     clear,
+    select,
     // The same rules as for a new hover: the dashboard setting can change, and the pointer can leave the uPlot plot.
     replay: () => {
+      if (selection != null && getSync() === DashboardCursorSync.Off) {
+        selection = null;
+        handlers.select(null);
+      }
+      if (selection != null) {
+        handlers.select(selection.range);
+      }
       if (source == null) {
         return;
       }
@@ -162,8 +216,10 @@ export function connectCursorSync(
     },
     dispose: () => {
       clear();
+      select(null);
       hovers.unsubscribe();
       clears.unsubscribe();
+      selects.unsubscribe();
     },
   };
 }

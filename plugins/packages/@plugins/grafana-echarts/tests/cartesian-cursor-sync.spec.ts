@@ -16,6 +16,7 @@ const AFTER_THROTTLE_MS = 300;
 /** The vertical cursor of a core panel. uPlot adds the class `u-off` when the cursor is not on the plot. */
 const coreCursor = (panel: Locator) => panel.locator('.u-cursor-x');
 const syncLine = (panel: Locator) => panel.locator('[data-testid="cursor-sync-line"]');
+const syncBand = (panel: Locator) => panel.locator('[data-testid="cursor-sync-selection"]');
 
 // The pointer goes to the middle of the plot and moves on for some frames, as a user moves it. After a hover of a
 // core panel, the first time from the bus hides the cursor of the core panels until a later move: see "Notes / gaps"
@@ -133,6 +134,54 @@ test('the crosshair is at the x of the pointer in a panel with an aligned plot',
   const x = await hover(page, long.locator('canvas').first());
   await expect(syncLine(short)).toBeVisible();
   await expect.poll(async () => Math.abs(((await syncLine(short).boundingBox())?.x ?? 0) - x)).toBeLessThanOrEqual(1);
+});
+
+test('a drag on the ECharts line draws its range on the other ECharts panels, and a release outside removes it', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 1500 });
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { echarts } = await panelsOf(dashboardPage);
+  const others = ['echarts: bars (All)', 'echarts: Heatmap (Single)'].map(
+    (title) => dashboardPage.getPanelByTitle(title).locator
+  );
+  for (const panel of others) {
+    await expect(panel.locator('canvas').first()).toBeVisible();
+  }
+  const lineX = async (panel: Locator) => (await syncLine(panel).boundingBox())?.x ?? NaN;
+  const bandOf = async (panel: Locator) => {
+    const box = await syncBand(panel).boundingBox();
+    return { left: box?.x ?? NaN, right: (box?.x ?? NaN) + (box?.width ?? NaN) };
+  };
+  const box = (await echarts.locator('canvas').first().boundingBox())!;
+  const x = box.x + box.width * 0.3;
+  const y = box.y + box.height / 2;
+
+  await page.mouse.move(x, y, { steps: 5 });
+  for (const panel of others) {
+    await expect(syncLine(panel)).toBeVisible();
+  }
+  const pressed = await Promise.all(others.map(lineX));
+  await page.mouse.down();
+  await page.mouse.move(x + 120, y, { steps: 10 });
+
+  for (const [i, panel] of others.entries()) {
+    await expect(syncBand(panel)).toBeVisible();
+    await expect.poll(async () => Math.abs((await bandOf(panel)).left - pressed[i])).toBeLessThanOrEqual(1);
+    await expect.poll(async () => Math.abs((await bandOf(panel)).right - (await lineX(panel)))).toBeLessThanOrEqual(1);
+  }
+
+  await page.mouse.move(box.x - 40, y, { steps: 5 });
+  await page.mouse.move(0, 0, { steps: 5 });
+  for (const panel of others) {
+    await expect(syncBand(panel)).toBeVisible();
+  }
+  await page.mouse.up();
+  for (const panel of others) {
+    await expect(syncBand(panel)).toBeHidden();
+  }
 });
 
 test.describe('touch', () => {

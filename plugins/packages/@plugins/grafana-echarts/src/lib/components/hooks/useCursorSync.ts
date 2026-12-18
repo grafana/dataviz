@@ -1,7 +1,9 @@
+import { type AbsoluteTimeRange, colorManipulator, type GrafanaTheme2 } from '@grafana/data';
 import { DashboardCursorSync } from '@grafana/schema';
 import { usePanelContext } from '@grafana/ui';
 import { timeAtPixel } from 'lib/echarts/annotationGestures';
 import { type EChartsType } from 'lib/echarts/echarts';
+import { brushEndToTimeRange, isBrushEvent } from 'lib/echarts/timeBrush';
 import { CROSSHAIR_COLOR } from 'lib/echarts/tooltip/option';
 import { type SyncedTooltip } from 'lib/echarts/tooltip/types';
 import { readGridRect } from 'lib/echarts/touchNav';
@@ -25,6 +27,16 @@ export const CURSOR_SYNC_LINE_STYLE: CSSProperties = {
   backgroundImage: `repeating-linear-gradient(to bottom, ${CROSSHAIR_COLOR} 0 4px, transparent 4px 6px)`,
 };
 
+export const cursorSyncSelectionStyle = (theme: GrafanaTheme2): CSSProperties => ({
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  display: 'none',
+  pointerEvents: 'none',
+  backgroundColor: colorManipulator.alpha(theme.colors.text.primary, 0.2),
+  boxShadow: `inset 0 0 0 1px ${theme.colors.text.secondary}`,
+});
+
 interface Options {
   tooltip: Pick<EChartsTooltipController, 'state' | 'showSynced' | 'hideSynced'>;
   syncedTooltip?: SyncedTooltip;
@@ -45,6 +57,7 @@ export function useCursorSync(
   chart: EChartsType | null,
   containerRef: RefObject<HTMLElement | null>,
   lineRef: RefObject<HTMLElement | null>,
+  selectionRef: RefObject<HTMLElement | null>,
   { tooltip, syncedTooltip, showTooltip, chartLeft, width, height }: Options
 ): void {
   const { eventBus, sync } = usePanelContext();
@@ -72,8 +85,9 @@ export function useCursorSync(
 
   useEffect(() => {
     const line = lineRef.current;
+    const band = selectionRef.current;
     const container = containerRef.current;
-    if (!chart || !line || !container || eventBus == null) {
+    if (!chart || !line || !band || !container || eventBus == null) {
       return;
     }
     // https://echarts.apache.org/en/api.html#echartsInstance.getZr
@@ -122,9 +136,31 @@ export function useCursorSync(
       }
     };
 
+    const showSelection = (range: AbsoluteTimeRange | null) => {
+      band.style.display = 'none';
+      const rect = range == null ? null : readGridRect(chart);
+      if (range == null || rect == null) {
+        return;
+      }
+      const toX = (time: number) =>
+        Math.min(
+          Math.max(Math.round(Number(chart.convertToPixel({ xAxisIndex: 0 }, time))), rect.x),
+          rect.x + rect.width
+        );
+      const left = toX(range.from);
+      const width = toX(range.to) - left;
+      if (width > 0) {
+        band.style.width = `${width}px`;
+        band.style.height = `${rect.height}px`;
+        band.style.transform = `translate(${left}px, ${rect.y}px)`;
+        band.style.display = 'block';
+      }
+    };
+
     const cursorSync = connectCursorSync(eventBus, () => latest.current.sync?.() ?? DashboardCursorSync.Off, {
       hover: show,
       clear: hide,
+      select: showSelection,
     });
 
     const publish = () => {
@@ -172,23 +208,43 @@ export function useCursorSync(
         latest.current.tooltip.hideSynced();
       }
     };
+    let pressed = false;
+    const onPress = () => {
+      pressed = true;
+    };
+    const onRelease = () => {
+      pressed = false;
+      cursorSync.select(null);
+    };
+    const onBrush = (event: unknown) =>
+      cursorSync.select(pressed && isBrushEvent(event) && event.areas.length > 0 ? brushEndToTimeRange(event) : null);
+    const onBrushReset = () => cursorSync.select(null);
 
     zr.on('mousemove', onMove);
+    zr.on('mousedown', onPress);
     zr.on('globalout', onOut);
+    chart.on('brush', onBrush);
+    chart.on('globalCursorTaken', onBrushReset);
     container.addEventListener('touchend', onTouchEnd, true);
     container.addEventListener('touchcancel', onTouchEnd, true);
     window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('pointerup', onRelease, true);
     return () => {
       if (!chart.isDisposed()) {
         zr.off('mousemove', onMove);
+        zr.off('mousedown', onPress);
         zr.off('globalout', onOut);
+        chart.off('brush', onBrush);
+        chart.off('globalCursorTaken', onBrushReset);
       }
       container.removeEventListener('touchend', onTouchEnd, true);
       container.removeEventListener('touchcancel', onTouchEnd, true);
       window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('pointerup', onRelease, true);
       cursorSync.dispose();
       connection.current = null;
       hide();
+      showSelection(null);
     };
-  }, [chart, containerRef, eventBus, lineRef]);
+  }, [chart, containerRef, eventBus, lineRef, selectionRef]);
 }

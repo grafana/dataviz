@@ -1,8 +1,10 @@
 import {
+  type AbsoluteTimeRange,
   type BusEvent,
   type DataFrame,
   DataHoverClearEvent,
   DataHoverEvent,
+  DataSelectEvent,
   dateTime,
   type EventBus,
   EventBusSrv,
@@ -76,9 +78,22 @@ const renderSynced = async (
       published.push({ type: 'clear' });
     }
   });
+  const selections: Array<AbsoluteTimeRange | null> = [];
+  root.subscribe(DataSelectEvent, ({ payload, origin }) => {
+    if (origin === eventBus) {
+      const from = payload.down?.time;
+      const to = payload.point.time;
+      selections.push(from != null && to != null ? { from, to } : null);
+    }
+  });
   const panelContext: Partial<PanelContext> = { eventsScope: 'test', eventBus, sync: () => sync };
-  const ui = (frames: DataFrame[], timeRange: TimeRange, size?: { width: number; height: number }) => (
-    <PanelContextProvider value={panelContext as PanelContext}>
+  const ui = (
+    frames: DataFrame[],
+    timeRange: TimeRange,
+    size?: { width: number; height: number },
+    context: Partial<PanelContext> = panelContext
+  ) => (
+    <PanelContextProvider value={context as PanelContext}>
       {getComponent(
         frames,
         panel.seriesType,
@@ -99,7 +114,11 @@ const renderSynced = async (
     rerender(ui(frames, timeRange, size));
     await act(settle);
   };
-  return { chart, other, published, refresh };
+  const rebind = async (bus: EventBus) => {
+    rerender(ui(panel.frames, defaultTimeRange, undefined, { ...panelContext, eventBus: bus }));
+    await act(settle);
+  };
+  return { chart, other, published, selections, refresh, rebind };
 };
 
 const publish = async (bus: EventBus, event: BusEvent) => {
@@ -149,6 +168,23 @@ const alignPlot = async (bus: EventBus, gutter: Gutter) => {
   await publish(bus, new GutterEvent({ id: 'other', x: 0, width: panelWidth, ...gutter }));
   await act(settle);
 };
+const band = () => screen.getByTestId('cursor-sync-selection');
+const selectAt = (from: number, to: number) => new DataSelectEvent({ point: { time: to }, down: { time: from } });
+const rangeOf = (chart: EChartsType, fromX: number, toX: number) => ({
+  from: Math.round(timeOf(chart, fromX)),
+  to: Math.round(timeOf(chart, toX)),
+});
+const press = async (chart: EChartsType, fromX: number, toX: number, y: number) => {
+  await dispatch(chart, 'mousemove', fromX, y);
+  await dispatch(chart, 'mousedown', fromX, y);
+  await dispatch(chart, 'mousemove', (fromX + toX) / 2, y);
+  await dispatch(chart, 'mousemove', toX, y);
+};
+const releaseOutside = () =>
+  act(async () => {
+    window.dispatchEvent(new Event('pointerup'));
+    await settle();
+  });
 
 describe('shared crosshair and shared tooltip between panels', () => {
   it('publishes the time under the pointer, and a clear when the pointer leaves the chart', async () => {
@@ -411,5 +447,110 @@ describe('shared crosshair and shared tooltip between panels', () => {
     );
 
     expect(content?.style.maxHeight).toBe('40px');
+  });
+
+  describe('drag selection', () => {
+    it('publishes the range of a drag of the time brush, and an empty selection at the release', async () => {
+      const { chart, selections } = await renderSynced(DashboardCursorSync.Crosshair);
+      const [x1, y] = pointOf(chart, times[0], 20);
+      const [x2] = pointOf(chart, times[1], 20);
+      await press(chart, x1, x2, y);
+      expect(selections.at(-1)).toEqual(rangeOf(chart, x1, x2));
+
+      await dispatch(chart, 'mouseup', x2, y);
+      expect(selections.at(-1)).toBeNull();
+      expect(selections.slice(0, -1).every((range) => range?.from === rangeOf(chart, x1, x2).from)).toBe(true);
+    });
+
+    it('draws the range of another panel at its times on the plot, also under its own pointer, until the range ends', async () => {
+      const { chart, other } = await renderSynced(DashboardCursorSync.Tooltip);
+      const plot = plotOf(chart);
+      await publish(other, selectAt(times[2], times[0]));
+      const left = Math.round(xOf(chart, times[0]));
+
+      expect(band().style.display).toBe('block');
+      expect(band().style.transform).toBe(`translate(${left}px, ${plot.y}px)`);
+      expect(band().style.width).toBe(`${Math.round(xOf(chart, times[2])) - left}px`);
+      expect(band().style.height).toBe(`${plot.height}px`);
+
+      const [x, y] = pointOf(chart, times[1], 20);
+      await dispatch(chart, 'mousemove', x, y);
+      await publish(other, new DataHoverClearEvent());
+      expect(band().style.display).toBe('block');
+
+      await publish(other, new DataSelectEvent({ point: { time: null } }));
+      expect(band().style.display).toBe('none');
+    });
+
+    it('clips the band to the plot, and draws no band for a range out of the time axis', async () => {
+      const { chart, other } = await renderSynced(DashboardCursorSync.Crosshair);
+      const plot = plotOf(chart);
+      await publish(other, selectAt(from - step, times[1]));
+
+      expect(band().style.transform).toBe(`translate(${plot.x}px, ${plot.y}px)`);
+      expect(band().style.width).toBe(`${Math.round(xOf(chart, times[1])) - plot.x}px`);
+
+      await publish(other, selectAt(to + step, to + 2 * step));
+      expect(band().style.display).toBe('none');
+    });
+
+    it('draws the range of another panel again after new data, on the new time axis', async () => {
+      const { chart, other, refresh } = await renderSynced(DashboardCursorSync.Crosshair);
+      await publish(other, selectAt(times[1], times[2]));
+      const before = Math.round(xOf(chart, times[1]));
+      await refresh([cpuAndMem([11, 21, 31], [41, 51, 61])], movedRange);
+      const after = Math.round(xOf(chart, times[1]));
+
+      expect(after).not.toBe(before);
+      expect(band().style.display).toBe('block');
+      expect(band().style.transform).toContain(`translate(${after}px`);
+    });
+
+    it('neither publishes nor draws a range when the dashboard does not share the crosshair', async () => {
+      const { chart, other, selections } = await renderSynced(DashboardCursorSync.Off);
+      const [x1, y] = pointOf(chart, times[0], 20);
+      const [x2] = pointOf(chart, times[1], 20);
+      await press(chart, x1, x2, y);
+      await dispatch(chart, 'mouseup', x2, y);
+      await publish(other, selectAt(times[0], times[2]));
+
+      expect(selections).toEqual([]);
+      expect(band().style.display).toBe('none');
+    });
+
+    it('ends the range at a release that the chart does not see, and publishes no range of the brush after it', async () => {
+      const { chart, selections } = await renderSynced(DashboardCursorSync.Crosshair);
+      const [x1, y] = pointOf(chart, times[0], 20);
+      const [x2] = pointOf(chart, times[1], 20);
+      const [x3] = pointOf(chart, times[2], 20);
+      await press(chart, x1, x2, y);
+      await releaseOutside();
+      expect(selections.at(-1)).toBeNull();
+      const count = selections.length;
+
+      await dispatch(chart, 'mousemove', x3, y);
+      expect(selections).toHaveLength(count);
+    });
+
+    it('removes the line and the band of another panel when the panel gets a new event bus', async () => {
+      const { other, rebind } = await renderSynced(DashboardCursorSync.Crosshair);
+      await publish(other, hoverAt(times[1]));
+      await publish(other, selectAt(times[0], times[2]));
+      await rebind(new EventBusSrv().newScopedBus('panel', { onlyLocal: false }));
+
+      expect(crosshair().style.display).toBe('none');
+      expect(band().style.display).toBe('none');
+    });
+
+    it('ends the range when new data ends the drag of the time brush', async () => {
+      const { chart, selections, refresh } = await renderSynced(DashboardCursorSync.Crosshair);
+      const [x1, y] = pointOf(chart, times[0], 20);
+      const [x2] = pointOf(chart, times[1], 20);
+      await press(chart, x1, x2, y);
+      expect(selections.at(-1)).toEqual(rangeOf(chart, x1, x2));
+
+      await refresh([cpuAndMem([11, 21, 31], [41, 51, 61])], defaultTimeRange);
+      expect(selections.at(-1)).toBeNull();
+    });
   });
 });
