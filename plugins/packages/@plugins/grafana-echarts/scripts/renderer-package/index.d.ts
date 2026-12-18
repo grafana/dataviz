@@ -1,3 +1,4 @@
+import type { DataFrame } from '@grafana/data';
 import type { Notice, RenderHandle as ContractHandle, RenderOptions } from './renderer.js';
 
 export { version, optionalControls } from './renderer.js';
@@ -29,8 +30,9 @@ export interface RenderContext {
   /** Absolute bounds and capture time in Unix milliseconds. */
   timeRange: { from: number; to: number };
   capturedAt: number;
-  /** Grafana JSON frames and errors keyed by query reference ID. */
-  results: Record<string, { frames?: readonly unknown[]; error?: string; status?: number }>;
+  data: DataFrame[];
+  /** Query failures keyed by reference ID, including queries without frames. */
+  errors?: Record<string, string>;
   theme?: 'light' | 'dark';
   timeZone?: string;
   notices?: Notice[];

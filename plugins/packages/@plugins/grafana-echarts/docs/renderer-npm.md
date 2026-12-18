@@ -31,10 +31,16 @@ export function mountChart(element, panel, context) {
 }
 ```
 
-Pass `{ timeRange: { from, to }, capturedAt, results }` as the context.
-Use Unix milliseconds for all three timestamps. Key results by query ID,
-for example `{ A: { frames: [frame] } }` with a Grafana JSON frame.
-The context also accepts `theme`, `timeZone`, and `notices`.
+Pass `{ timeRange: { from, to }, capturedAt, data }` as the context.
+Use Unix milliseconds for all three timestamps. Set `data` to a Grafana
+[`DataFrame[]`](https://grafana.com/developers/plugin-tools/key-concepts/data-frames).
+For example, use `data: panelData.series`. Give each frame a `refId` for
+panels with multiple targets. Without a frame ID, the renderer uses the
+only target's ID or `A` when there are no targets.
+
+Use `data: []` for no frames. Pass query failures separately, for example
+`errors: { B: 'Query timed out' }`. The context also accepts `theme`,
+`timeZone`, and `notices`.
 
 Call `chart.update(nextContext)` with a complete new snapshot on refresh.
 Use `chart.update(nextContext, nextResource)` to replace the saved panel too.

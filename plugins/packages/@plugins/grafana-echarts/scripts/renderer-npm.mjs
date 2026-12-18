@@ -19,6 +19,15 @@ for (const file of RELEASE_FILES) {
 for (const file of ['index.js', 'index.d.ts', 'envelope.mjs']) {
   copyFileSync(join('scripts/renderer-package', file), join(out, file));
 }
+// Standalone consumers can supply plain frames without installing Grafana type dependencies.
+const declarations = readFileSync(join(out, 'index.d.ts'), 'utf8');
+writeFileSync(
+  join(out, 'standalone.d.ts'),
+  declarations.replace(
+    "import type { DataFrame } from '@grafana/data';",
+    readFileSync('scripts/renderer-package/frame.d.ts', 'utf8')
+  )
+);
 copyFileSync('docs/renderer-npm.md', join(out, 'README.md'));
 
 const pkg = {
@@ -31,7 +40,7 @@ const pkg = {
   exports: {
     ...assets,
     '.': { types: './index.d.ts', import: './index.js' },
-    './standalone': { types: './index.d.ts', import: './standalone.js' },
+    './standalone': { types: './standalone.d.ts', import: './standalone.js' },
     './chart-options.json': './chart-options.json',
   },
   peerDependencies,

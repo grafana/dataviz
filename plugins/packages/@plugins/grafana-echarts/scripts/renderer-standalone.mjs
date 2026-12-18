@@ -1,3 +1,4 @@
+import { dataFrameToJSON } from '@grafana/data';
 import { cacheStore } from 'react-inlinesvg';
 import icons from '../dist-renderer/icons.json';
 
@@ -5,7 +6,7 @@ import { render as draw } from '../dist-renderer/renderer.js';
 import { withEnvelope } from './renderer-package/envelope.mjs';
 
 export { version, optionalControls } from '../dist-renderer/renderer.js';
-export const render = withEnvelope(draw);
+export const render = withEnvelope(draw, dataFrameToJSON);
 
 // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/Icon/utils.ts
 for (const [key, content] of Object.entries(icons)) {

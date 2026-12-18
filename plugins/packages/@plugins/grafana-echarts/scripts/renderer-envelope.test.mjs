@@ -12,7 +12,8 @@ const resource = {
 const context = {
   timeRange: { from: 100, to: 200 },
   capturedAt: 201,
-  results: { A: { frames: [] }, B: { error: 'failed' } },
+  data: [],
+  errors: { B: 'failed' },
   theme: 'light',
   timeZone: 'UTC',
   notices: [],
@@ -25,7 +26,7 @@ test('map a saved panel and live context to the contract without accepting versi
     assert.deepEqual(spec, {
       specVersion: 1,
       panel: resource.spec,
-      data: { range: context.timeRange, capturedAt: 201, results: context.results },
+      data: { range: context.timeRange, capturedAt: 201, results: { B: { error: 'failed' } } },
       theme: 'light',
       timeZone: 'UTC',
       notices: [],
@@ -39,7 +40,7 @@ test('refresh data independently and retain a replacement panel across updates',
   const calls = [];
   const render = withEnvelope(() => ({ update: (spec) => calls.push(spec) }));
   const chart = render(null, resource, context);
-  const next = { ...context, timeRange: { from: 200, to: 300 }, capturedAt: 301, results: {} };
+  const next = { ...context, timeRange: { from: 200, to: 300 }, capturedAt: 301, errors: {} };
   chart.update(next);
   const replacement = { ...resource, spec: { type: 'table' } };
   chart.update(next, replacement);
@@ -66,4 +67,34 @@ test('reject invalid resources before rendering or changing the current chart', 
     assert.throws(() => render(null, input, context), TypeError);
     assert.throws(() => chart.update(context, input), TypeError);
   }
+});
+
+test('group frames by query and preserve failures with and without frames', () => {
+  const calls = [];
+  const render = withEnvelope(
+    (_, spec) => {
+      calls.push(spec.data.results);
+      return { update: (next) => calls.push(next.data.results) };
+    },
+    (frame) => frame.name
+  );
+  const data = [{ name: 'one' }, { refId: 'B', name: 'two' }, { name: 'three' }];
+  const chart = render(null, resource, { ...context, data });
+  assert.deepEqual(calls[0], { A: { frames: ['one', 'three'] }, B: { frames: ['two'], error: 'failed' } });
+  const panel = { ...resource, spec: { type: 'line', targets: [{ refId: 'X' }] } };
+  chart.update({ ...context, data: [data[0]] }, panel);
+  assert.deepEqual(calls[1], { X: { frames: ['one'] }, B: { error: 'failed' } });
+  assert.throws(
+    () =>
+      chart.update(
+        { ...context, data },
+        {
+          ...panel,
+          spec: { type: 'line', targets: [{ refId: 'A' }, { refId: 'B' }] },
+        }
+      ),
+    /refId/
+  );
+  assert.throws(() => chart.update({ ...context, data: undefined }), /DataFrames/);
+  assert.equal(calls.length, 2);
 });
