@@ -71,6 +71,12 @@ Try this `spec` with the service traffic example.
 
 Defaults and overrides accept `unit`, `decimals` (0–15), `domain`, `color`, `thresholds`, and `mappings`. Use `noValue` for missing values except on graph, Sankey and chord charts. Mappings support exact values, ranges, regular expressions and special values.
 
+Set `color` on the spec or a field override. The preview exposes these schemes without requiring a Grafana feature flag.
+
+- `{"mode":"palette-categorical-next","assignment":"seriesName"}` keeps colors stable when series move. Also available are `palette-categorical-next-2`, `palette-categorical-next-3` and `palette-colorblind`. Categorical assignment accepts `seriesIndex`, `seriesName` or `value`. Value assignment hashes numeric inputs from the Grafana 13.3 color calculator into the base palette. It does not distinguish raw strings or generate extra shades.
+- `{"mode":"continuous-viridis","reverse":true}` reverses the ramp. All continuous schemes accept `reverse`, including `continuous-magma`, `continuous-plasma`, `continuous-inferno` and `continuous-cividis`.
+- For pie and donut, `{"mode":"gradient","fixedColor":"green","gradientColorTo":"red"}` assigns colors by descending slice rank, independently of display order.
+
 Use `domain.min` and `domain.max` to supply explicit bounds. For missing bounds, `domain.infer` defaults to `"shared"` across numeric fields. Choose `"perField"` for independent calculations. An override inherits each omitted setting. This controls field ranges for values such as gauge fills and colors. Fields sharing a chart axis keep that axis.
 
 ```json

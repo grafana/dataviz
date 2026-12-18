@@ -1,4 +1,5 @@
 import {
+  colorManipulator,
   type DataFrame,
   type DecimalCount,
   type Field,
@@ -119,6 +120,7 @@ function computePieSlices(
     return unique ? fieldName : undefined;
   };
 
+  const gradients = new Map<string, { from: string; to: string; indices: number[] }>();
   const slices = displays.map((display, index) => {
     const name = names[index];
     const alias = aliasFor(index);
@@ -133,6 +135,15 @@ function computePieSlices(
     const override =
       getSeriesColorOverride(fieldConfig, name, theme) ??
       (alias ? getSeriesColorOverride(fieldConfig, alias, theme) : undefined);
+    const color = display.field.color ?? fieldConfig.defaults.color;
+    if (color?.mode === 'gradient' && override === undefined && value !== undefined) {
+      const from = theme.visualization.getColorByName(color.fixedColor ?? '#73BF69');
+      const to = theme.visualization.getColorByName(color.gradientColorTo ?? '#F2495C');
+      const key = JSON.stringify([from, to]);
+      const group = gradients.get(key) ?? { from, to, indices: new Array<number>() };
+      group.indices.push(index);
+      gradients.set(key, group);
+    }
     return {
       name,
       value,
@@ -150,6 +161,32 @@ function computePieSlices(
       sourceRowIndex: display.rowIndex ?? 0,
     };
   });
+
+  // Rank independently of display order. Both the legend and arcs read these slices.
+  for (const { from, to, indices } of gradients.values()) {
+    const channels = (color: string) => {
+      const values: unknown = colorManipulator.decomposeColor(colorManipulator.asRgbString(color)).values;
+      if (!Array.isArray(values)) {
+        throw new TypeError('Invalid gradient color');
+      }
+      return values.slice(0, 3).map(Number);
+    };
+    const start = channels(from);
+    const end = channels(to);
+    indices.sort((a, b) => (slices[b].value ?? 0) - (slices[a].value ?? 0));
+    indices.forEach((index, rank) => {
+      const t = rank / Math.max(1, indices.length - 1);
+      slices[index].color =
+        '#' +
+        start
+          .map((v, i) =>
+            Math.round(v + t * (end[i] - v))
+              .toString(16)
+              .padStart(2, '0')
+          )
+          .join('');
+    });
+  }
 
   // Order the whole set (hidden included, matching core) by value. `Array.sort` is
   // stable, so `none` keeps data order and equal values keep their relative order.

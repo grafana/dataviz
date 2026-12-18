@@ -151,6 +151,17 @@ function complete(c) {
     const parent = findNodeAtLocation(tree, path);
     const keys = parent?.children?.map((n) => n.children?.[0]?.value) || [];
     for (const [k, v] of Object.entries(node.props || {})) {
+      if (node.props.fixedColor) {
+        const mode = findNodeAtLocation(tree, [...path, 'mode'])?.value;
+        if (
+          typeof mode === 'string' &&
+          ((k === 'reverse' && !mode.startsWith('continuous-')) ||
+            (k === 'assignment' && !mode.startsWith('palette-')) ||
+            (k === 'gradientColorTo' && mode !== 'gradient'))
+        ) {
+          continue;
+        }
+      }
       if (keys.includes(k) && k !== key) {
         continue;
       }

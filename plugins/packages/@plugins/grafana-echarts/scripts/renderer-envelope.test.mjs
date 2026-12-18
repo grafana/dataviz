@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { createColorResolver } from './renderer-package/colors.mjs';
 import { withEnvelope } from './renderer-package/envelope.mjs';
 
 import { fromGrafanaFieldConfig } from './renderer-package/presentation.mjs';
@@ -806,4 +807,67 @@ test('map explicit field bounds and inference independently without changing sca
   assert.deepEqual(fromGrafanaFieldConfig({ defaults: { fieldMinMax: false } }), { domain: { infer: 'shared' } });
   assert.throws(() => fromGrafanaFieldConfig({ defaults: { fieldMinMax: 'false' } }), TypeError);
   assert.throws(() => fromGrafanaFieldConfig({ defaults: { domain: { min: 0 } } }), TypeError);
+});
+
+test('restrict color settings to compatible modes and visualizations', () => {
+  const render = withEnvelope(() => ({}));
+  const draw = (color, vizType = 'line') =>
+    render(null, { ...resource, spec: { vizType, color, overrides: [{ field: 'B', color }] } }, context);
+  for (const mode of [
+    'palette-categorical-next',
+    'palette-categorical-next-2',
+    'palette-categorical-next-3',
+    'palette-colorblind',
+  ]) {
+    draw({ mode, assignment: 'seriesName' });
+    assert.throws(() => draw({ mode, reverse: true }), TypeError);
+  }
+  for (const name of ['viridis', 'magma', 'plasma', 'inferno', 'cividis']) {
+    draw({ mode: 'continuous-' + name, reverse: true });
+  }
+  const gradient = { mode: 'gradient', gradientColorTo: 'blue' };
+  draw(gradient, 'pie');
+  draw(gradient, 'donut');
+  assert.throws(() => draw(gradient), TypeError);
+  assert.throws(() => draw({ mode: 'fixed', assignment: 'value' }), TypeError);
+});
+
+test('reuse hidden calculators across updates without mutating the palette or saved settings', () => {
+  const colors = Object.freeze(['a', 'b', 'c']);
+  const base = { getColors: () => colors, getCalculator: () => (_, percent) => percent };
+  const modes = new Map([
+    ['continuous-viridis', base],
+    ['palette-colorblind', base],
+  ]);
+  const resolve = createColorResolver(
+    { getIfExists: (id) => modes.get(id), register: (item) => modes.set(item.id, item) },
+    (palette, name) => palette[name.length % palette.length]
+  );
+  const color = Object.freeze({ mode: 'continuous-viridis', reverse: true });
+  const spec = {
+    vizType: 'line',
+    color,
+    overrides: [{ field: 'B', color: { mode: 'palette-colorblind', assignment: 'seriesName' } }],
+  };
+  function check({ panel }) {
+    const { defaults, overrides } = panel.fieldConfig;
+    const ramp = modes.get(defaults.color.mode);
+    assert.deepEqual(ramp.getColors(), ['c', 'b', 'a']);
+    assert.equal(ramp.getCalculator()(0, 0.25), 0.75);
+    const palette = modes.get(overrides[0].properties[0].value.mode);
+    assert.equal(palette.getCalculator({ name: 'B' })(), 'b');
+    assert.equal(palette.excludeFromPicker, true);
+  }
+  const render = withEnvelope(
+    (_, contract) => {
+      check(contract);
+      return { update: check };
+    },
+    undefined,
+    resolve
+  );
+  render(null, { ...resource, spec }, context).update(context);
+  assert.equal(modes.size, 4);
+  assert.equal(spec.color.mode, 'continuous-viridis');
+  assert.equal(spec.overrides[0].color.mode, 'palette-colorblind');
 });

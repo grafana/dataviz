@@ -112,6 +112,39 @@ for (const key of ['unit', 'decimals', 'color', 'thresholds', 'noValue', 'mappin
   }
 }
 
+const color = fieldSchema('color');
+const modes = color.properties.mode.enum;
+const colorVariant = (ids, extra = {}) => ({
+  ...color,
+  properties: { ...color.properties, mode: { enum: ids }, ...extra },
+});
+fieldDefaults.properties.color = {
+  anyOf: [
+    colorVariant(
+      [
+        ...modes.filter((id) => id.startsWith('continuous-')),
+        'continuous-viridis',
+        'continuous-magma',
+        'continuous-plasma',
+        'continuous-inferno',
+        'continuous-cividis',
+      ],
+      { reverse: { type: 'boolean' } }
+    ),
+    colorVariant(
+      [
+        ...modes.filter((id) => id.startsWith('palette-')),
+        'palette-categorical-next',
+        'palette-categorical-next-2',
+        'palette-categorical-next-3',
+        'palette-colorblind',
+      ],
+      { assignment: { enum: ['seriesIndex', 'seriesName', 'value'] } }
+    ),
+    colorVariant(modes.filter((id) => !/^(continuous|palette)-/.test(id))),
+  ],
+};
+
 // Percentage thresholds are fractions in the preview. Absolute steps stay in data units.
 fieldDefaults.properties.thresholds = {
   ...fieldDefaults.properties.thresholds,
@@ -121,6 +154,9 @@ fieldDefaults.properties.thresholds = {
 
 // Share one validator and declaration across charts with the same capabilities.
 export function presentationKey(type) {
+  if (type === 'pie' || type === 'donut') {
+    return 'Pie';
+  }
   const fields = charts[aliases[type] ?? type].fieldConfig;
   if (fields.some((item) => item.path === 'custom.thresholdsStyle.mode')) {
     return 'Guides';
@@ -134,6 +170,9 @@ export function presentationKey(type) {
 function presentationSchema(key) {
   const result = structuredClone(fieldDefaults);
   const fields = result.properties;
+  if (key === 'Pie') {
+    fields.color.anyOf.push(colorVariant(['gradient'], { gradientColorTo: { type: 'string' } }));
+  }
   if (key === 'Relations') {
     delete fields.noValue;
   }
@@ -158,7 +197,7 @@ function presentationSchema(key) {
   return result;
 }
 export const presentations = Object.fromEntries(
-  ['Guides', 'Relations', 'Series', 'Basic'].map((key) => [key, presentationSchema(key)])
+  ['Pie', 'Guides', 'Relations', 'Series', 'Basic'].map((key) => [key, presentationSchema(key)])
 );
 export const fieldKeys = Object.keys(presentations.Guides.properties);
 export const presentationFor = (type) => validatorFor(presentationKey(type));
