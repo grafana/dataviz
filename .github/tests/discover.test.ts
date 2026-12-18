@@ -64,6 +64,28 @@ describe('discover-plugins/discover.sh', () => {
 			]);
 		});
 
+		test('an explicit sourceId preserves the distribution id and build arguments', (t) => {
+			const root = tempDir(t);
+			mkPkg(root, 'pie', {
+				id: 'nested-pie-panel',
+				pluginCi: { targets: [{ id: 'piechart', sourceId: 'nested-pie-panel', script: 'build', args: ['piechart'], pluginJson: 'src/plugin.json' }] },
+			});
+			assert.deepEqual(ok(discover(root)).targets, [{ dir: join(root, 'pie'), pkg: '@t/pie', id: 'piechart', script: 'build', args: ['piechart'], plugin_json: 'src/plugin.json', touched: true }]);
+		});
+
+		for (const sourceId of ['wrong-panel', '', null, false, 42, {}, 'Bad ID']) {
+			test(`rejects invalid or mismatched sourceId ${JSON.stringify(sourceId)}`, (t) => {
+				const root = tempDir(t);
+				mkPkg(root, 'pie', {
+					id: 'nested-pie-panel',
+					pluginCi: { targets: [{ id: 'piechart', sourceId, script: 'build', pluginJson: 'src/plugin.json' }] },
+				});
+				const result = discover(root);
+				assert.notEqual(result.status, 0);
+				assert.match(result.stderr, /sourceId|has id/);
+			});
+		}
+
 		test('declared targets replace the implicit one', (t) => {
 			const root = tempDir(t);
 			const dir = mkPkg(root, 'echarts', {
@@ -79,6 +101,17 @@ describe('discover-plugins/discover.sh', () => {
 				targets.map((target) => [target.id, target.script, target.args]),
 				[['relations-panel', 'build:relations', ['relations']]]
 			);
+		});
+
+		test('rejects target arguments containing a line break', (t) => {
+			const root = tempDir(t);
+			mkPkg(root, 'p', {
+				id: 'p-panel',
+				pluginCi: { targets: [{ id: 'p-panel', script: 'build', args: ['relations\nextra'], pluginJson: 'src/plugin.json' }] },
+			});
+			const result = discover(root);
+			assert.notEqual(result.status, 0);
+			assert.match(result.stderr, /args must be strings without control characters/);
 		});
 
 		test('a plugin-ci.json with only e2e keeps the implicit target', (t) => {
@@ -186,6 +219,31 @@ describe('discover-plugins/discover.sh', () => {
 					['http://127.0.0.1:3020', 'e2e:full'],
 				]
 			);
+		});
+
+		test('e2e runs can share a build script with different args', (t) => {
+			const root = tempDir(t);
+			const dir = mkPkg(root, 'p', {
+				id: 'p-app',
+				scripts: { build: 'x', 'build:standalone': 'x', e2e: 'x' },
+				playwright: true,
+				pluginCi: {
+					targets: [
+						{ id: 'a-panel', script: 'build:standalone', args: ['a-panel'], pluginJson: 'src/a/plugin.json' },
+						{ id: 'b-panel', script: 'build:standalone', args: ['b-panel'], pluginJson: 'src/b/plugin.json' },
+					],
+					e2e: [{ target: 'a-panel' }, { target: 'b-panel' }],
+				},
+			});
+			for (const key of ['a', 'b']) {
+				writeJson(join(dir, `src/${key}/plugin.json`), {
+					id: `${key}-panel`, dependencies: { grafanaDependency: '>=12.0.0' },
+				});
+			}
+			assert.deepEqual(ok(discover(root)).e2e.map((suite) => [suite.id, suite.script, suite.args]), [
+				['a-panel', 'build:standalone', ['a-panel']],
+				['b-panel', 'build:standalone', ['b-panel']],
+			]);
 		});
 
 		test('e2e.url overrides the default', (t) => {

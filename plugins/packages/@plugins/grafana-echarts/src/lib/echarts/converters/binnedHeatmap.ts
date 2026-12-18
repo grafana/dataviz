@@ -1,7 +1,8 @@
-import { type DataFrame, type Field, FieldType, getFieldDisplayName } from '@grafana/data';
+import { type DataFrame, type Field, FieldType, getFieldDisplayName, outerJoinDataFrames } from '@grafana/data';
 import { heatmapFrameTypes } from 'editor/constants';
 import { type EChartsFieldConfig } from 'editor/types';
 import { formatBucketBound } from 'lib/echarts/format';
+import { frameXIsTime } from 'lib/grafana/heatmap/xField';
 import { type FieldTypedDataFrame, type NumericFrame } from 'lib/grafana/types';
 
 /**
@@ -37,6 +38,15 @@ export interface BinnedHeatmapBucket {
   start: number;
   end: number;
   label: string;
+  /** The label of the lower bound of an ordinal `le` bucket. Other buckets show `start`. */
+  lowerLabel?: string;
+  /** True for a row that has a field name and no bounds. */
+  isName?: boolean;
+  /**
+   * True for the `+Inf` bucket on a numeric scale. `end` only gives the cell a finite height, and `label` is
+   * the upper bound.
+   */
+  openEnded?: boolean;
 }
 
 /**
@@ -73,11 +83,38 @@ export interface BinnedHeatmapData {
    */
   yLabelPlacement: 'bound' | 'center';
   /**
+   * True when the rows sit at row numbers rather than at real numbers: `le` buckets on the
+   * `auto` scale, where the converter puts row r at r to r + 1. Only then do `yAxis.min` and
+   * `yAxis.max` name row numbers, and only then are they ignored.
+   */
+  ordinalRows: boolean;
+  /**
    * The value field of the first contributing frame, so the caller can build a
    * display processor (unit, decimals) for the cell values from real field
    * config rather than a synthetic field.
    */
   valueField: Field<number>;
+  /** The name of the cell value in the tooltip, from the first contributing frame. */
+  valueName: string;
+  /** `config.interval` of the X field of the first contributing frame, in milliseconds. */
+  xInterval?: number | null;
+  /**
+   * The tooltip header shows the end of the cell on X, as core does for a heatmap-cells frame. Unset shows the
+   * start: the time of a heatmap-rows row, which core also shows. From the first contributing frame.
+   */
+  xHeaderAtEnd?: boolean;
+  /** The labels of the ordinal rows. Unset when the Y axis is numeric. From the first contributing frame. */
+  rowLabels?: HeatmapRowLabels;
+}
+
+/**
+ * The labels that give the row of an exemplar on ordinal rows, as `yMatchWithLabel` and `yOrdinalLabel` of core
+ * `rowsToCellsHeatmap`. `name` is the first label of the first row (`le` for a Prometheus histogram). `values[r]` is
+ * that label on row r, which goes from r to r + 1 on the Y axis.
+ */
+export interface HeatmapRowLabels {
+  name?: string;
+  values: string[];
 }
 
 /** Y axis scale of the cell layer. `log` carries its base. */
@@ -108,21 +145,30 @@ export type BinnedHeatmapRowsScale = { type: 'auto' } | { type: 'linear' } | { t
 export interface BinnedHeatmapOptions {
   filter?: BinnedHeatmapCellFilter;
   rowsScale?: BinnedHeatmapRowsScale;
+  /** Core's `rowsFrame.value`: the value name of a heatmap-rows frame. */
+  valueName?: string;
 }
 
 /** Cells plus the bucket metadata derived from a single heatmap frame. */
 interface FrameHeatmap {
+  /** See `BinnedHeatmapData.valueName`, `xInterval`, `xHeaderAtEnd` and `rowLabels`. */
+  valueName?: string;
+  xInterval?: number | null;
+  xHeaderAtEnd?: boolean;
+  rowLabels?: HeatmapRowLabels;
   cells: BinnedHeatmapCell[];
   buckets: BinnedHeatmapBucket[];
   /** Numeric Y scale of a heatmap-cells frame or of log rows. Unset for source buckets. */
   yScale?: BinnedHeatmapYScale;
   /** True for numeric/`le` bounds, false for ordinal (field-name) rows. */
   labelsAtBounds: boolean;
+  /** True when the rows sit at row numbers, so the axis bounds would name rows. */
+  ordinalRows: boolean;
   /** The frame's value field, used to derive the cell value display (unit, decimals). */
   valueField?: Field<number>;
 }
 
-const EMPTY_FRAME_HEATMAP: FrameHeatmap = { cells: [], buckets: [], labelsAtBounds: true };
+const EMPTY_FRAME_HEATMAP: FrameHeatmap = { cells: [], buckets: [], labelsAtBounds: true, ordinalRows: false };
 
 export { formatBucketBound } from 'lib/echarts/format';
 
@@ -154,23 +200,6 @@ function fieldByName<T>(frame: FieldTypedDataFrame<T, EChartsFieldConfig>, name:
 }
 
 /**
- * Whether the frame's X axis is time-based. Mirrors the X-field resolution used
- * by the cell builders: positional first field for heatmap-rows, and the
- * `xMin`/`xMax`/`x` (or first time field) for heatmap-cells.
- */
-function frameXIsTime(frame: DataFrame): boolean {
-  if (frame.meta?.type === 'heatmap-cells') {
-    const xField =
-      fieldByName(frame, 'xMin') ??
-      fieldByName(frame, 'xMax') ??
-      fieldByName(frame, 'x') ??
-      frame.fields.find((field) => field.type === FieldType.time);
-    return xField?.type === FieldType.time;
-  }
-  return frame.fields[0]?.type === FieldType.time;
-}
-
-/**
  * Heatmap-rows: the first field is the X axis and every *remaining* numeric
  * field is a bucket row. Per the dataplane spec the X field is not required to
  * be time — it may be numeric — so the X axis is taken positionally (the first
@@ -189,7 +218,8 @@ function rowsToCells(
   frame: FieldTypedDataFrame<number, EChartsFieldConfig>,
   series: DataFrame[],
   keep: (value: number | null) => boolean,
-  rowsScale: BinnedHeatmapRowsScale = { type: 'auto' }
+  rowsScale: BinnedHeatmapRowsScale = { type: 'auto' },
+  valueName?: string
 ): FrameHeatmap {
   const xField = frame.fields[0];
   if (!xField || (xField.type !== FieldType.time && xField.type !== FieldType.number)) {
@@ -224,20 +254,26 @@ function rowsToCells(
     le: field.labels?.le,
     upper: hasLe ? parseLe(field, index + 1) : index + 1,
   }));
-  rows.sort((a, b) => a.upper - b.upper);
+  const allLe = rows.every((row) => row.le != null);
+  if (allLe) {
+    rows.sort((a, b) => a.upper - b.upper);
+  }
 
   // `le` buckets on the `auto` scale are ordinal: bucket r spans [r, r + 1),
   // labelled with its `le` bound. See `BinnedHeatmapRowsScale`.
   // A log scale cannot show a `le="0"` (or negative) bound, so such a frame
-  // falls back to ordinal rows.
+  // falls back to ordinal rows. A frame that mixes `le` rows with named rows
+  // keeps field order and the named rows clear the lower `le` label.
   const logFits = rows.every((row) => !Number.isFinite(row.upper) || row.upper > 0);
-  const logBase = hasLe && rowsScale.type === 'log' && logFits ? rowsScale.log : undefined;
-  const ordinal = hasLe && (rowsScale.type === 'auto' || (rowsScale.type === 'log' && !logBase));
+  const logBase = allLe && rowsScale.type === 'log' && logFits ? rowsScale.log : undefined;
+  const ordinal = !allLe || rowsScale.type === 'auto' || (rowsScale.type === 'log' && !logBase);
 
   const cells: BinnedHeatmapCell[] = [];
   const buckets: BinnedHeatmapBucket[] = [];
+  let previousLeLabel: string | undefined;
   for (let r = 0; r < rows.length; r++) {
     const { field, upper } = rows[r];
+    const isNamedRow = rows[r].le == null;
     let yStart: number;
     let yEnd: number;
     if (ordinal) {
@@ -261,7 +297,26 @@ function rowsToCells(
 
     // With `le` labels the bucket label is the upper bound (the original `le`
     // string preserves "+Inf"); otherwise it is the field display name.
-    buckets.push({ start: yStart, end: yEnd, label: hasLe ? (rows[r].le ?? formatBucketBound(upper)) : rows[r].name });
+    const leLabel = (row: (typeof rows)[number]) => row.le ?? formatBucketBound(row.upper);
+    // As in core, the first `le` bucket starts at "0.0". A named row clears the
+    // previous label, so the next `le` row starts at "0.0" again.
+    let lowerLabel: string | undefined;
+    if (ordinal) {
+      if (isNamedRow) {
+        previousLeLabel = undefined;
+      } else {
+        lowerLabel = previousLeLabel ?? '0.0';
+        previousLeLabel = leLabel(rows[r]);
+      }
+    }
+    buckets.push({
+      start: yStart,
+      end: yEnd,
+      label: isNamedRow ? rows[r].name : leLabel(rows[r]),
+      ...(lowerLabel != null && { lowerLabel }),
+      ...(isNamedRow && { isName: true }),
+      ...(allLe && !ordinal && !Number.isFinite(upper) && { openEnded: true }),
+    });
 
     for (let i = 0; i < xs.length; i++) {
       const raw = field.values[i];
@@ -275,7 +330,24 @@ function rowsToCells(
 
   // Numeric `le` rows on a log scale get a log axis; other rows keep one label per bound.
   const yScale: BinnedHeatmapYScale | undefined = logBase ? { type: 'log', log: logBase } : undefined;
-  return { cells, buckets, labelsAtBounds: hasLe, valueField: rows[0]?.field, yScale };
+  const labelName = Object.keys(rows[0].field.labels ?? {})[0];
+  return {
+    cells,
+    buckets,
+    labelsAtBounds: allLe,
+    ordinalRows: ordinal,
+    valueField: rows[0]?.field,
+    yScale,
+    ...(ordinal && {
+      rowLabels: {
+        name: labelName,
+        values: labelName ? rows.map(({ field }) => field.labels?.[labelName] ?? '') : [],
+      },
+    }),
+    // The default names are the names of core (`rowsToCellsHeatmap`).
+    valueName: valueName || (rowsScale.type === 'auto' ? 'Value' : 'count'),
+    xInterval: xField.config.interval,
+  };
 }
 
 /**
@@ -469,7 +541,17 @@ function cellsToCells(
     yScale = { type: 'linear' };
   }
 
-  return { cells, buckets, labelsAtBounds: true, valueField, yScale };
+  return {
+    cells,
+    buckets,
+    labelsAtBounds: true,
+    ordinalRows: false,
+    valueField,
+    yScale,
+    valueName: getFieldDisplayName(valueField, frame),
+    xInterval: (xMax ?? xMin ?? xCenter)?.config.interval,
+    xHeaderAtEnd: true,
+  };
 }
 
 /** Default log base of a sparse heatmap-cells frame, as in core Grafana. */
@@ -555,8 +637,12 @@ function cellFilterPredicate(filter?: BinnedHeatmapCellFilter): (value: number |
 export function frameToBinnedHeatmap(
   frames: DataFrame[],
   series: DataFrame[] = frames,
-  { filter, rowsScale = { type: 'auto' } }: BinnedHeatmapOptions = {}
+  { filter, rowsScale = { type: 'auto' }, valueName: rowsValueName }: BinnedHeatmapOptions = {}
 ): BinnedHeatmapData | null {
+  let valueName: string | undefined;
+  let xInterval: number | null | undefined;
+  let xHeaderAtEnd: boolean | undefined;
+  let rowLabels: HeatmapRowLabels | undefined;
   const keep = cellFilterPredicate(filter);
   const sparseLog = sparseLogScale(frames, rowsScale);
   const denseFits = denseLogFits(frames);
@@ -568,19 +654,61 @@ export function frameToBinnedHeatmap(
   // Bucket labels sit at their bounds unless every contributing frame is ordinal
   // (plain rows labelled by field name), in which case they sit at the center.
   let labelsAtBounds = true;
+  // Rows sit at row numbers only when every contributing frame places them there.
+  let ordinalRows = true;
   // The value field of the first frame that contributes cells
   let valueField: Field<number> | undefined;
   // Numeric Y scale of the first frame that has one; source buckets otherwise.
   let yScale: BinnedHeatmapYScale | undefined;
 
-  for (const frame of frames) {
+  // Series frames and named wide frames join into one rows frame before
+  // `rowsToCells`, as core does, so one-field `le` frames sort and follow the
+  // scale like one wide frame (grafana/dataviz#799 review). Multi-bucket `le`
+  // histograms keep their own shared numeric bounds and do not join.
+  const rowUnits: Array<{ frame: DataFrame; index: number }> = [];
+  const joinable: DataFrame[] = [];
+  let firstJoinable = -1;
+  frames.forEach((frame, index) => {
+    if (frame.meta?.type === 'heatmap-cells') {
+      rowUnits.push({ frame, index });
+      return;
+    }
+    const numericFields = frame.fields.filter((field, fieldIndex) => fieldIndex > 0 && field.type === FieldType.number);
+    const hasLe = numericFields.some((field) => field.labels?.le != null);
+    if (numericFields.length === 0 || (numericFields.length > 1 && hasLe)) {
+      rowUnits.push({ frame, index });
+      return;
+    }
+    if (firstJoinable === -1) {
+      firstJoinable = index;
+    }
+    joinable.push(frame);
+  });
+  if (joinable.length > 0) {
+    const joined =
+      joinable.length === 1
+        ? joinable[0]
+        : outerJoinDataFrames({
+            frames: joinable,
+            keepDisplayNames: true,
+            joinBy: (field, frame) => field === frame.fields[0],
+          });
+    rowUnits.push({ frame: joined ?? joinable[0], index: firstJoinable });
+    rowUnits.sort((a, b) => a.index - b.index);
+  }
+
+  for (const { frame } of rowUnits) {
     const frameHeatmap =
       frame.meta?.type === 'heatmap-cells'
         ? cellsToCells(frame, keep, rowsScale, sparseLog, denseFits)
         : // heatmap-rows (and timeseries-wide reused as rows).
-          rowsToCells(frame, series, keep, rowsScale);
+          rowsToCells(frame, series, keep, rowsScale, rowsValueName);
 
-    if (frameHeatmap.cells.length === 0) {
+    // A frame whose cells the filter removed still owns its rows: core keeps an
+    // empty row for a series that is all 0, so skipping the frame would drop that
+    // row from the axis (grafana/dataviz#799). Only a frame with neither cells nor
+    // buckets contributes nothing.
+    if (frameHeatmap.cells.length === 0 && frameHeatmap.buckets.length === 0) {
       continue;
     }
 
@@ -589,9 +717,14 @@ export function frameToBinnedHeatmap(
     for (const cell of frameHeatmap.cells) {
       cells.push(cell);
     }
+    // The first contributing frame sets the value field, the value name, the interval and the row labels.
+    if (!valueField) {
+      ({ valueName, xInterval, xHeaderAtEnd, rowLabels } = frameHeatmap);
+    }
     valueField ??= frameHeatmap.valueField;
     xIsTime = xIsTime && frameXIsTime(frame);
     labelsAtBounds = labelsAtBounds && frameHeatmap.labelsAtBounds;
+    ordinalRows = ordinalRows && frameHeatmap.ordinalRows;
     for (const bucket of frameHeatmap.buckets) {
       const key = `${bucket.start}:${bucket.end}`;
       if (!bucketByKey.has(key)) {
@@ -600,7 +733,7 @@ export function frameToBinnedHeatmap(
     }
   }
 
-  if (cells.length === 0 || !valueField) {
+  if ((cells.length === 0 && bucketByKey.size === 0) || !valueField) {
     return null;
   }
 
@@ -636,6 +769,11 @@ export function frameToBinnedHeatmap(
     yMin = 0;
     yMax = 1;
   }
+  // A log axis cannot show 0. When a log histogram is mixed with ordinal series
+  // rows, keep every row visible on the bucket axis instead of clipping them.
+  if (yScale?.type === 'log' && yMin <= 0) {
+    yScale = undefined;
+  }
 
   return {
     cells,
@@ -646,7 +784,12 @@ export function frameToBinnedHeatmap(
     xIsTime,
     yBuckets,
     yLabelPlacement: labelsAtBounds ? 'bound' : 'center',
+    ordinalRows,
     yScale,
     valueField,
+    valueName: valueName ?? 'Value',
+    xInterval,
+    xHeaderAtEnd,
+    rowLabels,
   };
 }

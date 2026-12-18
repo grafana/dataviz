@@ -270,6 +270,20 @@ describe('EChartsTooltip', () => {
     expect(screen.getByText('MyLink')).toBeInTheDocument();
   });
 
+  it('resolves the footer from rows of one series when pinned without a chart item', () => {
+    const source = { field: fieldWithLinks(), rowIndex: 0 };
+    const singleItemModel = model({
+      source: undefined,
+      rows: [
+        { label: 'Speed', value: '80', seriesIndex: 0, source },
+        { label: 'Power', value: '70', seriesIndex: 0 },
+      ],
+    });
+
+    renderTooltip(state({ model: singleItemModel, pinned: true, pinnedItem: null }));
+    expect(screen.getByText('MyLink')).toBeInTheDocument();
+  });
+
   it('emphasises the proximity-focused row in All mode only', () => {
     const multiModel = model({
       source: undefined,
@@ -316,11 +330,13 @@ describe('EChartsTooltip', () => {
       rows: [
         { label: 'Open', value: '1', seriesIndex: 0 },
         { label: 'Close', value: '2', seriesIndex: 0 },
+        { label: 'Volume', value: '3', seriesIndex: 1 },
       ],
     });
     renderTooltip(state({ model: packed, activeSeriesIndex: 0 }), undefined, TooltipDisplayMode.Multi);
 
     expect(screen.getByText('Open').className).toBe(screen.getByText('Close').className);
+    expect(screen.getByText('Open').className).toBe(screen.getByText('Volume').className);
   });
 
   it('is click-through while hovering and interactive once pinned', () => {
@@ -353,6 +369,37 @@ describe('EChartsTooltip', () => {
     expect(getComputedStyle(wrapper).padding).toBe('');
     // Core positions purely by transform; a transition makes the tooltip lag the cursor.
     expect(getComputedStyle(wrapper).transition).toBe('');
+  });
+
+  it('moves to a new position and does not render the same rows again', () => {
+    const readLabel = jest.fn(() => 'Series A');
+    const rows = [
+      {
+        value: '42',
+        color: '#ff0000',
+        get label() {
+          return readLabel();
+        },
+      },
+    ];
+    const tooltip = (over: Partial<EChartsTooltipState>) => (
+      <EChartsTooltip
+        state={state({ model: model({ rows }), ...over })}
+        dismiss={jest.fn()}
+        mode={TooltipDisplayMode.Multi}
+      />
+    );
+    const { rerender } = render(tooltip({ position: { x: 10, y: 10 } }));
+    const wrapper = document.querySelector<HTMLElement>(`[${TOOLTIP_MARKER_ATTR}]`)!;
+    const { transform } = wrapper.style;
+    expect(readLabel).toHaveBeenCalledTimes(1);
+
+    rerender(tooltip({ position: { x: 10, y: 90 } }));
+    expect(wrapper.style.transform).not.toBe(transform);
+    expect(readLabel).toHaveBeenCalledTimes(1);
+
+    rerender(tooltip({ pinned: true }));
+    expect(readLabel).toHaveBeenCalledTimes(2);
   });
 
   it('shows a close button that dismisses only when pinned', () => {
@@ -393,10 +440,99 @@ describe('EChartsTooltip', () => {
     expect(screen.queryByRole('button', { name: 'Add annotation' })).not.toBeInTheDocument();
   });
 
+  it('shows "Edit" and "Delete" on a pinned saved annotation only when the panel context permits', () => {
+    const saved = { id: '7', dashboardUID: 'dash', from: 1000, to: 1000 };
+    const annotation = { title: 'Deploy', text: 'v1', tags: ['release'], saved };
+    const editAnnotation = jest.fn();
+    const dismiss = jest.fn();
+    const onAnnotationDelete = jest.fn();
+    const can = jest.fn().mockReturnValue(true);
+    const ui = (over: Partial<EChartsTooltipState>, context: Partial<PanelContext>) => (
+      <PanelContextProvider value={context as PanelContext}>
+        <EChartsTooltip
+          state={state({ model: model({ rows: [], annotation }), ...over })}
+          dismiss={dismiss}
+          editAnnotation={editAnnotation}
+          mode={TooltipDisplayMode.Single}
+        />
+      </PanelContextProvider>
+    );
+    const permitted = { canEditAnnotations: can, canDeleteAnnotations: can };
+    const allowed = { ...permitted, onAnnotationUpdate: jest.fn(), onAnnotationDelete };
+    const buttons = () => ['Edit', 'Delete'].map((name) => screen.queryByRole('button', { name }));
+
+    // Not pinned, no permission, and an annotation with no id: no buttons.
+    const { rerender } = render(ui({}, allowed));
+    expect(buttons()).toEqual([null, null]);
+    rerender(ui({ pinned: true }, { onAnnotationDelete }));
+    expect(buttons()).toEqual([null, null]);
+    rerender(ui({ pinned: true, model: model({ rows: [], annotation: { tags: [] } }) }, allowed));
+    expect(buttons()).toEqual([null, null]);
+
+    // Permission with no handler: no button, because the press would store nothing.
+    rerender(ui({ pinned: true }, permitted));
+    expect(buttons()).toEqual([null, null]);
+    rerender(ui({ pinned: true }, { ...permitted, onAnnotationDelete }));
+    expect(buttons().map((button) => button != null)).toEqual([false, true]);
+
+    rerender(ui({ pinned: true }, allowed));
+    expect(can).toHaveBeenCalledWith('dash');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(editAnnotation).toHaveBeenCalledWith(annotation);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onAnnotationDelete).toHaveBeenCalledWith('7');
+    expect(dismiss).toHaveBeenCalled();
+  });
+
   it('shows the data links of an annotation also when not pinned, as core', () => {
     const annotation = { title: 'Deploy', tags: [], sources: [{ field: fieldWithLinks(), rowIndex: 0 }] };
     renderTooltip(state({ model: model({ rows: [], annotation }) }));
     expect(screen.getByText('MyLink')).toBeInTheDocument();
+  });
+
+  it('shows the data links of an exemplar also when not pinned, and no filters or "Add annotation", as core', () => {
+    const sources = [
+      { field: fieldWithLinks(), rowIndex: 0 },
+      { field: fieldWithLabels(), rowIndex: 0 },
+    ];
+    const ui = (over: Partial<TooltipModel>, pinned: boolean) => (
+      <PanelContextProvider value={{ onAddAdHocFilter: jest.fn() } as unknown as PanelContext}>
+        <EChartsTooltip
+          state={state({ pinned, model: model(over) })}
+          dismiss={jest.fn()}
+          annotate={jest.fn()}
+          mode={TooltipDisplayMode.Single}
+        />
+      </PanelContextProvider>
+    );
+    // A data tooltip of the same field, pinned: the footer has the filters and the "Add annotation" button.
+    const { rerender } = render(ui({ source: sources[1] }, true));
+    expect(screen.getByRole('button', { name: /Filter for/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add annotation' })).toBeInTheDocument();
+
+    rerender(ui({ exemplar: { sources } }, false));
+    expect(screen.getByText('MyLink')).toBeInTheDocument();
+    rerender(ui({ exemplar: { sources } }, true));
+    expect(screen.getByText('MyLink')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Filter for/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add annotation' })).not.toBeInTheDocument();
+  });
+
+  it('scrolls the rows of an exemplar with a max height also in the Single mode, as core', () => {
+    const rowsStyle = () => screen.getByText('Series A').closest<HTMLElement>('[style]')?.style;
+    const ui = (over: Partial<TooltipModel>) => (
+      <EChartsTooltip
+        state={state({ model: model(over) })}
+        dismiss={jest.fn()}
+        mode={TooltipDisplayMode.Single}
+        maxHeight={120}
+      />
+    );
+    // A data tooltip scrolls only in the All mode.
+    const { rerender } = render(ui({}));
+    expect(rowsStyle()?.maxHeight ?? '').toBe('');
+    rerender(ui({ exemplar: { sources: [] } }));
+    expect(rowsStyle()).toMatchObject({ maxHeight: '120px', overflowY: 'auto' });
   });
 
   it('places the tooltip of an annotation under its anchor, and a data tooltip at the cursor', () => {

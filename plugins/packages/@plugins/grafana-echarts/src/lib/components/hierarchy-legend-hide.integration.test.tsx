@@ -32,6 +32,13 @@ const isolateAdmin = toggleSeriesVisibilityConfig(
   ['Sales', 'Admin', 'IT']
 );
 
+// Ctrl-click on the isolated `Admin` legend item: hide every top-level node.
+const hideAll = toggleSeriesVisibilityConfig(isolateAdmin, 'Admin', SeriesVisibilityChangeMode.AppendToSelection, [
+  'Sales',
+  'Admin',
+  'IT',
+]);
+
 const renderTreemap = async (fieldConfig?: FieldConfigSource) => {
   const { container, unmount } = render(
     getComponent([frame], 'treemap', { animation: { enabled: false } }, undefined, undefined, 'hierarchy', fieldConfig)
@@ -64,5 +71,15 @@ describe('hierarchy legend hide', () => {
     expect(tileBox(chart, 'Admin')).toBeDefined();
     expect(tileBox(chart, 'Sales')).toBeUndefined();
     expect(tileBox(chart, 'IT')).toBeUndefined();
+  });
+
+  // With no top-level node, ECharts draws the virtual root as a leaf tile.
+  it('draws no root tile label when all top-level nodes are hidden', async () => {
+    const { chart } = await renderTreemap(hideAll);
+    expect(tileBox(chart, 'Sales')).toBeUndefined();
+    expect(tileBox(chart, 'Admin')).toBeUndefined();
+    expect(tileBox(chart, 'IT')).toBeUndefined();
+    expect(tileBox(chart, 'All')).toBeUndefined();
+    expect(tileBox(chart, '0')).toBeUndefined();
   });
 });

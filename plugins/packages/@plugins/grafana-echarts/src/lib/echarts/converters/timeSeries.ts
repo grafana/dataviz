@@ -1,9 +1,10 @@
 import { type Field, getFieldDisplayName } from '@grafana/data';
-import { StackingMode } from '@grafana/schema';
+import { BarAlignment, StackingMode } from '@grafana/schema';
 import { type CartesianSingleValueSeriesType, type HeatmapSeriesType, type SeriesType } from 'editor/types';
 import { type CartesianContextWithOverlay, type EChartSingleValueCartesianSeries } from 'lib/echarts/charts/types';
 import {
   getFieldStackId,
+  resolveFieldBarAlignment,
   resolveFieldSeriesType,
   resolveFieldGradientMode,
   resolveFieldLineInterpolation,
@@ -14,19 +15,22 @@ import {
 } from 'lib/echarts/converters/fieldOverrides';
 import {
   findColorByField,
-  getStacks,
-  resolveDrawnValues,
+  constantValues,
+  isConstant,
+  resolveDrawnPositions,
   resolveSeriesValues,
 } from 'lib/echarts/converters/cartesianValues';
 import { forEachTimeSeriesField, type TimeSeriesFieldRef } from 'lib/echarts/converters/frames';
 import { isSpanNullsThreshold, spannedRows } from 'lib/echarts/converters/spanNulls';
-import { type DrawnSeries, stackedLineSeries, stackTop } from 'lib/echarts/converters/stackedLines';
+import { type DrawnSeries, stackedLineSeries } from 'lib/echarts/converters/stackedLines';
 import { type CartesianLayout } from 'lib/echarts/converters/types';
 import { resolvePanelStacking } from 'lib/echarts/options/bars';
 import { buildCartesianSeries } from 'lib/echarts/options/cartesian';
 import { getSeriesDensity, getSeriesPerfOptions } from 'lib/echarts/performance/resolvers';
 import { getCartesianSeriesColor, getValueFormatter } from 'lib/echarts/style';
 import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
+import { type SyncedSeries } from 'lib/echarts/tooltip/synced';
+import { getSchemeGradient } from 'lib/grafana/fields/gradientColors';
 
 /**
  * Convert Grafana time series DataFrames into ECharts series data.
@@ -117,6 +121,7 @@ export function timeSeriesToEChartsOption(
         lineInterpolation: resolveFieldLineInterpolation(field),
         ...(type === 'line' ? resolveFieldLineDash(field) : undefined),
         gradientMode: resolveFieldGradientMode(field),
+        schemeGradient: getSchemeGradient(field, theme),
       },
       type,
       seriesOptions,
@@ -125,20 +130,59 @@ export function timeSeriesToEChartsOption(
   });
 }
 
+/** The bar series of one hidden x axis of "Bar alignment": one series, or the series of one bar stack. */
+export interface BarAlignmentAxis {
+  seriesIndexes: number[];
+  alignment: BarAlignment;
+}
+
+/**
+ * Core "Bar alignment" and "Bar width factor": the hidden x axes for the bar series that are not at the center of
+ * their time, or that have their own bar width. ECharts
+ * draws a bar at the center of its x value and has no option to move it. Thus each series of Before or After (or
+ * each bar stack of them) is alone on a hidden x axis with the range of the time axis. The option builder puts an
+ * empty bar series next to it and moves the bar with the gap between the two (`buildTimeOption`). The bars of one
+ * x axis with different widths have the same left edge (`getOverlapBarGaps`), so only the last one is at the center
+ * of its time. Thus a Center series with its own width is alone on a hidden x axis too. Each bar keeps
+ * its time as its x value, and all the x axes have the same range, so the tooltip reads the same time on each.
+ * ECharts: https://echarts.apache.org/en/option.html#series-bar.xAxisIndex
+ */
+export function getBarAlignmentAxes(ctx: CartesianContextWithOverlay): BarAlignmentAxis[] {
+  // The field has its own bar width: its "Bar width factor" is not the panel "Bar width".
+  const ownWidth = (field: Field) => resolveFieldStyleOptions(field, ctx.options).barWidth !== ctx.options.barWidth;
+  // Most panels have no alignment and no bar width of a field: do not make the sources for them.
+  if (
+    !ctx.frames.some((frame) => frame.fields.some((field) => resolveFieldBarAlignment(field) !== 0 || ownWidth(field)))
+  ) {
+    return [];
+  }
+  const axes = new Map<string, BarAlignmentAxis & { ownWidth: boolean }>();
+  getTimeSeriesSources(ctx).sources.forEach((source, i) => {
+    if (!source.isBar) {
+      return;
+    }
+    const alignment = resolveFieldBarAlignment(source.field);
+    // The bars of one stack are one column, so they are on one axis. ECharts gives the column the width of its
+    // first series (`getAlignmentBarWidth`).
+    const key = source.stackId === undefined ? `series ${i}` : `stack ${alignment} ${source.stackId}`;
+    const axis = axes.get(key) ?? { seriesIndexes: [], alignment, ownWidth: ownWidth(source.field) };
+    axis.seriesIndexes.push(i);
+    axes.set(key, axis);
+  });
+  return [...axes.values()]
+    .filter((axis) => axis.alignment !== BarAlignment.Center || axis.ownWidth)
+    .map(({ seriesIndexes, alignment }) => ({ seriesIndexes, alignment }));
+}
+
 /**
  * The points that the proximity hover tests, one entry for each series of `timeSeriesToEChartsOption`,
  * with the same data indexes. `y` is the position where the series draws the point: the drawn value
- * (see `resolveDrawnValues`) plus the stack below it. A point with no field value is a gap.
+ * (see `resolveDrawnPositions`). A point with no field value is a gap.
  */
 export function timeSeriesHoverPoints(ctx: CartesianContextWithOverlay): SeriesPoints[] {
   const { refs, sources } = getTimeSeriesSources(ctx);
   const cartesian = sources.filter((_, i) => refs[i].type !== 'heatmap');
-  const positions = resolveDrawnValues(cartesian, resolvePanelStacking(ctx.options));
-  for (const indexes of getStacks(cartesian).values()) {
-    const stack = indexes.map((index) => positions[index]);
-    const tops = stack.map((values, k) => values.map((_, point) => stackTop(stack, k, point)));
-    indexes.forEach((index, k) => (positions[index] = tops[k]));
-  }
+  const positions = resolveDrawnPositions(cartesian, resolvePanelStacking(ctx.options));
 
   let cartesianIndex = 0;
   return refs.map(({ field, timeField, type }, i) => {
@@ -148,6 +192,16 @@ export function timeSeriesHoverPoints(ctx: CartesianContextWithOverlay): SeriesP
     const position = positions[cartesianIndex++];
     return { x: sources[i].xs, y: sources[i].values.map((value, point) => (value == null ? null : position[point])) };
   });
+}
+
+export function timeSeriesSyncedSeries(ctx: CartesianContextWithOverlay): SyncedSeries[] {
+  const { refs, sources } = getTimeSeriesSources(ctx);
+  return refs.map(({ frame, field }, i) => ({
+    name: getFieldDisplayName(field, frame, ctx.frames),
+    color: sources[i].color,
+    x: sources[i].xs,
+    values: sources[i].values,
+  }));
 }
 
 /** The fields of the time-axis series, in series order, and the value source of each of them. */
@@ -190,7 +244,10 @@ function getTimeSeriesSources(ctx: CartesianContextWithOverlay) {
  * Time series. The field override wins over the panel Stacking option (`resolveFieldStack`).
  */
 export function isTimeSeriesStacked(field: Field, type: SeriesType, stackAll: boolean): boolean {
-  return (type === 'bar' || type === 'line') && resolveFieldStack(field, stackAll);
+  // A "Constant" series is one line across the plot, so it is not in a stack.
+  return (
+    (type === 'bar' || type === 'line') && !isConstant(field, type === 'bar') && resolveFieldStack(field, stackAll)
+  );
 }
 
 /**
@@ -236,7 +293,8 @@ export function getDrawnSeries(
         ? spannedRows(timeField.values, field.values, spanNulls)
         : Array.from(field.values, (_, row) => row);
     const values: ArrayLike<number | null | undefined> = field.values;
-    return { rows, values: rows.map((row) => values[row] ?? null) };
+    const drawn = rows.map((row) => values[row] ?? null);
+    return isConstant(field, type === 'bar') ? { rows, ...constantValues(drawn) } : { rows, values: drawn };
   });
 }
 

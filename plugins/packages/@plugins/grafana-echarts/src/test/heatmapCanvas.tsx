@@ -1,4 +1,4 @@
-import { type DataFrame, DataFrameType, FieldType, toDataFrame } from '@grafana/data';
+import { type DataFrame, DataFrameType, DataTopic, FieldType, toDataFrame } from '@grafana/data';
 import { render } from '@testing-library/react';
 import { AXIS_ZLEVEL, SERIES_ZLEVEL } from 'test/canvas';
 import { getAxisCanvasEvents, getComponent } from 'test/panel';
@@ -19,9 +19,13 @@ export const heatmapCanvasOptions = (extra: Partial<PanelOptions> = {}): Partial
 });
 
 /** Render the heatmap panel and read the cell and axis layers of one paint. */
-export const renderHeatmap = async (frames: DataFrame[], options: Partial<PanelOptions> = {}) => {
+export const renderHeatmap = async (
+  frames: DataFrame[],
+  options: Partial<PanelOptions> = {},
+  annotations?: DataFrame[]
+) => {
   const { container } = render(
-    getComponent(frames, 'heatmap', heatmapCanvasOptions(options), undefined, undefined, 'heatmap')
+    getComponent(frames, 'heatmap', heatmapCanvasOptions(options), { annotations }, undefined, 'heatmap')
   );
   return getAxisCanvasEvents(container);
 };
@@ -43,6 +47,37 @@ export const leRowsFrame = toDataFrame({
   ],
 });
 
+const MINUTE = 60_000;
+
+/**
+ * The exemplars of `leRowsFrame`, as Prometheus gives them: the time, the value, and the `le` label of the bucket
+ * of each exemplar, with a trace id. No bucket has the label `5`.
+ */
+export const leExemplarFrame = toDataFrame({
+  name: 'exemplar',
+  meta: { dataTopic: DataTopic.Annotations, custom: { resultType: 'exemplar' } },
+  fields: [
+    {
+      name: 'Time',
+      type: FieldType.time,
+      values: [times[0] + 30 * MINUTE, times[1] + 20 * MINUTE, times[1] + 45 * MINUTE, times[2] + 10 * MINUTE],
+    },
+    { name: 'Value', type: FieldType.number, values: [0.5, 9, 40, 3] },
+    { name: 'le', type: FieldType.string, values: ['1', '16', '+Inf', '5'] },
+    { name: 'traceID', type: FieldType.string, values: ['a1', 'b2', 'c3', 'd4'] },
+  ],
+});
+
+/** A Matrix layout frame: a string field with the row names, and a numeric field for each column. */
+export const matrixFrame = toDataFrame({
+  fields: [
+    { name: 'row', type: FieldType.string, values: ['a', 'b', 'c'] },
+    { name: 'c1', type: FieldType.number, values: [1, 5, 9] },
+    { name: 'c2', type: FieldType.number, values: [3, 7, 2] },
+    { name: 'c3', type: FieldType.number, values: [8, 4, 6] },
+  ],
+});
+
 /**
  * Rows with a name and no `le` label. The bucket axis shows each name at the
  * center of its row.
@@ -56,6 +91,33 @@ export const namedRowsFrame = toDataFrame({
     { name: '20-30', type: FieldType.number, values: [8, 4, 6] },
   ],
 });
+
+/** Three frames with one number field each: one series per frame, as TestData Random Walk returns them. */
+export const oneFieldFrames = ['A-series', 'B-series', 'C-series'].map((name, row) =>
+  toDataFrame({
+    meta: { type: DataFrameType.HeatmapRows },
+    fields: [
+      { name: 'time', type: FieldType.time, values: times },
+      { name, type: FieldType.number, values: times.map((_, column) => row * 3 + column + 1) },
+    ],
+  })
+);
+
+/** Three frames with one number field each and an `le` label, in the order 10, 5, 1. */
+export const oneFieldLeFrames = ['10', '5', '1'].map((le, row) =>
+  toDataFrame({
+    meta: { type: DataFrameType.HeatmapRows },
+    fields: [
+      { name: 'time', type: FieldType.time, values: times },
+      {
+        name: `b${le}`,
+        type: FieldType.number,
+        values: times.map((_, column) => row * 3 + column + 1),
+        labels: { le },
+      },
+    ],
+  })
+);
 
 /**
  * `le` rows with more buckets than the labels that fit on the Y axis: bounds

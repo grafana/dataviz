@@ -5,6 +5,7 @@ import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import React from 'react';
 import { getComponent, renderWithGrafana } from 'test/panel';
 import { STREAM_ISSUE_MESSAGES } from 'lib/echarts/charts/streamIssue';
+import { BOXPLOT_ISSUE_MESSAGES } from 'lib/echarts/converters/multiValueCartesian';
 
 // Each chart kind shows the Grafana error view, and no chart, for a frame that it cannot draw (#189).
 
@@ -42,8 +43,9 @@ const cases: Array<[ChartFamily, SeriesType, typeof stringOnly, Record<string, u
   ['multivariate', 'parallel', stringOnly, { message: 'Data is missing a number field' }],
   ['hierarchy', 'treemap', stringOnly, { message: 'Data is missing a number field' }],
   ['hierarchy', 'sunburst', stringOnly, { message: 'Data is missing a number field' }],
+  ['hierarchy', 'flamegraph', stringOnly, { message: 'Data is missing a number field' }],
   ['stream', 'themeRiver', numberOnly, { message: STREAM_ISSUE_MESSAGES['time-field-missing'] }],
-  ['cartesian', 'boxplot', numberOnly, {}],
+  ['cartesian', 'boxplot', stringOnly, { message: BOXPLOT_ISSUE_MESSAGES['boxplot-fields-missing']('min') }],
 ];
 
 describe('data shape issue view', () => {

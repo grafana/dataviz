@@ -5,7 +5,7 @@ import { NOOP_TOOLTIP_SINK, toEmittingFormatter } from './model';
 import { type EChartsTooltipTrigger, type TooltipModel, type TooltipSink } from './types';
 
 /** Crosshair line color from Core Grafana's uPlot panels. */
-const CROSSHAIR_COLOR = 'rgba(120, 120, 130, 0.5)';
+export const CROSSHAIR_COLOR = 'rgba(120, 120, 130, 0.5)';
 
 /**
  * ECharts declares `crossStyle` inline on `tooltip.axisPointer` with no named

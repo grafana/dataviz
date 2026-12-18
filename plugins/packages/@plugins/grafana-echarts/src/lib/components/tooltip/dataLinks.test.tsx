@@ -1,11 +1,12 @@
 import { type DataFrame, FieldType, toDataFrame } from '@grafana/data';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
 import { type SeriesType } from 'editor/types';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 
 import {
   clickAt,
+  DISPATCH_SETTLE_MS,
   dispatch,
   hoverAndPin,
   markPoint,
@@ -149,6 +150,44 @@ describe('pinned tooltip data links', () => {
       [210, 130],
       [190, 110],
     ]);
+
+    expect(screen.getByText(LINK_TITLE)).toBeInTheDocument();
+  });
+
+  it('keeps the radar footer when ZRender pins with no chart click event', async () => {
+    const frame = withLink(
+      toDataFrame({
+        fields: [
+          { name: 'team', type: FieldType.string, values: ['A', 'B'] },
+          { name: 'Speed', type: FieldType.number, values: [80, 60] },
+          { name: 'Power', type: FieldType.number, values: [70, 90] },
+          { name: 'Range', type: FieldType.number, values: [60, 50] },
+        ],
+      }),
+      'Speed'
+    );
+    const chart = await renderPanel([frame], 'radar', 'multivariate');
+    for (const [x, y] of [
+      [200, 120],
+      [200, 100],
+      [210, 130],
+      [190, 110],
+    ]) {
+      await dispatch(chart, 'mousemove', x, y);
+      if (tooltipText() !== '') {
+        break;
+      }
+    }
+    expect(tooltipText()).not.toBe('');
+    expect(screen.queryByText(LINK_TITLE)).not.toBeInTheDocument();
+
+    // Only ZRender's click runs: the element-level chart click never arrives, so
+    // the hook has no pinned item and must resolve the footer from the rows.
+    const zr = chart.getZr() as unknown as { trigger: (type: string, event: unknown) => void };
+    await act(async () => {
+      zr.trigger('click', {});
+      await new Promise((resolve) => setTimeout(resolve, DISPATCH_SETTLE_MS));
+    });
 
     expect(screen.getByText(LINK_TITLE)).toBeInTheDocument();
   });

@@ -72,6 +72,26 @@ describe('cartesian histogram', () => {
     });
   });
 
+  it.each([
+    ['5 buckets with Bucket count 5', [values({ Height: heights })], { bucketCount: 5 }],
+    [
+      'buckets that start at 5 with Bucket offset 5',
+      [values({ Height: heights })],
+      { bucketSize: 10, bucketOffset: 5 },
+    ],
+    [
+      'the values of two fields in one series with Combine series',
+      [values({ Height: heights, Taller: taller })],
+      { bucketSize: 10, combine: true },
+    ],
+  ] as Array<[string, DataFrame[], Partial<PanelOptions>]>)('draws %s', async (_name, frames, options) => {
+    const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram(frames, options);
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
   it('stacks the buckets of two fields with Stacking Normal', async () => {
     const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram(
       [values({ Height: heights, Taller: taller })],
@@ -141,6 +161,21 @@ describe('cartesian histogram', () => {
     }
   );
 
+  it('draws the Scheme gradient of a continuous color scheme on the count axis', async () => {
+    const config = {
+      color: { mode: 'continuous-GrYlRd' },
+      custom: { gradientMode: GraphGradientMode.Scheme, fillOpacity: 60, lineWidth: 2 },
+    };
+    const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram(
+      [values({ Height: heights }, undefined, config)],
+      { bucketSize: 5 }
+    );
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
   // The x range includes 0, so a border that ECharts puts where x is 0 would be in the middle of the plot (#411).
   it('draws no Label, no border and no ticks of the count axis with Placement Hidden', async () => {
     const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram(
@@ -184,6 +219,67 @@ describe('cartesian histogram', () => {
         { name: 'yMin', type: FieldType.number, values: [-0.001, 0.001, 0.002, 0.004] },
         { name: 'yMax', type: FieldType.number, values: [0.001, 0.002, 0.004, 0.008] },
         { name: 'count', type: FieldType.number, values: [40, 2, 8, 30] },
+      ],
+    });
+    const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram([frame]);
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
+  it('draws the default zero threshold of a native histogram on a symlog x axis', async () => {
+    // The frame of issue 476: 16 exponential buckets from 0.001 and the default zero threshold.
+    const threshold = 2 ** -128;
+    const yMin = [-threshold];
+    const yMax = [threshold];
+    const count = [40];
+    for (let i = 0; i < 16; i++) {
+      yMin.push(0.001 * 2 ** i);
+      yMax.push(0.001 * 2 ** (i + 1));
+      count.push(i + 1);
+    }
+    const frame = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMax', type: FieldType.time, values: yMin.map(() => 1783137600000) },
+        { name: 'yMin', type: FieldType.number, values: yMin },
+        { name: 'yMax', type: FieldType.number, values: yMax },
+        { name: 'count', type: FieldType.number, values: count },
+      ],
+    });
+    const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram([frame]);
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
+  it('draws negative and positive exponential buckets on a symlog x axis', async () => {
+    // Real Prometheus bounds for schema 1: 2 ** (k / 2), with six buckets on each side and a zero bucket.
+    const yMin: number[] = [];
+    const yMax: number[] = [];
+    const count: number[] = [];
+    for (let i = 5; i >= 0; i--) {
+      yMin.push(-(2 ** ((i + 1) / 2)));
+      yMax.push(-(2 ** (i / 2)));
+      count.push(6 - i);
+    }
+    yMin.push(-1);
+    yMax.push(1);
+    count.push(40);
+    for (let i = 0; i < 6; i++) {
+      yMin.push(2 ** (i / 2));
+      yMax.push(2 ** ((i + 1) / 2));
+      count.push(i + 1);
+    }
+    const frame = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMax', type: FieldType.time, values: yMin.map(() => 1783137600000) },
+        { name: 'yMin', type: FieldType.number, values: yMin },
+        { name: 'yMax', type: FieldType.number, values: yMax },
+        { name: 'count', type: FieldType.number, values: count },
       ],
     });
     const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram([frame]);

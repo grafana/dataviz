@@ -115,6 +115,24 @@ describe('Add annotation', () => {
     expect(shownTimes(chart)).toEqual([timeAt(chart, x1)]);
   });
 
+  // The binned heatmap draws annotations, so `renderer.56` holds for it also.
+  it('adds an annotation on a heatmap, and the heatmap shows it', async () => {
+    const onAnnotate = jest.fn<void, [AnnotateRequest]>();
+    const { chart, handle } = await draw('smoke-heatmap', { onAnnotate });
+    const x = chart.getWidth() / 2;
+    await clickAt(chart, x, 150, { ctrlKey: true });
+    expect(form()).not.toBeNull();
+
+    setText('Deploy');
+    await clickSave();
+    expect(onAnnotate.mock.calls).toEqual([
+      [{ id: expect.any(String), time: timeAt(chart, x), text: 'Deploy', tags: [] }],
+    ]);
+    await act(async () => handle.setAnnotated(onAnnotate.mock.calls[0][0].id, true));
+    expect(form()).toBeNull();
+    expect(shownTimes(chart)).toEqual([timeAt(chart, x)]);
+  });
+
   // contract-rule: renderer.49
   it.each<[string, string, boolean]>([
     ['with no onAnnotate', 'prometheus-line', false],

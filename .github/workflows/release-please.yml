@@ -45,7 +45,13 @@ jobs:
       plugins: ${{ steps.matrix.outputs.plugins }}
       artifacts: ${{ steps.matrix.outputs.artifacts }}
       # Empty unless this run released grafana-relations-panel.
-      relations-tag: ${{ fromJSON(steps.release-please.outputs.release-outputs || '{}')['plugins/packages/@plugins/grafana-echarts/src/modules/relations--tag_name'] }}
+      relations-tag: ${{ fromJSON(steps.relations.outputs.release-outputs || '{}')['plugins/packages/@plugins/grafana-echarts--tag_name'] }}
+      # 'true' when a release-please run failed: the result job then fails.
+      failed: ${{ steps.renderer.outcome == 'failure' || steps.relations.outcome == 'failure' || steps.part-to-whole.outcome == 'failure' }}
+    env:
+      # One config for each release-please run below, in the same order: see
+      # "One config for each plugin" in RELEASES.md.
+      CONFIG: release-please-config.json release-please-config.relations.json release-please-config.part-to-whole.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,23 +66,56 @@ jobs:
       - name: Check the release-please config
         env:
           RELEASE_OUTPUTS: '{}'
-          CONFIG: release-please-config.json
           TARGETS: ${{ steps.targets.outputs.targets }}
           ARTIFACTS: ${{ steps.targets.outputs.artifacts }}
         run: bash .github/scripts/release-matrix.sh
 
-      - name: Run release-please
-        id: release-please
+      # continue-on-error on each run: a release that one run creates is never
+      # reported again, so a failure of another run must not skip the matrix
+      # step and the build of that release. The release-please-result job
+      # fails the workflow instead.
+      - name: Run release-please (Renderer)
+        id: renderer
+        continue-on-error: true
         uses: $/.github/actions/release-please
+
+      - name: Run release-please (grafana-relations-panel)
+        id: relations
+        continue-on-error: true
+        uses: $/.github/actions/release-please
+        with:
+          config-file: release-please-config.relations.json
+          manifest-file: .release-please-manifest.relations.json
+
+      - name: Run release-please (piechart)
+        id: part-to-whole
+        continue-on-error: true
+        uses: $/.github/actions/release-please
+        with:
+          config-file: release-please-config.part-to-whole.json
+          manifest-file: .release-please-manifest.part-to-whole.json
 
       - name: Match releases to build targets
         id: matrix
         env:
-          RELEASE_OUTPUTS: ${{ steps.release-please.outputs.release-outputs }}
-          CONFIG: release-please-config.json
+          RELEASE_OUTPUTS: ${{ format('[{0},{1},{2}]', steps.renderer.outputs.release-outputs || '{}', steps.relations.outputs.release-outputs || '{}', steps.part-to-whole.outputs.release-outputs || '{}') }}
           TARGETS: ${{ steps.targets.outputs.targets }}
           ARTIFACTS: ${{ steps.targets.outputs.artifacts }}
         run: bash .github/scripts/release-matrix.sh
+
+  # The release-please runs do not fail their job (continue-on-error), so the
+  # releases of the other runs still build. This job makes the failure visible.
+  release-please-result:
+    name: Release-please result
+    needs: release-please
+    if: needs.release-please.outputs.failed == 'true'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Fail when a release-please run failed
+        run: |
+          echo "::error::A release-please run failed: see the 'Run release-please' steps of the 'Release PRs and releases' job. The releases of the other runs are built. Fix the cause, then start a new run of this workflow on main, or wait for the next push to main. Do not use 'Re-run all jobs': a release of this run is not reported again, so its build would not run."
+          exit 1
 
   build:
     name: Build ${{ matrix.release.tag }}
@@ -120,7 +159,7 @@ jobs:
       # themselves. They build the tagged commit of main.
       - name: Get signing token
         id: secrets
-        uses: grafana/shared-workflows/actions/get-vault-secrets@7f79cfb9ffb287b9b311a6f36d9deb45bfd088fc # get-vault-secrets/v2.2.0
+        uses: grafana/shared-workflows/actions/get-vault-secrets@9db747257befb42b5a69e806d2eb3f722110e0e0 # get-vault-secrets/v2.2.1
         with:
           common_secrets: |
             SIGN_PLUGIN_ACCESS_POLICY_TOKEN=plugins/sign-plugin-access-policy-token:token
@@ -136,6 +175,7 @@ jobs:
       - name: Validate
         uses: $/.github/actions/plugin-validator
         with:
+          plugin-id: ${{ matrix.release.id }}
           plugin-directory: ${{ matrix.release.dir }}
           zip: release-assets/${{ steps.package.outputs.zip }}
           # The relations version lives in src/modules/relations, not in the
@@ -312,11 +352,12 @@ jobs:
   # main: release-reference-regex makes the tag a release reference, so cd.yml
   # publishes the plugin.json version with no +<commit> suffix, and the
   # commit is the tagged one even if main has moved on. trigger-argo then
-  # bumps the provisioned version in deployment_tools for dev and ops (staging
-  # wave); those PRs auto-merge once their CI passes, so merging the release
-  # PR is the only approval. It waits for build, so a release that fails to
-  # build, sign or validate is not published. cd.yml builds and signs again
-  # from the same commit; the catalog gets its zip, the GitHub release ours.
+  # bumps the provisioned version in the internal deploy configuration for dev
+  # and ops (staging wave); those PRs auto-merge once their CI passes, so
+  # merging the release PR is the only approval. It waits for build, so a
+  # release that fails to build, sign or validate is not published. cd.yml
+  # builds and signs again from the same commit; the catalog gets its zip, the
+  # GitHub release ours.
   publish:
     name: Publish ${{ needs.release-please.outputs.relations-tag }} to dev and ops
     needs: [release-please, build]

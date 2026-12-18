@@ -119,8 +119,8 @@ export const multiValueSeriesTypeOptionsWithAuto: Array<SelectableValue<SeriesTy
  * standard options already provide the threshold *steps* editor; this select
  * chooses how they are drawn (lines and/or filled regions), mirroring core
  * Grafana's time series "Show thresholds" option. The option list itself comes
- * from `@grafana/ui`'s `graphFieldOptions.thresholdsDisplayModes` (which already
- * omits the out-of-scope per-value `Series` mode); see the cartesian module.
+ * from `@grafana/ui`'s `graphFieldOptions.thresholdsDisplayModes` (which omits
+ * the schema value `series`, which core does not draw); see the cartesian module.
  */
 export const thresholdsCategoryName = 'Thresholds';
 export const thresholdsStyleModePath = 'thresholdsStyle.mode';
@@ -264,8 +264,13 @@ export const CARTESIAN_BAR_BORDER_WIDTH_DEFAULT = 1;
 
 /** Share of a category that a group of bars fills: 0.7, the core Bar chart `groupWidth` default. */
 export const CARTESIAN_GROUP_WIDTH = 0.7;
+/** Panel option path for "Group width", 0 to 1 (core Bar chart `groupWidth`). */
+export const groupWidthPath = 'groupWidth';
 /** Share of its slot that one bar (or one stack) fills: 0.97, the core Bar chart `barWidth` default. */
 export const CARTESIAN_SLOT_WIDTH = 0.97;
+
+/** Panel option path for "X Axis" (core Bar chart `xField`). */
+export const xFieldPath = 'xField';
 
 /** Panel option path for "Color by field" (core Bar chart `colorByField`). */
 export const colorByFieldPath = 'colorByField';

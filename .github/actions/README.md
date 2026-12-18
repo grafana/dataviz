@@ -4,7 +4,7 @@ How every plugin package gets built, checked and tested, and why it is built the
 
 | workflow | runs on | does |
 |---|---|---|
-| `ci.yml` | every PR and push to main | Format, lint, type-check and unit tests for all packages, then builds each plugin the packages publish |
+| `ci.yml` | every PR and push to main | Format, lint, type-check and unit tests for all packages, then builds each plugin the packages publish. A second job installs and builds from the relations publish directory, as `cd.yml` does |
 | `plugin-ci.yml` | every PR and push to main | Grafana API compatibility (levitate) per plugin, and Playwright e2e per package |
 | `plugin-bundle-stats.yml` | every PR and push to main | Bundle size per plugin, compared against main |
 | `renderer.yml` | every PR and push to main | The viz contract Renderer of grafana-echarts: bundle checks and the sandbox test ([docs/renderer.md](../../plugins/packages/@plugins/grafana-echarts/docs/renderer.md)) |
@@ -27,7 +27,7 @@ plugin, so the workflow names that package and uses `discover-plugins` only to s
 - **Bundle size:** a PR comment per plugin with the size change against main.
 
 `plugin-ci.yml` and `plugin-bundle-stats.yml` only run their jobs for packages the change touches; a
-change that touches none runs only the discover job. A change anywhere else under `plugins/` (the
+change that touches none runs only the discover job (and, in `plugin-ci.yml`, the `result` job). A change anywhere else under `plugins/` (the
 lockfile, `.shared/`, workspace config), or to `discover-plugins`, `setup-workspace` or `build-target.sh`,
 runs everything for every package. Each workflow also passes `discover-plugins` its own `shared-paths`:
 the workflow file and the scripts only it runs. Editing `plugin-bundle-stats.yml` re-runs bundle stats
@@ -44,7 +44,7 @@ that ships, served by its own compose file on 4001.
 ```json
 {
   "targets": [
-    { "id": "grafana-relations-panel", "script": "build:standalone", "args": ["relations"], "pluginJson": "src/modules/relations/plugin.json" },
+    { "id": "grafana-relations-panel", "script": "build:standalone", "args": ["grafana-relations-panel"], "pluginJson": "src/modules/relations/plugin.json" },
     { "id": "grafana-echarts-app", "script": "build", "pluginJson": "src/plugin.json" }
   ],
   "e2e": {
@@ -57,6 +57,8 @@ that ships, served by its own compose file on 4001.
 
 - `targets` replaces the default. Only listed plugins are built, so to keep the default as well, list it.
   Each target's `script` must write that plugin into `dist/`.
+- `args` is an optional array of arguments passed to the target's `script`. It defaults to `[]`.
+  For standalone builds, pass the plugin ID; see [Standalone commands](../../DEVELOPING.md#standalone-commands).
 - `e2e.url` is where the compose file serves Grafana. The default is `http://127.0.0.1:3000`.
 - `e2e.target` is the id of one of the package's targets. e2e builds it with its `script`, checks the built
   plugin id, and takes the Grafana versions from its `pluginJson`. The default is the `build` script and
@@ -142,8 +144,9 @@ Non-trivial step logic lives in `.github/scripts/` and `discover-plugins/`, not 
 so it can be tested. Run the tests locally before pushing:
 
 ```bash
+pnpm --dir plugins install
 node --test --test-concurrency=1 '.github/tests/*.test.ts'
-plugins/node_modules/.bin/tsc -p .github/tests   # type-check, after pnpm install in plugins/
+plugins/node_modules/.bin/tsc -p .github/tests   # type-check
 ```
 
 They cover discovery, the scripts (with a fake `pnpm`, so nothing is really built), and security rules for

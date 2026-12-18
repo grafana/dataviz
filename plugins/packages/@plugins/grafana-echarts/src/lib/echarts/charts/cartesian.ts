@@ -1,6 +1,7 @@
 import { getDuplicateFieldIssue, getFieldShapeIssue, getTextNumberIssue } from './dataShape';
 import { type Field } from '@grafana/data';
-import { StackingMode } from '@grafana/schema';
+import { BarAlignment, StackingMode } from '@grafana/schema';
+import { type BarSeriesOption, type MarkLineComponentOption } from 'echarts';
 import {
   type CartesianAxisOption,
   type XAXisOption,
@@ -12,9 +13,10 @@ import {
   type MultiValueSeriesType,
   type SeriesType,
 } from 'editor/types';
-import { buildCartesianYAxes, getAxisGridSpacing } from 'lib/echarts/axes/yAxes';
+import { toSymlog } from 'lib/echarts/axes/symlog';
+import { buildCartesianYAxes, getAxisGridSpacing, getSymlogThresholds } from 'lib/echarts/axes/yAxes';
 import { isCartesianSingleValueSeriesType, isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
-import { categoryCartesianToEChartsOption } from 'lib/echarts/converters/categoryCartesian';
+import { categoryCartesianToEChartsOption, categoryPoints } from 'lib/echarts/converters/categoryCartesian';
 import { categoryCartesianFields } from 'lib/echarts/converters/categoryCartesianModel';
 import {
   resolveFieldSeriesType,
@@ -37,19 +39,22 @@ import {
 } from 'lib/echarts/converters/multiValueCartesian';
 import { applyFillBelowTo, resolveFillBelowTo } from 'lib/echarts/converters/fillBelowTo';
 import {
+  getBarAlignmentAxes,
   getDrawnSeries,
   isTimeSeriesStacked,
   timeSeriesHoverPoints,
+  timeSeriesSyncedSeries,
   timeSeriesToEChartsOption,
 } from 'lib/echarts/converters/timeSeries';
-import { getCartesianGrid, getTimeCartesianGrid } from 'lib/echarts/grid/grid';
-import { ANNOTATION_LANE_SIZE, buildAnnotationMarkerSeries } from 'lib/echarts/options/annotationMarkers';
+import { getCartesianGrid, getTimeCartesianGrid, OUTER_BOUNDS_GRID, X_AXIS_SPACE } from 'lib/echarts/grid/grid';
+import { buildAnnotationMarkerSeries } from 'lib/echarts/options/annotationMarkers';
 import { buildAnnotationSeries, toCategoryAnnotationMarks } from 'lib/echarts/options/annotations';
 import { AXIS_FONT_SIZE } from 'lib/echarts/options/base';
 import { isHorizontalBars, resolvePanelStacking } from 'lib/echarts/options/bars';
 import {
   cartesianCategoryDefaultOptions,
   cartesianTimeDefaultOptions,
+  getAlignmentBarWidth,
   getCartesianAxisStyle,
   getTimeAxisBounds,
   getXTickRotate,
@@ -61,14 +66,15 @@ import {
   buildMultiValueCartesianLegendItems,
   buildTimeSeriesLegendItems,
 } from 'lib/echarts/options/legendItems';
-import { buildThresholdMarks, type ThresholdMarks } from 'lib/echarts/options/thresholds';
+import { buildThresholdMarks } from 'lib/echarts/options/thresholds';
 import { getCartesianSeriesColor, getFieldValueFormatters } from 'lib/echarts/style';
-import { buildAnnotationTooltipModel } from 'lib/echarts/tooltip/annotation';
 import { indexedFormatterResolver } from 'lib/echarts/tooltip/model';
+import { buildSyncedSeriesTooltip } from 'lib/echarts/tooltip/synced';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
 import {
   findThresholdField,
+  getThresholdPercentRange,
   getThresholdsStyleMode,
   resolveFieldThresholds,
   thresholdDisplayForMode,
@@ -78,9 +84,10 @@ import { getXTickSpacing } from 'lib/echarts/axes/xTickSpacing';
 import { getSeriesExtents } from 'lib/echarts/axes/yTicks';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { getTimeAxisLabelFormatter, isUtcTimeZone } from 'lib/grafana/timeAxisFormat';
-import { countAnnotationLanes, readAnnotationDisplay, readAnnotations } from 'lib/grafana/annotations';
+import { readAnnotationDisplay, readAnnotations } from 'lib/grafana/annotations';
 import { type FieldTypedDataFrame } from 'lib/grafana/types';
 import { type PanelOptions } from 'types';
+import { buildTimeAnnotationSeries, getAnnotationLaneMargin } from './annotations';
 import {
   type BaseOptionParts,
   type CartesianContext,
@@ -95,10 +102,7 @@ import { buildHistogramChartOption, buildHistogramLegendItems, getHistogramDataI
 // Cartesian family (Groups 1-2). The x-axis mode follows the data, not the
 // series type: time frames render on a `time` axis, while Numeric frames with no
 // time field render on a `category` axis built from the shared categorical
-// model. See the plan's "axis type should follow data" note.
-
-/** The height in pixels of the time axis labels and the grid padding, below and above the value axes. */
-const TIME_X_AXIS_SPACE = 30;
+// model.
 
 /** Time-axis cartesian: `[time, value]` series on a time grid. */
 function buildTimeOption(
@@ -126,44 +130,80 @@ function buildTimeOption(
     ...getBarFieldSets(fields, ctx, true),
     colorOf: (field) => getCartesianSeriesColor(field, timeCtx.frames, theme),
     // The value axes are the plot height less the grid padding and the time axis labels.
-    ...(plotHeight != null && plotHeight > TIME_X_AXIS_SPACE
-      ? { coreTicks: { axisLength: plotHeight - TIME_X_AXIS_SPACE, fieldExtents: getSeriesExtents(cartSeries) } }
+    ...(plotHeight != null && plotHeight > X_AXIS_SPACE
+      ? { coreTicks: { axisLength: plotHeight - X_AXIS_SPACE, fieldExtents: getSeriesExtents(cartSeries) } }
       : {}),
   });
-  const indexedSeries = cartSeries.map((cartesian, i) => ({ ...cartesian, yAxisIndex: axes.seriesYAxisIndex[i] ?? 0 }));
-  const thresholdSeries = attachThresholdMarks(indexedSeries, cartesianThresholdMarks(ctx, false));
+  // Core "Bar alignment": each bar series of Before or After is on a hidden x axis (`getBarAlignmentAxes`), with an
+  // empty bar series as a second column. ECharts puts the two columns side by side around the time, with the bar
+  // gap between them: a gap of 0 ends the first column at the time (Before), and a gap of -200% starts it at the
+  // time (After). The gap of -100% of the other bars is the center (`getOverlapBarGaps`).
+  // `calcBarWidthAndOffset` in echarts/lib/layout/barGrid.js.
+  // https://echarts.apache.org/en/option.html#series-bar.barGap
+  const alignmentAxes = getBarAlignmentAxes(timeCtx);
+  const alignmentBar = (axis: number) => ({
+    xAxisIndex: axis + 1,
+    // The column and its empty column have one width: the width of the first series of the axis.
+    barWidth: getAlignmentBarWidth(cartSeries[alignmentAxes[axis].seriesIndexes[0]]),
+    barGap: alignmentAxes[axis].alignment === BarAlignment.Before ? '0%' : '-200%',
+  });
+  // A Center axis has a bar with its own width ("Bar width factor"). It is alone on its axis, so ECharts draws
+  // it at the center of its time, and it needs no empty column.
+  const isCenter = (axis: number) => alignmentAxes[axis].alignment === BarAlignment.Center;
+  const indexedSeries = cartSeries.map((cartesian, i) => {
+    const axis = alignmentAxes.findIndex(({ seriesIndexes }) => seriesIndexes.includes(i));
+    return {
+      ...cartesian,
+      yAxisIndex: axes.seriesYAxisIndex[i] ?? 0,
+      ...(axis < 0 ? {} : isCenter(axis) ? { xAxisIndex: axis + 1 } : alignmentBar(axis)),
+    };
+  });
+  // The empty second columns. They go after the data series, as the annotation series.
+  const alignmentSeries = alignmentAxes.flatMap((_, axis): BarSeriesOption[] =>
+    isCenter(axis) ? [] : [{ type: 'bar', data: [], silent: true, tooltip: { show: false }, ...alignmentBar(axis) }]
+  );
+  const thresholdSeries = attachThresholdMarks(indexedSeries, ctx, false, axes.seriesYAxisIndex);
   // The annotation series go last, so the index of each data series stays its field index
   // (see `cartesianSeriesFields`): the lines and bands, then the markers under the plot.
-  const annotations = readAnnotations(ctx.annotations, theme);
-  const annotationDisplay = readAnnotationDisplay(options.annotations);
-  const annotationRange = getTimeAxisBounds(ctx.timeRange);
-  const annotationSeries = [
-    buildAnnotationSeries(annotations, annotationRange, options.zLevel?.series, annotationDisplay),
-    buildAnnotationMarkerSeries(annotations, annotationRange, {
-      tooltip: (index) => buildAnnotationTooltipModel(annotations[index], timeZone),
-      sink: ctx.tooltipSink,
-      zlevel: options.zLevel?.series,
-      multiLane: annotationDisplay.multiLane,
-    }),
-  ].filter((entry) => entry != null);
+  const annotationSeries = buildTimeAnnotationSeries(ctx);
   // The "Fill below to" bands go after the data series, for the same reason.
-  const series = [...applyFillBelowTo(thresholdSeries, resolveFillBelowTo(timeCtx.frames)), ...annotationSeries];
+  const series = [
+    ...applyFillBelowTo(thresholdSeries, resolveFillBelowTo(timeCtx.frames)),
+    ...annotationSeries,
+    ...alignmentSeries,
+  ];
 
   // Pin the time axis to the dashboard range so gaps in this panel's data still
   // align with sibling panels sharing the same range. Labels are formatted via
   // Grafana's timezone-aware formatter (ECharts' built-in date labels would
   // render in browser-local time, ignoring the dashboard timezone).
   const xTicks = getTimeXTicks(ctx.timeRange, ctx.timeZone, plotWidth);
+  const bounds = getTimeAxisBounds(ctx.timeRange);
+  // The hidden x axes of "Bar alignment", with the range of the time axis.
+  // https://echarts.apache.org/en/option.html#xAxis.show
+  const hiddenXAxes = alignmentAxes.map((): XAXisOption => ({
+    type: 'time',
+    show: false,
+    containShape: false,
+    ...bounds,
+  }));
   const xAxis = mergeAxisStyle<XAXisOption>(cartesianTimeDefaultOptions.xAxis, axisStyle, {
-    ...getTimeAxisBounds(ctx.timeRange),
+    ...bounds,
     // The axis is the time range also for bars, as core: edge bars are half cut (#1086).
     // https://echarts.apache.org/en/option.html#xAxis.containShape
     containShape: false,
+    // When each series is on a hidden x axis, the time axis has no point for its cursor line: the line is then
+    // at the pointer, next to the line of the hidden axes at the time. The hidden axes draw the one cursor line.
+    // https://echarts.apache.org/en/option.html#xAxis.axisPointer.show
+    ...(cartSeries.length > 0 &&
+    cartSeries.every((_, i) => alignmentAxes.some((axis) => axis.seriesIndexes.includes(i)))
+      ? { axisPointer: { show: false } }
+      : {}),
     ...xTicks,
     axisLabel: {
       ...xTicks.axisLabel,
       ...getXTickRotate(options.xTickRotate),
-      ...getAnnotationLaneMargin(annotationDisplay.multiLane, countAnnotationLanes(ctx.annotations)),
+      ...getAnnotationLaneMargin(ctx),
     },
   });
 
@@ -174,10 +214,18 @@ function buildTimeOption(
     ...(isUtcTimeZone(timeZone) ? { useUTC: true } : {}),
     legend: resolveEChartsLegend(isGrafanaLegend, options.legend, theme),
     grid: getTimeCartesianGrid(isGrafanaLegend ? undefined : options.legend, getBarLabelSpace(cartSeries)),
-    xAxis,
+    xAxis: hiddenXAxes.length > 0 ? [xAxis, ...hiddenXAxes] : xAxis,
     yAxis: axes.yAxis,
     series,
   };
+}
+
+/** Core Bar chart turns the bars in a tall panel. Only a bar panel turns: a category line chart stays upright. */
+function isHorizontalCategory(
+  { seriesType, options }: ChartContext,
+  { plotWidth, plotHeight }: Pick<BaseOptionParts, 'plotWidth' | 'plotHeight'>
+): boolean {
+  return seriesType === 'bar' && isHorizontalBars(options.orientation, true, plotWidth, plotHeight);
 }
 
 /** Category-axis cartesian: plain y-values over a category x-axis, or horizontal bars. */
@@ -191,9 +239,7 @@ function buildCategoryOption(
     throw new Error(`Categorical-x requires a cartesian series type! ${seriesType}`);
   }
 
-  // Core Bar chart turns the bars in a tall panel. Only a bar panel turns: a
-  // category line chart stays upright.
-  const horizontal = seriesType === 'bar' && isHorizontalBars(options.orientation, true, plotWidth, plotHeight);
+  const horizontal = isHorizontalCategory(ctx, { plotWidth, plotHeight });
   const plotLength = horizontal ? plotHeight : plotWidth;
   const categoryData = categoryCartesianToEChartsOption({ ...ctx, seriesType }, { horizontal, plotLength });
   const axisStyle = getCartesianAxisStyle(theme);
@@ -221,7 +267,7 @@ function buildCategoryOption(
       ? { xAxisIndex: axes.seriesYAxisIndex[i] ?? 0, yAxisIndex: 0 }
       : { yAxisIndex: axes.seriesYAxisIndex[i] ?? 0 }),
   }));
-  const series = attachThresholdMarks(indexedSeries, cartesianThresholdMarks(ctx, horizontal));
+  const series = attachThresholdMarks(indexedSeries, ctx, horizontal, axes.seriesYAxisIndex);
 
   // The category axis carries its labels in `data`. As core Bar chart, it draws
   // no grid lines or ticks, and "Highlight full area on hover" draws a band over
@@ -239,14 +285,22 @@ function buildCategoryOption(
   };
   const spacing = getAxisGridSpacing(axes);
   const labelSpace = getBarLabelSpace(seriesArray, horizontal);
+  const hasAxisName = (axes.leftNameCount ?? 0) + (axes.rightNameCount ?? 0) > 0;
+  const extraAxisSpacing = hasAxisName
+    ? horizontal
+      ? { right: labelSpace }
+      : { top: labelSpace }
+    : horizontal
+      ? { bottom: spacing.left, top: spacing.right, right: labelSpace }
+      : { ...spacing, top: labelSpace };
 
   return {
     ...cartesianCategoryDefaultOptions,
     legend: resolveEChartsLegend(isGrafanaLegend, options.legend, theme),
-    grid: getCartesianGrid(
-      isGrafanaLegend ? undefined : options.legend,
-      horizontal ? { bottom: spacing.left, top: spacing.right, right: labelSpace } : { ...spacing, top: labelSpace }
-    ),
+    grid: {
+      ...getCartesianGrid(isGrafanaLegend ? undefined : options.legend, extraAxisSpacing),
+      ...(hasAxisName ? OUTER_BOUNDS_GRID : {}),
+    },
     ...(horizontal
       ? {
           // The first category at the top, as core horizontal bars.
@@ -302,23 +356,25 @@ function getBarLabelSpace(
 }
 
 /**
- * Bar fields for the value axes: every bar field (its axis includes zero, unless `barsIncludeZero` is `false`) and,
+ * The symlog threshold of each field, and the bar fields for the value axes: every bar field (its axis includes zero, unless `barsIncludeZero` is `false`) and,
  * in percent stacking, the stacked ones (they share a 0% to 100% axis). On a
  * time axis (`stackLines`), stacked line fields share the percent axis too.
  */
 function getBarFieldSets(
   fields: Field[],
-  ctx: CartesianContext,
+  ctx: Pick<ChartContext, 'seriesType' | 'options'>,
   stackLines = false
-): { barFields: Set<Field>; percentFields: Set<Field> } {
+): { barFields: Set<Field>; percentFields: Set<Field>; symlog: Array<number | undefined> } {
   const types = fields.map((field) => resolveFieldSeriesType(field, ctx.seriesType));
-  const percent = resolvePanelStacking(ctx.options) === StackingMode.Percent;
+  const stacking = resolvePanelStacking(ctx.options);
+  const percent = stacking === StackingMode.Percent;
   const stacks = (field: Field, i: number) =>
     (types[i] === 'bar' || (stackLines && types[i] === 'line')) && resolveFieldStack(field, true);
   return {
     // Core Bar chart includes zero. Core Time series fits the data (`uPlot.rangeNum`), so its import sets `false`.
     barFields: new Set(ctx.options.barsIncludeZero === false ? [] : fields.filter((_, i) => types[i] === 'bar')),
     percentFields: new Set(percent ? fields.filter(stacks) : []),
+    symlog: getSymlogThresholds(fields, stacking),
   };
 }
 
@@ -349,9 +405,9 @@ function buildMultiValueOption(
   isGrafanaLegend: boolean
 ): EChartMultiValueCartesianSeriesOption | null {
   const { theme, options, formatValue, timeRange, timeZone } = ctx;
-  // Hiding every series via the legend strips the value fields the candlestick/
-  // boxplot series is built from, so the converter yields no data. Keep the axes
-  // and render an empty plot (matches core Grafana) instead of dropping the panel.
+  // Hiding the candlestick via the legend strips the value fields the series is
+  // built from, so the converter yields no data. Keep the axes and render an
+  // empty plot (matches core Grafana) instead of dropping the panel.
   const multiValueData = multiValueCartesianToEChartsOption(ctx);
 
   const axisStyle = getCartesianAxisStyle(theme);
@@ -381,12 +437,7 @@ function buildMultiValueOption(
     axisLabel: {
       formatter: getTimeAxisLabelFormatter(timeRange, timeZone),
       ...getXTickRotate(options.xTickRotate),
-      ...(ctx.seriesType === 'candlestick'
-        ? getAnnotationLaneMargin(
-            readAnnotationDisplay(options.annotations).multiLane,
-            countAnnotationLanes(ctx.annotations)
-          )
-        : {}),
+      ...(ctx.seriesType === 'candlestick' ? getAnnotationLaneMargin(ctx) : {}),
     },
   });
 
@@ -398,9 +449,11 @@ function buildMultiValueOption(
   const seriesNames = seriesArray.map((chartSeries) => String(chartSeries.name ?? ''));
   const hidden = getHiddenSeriesNames(ctx.fieldConfig, seriesNames);
   const visibleSeries = seriesArray.filter((chartSeries) => !hidden.has(String(chartSeries.name ?? '')));
-  const thresholdSeries = attachThresholdMarks(visibleSeries, cartesianThresholdMarks(ctx, false));
+  const thresholdSeries = attachThresholdMarks(visibleSeries, ctx, false);
   const annotationSeries = candlestickAnnotationSeries(ctx, multiValueData?.categories);
-  const series = [...thresholdSeries, ...annotationSeries];
+  // The outliers and the means of a calculated boxplot draw only with their box series.
+  const markers = visibleSeries.length > 0 ? (multiValueData?.markers ?? []) : [];
+  const series = [...thresholdSeries, ...markers, ...annotationSeries];
 
   return {
     ...cartesianCategoryDefaultOptions,
@@ -410,15 +463,6 @@ function buildMultiValueOption(
     yAxis,
     series,
   };
-}
-
-/**
- * Multi-lane markers move the time labels down by one lane for each annotation frame. As core
- * `getXAxisConfig`, only 2 or more lanes move them. 8 is the ECharts default margin.
- * https://echarts.apache.org/en/option.html#xAxis.axisLabel.margin
- */
-function getAnnotationLaneMargin(multiLane: boolean, lanes: number): { margin?: number } {
-  return multiLane && lanes > 1 ? { margin: 8 + lanes * ANNOTATION_LANE_SIZE } : {};
 }
 
 /**
@@ -504,35 +548,51 @@ function getSpanNullsNotices(ctx: CartesianContext): ChartNotice[] {
 }
 
 /**
- * Threshold line/region overlays for the panel, derived from the first field
- * with an active threshold display. Thresholds render once on the shared value
- * axis, so callers attach the result to a single series. Returns `undefined`
- * when no field requests thresholds.
+ * Attach the threshold lines and regions, one time for each value axis, as core `UPlotThresholds`. The steps
+ * are those of the first field of the axis with an active threshold display. The marks go on the first series
+ * of the axis. `axisOf` is the axis index of each series. Candlestick and boxplot have one axis and no field
+ * for each series: the number fields of the frames are the fields of that axis.
  */
-function cartesianThresholdMarks(ctx: CartesianContext, horizontal: boolean): ThresholdMarks | undefined {
-  const field = findThresholdField(ctx.frames.flatMap((frame) => frame.fields));
-  if (!field) {
-    return undefined;
+function attachThresholdMarks<T extends object>(
+  series: T[],
+  ctx: CartesianContext,
+  horizontal: boolean,
+  axisOf: number[] = []
+): T[] {
+  const seriesFields = cartesianSeriesFields(ctx);
+  const fields: Field[] =
+    seriesFields.length > 0 ? seriesFields : ctx.frames.flatMap((frame) => frame.fields).filter(isNumberField);
+  const symlogs = getSymlogThresholds(seriesFields, resolvePanelStacking(ctx.options));
+  // A bar ignores the "Constant" transform (see `isConstant`), so its range has all its values.
+  const isBar = (field: Field) => resolveFieldSeriesType(field, ctx.seriesType) === 'bar';
+  const result = [...series];
+  for (const axis of new Set(fields.map((_, i) => axisOf[i] ?? 0))) {
+    const axisFields = fields.filter((_, i) => (axisOf[i] ?? 0) === axis);
+    const field = findThresholdField(axisFields);
+    const display = field && thresholdDisplayForMode(getThresholdsStyleMode(field));
+    const steps = field && resolveFieldThresholds(field, ctx.theme, getThresholdPercentRange(field, axisFields, isBar));
+    const index = fields.indexOf(axisFields[0]);
+    const target: { markLine?: MarkLineComponentOption } | undefined = result[index];
+    if (!display || !steps || !target) {
+      continue;
+    }
+    // On a symlog axis, the marks are at the symlog positions of the steps.
+    const symlog = symlogs[index];
+    const marks = buildThresholdMarks(
+      symlog == null ? steps : steps.map((step) => ({ ...step, value: toSymlog(step.value, symlog) })),
+      display,
+      horizontal
+    );
+    // The series keeps the line of its "Constant" transform, and the layer of that line (see
+    // `buildCartesianSeries`).
+    const markLine = marks.markLine && {
+      ...marks.markLine,
+      ...target.markLine,
+      data: [...(target.markLine?.data ?? []), ...(marks.markLine.data ?? [])],
+    };
+    result[index] = { ...result[index], ...marks, ...(markLine ? { markLine } : {}) };
   }
-
-  const display = thresholdDisplayForMode(getThresholdsStyleMode(field));
-  const steps = resolveFieldThresholds(field, ctx.theme);
-  if (!display || !steps) {
-    return undefined;
-  }
-
-  return buildThresholdMarks(steps, display, horizontal);
-}
-
-/**
- * Attach threshold overlays to the first series so the horizontal lines/regions
- * paint once on the shared y-axis rather than being duplicated per series.
- */
-function attachThresholdMarks<T>(series: T[], marks: ThresholdMarks | undefined): T[] {
-  if (!marks || series.length === 0) {
-    return series;
-  }
-  return [{ ...series[0], ...marks }, ...series.slice(1)];
+  return result;
 }
 
 export const cartesianChartModule: ChartModule = {
@@ -559,6 +619,19 @@ export const cartesianChartModule: ChartModule = {
   },
 
   getTooltipValueFormatter(ctx: CartesianContext) {
+    // Each item of a calculated boxplot comes from one raw field, so the item has the unit and decimals of its field.
+    // An outlier or a mean marker gives the data index of its box (see `buildTooltipModel`).
+    const itemFields =
+      ctx.seriesType === 'boxplot'
+        ? resolveMultiValueSources({ ...ctx, seriesType: ctx.seriesType })[0]?.itemFields
+        : undefined;
+    if (itemFields) {
+      return indexedFormatterResolver(
+        getFieldValueFormatters(itemFields, ctx.theme, ctx.timeZone),
+        ctx.formatValue,
+        'dataIndex'
+      );
+    }
     const formatters = getFieldValueFormatters(cartesianSeriesFields(ctx), ctx.theme, ctx.timeZone);
     return indexedFormatterResolver(formatters, ctx.formatValue, 'seriesIndex');
   },
@@ -569,13 +642,15 @@ export const cartesianChartModule: ChartModule = {
       // Candlestick/boxplot draw one item from several fields at once, so the
       // hovered *dimension* picks the field while `dataIndex` picks the frame
       // row the item was rendered from (time-filtered rows shift the two apart).
+      // Several boxplot series have one source each, by `seriesIndex`.
       const sources = resolveMultiValueSources({ ...ctx, seriesType });
       return (item) => {
-        if (sources == null || item.dimensionIndex == null || item.dataIndex == null) {
+        const source = sources[item.seriesIndex ?? 0];
+        if (source == null || item.dimensionIndex == null || item.dataIndex == null) {
           return undefined;
         }
-        const field = sources.fields[item.dimensionIndex];
-        const rowIndex = sources.rows[item.dataIndex];
+        const field = source.fields[item.dimensionIndex];
+        const rowIndex = source.rows[item.dataIndex];
         return field != null && rowIndex != null ? { field, rowIndex } : undefined;
       };
     }
@@ -607,6 +682,33 @@ export const cartesianChartModule: ChartModule = {
     return timeSeriesHoverPoints({ ...ctx, seriesType, frames: cartesianTimeFrames(ctx) });
   },
 
+  getSyncedTooltip(ctx: CartesianContext) {
+    const seriesType = ctx.seriesType;
+    if (isHistogramPanel(ctx) || !isCartesianSingleValueSeriesType(seriesType) || !framesHaveTimeField(ctx.frames)) {
+      return undefined;
+    }
+    return buildSyncedSeriesTooltip(() => ({
+      series: timeSeriesSyncedSeries({ ...ctx, seriesType, frames: cartesianTimeFrames(ctx) }),
+      resolveValueFormatter: cartesianChartModule.getTooltipValueFormatter?.(ctx) ?? (() => ctx.formatValue),
+      resolveField: cartesianChartModule.getTooltipFieldResolver?.(ctx),
+      rowOptions: { sort: ctx.options.tooltip?.sort, hideZeros: ctx.options.tooltip?.hideZeros },
+      timeZone: ctx.timeZone,
+    }));
+  },
+
+  getNavPoints(ctx: CartesianContext, plot) {
+    const seriesType = ctx.seriesType;
+    // The same paths as `buildOption`. A histogram draws custom shapes, so it has no navigation.
+    if (isHistogramPanel(ctx) || !isCartesianSingleValueSeriesType(seriesType)) {
+      return undefined;
+    }
+    if (framesHaveTimeField(ctx.frames)) {
+      const series = timeSeriesHoverPoints({ ...ctx, seriesType, frames: cartesianTimeFrames(ctx) });
+      return { series, horizontal: false };
+    }
+    return { series: categoryPoints({ ...ctx, seriesType }), horizontal: isHorizontalCategory(ctx, plot) };
+  },
+
   getTooltipDimensions(ctx) {
     // Labels follow each series' own ECharts data order, not the Grafana field
     // order: candlestick is emitted `[open, close, low, high]` (see
@@ -615,7 +717,11 @@ export const cartesianChartModule: ChartModule = {
       return ['Open', 'Close', 'Low', 'High'];
     }
     if (ctx.seriesType === 'boxplot') {
-      return ['Min', 'Q1', 'Median', 'Q3', 'Max'];
+      // The whiskers of a calculated box stop before the outliers, so they are not the min and the max.
+      const calculated = resolveMultiValueSources({ ...ctx, seriesType: ctx.seriesType })[0]?.stats != null;
+      return calculated
+        ? ['Lower whisker', 'Q1', 'Median', 'Q3', 'Upper whisker']
+        : ['Min', 'Q1', 'Median', 'Q3', 'Max'];
     }
     return undefined;
   },
@@ -655,8 +761,12 @@ export const cartesianChartModule: ChartModule = {
     if (isMultiValueSeriesType(seriesType)) {
       return buildMultiValueCartesianLegendItems({ ...ctx, seriesType });
     }
-    return framesHaveTimeField(ctx.frames)
-      ? buildTimeSeriesLegendItems(cartesianTimeFrames(ctx), ctx.theme, calcs, ctx.fieldConfig, ctx.timeZone)
-      : buildCategoryCartesianLegendItems(ctx.frames, ctx.theme, calcs, ctx.fieldConfig, ctx.timeZone);
+    if (!framesHaveTimeField(ctx.frames)) {
+      return buildCategoryCartesianLegendItems(ctx.frames, ctx.theme, calcs, ctx.fieldConfig, ctx.timeZone);
+    }
+    // One set of frames for the legend and the percent fields: the set holds the fields by identity.
+    const frames = cartesianTimeFrames(ctx);
+    const { percentFields } = getBarFieldSets(collectTimeSeriesFields(frames), ctx, true);
+    return buildTimeSeriesLegendItems(frames, ctx.theme, calcs, ctx.fieldConfig, ctx.timeZone, percentFields);
   },
 };

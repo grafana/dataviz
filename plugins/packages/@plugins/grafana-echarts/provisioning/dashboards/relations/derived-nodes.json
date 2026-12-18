@@ -254,6 +254,54 @@
           "csvContent": "gateway-->api,api-->db,api-->cache,gateway-->auth\n120,80,45,30"
         }
       ]
+    },
+    {
+      "id": 8,
+      "type": "grafana-relations-panel",
+      "title": "Classic palette (by series name) — derived nodes colored from their names",
+      "description": "This panel uses the edge-only data of the control panel with the color scheme Classic palette (by series name). Each inferred node gets the color that the Bar chart next to it gives to a series with the same name. The colors do not depend on the order of the nodes. Without the panel-registered transformations API, the nodes have no field and the panel reads the color scheme from the edges. With the API on, the nodes are fields and the scheme applies to them directly. The colors are the same in both cases.",
+      "datasource": { "type": "grafana-testdata-datasource" },
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 27 },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic-by-name" } }, "overrides": [] },
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "seriesType": "graph",
+        "relationsLayout": "circular"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-testdata-datasource" },
+          "scenarioId": "csv_content",
+          "csvContent": "gateway-->api,api-->db,api-->cache,gateway-->auth\n120,80,45,30"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "barchart",
+      "title": "Core reference — one series per node name, same color scheme",
+      "description": "This Grafana Bar chart has one series for each node name of the previous panel. Its colors are the colors that Grafana gives to series with these names. Each node of the previous panel must have the color of the series with its name.",
+      "datasource": { "type": "grafana-testdata-datasource" },
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 27 },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic-by-name" }, "custom": { "axisPlacement": "auto" } },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-testdata-datasource" },
+          "scenarioId": "csv_content",
+          "csvContent": "gateway,api,db,cache,auth\n1,1,1,1,1"
+        }
+      ]
     }
   ],
   "weekStart": ""

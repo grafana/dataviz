@@ -1,6 +1,6 @@
 import { type DisplayProcessor, type GrafanaTheme2 } from '@grafana/data';
 import { type HeatmapSeriesOption } from 'echarts';
-import { type ContinuousVisualMapOption } from 'echarts/types/dist/shared';
+import { type VisualMapComponentOption } from 'echarts/types/dist/shared';
 import { type MatrixHeatmapData } from 'lib/echarts/converters/matrixHeatmap';
 import { MATRIX_VALUE_DIM } from 'lib/echarts/options/constants';
 import { getHeatmapVisualMap } from 'lib/echarts/options/heatmapVisualMap';
@@ -61,7 +61,7 @@ export function getMatrixHeatmapVisualMap({
   placement = 'right',
   scheme,
   seriesIndex,
-}: MatrixHeatmapVisualMapOptions): ContinuousVisualMapOption {
+}: MatrixHeatmapVisualMapOptions): VisualMapComponentOption {
   return getHeatmapVisualMap({
     valueMin: data.valueMin,
     valueMax: data.valueMax,

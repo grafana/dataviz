@@ -54,7 +54,8 @@ export function getCartesianSeriesColor(field: Field, frames: DataFrame[], theme
         const state = { ...field.state, seriesIndex: Math.max(0, seriesIndex - skipped) };
         return getSeriesColor({ ...field, state }, theme);
       }
-      if (other.type !== FieldType.time && !PALETTE_FIELD_TYPES.has(other.type)) {
+      // A field with no `seriesIndex` took no palette slot: the "X Axis" field that was a time field (`applyXField`).
+      if (other.type !== FieldType.time && !PALETTE_FIELD_TYPES.has(other.type) && other.state?.seriesIndex != null) {
         skipped++;
       }
     }

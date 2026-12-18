@@ -3,7 +3,6 @@
 This file compares the options of the ECharts **Geo** module ([module.tsx](./module.tsx)) with the core Grafana
 **Geomap** panel
 ([`public/app/plugins/panel/geomap`](https://github.com/grafana/grafana/tree/main/public/app/plugins/panel/geomap)).
-The frame shapes are in [data-plane/geo.md](../../../data-plane/geo.md).
 `provisioning/dashboards/geo/geo-core-parity.json` shows core Geomap and this panel side by side.
 
 The panel reads the core option JSON. The editor has the map view, the map controls, the layer list, and the data,

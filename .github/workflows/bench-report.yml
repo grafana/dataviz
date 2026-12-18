@@ -20,6 +20,9 @@ jobs:
   report:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # A failed upload shows on this job but does not fail the caller: `Plugin CI result` is a required
+    # check, and a Bench outage must not block PRs whose tests pass.
+    continue-on-error: true
     permissions:
       contents: read
       id-token: write

@@ -103,7 +103,7 @@
       "datasource": {
         "type": "grafana-testdata-datasource"
       },
-      "description": "The `api -> db` and `db -> api` links form a cycle. Sankey charts require data without cycles. The panel removes one link and shows a notice at the bottom left. Compare this panel with the Node graph to see the removed link.",
+      "description": "The `api -> db` and `db -> api` links form a cycle. Sankey charts require data without cycles. The panel removes one link and shows a notice. Compare this panel with the Node graph to see the removed link.",
       "fieldConfig": {
         "defaults": {
           "color": {

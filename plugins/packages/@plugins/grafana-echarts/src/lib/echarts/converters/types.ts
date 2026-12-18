@@ -39,6 +39,10 @@ export interface PieSliceModel {
   color: string;
   /** Hidden via the legend visibility toggle; kept in the model so the legend can grey it. */
   hidden: boolean;
+  /** `custom.hideFrom.legend` of a "Fields with name" override that names the slice: no legend item. */
+  hideFromLegend?: boolean;
+  /** `custom.hideFrom.tooltip` of a "Fields with name" override that names the slice: no tooltip row. */
+  hideFromTooltip?: boolean;
   /**
    * A single-value numeric field carrying this slice's value plus the source
    * field's unit/decimals config, for the legend's calc columns
@@ -116,6 +120,8 @@ export interface CartesianBandLayout {
 /** The data-dependent part of one series for `buildCartesianSeries`. */
 export interface ResolvedSeriesValues {
   data: LineSeriesOption['data'];
+  /** A "Constant" series: where its line crosses the value axis (see `isConstant`). */
+  constantLine?: { xAxis: number } | { yAxis: number };
   labelTexts?: string[];
   labelFontSize?: number | null;
   barGaps?: { barCategoryGap: string; barGap: string };

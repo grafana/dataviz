@@ -20,6 +20,7 @@ import { addCartesianAnnotationOptions, addCartesianTimeZoneOption } from 'lib/g
 import { addCartesianBarChartOptions } from 'lib/grafana/editor/cartesian/bar-chart';
 import { addCartesianBarFillOpacityOptions } from 'lib/grafana/editor/cartesian/bar-fill-opacity';
 import { addCartesianBarRadiusOptions } from 'lib/grafana/editor/cartesian/bar-radius';
+import { addCartesianBarAlignmentFieldConfig } from 'lib/grafana/editor/cartesian/bar-alignment';
 import { addCartesianBarWidthOptions } from 'lib/grafana/editor/cartesian/bar-width';
 import { addCartesianBarsIncludeZeroOptions } from 'lib/grafana/editor/cartesian/bars-include-zero';
 import { addCartesianFillBelowToFieldConfig } from 'lib/grafana/editor/cartesian/fill-below-to';
@@ -27,7 +28,7 @@ import { addCartesianFillOpacityOptions } from 'lib/grafana/editor/cartesian/fil
 import {
   addCartesianHistogramFieldConfig,
   addCartesianHistogramOptions,
-  hideAxisConfigInHistogram,
+  hideUnreadFieldConfigInHistogram,
 } from 'lib/grafana/editor/cartesian/histogram';
 import { addCartesianSeriesStyleFieldConfig } from 'lib/grafana/editor/cartesian/series-style';
 import { addCartesianLineWidthOptions } from 'lib/grafana/editor/cartesian/line-width';
@@ -35,9 +36,11 @@ import { addCartesianPointSizeOptions } from 'lib/grafana/editor/cartesian/point
 import { showIfBarOption, showIfLineOption } from 'lib/grafana/editor/cartesian/series-types';
 import { addCartesianLineInterpolationFieldConfig } from 'lib/grafana/editor/cartesian/line-interpolation';
 import { addCartesianLineStyleFieldConfig } from 'lib/grafana/editor/cartesian/line-style';
+import { addCartesianInsertNullsFieldConfig } from 'lib/grafana/editor/cartesian/insert-nulls';
 import { addCartesianSpanNullsFieldConfig } from 'lib/grafana/editor/cartesian/span-nulls';
 import { addCartesianValueLabelOptions } from 'lib/grafana/editor/cartesian/value-labels';
 import { addCartesianXTickLabelOptions } from 'lib/grafana/editor/cartesian/x-tick-labels';
+import { addCartesianBoxplotOptions } from 'lib/grafana/editor/cartesian/boxplot';
 import { addCartesianXTickRotateOptions } from 'lib/grafana/editor/cartesian/x-tick-rotate';
 import { describeCommonOptions } from 'lib/grafana/editor/common/describe-common-options';
 import { addEditorModeOption } from 'lib/grafana/editor/common/editor-mode';
@@ -121,17 +124,21 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       // onto one y-axis per distinct unit, so the first field of a unit sets it.
       // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/custom-panel-option-editors
       commonOptionsBuilder.addAxisConfig(builder, {});
-      // The histogram mode draws no log axis, no centered zero and no soft min. See `getCountAxisField`.
-      hideAxisConfigInHistogram(builder);
-
       // Core "Transform: Negative Y": the series draws below zero, and its
       // tooltip and value labels keep the field value. See `isNegativeY`.
+      // Core "Transform: Constant": a line or point series draws one line across
+      // the plot at its first value. See `isConstant`.
       builder.addSelect({
         path: 'transform',
         name: 'Transform',
         category: ['Graph styles'],
         settings: {
           options: [
+            {
+              value: GraphTransform.Constant,
+              label: 'Constant',
+              description: 'Show the first value as a constant line',
+            },
             {
               value: GraphTransform.NegativeY,
               label: 'Negative Y',
@@ -149,20 +156,26 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       // Core "Connect null values" of line series: Never, Always or a gap threshold.
       addCartesianSpanNullsFieldConfig(builder);
 
+      // Core "Disconnect values" of line series: Never or a gap threshold.
+      addCartesianInsertNullsFieldConfig(builder);
+
       // Core "Fill below to" of line series: the fill stops at another series. Override only.
       addCartesianFillBelowToFieldConfig(builder);
 
       // Core "Line interpolation" of line series: Linear, Smooth, Step before or Step after.
       addCartesianLineInterpolationFieldConfig(builder);
 
+      // Core "Bar alignment" of bar series on a time axis: Before, Center or After.
+      addCartesianBarAlignmentFieldConfig(builder);
+
       // Threshold display (writes the custom `thresholdsStyle.mode` field
-      // config; read back in `cartesianThresholdMarks`). The standard Thresholds
+      // config; read back in `attachThresholdMarks`). The standard Thresholds
       // section already edits the step values; this chooses how they render as
       // ECharts markLine/markArea overlays. Grouped with the standard Thresholds
       // category so it sits beside the steps editor. The option list is Grafana's
       // own `graphFieldOptions.thresholdsDisplayModes` (used by the core time
-      // series panel), which already omits the out-of-scope per-value `Series`
-      // mode. `getGraphFieldOptions()` is called (rather than the deprecated
+      // series panel), which omits the schema value `series`, which core does
+      // not draw. `getGraphFieldOptions()` is called (rather than the deprecated
       // `graphFieldOptions` constant) so its translated labels load correctly.
       builder.addSelect({
         path: thresholdsStyleModePath,
@@ -186,6 +199,10 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       // properties are skipped); the chart then strips fields flagged
       // `hideFrom.viz`. See `lib/grafana/fields/seriesConfig.ts`.
       commonOptionsBuilder.addHideFrom(builder);
+
+      // The histogram mode does not read some options, such as the log axis and the Series type. It runs
+      // last, so it sees every option. See `getCountAxisField`.
+      hideUnreadFieldConfigInHistogram(builder);
     },
   })
   .setPanelOptions((builder) => {
@@ -228,6 +245,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
 
     // Core Histogram options: the bucket options of the `histogram` series type.
     addCartesianHistogramOptions(builder);
+    addCartesianBoxplotOptions(builder); // mean marker (boxplot)
 
     // Value labels — Default-tier "Show values" (Bar-chart parity) + Advanced
     // placement. Rendered by `getCartesianValueLabel`.
@@ -248,6 +266,15 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
     // Standard Core Grafana "Legend" (Visibility, Mode, Placement, Width, Limit,
     // Values) + "Tooltip" options, registered in their own categories.
     addCommonLegendAndTooltip(builder);
+    // Core Time series "Series visibility": the legend filter by series name or label (`LegendSeriesFilter`).
+    // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/timeseries/module.tsx
+    builder.addBooleanSwitch({
+      path: 'legend.enableFacetedFilter',
+      name: 'Series visibility',
+      category: ['Legend'],
+      description: 'Enable filter to display series based on labels or names',
+      showIf: (options) => options.legend.showLegend,
+    });
     // "Text size > Value" sets the bar value label size; unset fits the bars.
     commonOptionsBuilder.addTextSizeOptions(builder, { withTitle: false, withValue: true });
     // Only bar labels read the value size (`converters/cartesianValues.ts`). `addTextSizeOptions` takes no `showIf`.

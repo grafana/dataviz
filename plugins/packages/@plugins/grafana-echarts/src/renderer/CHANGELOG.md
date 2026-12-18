@@ -1,5 +1,164 @@
 # Changelog
 
+## [0.28.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.27.0...grafana-echarts-renderer/v0.28.0) (2026-12-16)
+
+
+### 🎉 Features
+
+* **echarts:** Hide in area legend and tooltip toggles on pie, radar, stream, hierarchy and multi-value charts ([#909](https://github.com/grafana/dataviz/issues/909)) ([ce4d59b](https://github.com/grafana/dataviz/commit/ce4d59b9c5e5d75dda1edc0c73be9c7c493edd28))
+* **echarts:** publish any image for PR descriptions, comments and reviews ([#972](https://github.com/grafana/dataviz/issues/972)) ([4644c7c](https://github.com/grafana/dataviz/commit/4644c7c0934b9b2c7e12576fb8a64f913afd55ea))
+* **hierarchy:** flame graph chart type ([#856](https://github.com/grafana/dataviz/issues/856)) ([2e58a4b](https://github.com/grafana/dataviz/commit/2e58a4bb8f29fc4d8f25997f25e9028aa74a45d1))
+
+
+### 🐛 Bug Fixes
+
+* **echarts:** apply soft limits after centered zero on a cartesian value axis ([#965](https://github.com/grafana/dataviz/issues/965)) ([200d262](https://github.com/grafana/dataviz/commit/200d2627e1c9ce0eebc466334a2ee9665229651b))
+* **echarts:** draw Show thresholds for each y axis, with the core percentage range and line style ([#986](https://github.com/grafana/dataviz/issues/986)) ([8dc2be8](https://github.com/grafana/dataviz/commit/8dc2be8fb8343354dc5a711051dd33e7d3d1b75b))
+* **echarts:** give a Right field its own axis in the cartesian panel ([#933](https://github.com/grafana/dataviz/issues/933)) ([b6f6dd0](https://github.com/grafana/dataviz/commit/b6f6dd02781221073fca5d1bbf8f2e13abce0445))
+* **echarts:** keep a series with the Hide in area Legend toggle drawn after a legend click ([#987](https://github.com/grafana/dataviz/issues/987)) ([1535d06](https://github.com/grafana/dataviz/commit/1535d06352a3dcad12e702f3772803f2d8cdbaf7))
+* **echarts:** no (right y-axis) legend text on the shared percent axis ([#985](https://github.com/grafana/dataviz/issues/985)) ([7891d3d](https://github.com/grafana/dataviz/commit/7891d3daecbd1e4523ef5f8acfc3c9acc84baea6))
+* **echarts:** redraw a panel when the document loads a font ([#982](https://github.com/grafana/dataviz/issues/982)) ([4fe3415](https://github.com/grafana/dataviz/commit/4fe3415176260004d079b4838f0237f2a198f5bd))
+* **multivariate:** keep radar axis names inside a narrow panel ([#984](https://github.com/grafana/dataviz/issues/984)) ([e696f1c](https://github.com/grafana/dataviz/commit/e696f1cb0f19ac55b9c2320debd8690b1db37fa5))
+* **relations:** accept pre-release Grafana builds in grafanaDependency ([#988](https://github.com/grafana/dataviz/issues/988)) ([f2c57a8](https://github.com/grafana/dataviz/commit/f2c57a88ac6ffcee533c4346689cf131b0b43054))
+* **renderer:** keep the scroll position in toImage ([#976](https://github.com/grafana/dataviz/issues/976)) ([09f270c](https://github.com/grafana/dataviz/commit/09f270c38a483b0001d7f49923f25ebcf1cc73e8))
+
+## [0.27.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.26.0...grafana-echarts-renderer/v0.27.0) (2026-12-16)
+
+
+### 🎉 Features
+
+* **echarts:** add the Constant transform to the cartesian panel ([#902](https://github.com/grafana/dataviz/issues/902)) ([d478aab](https://github.com/grafana/dataviz/commit/d478aab0923736e822cd7f35dd2f5ea4493e5a29))
+* **echarts:** add the per-field Show values switch to the cartesian panel ([#905](https://github.com/grafana/dataviz/issues/905)) ([9d28c31](https://github.com/grafana/dataviz/commit/9d28c31d04bd7f55720792853a6476853a5ac75c))
+* **echarts:** add the series visibility filter to the cartesian legend ([#908](https://github.com/grafana/dataviz/issues/908)) ([cab9047](https://github.com/grafana/dataviz/commit/cab904736b48b69c9dbe2eca3f362351444364c5))
+* **echarts:** draw Gradient mode Scheme on cartesian line series ([#914](https://github.com/grafana/dataviz/issues/914)) ([9454be4](https://github.com/grafana/dataviz/commit/9454be4ee3f637ee9af7df9040ba66dc628df25f))
+* **echarts:** edit and delete an annotation from the cartesian panel ([#907](https://github.com/grafana/dataviz/issues/907)) ([7742883](https://github.com/grafana/dataviz/commit/7742883228617aeec2561105ec6de653db39d76a))
+* **echarts:** per-field bar width factor in the cartesian panel ([#906](https://github.com/grafana/dataviz/issues/906)) ([09cf6f1](https://github.com/grafana/dataviz/commit/09cf6f16ea89bd188eb69b9bb1f5f08dd76e970f))
+* **echarts:** publish canvas snapshot PNGs to a shots branch for PR descriptions ([#921](https://github.com/grafana/dataviz/issues/921)) ([ce17c33](https://github.com/grafana/dataviz/commit/ce17c3370c902b315efb6d5511f9a91e376fc08b))
+* **multivariate:** presets supplier for radar and parallel ([#862](https://github.com/grafana/dataviz/issues/862)) ([777d6f1](https://github.com/grafana/dataviz/commit/777d6f129a90b08ff65b5e72d0e95bbb195dddd0))
+* **relations:** show field options for the active color scheme and layout ([13a274b](https://github.com/grafana/dataviz/commit/13a274bb1459c6ed2cd0b81a1f1f003c0e45e0c0))
+* **renderer:** show the toolbarEnd element of the App after the time controls ([8d3fc15](https://github.com/grafana/dataviz/commit/8d3fc15a9a5921d50fa15edc32c6c0de7cb2908c))
+* **renderer:** show the toolbarEnd element of the App after the time controls ([97968fa](https://github.com/grafana/dataviz/commit/97968fa0dd4113f029b995ffd4363dbfd2571db2))
+
+
+### 🐛 Bug Fixes
+
+* **echarts:** show no Single tooltip on a stacked point with no field value ([#917](https://github.com/grafana/dataviz/issues/917)) ([88b8a11](https://github.com/grafana/dataviz/commit/88b8a117c0d1a8219061ec1785d19ff52b682a53))
+* **heatmap:** give each one-field frame its own row ([#799](https://github.com/grafana/dataviz/issues/799)) ([e86636e](https://github.com/grafana/dataviz/commit/e86636e10c2f4bc0aca631778cf2fa113a73af69))
+* **relations:** give a legend hover the same label highlight as a node hover ([#775](https://github.com/grafana/dataviz/issues/775)) ([c9f4263](https://github.com/grafana/dataviz/commit/c9f42635dff14c6113736e9f005ef4cbb25d922b))
+* render cumulative Prometheus buckets as disjoint heatmap rows ([2444fde](https://github.com/grafana/dataviz/commit/2444fde360c9b5fac1d7f8499f21cd06247664c8))
+* **renderer:** convert cumulative buckets per heatmap target ([2358249](https://github.com/grafana/dataviz/commit/23582498545c3deeb25634672c8463bb381dd82b))
+* **renderer:** let the refresh message give up width with toolbarEnd ([49f8929](https://github.com/grafana/dataviz/commit/49f89299c990a1ad6c833b8fd656244685ad5ca6))
+* **renderer:** let toolbarEnd give up width after toolbarStart, and refuse a nested toolbarEnd ([32247e0](https://github.com/grafana/dataviz/commit/32247e0cd12879031ed27e5b936c06b451937e03))
+* **renderer:** preserve heatmap filter threshold for histogram buckets ([742bede](https://github.com/grafana/dataviz/commit/742bede92b2f72449d1b293b9de07ce196a9e5eb))
+* **renderer:** read histogram query metadata from the first frame ([3834ff8](https://github.com/grafana/dataviz/commit/3834ff8ad517b45d9e7922ba0c9aa6bda9066e3b))
+* **renderer:** recognize aggregated classic histogram rates ([b40c184](https://github.com/grafana/dataviz/commit/b40c184338d4a580ee4a278a5067ac335a2266ac))
+* **renderer:** render classic Prometheus histogram rates as disjoint heatmap rows ([5e197d2](https://github.com/grafana/dataviz/commit/5e197d20e7ad448a9aa93558d67a6b87c3bf8f56))
+
+## [0.26.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.25.0...grafana-echarts-renderer/v0.26.0) (2026-12-15)
+
+
+### 🎉 Features
+
+* **echarts:** add Disconnect values to the cartesian panel ([#848](https://github.com/grafana/dataviz/issues/848)) ([fb44f2b](https://github.com/grafana/dataviz/commit/fb44f2b6fbf8305454663034ef486ce8603b768a))
+* **echarts:** draw a true symlog axis in the cartesian panel ([#849](https://github.com/grafana/dataviz/issues/849)) ([b164399](https://github.com/grafana/dataviz/commit/b16439969c5e91bfaafb0193dcd06b3cb0510196))
+* **hierarchy:** reduce each series with the standard Value options, default Last ([#721](https://github.com/grafana/dataviz/issues/721)) ([#757](https://github.com/grafana/dataviz/issues/757)) ([c3422ca](https://github.com/grafana/dataviz/commit/c3422cae1ca8d0db53d8f3962d7b678056a2ce62))
+* **notices:** send chart notices to PanelContext.notices ([#855](https://github.com/grafana/dataviz/issues/855)) ([c17593c](https://github.com/grafana/dataviz/commit/c17593c4b7bfb7916a64c809dabfbb987f93c6ab))
+* **renderer:** add the six TableNG icons to icons.json ([#851](https://github.com/grafana/dataviz/issues/851)) ([b1ea3bf](https://github.com/grafana/dataviz/commit/b1ea3bf543f678b29ce12e87589513ae2f664706))
+* **renderer:** give a chart report with toReport (contract 1.31.0) ([8d7f1be](https://github.com/grafana/dataviz/commit/8d7f1beefcbe6e9839c082832d1e09e5d1497683))
+* **renderer:** give a chart report with toReport (contract 1.31.0) ([413fb68](https://github.com/grafana/dataviz/commit/413fb68dd65ac15ea65d1dc66ca53ad043d50573))
+* **stat:** keyboard focus, browser tooltips and screen reader text on each cell ([#836](https://github.com/grafana/dataviz/issues/836)) ([e0c89c3](https://github.com/grafana/dataviz/commit/e0c89c3b169d8ec0cac298aee31562ded8833da1))
+* **stat:** suggestion cards for text tables and for one value for each row ([#834](https://github.com/grafana/dataviz/issues/834)) ([46f0bf7](https://github.com/grafana/dataviz/commit/46f0bf71a224745eb947ef4f602f7048ee256fea))
+
+
+### 🐛 Bug Fixes
+
+* **boxplot:** use the series color for whiskers, median and tooltip chips ([#846](https://github.com/grafana/dataviz/issues/846)) ([3b5b952](https://github.com/grafana/dataviz/commit/3b5b9523ce85a6eb988d585b73ca6f47cb3a5eee))
+* **echarts:** keep suggestion options in panel change handlers ([#838](https://github.com/grafana/dataviz/issues/838)) ([ba9b90a](https://github.com/grafana/dataviz/commit/ba9b90a522bb423d8fcb062d0f8682254ef90b32))
+* **echarts:** keep the top-level color on deep sunburst rings ([#841](https://github.com/grafana/dataviz/issues/841)) ([d15d80d](https://github.com/grafana/dataviz/commit/d15d80ddb75ad121563ef00b3d7b65a8b5311495))
+* **hierarchy:** name the treemap root and hide the top-level breadcrumb ([#854](https://github.com/grafana/dataviz/issues/854)) ([92d837f](https://github.com/grafana/dataviz/commit/92d837ffde19bea7ba770b87f241cc17a6df7c7c))
+* **hierarchy:** use contrast label colors on treemap tiles ([#844](https://github.com/grafana/dataviz/issues/844)) ([f163284](https://github.com/grafana/dataviz/commit/f1632848fe6a54d26d0babda332671917de074a3))
+* **histogram:** hide the field overrides that the histogram does not read ([#768](https://github.com/grafana/dataviz/issues/768)) ([d698e1b](https://github.com/grafana/dataviz/commit/d698e1b31d8b6bdf301448bd0592a911d84e44d2))
+* **multivariate:** theme the radar web and remove the bands ([#892](https://github.com/grafana/dataviz/issues/892)) ([d202c2b](https://github.com/grafana/dataviz/commit/d202c2b4b9fb90aea0322b4d612f1a632379cd10))
+* **pie:** resolve standalone core identity without changing app metadata ([f8b6935](https://github.com/grafana/dataviz/commit/f8b6935343c134c4b4f35adf5764363f802f8382))
+* **relations:** keep pending node positions and view across saves ([#839](https://github.com/grafana/dataviz/issues/839)) ([e03a622](https://github.com/grafana/dataviz/commit/e03a622a9a481bdbfc309dbf12c7af346e3145dc))
+* **renderer:** address the review of the chart report ([180f5f3](https://github.com/grafana/dataviz/commit/180f5f3c0bc586cab54e570516d1504698ec46d2))
+* **renderer:** pair the series and the items of the same name, and give mixed to a candlestick ([086641f](https://github.com/grafana/dataviz/commit/086641f28ce3820e0091f20c968bde46fddd54e2))
+* **renderer:** parse script import scans from the syntax tree ([#852](https://github.com/grafana/dataviz/issues/852)) ([54ce73f](https://github.com/grafana/dataviz/commit/54ce73fd3f6b96a410b5877b8cdf1a8eee186dfc))
+* **renderer:** replace lone surrogates before toImage encodes the SVG ([#824](https://github.com/grafana/dataviz/issues/824)) ([73c3ccc](https://github.com/grafana/dataviz/commit/73c3ccc6d953ba4da3398ad389b569d5c0ad7d5b))
+* **tooltip:** resolve the pinned footer from rows when no item is pinned ([#843](https://github.com/grafana/dataviz/issues/843)) ([c7ea5e0](https://github.com/grafana/dataviz/commit/c7ea5e0d144a35b3a6819df5b8de2f927bf08cce))
+
+## [0.25.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.24.1...grafana-echarts-renderer/v0.25.0) (2026-12-14)
+
+
+### 🎉 Features
+
+* **hierarchy:** Labels, Sort and Levels shown options ([#725](https://github.com/grafana/dataviz/issues/725)) ([#742](https://github.com/grafana/dataviz/issues/742)) ([9ecea4e](https://github.com/grafana/dataviz/commit/9ecea4e620497dfb334b4ed31f72dab625ffa3cb))
+* **hierarchy:** levels from text fields and labels ([#712](https://github.com/grafana/dataviz/issues/712)) ([#729](https://github.com/grafana/dataviz/issues/729)) ([2f22b6f](https://github.com/grafana/dataviz/commit/2f22b6f0c328488830c8e3662093984d809ebb90))
+* **multivariate:** use field Min and Max for the axis range ([#695](https://github.com/grafana/dataviz/issues/695)) ([de16f9f](https://github.com/grafana/dataviz/commit/de16f9f043ec3862e1066ea9fcd4d35ce49c56b1))
+* **table:** add @grafana/table as a thin wrapper over the published TableNG ([#806](https://github.com/grafana/dataviz/issues/806)) ([140dc3d](https://github.com/grafana/dataviz/commit/140dc3d33884b73bfbde425c59ef1b492f05dbe7))
+
+
+### 🐛 Bug Fixes
+
+* **histogram:** draw zero and negative native histogram buckets on a symlog x axis ([#716](https://github.com/grafana/dataviz/issues/716)) ([be17199](https://github.com/grafana/dataviz/commit/be17199d436588473243732239121ffcaa091e12))
+* **part-to-whole:** say what Hide in area hides on a pie ([#182](https://github.com/grafana/dataviz/issues/182)) ([#700](https://github.com/grafana/dataviz/issues/700)) ([ad023f3](https://github.com/grafana/dataviz/commit/ad023f3d90b57f7fd3d0f004a8be3f70e70dde00))
+* **relations:** color derived nodes by name under the by-name palette ([#766](https://github.com/grafana/dataviz/issues/766)) ([e115cda](https://github.com/grafana/dataviz/commit/e115cda7c181e0d1f06ed394b9f7b1c40836d207))
+* **relations:** keep the chord gradient on each ribbon after a resize ([#697](https://github.com/grafana/dataviz/issues/697)) ([999490e](https://github.com/grafana/dataviz/commit/999490e88c4fde8ab7a000bbdc0d0605709e6fc6))
+* **relations:** offer filters on a derived node only from the edges that touch it ([#767](https://github.com/grafana/dataviz/issues/767)) ([d3af866](https://github.com/grafana/dataviz/commit/d3af866be4acfd2445d2926fc5a396d319e0cc70))
+
+## [0.24.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.24.0...grafana-echarts-renderer/v0.24.1) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **gauge:** fit the gauges to the new size after a panel resize ([#696](https://github.com/grafana/dataviz/issues/696)) ([fb9e402](https://github.com/grafana/dataviz/commit/fb9e4024cab86d7c73b60b4ba31b98f62dae11c6))
+* **renderer:** add the info-circle and spinner icons to icons.json ([#672](https://github.com/grafana/dataviz/issues/672)) ([#686](https://github.com/grafana/dataviz/issues/686)) ([852c428](https://github.com/grafana/dataviz/commit/852c4283a58eddfc097f3a45f9bff1809bb1147f))
+
+## [0.24.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.23.1...grafana-echarts-renderer/v0.24.0) (2026-12-10)
+
+
+### 🎉 Features
+
+* **boxplot:** draw several boxplot series side by side ([#495](https://github.com/grafana/dataviz/issues/495)) ([#507](https://github.com/grafana/dataviz/issues/507)) ([ec89906](https://github.com/grafana/dataviz/commit/ec89906ccb8e1774b28e45c673b042671804a8d3))
+* **heatmap:** draw dashboard annotations and add them from the chart ([#602](https://github.com/grafana/dataviz/issues/602)) ([650e9b6](https://github.com/grafana/dataviz/commit/650e9b6c92b9ef7b339131dd05c23a343a8990df))
+
+
+### 🐛 Bug Fixes
+
+* **echarts:** let a touch swipe scroll past heatmap, timeline and parallel charts ([#577](https://github.com/grafana/dataviz/issues/577)) ([a6ffa09](https://github.com/grafana/dataviz/commit/a6ffa098fd9598a594d19fd6f5bba49ffd90d5e2))
+* **histogram:** keep hidden axis overrides from splitting stacks ([#618](https://github.com/grafana/dataviz/issues/618)) ([19acf3d](https://github.com/grafana/dataviz/commit/19acf3d3c0055a9ca501a2f3adc4ad9210d7abc0))
+* **stat:** sort the sparkline rows when two timestamps are swapped ([#701](https://github.com/grafana/dataviz/issues/701)) ([f78dfc0](https://github.com/grafana/dataviz/commit/f78dfc0c28b6a3c27093d800162a846b2459ef5e))
+
+## [0.23.1](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.23.0...grafana-echarts-renderer/v0.23.1) (2026-12-09)
+
+
+### 🐛 Bug Fixes
+
+* **stat:** keep the stat options after a change to another panel type and back ([#680](https://github.com/grafana/dataviz/issues/680)) ([d80ae0b](https://github.com/grafana/dataviz/commit/d80ae0bebacdcf59074085c029d0053df3d3e47b))
+
+## [0.23.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.22.2...grafana-echarts-renderer/v0.23.0) (2026-12-09)
+
+
+### 🎉 Features
+
+* **cartesian:** add the core Bar alignment option for bars on a time axis ([#122](https://github.com/grafana/dataviz/issues/122)) ([#515](https://github.com/grafana/dataviz/issues/515)) ([fb3a381](https://github.com/grafana/dataviz/commit/fb3a381075c9686470cbf63316e0dd173cea07e4))
+* **ECharts:** gauge draws live data, opens data links, has an accessible name, and keeps options on a panel change ([#640](https://github.com/grafana/dataviz/issues/640)) ([fe04b02](https://github.com/grafana/dataviz/commit/fe04b02e1e7977ef1fe2cdbda6b3e83c4236d145))
+* **echarts:** touch gestures for cartesian charts ([#556](https://github.com/grafana/dataviz/issues/556)) ([a123817](https://github.com/grafana/dataviz/commit/a1238175daca57f49e1640ecb150144e821a9ec7))
+* **heatmap:** add value name, cell unit and decimals, and core tooltip rows ([#603](https://github.com/grafana/dataviz/issues/603)) ([8686642](https://github.com/grafana/dataviz/commit/86866424de336e3d34c94867177df108dac93d37))
+* **heatmap:** core color schemes, steps and reverse ([#601](https://github.com/grafana/dataviz/issues/601)) ([6bf4be5](https://github.com/grafana/dataviz/commit/6bf4be59a44eb9afedd8b8476986f583f9ffe763))
+* **stat:** sparkline gaps for a missing interval, and sort by time ([#641](https://github.com/grafana/dataviz/issues/641)) ([4c84eda](https://github.com/grafana/dataviz/commit/4c84eda1dac7ee7e3715cda33882efd4db1875ee))
+
+
+### 🐛 Bug Fixes
+
+* **cartesian:** hide line options and the duplicate Line width for a histogram ([#410](https://github.com/grafana/dataviz/issues/410)) ([#523](https://github.com/grafana/dataviz/issues/523)) ([3b1c5fc](https://github.com/grafana/dataviz/commit/3b1c5fcb3667a297b81e564179364b67f4d0c252))
+* **cartesian:** keep axis label inside panel in bar mode ([#619](https://github.com/grafana/dataviz/issues/619)) ([9d0e854](https://github.com/grafana/dataviz/commit/9d0e854ed7b31b015e7bc695fb44e9fcca233c1b))
+* **deps:** update dependency react-hook-form to v7.93.0 ([#681](https://github.com/grafana/dataviz/issues/681)) ([f29563b](https://github.com/grafana/dataviz/commit/f29563b5637e6537247974695f5c8e1e1aae206e))
+* **deps:** update grafana to v13.3.2 ([#657](https://github.com/grafana/dataviz/issues/657)) ([08c8843](https://github.com/grafana/dataviz/commit/08c88433e3fbf5f8ddeec21e4ea826cb311cf64a))
+* **echarts:** keep charts sharp after a browser zoom ([#645](https://github.com/grafana/dataviz/issues/645)) ([86ae67a](https://github.com/grafana/dataviz/commit/86ae67ae3ba6a60837d7a4e98b7760d5a8e5c047))
+* **security/medium/plugins:** update dependency @plugins/grafana-clock-panel&gt;moment to v2.31.0 [security] ([#655](https://github.com/grafana/dataviz/issues/655)) ([2f37d75](https://github.com/grafana/dataviz/commit/2f37d7518ef89f1ce04e9a323e9cef281d06220d))
+* **stat:** move the percent change arrow on resize, keep modifier keys on a data link click ([#642](https://github.com/grafana/dataviz/issues/642)) ([dcc942d](https://github.com/grafana/dataviz/commit/dcc942d3bb8c47f2447ff2f71ae231daf4916df3))
+
 ## [0.22.2](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.22.1...grafana-echarts-renderer/v0.22.2) (2026-12-07)
 
 

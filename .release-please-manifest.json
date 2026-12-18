@@ -1,5 +1,3 @@
 {
-  ".": "0.22.2",
-  "plugins/packages/@plugins/grafana-echarts/src/modules/relations": "0.2.1",
-  ".releases/piechart": "0.2.0"
+  ".": "0.28.0"
 }

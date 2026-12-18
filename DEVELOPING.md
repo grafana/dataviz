@@ -14,6 +14,7 @@ dataViz/                    # git root
     ├── .shared/              # shared tsconfig/webpack config
     ├── packages/
     │   ├── @shared/core/               # @shared/core — shared utilities package
+    │   ├── @grafana/table/             # @grafana/table — the Grafana table (TableNG of @grafana/ui/unstable for now)
     │   └── @plugins/
     │       ├── grafana-workspace-panel/  # template/example panel plugin (this monorepo's build system)
     │       └── grafana-clock-panel/      # imported from grafana/clock-panel (own toolchain, see below)
@@ -29,7 +30,7 @@ This monorepo is scoped to **panel and app plugins only** — no Go backend plug
 Install and validation commands live in [AGENTS.md](AGENTS.md#every-change).
 
 ```bash
-pnpm build          # turbo build (production, all packages)
+pnpm build          # turbo build (production, all packages but grafana-relations-panel)
 pnpm build:dev      # turbo build:dev
 pnpm dev            # turbo dev (watch mode)
 pnpm test           # turbo test
@@ -42,7 +43,7 @@ pnpm type-check     # turbo type-check (tsc --build, project references)
 
 Use the focused validation command in AGENTS.md for a single package. `pnpm test` watches for changes.
 
-**Every package uses Jest.** There is no Vitest in this repo — each package has its own `jest.config.js` (`@swc/jest` transform, jsdom for the panel plugins, node for `@shared/core`). Panel plugin configs must set `jsc.transform.react.runtime: 'automatic'` to match webpack; source files import React as a type only, so the classic runtime fails at test time with `React is not defined`.
+**Every package uses Jest.** There is no Vitest in this repo — each package has its own `jest.config.js` (except `grafana-relations-panel`, which holds no tests: the echarts tests cover its source) (`@swc/jest` transform, jsdom for the panel plugins, node for `@shared/core`). Panel plugin configs must set `jsc.transform.react.runtime: 'automatic'` to match webpack; source files import React as a type only, so the classic runtime fails at test time with `React is not defined`.
 
 ### Local dev stack (Docker, two terminals)
 
@@ -63,7 +64,7 @@ Each invocation is its own Docker Compose project (namespaced by `GRAFANA_CONTAI
 
 - **Ejected build system** — no `@grafana/create-plugin` abstraction. Webpack, TypeScript project references, and Turborepo task graph are all hand-maintained under `plugins/.shared/` and per-package `webpack.config.mjs`/`tsconfig.json`.
 - **Turborepo** orchestrates tasks (`build`, `test`, `lint`, `type-check`, etc.) across packages per `plugins/turbo.json`; `build` and `build-types` depend on upstream packages' same task (`^build`).
-- **pnpm workspace** covers `packages/*`, `packages/@shared/*`, `packages/@plugins/*` (see `plugins/pnpm-workspace.yaml`).
+- **pnpm workspace** covers `packages/*`, `packages/@shared/*`, `packages/@grafana/*`, `packages/@plugins/*`, and the relations publish directory `packages/@plugins/grafana-echarts/src/modules/relations` (see `plugins/pnpm-workspace.yaml` and "`grafana-echarts` is a special case too").
 - **Cross-package imports** use workspace aliases, e.g. `import { something } from '@shared/core'` — backed by `workspace:*` deps plus TS path aliases and webpack aliases in `.shared/webpack-shared.mjs`.
 - **Panel plugin entry point** convention (see `grafana-workspace-panel`): `src/module.ts` exports the `PanelPlugin` + options builder, `src/components/<Name>.tsx` is the main render component (`PanelProps`, `useTheme2`), `src/types.ts` holds panel options, `src/plugin.json` holds metadata (`type: panel`).
 - **Biome** (not ESLint/Prettier) lints and formats packages built on this monorepo's own toolchain: tabs, single quotes, semicolons, 120 col width, `noExplicitAny`/`noUnusedImports`/`useHookAtTopLevel` etc. as errors. Config at `plugins/biome.json`.
@@ -137,11 +138,20 @@ Differences worth knowing:
 - **Two `plugin.json`s ship on their own:** `src/plugin.json` (the app) and
   `src/modules/relations/plugin.json` (`build:standalone relations` publishes it standalone as
   `grafana-relations-panel`). The standalone panel is versioned on its own: its `%VERSION%` comes from
-  `src/modules/relations/package.json` (not a workspace package; release-please bumps it) and it ships
+  `src/modules/relations/package.json` (release-please bumps it) and it ships
   `src/modules/relations/CHANGELOG.md`. The app keeps the package's own `package.json` and CHANGELOG.
+  Each standalone panel has a release-please config of its own, so a change in shared code counts for it;
+  a new directory in `src/modules` must go into their `exclude-paths` (see "One config for each plugin" in
+  `.github/actions/RELEASES.md`).
   That `package.json` is also the plugin directory `plugin-publish.yml` hands to plugin-ci-workflows'
   `cd.yml`: its `lint`/`typecheck`/`test:ci`/`build` scripts delegate to the echarts package, and its
-  `packageManager` and the `.nvmrc` beside it must stay synced to the workspace root, like clock-panel's. Both use the reserved link names from `plugin-metadata.md`. The other
+  `packageManager` and the `.nvmrc` beside it must stay synced to the workspace root, like clock-panel's. Both use the reserved link names from `plugin-metadata.md`.
+  That directory is a workspace package (`plugins/pnpm-workspace.yaml`) with no dependencies. `cd.yml` runs
+  `pnpm install --frozen-lockfile` in it, and pnpm 11.29 installs the workspace only from a workspace package.
+  From any other directory it installs nothing, and the `lint` step fails with `eslint: not found`.
+  The root `build`, `lint`, `test:ci` and `check` scripts pass `--filter=!grafana-relations-panel` to Turbo,
+  because the package's scripts run the echarts tasks a second time. The `relations-publish-directory` job in
+  `ci.yml` runs the same setup, install and build as `cd.yml` in that directory on every PR. The other
   `src/modules/*/plugin.json` ship only inside the app.
 - **The Renderer is a third release, and its release-please package is the repo root.** `grafana-echarts-renderer`
   is an ES module, not a plugin: `plugin-ci.json` `releases` declares it, and `release-please.yml` attaches the
@@ -194,6 +204,9 @@ in mind when editing one:
 
 - **Listing `targets` replaces the default** (`src/plugin.json` built by `build`). List the default too to
   keep building it.
+- A target can declare `sourceId` when its distribution ID differs from its source `plugin.json` ID.
+  Discovery checks the source against `sourceId`; the build must still emit the target `id`.
+  Without `sourceId`, both IDs must match.
 - A package's targets build one at a time, because they all write `dist/`.
 
 ## GitHub Actions workflows
@@ -227,8 +240,18 @@ the GCP workload identity it publishes with trusts it only at `main` or a semver
 Only that repo's release bot can create or move its tags. `.github/tests/workflows.test.ts` allows exactly
 that line.
 
+**Checks that `main` requires have fixed names.** A required check that never reports blocks the PR, and
+matrix job names change with the packages a PR touches. So `plugin-ci.yml`, `renderer.yml` and
+`i18n-verify.yml` each end in a `result` job (`Plugin CI result`, `Renderer result`, `i18n verify result`)
+that fails when a job it needs failed or was cancelled. Require that job, not a matrix job. A workflow
+with a required check has no `paths:` filter. List a new job in the `needs` of its workflow's `result` job.
+One exception: `compatibility-report` only posts PR comments, so it is not in `needs`.
+`.github/tests/workflows.test.ts` holds both rules.
+
 Workflows set up pnpm, Node and `pnpm install` through `.github/actions/setup-workspace`, so the
-`pnpm/action-setup` and `actions/setup-node` pins live in one place (i18n workflows aside).
+`pnpm/action-setup` and `actions/setup-node` pins live in one place (i18n workflows aside). One more
+exception: the `relations-publish-directory` job in `ci.yml` copies the setup that `cd.yml` does in the
+relations plugin directory, so it sets up pnpm and Node from that directory itself.
 
 ### Testing CI changes locally
 
@@ -236,8 +259,9 @@ Iterate on CI logic locally, and push only to confirm what needs GitHub itself (
 matrix/reusable-workflow fan-out, token scope). Run from the repo root:
 
 ```bash
+pnpm --dir plugins install
 node --test --test-concurrency=1 '.github/tests/*.test.ts'     # run (one file at a time, so output order is stable)
-plugins/node_modules/.bin/tsc -p .github/tests   # type-check (after `pnpm install` in plugins/)
+plugins/node_modules/.bin/tsc -p .github/tests   # type-check
 ```
 
 TypeScript run directly by Node 24, which strips the types, so: erasable syntax only (no `enum`,
@@ -292,7 +316,8 @@ Fork PRs run tests and upload artifacts but skip credentialed reporting.
 Reports use service `dataviz` and the tested commit SHA for service and suite
 versions. E2e suite names stay stable per package across Grafana upgrades.
 Grafana version and image are run attributes for filtering compatibility results. Test failures keep their original CI status, and reporting
-errors fail the separate reporting job.
+errors fail the separate reporting job. That job is `continue-on-error`, so a Bench outage shows as a
+failed job but does not fail the run or block a merge.
 
 ### Daily codeowner coverage
 
@@ -310,10 +335,16 @@ job instead of publishing partial coverage.
 Jest's built-in `json-summary` reporter collects coverage. `istanbul-lib-coverage`
 merges package summaries and calculates line, statement, function, and branch
 percentages from combined counts. Raw package summaries and the aggregate are
-retained as artifacts for seven days. An isolated reporting job publishes the
-aggregate with service `dataviz`, suite `dataviz/coverage`, package
-`@grafana/dataviz`, and codeowner `@grafana/dataviz-squad` through Bench's
-`jscoverage` input. Scheduled reporting starts after the workflow merges.
+retained as artifacts for seven days. The reporting job publishes each workspace package separately through Bench's
+`jscoverage` input with service `dataviz`, the workspace package name, and codeowner
+`@grafana/dataviz-squad`. Plugin packages strip the `@plugins/` scope (for example,
+`dataviz/grafana-echarts`); other suites use the workspace package name without
+the leading `@` after `dataviz/`, unless overridden in
+`.github/scripts/coverage-suites.json`. Scheduled reporting starts after the workflow merges.
+
+### Heatmap performance
+
+`heatmap-bench.yml` fails when the ECharts Heatmap is over a budget against the core Heatmap. It runs on a PR that changes code that the heatmap loads, and on each release PR of `grafana-echarts-renderer`. It is not a required check, so it has a `paths` filter. The list of the changes that start it is in ["The budget check"](plugins/packages/@plugins/grafana-echarts/scripts/bench/README.md#the-budget-check).
 
 ### Publishing metadata
 
@@ -322,12 +353,22 @@ A build target can opt in to catalog publishing with `publish` in its package's
 both standalone ECharts panels and plugins in their own workspace packages.
 
 ```json
-"publish": {
-  "name": "Relations",
-  "directory": "src/modules/relations",
-  "environments": ["dev", "ops"],
-  "automatic": true,
-  "provisioned": true
+{
+  "targets": [
+    {
+      "id": "grafana-relations-panel",
+      "script": "build:standalone",
+      "args": ["grafana-relations-panel"],
+      "pluginJson": "src/modules/relations/plugin.json",
+      "publish": {
+        "name": "Relations",
+        "directory": "src/modules/relations",
+        "environments": ["dev", "ops"],
+        "automatic": true,
+        "provisioned": true
+      }
+    }
+  ]
 }
 ```
 
@@ -339,4 +380,4 @@ choose these policies explicitly. Pie supports manual publishing only.
 
 ### Standalone commands
 
-Declare a target with its source manifest, `script: "build:standalone"`, positional `args: ["<target-id>"]`, and `standalone` metadata (key, README, optional server compose file and port). Run `node plugins/packages/@plugins/grafana-echarts/scripts/sync-standalone.mjs` from the repository root. From the package, use `pnpm run build:standalone <id-or-key>`, `package:standalone`, `archive:standalone`, or `server:standalone` with that same argument. No per-target root script or webpack branch is required.
+Declare a target with its source manifest, `script: "build:standalone"`, positional `args: ["<target-id>"]`, and `standalone` metadata (key, README, optional server compose file and port). Run `node plugins/packages/@plugins/grafana-echarts/scripts/check-standalone.mjs` from the repository root. From the package, use `pnpm run build:standalone <id-or-key>`, `package:standalone`, `archive:standalone`, or `server:standalone` with that same argument. No per-target root script or webpack branch is required.

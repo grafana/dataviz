@@ -13,12 +13,15 @@ import { AxisPlacement, LegendDisplayMode, type VizLegendOptions } from '@grafan
 import { type YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { seriesTypePath } from 'editor/constants';
 import { AXIS_OFFSET_STEP } from 'lib/echarts/axes/yAxes';
+import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
+import { ANNOTATION_SERIES_ID } from 'lib/echarts/options/annotations';
 import {
   COLOR_SCHEMES,
   HEATMAP_VALUE_DIM,
   HEATMAP_VISUALMAP_HEIGHT,
   HEATMAP_VISUALMAP_WIDTH,
 } from 'lib/echarts/options/constants';
+import { EXEMPLAR_SERIES_ID } from 'lib/echarts/options/exemplarMarkers';
 import { type HeatmapColorScheme } from 'lib/echarts/options/types';
 import { type HeatmapColorScalePlacement, type PanelOptions } from 'types';
 import { heatmapChartModule } from './heatmap';
@@ -150,6 +153,13 @@ describe('heatmapChartModule.buildLegendItems', () => {
 });
 
 describe('heatmapChartModule.buildOption', () => {
+  it('formats the labels of the color scale with the cell unit and decimals', () => {
+    const ctx = makeContext([heatmapFrame()]);
+    ctx.options.cellValues = { unit: 'reqps', decimals: 1 };
+    const formatter = single(buildHeatmapOption(ctx, { isGrafanaLegend: true })?.visualMap)?.formatter;
+    expect(typeof formatter === 'function' && formatter(5, 5)).toBe('5.0 req/s');
+  });
+
   it('emits a visualMap for the heatmap cell layer', () => {
     const option = heatmapChartModule.buildOption(makeContext([heatmapFrame(), overlayFrame()]), {
       isGrafanaLegend: true,
@@ -377,6 +387,105 @@ describe('heatmapChartModule.buildOption series composition', () => {
     // Bucket axis is index 0, so unit axes start at 1 (bytes) and 2 (percent).
     expect(series[1]).toMatchObject({ yAxisIndex: 1 });
     expect(series[2]).toMatchObject({ yAxisIndex: 2 });
+  });
+
+  // A point and a region in the time range of the panel.
+  const annotations = [
+    toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1783139000000, 1783143000000] },
+        { name: 'timeEnd', type: FieldType.time, values: [null, 1783145500000] },
+        { name: 'isRegion', type: FieldType.boolean, values: [false, true] },
+      ],
+    }),
+  ];
+
+  it('appends the annotation lines and markers after the cells, with no region band (core Heatmap)', () => {
+    const series = seriesOf(
+      buildHeatmapOption({ ...makeContext([heatmapFrame()]), annotations }, { isGrafanaLegend: true })
+    );
+    expect(series.map((entry) => entry.id)).toEqual([undefined, ANNOTATION_SERIES_ID, ANNOTATION_MARKER_SERIES_ID]);
+    // One line for the point and one for each edge of the region.
+    expect(series[1]).toMatchObject({ markLine: { data: { length: 3 } }, markArea: { data: [] } });
+    expect(series[2]).toMatchObject({ data: { length: 2 } });
+  });
+
+  it('keeps the annotations on the empty plot, when a legend click hides each series', () => {
+    // The legend strips the number fields of a hidden series, so the frame has no cell.
+    const hidden = toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [{ name: 'time', type: FieldType.time, values: [1783137094497, 1783140694497] }],
+    });
+    const series = seriesOf(buildHeatmapOption({ ...makeContext([hidden]), annotations }, { isGrafanaLegend: true }));
+    expect(series.map((entry) => entry.id)).toEqual([ANNOTATION_SERIES_ID, ANNOTATION_MARKER_SERIES_ID]);
+  });
+
+  it('draws no annotations on a value x axis', () => {
+    const numericX = { ...makeContext([numericXHeatmapFrame()]), annotations };
+    expect(seriesOf(buildHeatmapOption(numericX, { isGrafanaLegend: true }))).toHaveLength(1);
+  });
+
+  // An exemplar in each bucket of `heatmapFrame`, as Prometheus gives them.
+  const exemplars = toDataFrame({
+    name: 'exemplar',
+    fields: [
+      { name: 'Time', type: FieldType.time, values: [1783138000000, 1783141000000] },
+      { name: 'Value', type: FieldType.number, values: [7, 15] },
+      { name: 'le', type: FieldType.string, values: ['10', '20'] },
+    ],
+  });
+
+  // The exemplars draw over the cells and the overlays, and the annotation lines draw over the exemplars, as core.
+  it('appends the exemplar markers after the overlays and before the annotations', () => {
+    const series = seriesOf(
+      buildHeatmapOption(
+        { ...makeContext([heatmapFrame(), overlayFrame()]), annotations: [...annotations, exemplars] },
+        { isGrafanaLegend: true }
+      )
+    );
+    expect(series.map((entry) => entry.id ?? entry.type)).toEqual([
+      'custom',
+      'line',
+      EXEMPLAR_SERIES_ID,
+      ANNOTATION_SERIES_ID,
+      ANNOTATION_MARKER_SERIES_ID,
+    ]);
+    // The `le` buckets 10 and 20 are the rows 0 and 1.
+    expect(series[2]).toMatchObject({
+      data: [
+        [1783138000000, NaN, 0.5],
+        [1783141000000, NaN, 1.5],
+      ],
+    });
+  });
+
+  // A hover of a marker draws its layer again. In large mode, the cells are on the layer under the default layer.
+  it('keeps the exemplar markers off the layer of the cells in large mode', () => {
+    const times = Array.from({ length: 100 }, (_, i) => 1783137094497 + i * 60000);
+    const large = toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [
+        { name: 'time', type: FieldType.time, values: times },
+        ...Array.from({ length: 30 }, (_, row) => ({
+          name: `b${row}`,
+          type: FieldType.number,
+          values: times.map(() => row + 1),
+          labels: { le: String((row + 1) * 10) },
+        })),
+      ],
+    });
+    const series = seriesOf(
+      buildHeatmapOption({ ...makeContext([large]), annotations: [exemplars] }, { isGrafanaLegend: true })
+    );
+    expect(series[0]).toMatchObject({ zlevel: -1 });
+    expect(series.find((entry) => entry.id === EXEMPLAR_SERIES_ID)).toMatchObject({ zlevel: undefined });
+  });
+
+  it('draws no exemplars on a value x axis, or without an exemplar frame', () => {
+    const numericX = { ...makeContext([numericXHeatmapFrame()]), annotations: [exemplars] };
+    expect(seriesOf(buildHeatmapOption(numericX, { isGrafanaLegend: true }))).toHaveLength(1);
+    const withoutExemplars = { ...makeContext([heatmapFrame()]), annotations: [] };
+    expect(seriesOf(buildHeatmapOption(withoutExemplars, { isGrafanaLegend: true }))).toHaveLength(1);
   });
 });
 

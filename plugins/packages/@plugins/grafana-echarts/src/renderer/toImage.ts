@@ -6,7 +6,7 @@
 // https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/drawImage
 import { type GrafanaTheme2 } from '@grafana/data';
 import { type ChartImage } from '@grafana/viz-contract/renderer-api';
-import { getInstanceByDom } from 'lib/echarts/echarts';
+import { type Adapter } from './adapter';
 import { IMAGE_SCALE, MAX_IMAGE_SIDE_PX } from './registry';
 
 /** The attribute of the toolbar, which the image does not show (`renderer.91`). */
@@ -15,6 +15,22 @@ export const TOOLBAR_ATTRIBUTE = 'data-viz-toolbar';
 /** The characters that XML 1.0 does not allow. */
 // biome-ignore lint/suspicious/noControlCharactersInRegex: the control characters are what the expression removes.
 const XML_ILLEGAL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g;
+
+/**
+ * One half of a surrogate pair without the other half, for example in a series name that a data source cut in the
+ * middle of an emoji. `encodeURIComponent` throws a `URIError` for it.
+ * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent
+ */
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
+/**
+ * Makes text that an SVG image can contain: removes the characters that XML 1.0 does not allow, and replaces each
+ * lone surrogate with U+FFFD, as `String.prototype.toWellFormed` does.
+ * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/toWellFormed
+ */
+export function toXmlText(text: string): string {
+  return text.replace(XML_ILLEGAL, '').replace(LONE_SURROGATE, '\uFFFD');
+}
 
 /** https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-width */
 const NO_SCROLLBARS = '\n* { scrollbar-width: none !important; }';
@@ -32,10 +48,26 @@ function documentCss(): string {
 }
 
 /**
+ * The box that a sticky element stays in: its nearest ancestor with an `overflow` that can scroll. If no box in
+ * `view` can scroll, it is `view`.
+ * https://developer.mozilla.org/en-US/docs/Web/CSS/position#sticky
+ */
+function scrollBox(element: Element, view: Element): Element {
+  const box = element.parentElement ?? view;
+  return box === view || /auto|hidden|scroll/.test(getComputedStyle(box).overflow) ? box : scrollBox(box, view);
+}
+
+/**
  * The image of `view`, the root element of the Renderer, without its toolbar. `message` is the message of a refresh
  * that failed. The chart shows it in the toolbar, so the image shows it above the chart (`renderer.91`).
+ * `canvasImage` is the one of the adapter that drew `view`.
  */
-export async function toImage(view: HTMLElement, theme: GrafanaTheme2, message?: string): Promise<ChartImage> {
+export async function toImage(
+  view: HTMLElement,
+  theme: GrafanaTheme2,
+  message?: string,
+  canvasImage?: Adapter['canvasImage']
+): Promise<ChartImage> {
   // `renderer.93`: the size on screen of the title and the chart, in CSS pixels.
   const width = view.clientWidth;
   const height = view.clientHeight - (view.querySelector<HTMLElement>(`[${TOOLBAR_ATTRIBUTE}]`)?.offsetHeight ?? 0);
@@ -57,23 +89,41 @@ export async function toImage(view: HTMLElement, theme: GrafanaTheme2, message?:
     if (!(original instanceof HTMLElement && element instanceof HTMLElement) || original.clientWidth === 0) {
       return;
     }
-    const { borderLeftWidth, borderRightWidth, paddingRight } = getComputedStyle(original);
+    const { borderLeftWidth, borderRightWidth, left, paddingRight, position, top } = getComputedStyle(original);
     const scrollbar =
       original.offsetWidth - original.clientWidth - parseFloat(borderLeftWidth) - parseFloat(borderRightWidth);
     if (scrollbar > 0) {
       element.style.paddingRight = `${parseFloat(paddingRight) + scrollbar}px`;
     }
+    // A copy has no scroll position. The content of a box that the user scrolled, for example a legend, moves by the
+    // scroll, so the image shows the part that the user sees.
+    // https://developer.mozilla.org/en-US/docs/Web/CSS/translate
+    if (original.scrollTop !== 0 || original.scrollLeft !== 0) {
+      for (const child of element.children) {
+        if (child instanceof HTMLElement) {
+          child.style.translate = `${-original.scrollLeft}px ${-original.scrollTop}px`;
+        }
+      }
+    }
+    // The browser also uses the scroll to place a sticky element, for example the header of a table legend. Thus `top`
+    // and `left` get the scroll, and the header is where the user sees it, also when the end of the table moves it up.
+    if (position === 'sticky') {
+      const { scrollLeft, scrollTop } = scrollBox(original, view);
+      element.style.top = top === 'auto' ? top : `calc(${top} + ${scrollTop}px)`;
+      element.style.left = left === 'auto' ? left : `calc(${left} + ${scrollLeft}px)`;
+    }
   });
-  // A copy of a canvas is empty, so an image of the canvas replaces it. ECharts draws its chart again at `scale`,
-  // so the chart is sharp on a screen with a lower pixel ratio. A chart with more than one canvas gets the full
-  // image for each one, which shows the same.
-  // https://echarts.apache.org/en/api.html#echartsInstance.getDataURL
+  // A copy of a canvas is empty, so an image of the canvas replaces it. The adapter can give that image at `scale`.
+  // With `null`, the image of another canvas shows this one, and a second copy makes each transparent color stronger.
   const canvases = view.querySelectorAll('canvas');
   copy.querySelectorAll('canvas').forEach((canvas, index) => {
-    const host = canvases[index].closest<HTMLElement>('[_echarts_instance_]');
-    const chart = host ? getInstanceByDom(host) : undefined;
+    const src = canvasImage?.(canvases[index], scale);
+    if (src === null) {
+      canvas.remove();
+      return;
+    }
     const img = document.createElement('img');
-    img.src = chart ? chart.getDataURL({ type: 'png', pixelRatio: scale }) : canvases[index].toDataURL();
+    img.src = src ?? canvases[index].toDataURL();
     img.style.cssText = canvas.style.cssText;
     canvas.replaceWith(img);
   });
@@ -104,9 +154,10 @@ export async function toImage(view: HTMLElement, theme: GrafanaTheme2, message?:
   const rootFontSize = getComputedStyle(document.documentElement).fontSize;
 
   // `XMLSerializer` gives the XHTML that a `foreignObject` needs. It keeps the control characters that XML does not
-  // allow, for example in a label of a data source, and the image does not decode with one.
+  // allow, for example in a label of a data source, and the image does not decode with one. It also keeps lone
+  // surrogates, and `encodeURIComponent` throws for one.
   // https://developer.mozilla.org/en-US/docs/Web/API/XMLSerializer https://www.w3.org/TR/xml/#charsets
-  const xhtml = new XMLSerializer().serializeToString(html).replace(XML_ILLEGAL, '');
+  const xhtml = toXmlText(new XMLSerializer().serializeToString(html));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" style="font-size:${rootFontSize}"><foreignObject width="100%" height="100%">${xhtml}</foreignObject></svg>`;
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;

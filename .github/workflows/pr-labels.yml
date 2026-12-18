@@ -2,12 +2,17 @@ name: PR labels
 
 # Adds the plugin/* , shared/* and area/* labels to a PR from the paths it
 # changes. The path rules are in .github/labeler.yml. Labels are only added,
-# never removed, so a label set by hand stays.
+# never removed, so a label set by hand stays. A path label removed by hand
+# comes back at the next run: the next push, or the next hour for a fork PR.
 
 on:
   pull_request:
     branches:
       - main
+  # Fork PRs: see the label-forks job.
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
 
 permissions: {}
 
@@ -18,10 +23,8 @@ concurrency:
 jobs:
   label:
     name: Label the PR by changed paths
-    # A fork PR gets a read-only token on `pull_request`, and the org's zizmor
-    # policy rejects `pull_request_target` (see stale.yml), so fork PRs are
-    # skipped and labelled by hand.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # A fork PR gets a read-only token on `pull_request`, so label-forks labels it.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -29,3 +32,41 @@ jobs:
       pull-requests: write # add labels to the PR
     steps:
       - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+
+  # The org's zizmor policy rejects `pull_request_target` and `workflow_run`
+  # with a write token (see stale.yml), so fork PRs are labelled on a schedule.
+  # The run is on main: the action reads labeler.yml from main and only the
+  # changed-file list from the PR, so no fork code runs.
+  label-forks:
+    name: Label fork PRs by changed paths
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # the action reads .github/labeler.yml through the API; no checkout
+      pull-requests: write # list PRs, add labels to them
+    steps:
+      # Open fork PRs, plus those merged in the last 2 hours: a PR merged
+      # between two hourly runs is otherwise never labelled.
+      - name: List fork PRs to main
+        id: forks
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          since="$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
+          forks='.[] | select(.isCrossRepository) | .number'
+          {
+            echo 'numbers<<EOF'
+            gh pr list --repo "$REPO" --base main --state open --limit 200 \
+              --json number,isCrossRepository --jq "$forks"
+            gh pr list --repo "$REPO" --base main --state merged --limit 200 \
+              --search "merged:>=$since" --json number,isCrossRepository --jq "$forks"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - if: steps.forks.outputs.numbers != ''
+        uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+        with:
+          pr-number: ${{ steps.forks.outputs.numbers }}

@@ -1,0 +1,98 @@
+{
+  "title": "Cartesian touch gestures (spike)",
+  "uid": "cartesian-touch-gestures",
+  "description": "Open on a phone or with touch emulation. Tap a point to pin the tooltip. With the tooltip pinned, drag along the data axis to move along the pinned series, and drag across it to move to the next series or stacked field. Pinch to zoom and pan the time range. With no pin, a horizontal drag moves the tooltip with the finger, and a vertical swipe scrolls the page.",
+  "editable": true,
+  "schemaVersion": 41,
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "grafana-echartscartesian-panel",
+      "title": "Five lines, Single tooltip",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "options": {
+        "seriesType": "line",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single", "sort": "none" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 5,
+          "spread": 20
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "grafana-echartscartesian-panel",
+      "title": "Five lines, All tooltip",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "options": {
+        "seriesType": "line",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 5,
+          "spread": 20
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "grafana-echartscartesian-panel",
+      "title": "Stacked bars over time",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 9 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "maxDataPoints": 12,
+      "options": {
+        "seriesType": "bar",
+        "stacking": "normal",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single", "sort": "none" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 3,
+          "min": 0,
+          "spread": 5
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "grafana-echartscartesian-panel",
+      "title": "Horizontal stacked bars",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 9 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "options": {
+        "seriesType": "bar",
+        "stacking": "normal",
+        "orientation": "horizontal",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single", "sort": "none" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "region,cpu,memory,disk\nnorth,30,20,10\neast,25,35,15\nsouth,40,10,20\nwest,15,25,30"
+        }
+      ]
+    }
+  ]
+}
