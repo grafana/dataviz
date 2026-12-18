@@ -20,6 +20,13 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      recovery-tag:
+        description: Existing draft tag to recover (leave both fields empty for a normal run)
+        type: string
+      recovery-sha:
+        description: Expected full commit SHA of the draft tag
+        type: string
 
 permissions: {}
 
@@ -41,10 +48,10 @@ jobs:
       id-token: write # Vault login for the GitHub App token
     outputs:
       # Every release of this run, and the same entries split by how they build.
-      releases: ${{ steps.matrix.outputs.releases }}
-      plugins: ${{ steps.matrix.outputs.plugins }}
-      artifacts: ${{ steps.matrix.outputs.artifacts }}
-      publishing: ${{ steps.matrix.outputs.publishing }}
+      releases: ${{ steps.recovery.outputs.releases || steps.matrix.outputs.releases }}
+      plugins: ${{ steps.recovery.outputs.plugins || steps.matrix.outputs.plugins }}
+      artifacts: ${{ steps.recovery.outputs.artifacts || steps.matrix.outputs.artifacts }}
+      publishing: ${{ steps.recovery.outputs.publishing || steps.matrix.outputs.publishing }}
       # 'true' when a release-please run failed: the result job then fails.
       failed: ${{ steps.renderer.outcome == 'failure' || steps.relations.outcome == 'failure' || steps.part-to-whole.outcome == 'failure' }}
     env:
@@ -54,15 +61,29 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Resolve existing draft
+        id: recovery
+        if: inputs.recovery-tag != '' || inputs.recovery-sha != ''
+        env:
+          TAG: ${{ inputs.recovery-tag }}
+          EXPECTED_SHA: ${{ inputs.recovery-sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash .github/actions/discover-plugins/discover.sh plugins/packages/@plugins |
+            node .github/scripts/recover-release.mjs
 
       - name: Discover build targets
         id: targets
+        if: inputs.recovery-tag == '' && inputs.recovery-sha == ''
         uses: $/.github/actions/discover-plugins
 
       # Before release-please: a release it creates is never reported again,
       # so a config mistake found after it would leave that release unbuilt.
       - name: Check the release-please config
+        if: inputs.recovery-tag == '' && inputs.recovery-sha == ''
         env:
           RELEASE_OUTPUTS: '{}'
           TARGETS: ${{ steps.targets.outputs.targets }}
@@ -71,6 +92,7 @@ jobs:
 
       - name: Validate publishing contracts
         id: catalog
+        if: inputs.recovery-tag == '' && inputs.recovery-sha == ''
         env:
           TARGETS: ${{ steps.targets.outputs.targets }}
         run: |
@@ -83,11 +105,13 @@ jobs:
       # fails the workflow instead.
       - name: Run release-please (Renderer)
         id: renderer
+        if: inputs.recovery-tag == '' && inputs.recovery-sha == ''
         continue-on-error: true
         uses: $/.github/actions/release-please
 
       - name: Run release-please (grafana-relations-panel)
         id: relations
+        if: inputs.recovery-tag == '' && inputs.recovery-sha == ''
         continue-on-error: true
         uses: $/.github/actions/release-please
         with:
@@ -96,6 +120,7 @@ jobs:
 
       - name: Run release-please (piechart)
         id: part-to-whole
+        if: inputs.recovery-tag == '' && inputs.recovery-sha == ''
         continue-on-error: true
         uses: $/.github/actions/release-please
         with:
@@ -104,6 +129,7 @@ jobs:
 
       - name: Match releases to build targets
         id: matrix
+        if: inputs.recovery-tag == '' && inputs.recovery-sha == ''
         env:
           PUBLISH_TARGETS: ${{ steps.catalog.outputs.targets }}
           RELEASE_OUTPUTS: ${{ format('[{0},{1},{2}]', steps.renderer.outputs.release-outputs || '{}', steps.relations.outputs.release-outputs || '{}', steps.part-to-whole.outputs.release-outputs || '{}') }}

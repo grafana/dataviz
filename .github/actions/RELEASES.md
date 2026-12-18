@@ -394,3 +394,11 @@ its generated dispatch choices. CI rejects stale choices and invalid publishing
 adapters. The default remains Relations. Targets with `automatic: true` publish
 release tags to their configured environments; other targets require a manual run.
 Pie catalog publishing is disabled pending approval for its core plugin ID. Main and release tags honor `provisioned`; branches never roll out.
+
+## Recover an existing draft
+
+Run **Release Please** on main with both `recovery-tag` and `recovery-sha`.
+Use the existing tag and its full commit SHA. Recovery verifies main ancestry and
+release registration at both revisions, then runs the usual build and attachment
+jobs for that draft. Catalog publishing stays disabled. Leave both fields blank
+for a normal release-please run.
