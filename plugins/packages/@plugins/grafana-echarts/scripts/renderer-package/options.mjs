@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import Ajv from 'ajv';
 import standaloneCode from 'ajv/dist/standalone/index.js';
 
-import { marks } from './marks.mjs';
+import { marks, optionPaths } from './marks.mjs';
 
 const charts = createRequire(import.meta.url)('../../src/renderer/chartOptions.json');
 const families = {
@@ -44,6 +44,15 @@ const aliases = {
 // GVS view properties and the single mark's properties sit beside vizType.
 // All other panel paths stay nested under options. One writable path per setting.
 function publicPath(vizType, path) {
+  if (Object.hasOwn(optionPaths, path)) {
+    return 'options.' + optionPaths[path];
+  }
+  if (path === 'legend.displayMode') {
+    return 'legend.mode';
+  }
+  if (path === 'legend.enableFacetedFilter') {
+    return 'legend.facetedFilter';
+  }
   if (path.startsWith('performance.') || path.startsWith('legend.') || path.startsWith('tooltip.') || path === 'sort') {
     return path;
   }
@@ -137,12 +146,33 @@ export const presentations = Object.fromEntries(
 export const fieldKeys = Object.keys(presentations.Guides.properties);
 export const presentationFor = (type) => validatorFor(presentationKey(type));
 
-export function optionSchema(vizType) {
+// Register each leaf once for the editor, validators, declarations and native plan.
+const registrations = new Map();
+function registration(vizType) {
+  if (registrations.has(vizType)) {
+    return registrations.get(vizType);
+  }
   const root = group();
+  const paths = {};
+  function add(publicName, nativeName, schema) {
+    const keys = publicName.split('.');
+    const last = keys.pop();
+    let parent = root;
+    let target = paths;
+    for (const key of keys) {
+      parent = parent.properties[key] ??= group();
+      target = target[key] ??= {};
+    }
+    if (Object.hasOwn(target, last)) {
+      throw Error('Duplicate ' + vizType + ' setting ' + publicName);
+    }
+    parent.properties[last] = schema;
+    target[last] = nativeName.split('.');
+  }
   const chart = charts[aliases[vizType] ?? vizType];
   const stylePaths = new Set();
   for (const [mark, settings] of Object.entries(marks[vizType] ?? {})) {
-    const fields = group();
+    const prefix = mark.includes('.') ? mark : 'options.' + mark;
     for (const [key, path] of Object.entries(settings)) {
       const catalog = path.startsWith('custom.') ? chart.fieldConfig : chart.options;
       // Histograms draw bars in bucket coordinates and share the bar width scale.
@@ -161,20 +191,13 @@ export function optionSchema(vizType) {
         }
         value.description = 'Gauge bar width as a percentage of the radius.';
       }
-      fields.properties[key] = value;
-    }
-    const [groupKey, axis] = mark.split('.');
-    if (axis) {
-      root.properties[groupKey] ??= group();
-      root.properties[groupKey].properties[axis] = fields;
-    } else {
-      root.properties.options ??= group();
-      root.properties.options.properties[groupKey] = fields;
+      add(prefix + '.' + key, path, value);
     }
   }
   for (const { path, schema, description, default: initial } of chart.options) {
     // Motion belongs to a future extension. Only line series use downsampling.
     if (
+      path === 'legend.showLegend' ||
       path.startsWith('animation.') ||
       path === 'relationsLayoutAnimation' ||
       (path === 'performance.downsampling' && vizType !== 'line')
@@ -195,30 +218,31 @@ export function optionSchema(vizType) {
     if ((vizType === 'donut' && path === 'pieType') || (vizType === 'matrix' && path === 'heatmapLayout')) {
       continue;
     }
-    const keys = publicPath(vizType, path).split('.');
-    const last = keys.pop();
-    let parent = root;
-    for (const key of keys) {
-      parent = parent.properties[key] ??= group();
-    }
+    const name = publicPath(vizType, path);
     const value = { ...schema, description, default: initial };
     if (path === 'legend.displayMode') {
-      value.enum = [...schema.enum, 'hidden'];
+      value.enum = [...schema.enum, 'none'];
+      value.description = 'Show a list or table, or hide the legend.';
     }
-    if (last === 'displayLabels' && parent === root) {
+    if (name === 'displayLabels') {
       // GVS uses an array even for a single label.
-      parent.properties[last] = {
+      add(name, path, {
         type: 'array',
         items: { type: 'string', ...schema.anyOf.find((s) => s.type === 'array').items },
         uniqueItems: true,
         description,
-      };
+      });
     } else {
-      parent.properties[last] = value;
+      add(name, path, value);
     }
   }
-  return root;
+  const entry = { root, paths };
+  registrations.set(vizType, entry);
+  return entry;
 }
+
+export const optionSchema = (type) => registration(type).root;
+export const pathsFor = (type) => registration(type).paths;
 
 const ajv = new Ajv({ ownProperties: true, code: { source: true, esm: true }, strict: false });
 export function validatorFor(type) {
@@ -229,6 +253,7 @@ export function validatorFor(type) {
 }
 
 export function validatorModule(names) {
+  const paths = Object.fromEntries(names.map((name) => [name, pathsFor(name)]));
   const keys = Object.fromEntries(names.map((name) => [name, presentationKey(name)]));
   names = [...names, ...Object.keys(presentations)];
   for (const name of names) {
@@ -240,6 +265,7 @@ export function validatorModule(names) {
   }
   return (
     code +
+    `\nconst paths = ${JSON.stringify(paths)};\nexport const pathsFor = type => paths[type];\n` +
     `\nexport const fieldKeys = ${JSON.stringify(fieldKeys)};\nconst keys = ${JSON.stringify(keys)};\nexport const presentationFor = type => validatorFor(keys[type]);\n` +
     '\nconst validators = {' +
     names.join(',') +

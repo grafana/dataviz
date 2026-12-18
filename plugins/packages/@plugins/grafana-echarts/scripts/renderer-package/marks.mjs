@@ -36,17 +36,17 @@ const valueAxis = {
   placement: 'custom.axisPlacement',
   label: 'custom.axisLabel',
   width: 'custom.axisWidth',
-  gridShow: 'custom.axisGridShow',
+  grid: 'custom.axisGridShow',
   colorMode: 'custom.axisColorMode',
-  borderShow: 'custom.axisBorderShow',
+  border: 'custom.axisBorderShow',
 };
 const cartesian = {
-  'axes.x': { tickRotate: 'xTickRotate', tickLabelSpacing: 'xTickLabelSpacing' },
+  'axes.x': { tickRotation: 'xTickRotate', tickSpacing: 'xTickLabelSpacing' },
   'axes.y': valueAxis,
   'scales.y': {
     type: 'custom.scaleDistribution.type',
-    log: 'custom.scaleDistribution.log',
-    centeredZero: 'custom.axisCenteredZero',
+    base: 'custom.scaleDistribution.log',
+    centerZero: 'custom.axisCenteredZero',
     softMin: 'custom.axisSoftMin',
     softMax: 'custom.axisSoftMax',
   },
@@ -57,7 +57,7 @@ const heatmap = {
     min: 'yAxis.min',
     max: 'yAxis.max',
     type: 'rowsFrame.yBucketScale.type',
-    log: 'rowsFrame.yBucketScale.log',
+    base: 'rowsFrame.yBucketScale.log',
   },
   'scales.color': { placement: 'heatmapColorScale.placement' },
 };
@@ -66,49 +66,74 @@ for (const type of ['line', 'bar', 'scatter', 'effectScatter', 'candlestick', 'b
 }
 // Histogram bucket bounds determine the scale and the count axis starts at zero.
 Object.assign(marks.histogram, {
-  'axes.x': { tickRotate: 'xTickRotate' },
+  'axes.x': { tickRotation: 'xTickRotate' },
   'axes.y': valueAxis,
   'scales.y': { softMax: 'custom.axisSoftMax' },
 });
 marks.heatmap = heatmap;
 marks.matrix = { 'scales.color': heatmap['scales.color'] };
 
-export function lowerSettings(vizType, { options: groups, axes, scales, performance }, fieldConfig) {
-  const options = performance ? { performance } : {};
-  const coordinates = { axes, scales };
-  const custom = {};
-  const styles = marks[vizType];
-  for (const [group, values] of Object.entries(groups ?? {})) {
-    if (!styles?.[group]) {
-      Object.assign(options, values);
-    }
-  }
-  // Apply marks after panel settings so sibling paths such as performance.downsampling survive.
-  for (const [group, paths] of Object.entries(styles ?? {})) {
-    const [keyName, axis] = group.split('.');
-    const settings = axis ? coordinates[keyName]?.[axis] : groups?.[group];
-    for (const [key, value] of Object.entries(settings ?? {})) {
-      const path = paths[key].split('.');
-      let target = options;
-      if (path[0] === 'custom') {
-        target = custom;
-        path.shift();
-      }
-      const name = path.pop();
-      for (const part of path) {
-        // Panel settings may share this branch with the caller's input.
-        target[part] = { ...target[part] };
-        target = target[part];
-      }
-      target[name] = name === 'barWidthFactor' ? value / 100 : value;
-    }
-  }
-  if (Object.keys(custom).length) {
-    fieldConfig = {
-      overrides: [],
-      ...fieldConfig,
-      defaults: { ...fieldConfig?.defaults, custom: { ...fieldConfig?.defaults?.custom, ...custom } },
-    };
-  }
-  return { options, fieldConfig };
-}
+// Catalog paths shared by several families can have different public parents.
+// Keep these aliases at the catalog boundary so the renderer only sees native names.
+export const optionPaths = {
+  boxplotShowMean: 'boxplot.showMean',
+  radarShape: 'radar.shape',
+  radarFillArea: 'radar.fillArea',
+  radarSplitNumber: 'radar.splitNumber',
+  parallelLayout: 'parallel.layout',
+  hierarchyLevels: 'hierarchy.levels',
+  hierarchyLeafDepth: 'hierarchy.leafDepth',
+  funnelOrient: 'funnel.orientation',
+  funnelAlign: 'funnel.alignment',
+  funnelGap: 'funnel.gap',
+  funnelMinSize: 'funnel.minSize',
+  funnelMaxSize: 'funnel.maxSize',
+  funnelLabelPosition: 'funnel.labels.position',
+  heatmapLayout: 'heatmap.layout',
+  heatmapColorScheme: 'heatmap.color.scheme',
+  streamLayerSource: 'stream.layerSource',
+  streamShowLabels: 'stream.showLabels',
+  streamBoundaryGap: 'stream.boundaryGap',
+  streamFillOpacity: 'stream.fillOpacity',
+  streamBorderWidth: 'stream.borderWidth',
+  streamEmphasisFocus: 'stream.emphasisFocus',
+  labelPosition: 'pie.labels.position',
+  labelFontSize: 'pie.labels.fontSize',
+  labelOverflow: 'pie.labels.overflow',
+  minShowLabelAngle: 'pie.labels.minAngle',
+  avoidLabelOverlap: 'pie.labels.avoidOverlap',
+  labelColor: 'pie.labels.color',
+  labelTextShadow: 'pie.labels.textShadow',
+  labelTextStroke: 'pie.labels.textStroke',
+  sliceBorderWidth: 'pie.border.width',
+  sliceBorderRadius: 'pie.border.radius',
+  relationsNodeSize: 'node.size',
+  relationsShowNodeLabels: 'node.showLabels',
+  relationsShowNodeValues: 'node.showValues',
+  relationsHideOverlappingLabels: 'node.labels.avoidOverlap',
+  relationsLabelOverflow: 'node.labels.overflow',
+  relationsLabelWidth: 'node.labels.width',
+  relationsEdgeArrows: 'edge.arrows',
+  relationsEdgeLength: 'edge.length',
+  relationsShowEdgeValues: 'edge.showValues',
+  relationsLinkColor: 'edge.color',
+  relationsCurveness: 'edge.curvature',
+  relationsGravity: 'force.gravity',
+  relationsRepulsion: 'force.repulsion',
+  relationsZoom: 'relations.zoom',
+  relationsPan: 'relations.pan',
+  relationsFocusAdjacency: 'relations.focusAdjacency',
+  relationsDraggable: 'relations.draggable',
+  relationsSankeyNodeAlign: 'node.alignment',
+  relationsSankeyNodeWidth: 'node.width',
+  relationsSankeyNodeGap: 'node.gap',
+  relationsSankeyCurveness: 'edge.curvature',
+  relationsSankeyLinkOpacity: 'edge.opacity',
+  relationsSankeyOrient: 'sankey.orientation',
+  relationsSankeyLayoutIterations: 'sankey.layoutIterations',
+  relationsChordLinkOpacity: 'edge.opacity',
+  relationsChordStartAngle: 'chord.startAngle',
+  relationsChordClockwise: 'chord.clockwise',
+  relationsChordPadAngle: 'chord.padAngle',
+  relationsChordMinAngle: 'chord.minAngle',
+};

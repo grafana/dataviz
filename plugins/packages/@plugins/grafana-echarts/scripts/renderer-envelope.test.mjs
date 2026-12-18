@@ -114,7 +114,7 @@ test('map presentation options and preserve the authored hidden legend', () => {
     defaults: { unit: 'reqps' },
     overrides: [{ matcher: { id: 'byName', options: 'Search' }, properties: [{ id: 'decimals', value: 2 }] }],
   };
-  const legend = Object.freeze({ displayMode: 'hidden', placement: 'right', calcs: ['mean'] });
+  const legend = Object.freeze({ mode: 'none', placement: 'right', calcs: ['mean'] });
   const tooltip = { mode: 'multi' };
   const render = withEnvelope((_, resolved) => {
     assert.deepEqual(resolved.panel, {
@@ -123,7 +123,7 @@ test('map presentation options and preserve the authored hidden legend', () => {
       options: {
         ...line.options,
         tooltip,
-        legend: { ...legend, displayMode: 'list', showLegend: false },
+        legend: { placement: 'right', calcs: ['mean'], displayMode: 'list', showLegend: false },
       },
     });
     return {};
@@ -303,6 +303,81 @@ test('lower GVS shorthand and nested panel options without leaking preview keys'
       { parallelLineWidth: 3, parallelSmooth: true },
     ],
     [{ vizType: 'scatter', options: { point: { size: 6 } } }, { pointSize: 6 }],
+    [
+      { vizType: 'line', legend: { mode: 'table', facetedFilter: true } },
+      { legend: { displayMode: 'table', showLegend: true, enableFacetedFilter: true } },
+    ],
+    [
+      {
+        vizType: 'pie',
+        options: {
+          pie: {
+            labels: { position: 'outside', fontSize: 12, color: 'white', avoidOverlap: true },
+            border: { width: 2, radius: 4 },
+          },
+        },
+      },
+      {
+        labelPosition: 'outside',
+        labelFontSize: 12,
+        labelColor: 'white',
+        avoidLabelOverlap: true,
+        sliceBorderWidth: 2,
+        sliceBorderRadius: 4,
+      },
+    ],
+    [{ vizType: 'donut', options: { pie: { labels: { textStroke: true } } } }, { labelTextStroke: true }],
+    [
+      {
+        vizType: 'funnel',
+        options: { funnel: { orientation: 'vertical', alignment: 'left', gap: 3, labels: { position: 'inside' } } },
+      },
+      { funnelOrient: 'vertical', funnelAlign: 'left', funnelGap: 3, funnelLabelPosition: 'inside' },
+    ],
+    [{ vizType: 'treemap', options: { hierarchy: { leafDepth: 3 } } }, { hierarchyLeafDepth: 3 }],
+    [{ vizType: 'boxplot', options: { boxplot: { showMean: true } } }, { boxplotShowMean: true }],
+    [
+      { vizType: 'streamgraph', options: { stream: { showLabels: true, fillOpacity: 42 } } },
+      { streamShowLabels: true, streamFillOpacity: 42 },
+    ],
+    [
+      { vizType: 'radar', options: { radar: { shape: 'circle', fillArea: true } } },
+      { radarShape: 'circle', radarFillArea: true },
+    ],
+    [{ vizType: 'parallel', options: { parallel: { layout: 'vertical' } } }, { parallelLayout: 'vertical' }],
+    [
+      { vizType: 'matrix', options: { heatmap: { color: { scheme: 'blues', mode: 'scheme' } } } },
+      { heatmapColorScheme: 'blues', color: { mode: 'scheme' } },
+    ],
+    [
+      {
+        vizType: 'graph',
+        options: { node: { size: 24, showLabels: true }, edge: { arrows: true, length: 80 }, force: { gravity: 0.3 } },
+      },
+      {
+        relationsNodeSize: 24,
+        relationsShowNodeLabels: true,
+        relationsEdgeArrows: true,
+        relationsEdgeLength: 80,
+        relationsGravity: 0.3,
+      },
+    ],
+    [
+      {
+        vizType: 'sankey',
+        options: { node: { gap: 8, width: 20 }, edge: { opacity: 0.7 }, sankey: { orientation: 'vertical' } },
+      },
+      {
+        relationsSankeyNodeGap: 8,
+        relationsSankeyNodeWidth: 20,
+        relationsSankeyLinkOpacity: 0.7,
+        relationsSankeyOrient: 'vertical',
+      },
+    ],
+    [
+      { vizType: 'chord', options: { edge: { opacity: 0.7 }, chord: { startAngle: 45 } } },
+      { relationsChordLinkOpacity: 0.7, relationsChordStartAngle: 45 },
+    ],
     [{ vizType: 'graph', layout: 'circular' }, { relationsLayout: 'circular' }],
   ];
   for (const [spec, expected] of cases) {
@@ -330,8 +405,17 @@ test('reject incompatible families, duplicate spellings and invalid catalog valu
     { vizType: 'pie', options: { pie: { sort: 'desc' } } },
     { vizType: 'donut', options: { pie: { startAngle: 361 } } },
     { vizType: 'pie', displayLabels: ['name', 'name'] },
-    { vizType: 'pie', options: { pie: { sliceBorderWidth: 1.5 } } },
+    { vizType: 'pie', options: { pie: { border: { width: 1.5 } } } },
     { vizType: 'line', options: { cartesian: { seriesType: 'bar' } } },
+    { vizType: 'line', legend: { showLegend: false } },
+    { vizType: 'line', legend: { displayMode: 'table' } },
+    { vizType: 'line', legend: { mode: 'hidden' } },
+    { vizType: 'line', scales: { y: { type: 'log', log: 10 } } },
+    { vizType: 'line', axes: { y: { gridShow: true } } },
+    { vizType: 'radar', options: { radar: { radarShape: 'circle' } } },
+    { vizType: 'graph', options: { relations: { relationsNodeSize: 22 } } },
+    { vizType: 'sankey', options: { force: { gravity: 0.2 } } },
+    { vizType: 'pie', options: { pie: { labelPosition: 'outside' } } },
     { vizType: 'line', performance: { downsampling: 'yes' } },
     { vizType: 'line', options: { cartesian: { performance: { downsampling: false } } } },
     { vizType: 'bar', performance: { downsampling: false } },
@@ -340,7 +424,7 @@ test('reject incompatible families, duplicate spellings and invalid catalog valu
     { vizType: 'graph', options: { relations: { relationsLayoutAnimation: true } } },
     { vizType: 'map', options: { map: { layers: [{ type: 'route' }] } } },
     { vizType: 'graph', tooltip: { mode: 'multi' } },
-    { vizType: 'flamegraph', options: { hierarchy: { hierarchyLeafDepth: 2 } } },
+    { vizType: 'flamegraph', options: { hierarchy: { leafDepth: 2 } } },
   ]) {
     assert.throws(() => chart.update(context, { ...resource, spec }), /Unsupported spec/);
   }
@@ -471,14 +555,20 @@ test('resolve axes, scales and whole-chart visibility alongside field overrides'
     vizType: 'line',
     unit: 'ms',
     overrides: [{ field: 'Search', visibility: { legend: false } }],
-    axes: { x: { tickRotate: 30 }, y: { placement: 'right', label: 'Latency' } },
-    scales: { y: { type: 'log', log: 10 } },
-    legend: { showLegend: false },
+    axes: { x: { tickRotation: 30, tickSpacing: 100 }, y: { placement: 'right', label: 'Latency' } },
+    scales: { y: { type: 'log', base: 10 } },
+    legend: { mode: 'none' },
     tooltip: { mode: 'none' },
   };
   const before = structuredClone(spec);
   const panel = resolve(spec);
-  assert.deepEqual(panel.options, { seriesType: 'line', xTickRotate: 30, legend: spec.legend, tooltip: spec.tooltip });
+  assert.deepEqual(panel.options, {
+    seriesType: 'line',
+    xTickRotate: 30,
+    xTickLabelSpacing: 100,
+    legend: { displayMode: 'list', showLegend: false },
+    tooltip: spec.tooltip,
+  });
   assert.deepEqual(panel.fieldConfig, {
     overrides: fieldConfig.overrides,
     defaults: {
@@ -496,8 +586,8 @@ test('resolve axes, scales and whole-chart visibility alongside field overrides'
     { options: { cartesian: { xTickRotate: 10 } } },
     { options: { axes: spec.axes } },
     { options: { scales: spec.scales } },
-    { scales: { y: { log: 2 } } },
-    { scales: { y: { type: 'log', log: 3 } } },
+    { scales: { y: { base: 2 } } },
+    { scales: { y: { type: 'log', base: 3 } } },
     { axes: { y: { placement: 'top' } } },
   ]) {
     assert.throws(() => resolve({ vizType: 'line', ...settings }), TypeError);
@@ -506,7 +596,7 @@ test('resolve axes, scales and whole-chart visibility alongside field overrides'
   const heatmap = resolve({
     vizType: 'heatmap',
     axes: { y: { reverse: true } },
-    scales: { y: { type: 'log', log: 2 }, color: { placement: 'none' } },
+    scales: { y: { type: 'log', base: 2 }, color: { placement: 'none' } },
   });
   assert.deepEqual(heatmap.options.rowsFrame, { yBucketScale: { type: 'log', log: 2 } });
   assert.deepEqual(heatmap.options.yAxis, { reverse: true });

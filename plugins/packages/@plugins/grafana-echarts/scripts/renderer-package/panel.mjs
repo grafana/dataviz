@@ -1,6 +1,5 @@
-import { lowerSettings } from './marks.mjs';
 import { lowerPresentation } from './presentation.mjs';
-import { validatorFor } from './options.mjs';
+import { pathsFor, validatorFor } from './options.mjs';
 
 // v0alpha0 is a closed preview. Reject unknown choices instead of drawing a different chart.
 function target(value) {
@@ -54,6 +53,25 @@ const supported = {
   targets: (items) => Array.isArray(items) && items.every(target),
 };
 
+// Only walk authored settings. Arrays and objects such as mappings or map layers
+// are opaque once their registered native path is reached.
+function lowerSettings(settings, paths, options, custom) {
+  for (const [key, value] of Object.entries(settings)) {
+    const path = paths[key];
+    if (!Array.isArray(path)) {
+      lowerSettings(value, path, options, custom);
+      continue;
+    }
+    const field = path[0] === 'custom';
+    let target = field ? custom : options;
+    for (let i = field ? 1 : 0; i < path.length - 1; i++) {
+      target = target[path[i]] ??= {};
+    }
+    const name = path.at(-1);
+    target[name] = name === 'barWidthFactor' ? value / 100 : value;
+  }
+}
+
 export function resolvePanel(spec) {
   if (spec != null && Object.hasOwn(spec, 'task')) {
     throw new TypeError('The intent extension (spec.task) is unavailable in this renderer');
@@ -76,31 +94,31 @@ export function resolvePanel(spec) {
     throw new TypeError(`Unsupported spec${path} for ${vizType}: ${error.message}`);
   }
   const scale = settings.scales?.y;
-  if (scale?.log !== undefined && scale.type !== 'log') {
-    throw new TypeError('scales.y.log requires type "log"');
+  if (scale?.base !== undefined && scale.type !== 'log') {
+    throw new TypeError('scales.y.base requires type "log"');
   }
   const { type, options: defaults } = panels[vizType];
-  const { options: groups, axes, scales, performance, layout, rowFill, showValue, ...shared } = settings;
-  const { options: native, fieldConfig: resolvedFields } = lowerSettings(
-    vizType,
-    { options: groups, axes, scales, performance },
-    fieldConfig
-  );
-  const options = { ...defaults, ...native, ...shared };
-  if (native?.reduceOptions && defaults.reduceOptions) {
+  const native = {};
+  const custom = {};
+  lowerSettings(settings, pathsFor(vizType), native, custom);
+  const options = { ...defaults, ...native };
+  if (native.reduceOptions && defaults.reduceOptions) {
     options.reduceOptions = { ...defaults.reduceOptions, ...native.reduceOptions };
   }
-  if (layout !== undefined) {
-    options[vizType === 'graph' ? 'relationsLayout' : 'pieType'] = layout;
+  if (options.legend?.displayMode !== undefined) {
+    const visible = options.legend.displayMode !== 'none';
+    options.legend.showLegend = visible;
+    if (!visible) {
+      options.legend.displayMode = 'list';
+    }
   }
-  if (rowFill !== undefined) {
-    options.rowHeight = rowFill;
-  }
-  if (showValue !== undefined) {
-    options[vizType === 'bar' ? 'showValues' : 'showValue'] = showValue;
-  }
-  if (options.legend?.displayMode === 'hidden') {
-    options.legend = { ...options.legend, displayMode: 'list', showLegend: false };
+  let resolvedFields = fieldConfig;
+  if (Object.keys(custom).length) {
+    resolvedFields = {
+      overrides: [],
+      ...fieldConfig,
+      defaults: { ...fieldConfig?.defaults, custom: { ...fieldConfig?.defaults?.custom, ...custom } },
+    };
   }
   return { type, title, targets, fieldConfig: resolvedFields, options };
 }

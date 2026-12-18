@@ -117,24 +117,56 @@ For example, both pie and donut use the same family settings. Change just
 { "vizType": "donut", "displayLabels": ["percent"], "options": { "pie": { "startAngle": 180 } } }
 ```
 
-| Settings            | Chart types                                                        |
-| ------------------- | ------------------------------------------------------------------ |
-| `options.bar`       | bar, histogram, gauge                                              |
-| `options.line`      | line, radar, parallel                                              |
-| `options.point`     | line, scatter, effectScatter, radar, bubble (maxSize)              |
-| `options.cartesian` | line, bar, scatter, effectScatter, histogram, candlestick, boxplot |
-| `options.pie`       | pie, donut                                                         |
-| `options.hierarchy` | treemap, sunburst                                                  |
-| `options.relations` | graph, sankey, chord                                               |
-| `options.heatmap`   | heatmap, matrix                                                    |
-| `options.stream`    | streamgraph, bubble                                                |
-| `options.timeline`  | stateTimeline, statusHistory                                       |
-| `options.<vizType>` | funnel, gauge, map, parallel, radar, stat                          |
+| Settings                                            | Chart types                                                        |
+| --------------------------------------------------- | ------------------------------------------------------------------ |
+| `options.bar`                                       | bar, histogram, gauge                                              |
+| `options.line`                                      | line, radar, parallel                                              |
+| `options.point`                                     | line, scatter, effectScatter, radar, bubble (maxSize)              |
+| `options.cartesian`                                 | line, bar, scatter, effectScatter, histogram, candlestick, boxplot |
+| `options.pie`                                       | pie, donut                                                         |
+| `options.hierarchy`                                 | treemap, sunburst                                                  |
+| `options.node`, `options.edge`, `options.relations` | graph, sankey, chord                                               |
+| `options.force`                                     | graph                                                              |
+| `options.heatmap`                                   | heatmap, matrix                                                    |
+| `options.stream`                                    | streamgraph, bubble                                                |
+| `options.timeline`                                  | stateTimeline, statusHistory                                       |
+| `options.<vizType>`                                 | boxplot, chord, funnel, gauge, map, parallel, radar, sankey, stat  |
 
 The build uses the same catalog as `chart-options.json` to generate TypeScript
 types and validators. Each chart accepts only its own settings within a family.
 For example, `bucketCount` belongs to histograms. Flame graphs share hierarchy legend and tooltip settings. When changing charts, remove incompatible settings before rendering.
 The playground keeps the last valid chart visible while you edit.
+
+### Shorter setting names
+
+Use `legend.mode` with `list`, `table` or `none`. This replaces both `showLegend` and `displayMode`. Both the legend and tooltip accept `{ "mode": "none" }`. Use `legend.facetedFilter` where available.
+
+The preview translates these names to the existing Grafana panel settings. Earlier preview documents need to switch to the new paths.
+
+| Earlier setting                                                                               | Current setting                        |
+| --------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `axes.y.gridShow`, `axes.y.borderShow`                                                        | `axes.y.grid`, `axes.y.border`         |
+| `scales.y.log`, `scales.y.centeredZero`                                                       | `scales.y.base`, `scales.y.centerZero` |
+| `options.radar.radarShape`                                                                    | `options.radar.shape`                  |
+| `options.cartesian.boxplotShowMean`                                                           | `options.boxplot.showMean`             |
+| `options.heatmap.heatmapColorScheme`                                                          | `options.heatmap.color.scheme`         |
+| `options.relations.relationsNodeSize`                                                         | `options.node.size`                    |
+| `options.relations.relationsGravity`                                                          | `options.force.gravity`                |
+| `options.relations.relationsSankeyLinkOpacity`, `options.relations.relationsChordLinkOpacity` | `options.edge.opacity`                 |
+
+Pie and donut share label and border styling. Funnel uses `options.funnel.labels.position`. The editor lists the available keys for each chart.
+
+```json
+{
+  "vizType": "pie",
+  "options": {
+    "pie": {
+      "labels": { "position": "outside", "avoidOverlap": true },
+      "border": { "width": 2, "radius": 4 }
+    }
+  }
+}
+```
 
 ### Axes, scales, performance and visibility
 
@@ -144,16 +176,16 @@ Set tick and label styling under `axes` and numeric ranges and distributions und
 {
   "vizType": "line",
   "axes": { "y": { "placement": "right", "label": "Requests" } },
-  "scales": { "y": { "type": "log", "log": 10 } },
+  "scales": { "y": { "type": "log", "base": 10 } },
   "performance": { "downsampling": false },
-  "legend": { "showLegend": false },
+  "legend": { "mode": "none" },
   "tooltip": { "mode": "none" }
 }
 ```
 
 **Preview migration.** Move `options.axes` and `options.scales` directly onto `spec`. Move `options.cartesian.performance.downsampling` to `spec.performance.downsampling` for lines. Omit it for other charts. Keep point visibility in `options.point.show`. Remove animation settings, including graph layout animation. Motion is reserved for a future extension.
 
-Move Cartesian `xTickRotate` and `xTickLabelSpacing` to `axes.x.tickRotate` and `axes.x.tickLabelSpacing`. Log bases can be 2 or 10. Histograms support only `softMax` on the count scale. Heatmaps and matrices can hide the color scale with `scales.color.placement` set to `"none"`.
+Move Cartesian `xTickRotate` and `xTickLabelSpacing` to `axes.x.tickRotation` and `axes.x.tickSpacing`. Log bases can be 2 or 10. Histograms support only `softMax` on the count scale. Heatmaps and matrices can hide the color scale with `scales.color.placement` set to `"none"`.
 
 ## Standalone
 
