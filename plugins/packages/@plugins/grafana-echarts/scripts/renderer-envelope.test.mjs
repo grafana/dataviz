@@ -392,3 +392,19 @@ test('use the same color and threshold schemas for defaults and byName overrides
     assert.throws(() => chart.update(context, input({ overrides: [override(key, value)] })), TypeError);
   }
 });
+
+test('allow literal display names only on matched fields', () => {
+  const named = (value) => ({
+    overrides: [{ matcher: { id: 'byName', options: 'p95' }, properties: [{ id: 'displayName', value }] }],
+  });
+  const input = (fieldConfig) => ({ ...resource, spec: { vizType: 'line', fieldConfig } });
+  const expected = named('95th percentile');
+  const render = withEnvelope((_, { panel }) => {
+    assert.deepEqual(panel.fieldConfig, expected);
+    return { update: () => assert.fail('unexpected update') };
+  });
+  const chart = render(null, input(expected), context);
+  for (const config of [{ defaults: { displayName: 'Global' } }, named(95), named(null)]) {
+    assert.throws(() => chart.update(context, input(config)), TypeError);
+  }
+});

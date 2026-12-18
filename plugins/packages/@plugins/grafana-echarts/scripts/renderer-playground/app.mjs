@@ -85,7 +85,7 @@ function complete(c) {
   const tree = parseTree(text);
   const vizType = findNodeAtLocation(tree, ['spec', 'vizType'])?.value;
   let node = SCHEMA;
-  // A byName override's id selects the same value schema as its default.
+  // The property id selects the value schema, including override-only fields.
   const property = path.indexOf('properties');
   const field =
     property >= 0 && path[1] === 'fieldConfig'
@@ -94,9 +94,8 @@ function complete(c) {
   for (const [index, part] of path.entries()) {
     node = typeof part === 'number' ? node?.items : node?.props?.[part];
     if (field && index === property + 1 && node?.props) {
-      const defaults = SCHEMA.props.spec.props.fieldConfig.props.defaults.props;
-      if (Object.hasOwn(defaults, field)) {
-        node = { props: { ...node.props, value: defaults[field] } };
+      if (Object.hasOwn(SCHEMA.overrideFields, field)) {
+        node = { props: { ...node.props, value: SCHEMA.overrideFields[field] } };
       }
     }
     if (node?.byType && Object.hasOwn(node.byType, vizType)) {

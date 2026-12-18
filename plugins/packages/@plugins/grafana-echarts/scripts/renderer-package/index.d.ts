@@ -19,9 +19,11 @@ export type {
   SeriesRef,
 } from './renderer.js';
 
+// A literal label belongs to the matched series only.
+type OverrideFields = FieldDefaults & { displayName: string };
 type FieldProperty = {
-  [K in keyof FieldDefaults]-?: { id: K; value: Required<FieldDefaults>[K] };
-}[keyof FieldDefaults];
+  [K in keyof OverrideFields]-?: { id: K; value: Required<OverrideFields>[K] };
+}[keyof OverrideFields];
 
 interface Presentation {
   title?: string;

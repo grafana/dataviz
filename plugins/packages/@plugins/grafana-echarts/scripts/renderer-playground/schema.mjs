@@ -51,6 +51,8 @@ function schema(types, depth = 0) {
 // Keep the discriminator editable while narrowing the other suggestions to its branch.
 const resource = checker.getTypeAtLocation(declaration);
 export const root = schema([resource]);
+const overrideFields = source.statements.find((s) => s.name?.text === 'OverrideFields');
+root.overrideFields = schema([checker.getTypeAtLocation(overrideFields)]).props;
 const spec = root.props.spec;
 const branches = checker.getTypeOfPropertyOfType(resource, 'spec').types;
 spec.byType = {};

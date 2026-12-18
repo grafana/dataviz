@@ -66,6 +66,22 @@ orders bars by value, add this to `spec.fieldConfig.defaults`.
 The null step sets the base color. Percentage thresholds use the field range.
 For a fixed color use `"color": { "mode": "fixed", "fixedColor": "#5794F2" }`.
 
+Use `displayName` only in a `byName` override. For example, add this to
+`spec.fieldConfig` in the latency example to rename one series. Other series
+keep their automatic labels. The renderer treats the string literally.
+[Template interpolation is tracked separately](https://github.com/grafana/dataviz/issues/1120).
+
+```json
+{
+  "overrides": [
+    {
+      "matcher": { "id": "byName", "options": "p95" },
+      "properties": [{ "id": "displayName", "value": "95th percentile" }]
+    }
+  ]
+}
+```
+
 ## Chart settings
 
 Start with `vizType`. In the playground, press Ctrl+Space inside `spec` to see

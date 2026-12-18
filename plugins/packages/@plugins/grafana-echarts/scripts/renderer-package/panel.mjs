@@ -36,6 +36,9 @@ function override(rule) {
     text(rule.matcher.options) &&
     rule.properties?.every((property) => {
       check(property, { id: text, value: () => true }, 'property');
+      if (property.id === 'displayName') {
+        return text(property.value);
+      }
       return text(property.id) && property.value !== undefined && validateFields({ [property.id]: property.value });
     })
   );
