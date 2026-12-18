@@ -239,3 +239,76 @@ test('playground examples cover every renderer panel and preserve variant choice
     assert.equal(choices.get(type).seriesType, type);
   }
 });
+
+test('pie and donut share panel settings and preserve row reduction when tuning the reducer', () => {
+  const pie = Object.freeze({ startAngle: 180, reduceOptions: { fields: 'Count' } });
+  const calls = [];
+  const render = withEnvelope((_, input) => {
+    calls.push(input.panel.options);
+    return { update: (next) => calls.push(next.panel.options) };
+  });
+  const spec = { vizType: 'pie', sort: 'asc', displayLabels: ['percent'], options: { pie } };
+  const chart = render(null, { ...resource, spec }, context);
+  chart.update(context, { ...resource, spec: { ...spec, vizType: 'donut' } });
+  const expected = {
+    seriesType: 'pie',
+    sort: 'asc',
+    displayLabels: ['percent'],
+    startAngle: 180,
+    reduceOptions: { values: true, calcs: [], fields: 'Count' },
+  };
+  assert.deepEqual(calls, [expected, { ...expected, pieType: 'donut' }]);
+  assert.deepEqual(pie.reduceOptions, { fields: 'Count' });
+});
+
+test('lower GVS shorthand and nested panel options without leaking preview keys', () => {
+  const cases = [
+    [{ vizType: 'pie', layout: 'donut' }, { pieType: 'donut' }],
+    [
+      { vizType: 'bar', showValue: 'always', options: { cartesian: { barWidth: 42 } } },
+      { showValues: 'always', barWidth: 42 },
+    ],
+    [
+      { vizType: 'stateTimeline', rowFill: 0.8, mergeValues: false },
+      { rowHeight: 0.8, mergeValues: false },
+    ],
+    [
+      { vizType: 'stat', graphMode: 'none', options: { stat: { text: { valueSize: 24 } } } },
+      { graphMode: 'none', text: { valueSize: 24 } },
+    ],
+    [
+      { vizType: 'map', tooltip: { mode: 'details' }, options: { map: { view: { id: 'zero' } } } },
+      { tooltip: { mode: 'details' }, view: { id: 'zero' } },
+    ],
+    [{ vizType: 'graph', layout: 'circular' }, { relationsLayout: 'circular' }],
+  ];
+  for (const [spec, expected] of cases) {
+    const render = withEnvelope((_, input) => {
+      const { options } = input.panel;
+      assert.equal(options.options, undefined);
+      for (const [key, value] of Object.entries(expected)) {
+        assert.deepEqual(options[key], value);
+      }
+      return {};
+    });
+    render(null, { ...resource, spec }, context);
+  }
+});
+
+test('reject incompatible families, duplicate spellings and invalid catalog values before updating', () => {
+  const chart = withEnvelope(() => ({ update: () => assert.fail('unexpected update') }))(null, resource, context);
+  for (const spec of [
+    { vizType: 'stat', options: { pie: { startAngle: 90 } } },
+    { vizType: 'pie', options: { pie: { sort: 'desc' } } },
+    { vizType: 'donut', options: { pie: { startAngle: 361 } } },
+    { vizType: 'pie', displayLabels: ['name', 'name'] },
+    { vizType: 'pie', options: { pie: { sliceBorderWidth: 1.5 } } },
+    { vizType: 'line', options: { cartesian: { seriesType: 'bar' } } },
+    { vizType: 'line', options: { cartesian: { performance: { downsampling: 'yes' } } } },
+    { vizType: 'map', options: { map: { layers: [{ type: 'route' }] } } },
+    { vizType: 'graph', tooltip: { mode: 'multi' } },
+    { vizType: 'flamegraph', options: { hierarchy: { hierarchyLeafDepth: 2 } } },
+  ]) {
+    assert.throws(() => chart.update(context, { ...resource, spec }), /Unsupported spec/);
+  }
+});

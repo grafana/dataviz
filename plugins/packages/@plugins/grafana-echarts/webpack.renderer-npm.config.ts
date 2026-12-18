@@ -12,6 +12,8 @@ const config = (): Configuration => {
     experiments: { outputModule: true },
     output: {
       ...base.output,
+      // renderer-npm.mjs prepares the shared entry and validators before this build.
+      clean: false,
       path: path.resolve(process.cwd(), 'dist-renderer-npm'),
       filename: 'standalone.js',
       library: { type: 'module' },

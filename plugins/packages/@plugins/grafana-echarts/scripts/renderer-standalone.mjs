@@ -3,7 +3,7 @@ import { cacheStore } from 'react-inlinesvg';
 import icons from '../dist-renderer/icons.json';
 
 import { render as draw } from '../dist-renderer/renderer.js';
-import { withEnvelope } from './renderer-package/envelope.mjs';
+import { withEnvelope } from '../dist-renderer-npm/envelope.mjs';
 
 export { version, optionalControls } from '../dist-renderer/renderer.js';
 export const render = withEnvelope(draw, dataFrameToJSON);

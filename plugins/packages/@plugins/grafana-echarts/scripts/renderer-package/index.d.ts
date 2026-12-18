@@ -1,3 +1,4 @@
+import type { ChartSettings } from './chart-settings.js';
 import type { DataFrame } from '@grafana/data';
 import type { Notice, RenderHandle as ContractHandle, RenderOptions } from './renderer.js';
 
@@ -32,50 +33,15 @@ type FieldProperty = {
 interface Presentation {
   title?: string;
   targets?: Array<{ refId: string }>;
-  legend?: {
-    showLegend?: boolean;
-    displayMode?: 'list' | 'table' | 'hidden';
-    placement?: 'bottom' | 'right';
-    calcs?: Array<'min' | 'max' | 'mean' | 'sum' | 'last' | 'lastNotNull'>;
-  };
-  tooltip?: { mode?: 'single' | 'multi' | 'none' };
   fieldConfig?: {
     defaults?: FieldDefaults;
     overrides?: Array<{ matcher: { id: 'byName'; options: string }; properties: FieldProperty[] }>;
   };
 }
 
-export interface ExplicitSpec extends Presentation {
-  vizType:
-    | 'line'
-    | 'bar'
-    | 'scatter'
-    | 'effectScatter'
-    | 'candlestick'
-    | 'boxplot'
-    | 'histogram'
-    | 'pie'
-    | 'donut'
-    | 'funnel'
-    | 'treemap'
-    | 'sunburst'
-    | 'flamegraph'
-    | 'radar'
-    | 'parallel'
-    | 'graph'
-    | 'sankey'
-    | 'chord'
-    | 'heatmap'
-    | 'matrix'
-    | 'map'
-    | 'streamgraph'
-    | 'bubble'
-    | 'gauge'
-    | 'stat'
-    | 'stateTimeline'
-    | 'statusHistory';
-  task?: never;
-}
+export type ExplicitSpec = {
+  [K in keyof ChartSettings]: Presentation & { vizType: K; task?: never } & ChartSettings[K];
+}[keyof ChartSettings];
 
 /** Authored intent is preserved for hosts. This preview cannot render it. */
 export interface IntentSpec extends Presentation {

@@ -1,6 +1,7 @@
 // Read the built declarations so completions follow the same package the browser loads.
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { optionSchema } from '../renderer-package/options.mjs';
 
 const file = fileURLToPath(new URL('../../dist-renderer-npm/standalone.d.ts', import.meta.url));
 const program = ts.createProgram([file], {
@@ -22,15 +23,17 @@ function schema(types, depth = 0) {
   const values = members.flatMap((m) =>
     m.isLiteral() ? [m.value] : m.flags & ts.TypeFlags.BooleanLiteral ? [m.intrinsicName === 'true'] : []
   );
+  const array = members.find((m) => checker.isArrayType(m));
+  if (array) {
+    const items = schema([checker.getTypeArguments(array)[0]], depth + 1);
+    return values.length ? { items, values } : { items };
+  }
   if (values.length) {
     return { values: [...new Set(values)] };
   }
   const first = members[0];
   if (!first) {
     return {};
-  }
-  if (checker.isArrayType(first)) {
-    return { items: schema([checker.getTypeArguments(first)[0]], depth + 1) };
   }
   if (first.flags & ts.TypeFlags.String) {
     return { type: 'string' };
@@ -45,7 +48,36 @@ function schema(types, depth = 0) {
   }
   return { props };
 }
-export const root = schema([checker.getTypeAtLocation(declaration)]);
-if (!root.props.spec.props.vizType.values.includes('line')) {
+// Keep the discriminator editable while narrowing the other suggestions to its branch.
+const resource = checker.getTypeAtLocation(declaration);
+export const root = schema([resource]);
+const spec = root.props.spec;
+const branches = checker.getTypeOfPropertyOfType(resource, 'spec').types;
+spec.byType = {};
+function annotate(node, option) {
+  node.description = option.description;
+  node.initial = option.default ?? option.minimum;
+  for (const [name, child] of Object.entries(option.properties ?? {})) {
+    annotate(node.props[name], child);
+  }
+}
+for (const branch of branches) {
+  const type = checker.getTypeOfPropertyOfType(branch, 'vizType')?.value;
+  if (!type) {
+    continue;
+  }
+  const entry = schema([branch]);
+  entry.props.vizType = spec.props.vizType;
+  entry.props.task = spec.props.task;
+  annotate(entry, optionSchema(type));
+  spec.byType[type] = entry;
+}
+// Until a discriminator is present only offer fields common to all chart types.
+spec.props = Object.fromEntries(
+  Object.entries(spec.props).filter(([key]) =>
+    Object.values(spec.byType).every((branch) => Object.hasOwn(branch.props, key))
+  )
+);
+if (Object.keys(spec.byType).length !== spec.props.vizType.values.length) {
   throw Error('Unexpected renderer declaration');
 }

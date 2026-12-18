@@ -22,6 +22,12 @@ let idx = 0,
   loading = false;
 const drafts = new Map();
 function sample(node, key) {
+  if (node.initial !== undefined) {
+    return node.initial;
+  }
+  if (key === 'options' && node.props) {
+    return { [Object.keys(node.props)[0]]: {} };
+  }
   if (key === 'overrides') {
     return [
       {
@@ -61,9 +67,14 @@ function complete(c) {
   const loc = getLocation(text, pos);
   const path = loc.path.slice();
   const key = loc.isAtPropertyKey ? path.pop() : null;
+  const tree = parseTree(text);
+  const vizType = findNodeAtLocation(tree, ['spec', 'vizType'])?.value;
   let node = SCHEMA;
   for (const part of path) {
     node = typeof part === 'number' ? node?.items : node?.props?.[part];
+    if (node?.byType && Object.hasOwn(node.byType, vizType)) {
+      node = node.byType[vizType];
+    }
   }
   if (!node) {
     return null;
@@ -79,14 +90,14 @@ function complete(c) {
     return null;
   }
   const prefix = text.slice(from, pos).replace(/^"/, '').toLowerCase();
-  const add = (label, apply, detail, type) => {
+  const add = (label, apply, detail, type, info) => {
     if (!c.explicit && !String(label).toLowerCase().startsWith(prefix)) {
       return;
     }
-    options.push({ label: String(label), apply, detail, type });
+    options.push({ label: String(label), apply, detail, type, info });
   };
   if (loc.isAtPropertyKey) {
-    const parent = findNodeAtLocation(parseTree(text), path);
+    const parent = findNodeAtLocation(tree, path);
     const keys = parent?.children?.map((n) => n.children?.[0]?.value) || [];
     for (const [k, v] of Object.entries(node.props || {})) {
       if (keys.includes(k) && k !== key) {
@@ -97,7 +108,8 @@ function complete(c) {
         k,
         JSON.stringify(k) + suffix,
         k === 'task' ? 'Intent · unavailable' : v.values?.join(' | ') || v.type || (v.items ? 'array' : 'object'),
-        'property'
+        'property',
+        v.description
       );
     }
   } else {
@@ -106,11 +118,11 @@ function complete(c) {
     if (name === 'unit') {
       vals = ['ms', 's', 'reqps', 'percent', 'bytes', 'Bps', 'short', 'celsius', 'none'];
     }
-    if (name === 'options') {
+    if (name === 'options' && path.at(-2) === 'matcher') {
       vals = fieldNames();
     }
-    if (name === 'value') {
-      const id = findNodeAtLocation(parseTree(text), [...path.slice(0, -1), 'id'])?.value;
+    if (name === 'value' && path.at(-3) === 'properties') {
+      const id = findNodeAtLocation(tree, [...path.slice(0, -1), 'id'])?.value;
       vals = id === 'unit' ? ['ms', 's', 'reqps', 'percent', 'bytes', 'short'] : [0, 1, 2, 100];
     }
     for (const val of vals || []) {

@@ -42,10 +42,40 @@ general planner or extension support. Unsupported spec properties and choices
 throw a `TypeError` before the current chart changes.
 
 The optional `title` and `targets` (query reference IDs only) belong to the saved
-spec. Targets order results and do not filter fields. Panels that support a legend accept
-`showLegend`, `displayMode` (list, table, hidden), `placement` (bottom, right) and
-`calcs` (min, max, mean, sum, last, lastNotNull). Tooltip modes are single, multi
-and none. Field defaults and byName overrides accept unit, decimals, min and max.
+spec. Targets order results and do not filter fields. Field defaults and byName
+overrides accept unit, decimals, min and max.
+
+## Chart settings
+
+Start with `vizType`. In the playground, press Ctrl+Space inside `spec` to see
+settings for that chart. The preview uses a single chart as shorthand for a
+[GVS mark](https://github.com/grafana/grafana-viz-spec/blob/7b62ccc0/packages/viz-spec/schema/v0alpha1/spec.schema.json#L253).
+View settings such as `legend` and `tooltip` and mark settings such as `sort` and
+`displayLabels` sit beside `vizType`. The preview adds `options` for native panel settings.
+
+For example, both pie and donut use the same family settings. Change just
+`vizType` to switch between them.
+
+```json
+{ "vizType": "donut", "displayLabels": ["percent"], "options": { "pie": { "startAngle": 180 } } }
+```
+
+| Settings            | Chart types                                                        |
+| ------------------- | ------------------------------------------------------------------ |
+| `options.cartesian` | line, bar, scatter, effectScatter, histogram, candlestick, boxplot |
+| `options.pie`       | pie, donut                                                         |
+| `options.hierarchy` | treemap, sunburst                                                  |
+| `options.relations` | graph, sankey, chord                                               |
+| `options.heatmap`   | heatmap, matrix                                                    |
+| `options.stream`    | streamgraph, bubble                                                |
+| `options.timeline`  | stateTimeline, statusHistory                                       |
+| `options.<vizType>` | funnel, gauge, map, parallel, radar, stat                          |
+
+The build uses the same catalog as `chart-options.json` to generate TypeScript
+types and validators. Each chart accepts only its own settings within a family.
+For example, `bucketCount` belongs to histograms. Flame graphs have no catalog
+entry yet. When changing charts, remove incompatible settings before rendering.
+The playground keeps the last valid chart visible while you edit.
 
 ## Standalone
 
