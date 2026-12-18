@@ -9,14 +9,14 @@ import {
 import { resolveStatOptions, type StatRenderOptions } from 'editor/stat';
 import { resolveFieldDisplays } from 'lib/grafana/fieldDisplays';
 import { applyGrafanaFieldDefaults, defaultTimeRange, theme } from 'test/panel';
-import { cpuFrame, linkedFrame, seriesFrame, singlePointFrame } from 'test/statCanvas';
+import { cpuFrame, seriesFrame, singlePointFrame } from 'test/statCanvas';
 import {
   BACKGROUND_SPARKLINE_FILL,
   getBackgroundGradientColors,
   getBackgroundSparklineLineColor,
   getBackgroundTextColor,
 } from './colors';
-import { layoutStatCells, resolveStatTextMode, STAT_CELL_SPACING, STAT_LINE_HEIGHT } from './layout';
+import { getStatTooltip, layoutStatCells, resolveStatTextMode, STAT_CELL_SPACING, STAT_LINE_HEIGHT } from './layout';
 import { applyGlobalFieldRange } from './range';
 
 const displays = (frames: DataFrame[], sparkline = true, percentChange = false) =>
@@ -508,16 +508,23 @@ describe('layoutStatCells', () => {
       expect(cell.title!.truncate).toBe(true);
     });
   });
+});
 
-  describe('data links', () => {
-    it('marks a cell whose value has a data link', () => {
-      expect(layout([linkedFrame(1)], 300, 300)[0].hasLinks).toBe(true);
-      expect(layout([linkedFrame(2)], 300, 300)[0].hasLinks).toBe(true);
-    });
+describe('getStatTooltip', () => {
+  const value = { title: 'cpu', text: '72', suffix: '%', numeric: 72 };
 
-    it('does not mark a cell whose value has no data link', () => {
-      expect(layout([cpuFrame], 300, 300)[0].hasLinks).toBeUndefined();
-      expect(layout([linkedFrame(0)], 300, 300)[0].hasLinks).toBeUndefined();
-    });
+  it('gives the part that the text mode hides', () => {
+    expect(getStatTooltip(value, BigValueTextMode.Name, 2)).toBe('72%');
+    expect(getStatTooltip(value, BigValueTextMode.Value, 2)).toBe('cpu');
+    expect(getStatTooltip(value, BigValueTextMode.None, 2)).toBe('Name: cpu\nValue: 72%');
+  });
+
+  it('gives no tooltip when the cell shows the name and the value', () => {
+    expect(getStatTooltip(value, BigValueTextMode.ValueAndName, 2)).toBeUndefined();
+    expect(getStatTooltip(value, BigValueTextMode.Auto, 2)).toBeUndefined();
+  });
+
+  it('gives the name in the automatic mode of a panel with one value, which hides it', () => {
+    expect(getStatTooltip(value, BigValueTextMode.Auto, 1)).toBe('cpu');
   });
 });

@@ -47,6 +47,8 @@ export function openDataLink(link: LinkModel, modifiers: LinkClickModifiers = {}
     anchor.addEventListener('click', (event) => onClick(event));
   }
   document.body.appendChild(anchor);
-  anchor.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...modifiers }));
+  // The keys of a `MouseEvent` are on its prototype, so a spread of the event does not copy them.
+  const { ctrlKey, metaKey, shiftKey } = modifiers;
+  anchor.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey, metaKey, shiftKey }));
   anchor.remove();
 }

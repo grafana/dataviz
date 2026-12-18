@@ -6,7 +6,7 @@
   "id": "grafana-echartshierarchy-panel",
   "info": {
     "keywords": ["panel", "echarts", "treemap", "sunburst", "hierarchy", "flame graph"],
-    "description": "Hierarchy ECharts panel (treemap/sunburst) built from flame-graph nested-set or categorical data.",
+    "description": "Hierarchy ECharts panel (treemap/sunburst/flame graph) built from flame-graph nested-set or categorical data.",
     "author": {
       "name": "Grafana"
     },

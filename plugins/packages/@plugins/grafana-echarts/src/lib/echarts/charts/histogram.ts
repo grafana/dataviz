@@ -56,7 +56,7 @@ export function getHistogramDataIssue(ctx: ChartContext): ChartDataIssue | undef
 /** The histogram option, or `null` when the frames have no histogram ("No histogram found in response"). */
 export function buildHistogramChartOption(
   ctx: ChartContext,
-  { isGrafanaLegend, plotWidth }: BaseOptionParts
+  { isGrafanaLegend, plotWidth, plotHeight }: BaseOptionParts
 ): EChartCartesianSeriesOption | null {
   if (getHistogramDataIssue(ctx)) {
     return null;
@@ -72,6 +72,7 @@ export function buildHistogramChartOption(
     fieldConfig: ctx.fieldConfig,
     isGrafanaLegend,
     plotWidth,
+    plotHeight,
     tooltipSink: ctx.tooltipSink,
   });
 }

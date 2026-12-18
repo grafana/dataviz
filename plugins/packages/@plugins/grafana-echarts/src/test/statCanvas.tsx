@@ -143,6 +143,14 @@ export const linkedFrame = (count: number) =>
     ],
   });
 
+/** A table with a text field and a number field, and no time field. */
+export const tableFrame = toDataFrame({
+  fields: [
+    { name: 'host', type: FieldType.string, values: ['web-1', 'web-2', 'db-1'] },
+    { name: 'requests', type: FieldType.number, values: [120, 85, 42] },
+  ],
+});
+
 /** `count` series over time, each in one field of one wide frame. */
 export const seriesFrame = (count: number) =>
   toDataFrame({
@@ -169,6 +177,30 @@ export const gapFrame = toDataFrame({
   fields: [
     { name: 'time', type: FieldType.time, values: [...TIMES, TIMES[3] + 3600000, TIMES[3] + 7200000] },
     { name: 'cpu', type: FieldType.number, values: [35, 52, null, null, 48, 72] },
+  ],
+});
+
+/**
+ * A series with an interval of 20 minutes and no row from minute 40 to minute 140. The sparkline has a gap
+ * there. All rows are in the time range of the harness panel.
+ */
+export const missingIntervalFrame = toDataFrame({
+  fields: [
+    {
+      name: 'time',
+      type: FieldType.time,
+      values: [0, 20, 40, 140, 160, 180].map((minute) => TIMES[0] + minute * 60000),
+      config: { interval: 20 * 60000 },
+    },
+    { name: 'cpu', type: FieldType.number, values: [35, 52, 48, 72, 40, 60] },
+  ],
+});
+
+/** The rows of `cpuFrame`, not in time order. The sparkline is that of `cpuFrame`. */
+export const unsortedFrame = toDataFrame({
+  fields: [
+    { name: 'time', type: FieldType.time, values: [TIMES[2], TIMES[0], TIMES[3], TIMES[1]] },
+    { name: 'cpu', type: FieldType.number, values: [48, 35, 72, 52], config: { unit: 'percent' } },
   ],
 });
 

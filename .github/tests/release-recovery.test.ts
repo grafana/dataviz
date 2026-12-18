@@ -8,7 +8,7 @@ for (const scenario of ['draft', 'published', 'empty', 'wrong-sha', 'untrusted',
 	test(`recovery: ${scenario}`, (t) => {
 		const root = tempDir(t);
 		git(root, 'init', '-b', 'main');
-		writeJson(join(root, 'release-please-config.json'), { packages: { pkg: { component: 'test-panel' } } });
+		writeJson(join(root, 'release-please-config.panel.json'), { packages: { pkg: { component: 'test-panel' } } });
 		writeText(join(root, '.github/actions/discover-plugins/discover.sh'), `#!/bin/sh\nprintf '%s' '{"targets":[{"id":"test-panel","dir":"old-package","pkg":"old-name","script":"old-build"}],"artifacts":[]}'\n`);
     git(root, 'add', '.'); git(root, 'commit', '-m', 'initial');
 		const main = git(root, 'rev-parse', 'HEAD');
@@ -17,7 +17,7 @@ for (const scenario of ['draft', 'published', 'empty', 'wrong-sha', 'untrusted',
 		const sha = git(root, 'rev-parse', 'HEAD');
 		git(root, 'tag', 'test-panel/v1.2.3');
 		writeText(join(root, 'bin/gh'), '#!/bin/sh\nprintf \'%s\' "$RELEASE"\n', { executable: true });
-		if (scenario === 'disabled') writeJson(join(root, 'release-please-config.json'), { packages: {} });
+		if (scenario === 'disabled') writeJson(join(root, 'release-please-config.panel.json'), { packages: {} });
 		const output = join(root, 'output'); writeText(output, '');
 		const result = spawnSync('node', [join(REPO, '.github/scripts/recover-release.mjs')], {
 			cwd: root, encoding: 'utf8', input: JSON.stringify({ targets: [{ id: 'test-panel', dir: 'pkg', pkg: 'test', script: 'build' }], artifacts: [] }),

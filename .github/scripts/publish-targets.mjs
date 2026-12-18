@@ -1,8 +1,7 @@
 // Validate the catalog contract before release creation. stdin: discovery targets.
 // stdout: enabled targets with repo-relative publishing directories.
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import manifests from './target-manifest.cjs';
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const relative = (value) => typeof value === 'string' && /^(?:[A-Za-z0-9_@.-]+\/)*[A-Za-z0-9_@.-]+$/.test(value)
   && !value.split('/').some((part) => part === '..');
@@ -36,10 +35,11 @@ for (const target of targets) {
   }
   if (pkg.packageManager !== workspace.packageManager) fail(`${target.id}: packageManager differs from workspace`);
   if (!existsSync(`${directory}/.nvmrc`) || readFileSync(`${directory}/.nvmrc`, 'utf8').trim() !== nodeVersion) fail(`${target.id}: .nvmrc differs from workspace`);
-  manifests.resolveManifest(readJson(`${target.dir}/${target.plugin_json}`), target);
+  // Discovery has already checked each source manifest and distribution identity.
   result.push({ ...target, publish: { ...policy, directory } });
 }
-const components = Object.values(readJson('release-please-config.json').packages).map((entry) => entry.component);
+const components = readdirSync('.').filter((name) => /^release-please-config(?:\.[a-z0-9-]+)?\.json$/.test(name))
+  .flatMap((name) => Object.values(readJson(name).packages).map((entry) => entry.component));
 if (new Set(components).size !== components.length) fail('Duplicate release components');
 for (const target of result.filter((entry) => entry.publish.automatic)) {
   if (!components.includes(target.id)) fail(`${target.id}: automatic publishing requires a release configuration`);

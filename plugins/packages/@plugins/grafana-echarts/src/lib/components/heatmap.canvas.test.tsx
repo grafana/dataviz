@@ -1,8 +1,12 @@
+import { DataTopic, FieldType, toDataFrame } from '@grafana/data';
 import { normalizeCanvasEvents } from 'test/canvas';
 import {
   denseCellsFrame,
+  leExemplarFrame,
   leRowsFrame,
   namedRowsFrame,
+  oneFieldFrames,
+  oneFieldLeFrames,
   renderHeatmap,
   sparseCellsFrame,
   wideSparseCellsFrame,
@@ -40,6 +44,18 @@ describe('heatmap core parity canvas', () => {
     });
   });
 
+  it('one row for each one-field frame', async () => {
+    const { cells, context } = await renderCells(oneFieldFrames, {});
+    expect(cells).toMatchCanvasSnapshot(context, { width, height });
+  });
+
+  it('one row for each one-field le frame on the linear scale', async () => {
+    const { cells, context } = await renderCells(oneFieldLeFrames, {
+      rowsFrame: { yBucketScale: { type: 'linear' } },
+    });
+    expect(cells).toMatchCanvasSnapshot(context, { width, height });
+  });
+
   describe('dense cells (calculate from data output)', () => {
     it('linear Y axis', async () => {
       const { cells, context } = await renderCells([denseCellsFrame()], {});
@@ -71,6 +87,13 @@ describe('heatmap core parity canvas', () => {
     });
   });
 
+  // The bounds are dropped only where the rows sit at row numbers. On the Auto scale every row is drawn with Y min 15
+  // and Y max 100, as core does; on the Linear scale the rows sit at their bounds and the bounds apply.
+  it('le rows on the Auto scale ignore Y min and Y max', async () => {
+    const { cells, context } = await renderCells([leRowsFrame], { yAxis: { min: '15', max: '100' } });
+    expect(cells).toMatchCanvasSnapshot(context, { width, height });
+  });
+
   it('cell gap with hidden empty cells', async () => {
     const { cells, context } = await renderCells([leRowsFrame], { cellGap: 3, filterValues: { le: 1e-9 } });
     expect(cells).toMatchCanvasSnapshot(context, { width, height });
@@ -79,6 +102,15 @@ describe('heatmap core parity canvas', () => {
   it('opacity mode, exponential scale, fixed color range', async () => {
     const { cells, context } = await renderCells([leRowsFrame], {
       color: { mode: 'opacity', fill: 'blue', scale: 'exponential', exponent: 0.5, min: 0, max: 12 },
+    });
+    expect(cells).toMatchCanvasSnapshot(context, { width, height });
+  });
+
+  // 3 steps: each cell has one of 3 colors, and the cells with the lowest and the highest value have a color.
+  it('core scheme with few steps, reversed', async () => {
+    const { cells, context } = await renderCells([leRowsFrame], {
+      heatmapColorScheme: 'Oranges',
+      color: { steps: 3, reverse: true },
     });
     expect(cells).toMatchCanvasSnapshot(context, { width, height });
   });
@@ -122,6 +154,45 @@ describe('heatmap core parity canvas', () => {
     });
     // Commit the axis layer; the cells and grid are viewer-only context.
     expect(normalizeCanvasEvents(axisEvents)).toMatchCanvasSnapshot([...defaultEvents, ...seriesEvents], {
+      width,
+      height,
+    });
+  });
+
+  // Two annotation queries with multi-row markers and the lines on: a line for the point and for each
+  // edge of the region, no band (core Heatmap), a row of markers for each query, and the time labels
+  // under the rows. With no `zLevel`, the chart is on one layer as in a dashboard, so the lines are over the cells.
+  it('annotations: a point and a region in two rows, with lines and no band', async () => {
+    const annotationFrame = (fields: Array<{ name: string; type: FieldType; values: unknown[] }>) =>
+      toDataFrame({ meta: { dataTopic: DataTopic.Annotations }, fields });
+    const { defaultEvents } = await renderHeatmap(
+      [leRowsFrame],
+      { zLevel: undefined, annotations: { multiLane: true, lines: { width: 2 }, regions: { opacity: 0.1 } } },
+      [
+        annotationFrame([
+          { name: 'time', type: FieldType.time, values: [1783139000000] },
+          { name: 'color', type: FieldType.string, values: ['red'] },
+        ]),
+        annotationFrame([
+          { name: 'time', type: FieldType.time, values: [1783143000000] },
+          { name: 'timeEnd', type: FieldType.time, values: [1783145500000] },
+          { name: 'isRegion', type: FieldType.boolean, values: [true] },
+          { name: 'color', type: FieldType.string, values: ['blue'] },
+        ]),
+      ]
+    );
+    expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width, height });
+  });
+
+  // A square of 6 px at the center of the bucket of each `le` label, over the cells, in the color of
+  // `exemplars.color`. The label 5 has no bucket, so it has no marker.
+  it('exemplars: markers at the bucket centers, in the exemplar color', async () => {
+    const { seriesEvents, defaultEvents, axisEvents } = await renderHeatmap(
+      [leRowsFrame],
+      { exemplars: { color: 'blue' } },
+      [leExemplarFrame]
+    );
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot([...defaultEvents, ...axisEvents], {
       width,
       height,
     });

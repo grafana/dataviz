@@ -29,6 +29,24 @@ describe('resolveFieldStyleOptions', () => {
     });
   });
 
+  it('changes the bar width factor of the field into the bar width percent', () => {
+    expect(resolveFieldStyleOptions(field({ barWidthFactor: 0.25 }), { ...options, barWidth: 60 }).barWidth).toBe(25);
+    expect(resolveFieldStyleOptions(field({ barWidthFactor: 0 }), options)).toBe(options);
+  });
+
+  it.each([
+    [true, 'always'],
+    [false, 'never'],
+  ])('reads the core switch custom.showValues %s as %s', (showValues, expected) => {
+    expect(resolveFieldStyleOptions(field({ showValues }), { ...options, showValues: 'auto' }).showValues).toBe(
+      expected
+    );
+  });
+
+  it('keeps the panel "Show values" for a field value that is not a boolean', () => {
+    expect(resolveFieldStyleOptions(field({ showValues: 'always' }), options)).toBe(options);
+  });
+
   it('ignores a value that is not valid', () => {
     expect(resolveFieldStyleOptions(field({ lineWidth: 'x', showPoints: 'sometimes' }), options)).toBe(options);
   });

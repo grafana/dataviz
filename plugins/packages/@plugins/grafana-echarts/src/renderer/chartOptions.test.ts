@@ -8,17 +8,19 @@ import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
 import Ajv2020 from 'ajv/dist/2020';
 import { type SeriesType } from 'editor/types';
 import { applyEditorModeDefaults } from 'lib/echarts/options/editorMode';
+import { heatmapAdapter } from 'lib/grafana/panelChange/heatmap';
 import { fixtureSpec } from 'test/rendererFixtures';
 import {
   type ChartOptionLists,
   chartOptions,
+  CORE,
   isAtOrInside,
   LEFT_OUT,
   registeredFieldOptions,
   registeredPanelOptions,
   rowOptions,
 } from './chartOptions';
-import { PANELS } from './panels';
+import { ADAPTERS } from './adapters';
 import { parseSpec } from './parseSpec';
 import { preparePanel } from './toPanelProps';
 
@@ -39,6 +41,28 @@ describe('chartOptions.json', () => {
   it('is the output of the options builder', () => {
     // As JSON: a default of `-Infinity`, for example the first step of `thresholds`, is `null` in the file.
     expect(charts).toEqual(JSON.parse(JSON.stringify(chartOptions())));
+  });
+
+  // contract-rule: delivery.39. A chart has the presets of its panel that do not set a different chart, with
+  // only the values of its lists.
+  it('gives each chart the presets of its panel', () => {
+    const names = (chart: string) => charts[chart].presets?.map((preset) => preset.name);
+    // No `time-network`: it needs `relationsTimeSlider`, which the builder hides with no data.
+    expect(names('nodeGraph')).toEqual(['service-topology', 'circular-network']);
+    expect(names('sankey')).toEqual(['weighted-flow']);
+    expect(names('chord')).toEqual(['mutual-relations']);
+    // No `list`: it needs `wideLayout`, which the builder hides for the default text mode.
+    expect(names('stat')).toHaveLength(7);
+    expect(names('stat')).not.toContain('list');
+    expect(names('timeseries')).toBeUndefined();
+    expect(charts.parallel.presets).toEqual([
+      {
+        name: 'parallel',
+        description: 'One smooth line for each row',
+        options: { parallelSmooth: true, parallelLayout: 'horizontal', parallelLineOpacity: 100 },
+      },
+    ]);
+    expect(charts.stat.presets?.[4].fieldConfig).toEqual({ color: { mode: 'fixed', fixedColor: 'blue' } });
   });
 
   // contract-rule: delivery.18. Grafana draws an unknown color mode with the thresholds colors, and ignores a
@@ -98,7 +122,7 @@ describe('chartOptions.json', () => {
       if (!parsed.ok) {
         throw new Error(parsed.error.message);
       }
-      const drawn = preparePanel(parsed.spec, PANELS[row.panel]).props.options;
+      const drawn = preparePanel(parsed.spec, ADAPTERS[row.panel]).props.options;
       expect(drawn.editorMode).toBe('advanced');
       const { seriesType } = rowOptions(row);
       if (seriesType !== undefined) {
@@ -114,5 +138,17 @@ describe('chartOptions.json', () => {
         .filter((path) => path in LEFT_OUT || rowPaths.some((rowPath) => isAtOrInside(path, rowPath)));
       expect(leftOut).toEqual([]);
     });
+  });
+});
+
+// `CORE.heatmap` says that it has the options of the adapter of core Heatmap. A panel change in Grafana uses
+// the adapter, so an item that the adapter does not copy gives a different chart in Grafana and in the Renderer.
+describe('CORE.heatmap', () => {
+  it.each(CORE.heatmap.options)('%s is an option that the adapter of core Heatmap copies', (item) => {
+    const [chartPath, corePath = chartPath] = item.split(' > ');
+    const options = corePath.split('.').reduceRight<unknown>((value, key) => ({ [key]: value }), 'value');
+    const translated = heatmapAdapter.translate({ type: 'heatmap', options: options as Record<string, unknown> });
+    const copied = chartPath.split('.').reduce<unknown>((value, key) => Object(value)[key], translated.options);
+    expect(copied).toBe('value');
   });
 });

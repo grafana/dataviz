@@ -1,5 +1,5 @@
 import { type DataFrame, DataFrameType, type Field, FieldType, toDataFrame } from '@grafana/data';
-import { AxisPlacement, ScaleDistribution } from '@grafana/schema';
+import { AxisColorMode, AxisPlacement, ScaleDistribution } from '@grafana/schema';
 import { render } from '@testing-library/react';
 import { type SeriesType } from 'editor/types';
 import { AXIS_ZLEVEL, normalizeCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
@@ -48,6 +48,29 @@ describe('Panel canvas axis renders', () => {
 
     const { container } = render(
       getComponent([frame], 'line', {
+        zLevel: { series: SERIES_ZLEVEL },
+        animation: { enabled: false },
+      })
+    );
+
+    const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+    expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot(seriesEvents, {
+      width,
+      height,
+    });
+  });
+
+  // Core "Time zone" option (#131): the same chart as `grid`, which has the dashboard zone `utc`. Tokyo is 9 hours
+  // after UTC, so each x label shows a time that is 9 hours later.
+  it('time axis in the zone of the timezone option', async () => {
+    const frame = toDataFrame({
+      fields: [generateTimeField(times), generateNumberField('cpu', [10, 20, 30, 10])],
+    });
+
+    const { container } = render(
+      getComponent([frame], 'line', {
+        timezone: ['Asia/Tokyo'],
         zLevel: { series: SERIES_ZLEVEL },
         animation: { enabled: false },
       })
@@ -171,6 +194,32 @@ describe('Panel canvas axis renders', () => {
     });
   });
 
+  // "Scale: Symlog" on a category axis: the ticks are powers of 10 on the two sides of zero, and each zero value
+  // draws at its own category. The snapshot has the axis layer and the series layer.
+  it('symlog axis: a line with mixed signs and zeros on a category axis', async () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: ['A', 'B', 'C', 'D', 'E', 'F'] },
+        {
+          ...generateNumberField('cpu', [-40, 0, 3, 9000, 0, 50]),
+          config: {
+            displayName: 'cpu',
+            custom: { scaleDistribution: { type: ScaleDistribution.Symlog, log: 10, linearThreshold: 1 } },
+          },
+        },
+      ],
+    });
+
+    const { container } = render(getComponent([frame], 'line', { zLevel, animation: { enabled: false } }));
+
+    const { defaultEvents, seriesEvents, axisEvents } = await getAxisCanvasEvents(container);
+
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
   // Two series with distinct units get one y-axis each; the per-field
   // `axisPlacement` override decides the side (or hides the axis). Verifies the
   // Phase 2 multi-axis layout across the placement combinations.
@@ -206,6 +255,48 @@ describe('Panel canvas axis renders', () => {
     });
   });
 
+  // Each axis field option at a value that is not the default (#1017).
+  it.each([
+    { name: 'axisCenteredZero', custom: { axisCenteredZero: true } },
+    { name: 'axisColorMode', custom: { axisColorMode: AxisColorMode.Series } },
+    { name: 'axisGridShow', custom: { axisGridShow: false } },
+    // The width 40 leaves a label box that cuts the 6 digit labels.
+    { name: 'axisWidth', custom: { axisWidth: 40 } },
+  ])('draws the y-axis with $name', async ({ custom }) => {
+    const field = generateNumberField('cpu', [100000, 200000, 300000, 100000]);
+    field.config.custom = custom;
+    const frame = toDataFrame({ fields: [generateTimeField(times), field] });
+
+    const { container } = render(getComponent([frame], 'line', { zLevel, animation: { enabled: false } }));
+
+    const { defaultEvents, seriesEvents, axisEvents } = await getAxisCanvasEvents(container);
+
+    expect(normalizeCanvasEvents(axisEvents)).toMatchCanvasSnapshot([...defaultEvents, ...seriesEvents], {
+      width,
+      height,
+    });
+  });
+
+  // A Right field has its own axis and range, apart from the fields with its unit on the left axis (#915).
+  it('right axis for one field of a shared unit', async () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: ['A', 'B', 'C', 'D'] },
+        generateNumberField('large', [500, 2000, 1200, 800], 'bytes', AxisPlacement.Right),
+        generateNumberField('small', [5, 50, 20, 35], 'bytes'),
+        generateNumberField('alsoSmall', [10, 40, 30, 15], 'bytes'),
+      ],
+    });
+    const { container } = render(getComponent([frame], 'bar', { zLevel, animation: { enabled: false } }));
+
+    const { defaultEvents, seriesEvents, axisEvents } = await getAxisCanvasEvents(container);
+
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
   // A named right axis and points on the last time (#565): the name and the whole last point stay in the panel.
   it('right axis name and edge points', async () => {
     const field = generateNumberField('requests', [1, 3, 2, 4], undefined, AxisPlacement.Right);
@@ -213,6 +304,67 @@ describe('Panel canvas axis renders', () => {
     const frame = toDataFrame({ fields: [generateTimeField(times), field] });
 
     const { container } = render(getComponent([frame], 'line', { zLevel, animation: { enabled: false } }));
+
+    const { defaultEvents, seriesEvents, axisEvents } = await getAxisCanvasEvents(container);
+
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
+  // "Axis > Width" with short tick labels (#997): each label is in a box, and the plot starts after the width.
+  it('axis width with short tick labels', async () => {
+    const field = generateNumberField('requests', [1, 3, 2, 4]);
+    field.config.custom = { axisWidth: 80 };
+    const frame = toDataFrame({ fields: [generateTimeField(times), field] });
+
+    const { container } = render(getComponent([frame], 'line', { zLevel, animation: { enabled: false } }));
+
+    const { defaultEvents, seriesEvents, axisEvents } = await getAxisCanvasEvents(container);
+
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
+  // A named left axis in bar mode with short tick labels (#463): the label stays inside the panel.
+  it('bar mode left axis name with short tick labels', async () => {
+    const field = generateNumberField('requests', [1, 3, 2, 4], undefined, AxisPlacement.Left);
+    field.config.custom = { ...field.config.custom, axisLabel: 'Requests' };
+    const frame = toDataFrame({
+      fields: [{ name: 'category', type: FieldType.string, values: ['A', 'B', 'C', 'D'] }, field],
+    });
+
+    const { container } = render(
+      getComponent([frame], 'bar', { zLevel, animation: { enabled: false }, editorMode: 'advanced' })
+    );
+
+    const { defaultEvents, seriesEvents, axisEvents } = await getAxisCanvasEvents(container);
+
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
+  // Three named left axes on a category axis in bar mode at 400px width: outerBounds
+  // must reserve space once without pushing the bars out of the plot area.
+  it('bar mode three named left axes', async () => {
+    const reqs = generateNumberField('requests', [1, 3, 2, 4], 'reqps', AxisPlacement.Left);
+    reqs.config.custom = { ...reqs.config.custom, axisLabel: 'Requests' };
+    const errs = generateNumberField('errors', [2, 1, 4, 2], 'short', AxisPlacement.Left);
+    errs.config.custom = { ...errs.config.custom, axisLabel: 'Errors' };
+    const lat = generateNumberField('latency', [10, 25, 15, 30], 'ms', AxisPlacement.Left);
+    lat.config.custom = { ...lat.config.custom, axisLabel: 'Latency' };
+    const frame = toDataFrame({
+      fields: [{ name: 'category', type: FieldType.string, values: ['A', 'B', 'C', 'D'] }, reqs, errs, lat],
+    });
+
+    const { container } = render(
+      getComponent([frame], 'bar', { zLevel, animation: { enabled: false }, editorMode: 'advanced' })
+    );
 
     const { defaultEvents, seriesEvents, axisEvents } = await getAxisCanvasEvents(container);
 

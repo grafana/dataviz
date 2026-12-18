@@ -137,6 +137,13 @@ describe('timeseriesAdapter.translate', () => {
       expect(translate(panel).options.barWidth).toBe(30);
     });
 
+    // #128: the cartesian panel reads the factor of each field.
+    it('keeps an override of barWidthFactor', () => {
+      const properties = [{ id: 'custom.barWidthFactor', value: 0.2 }];
+      const overrides = [{ matcher: { id: 'byName', options: 'a' }, properties }];
+      expect(translate({ fieldConfig: { overrides } }).fieldConfig.overrides[0].properties).toEqual(properties);
+    });
+
     it('writes no bar width when no series draws bars', () => {
       expect(translate({ fieldConfig: { defaults: { custom: { barWidthFactor: 0.5 } } } }).options).not.toHaveProperty(
         'barWidth'
@@ -292,6 +299,19 @@ describe('timeseriesAdapter.translate', () => {
     });
   });
 
+  // Show values (#127): the switch of the defaults goes to the panel option, and an override keeps its switch.
+  it('changes custom.showValues true into the panel option always, and keeps an override', () => {
+    const property = { id: 'custom.showValues', value: false };
+    const target = translate({
+      fieldConfig: {
+        defaults: { custom: { showValues: true } },
+        overrides: [{ matcher: { id: 'byName', options: 'a' }, properties: [property] }],
+      },
+    });
+    expect(target.options.showValues).toBe('always');
+    expect(target.fieldConfig.overrides[0].properties).toEqual([property]);
+  });
+
   // Connect null values (#414): the value goes to the same path. A number is a threshold in ms, never `true`.
   it.each([false, true, 3_600_000])('keeps custom.spanNulls %s in the defaults and in an override', (spanNulls) => {
     const panel = {
@@ -305,6 +325,21 @@ describe('timeseriesAdapter.translate', () => {
     const target = translate(panel);
     expect(target.fieldConfig.defaults.custom.spanNulls).toBe(spanNulls);
     expect(target.fieldConfig.overrides[0].properties).toEqual([{ id: 'custom.spanNulls', value: spanNulls }]);
+  });
+
+  // Disconnect values (#123): the value goes to the same path.
+  it.each([false, 3_600_000])('keeps custom.insertNulls %s in the defaults and in an override', (insertNulls) => {
+    const panel = {
+      fieldConfig: {
+        defaults: { custom: { insertNulls } },
+        overrides: [
+          { matcher: { id: 'byName', options: 'a' }, properties: [{ id: 'custom.insertNulls', value: insertNulls }] },
+        ],
+      },
+    };
+    const target = translate(panel);
+    expect(target.fieldConfig.defaults.custom.insertNulls).toBe(insertNulls);
+    expect(target.fieldConfig.overrides[0].properties).toEqual([{ id: 'custom.insertNulls', value: insertNulls }]);
   });
 
   it.each(['none', 'opacity', 'hue', 'scheme'])(
@@ -334,10 +369,23 @@ describe('timeseriesAdapter.translate', () => {
     expect(translate(panel).fieldConfig.overrides[0].properties).toEqual(properties);
   });
 
+  // Bar alignment (#122): the same path and the same values.
+  it('keeps custom.barAlignment of the defaults and of an override', () => {
+    const properties = [{ id: 'custom.barAlignment', value: 1 }];
+    const target = translate({
+      fieldConfig: {
+        defaults: { custom: { barAlignment: -1 } },
+        overrides: [{ matcher: { id: 'byName', options: 'a' }, properties }],
+      },
+    });
+    expect(target.fieldConfig.defaults.custom.barAlignment).toBe(-1);
+    expect(target.fieldConfig.overrides[0].properties).toEqual(properties);
+  });
+
   it('removes an override that has no property of the cartesian panel', () => {
     const panel = {
       fieldConfig: {
-        overrides: [{ matcher: { id: 'byName', options: 'a' }, properties: [{ id: 'custom.barAlignment', value: 1 }] }],
+        overrides: [{ matcher: { id: 'byName', options: 'a' }, properties: [{ id: 'custom.barMaxWidth', value: 1 }] }],
       },
     };
     expect(translate(panel).fieldConfig.overrides).toEqual([]);
@@ -388,6 +436,13 @@ describe('timeseriesAdapter.translate', () => {
 });
 
 describe('timeseriesCapability', () => {
+  // #128: the adapter keeps an override of the factor, so the override has the status of the setting.
+  it('gives no other status to an override of barWidthFactor', () => {
+    const entry = timeseriesCapability.fieldConfig['custom.barWidthFactor'];
+    expect(entry.status).toBe('supported');
+    expect(entry.overrideStatus).toBeUndefined();
+  });
+
   it('gives an entry to each setting that the adapter writes to the cartesian panel', () => {
     const keys = Object.keys(timeseriesCapability.fieldConfig);
     const target = translate(fullPanel);
@@ -395,6 +450,11 @@ describe('timeseriesCapability', () => {
       key === 'custom' ? Object.keys(target.fieldConfig.defaults.custom).map((child) => `custom.${child}`) : [key]
     );
     expect(keys).toEqual(expect.arrayContaining(written));
+  });
+
+  // The cartesian panel reads the switch for each field (#127).
+  it('gives custom.showValues the status supported', () => {
+    expect(timeseriesCapability.fieldConfig['custom.showValues']).toEqual({ status: 'supported' });
   });
 });
 

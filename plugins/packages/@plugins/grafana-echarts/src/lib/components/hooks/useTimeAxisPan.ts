@@ -1,28 +1,38 @@
-import { type AbsoluteTimeRange, dateTime } from '@grafana/data';
-import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
+import { type AbsoluteTimeRange } from '@grafana/data';
+import { type ComposeOption } from 'echarts';
+import type { XAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { isOnXAxisLabels, MIN_PAN_DISTANCE, msPerPixel, panTimeRange } from 'lib/echarts/timePan';
 import { useEffect, useRef } from 'react';
 import { type TimeDrag } from '../TimeDragContext';
+import { type RangePreview, rangeTicks, startRangePreview } from './rangePreview';
 
 /**
- * Moves the x axis only. `setOption` merges, so the series and the other axes do not change.
+ * Moves the x axes only. `setOption` merges, so the series and the y axes do not change.
  * The ticks are a fixed list for one range (`getTimeXTicks`), so the moved range gets its own list.
  * https://echarts.apache.org/en/option.html#xAxis.min
  */
-function showAxisRange(chart: EChartsType, { from, to }: AbsoluteTimeRange, timeZone: string, plotWidth: number) {
-  const timeRange = { from: dateTime(from), to: dateTime(to), raw: { from: dateTime(from), to: dateTime(to) } };
-  const ticks = getTimeXTicks(timeRange, timeZone, plotWidth);
+export function showAxisRange(
+  chart: EChartsType,
+  { from, to }: AbsoluteTimeRange,
+  timeZone: string,
+  plotWidth: number
+) {
+  const ticks = rangeTicks({ from, to }, timeZone, plotWidth);
   // The edge labels of the last range do not stay hidden.
   const axisLabel = { showMinLabel: undefined, showMaxLabel: undefined, ...ticks.axisLabel };
-  chart.setOption({ xAxis: [{ min: from, max: to, ...ticks, axisLabel }] });
+  // The hidden x axes of "Bar alignment" (`getBarAlignmentAxes`) have the range of the first x axis.
+  const option: ComposeOption<XAXisOption> = chart.getOption();
+  const hidden = (Array.isArray(option.xAxis) ? option.xAxis : []).slice(1).map(() => ({ min: from, max: to }));
+  chart.setOption({ xAxis: [{ min: from, max: to, ...ticks, axisLabel }, ...hidden] });
 }
 
 /**
  * Pan with a drag of the x-axis labels, as core time panels (viz contract 26.1).
- * The x axis shows the moved range during the drag. For a `host`, the range stops at the ends of `host.bounds`.
- * On release, a drag of `MIN_PAN_DISTANCE` px or more gives the new range to `onChangeTimeRange`.
- * A shorter drag restores the original axis. The brush zoom stays in the plot area.
+ * A picture of the chart shows the moved range during the drag (`startRangePreview`), so the chart does not draw
+ * again on each move. For a `host`, the range stops at the ends of `host.bounds`.
+ * On release, a drag of `MIN_PAN_DISTANCE` px or more puts the new range on the x axis and gives it to
+ * `onChangeTimeRange`. A shorter drag changes nothing. The brush zoom stays in the plot area.
  *
  * `range` is the range that the x axis shows. The handlers read the latest `range`, `onChangeTimeRange` and `host`
  * through refs, so a new prop does not bind the listeners again.
@@ -68,7 +78,9 @@ export function useTimeAxisPan(
     };
 
     const onDown = (event: { offsetX: number; offsetY: number; event?: Event }) => {
-      if (endDrag !== undefined || !isOnXAxisLabels(chart, event.offsetX, event.offsetY)) {
+      // Only the main button pans. The other buttons are for the context menu of the browser.
+      const otherButton = event.event instanceof MouseEvent && event.event.button !== 0;
+      if (endDrag !== undefined || otherButton || !isOnXAxisLabels(chart, event.offsetX, event.offsetY)) {
         return;
       }
       const perPixel = msPerPixel(chart, event.offsetX);
@@ -85,26 +97,27 @@ export function useTimeAxisPan(
       const downClientX = event.event instanceof MouseEvent ? event.event.clientX : event.offsetX;
       zr.setCursorStyle('grabbing');
 
+      let preview: RangePreview | null | undefined;
       const onMove = (e: MouseEvent) => {
-        showRange(rangeAt(e.clientX - downClientX));
+        preview ??= startRangePreview(chart, start, latest.current.timeZone, latest.current.plotWidth);
+        preview?.show(rangeAt(e.clientX - downClientX));
       };
       const onUp = (e: MouseEvent) => {
         const dragPixels = e.clientX - downClientX;
         endDrag?.();
         const current = latest.current.range;
-        // A host that drew a new range during the drag keeps that range.
-        if (host && current !== start) {
-          showRange(current);
-        } else if (Math.abs(dragPixels) >= MIN_PAN_DISTANCE) {
+        // A host that drew a new range during the drag keeps that range. The chart shows it already.
+        if (Math.abs(dragPixels) >= MIN_PAN_DISTANCE && !(host && current !== start)) {
+          // The x axis shows the new range until the dashboard has the data.
+          showRange(rangeAt(dragPixels));
           awaitsHost.current = host !== undefined && host.bounds === undefined;
           latest.current.onChangeTimeRange(rangeAt(dragPixels));
-        } else {
-          showRange(start);
         }
       };
       document.addEventListener('mousemove', onMove);
       document.addEventListener('mouseup', onUp);
       endDrag = () => {
+        preview?.clear();
         document.removeEventListener('mousemove', onMove);
         document.removeEventListener('mouseup', onUp);
         endDrag = undefined;

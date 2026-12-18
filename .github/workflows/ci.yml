@@ -5,7 +5,6 @@ on:
     branches:
       - main
   pull_request:
-    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
 
 permissions: {}
 
@@ -41,32 +40,17 @@ jobs:
       - name: Type-check workflow tooling
         working-directory: .
         run: plugins/node_modules/.bin/tsc -p .github/tests
-      - name: Check generated release configuration
-        working-directory: .
-        run: node .github/scripts/sync-releases.mjs --check
-      - name: Check shared release impact
-        if: github.event_name == 'pull_request'
-        working-directory: .
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
-        run: node .github/scripts/release-impact.mjs --check --base "$(git rev-parse HEAD^1)"
       - name: Check standalone adapters
         working-directory: .
-        run: node plugins/packages/@plugins/grafana-echarts/scripts/sync-standalone.mjs --check
+        run: node plugins/packages/@plugins/grafana-echarts/scripts/check-standalone.mjs
       - name: Check publishing choices
         working-directory: .
         run: node .github/scripts/sync-publish-inputs.mjs --check
       - name: Validate publishing contracts
         working-directory: .
         run: bash .github/actions/discover-plugins/discover.sh plugins/packages/@plugins | node .github/scripts/publish-targets.mjs
-
-      # Replays format/lint/type-check/test results for packages whose inputs
-      # didn't change. Correct only while turbo.json's task inputs cover every
-      # file a task reads, so leave them at turbo's default (all files in the
-      # package) plus globalDependencies, not narrowed to src/. Keyed per
-      # commit and restored from the newest entry for the same lockfile; a PR's
-      # entries are scoped to its branch, so they never feed main.
+      # Cached results require task inputs to cover every file read.
+      # Keep turbo's default package inputs plus globalDependencies.
       - name: Cache turbo results
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -107,3 +91,38 @@ jobs:
       # stays one run's size instead of growing with every commit.
       - name: Prune turbo cache
         run: bash "$GITHUB_WORKSPACE/.github/scripts/prune-turbo-cache.sh" .turbo/cache .turbo/runs
+
+  # release-please.yml publishes grafana-relations-panel with plugin-ci-workflows'
+  # cd.yml, which sets up pnpm and Node from the plugin directory, runs
+  # `pnpm install` there, then that directory's scripts. This job does the same,
+  # so a pnpm or workspace change that breaks the publish fails on the PR. It
+  # blocks a merge only as a required check of main. A job of its own: the check job's full install would hide an install
+  # here that sets up nothing. See "grafana-echarts is a special case too" in
+  # DEVELOPING.md.
+  relations-publish-directory:
+    name: Relations publish directory
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # checkout only
+    defaults:
+      run:
+        working-directory: plugins/packages/@plugins/grafana-echarts/src/modules/relations
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: plugins/packages/@plugins/grafana-echarts/src/modules/relations/package.json
+      # shortcut: no pnpm store cache, so the install downloads every package; add one if the job gets slow.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: plugins/packages/@plugins/grafana-echarts/src/modules/relations/.nvmrc
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # cd.yml runs lint first, but any script fails the same way when the
+      # install sets up nothing. The build is the fastest one.
+      - name: Build
+        run: pnpm run build
+      - name: Check the build
+        run: jq -e '.id == "grafana-relations-panel"' dist/plugin.json

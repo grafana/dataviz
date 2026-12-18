@@ -9,6 +9,7 @@ import {
   orientationPath,
   stackingOptions,
   stackingPath,
+  xFieldPath,
 } from 'editor/cartesian';
 import { resolvePanelStacking } from 'lib/echarts/options/bars';
 import { type PanelOptions } from 'types';
@@ -18,7 +19,7 @@ import { showIfBarOption, showIfSeriesTypes } from './series-types';
 const category = [cartesianBarChartCategoryName];
 
 /**
- * Register the core Bar chart panel options: Stacking, Orientation, "Highlight
+ * Register the core Bar chart panel options: "X Axis", Stacking, Orientation, "Highlight
  * full area on hover" and "Color by field". Core-parity controls, so they show in
  * every editor mode. Stacking shows for a bar, line or histogram series. The others show only for a bar series
  * (`showIfBarOption`). Core: `public/app/plugins/panel/barchart/module.tsx`.
@@ -26,6 +27,14 @@ const category = [cartesianBarChartCategoryName];
  */
 export function addCartesianBarChartOptions(builder: PanelOptionsEditorBuilder<PanelOptions>) {
   builder
+    .addFieldNamePicker({
+      path: xFieldPath,
+      name: 'X Axis',
+      description: 'The field that gives the categories of the x-axis. A time field draws as categories.',
+      category,
+      settings: { placeholderText: 'Time field, else first string field' },
+      showIf: showIfBarOption,
+    })
     .addRadio({
       path: stackingPath,
       name: 'Stacking',

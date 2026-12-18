@@ -8,6 +8,18 @@ const LEGEND_GRID_PADDING = 12;
 const DEFAULT_GRID_PADDING = 8;
 const LEFT_GRID_PADDING = 20;
 
+/**
+ * The height in pixels of the x axis labels and the grid padding, below and above the value axes.
+ * shortcut: one fixed height, upgrade when rotated x labels need the same y ticks as core.
+ */
+export const X_AXIS_SPACE = 30;
+
+export const OUTER_BOUNDS_GRID = {
+  containLabel: false,
+  outerBoundsMode: 'same',
+  outerBoundsContain: 'all',
+} as const;
+
 // @todo need more dynamic way of reserving width for axis labels, long values keep getting truncated!
 export function getCartesianGrid(
   legend?: VizLegendOptions,
@@ -35,7 +47,7 @@ export function getCartesianGrid(
  */
 export function getTimeCartesianGrid(legend: VizLegendOptions | undefined, top: number): GridOption {
   const grid = getCartesianGrid(legend, { top, right: DEFAULT_GRID_PADDING });
-  return { ...grid, containLabel: false, outerBoundsMode: 'same', outerBoundsContain: 'all' };
+  return { ...grid, ...OUTER_BOUNDS_GRID };
 }
 
 /**

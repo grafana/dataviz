@@ -13,7 +13,7 @@ export function buildAnnotationTooltipModel(annotation: ResolvedAnnotation, time
   const format = (value: number) => dateTimeFormat(value, { format: systemDateFormats.fullDate, timeZone });
   const time =
     annotation.timeEnd == null ? format(annotation.time) : `${format(annotation.time)} - ${format(annotation.timeEnd)}`;
-  const { links } = annotation;
+  const { links, id, dashboardUID } = annotation;
   return {
     header: { label: '', value: time },
     rows: [],
@@ -22,6 +22,10 @@ export function buildAnnotationTooltipModel(annotation: ResolvedAnnotation, time
       text: annotation.text,
       tags: annotation.tags ?? [],
       ...(links && { sources: links.fields.map((field) => ({ field, rowIndex: links.rowIndex })) }),
+      ...(id != null &&
+        dashboardUID != null && {
+          saved: { id, dashboardUID, from: annotation.time, to: annotation.timeEnd ?? annotation.time },
+        }),
     },
   };
 }

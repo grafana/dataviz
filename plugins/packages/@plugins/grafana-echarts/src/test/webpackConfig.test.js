@@ -34,6 +34,16 @@ describe('webpack configuration', () => {
           uniqueName: target.id,
         })
       );
+      const [copy] = pluginsNamed(standalone.plugins, 'CopyPlugin');
+      const source = JSON.parse(fs.readFileSync(target.pluginJson, 'utf8'));
+      const manifest = JSON.parse(copy.patterns[0].transform());
+      expect(manifest).toEqual({
+        ...source,
+        id: target.id,
+        name: target.manifest?.name ?? source.name,
+        info: { ...source.info, description: target.manifest?.description ?? source.info?.description },
+      });
+      expect(JSON.parse(fs.readFileSync(target.pluginJson, 'utf8'))).toEqual(source);
       const [banner] = pluginsNamed(standalone.plugins, 'BannerPlugin');
       expect(banner.options.banner).toBe(`/* [create-plugin] plugin: ${target.id}@${version} */`);
     }
@@ -47,7 +57,6 @@ describe('webpack configuration', () => {
     metadata.targets.push({
       id: 'grafana-future-panel',
       pluginJson: 'src/modules/future/plugin.json',
-      manifest: { name: 'Future core panel', description: 'Standalone description' },
       standalone: { key: 'future', readme: 'modules/future/README.md' },
     });
     const readSpy = jest.spyOn(fs, 'readFileSync').mockImplementation((file, ...options) => {
@@ -56,7 +65,7 @@ describe('webpack configuration', () => {
       }
       if (file === path.join(root, 'src/modules/future/plugin.json')) {
         return JSON.stringify({
-          id: 'legacy-future',
+          id: 'grafana-future-panel',
           type: 'panel',
           name: 'Source panel',
           info: { description: 'Source description' },
@@ -75,11 +84,10 @@ describe('webpack configuration', () => {
       expect(standalone.entry.module).toBe(path.join(root, 'src/modules/future/module.tsx'));
       expect(standalone.output.uniqueName).toBe('grafana-future-panel');
       const [copy] = pluginsNamed(standalone.plugins, 'CopyPlugin');
-      expect(JSON.parse(copy.patterns[0].transform())).toEqual({
-        id: 'grafana-future-panel',
-        type: 'panel',
-        name: 'Future core panel',
-        info: { description: 'Standalone description' },
+      expect(copy.patterns[0]).toEqual({
+        from: 'modules/future/plugin.json',
+        to: 'plugin.json',
+        transform: expect.any(Function),
       });
       const [banner] = pluginsNamed(standalone.plugins, 'BannerPlugin');
       expect(banner.options.banner).toContain('grafana-future-panel@4.5.6');

@@ -55,7 +55,7 @@ function runScripts(file: string): { line: number; text: string }[] {
 const taggedCd =
 	/^ {4}uses: grafana\/plugin-ci-workflows\/\.github\/workflows\/cd\.yml@ci-cd-workflows\/v\d+\.\d+\.\d+ # zizmor: ignore\[unpinned-uses\]$/;
 
-const cdCallers = ['plugin-publish.yml', 'release-target.yml'];
+const cdCallers = ['plugin-publish.yml', 'release-please.yml'];
 
 // One group per file: the checks for every workflow and composite action,
 // plus the permission checks that only apply to workflows.
@@ -187,7 +187,7 @@ function steps(jobLines: string[]): string[][] {
 // uploaded stays empty for good. release-please.yml publishes each release
 // itself, as the last step of the job that uploads the files.
 describe('release-please.yml publishes a release only after its files', () => {
-	const attach = jobs('.github/workflows/release-target.yml').find((job) => job.name === 'attach');
+	const attach = jobs('.github/workflows/release-please.yml').find((job) => job.name === 'attach');
 	const attachSteps = steps(attach?.lines ?? []).map((step) => step.join('\n'));
 	const upload = attachSteps.findIndex((text) => /uses: softprops\/action-gh-release@/.test(text));
 	const publish = attachSteps.findIndex((text) => /gh release edit "\$TAG" --draft=false/.test(text));
@@ -212,7 +212,7 @@ describe('release-please.yml publishes a release only after its files', () => {
 		for (const file of workflows) {
 			const code = lines(file).filter((line) => !/^\s*#/.test(line));
 			const publishers = code.filter((line) => /draft\s*[=:]\s*false/.test(line));
-			assert.equal(publishers.length, file.endsWith('/release-target.yml') ? 1 : 0, file);
+			assert.equal(publishers.length, file.endsWith('/release-please.yml') ? 1 : 0, file);
 			for (const line of code.filter((text) => /gh release create/.test(text))) {
 				assert.match(line, /--draft(?!=false)/, `${file}: gh release create without --draft:\n${line}`);
 			}
@@ -227,7 +227,7 @@ describe('release-please.yml publishes a release only after its files', () => {
 	});
 
 	test('only grafana-relations-panel releases are "Latest"', () => {
-		assert.match(attachSteps[publish], /^\s+LATEST: \$\{\{ fromJSON\(inputs\.release\)\.id == 'grafana-relations-panel' \}\}$/m);
+		assert.match(attachSteps[publish], /^\s+LATEST: \$\{\{ matrix\.release\.id == 'grafana-relations-panel' \}\}$/m);
 		assert.match(attachSteps[publish], /gh release edit "\$TAG" --draft=false --latest="\$LATEST"$/m);
 	});
 
@@ -256,7 +256,7 @@ describe('release-please.yml publishes a release only after its files', () => {
 
 	for (const count of ['', '0', 'not a number']) {
 		test(`a file count of '${count}' is not published`, (t) => {
-			const script = scriptWith('.github/workflows/release-target.yml', 'gh release edit');
+			const script = scriptWith('.github/workflows/release-please.yml', 'gh release edit');
 			const result = runWithFakeGh(t, script, count, { LATEST: 'false' });
 			assert.notEqual(result.status, 0);
 			assert.doesNotMatch(result.calls, /release edit/);
@@ -271,7 +271,7 @@ describe('release-please.yml publishes a release only after its files', () => {
 	}
 
 	test('a release with files is published, with the Latest choice', (t) => {
-		const script = scriptWith('.github/workflows/release-target.yml', 'gh release edit');
+		const script = scriptWith('.github/workflows/release-please.yml', 'gh release edit');
 		const result = runWithFakeGh(t, script, '3', { LATEST: 'false' });
 		assert.equal(result.status, 0, result.stderr);
 		assert.match(result.calls, /^release edit some-plugin\/v1\.2\.3 --draft=false --latest=false$/m);
@@ -308,10 +308,7 @@ describe('write tokens never run PR code', () => {
 				const trustedTriggers = triggers(file).every(
 					(event) => event === 'workflow_dispatch' || (event === 'push' && pushesOnlyMain(file)),
 				);
-				const releaseCaller = ['.github/workflows/release-please.yml', '.github/workflows/release-recover.yml'].includes(file)
-					&& trustedTriggers && job.lines.includes('    uses: $/.github/workflows/release-target.yml');
-				const releasePipeline = file === '.github/workflows/release-target.yml' && triggers(file).join() === 'workflow_call';
-				assert.ok(!callsReusable || (callsPinnedCd && (trustedTriggers || releasePipeline)) || releaseCaller, 'calls an untrusted reusable workflow');
+				assert.ok(!callsReusable || (callsPinnedCd && trustedTriggers), 'calls a reusable workflow');
 				for (const step of steps(job.lines)) {
 					const text = step.join('\n');
 					// A local action (`$/` or `./`) is code from the PR's own checkout.
@@ -338,5 +335,79 @@ describe('write tokens never run PR code', () => {
 			const grants = lines(file).filter((line) => writeGrant.test(line)).length;
 			assert.equal(jobs(file).filter(canWrite).length, grants);
 		});
+	}
+});
+
+// `main` requires the `result` job of these workflows (DEVELOPING.md, "GitHub Actions workflows"). A job that is
+// missing from its `needs`, or a result job that a failed need can skip, lets a failed run pass the required check.
+describe('result jobs cover every job of their workflow', () => {
+	// Jobs that only post PR comments: their failure must not block a merge.
+	const notNeeded = ['compatibility-report'];
+
+	for (const name of ['plugin-ci.yml', 'renderer.yml', 'i18n-verify.yml']) {
+		test(name, () => {
+			const all = jobs(`.github/workflows/${name}`);
+			const result = all.find((job) => job.name === 'result');
+			assert.ok(result, 'has no result job');
+			assert.ok(result.lines.includes('    if: always()'), 'the result job needs `if: always()`');
+			assert.ok(
+				result.lines.some((line) =>
+					line.endsWith("if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')"),
+				),
+				'the result job needs the step that fails on a failed or cancelled need',
+			);
+			const needs = /^ {4}needs: \[(.*)\]$/.exec(result.lines.find((line) => /^ {4}needs:/.test(line)) ?? '');
+			assert.deepEqual(
+				needs?.[1].split(', ').sort(),
+				all
+					.map((job) => job.name)
+					.filter((job) => job !== 'result' && !notNeeded.includes(job))
+					.sort(),
+			);
+		});
+	}
+
+	// The Bench upload runs inside the reusable workflow that `e2e` calls, so its failure would fail `Plugin CI result`.
+	test('bench-report.yml: a failed upload does not fail its caller', () => {
+		const report = jobs('.github/workflows/bench-report.yml').find((job) => job.name === 'report');
+		assert.ok(report?.lines.includes('    continue-on-error: true'));
+	});
+});
+
+// A release that a release-please run creates is never reported again. If a later run failed the job, the matrix
+// step and the build of that release would not run, and the draft would stay empty.
+describe('release-please.yml: a failed release-please run does not stop the builds of the other runs', () => {
+	const all = jobs('.github/workflows/release-please.yml');
+	const runs = steps(all.find((job) => job.name === 'release-please')?.lines ?? []).filter((step) =>
+		step.some((line) => /uses: \S+\/actions\/release-please$/.test(line)),
+	);
+
+	test('each run continues on error', () => {
+		assert.equal(runs.length, 3);
+		for (const run of runs) {
+			assert.ok(run.includes('        continue-on-error: true'), run[0]);
+		}
+	});
+
+	test('the failure of each run reaches the job that fails the workflow', () => {
+		const ids = runs.map((run) => /^ {8}id: (\S+)$/.exec(run.find((line) => /^ {8}id:/.test(line)) ?? '')?.[1]);
+		const failed = all.find((job) => job.name === 'release-please')?.lines.find((line) => /^ {6}failed:/.test(line)) ?? '';
+		for (const id of ids) {
+			assert.ok(id && failed.includes(`steps.${id}.outcome == 'failure'`), `the failed output does not read step '${id}'`);
+		}
+		const result = all.find((job) => job.name === 'release-please-result');
+		assert.ok(result?.lines.includes("    if: needs.release-please.outputs.failed == 'true'"));
+		assert.ok(result?.lines.some((line) => /^\s+exit 1$/.test(line)));
+	});
+});
+
+test('release build steps pass the target arguments to build-target.sh', () => {
+	const builds = jobs('.github/workflows/release-please.yml')
+		.flatMap((job) => steps(job.lines))
+		.map((step) => step.join('\n'))
+		.filter((step) => /run:.*build-target\.sh/.test(step) && /^\s+SCRIPT:/m.test(step));
+	assert.ok(builds.length > 0, 'no release build steps found');
+	for (const step of builds) {
+		assert.match(step, /^\s+SCRIPT_ARGS: \$\{\{ toJSON\(matrix\.release\.args \|\| fromJSON\('\[\]'\)\) \}\}$/m);
 	}
 });

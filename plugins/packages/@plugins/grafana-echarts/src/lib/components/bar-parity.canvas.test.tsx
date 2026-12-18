@@ -11,9 +11,9 @@ import { type PanelOptions } from 'types';
 // The claims behind them (label texts, fills, bar shapes) are stated per option
 // in `integration-tests/bars/`.
 //
-// `editorMode: 'advanced'` is required — in Default mode
-// `applyCartesianEditorModeDefaults` resets `animation.enabled` back on and the
-// draw calls stop being deterministic.
+// `editorMode: 'advanced'` lets the suites pass their advanced options as-is.
+// In Default mode `applyEditorModeDefaults` resets those options to their defaults;
+// `ANIMATION_ENABLED_DEFAULT` is `false`, so the animation stays off.
 
 const categoryFrame = (fields: Array<{ name: string; values: number[]; config?: object }>) =>
   toDataFrame({
@@ -76,6 +76,15 @@ describe('cartesian bars: core Bar chart parity', () => {
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
 
+  it('fills the Group width of each category with a group of two bars', async () => {
+    const frame = categoryFrame([
+      { name: 'Budget', values: [110, 102, 130, 105] },
+      { name: 'Actual', values: [125, 98, 121, 112] },
+    ]);
+    const { defaultEvents, seriesEvents } = await renderBars([frame], { groupWidth: 0.4 });
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
   it('fills each bar from its threshold step', async () => {
     const thresholds = {
       mode: 'absolute',
@@ -96,12 +105,54 @@ describe('cartesian bars: core Bar chart parity', () => {
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
 
+  // "Field min/max" (`fieldMinMax`): without it, the range is of the two fields, and each bar of `Small` is blue.
+  it('fills each bar from its percentage threshold step in the range of its field, with Field min/max on', async () => {
+    const config = {
+      color: { mode: FieldColorModeId.Thresholds },
+      fieldMinMax: true,
+      thresholds: {
+        mode: 'percentage',
+        steps: [
+          { value: -Infinity, color: 'blue' },
+          { value: 50, color: 'orange' },
+          { value: 90, color: 'red' },
+        ],
+      },
+    };
+    const frame = categoryFrame([
+      { name: 'Small', values: [10, 20, 30, 40], config },
+      { name: 'Large', values: [100, 200, 300, 400], config },
+    ]);
+    const { defaultEvents, seriesEvents } = await renderBars([frame]);
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
+  // Value mappings (`mappings`): the bar of 130 is red and its label is "Peak".
+  it('fills the bar that a value mapping matches with the mapping color, and labels it with the mapping text', async () => {
+    const mappings = [{ type: 'value', options: { 130: { text: 'Peak', color: 'red' } } }];
+    const frame = categoryFrame([{ name: 'Budget', values: [110, 102, 130, 105], config: { mappings } }]);
+    const { defaultEvents, seriesEvents } = await renderBars([frame]);
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
   it('draws a "Negative Y" field below zero with the value end rounded', async () => {
     const frame = categoryFrame([
       { name: 'Gain', values: [40, 25, 18, 50] },
       { name: 'Loss', values: [12, 30, 5, 20], config: { custom: { transform: GraphTransform.NegativeY } } },
     ]);
     const { defaultEvents, seriesEvents } = await renderBars([frame], { barRadius: 6 });
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
+  it('draws the categories of the "X Axis" field, not of the first string field', async () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'region', type: FieldType.string, values: ['North', 'South', 'East', 'West'] },
+        { name: 'city', type: FieldType.string, values: ['Oslo', 'Rome', 'Riga', 'Cork'] },
+        { name: 'Sales', type: FieldType.number, values: [40, 25, 33, 50] },
+      ],
+    });
+    const { defaultEvents, seriesEvents } = await renderBars([frame], { xField: 'city' });
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
 
@@ -117,6 +168,35 @@ describe('cartesian bars: core Bar chart parity', () => {
       });
     const frames = [timeFrame('A', [0.5, 1, 1.5, 2], [10, 20, 15, 25]), timeFrame('B', [1, 1.5, 2, 2.5], [5, 8, 6, 9])];
     const { defaultEvents, seriesEvents } = await renderBars(frames, { stacking: StackingMode.Normal });
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
+  // One option for each test, at a value that is not the default.
+  // `parseTests` does not read `it.each<T>(...)`, so the table has the type.
+  it.each([
+    ['a 30% fill (barFillOpacity)', { barFillOpacity: 30 }],
+    ['a value axis that does not start at zero (barsIncludeZero)', { barsIncludeZero: false }],
+    ['the value labels inside the bars (valueLabelPosition)', { valueLabelPosition: 'inside' }],
+    ['22 px value labels (text.valueSize)', { text: { valueSize: 22 } }],
+    ['the colors of the Actual field on the Budget bars (colorByField)', { colorByField: 'Actual' }],
+  ] as Array<[string, Partial<PanelOptions>]>)('draws %s', async (_name, options) => {
+    const thresholds = {
+      mode: 'absolute',
+      steps: [
+        { value: -Infinity, color: 'blue' },
+        { value: 100, color: 'orange' },
+        { value: 120, color: 'red' },
+      ],
+    };
+    const frame = categoryFrame([
+      { name: 'Budget', values: [110, 102, 130, 105] },
+      {
+        name: 'Actual',
+        values: [125, 98, 121, 112],
+        config: { color: { mode: FieldColorModeId.Thresholds }, thresholds },
+      },
+    ]);
+    const { defaultEvents, seriesEvents } = await renderBars([frame], options);
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
 });

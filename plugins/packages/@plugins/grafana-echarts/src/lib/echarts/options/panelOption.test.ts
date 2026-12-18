@@ -367,6 +367,35 @@ describe('buildPanelChartOption for the pie (row/series family)', () => {
       createTheme().visualization.getColorByName('purple')
     );
   });
+
+  // "Hide in area > Viz" on the one value field of an All-values pie (issue 182). Each slice is a row, so the
+  // switch names no slice. The frame is as Grafana gives it: the override is in the field config and on the field.
+  it.each(['pie', 'funnel'] as const)('draws every %s slice when the value field has hideFrom.viz', (seriesType) => {
+    const hideFrom = { viz: true, legend: false, tooltip: false };
+    const rows = toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: ['Sales', 'Admin', 'IT'] },
+        { name: 'value', type: FieldType.number, values: [43, 25, 30], config: { custom: { hideFrom } } },
+      ],
+    });
+    const fieldConfig: FieldConfigSource = {
+      defaults: {},
+      overrides: [
+        {
+          matcher: { id: FieldMatcherID.byName, options: 'value' },
+          properties: [{ id: 'custom.hideFrom', value: hideFrom }],
+        },
+      ],
+    };
+
+    const option = buildPanelChartOption(
+      makeContext([rows], seriesType, fieldConfig, { reduceOptions: { calcs: [], values: true } }),
+      { isGrafanaLegend: true }
+    );
+
+    // The default sort is Descending.
+    expect(pieData(option).map((slice) => slice.name)).toEqual(['Sales', 'IT', 'Admin']);
+  });
 });
 
 // The panel-level `animation` flag is an opt-in, off by default, independent of

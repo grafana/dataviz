@@ -1,7 +1,17 @@
-import { colorManipulator } from '@grafana/data';
+import {
+  colorManipulator,
+  type Field,
+  FieldColorModeId,
+  getFieldColorModeForField,
+  type GrafanaTheme2,
+  ThresholdsMode,
+} from '@grafana/data';
+import { type GraphFieldConfig, GraphGradientMode, ScaleDistribution } from '@grafana/schema';
+import { getFieldConfigFromField } from 'lib/grafana/fields/fieldConfig';
 
-// The colors of the core gradient modes "Opacity" and "Hue" of a line, an area or a bar (`custom.gradientMode`). Core draws one
-// gradient from the top to the bottom of the plot. Offset 0 is the top.
+// The colors of the core gradient modes of a line, an area or a bar (`custom.gradientMode`). For "Opacity" and "Hue",
+// core draws one gradient from the top to the bottom of the plot. Offset 0 is the top. For "Scheme", core draws the
+// colors of the color scheme at values of the y axis (`getSchemeGradient`).
 // Core source: https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/config/gradientFills.ts
 
 /** One color of a gradient. The offset is 0 to 1. */
@@ -31,6 +41,56 @@ export function getHueGradientStops(color: string, opacity: number, isDark: bool
     { offset: 0, color: top.toString(opacity) },
     { offset: 1, color: bottom.toString(opacity) },
   ];
+}
+
+/** The colors of the core gradient mode "Scheme" of one field, over the values of its y axis. */
+export interface SchemeGradient {
+  /** The y value and the color of each stop, from the lowest value. With `range`, the value is a fraction of the range. */
+  stops: Array<[number, string]>;
+  /** One color band from each stop to the next stop (thresholds). If not, the colors blend. */
+  discrete: boolean;
+  /** The gradient range: the hard, then the soft limit of the field. An end with no limit is the data range of the y axis. */
+  range?: { min?: number; max?: number };
+}
+
+/**
+ * Core `getScaleGradientFn`: the threshold steps of the color scheme "From thresholds", or the colors of a scheme
+ * spread evenly over the gradient range. `undefined` draws as None: another gradient mode, or a scheme with no
+ * colors (a fixed color).
+ */
+export function getSchemeGradient(field: Field, theme: GrafanaTheme2): SchemeGradient | undefined {
+  const config = getFieldConfigFromField(field);
+  const custom: GraphFieldConfig = config.custom ?? {};
+  // shortcut: a symlog axis draws symlog positions and the stops are field values, so Scheme draws as None there;
+  // change the stops with `toSymlog` when a dashboard needs the two together.
+  if (custom.gradientMode !== GraphGradientMode.Scheme || custom.scaleDistribution?.type === ScaleDistribution.Symlog) {
+    return undefined;
+  }
+  const range = {
+    min: config.min ?? custom.axisSoftMin ?? undefined,
+    max: config.max ?? custom.axisSoftMax ?? undefined,
+  };
+  const stop = (value: number, color: string): [number, string] => [value, theme.visualization.getColorByName(color)];
+  const mode = getFieldColorModeForField(field);
+  if (mode.id === FieldColorModeId.Thresholds) {
+    const percent = config.thresholds?.mode === ThresholdsMode.Percentage;
+    const steps = config.thresholds?.steps ?? [];
+    return steps.length > 0
+      ? {
+          stops: steps.map((step) => {
+            // A saved dashboard has `null` for the base step, because JSON has no -Infinity.
+            const value = typeof step.value === 'number' ? step.value : -Infinity;
+            return stop(percent ? value / 100 : value, step.color);
+          }),
+          discrete: true,
+          ...(percent ? { range } : {}),
+        }
+      : undefined;
+  }
+  const colors = mode.getColors?.(theme) ?? [];
+  return colors.length > 0
+    ? { stops: colors.map((color, i) => stop(i / Math.max(colors.length - 1, 1), color)), discrete: false, range }
+    : undefined;
 }
 
 /**

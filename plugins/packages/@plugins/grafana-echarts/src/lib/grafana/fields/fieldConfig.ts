@@ -5,9 +5,10 @@ import {
   type FieldConfigSource,
   getFieldDisplayName,
 } from '@grafana/data';
+import { AxisPlacement } from '@grafana/schema';
 import type { EChartsFieldConfig } from 'editor/types';
 import { sampleByStride } from 'lib/grafana/sampling';
-import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
+import { getHiddenSeriesNames, isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 import { isNumberField } from 'lib/grafana/narrowing';
 import { type ConfigTypedField } from 'lib/grafana/types';
 
@@ -15,6 +16,21 @@ export function getFieldConfigFromField<V>(
   field: ConfigTypedField<V, EChartsFieldConfig>
 ): FieldConfig<EChartsFieldConfig> {
   return field.config;
+}
+
+/** True for a field with Axis placement Right. */
+export const isRightAxisField = (field: Field): boolean =>
+  getFieldConfigFromField(field).custom?.axisPlacement === AxisPlacement.Right;
+
+/**
+ * The key of the y-axis of a field, and of its stack: the unit. A field placed on the right has its own key, and
+ * thus its own axis, range and stack, as core `prepConfig` in
+ * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/barchart/utils.ts
+ * (grafana/grafana#138441). Undefined/empty units collapse into one default key.
+ */
+export function getAxisGroupKey(field: Field): string {
+  const unit = getFieldConfigFromField(field).unit ?? '';
+  return isRightAxisField(field) ? `${unit}\0right` : unit;
 }
 
 /**
@@ -56,10 +72,19 @@ export function stripHiddenValueFields(frames: DataFrame[], fieldConfig: FieldCo
     return frames;
   }
 
+  // The Grafana matcher of the `hideSeriesFrom` override matches the field name or the display name. Thus a
+  // renamed series stays drawn when the kept names hold its field name, unless a `byName` rule hides it.
+  const hiddenByFieldName = getHiddenSeriesNames(
+    fieldConfig,
+    frames.flatMap((frame) => frame.fields.map((field) => field.name))
+  );
+  const isHidden = (field: Field, displayName: string) =>
+    hidden.has(displayName) && (hiddenByFieldName.has(field.name) || isSeriesHiddenByName(fieldConfig, displayName));
+
   return frames.map((frame) => ({
     ...frame,
     fields: frame.fields.filter(
-      (field) => !(isNumberField(field) && hidden.has(getFieldDisplayName(field, frame, frames)))
+      (field) => !(isNumberField(field) && isHidden(field, getFieldDisplayName(field, frame, frames)))
     ),
   }));
 }

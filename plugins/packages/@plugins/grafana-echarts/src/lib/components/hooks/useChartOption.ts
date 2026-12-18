@@ -4,6 +4,7 @@ import { type EChartsType } from 'lib/echarts/echarts';
 import { applyGeoView, type GeoViewState, readLiveGeoView } from 'lib/echarts/geo/liveView';
 import { buildPanelChartOption } from 'lib/echarts/options/panelOption';
 import {
+  type LiveForceLayout,
   prepareForceStart,
   readLiveForceLayout,
   restoreForcePositions,
@@ -14,11 +15,13 @@ import {
   type RelationsViewState,
 } from 'lib/echarts/relations/options/view';
 import { applyForceLayoutHoverFade } from 'lib/echarts/relations/forceHoverFade';
-import { restoreTreemapRoot } from 'lib/echarts/treemapDrillDown';
+import { applyTreemapBreadcrumb, restoreTreemapRoot } from 'lib/echarts/treemapDrillDown';
 import { DISABLE_TIME_BRUSH_ACTION, ENABLE_TIME_BRUSH_ACTION } from 'lib/echarts/timeBrush';
 import { getTooltipTrigger } from 'lib/echarts/tooltip/option';
 import { type TooltipSink } from 'lib/echarts/tooltip/types';
-import { type RefObject, useEffect, useRef } from 'react';
+import { type ComposeOption } from 'echarts';
+import type { YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { type EChartsTooltipController } from '../tooltip/types';
 
 interface Options {
@@ -29,14 +32,45 @@ interface Options {
   plotWidth: number;
   /** Height in pixels that Grafana allocated to the ECharts plot. */
   plotHeight: number;
+  /** The first pixel of the chart that the plot shows (`BaseOptionParts.plotTop`). A new value builds the option again. */
+  plotTop?: number;
+  /** True for a family with a layout in pixels of the plot (`ChartModule.rebuildOnResize`). */
+  rebuildOnResize?: boolean;
+  /** The frame that the user zoomed into, for a chart with `ChartModule.getViewport` (`useFlameGraphZoom`). */
+  viewRoot?: string;
   /** Receives hovered tooltip content; threaded into the option's formatters. */
   tooltipSink: TooltipSink;
+  /** The time under the cursor, for a family whose tooltip needs the hovered point. */
+  tooltipPointerTime?: () => number | null;
   /** Told the resolved `trigger` after each rebuild, which drives hide behavior. */
   reportTooltipTrigger: EChartsTooltipController['reportTrigger'];
   /** Keeps an interacted Relations view while empty states replace the chart. */
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
   /** The node id of the treemap view root after a drill down (`useTreemapDrillDown`). */
-  treemapRootRef?: RefObject<string | undefined>;
+  treemapRoot?: string;
+  /** The live state of the chart instance that this instance replaced. */
+  replacedStateRef?: RefObject<ReplacedChartState | undefined>;
+  /** Gets the y axes of each option that the chart draws, as a new list (`useValueAxisPan`). */
+  yAxesRef?: RefObject<YAXisOption[]>;
+}
+
+/**
+ * The state that only the live chart has: the force layout, and the view after a zoom, a pan or a reset.
+ * A new chart instance has none of it.
+ */
+export interface ReplacedChartState {
+  forceLayout: LiveForceLayout;
+  geoView?: GeoViewState;
+  relationsView?: RelationsViewState;
+}
+
+/** Read the live state of a chart. Call it before `dispose()`, for the instance that replaces the chart. */
+export function readReplacedChartState(chart: EChartsType): ReplacedChartState {
+  return {
+    forceLayout: readLiveForceLayout(chart),
+    geoView: readLiveGeoView(chart),
+    relationsView: readLiveRelationsView(chart),
+  };
 }
 
 type ViewVariant = InteractedRelationsView['variant'];
@@ -73,6 +107,7 @@ function applyRelationsView(option: EChartBuildOption, view: RelationsViewState)
  *
  * `chartContext` is memoized upstream (Panel.tsx), so this effect — and the
  * option build inside it — skips incidental hover, legend, and size re-renders.
+ * With `rebuildOnResize`, a new plot size also builds the option again.
  * Building in an effect rather than a `useMemo` keeps the work off the render path.
  */
 export function useChartOption(
@@ -83,13 +118,31 @@ export function useChartOption(
     isGrafanaLegend,
     plotWidth,
     plotHeight,
+    plotTop = 0,
+    rebuildOnResize = false,
+    viewRoot,
     tooltipSink,
+    tooltipPointerTime,
     reportTooltipTrigger,
     relationsViewRef,
-    treemapRootRef,
+    treemapRoot,
+    replacedStateRef,
+    yAxesRef,
   }: Options
 ): void {
-  const optionsRef = useRef({ isGrafanaLegend, plotWidth, plotHeight, tooltipSink, reportTooltipTrigger });
+  // A new size runs the build effect only for a family with a layout in pixels.
+  const sizeKey = rebuildOnResize ? `${plotWidth}x${plotHeight}` : undefined;
+  const [fontLoadVersion, setFontLoadVersion] = useState(0);
+  const optionsRef = useRef({
+    isGrafanaLegend,
+    plotWidth,
+    plotHeight,
+    plotTop,
+    viewRoot,
+    tooltipSink,
+    tooltipPointerTime,
+    reportTooltipTrigger,
+  });
   const brushChart = useRef<EChartsType | null>(null);
   const cursorAction = brushEnabled ? ENABLE_TIME_BRUSH_ACTION : DISABLE_TIME_BRUSH_ACTION;
   const brushAction = useRef(cursorAction);
@@ -106,8 +159,38 @@ export function useChartOption(
   const geoViewRef = useRef<{ key: string; view: GeoViewState } | undefined>(undefined);
   const geoViewKey = getGeoViewKey(chartContext);
   useEffect(() => {
-    optionsRef.current = { isGrafanaLegend, plotWidth, plotHeight, tooltipSink, reportTooltipTrigger };
-  }, [isGrafanaLegend, plotHeight, plotWidth, reportTooltipTrigger, tooltipSink]);
+    optionsRef.current = {
+      isGrafanaLegend,
+      plotWidth,
+      plotHeight,
+      plotTop,
+      viewRoot,
+      tooltipSink,
+      tooltipPointerTime,
+      reportTooltipTrigger,
+    };
+  }, [
+    isGrafanaLegend,
+    plotHeight,
+    plotTop,
+    plotWidth,
+    reportTooltipTrigger,
+    tooltipSink,
+    tooltipPointerTime,
+    viewRoot,
+  ]);
+
+  // A size measured before its font loads uses the fallback font. Draw the panel again when the document
+  // loads a font, so the fitted text uses the loaded font.
+  useEffect(() => {
+    const fonts = typeof document === 'undefined' ? undefined : document.fonts;
+    if (!fonts?.addEventListener) {
+      return;
+    }
+    const onFontsLoaded = () => setFontLoadVersion((version) => version + 1);
+    fonts.addEventListener('loadingdone', onFontsLoaded);
+    return () => fonts.removeEventListener('loadingdone', onFontsLoaded);
+  }, []);
 
   useEffect(() => {
     if (relationsViewRef.current?.variant !== variant) {
@@ -157,17 +240,23 @@ export function useChartOption(
     }
 
     const current = optionsRef.current;
+    // A new chart instance has no live state, so it gets the state of the instance that it replaced.
+    const replaced = replacedStateRef?.current;
     const interacted = relationsViewRef.current;
     if (interacted != null && interacted.variant !== variant) {
       relationsViewRef.current = undefined;
     } else if (interacted != null) {
-      const liveView = readLiveRelationsView(chart);
+      const liveView = readLiveRelationsView(chart) ?? replaced?.relationsView;
       if (liveView != null) {
         interacted.view = liveView;
       }
     }
     const option = buildPanelChartOption(chartContext, current);
     brushChart.current = option && 'brush' in option ? chart : null;
+    if (yAxesRef) {
+      const { yAxis }: ComposeOption<YAXisOption> = option ?? {};
+      yAxesRef.current = Array.isArray(yAxis) ? [...yAxis] : [];
+    }
 
     // Nothing to draw from this data: clear the canvas and leave the panel empty
     // rather than throwing, which would replace the panel with an error boundary.
@@ -179,6 +268,8 @@ export function useChartOption(
       return;
     }
 
+    applyTreemapBreadcrumb(option, treemapRoot);
+
     const retained = relationsViewRef.current;
     if (retained != null && retained.variant === variant && retained.view != null) {
       applyRelationsView(option, retained.view);
@@ -189,11 +280,12 @@ export function useChartOption(
     if (geoView != null && geoView.key !== geoViewKey) {
       geoViewRef.current = undefined;
     } else if (geoView != null) {
-      applyGeoView(option, readLiveGeoView(chart) ?? geoView.view);
+      applyGeoView(option, readLiveGeoView(chart) ?? replaced?.geoView ?? geoView.view);
     }
 
     // A new option with the same nodes, for example after a zoom or an option change, keeps the force layout.
-    const forceLayout = readLiveForceLayout(chart);
+    const liveForceLayout = readLiveForceLayout(chart);
+    const forceLayout = liveForceLayout.positions.size === 0 && replaced ? replaced.forceLayout : liveForceLayout;
     const keepForceLayout = prepareForceStart(option, forceLayout, {
       isPreview: chartContext.options?.isPreview === true,
     });
@@ -209,8 +301,11 @@ export function useChartOption(
     // leave stale components behind. Replacing in place also keeps the instance
     // warm for transitions, unlike a full chart.clear() + setOption reset.
     // https://echarts.apache.org/en/api.html#echartsInstance.setOption
-    // `lazyUpdate` delays the layout until the positions are on the new series model.
-    chart.setOption(option, keepForceLayout ? { notMerge: true, lazyUpdate: true } : { notMerge: true });
+    // `lazyUpdate` delays the layout until the positions are on the new series model. With a brush, it leaves
+    // the update to the brush action below. Without it, `setOption` and the action each update and paint
+    // the chart, which draws each element two times.
+    const lazyUpdate = keepForceLayout || brushChart.current != null;
+    chart.setOption(option, lazyUpdate ? { notMerge: true, lazyUpdate: true } : { notMerge: true });
     if (keepForceLayout) {
       restoreForcePositions(chart, option, forceLayout.positions);
     }
@@ -219,10 +314,11 @@ export function useChartOption(
     // `notMerge` recreates the brush component, so arm it after each brush rebuild.
     // Removing the component disposes its controller and releases the pan mutex.
     if (brushChart.current) {
-      chart.dispatchAction(brushAction.current);
+      // `flush` paints in this task, as `setOption` does when it runs the update.
+      // https://echarts.apache.org/en/api.html#echartsInstance.dispatchAction
+      chart.dispatchAction(brushAction.current, { flush: true });
     }
     // `notMerge` also resets the treemap view root, so set the drilled-down root again.
-    const treemapRoot = treemapRootRef?.current;
     if (treemapRoot != null) {
       restoreTreemapRoot(chart, option, treemapRoot);
     }
@@ -231,12 +327,18 @@ export function useChartOption(
   }, [
     chart,
     chartContext,
+    fontLoadVersion,
     geoViewKey,
     isGrafanaLegend,
+    plotTop,
     relationsViewRef,
+    yAxesRef,
     tooltipSink,
     reportTooltipTrigger,
-    treemapRootRef,
+    replacedStateRef,
+    sizeKey,
+    treemapRoot,
     variant,
+    viewRoot,
   ]);
 }

@@ -122,6 +122,25 @@ export function chartOptionsProblems(file, versions = panelVersions()) {
         }
       }
     }
+    // `delivery.39`: a preset name is unique in the chart, a key is a path of the list with the same name, and
+    // the value validates against the schema of that entry.
+    const presets = file.charts[row.name].presets ?? [];
+    for (const [index, preset] of presets.entries()) {
+      const at = `charts.${row.name}.presets ${preset.name}`;
+      if (presets.findIndex(({ name }) => name === preset.name) !== index) {
+        problems.push(`${at}: another preset of the chart has the name`);
+      }
+      for (const list of ['options', 'fieldConfig']) {
+        for (const [path, value] of Object.entries(preset[list] ?? {})) {
+          const entry = file.charts[row.name][list].find((option) => option.path === path);
+          if (entry === undefined) {
+            problems.push(`${at}: ${list} ${path} is not a path of the ${list} list`);
+          } else if (!ajv.validate(entry.schema, value)) {
+            problems.push(`${at}: ${list} ${path} ${JSON.stringify(value)} does not validate against the schema`);
+          }
+        }
+      }
+    }
   }
   // `delivery.24`: exactly the panels of the charts, each with the version of its panel.
   const panelIds = new Set(CHART_ROWS.filter(({ name }) => name in file.charts).map((row) => row.panel));

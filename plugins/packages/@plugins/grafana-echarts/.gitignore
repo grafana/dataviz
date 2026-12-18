@@ -68,7 +68,7 @@ handover.md
 # Scripts cache
 scripts/__pycache__
 scripts/*
-!scripts/sync-standalone.mjs
+!scripts/check-standalone.mjs
 !scripts/standalone.mjs
 !scripts/standalone.test.mjs
 !scripts/package-panel.mjs
@@ -89,11 +89,18 @@ scripts/*
 !scripts/contract-rules.mjs
 !scripts/contract-rules.test.mjs
 !scripts/tracked-imports.test.mjs
+!scripts/canvas-shots.mjs
+!scripts/canvas-shots-git.mjs
+!scripts/canvas-shots-git.test.mjs
+!scripts/pr-images.mjs
 !scripts/renderer-harness/
 !scripts/bench/
 scripts/bench/*
 !scripts/bench/relations-refresh.mjs
+!scripts/bench/heatmap-vs-core.mjs
+!scripts/bench/flame-graph-vs-core.mjs
 # Generated Relations release bundles
 /grafana-relations-panel-*.zip*
 
+/grafana-echartsparttowhole-panel-*.zip*
 /piechart-*.zip*

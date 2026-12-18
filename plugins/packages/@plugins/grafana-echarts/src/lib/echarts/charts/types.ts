@@ -53,14 +53,17 @@ import {
   type SeriesType,
 } from 'editor/types';
 import {
+  type SyncedTooltip,
   type TooltipFieldResolver,
   type TooltipSink,
   type TooltipValueFormatterResolver,
 } from 'lib/echarts/tooltip/types';
 import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
+import { type NavPoints } from 'lib/echarts/touchNav';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { type DataLinkSupplier } from 'lib/grafana/dataLinks';
 import { type MarkerLegend } from 'lib/grafana/geo/legend';
+import { type RepeaterCell } from 'lib/grafana/repeater/layout';
 import { type EChartsValueType, type FieldTypedDataFrame } from 'lib/grafana/types';
 import { type PanelOptions } from 'types';
 
@@ -72,8 +75,8 @@ export interface ChartContext<T = SeriesType, C = EChartsFieldConfig, V = EChart
   timeRange: TimeRange;
   options: PanelOptions;
   /**
-   * The annotation frames of the panel (`PanelData.annotations`). Only the cartesian time axis
-   * draws them. https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/annotate-visualizations/
+   * The annotation frames of the panel (`PanelData.annotations`). Only a time x axis draws them
+   * (cartesian and binned heatmap). https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/annotate-visualizations/
    */
   annotations?: DataFrame[];
   /**
@@ -115,7 +118,7 @@ export interface ChartContext<T = SeriesType, C = EChartsFieldConfig, V = EChart
   tooltipSink?: TooltipSink;
 }
 
-export type HierarchyChartContext = ChartContext<'sunburst' | 'treemap'>;
+export type HierarchyChartContext = ChartContext<'sunburst' | 'treemap' | 'flamegraph'>;
 /** Relations family context, narrowed to the render types the family hosts. */
 export type RelationsChartContext = ChartContext<'graph' | 'sankey' | 'chord'>;
 
@@ -155,6 +158,19 @@ export interface BaseOptionParts {
   plotWidth?: number;
   /** Height in pixels that Grafana allocated to the ECharts plot. */
   plotHeight?: number;
+  /**
+   * The first pixel of the chart that the plot shows. A chart that is higher than three panels draws only a window
+   * of three panels around the rows in view (see `ChartModule.getViewport`). 0 for each other chart.
+   */
+  plotTop?: number;
+  /** The frame that the user zoomed into, in a chart with `ChartModule.getViewport` (`useFlameGraphZoom`). */
+  viewRoot?: string;
+  /**
+   * The time under the pointer, for a family whose tooltip has to find the
+   * hovered point itself. The theme river draws one graphic for a whole layer, so
+   * its item params carry the layer index but not the point within it.
+   */
+  tooltipPointerTime?: () => number | null;
 }
 
 /**
@@ -196,8 +212,11 @@ export type EChartScatterSeriesOption = ComposeOption<ScatterSeriesOption>;
 // Pie can add a centered `title` (the donut-center readout when label position
 // is `center`), so the compose option pulls in the title component too.
 export type EChartPieSeriesOption = ComposeOption<PieSeriesOption | TitleComponentOption>;
-/** The option of the gauge family: one or two `gauge` series for each value. */
-export type EChartGaugeSeriesOption = ComposeOption<GaugeSeriesOption>;
+/**
+ * The option of the gauge family: one or two `gauge` series for each value. With data links, a `custom` series
+ * of pointer targets is the first series.
+ */
+export type EChartGaugeSeriesOption = ComposeOption<GaugeSeriesOption | CustomSeriesOption>;
 // Radar needs both the series and the `radar` coordinate component.
 export type EChartRadarSeriesOption = ComposeOption<RadarSeriesOption | RadarComponentOption>;
 // The parallel-coordinates axis option, derived from the component's
@@ -223,6 +242,7 @@ export type EChartFunnelSeriesOption = ComposeOption<FunnelSeriesOption>;
 // Hierarchy families render a value-weighted tree; no cartesian axis component.
 export type EChartTreemapSeriesOption = ComposeOption<TreemapSeriesOption>;
 export type EChartSunburstSeriesOption = ComposeOption<SunburstSeriesOption>;
+export type EChartFlameGraphOption = ComposeOption<CustomSeriesOption>;
 // Relations (graph) renders nodes plus links. The `graph` series ships its own
 // `View` coordinate system, so no coordinate component is composed in.
 export type EChartGraphSeriesOption = ComposeOption<GraphSeriesOption>;
@@ -268,9 +288,10 @@ export type EChartBoxPlotSeriesOption = ComposeOption<BoxplotSeriesOption>;
 export type EChartEffectScatterSeriesOption = ComposeOption<EffectScatterSeriesOption>;
 
 // The line series is the annotation overlay (lib/echarts/options/annotations.ts), and the custom
-// series is the annotation markers (lib/echarts/options/annotationMarkers.ts).
+// series is the annotation markers (lib/echarts/options/annotationMarkers.ts). The scatter series is the
+// outliers and the means of a calculated boxplot (lib/echarts/converters/multiValueCartesian.ts).
 export type EChartMultiValueCartesianSeriesOption = ComposeOption<
-  CandlestickSeriesOption | BoxplotSeriesOption | LineSeriesOption | CustomSeriesOption
+  CandlestickSeriesOption | BoxplotSeriesOption | LineSeriesOption | CustomSeriesOption | ScatterSeriesOption
 >;
 export type EChartCartesianSeriesOption = ComposeOption<
   // The custom series is the annotation markers (lib/echarts/options/annotationMarkers.ts).
@@ -297,6 +318,7 @@ export type EChartBuildOption =
   | EChartGaugeSeriesOption
   | EChartTreemapSeriesOption
   | EChartSunburstSeriesOption
+  | EChartFlameGraphOption
   | EChartGraphSeriesOption
   | EChartSankeySeriesOption
   | EChartChordSeriesOption
@@ -331,7 +353,8 @@ export interface ChartNotice {
  * Chart items to emphasise while a legend row is hovered, as an ECharts
  * `highlight`/`downplay` payload. One entry per data table involved: graph-like
  * series (graph / sankey / chord) keep nodes and edges in two tables addressed by
- * `dataType`, so emphasising a node *and its links* takes two.
+ * `dataType`. Each `highlight` blurs again from its own first mark, so give one
+ * entry when the series focus already reaches the other marks.
  * https://echarts.apache.org/en/api.html#action.highlight
  */
 export interface LegendHighlightTarget {
@@ -383,6 +406,23 @@ export interface SettledResizeDimensions {
   plotHeight: number;
 }
 
+/** One cell of the chart as a DOM element: its box in pixels of the chart, and what core gives a DOM cell. */
+export interface ChartCell extends RepeaterCell {
+  /** The text of the cell for a screen reader. */
+  text: string;
+  /** The browser tooltip of the cell. With no tooltip, a cell with one data link shows the title of the link. */
+  tooltip?: string;
+  getLinks: DataLinkSupplier;
+}
+
+/** A chart that can be higher than its panel (see `ChartModule.getViewport`). */
+export interface ChartViewport {
+  /** The height of the chart in px. When the panel is lower, the chart scrolls. */
+  minHeight: number;
+  /** True after a zoom. `EChart` then shows the Reset zoom button. */
+  isZoomed: boolean;
+}
+
 export interface ChartModule {
   /** Per-chart default legend options; merged under the user's `options.legend`. */
   legend: VizLegendOptions;
@@ -397,17 +437,32 @@ export interface ChartModule {
 
   /**
    * The data links of each data item of the first series, by `dataIndex`. A click on an item opens its link, or
-   * a menu when it has more than one (`useDataLinkClicks`). The stat family sets it: its panel has no tooltip,
+   * a menu when it has more than one (`useDataLinkClicks`). The gauge family sets it: its panel has no tooltip,
    * which shows the links of the other families.
    */
   getDataLinks?(ctx: ChartContext): DataLinkSupplier[];
 
   /**
    * The text of the chart for assistive tools. With a text, the chart element has the role `img` and this text
-   * as its accessible name. The stat family sets it: its values are text in core Stat, and a canvas has no text.
+   * as its accessible name. The gauge family sets it: its values are text in core Gauge, and a canvas has no text.
    * https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/img_role
    */
   getAccessibleText?(ctx: ChartContext): string | undefined;
+
+  /**
+   * The cells of the chart as DOM elements above the canvas (`ChartCells`), for a plot size in pixels. The stat
+   * family sets it: a cell of core Stat is a DOM element with text, keyboard focus and a browser tooltip.
+   */
+  getCells?(ctx: ChartContext, plot: SettledResizeDimensions): ChartCell[];
+
+  /**
+   * True when `buildOption` calculates its layout in pixels from the plot size. A panel resize then builds the option again.
+   * A function decides for each render, like `singleTooltipOnly`.
+   */
+  rebuildOnResize?: boolean | ((ctx: ChartContext) => boolean);
+
+  /** A chart that can be higher than its panel, or nothing for a chart as high as its panel. Only the flame graph sets it. */
+  getViewport?(ctx: ChartContext, viewRoot?: string): ChartViewport | undefined;
 
   /** Return the resize behavior for the current chart context. */
   getResizeStrategy?(ctx: ChartContext): ChartResizeStrategy;
@@ -427,6 +482,12 @@ export interface ChartModule {
    * nothing when the chart keeps the hit test of ECharts.
    */
   getHoverPoints?(ctx: ChartContext): SeriesPoints[] | undefined;
+
+  /**
+   * The points that each series draws, for the touch navigation of a pinned tooltip (see `lib/echarts/touchNav`),
+   * or nothing when the chart has no navigation. `plot` is the size that `buildOption` gets.
+   */
+  getNavPoints?(ctx: ChartContext, plot: Pick<BaseOptionParts, 'plotWidth' | 'plotHeight'>): NavPoints | undefined;
 
   /**
    * Chart items to emphasise while the legend row labelled `label` is hovered —
@@ -516,6 +577,13 @@ export interface ChartModule {
    * https://echarts.apache.org/en/option.html#tooltip
    */
   getTooltipOption?(ctx: ChartContext): TooltipOption | undefined;
+
+  /**
+   * The tooltip at the time of another panel, for the shared crosshair and shared tooltip of the dashboard (see
+   * `useCursorSync`). It has the All rows, also when the panel tooltip is Single, as core. With `undefined`, a panel
+   * with a time axis shows only the crosshair.
+   */
+  getSyncedTooltip?(ctx: ChartContext): SyncedTooltip | undefined;
 
   /**
    * The family has no meaningful "All" tooltip, so a persisted

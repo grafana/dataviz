@@ -47,6 +47,8 @@ export interface EChartsTooltipState {
    * the model from its own mousemove handling, independently of this hook's.
    */
   activeSeriesIndex: number | null;
+  /** The tooltip shows the time of another panel (see `useCursorSync`), not a hover of this panel. */
+  synced?: boolean;
 }
 
 export interface EChartsTooltipOptions {
@@ -59,6 +61,8 @@ export interface EChartsTooltipOptions {
   series?: readonly SeriesPoints[];
   /** Core's "Hover proximity" (px); see `findHoveredPoint`. */
   hoverProximity?: number;
+  /** True for a canvas point where a click pins no tooltip, for example the y-axis labels (`useValueAxisPan`). */
+  noPinAt?: (x: number, y: number) => boolean;
 }
 
 export interface EChartsTooltipController {
@@ -69,4 +73,19 @@ export interface EChartsTooltipController {
   reportTrigger: (trigger: EChartsTooltipTrigger) => void;
   /** Dismiss a pinned tooltip (used by the overlay's close affordances). */
   dismiss: () => void;
+  /**
+   * The cursor's last position in canvas coordinates, or `null` before the first
+   * pointer event. Tooltip formatters that need the hovered time read this,
+   * since ECharts' item params do not carry the pointer.
+   */
+  getPointerOffset: () => { x: number; y: number } | null;
+  /**
+   * Pin the tooltip beside the canvas pixel `offset`, as a click there (touch gestures). With no `target`, the
+   * tooltip pins the item that the last hover found.
+   */
+  pinAt: (target: { seriesIndex: number; dataIndex: number } | null, offset: [number, number]) => void;
+  /** Shows the tooltip at the time of another panel, at the client `position`. A pinned tooltip stays. */
+  showSynced: (model: TooltipModel, position: { x: number; y: number }) => void;
+  /** Hides the tooltip of `showSynced`. A tooltip of a hover of this panel stays. */
+  hideSynced: () => void;
 }

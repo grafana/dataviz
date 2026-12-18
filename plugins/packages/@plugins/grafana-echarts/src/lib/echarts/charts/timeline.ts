@@ -21,7 +21,7 @@ import { type TimelineMode, type TimelineModel, type TimelinePrepareResult } fro
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { NOOP_TOOLTIP_SINK } from 'lib/echarts/tooltip/model';
 import { getSilentTooltipOption } from 'lib/echarts/tooltip/option';
-import { buildTimelineMultiTooltipModel } from 'lib/echarts/tooltip/timeline';
+import { buildTimelineMultiTooltipModel, buildTimelineSyncedTooltipModel } from 'lib/echarts/tooltip/timeline';
 import { type ChartContext, type ChartModule, type EChartTimelineOption } from './types';
 
 /**
@@ -125,6 +125,15 @@ export const timelineChartModule: ChartModule = {
         : undefined;
     const produce = buildTimelineMultiTooltipModel(model, { timeZone: ctx.timeZone }, cellWidth);
     return getSilentTooltipOption('axis', TooltipDisplayMode.Multi, produce, ctx.tooltipSink ?? NOOP_TOOLTIP_SINK);
+  },
+
+  getSyncedTooltip(ctx) {
+    const { timeZone, timeRange } = ctx;
+    const rangeEnd = timeRange.to.valueOf();
+    return (time) => {
+      const { model } = prepare(ctx);
+      return model ? buildTimelineSyncedTooltipModel(model, time, { timeZone, rangeEnd }) : null;
+    };
   },
 
   legendReadonly: true,

@@ -6,7 +6,8 @@ Search existing issues and open PRs for overlapping work. Link related work and 
 coordinate with maintainers before substantial changes. Keep each PR focused on one change.
 Describe the problem, resulting behavior, and validation performed. Include regression tests with
 bug fixes and meaningful coverage with new functionality. Include before/after screenshots for
-visible UI changes, and check keyboard access, semantic HTML, accessible names, and theme behavior.
+visible UI changes. Show each changed or new canvas snapshot as an image with the name of its
+test. Also check keyboard access, semantic HTML, accessible names, and theme behavior.
 
 AI-assisted contributions are welcome. Read and understand every change, including generated tests;
 the contributor remains responsible for correctness and for answering review questions. Report

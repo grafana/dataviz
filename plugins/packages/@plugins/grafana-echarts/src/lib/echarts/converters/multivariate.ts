@@ -20,7 +20,9 @@ export interface MultivariateAxis {
 
 /**
  * One item: a row of the source frame, drawn as one radar polygon or one parallel line.
- * `values[i]` is the value on `axes[i]`. A `null` value leaves a gap on that axis.
+ * `values[i]` is the value on `axes[i]`. A `null` value draws at the center of the web on a
+ * radar. On a parallel line the line skips that axis: it goes straight from the axis before to
+ * the axis after.
  */
 export interface MultivariateItem {
   name: string;
@@ -83,6 +85,15 @@ export function frameToMultivariate(
   }));
 
   return { axes, items };
+}
+
+/**
+ * The value to draw: the nearest bound of the axis when the value is outside the Min and Max of its
+ * field. ECharts does not clip a radar polygon or a parallel line to the axis range. The tooltip
+ * shows the value of the field (see `getTooltipValueFormatter` in `charts/multivariate.ts`).
+ */
+export function clampToAxis(value: number | null, { min, max }: { min?: number; max?: number }): number | null {
+  return value === null ? null : Math.max(min ?? -Infinity, Math.min(max ?? Infinity, value));
 }
 
 /**

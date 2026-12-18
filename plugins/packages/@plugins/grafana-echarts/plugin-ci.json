@@ -11,12 +11,6 @@
         "automatic": true,
         "provisioned": true
       },
-      "release": {
-        "version": "src/modules/relations/package.json",
-        "changelog": "src/modules/relations/CHANGELOG.md",
-        "paths": ["src/modules/relations/**", "src/lib/echarts/relations/**", "src/editor/relations/**"],
-        "label": "plugin/echarts/relations"
-      },
       "standalone": {
         "key": "relations",
         "readme": "README.md",
@@ -29,34 +23,12 @@
     },
     {
       "id": "piechart",
+      "sourceId": "grafana-echartsparttowhole-panel",
       "script": "build:standalone",
       "pluginJson": "src/modules/part-to-whole/plugin.json",
       "manifest": {
         "name": "Pie chart",
         "description": "Display categorical values as a Pie chart using ECharts."
-      },
-      "publish": {
-        "name": "Part to whole (Pie)",
-        "directory": "src/modules/part-to-whole",
-        "environments": ["dev", "ops"],
-        "automatic": false,
-        "provisioned": true
-      },
-      "release": {
-        "version": "src/modules/part-to-whole/package.json",
-        "changelog": "src/modules/part-to-whole/CHANGELOG.md",
-        "paths": [
-          "src/modules/part-to-whole/**",
-          "src/lib/echarts/charts/pie.ts",
-          "src/lib/echarts/converters/pie.ts",
-          "src/editor/pie.ts",
-          "src/editor/funnel.ts",
-          "src/lib/echarts/charts/partToWholeIssue.ts",
-          "src/lib/echarts/options/pie.ts",
-          "src/lib/echarts/options/funnel.ts",
-          "src/lib/echarts/tooltip/pie.ts"
-        ],
-        "label": "plugin/echarts/piechart"
       },
       "standalone": {
         "key": "pie",
@@ -79,13 +51,7 @@
       "id": "grafana-echarts-renderer",
       "script": "check:renderer",
       "dist": "dist-renderer",
-      "packageJson": "src/renderer/renderer.package.json",
-      "release": {
-        "version": "src/renderer/version.txt",
-        "changelog": "src/renderer/CHANGELOG.md",
-        "paths": ["src/**", "scripts/**", "webpack.renderer.config.ts"],
-        "label": "area/renderer"
-      }
+      "packageJson": "src/renderer/renderer.package.json"
     }
   ],
   "e2e": [
@@ -99,28 +65,5 @@
       "target": "grafana-echarts-app",
       "run": "e2e:full"
     }
-  ],
-  "releaseShared": [
-    "scripts/standalone.mjs",
-    "src/lib/components/**",
-    "src/lib/grafana/**",
-    "src/lib/echarts/*.ts",
-    "src/types.ts",
-    "src/development.ts",
-    "package.json",
-    ".config/**",
-    "tsconfig.json",
-    "webpack.config.ts",
-    "src/lib/*.ts",
-    "src/lib/hooks/**",
-    "src/lib/registries/**",
-    "src/editor/constants.ts",
-    "src/editor/types.ts",
-    "src/locales/**",
-    "src/lib/echarts/charts/{autoSeriesType,dataShape,fitness,narrowing,registry,suggestionCards,suggestionLimits,types}.ts",
-    "src/lib/echarts/converters/{frames,fieldOverrides,types}.ts",
-    "src/lib/echarts/options/{base,constants,editorMode,labels,legend,legendItems,narrowing,panelOption,thresholds,types}.ts",
-    "src/lib/echarts/tooltip/{model,option}.ts",
-    "src/lib/echarts/performance/**"
   ]
 }
