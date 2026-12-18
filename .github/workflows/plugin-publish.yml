@@ -1,4 +1,4 @@
-# Publishes standalone Relations or Part to whole (Pie) to the dev or ops catalog.
+# Publishes an enabled target to the selected catalog.
 #
 # grafana/plugin-ci-workflows' cd.yml does all of it: it builds, tests, signs
 # and validates the plugin from its plugin directory, uploads the zip to GCS
@@ -53,7 +53,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.branch }}
+          # Read catalog policy from main even when building a branch.
+          ref: main
           persist-credentials: false
       - name: Resolve plugin
         id: plugin
