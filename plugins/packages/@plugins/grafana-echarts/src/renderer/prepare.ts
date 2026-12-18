@@ -25,12 +25,16 @@ export type Prepared = {
   | { kind: 'chart'; props: SpecPanelProps; notices: Notice[]; panelName: string; adapter: Adapter }
 );
 
-/** `adapters` has one adapter for each panel type. `session` and `redraw` go to the adapter (`PrepareInput`). */
+/**
+ * `adapters` has one adapter for each panel type. `session` and `redraw` go to the adapter (`PrepareInput`). `view`
+ * draws the viz spec in place of the adapter of its panel type, as the Table view does.
+ */
 export function prepare(
   input: unknown,
   adapters: Record<string, Adapter>,
   session?: object,
-  redraw?: () => void
+  redraw?: () => void,
+  view?: Adapter
 ): Prepared {
   const parsed = parseSpec(input);
   if (!parsed.ok) {
@@ -55,7 +59,7 @@ export function prepare(
   // `state.6`: `<panelName>` is the `name` of the panel row.
   const panelName = panelType(spec.panel.type)?.name ?? spec.panel.type;
   try {
-    const adapter = adapters[spec.panel.type];
+    const adapter = view ?? adapters[spec.panel.type];
     const panel = preparePanel(spec, adapter, session, redraw);
     const { props } = panel;
     const notices = allNotices(spec, panel.notices);

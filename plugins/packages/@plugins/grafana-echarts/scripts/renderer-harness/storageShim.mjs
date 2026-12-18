@@ -4,6 +4,10 @@
 // `storageShim: false` skips it, to show the failure.
 // https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage#exceptions
 if (JSON.parse(document.getElementById('harness-options').textContent).storageShim !== false) {
-  const value = { length: 0, getItem: () => null, setItem() {}, removeItem() {}, clear() {}, key: () => null };
-  Object.defineProperty(window, 'localStorage', { value });
+  try {
+    void window.localStorage;
+  } catch {
+    const value = { length: 0, getItem: () => null, setItem() {}, removeItem() {}, clear() {}, key: () => null };
+    Object.defineProperty(window, 'localStorage', { value });
+  }
 }
