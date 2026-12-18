@@ -332,3 +332,11 @@ These differences are not rules of the `pending` list:
 This difference has a test that fails when the difference is fixed:
 
 - Radar and parallel ([#148](https://github.com/grafana/dataViz/issues/148)): the multivariate panel reads each row as one axis, but the contract reads each number field as one axis. `smoke-radar` gives `panel-error`, and `smoke-parallel` draws its axes transposed. `KNOWN_MISMATCHES` in `conformance.integration.test.tsx` records both.
+
+## Build the npm package
+
+From `plugins/`, run `pnpm --filter @plugins/grafana-echarts run build:renderer-npm`.
+Then run `npm pack ./packages/@plugins/grafana-echarts/dist-renderer-npm`.
+Install the tarball in a browser app with `npm install <path-to-tarball>`.
+See the [package README](renderer-npm.md) for both entry points.
+The private GitHub release files in `dist-renderer/` stay separate.

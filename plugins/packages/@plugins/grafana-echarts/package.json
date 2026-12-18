@@ -6,6 +6,7 @@
     "build:dev": "webpack -c ./webpack.config.ts --env development",
     "build:analyze": "webpack -c ./webpack.config.ts --env production --env analyze",
     "build:renderer": "webpack -c ./webpack.renderer.config.ts && node scripts/renderer-manifest.mjs && node scripts/renderer-icons.mjs",
+    "build:renderer-npm": "pnpm run build:renderer && webpack -c ./webpack.renderer-npm.config.ts && node scripts/renderer-npm.mjs",
     "check:renderer": "node scripts/check-renderer-bundle.mjs && jest --ci src/renderer/chartOptions.test.ts",
     "check:contract-rules": "node scripts/check-contract-rules.mjs",
     "build:renderer-harness": "webpack -c ./webpack.renderer-harness.config.ts",
