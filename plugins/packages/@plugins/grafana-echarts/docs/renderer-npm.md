@@ -4,6 +4,18 @@ Render a Grafana viz spec in a browser. Supply a panel and its query data in the
 [Grafana viz contract](https://github.com/grafana/viz-contract) format.
 The renderer does not query a datasource.
 
+## Experimental input
+
+The spec format will change. Pass the same resource shape to `render` and
+`update`. Save the complete resource with its `apiVersion` so a future reader
+can identify the format. Pin the package version during this preview.
+
+This package uses Grafana's dashboard resource conventions. The proposed
+`Visualization` kind is local to the renderer. It has no Grafana API endpoint.
+Optional `metadata` is ignored. The inner `specVersion` and exported
+`specVersions` refer to the numeric viz contract version. An unsupported
+`apiVersion`, wrong `kind`, or missing `spec` throws a `TypeError`.
+
 ## Standalone
 
 Install the package with `npm install @grafana/viz-renderer`. Use a browser bundler.
@@ -14,9 +26,10 @@ import { render } from '@grafana/viz-renderer/standalone';
 
 export function mountChart(element, spec) {
   element.style.height = '360px';
-  const chart = render(element, spec, { onState: console.log });
+  const input = (spec) => ({ apiVersion: 'visualization.grafana.app/v0alpha1', kind: 'Visualization', spec });
+  const chart = render(element, input(spec), { onState: console.log });
   return {
-    update: (nextSpec) => chart.update(nextSpec),
+    update: (nextSpec) => chart.update(input(nextSpec)),
     unmount: () => chart.destroy(),
   };
 }

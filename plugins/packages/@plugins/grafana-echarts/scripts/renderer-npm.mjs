@@ -16,6 +16,9 @@ for (const file of RELEASE_FILES) {
     copyFileSync(join(DIST_DIR, file), join(out, file));
   }
 }
+for (const file of ['index.js', 'index.d.ts', 'envelope.mjs']) {
+  copyFileSync(join('scripts/renderer-package', file), join(out, file));
+}
 copyFileSync('docs/renderer-npm.md', join(out, 'README.md'));
 
 const pkg = {
@@ -24,11 +27,11 @@ const pkg = {
   license,
   repository: 'github:grafana/dataviz',
   type: 'module',
-  types: './renderer.d.ts',
+  types: './index.d.ts',
   exports: {
     ...assets,
-    '.': { types: './renderer.d.ts', import: './renderer.js' },
-    './standalone': { types: './renderer.d.ts', import: './standalone.js' },
+    '.': { types: './index.d.ts', import: './index.js' },
+    './standalone': { types: './index.d.ts', import: './standalone.js' },
     './chart-options.json': './chart-options.json',
   },
   peerDependencies,
