@@ -1,0 +1,122 @@
+// v0alpha0 is a closed preview. Reject unknown choices instead of drawing a different chart.
+function check(value, shape, path) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new TypeError(`Expected an object at ${path}`);
+  }
+  for (const [key, item] of Object.entries(value)) {
+    if (!Object.hasOwn(shape, key) || !shape[key](item)) {
+      throw new TypeError(`Unsupported ${path}.${key}`);
+    }
+  }
+  return true;
+}
+
+const oneOf =
+  (...choices) =>
+  (value) =>
+    choices.includes(value);
+const text = (value) => typeof value === 'string';
+const fields = {
+  unit: text,
+  decimals: (value) => Number.isInteger(value) && value >= 0,
+  min: Number.isFinite,
+  max: Number.isFinite,
+};
+
+function override(rule) {
+  check(rule, { matcher: Boolean, properties: Array.isArray }, 'override');
+  check(rule.matcher, { id: oneOf('byName'), options: text }, 'matcher');
+  return (
+    rule.matcher.id === 'byName' &&
+    text(rule.matcher.options) &&
+    rule.properties?.every((property) => {
+      check(property, { id: text, value: () => true }, 'property');
+      return Object.hasOwn(fields, property.id) && fields[property.id](property.value);
+    })
+  );
+}
+
+const legendOptions = {
+  showLegend: (value) => typeof value === 'boolean',
+  displayMode: oneOf('list', 'table', 'hidden'),
+  placement: oneOf('bottom', 'right'),
+  calcs: (values) => Array.isArray(values) && values.every(oneOf('min', 'max', 'mean', 'sum', 'last', 'lastNotNull')),
+};
+
+const panels = {
+  line: { type: 'grafana-echartscartesian-panel', options: { seriesType: 'line' } },
+  bar: { type: 'grafana-echartscartesian-panel', options: { seriesType: 'bar' } },
+  scatter: { type: 'grafana-echartscartesian-panel', options: { seriesType: 'scatter' } },
+  effectScatter: { type: 'grafana-echartscartesian-panel', options: { seriesType: 'effectScatter' } },
+  candlestick: { type: 'grafana-echartscartesian-panel', options: { seriesType: 'candlestick' } },
+  boxplot: { type: 'grafana-echartscartesian-panel', options: { seriesType: 'boxplot' } },
+  histogram: { type: 'grafana-echartscartesian-panel', options: { seriesType: 'histogram' } },
+  pie: {
+    type: 'grafana-echartsparttowhole-panel',
+    options: { reduceOptions: { values: true, calcs: [] }, seriesType: 'pie' },
+  },
+  donut: {
+    type: 'grafana-echartsparttowhole-panel',
+    options: { reduceOptions: { values: true, calcs: [] }, seriesType: 'pie', pieType: 'donut' },
+  },
+  funnel: {
+    type: 'grafana-echartsparttowhole-panel',
+    options: { reduceOptions: { values: true, calcs: [] }, seriesType: 'funnel' },
+  },
+  treemap: { type: 'grafana-echartshierarchy-panel', options: { seriesType: 'treemap' } },
+  sunburst: { type: 'grafana-echartshierarchy-panel', options: { seriesType: 'sunburst' } },
+  flamegraph: { type: 'grafana-echartshierarchy-panel', options: { seriesType: 'flamegraph' } },
+  radar: { type: 'grafana-echartsmultivariate-panel', options: { seriesType: 'radar' } },
+  parallel: { type: 'grafana-echartsmultivariate-panel', options: { seriesType: 'parallel' } },
+  graph: { type: 'grafana-relations-panel', options: { seriesType: 'graph' } },
+  sankey: { type: 'grafana-relations-panel', options: { seriesType: 'sankey' } },
+  chord: { type: 'grafana-relations-panel', options: { seriesType: 'chord' } },
+  heatmap: { type: 'grafana-echartsheatmap-panel', options: {} },
+  matrix: { type: 'grafana-echartsheatmap-panel', options: { heatmapLayout: 'matrix' } },
+  map: { type: 'grafana-echartsgeo-panel', options: {} },
+  streamgraph: { type: 'grafana-echartsstream-panel', options: { streamChartType: 'river' } },
+  bubble: { type: 'grafana-echartsstream-panel', options: { streamChartType: 'bubble' } },
+  gauge: { type: 'grafana-echartsgauge-panel', options: {} },
+  stat: { type: 'grafana-echartsstat-panel', options: {} },
+  stateTimeline: { type: 'grafana-echartsstatetimeline-panel', options: {} },
+  statusHistory: { type: 'grafana-echartsstatushistory-panel', options: {} },
+};
+
+const supported = {
+  title: text,
+  vizType: (value) => text(value) && Object.hasOwn(panels, value),
+  targets: (items) =>
+    Array.isArray(items) && items.every((target) => check(target, { refId: text }, 'target') && Boolean(target.refId)),
+  legend: (value) => check(value, legendOptions, 'legend'),
+  tooltip: (value) => check(value, { mode: oneOf('single', 'multi', 'none') }, 'tooltip'),
+  fieldConfig: (value) =>
+    check(
+      value,
+      {
+        defaults: (defaults) => check(defaults, fields, 'fieldConfig.defaults'),
+        overrides: (rules) => Array.isArray(rules) && rules.every(override),
+      },
+      'fieldConfig'
+    ),
+};
+
+export function resolvePanel(spec) {
+  if (spec != null && Object.hasOwn(spec, 'task')) {
+    throw new TypeError('The intent extension (spec.task) is unavailable in this renderer');
+  }
+  check(spec, supported, 'spec');
+  if (!Object.hasOwn(spec, 'vizType')) {
+    throw new TypeError('Expected an explicit vizType');
+  }
+  const { type, options: defaults } = panels[spec.vizType];
+  const options = { ...defaults };
+  if (spec.legend) {
+    options.legend =
+      spec.legend.displayMode === 'hidden' ? { ...spec.legend, displayMode: 'list', showLegend: false } : spec.legend;
+  }
+  if (spec.tooltip) {
+    options.tooltip = spec.tooltip;
+  }
+  const { title, targets, fieldConfig } = spec;
+  return { type, title, targets, fieldConfig, options };
+}

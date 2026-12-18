@@ -46,7 +46,34 @@ interface Presentation {
 }
 
 export interface ExplicitSpec extends Presentation {
-  vizType: 'line' | 'bar' | 'scatter' | 'effectScatter' | 'candlestick' | 'boxplot' | 'histogram';
+  vizType:
+    | 'line'
+    | 'bar'
+    | 'scatter'
+    | 'effectScatter'
+    | 'candlestick'
+    | 'boxplot'
+    | 'histogram'
+    | 'pie'
+    | 'donut'
+    | 'funnel'
+    | 'treemap'
+    | 'sunburst'
+    | 'flamegraph'
+    | 'radar'
+    | 'parallel'
+    | 'graph'
+    | 'sankey'
+    | 'chord'
+    | 'heatmap'
+    | 'matrix'
+    | 'map'
+    | 'streamgraph'
+    | 'bubble'
+    | 'gauge'
+    | 'stat'
+    | 'stateTimeline'
+    | 'statusHistory';
   task?: never;
 }
 

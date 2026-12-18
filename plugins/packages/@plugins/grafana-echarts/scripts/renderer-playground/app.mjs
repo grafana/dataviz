@@ -1,3 +1,4 @@
+import { Compartment } from '@codemirror/state';
 import { basicSetup } from 'codemirror';
 import { EditorView, keymap } from '@codemirror/view';
 import { indentWithTab } from '@codemirror/commands';
@@ -156,19 +157,19 @@ function draw() {
         },
       });
     }
-    $('chart').classList.toggle('light', theme === 'light');
     message(context.data.length ? '● Ready' : 'No data');
   } catch (e) {
     fail(e);
   }
 }
+const editorTheme = new Compartment();
 const editor = new EditorView({
   parent: $('editor'),
   doc: pretty(resource(0)),
   extensions: [
     basicSetup,
     json(),
-    oneDark,
+    editorTheme.of(oneDark),
     linter(jsonParseLinter()),
     keymap.of([indentWithTab, { key: 'Alt-/', run: startCompletion }]),
     autocompletion({ override: [complete], activateOnTyping: true, activateOnTypingDelay: 60 }),
@@ -273,8 +274,12 @@ $('refresh').onclick = () => load();
 $('theme').onclick = () => {
   theme = theme === 'dark' ? 'light' : 'dark';
   $('theme').setAttribute('aria-pressed', String(theme === 'light'));
-  $('theme').title = theme === 'dark' ? 'Switch to light chart' : 'Switch to dark chart';
-  draw();
+  $('theme').title = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+  document.documentElement.style.colorScheme = theme;
+  editor.dispatch({ effects: editorTheme.reconfigure(theme === 'dark' ? oneDark : []) });
+  if (handle && context) {
+    handle.update({ ...context, theme });
+  }
 };
 $('format').onclick = () => {
   try {

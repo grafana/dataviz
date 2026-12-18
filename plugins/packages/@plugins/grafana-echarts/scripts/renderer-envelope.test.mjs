@@ -134,7 +134,8 @@ test('unsupported decisions fail before drawing or replacing a working chart', (
   const chart = render(null, resource, context);
   for (const spec of [
     {},
-    { vizType: 'pie' },
+    { vizType: 'toString' },
+    { vizType: ['pie'] },
     { vizType: 'Auto' },
     { type: 'grafana-echartscartesian-panel' },
     { vizType: 'line', layers: [{ mark: 'line' }] },
@@ -179,4 +180,62 @@ test('each explicit Cartesian choice reaches the panel on render and update', ()
     calls,
     types.map((seriesType) => ({ ...line, options: { seriesType } }))
   );
+});
+
+test('playground examples cover every renderer panel and preserve variant choices on update', async () => {
+  const { cases, live, resource: example, snapshot } = await import('./renderer-playground/examples.mjs');
+  const { createRequire } = await import('node:module');
+  const { panels } = createRequire(import.meta.url)('@grafana/viz-contract/registry/panel-types.json');
+  const seen = new Set();
+  const choices = new Map();
+  const capture = ({ panel }) => {
+    seen.add(panel.type);
+    return panel.options;
+  };
+  let options;
+  const render = withEnvelope(
+    (_, spec) => {
+      options = capture(spec);
+      return {
+        update(next) {
+          options = capture(next);
+        },
+      };
+    },
+    (frame) => frame
+  );
+  const chart = render(null, resource, context);
+  for (let i = 0; i < live; i++) {
+    const input = example(i);
+    const data = snapshot(i);
+    chart.update(data, input);
+    choices.set(input.spec.vizType, options);
+    for (const frame of data.data) {
+      for (const field of frame.fields) {
+        assert.equal(field.values.length, frame.length, cases[i][0]);
+      }
+    }
+  }
+  assert.deepEqual(seen, new Set(panels.map(({ id }) => id)));
+  for (const type of ['pie', 'donut', 'funnel']) {
+    assert.equal(choices.get(type).reduceOptions.values, true);
+  }
+  assert.equal(choices.get('donut').pieType, 'donut');
+  assert.equal(choices.get('matrix').heatmapLayout, 'matrix');
+  assert.equal(choices.get('bubble').streamChartType, 'bubble');
+  assert.equal(choices.get('streamgraph').streamChartType, 'river');
+  for (const type of [
+    'pie',
+    'funnel',
+    'flamegraph',
+    'sunburst',
+    'treemap',
+    'graph',
+    'chord',
+    'sankey',
+    'radar',
+    'parallel',
+  ]) {
+    assert.equal(choices.get(type).seriesType, type);
+  }
 });

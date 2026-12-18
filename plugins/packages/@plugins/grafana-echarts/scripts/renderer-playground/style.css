@@ -7,10 +7,12 @@
 * {
   box-sizing: border-box;
 }
-body {
+:root {
   color-scheme: dark;
-  background: #0b0d11;
-  color: #ecedf2;
+}
+body {
+  background: light-dark(#f5f6f8, #0b0d11);
+  color: light-dark(#20242b, #ecedf2);
   font:
     14px Inter,
     system-ui,
@@ -31,7 +33,7 @@ footer {
 }
 header {
   min-height: 68px;
-  border-bottom: 1px solid #292c34;
+  border-bottom: 1px solid light-dark(#d7dbe2, #292c34);
 }
 h1 {
   font-size: 19px;
@@ -45,9 +47,9 @@ code,
 kbd {
   font: 12px monospace;
   padding: 3px 6px;
-  background: #242731;
+  background: light-dark(#e6e9ef, #242731);
   border-radius: 4px;
-  color: #c9cfda;
+  color: light-dark(#394252, #c9cfda);
 }
 .spacer {
   flex: 1;
@@ -56,15 +58,15 @@ button,
 select {
   font: inherit;
   color: inherit;
-  border: 1px solid #414550;
+  border: 1px solid light-dark(#b8c0ca, #414550);
   border-radius: 5px;
-  background: #22252e;
+  background: light-dark(#ffffff, #22252e);
   padding: 7px 12px;
   cursor: pointer;
 }
 button:hover,
 select:hover {
-  background-color: #313644;
+  background-color: light-dark(#edf1f6, #313644);
 }
 #theme {
   display: grid;
@@ -84,7 +86,7 @@ select {
   min-width: 255px;
   appearance: none;
   padding-right: 38px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 4 6 8.5 10.5 4' fill='none' stroke='%23ecedf2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 4 6 8.5 10.5 4' fill='none' stroke='%23808b9c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-size: 12px;
   background-position: right 12px center;
@@ -96,9 +98,9 @@ select {
   }
 }
 #refresh {
-  color: #ffad71;
-  border-color: #834923;
-  background: #302016;
+  color: light-dark(#893900, #ffad71);
+  border-color: light-dark(#e1a97a, #834923);
+  background: light-dark(#fff3e8, #302016);
 }
 main {
   display: grid;
@@ -109,8 +111,8 @@ main {
 }
 section,
 dialog {
-  background: #14171e;
-  border: 1px solid #2e323d;
+  background: light-dark(#ffffff, #14171e);
+  border: 1px solid light-dark(#d7dbe2, #2e323d);
   border-radius: 9px;
   overflow: hidden;
   display: flex;
@@ -127,7 +129,7 @@ aside {
 .bar {
   min-height: 46px;
   padding: 0 15px;
-  border-bottom: 1px solid #2e323d;
+  border-bottom: 1px solid light-dark(#d7dbe2, #2e323d);
 }
 .bar button {
   background: transparent;
@@ -135,7 +137,7 @@ aside {
   font-size: 12px;
 }
 .bar button:hover {
-  background: #303442;
+  background: light-dark(#e8edf4, #303442);
 }
 b {
   font-weight: 600;
@@ -145,7 +147,7 @@ small,
 footer,
 #info,
 label {
-  color: #a2abba;
+  color: light-dark(#565f70, #a2abba);
   font-size: 12px;
 }
 #editor,
@@ -155,14 +157,11 @@ label {
   overflow: hidden;
 }
 #chart {
-  background: #181b1f;
-}
-#chart.light {
-  background: white;
+  background: light-dark(#ffffff, #181b1f);
 }
 footer {
   padding: 9px 14px;
-  border-top: 1px solid #2e323d;
+  border-top: 1px solid light-dark(#d7dbe2, #2e323d);
 }
 .cm-editor {
   height: 100%;
@@ -180,24 +179,24 @@ footer {
 }
 .cm-editor .cm-gutters,
 .cm-editor.cm-editor {
-  background: #101319;
+  background: light-dark(#ffffff, #101319);
 }
 .cm-editor .cm-tooltip {
   font-size: 13px;
 }
 #status {
-  color: #76d8ab;
+  color: light-dark(#087347, #76d8ab);
   font-size: 12px;
 }
 #problem {
   padding: 10px 15px;
   font-size: 13px;
-  background: #402521;
-  color: #ffc0ac;
+  background: light-dark(#fff0ea, #402521);
+  color: light-dark(#932800, #ffc0ac);
   overflow-wrap: anywhere;
 }
 #status.bad {
-  color: #ffab89;
+  color: light-dark(#a52c00, #ffab89);
 }
 #info {
   padding: 9px 15px;
@@ -217,10 +216,10 @@ table {
 td,
 th {
   padding: 6px 15px;
-  border-top: 1px solid #292d35;
+  border-top: 1px solid light-dark(#e2e5eb, #292d35);
 }
 th {
-  color: #aab3c4;
+  color: light-dark(#475264, #aab3c4);
   font:
     12px Inter,
     system-ui,
@@ -234,7 +233,7 @@ dialog:not([open]) {
   display: none;
 }
 dialog {
-  color: #eee;
+  color: inherit;
   width: min(760px, 90vw);
   padding: 0;
   max-height: 80vh;

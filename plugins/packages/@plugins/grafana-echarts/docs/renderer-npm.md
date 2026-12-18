@@ -1,6 +1,6 @@
 # @grafana/viz-renderer
 
-Render Cartesian charts in a browser. The host supplies Grafana data frames.
+Render charts in a browser. The host supplies Grafana data frames.
 This preview has no datasource client or dependency on a separate Viz Spec checkout.
 
 ## Experimental input
@@ -15,17 +15,26 @@ a `TypeError` for any spec containing `task`, even with an explicit chart type.
 Hosts can check `'task' in resource.spec` and preserve the document until the
 intent extension is available.
 
-Choose a `vizType` that matches the supplied frames. The renderer uses the
-Cartesian panel's field conventions.
+Choose a `vizType` that matches the supplied frames. Each panel uses its own field conventions.
 
-| `vizType`                  | Example input                                                          |
-| -------------------------- | ---------------------------------------------------------------------- |
-| `line`                     | Time and numeric series                                                |
-| `bar`                      | String categories or time and numeric series                           |
-| `scatter`, `effectScatter` | Time and numeric series drawn as points                                |
-| `histogram`                | Numeric samples for bucket counts                                      |
-| `candlestick`              | Time and numeric fields named `open`, `high`, `low`, `close`           |
-| `boxplot`                  | Categories and numeric fields named `min`, `q1`, `median`, `q3`, `max` |
+| `vizType`                        | Example input                                                                       |
+| -------------------------------- | ----------------------------------------------------------------------------------- |
+| `line`                           | Time and numeric series                                                             |
+| `bar`                            | String categories or time and numeric series                                        |
+| `scatter`, `effectScatter`       | Time and numeric series drawn as points                                             |
+| `histogram`                      | Numeric samples for bucket counts                                                   |
+| `candlestick`                    | Time and numeric fields named `open`, `high`, `low`, `close`                        |
+| `boxplot`                        | Categories and numeric fields named `min`, `q1`, `median`, `q3`, `max`              |
+| `pie`, `donut`, `funnel`         | String categories and one numeric value per row                                     |
+| `treemap`, `sunburst`            | String fields for path levels and a numeric weight                                  |
+| `flamegraph`                     | Depth-first rows with `level`, `label`, `value` and `self`                          |
+| `radar`, `parallel`, `matrix`    | Row labels and numeric columns (at least three for radar)                           |
+| `graph`, `sankey`, `chord`       | String `source` and `target` with numeric `value`. Use an acyclic graph for Sankey. |
+| `heatmap`                        | Time and numeric bucket counts                                                      |
+| `map`                            | Numeric latitude and longitude for markers                                          |
+| `streamgraph`, `bubble`          | Time and numeric series                                                             |
+| `gauge`, `stat`                  | Numeric fields, reduced to one value per field                                      |
+| `stateTimeline`, `statusHistory` | Time and one or more state fields                                                   |
 
 New numeric series can appear on refresh.
 There is no field selection,
@@ -33,7 +42,7 @@ general planner or extension support. Unsupported spec properties and choices
 throw a `TypeError` before the current chart changes.
 
 The optional `title` and `targets` (query reference IDs only) belong to the saved
-spec. Targets order results and do not filter fields. Legend options include
+spec. Targets order results and do not filter fields. Panels that support a legend accept
 `showLegend`, `displayMode` (list, table, hidden), `placement` (bottom, right) and
 `calcs` (min, max, mean, sum, last, lastNotNull). Tooltip modes are single, multi
 and none. Field defaults and byName overrides accept unit, decimals, min and max.
