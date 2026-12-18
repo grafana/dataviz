@@ -188,9 +188,9 @@ const press = async (chart: EChartsType, fromX: number, toX: number, y: number) 
   await dispatch(chart, 'mousemove', (fromX + toX) / 2, y);
   await dispatch(chart, 'mousemove', toX, y);
 };
-const releaseOutside = () =>
+const dispatchOnWindow = (type: string) =>
   act(async () => {
-    window.dispatchEvent(new Event('pointerup'));
+    window.dispatchEvent(new Event(type));
     await settle();
   });
 
@@ -526,18 +526,60 @@ describe('shared crosshair and shared tooltip between panels', () => {
       expect(band().style.display).toBe('none');
     });
 
-    it('ends the range at a release that the chart does not see, and publishes no range of the brush after it', async () => {
+    it.each([
+      ['a release that the chart does not see', 'pointerup'],
+      ['a cancelled pointer', 'pointercancel'],
+      ['a switch to another window', 'blur'],
+    ])('ends the range at %s, then shares no range of that drag, but the range of the next one', async (_, type) => {
       const { chart, selections } = await renderSynced(DashboardCursorSync.Crosshair);
       const [x1, y] = pointOf(chart, times[0], 20);
       const [x2] = pointOf(chart, times[1], 20);
       const [x3] = pointOf(chart, times[2], 20);
       await press(chart, x1, x2, y);
-      await releaseOutside();
+      expect(selections.at(-1)).toEqual(rangeOf(chart, x1, x2));
+      await dispatchOnWindow(type);
       expect(selections.at(-1)).toBeNull();
       const count = selections.length;
 
       await dispatch(chart, 'mousemove', x3, y);
+      await dispatch(chart, 'mouseup', x3, y);
       expect(selections).toHaveLength(count);
+
+      await press(chart, x1, x3, y);
+      expect(selections.at(-1)).toEqual(rangeOf(chart, x1, x3));
+    });
+
+    it('keeps the range when an element of the page loses the focus', async () => {
+      const { chart, selections } = await renderSynced(DashboardCursorSync.Crosshair);
+      const [x1, y] = pointOf(chart, times[0], 20);
+      const [x2] = pointOf(chart, times[1], 20);
+      const [x3] = pointOf(chart, times[2], 20);
+      const input = document.body.appendChild(document.createElement('input'));
+      input.focus();
+      await press(chart, x1, x2, y);
+      input.blur();
+      input.remove();
+      await dispatch(chart, 'mousemove', x3, y);
+
+      expect(selections.at(-1)).toEqual(rangeOf(chart, x1, x3));
+      expect(selections).not.toContain(null);
+    });
+
+    it('removes its listeners for the end of a drag from the window', async () => {
+      const add = jest.spyOn(window, 'addEventListener');
+      const remove = jest.spyOn(window, 'removeEventListener');
+      const ends = ['pointerup', 'pointercancel', 'blur'];
+      const endsOf = (calls: unknown[][]) => calls.filter(([type]) => ends.includes(String(type)));
+      const { unmount } = await renderSynced(DashboardCursorSync.Crosshair);
+      const added = endsOf(add.mock.calls);
+      unmount();
+      const removed = endsOf(remove.mock.calls);
+      add.mockRestore();
+      remove.mockRestore();
+
+      expect(added.map(([type]) => type)).toEqual(expect.arrayContaining(ends));
+      expect(removed).toHaveLength(added.length);
+      expect(removed).toEqual(expect.arrayContaining(added));
     });
 
     it('removes the line and the band of another panel when the panel gets a new event bus', async () => {

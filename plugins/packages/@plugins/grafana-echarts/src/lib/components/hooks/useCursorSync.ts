@@ -211,6 +211,8 @@ export function useCursorSync(
         latest.current.tooltip.hideSynced();
       }
     };
+    // A cancelled pointer and a switch to another window can give no release, so they also end the range.
+    // https://developer.mozilla.org/en-US/docs/Web/API/Element/pointercancel_event
     let pressed = false;
     const onPress = () => {
       pressed = true;
@@ -232,6 +234,10 @@ export function useCursorSync(
     container.addEventListener('touchcancel', onTouchEnd, true);
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('pointerup', onRelease, true);
+    window.addEventListener('pointercancel', onRelease, true);
+    // Not in the capture phase: the window also gets the blur of each element there, which is no switch of the window.
+    // https://developer.mozilla.org/en-US/docs/Web/API/Window/blur_event
+    window.addEventListener('blur', onRelease);
     return () => {
       if (!chart.isDisposed()) {
         zr.off('mousemove', onMove);
@@ -244,6 +250,8 @@ export function useCursorSync(
       container.removeEventListener('touchcancel', onTouchEnd, true);
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('pointerup', onRelease, true);
+      window.removeEventListener('pointercancel', onRelease, true);
+      window.removeEventListener('blur', onRelease);
       cursorSync.dispose();
       connection.current = null;
       hide();
