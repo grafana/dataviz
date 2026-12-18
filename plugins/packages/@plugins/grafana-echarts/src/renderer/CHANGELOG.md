@@ -1,5 +1,48 @@
 # Changelog
 
+## [0.29.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.28.0...grafana-echarts-renderer/v0.29.0) (2026-12-18)
+
+
+### 🎉 Features
+
+* **boxplot:** calculate the five values from raw values ([#1000](https://github.com/grafana/dataviz/issues/1000)) ([4e28d6c](https://github.com/grafana/dataviz/commit/4e28d6ca7808517e12c5582b5fabb5d43f682be4))
+* **boxplot:** outlier points and a mean marker ([#1069](https://github.com/grafana/dataviz/issues/1069)) ([98a2be9](https://github.com/grafana/dataviz/commit/98a2be9170d0f5a55f7fcd975667fe84258717ae))
+* **echarts:** add the Group width option to the cartesian panel ([#973](https://github.com/grafana/dataviz/issues/973)) ([fdf65ba](https://github.com/grafana/dataviz/commit/fdf65baedc3791e8eb112fa6f9ee0c7bf9934494))
+* **echarts:** add the X Axis field picker to the cartesian bar panel ([#966](https://github.com/grafana/dataviz/issues/966)) ([369e35a](https://github.com/grafana/dataviz/commit/369e35af0f5fd2d7a7ab1e8638667792be8f340e))
+* **echarts:** align the plots of the panels in a dashboard column ([#998](https://github.com/grafana/dataviz/issues/998)) ([07b96c5](https://github.com/grafana/dataviz/commit/07b96c5600ed05be0b806d3bb8cc5b38e9a7958d))
+* **echarts:** horizontal line for the shared crosshair ([eb431a0](https://github.com/grafana/dataviz/commit/eb431a0cf3342461a3bf7256b95887aeafb9aba7))
+* **echarts:** horizontal line of the shared crosshair ([0b9dd8c](https://github.com/grafana/dataviz/commit/0b9dd8c1d305e173801c2eb9bc637741f67d2515))
+* **echarts:** pan a y axis with a drag of its labels ([#994](https://github.com/grafana/dataviz/issues/994)) ([d940708](https://github.com/grafana/dataviz/commit/d940708ed5eae5799ffa6da32817a8fa928f90d2))
+* **echarts:** shared crosshair and shared tooltip between panels ([#893](https://github.com/grafana/dataviz/issues/893)) ([b199751](https://github.com/grafana/dataviz/commit/b19975185ab55d411d74aaa205be9d1a1c5f215d))
+* **echarts:** shared crosshair for State timeline, Status history and Stream ([6e90de7](https://github.com/grafana/dataviz/commit/6e90de73fc5d60fac87704e35c00be5c48e48dcb))
+* **echarts:** shared crosshair for State timeline, Status history and Stream ([3992c4b](https://github.com/grafana/dataviz/commit/3992c4bb7e0999ea7a8df98a694751e3ff25a3ca))
+* **heatmap:** exemplars like core Heatmap ([4399b15](https://github.com/grafana/dataviz/commit/4399b156c3a0c72f2a9f94b09741b205ade2b11c))
+* **histogram:** draw Gradient mode Scheme on the count axis ([#1060](https://github.com/grafana/dataviz/issues/1060)) ([3d45583](https://github.com/grafana/dataviz/commit/3d4558362f59781b7fc488383e7cbdf2ecf5e9ec))
+* **renderer:** write the presets of each chart to chart-options.json ([e37fbee](https://github.com/grafana/dataviz/commit/e37fbee9b7cea9ffe7c1215af34253ff6fac6ac3))
+* **renderer:** write the presets of each chart to chart-options.json ([#748](https://github.com/grafana/dataviz/issues/748)) ([e45f041](https://github.com/grafana/dataviz/commit/e45f04176845d8277aa013ed570e9b8a2fd868d7))
+* **timeline:** page size option (pagination) for State timeline and Status history ([#1070](https://github.com/grafana/dataviz/issues/1070)) ([e91c32a](https://github.com/grafana/dataviz/commit/e91c32a0331bcfc2a82cd4682b3ec8e3eb1151ac))
+
+
+### 🐛 Bug Fixes
+
+* **cursor-sync:** clear the pointer after a touch ends ([#1077](https://github.com/grafana/dataviz/issues/1077)) ([4f215a1](https://github.com/grafana/dataviz/commit/4f215a12d304ff5fec38640ff7bdf39ed8ef010b))
+* **echarts:** hold the synced line only while core is locked ([dba2c72](https://github.com/grafana/dataviz/commit/dba2c72a5ffbe871fea8c064224ba60ee99fa8b9))
+* **heatmap:** ignore Y min and max on bucket rows ([570546f](https://github.com/grafana/dataviz/commit/570546f5c50df283e71e9750f58291409778f06c))
+* **heatmap:** ignore Y min and max on bucket rows ([abe32a4](https://github.com/grafana/dataviz/commit/abe32a4c8f66cb050005d49d1434e31b6b6ebe8b))
+* **heatmap:** keep the bucket row options off the Y axis range ([430f81d](https://github.com/grafana/dataviz/commit/430f81ddf3262dc40f596c7b30a8843442a04791))
+* **histogram:** keep the interval ticks for large x values, and add a canvas test for a bucket offset ([b7924aa](https://github.com/grafana/dataviz/commit/b7924aaa2755fd4655bfc805ac1d495850bad895))
+* **histogram:** pad the count axis above the highest bar, as core ([#1061](https://github.com/grafana/dataviz/issues/1061)) ([10a1f54](https://github.com/grafana/dataviz/commit/10a1f543d3a6c274cde2b9ba4255b65af796b76f))
+* **histogram:** x ticks on multiples of the bucket size with a bucket offset ([fccb062](https://github.com/grafana/dataviz/commit/fccb062c6e8a364cf54e537275c952e16dc34467))
+* **histogram:** x ticks on multiples of the bucket size with a bucket offset ([#1002](https://github.com/grafana/dataviz/issues/1002)) ([b10cc06](https://github.com/grafana/dataviz/commit/b10cc06d461b8569a10aea5d206a26909caf7863))
+* **legend:** draw a right legend inline when it moves below the plot ([#1075](https://github.com/grafana/dataviz/issues/1075)) ([16807c7](https://github.com/grafana/dataviz/commit/16807c767e48111547cb3f84442c75ef8869549e))
+* **packaging:** keep the renderer off @grafana/ui 13.4 ([7d36519](https://github.com/grafana/dataviz/commit/7d365192ee21850dc55b2eeee108efa2aa7d0a7c))
+* **packaging:** keep the table off @grafana/ui 13.4 ([48177e1](https://github.com/grafana/dataviz/commit/48177e1fa6588dcd1d2a847a1429820381bb4bbe))
+* **packaging:** stop the peer ranges accepting @grafana/ui 13.4 ([4d959cf](https://github.com/grafana/dataviz/commit/4d959cf208717966c1affcb5e4643bd43f995afb))
+* **renderer:** leave out a preset that needs a hidden option, and test the preset guards ([#748](https://github.com/grafana/dataviz/issues/748)) ([a76ea05](https://github.com/grafana/dataviz/commit/a76ea05211d85ac668b41bfda93569964814e827))
+* **renderer:** read the peer ranges with semver.satisfies ([112b2d9](https://github.com/grafana/dataviz/commit/112b2d9aec679cda51f2254d121da52fb0baccd4))
+* **stream:** resolve theme river tooltip from pointer time ([be7ae49](https://github.com/grafana/dataviz/commit/be7ae49e2afdfa97c81b0b14855211476eeb8bda))
+* **stream:** resolve theme river tooltip from pointer time ([73f2aa0](https://github.com/grafana/dataviz/commit/73f2aa0ff954754bc903d54e1d549527801c0c1a)), closes [#969](https://github.com/grafana/dataviz/issues/969)
+
 ## [0.28.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.27.0...grafana-echarts-renderer/v0.28.0) (2026-12-16)
 
 
