@@ -55,6 +55,7 @@ import {
 import {
   type SyncedTooltip,
   type TooltipFieldResolver,
+  type TooltipModelOptions,
   type TooltipSink,
   type TooltipValueFormatterResolver,
 } from 'lib/echarts/tooltip/types';
@@ -548,6 +549,12 @@ export interface ChartModule {
    * footer.
    */
   getTooltipFieldResolver?(ctx: ChartContext): TooltipFieldResolver;
+
+  /**
+   * The tooltip header of a hovered item on an x axis that is not a time axis, or nothing when the header
+   * is the label of the axis. The cartesian family gives the X value of a scatter point on a number x axis.
+   */
+  getTooltipHeaderFormatter?(ctx: ChartContext): TooltipModelOptions['formatHeader'];
 
   /**
    * Labels for the dimensions a multi-value series packs into one item, so the

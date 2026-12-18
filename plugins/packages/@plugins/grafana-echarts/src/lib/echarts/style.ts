@@ -41,21 +41,31 @@ const PALETTE_FIELD_TYPES = new Set<FieldType>([FieldType.number, FieldType.bool
  * (`setClassicPaletteIdxs` in `public/app/plugins/panel/timeseries/utils.ts`).
  * The label columns that come before the field are subtracted from its index, so
  * the result is the same after hidden value fields are removed from `frames`.
+ *
+ * With `numberX`, the first number field of each frame is the X field of a scatter
+ * on a number x axis. It draws no series, so it is subtracted too, as core XY chart.
  */
-export function getCartesianSeriesColor(field: Field, frames: DataFrame[], theme: GrafanaTheme2): string {
+export function getCartesianSeriesColor(
+  field: Field,
+  frames: DataFrame[],
+  theme: GrafanaTheme2,
+  numberX = false
+): string {
   const seriesIndex = field.state?.seriesIndex;
   if (seriesIndex == null) {
     return getSeriesColor(field, theme);
   }
   let skipped = 0;
   for (const frame of frames) {
+    const xField = numberX ? frame.fields.find((other) => other.type === FieldType.number) : undefined;
     for (const other of frame.fields) {
       if (other === field) {
         const state = { ...field.state, seriesIndex: Math.max(0, seriesIndex - skipped) };
         return getSeriesColor({ ...field, state }, theme);
       }
+      const isLabel = other.type !== FieldType.time && !PALETTE_FIELD_TYPES.has(other.type);
       // A field with no `seriesIndex` took no palette slot: the "X Axis" field that was a time field (`applyXField`).
-      if (other.type !== FieldType.time && !PALETTE_FIELD_TYPES.has(other.type) && other.state?.seriesIndex != null) {
+      if ((isLabel || other === xField) && other.state?.seriesIndex != null) {
         skipped++;
       }
     }
