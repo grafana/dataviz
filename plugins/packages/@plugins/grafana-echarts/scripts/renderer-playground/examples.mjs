@@ -1,57 +1,43 @@
 export const cases = [
-  ['Service traffic', 'Requests per second', 'reqps', ['Search', 'Catalog', 'Checkout']],
-  ['Latency spike', 'Checkout latency', 'ms', ['p50', 'p95', 'p99']],
-  ['CPU saturation', 'CPU utilization', 'percent', ['Worker 01', 'Worker 02', 'Worker 03', 'Worker 04']],
-  ['Missing samples', 'Sensor temperature', 'celsius', ['North', 'South']],
-  ['Empty result', 'Waiting for telemetry', 'short', []],
-  ['Bar · Regional orders', 'Orders by region', 'short', [], 'bar'],
-  ['Scatter · Request latency', 'Response samples', 'ms', ['API', 'Edge'], 'scatter'],
-  ['Effect scatter · Events', 'Settlement events', 'short', ['Events'], 'effectScatter'],
-  ['Histogram · Duration', 'Response time distribution', 'ms', [], 'histogram'],
-  ['Candlestick · OHLC', 'Price by minute', 'short', [], 'candlestick'],
-  ['Box plot · Distribution', 'Latency by service', 'ms', [], 'boxplot'],
-  ['Pie · Orders by channel', 'Orders by channel', 'short', [], 'pie'],
-  ['Donut · Orders by channel', 'Orders by channel', 'short', [], 'donut'],
-  ['Funnel · Conversion stages', 'Conversion stages', 'short', [], 'funnel'],
-  ['Treemap · Regional traffic', 'Regional traffic', 'short', [], 'treemap'],
-  ['Sunburst · Regional traffic', 'Regional traffic', 'short', [], 'sunburst'],
-  ['Flame graph · CPU samples', 'CPU samples', 'short', [], 'flamegraph'],
-  ['Radar · Service scores', 'Service scores', 'short', [], 'radar'],
-  ['Parallel coordinates · Service scores', 'Service scores', 'short', [], 'parallel'],
-  ['Node graph · Dependencies', 'Dependencies', 'short', [], 'graph'],
-  ['Sankey · Traffic flows', 'Traffic flows', 'short', [], 'sankey'],
-  ['Chord · Traffic flows', 'Traffic flows', 'short', [], 'chord'],
-  ['Heatmap · Latency buckets', 'Latency buckets', 'short', ['10', '20', '30', '40', '50'], 'heatmap'],
-  ['Matrix · Service scores', 'Service scores', 'short', [], 'matrix'],
-  ['Map · Edge locations', 'Edge locations', 'short', [], 'map'],
-  ['Streamgraph · Service traffic', 'Service traffic', 'short', ['Search', 'Shop', 'Docs'], 'streamgraph'],
-  ['Bubble · Service traffic', 'Service traffic', 'short', ['Search', 'Shop', 'Docs'], 'bubble'],
-  ['Gauge · Cache hit rate', 'Cache hit rate', 'percent', ['Cache'], 'gauge'],
-  ['Stat · Throughput', 'Throughput', 'short', ['Requests'], 'stat'],
-  ['State timeline · Deployments', 'Deployments', 'short', [], 'stateTimeline'],
-  ['Status history · Health checks', 'Health checks', 'short', [], 'statusHistory'],
-  ['Grafana · TestData', 'Live random walks', 'short', []],
+  ['Service traffic', 'reqps', ['Search', 'Catalog', 'Checkout']],
+  ['Latency spike', 'ms', ['p50', 'p95', 'p99']],
+  ['CPU saturation', 'percent', ['Worker 01', 'Worker 02', 'Worker 03', 'Worker 04']],
+  ['Missing samples', 'celsius', ['North', 'South']],
+  ['Empty result', 'short', []],
+  ['Bar · Regional orders', 'short', [], 'bar'],
+  ['Scatter · Request latency', 'ms', ['API', 'Edge'], 'scatter'],
+  ['Effect scatter · Events', 'short', ['Events'], 'effectScatter'],
+  ['Histogram · Duration', 'ms', [], 'histogram'],
+  ['Candlestick · OHLC', 'short', [], 'candlestick'],
+  ['Box plot · Distribution', 'ms', [], 'boxplot'],
+  ['Pie · Orders by channel', 'short', [], 'pie'],
+  ['Donut · Orders by channel', 'short', [], 'donut'],
+  ['Funnel · Conversion stages', 'short', [], 'funnel'],
+  ['Treemap · Regional traffic', 'short', [], 'treemap'],
+  ['Sunburst · Regional traffic', 'short', [], 'sunburst'],
+  ['Flame graph · CPU samples', 'short', [], 'flamegraph'],
+  ['Radar · Service scores', 'short', [], 'radar'],
+  ['Parallel coordinates · Service scores', 'short', [], 'parallel'],
+  ['Node graph · Dependencies', 'short', [], 'graph'],
+  ['Sankey · Traffic flows', 'short', [], 'sankey'],
+  ['Chord · Traffic flows', 'short', [], 'chord'],
+  ['Heatmap · Latency buckets', 'short', ['10', '20', '30', '40', '50'], 'heatmap'],
+  ['Matrix · Service scores', 'short', [], 'matrix'],
+  ['Map · Edge locations', 'short', [], 'map'],
+  ['Streamgraph · Service traffic', 'short', ['Search', 'Shop', 'Docs'], 'streamgraph'],
+  ['Bubble · Service traffic', 'short', ['Search', 'Shop', 'Docs'], 'bubble'],
+  ['Gauge · Cache hit rate', 'percent', ['Cache'], 'gauge'],
+  ['Stat · Throughput', 'short', ['Requests'], 'stat'],
+  ['State timeline · Deployments', 'short', [], 'stateTimeline'],
+  ['Status history · Health checks', 'short', [], 'statusHistory'],
+  ['Grafana · TestData', 'short', []],
 ];
 export const live = cases.length - 1;
 export function resource(i) {
-  const [, title, unit, names] = cases[i];
   return {
     apiVersion: 'visualization.grafana.app/v0alpha0',
     kind: 'Visualization',
-    metadata: { name: 'demo-' + i },
-    spec: {
-      vizType: cases[i][4] || 'line',
-      title,
-      legend: cases[i][4]
-        ? { displayMode: 'list', placement: 'bottom' }
-        : { displayMode: 'table', placement: 'bottom', calcs: ['mean', 'max'] },
-      tooltip: { mode: 'multi' },
-      fieldConfig: {
-        defaults: { unit, decimals: 1, ...(i === 2 || cases[i][4] === 'gauge' ? { min: 0, max: 100 } : {}) },
-        overrides:
-          i === 1 ? [{ matcher: { id: 'byName', options: names[2] }, properties: [{ id: 'decimals', value: 2 }] }] : [],
-      },
-    },
+    spec: { vizType: cases[i][3] ?? 'line' },
   };
 }
 export function snapshot(i) {
@@ -59,12 +45,13 @@ export function snapshot(i) {
     from = to - 3600000;
   const ticks = Array.from({ length: 121 }, (_, n) => from + n * 30000);
   const fields = [{ name: 'Time', type: 'time', config: {}, values: ticks }];
-  cases[i][3].forEach((name, j) => {
+  const [, unit, names, kind] = cases[i];
+  names.forEach((name, j) => {
     const values = ticks.map((_, n) => {
       const wave = Math.sin(n / 7 + j * 1.6),
         noise = Math.cos(5 * n + j) * 1.7,
         peak = Math.exp(-(((n - 76) / 6) ** 2));
-      if (cases[i][4] === 'heatmap') {
+      if (kind === 'heatmap') {
         return Math.round(130 * Math.exp(-((j - 1.3 - peak * 2 - wave * 0.4) ** 2)) + Math.abs(noise));
       }
       if (i === 1) {
@@ -80,7 +67,6 @@ export function snapshot(i) {
     });
     fields.push({ name, type: 'number', config: {}, values });
   });
-  const kind = cases[i][4];
   const column = (name, values, type = 'number') => ({ name, type, config: {}, values });
   const labels = (name, values) => column(name, values, 'string');
   if (['pie', 'donut', 'funnel'].includes(kind)) {
@@ -198,6 +184,11 @@ export function snapshot(i) {
   } else if (kind === 'effectScatter' || kind === 'bubble') {
     for (const f of fields) {
       f.values = f.values.filter((_, n) => n % 10 === 0);
+    }
+  }
+  for (const field of fields) {
+    if (field.type === 'number' && unit !== 'short') {
+      field.config = unit === 'percent' ? { unit, min: 0, max: 100 } : { unit };
     }
   }
   return {

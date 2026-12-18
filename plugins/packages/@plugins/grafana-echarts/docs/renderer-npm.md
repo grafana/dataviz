@@ -64,15 +64,7 @@ document.body.append(container);
 const resource = {
   apiVersion: 'visualization.grafana.app/v0alpha0',
   kind: 'Visualization',
-  metadata: { name: 'service-traffic' },
-  spec: {
-    vizType: 'line',
-    title: 'Requests per second',
-    legend: { displayMode: 'table', placement: 'right', calcs: ['mean'] },
-    tooltip: { mode: 'multi' },
-    fieldConfig: { defaults: { unit: 'reqps' }, overrides: [] },
-    targets: [{ refId: 'A' }],
-  },
+  spec: { vizType: 'line' },
 };
 
 // Supply a fresh snapshot for each query run.
@@ -80,7 +72,6 @@ const to = Date.now();
 const from = to - 5 * 60_000;
 const times = Array.from({ length: 6 }, (_, i) => from + i * 60_000);
 const frame = {
-  refId: 'A',
   length: times.length,
   fields: [
     { name: 'Time', type: 'time', config: {}, values: times },
@@ -95,7 +86,7 @@ const context = {
   capturedAt: to,
   data: [frame],
 };
-const chart = render(container, resource, context, { onState: console.log });
+const chart = render(container, resource, context);
 ```
 
 Pass `{ timeRange: { from, to }, capturedAt, data }` as the context.

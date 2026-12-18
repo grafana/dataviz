@@ -43,7 +43,7 @@ function sample(node, key) {
     return resource(idx).spec;
   }
   if (key === 'fieldConfig') {
-    return { defaults: { unit: 'ms' }, overrides: [] };
+    return { defaults: { unit: 'ms' } };
   }
   if (key === 'calcs') {
     return ['mean'];

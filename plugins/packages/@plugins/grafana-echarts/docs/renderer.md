@@ -82,7 +82,7 @@ Select an example. Edit `spec.vizType` in CodeMirror. Press Ctrl+Space for sugge
 from the package declarations. The preview keeps the last valid chart while you edit.
 Use **View context** to inspect the frames. Drafts last until the page reloads.
 
-Eleven examples run offline. **Grafana · TestData** sends three random walk queries
+31 examples run offline. **Grafana · TestData** sends three random walk queries
 to the first TestData datasource at <http://127.0.0.1:3010>. It needs anonymous
 access. Only this example contacts Grafana. To change the ports, run
 `PORT=4177 GRAFANA_URL=http://127.0.0.1:3000 pnpm playground`.
