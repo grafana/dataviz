@@ -32,26 +32,73 @@ export const marks = {
   bubble: { point: { maxSize: 'streamBubbleMaxSize' } },
 };
 
+const valueAxis = {
+  placement: 'custom.axisPlacement',
+  label: 'custom.axisLabel',
+  width: 'custom.axisWidth',
+  gridShow: 'custom.axisGridShow',
+  colorMode: 'custom.axisColorMode',
+  borderShow: 'custom.axisBorderShow',
+};
+const cartesian = {
+  'axes.x': { tickRotate: 'xTickRotate', tickLabelSpacing: 'xTickLabelSpacing' },
+  'axes.y': valueAxis,
+  'scales.y': {
+    type: 'custom.scaleDistribution.type',
+    log: 'custom.scaleDistribution.log',
+    centeredZero: 'custom.axisCenteredZero',
+    softMin: 'custom.axisSoftMin',
+    softMax: 'custom.axisSoftMax',
+  },
+};
+const heatmap = {
+  'axes.y': { unit: 'yAxis.unit', decimals: 'yAxis.decimals', reverse: 'yAxis.reverse' },
+  'scales.y': {
+    min: 'yAxis.min',
+    max: 'yAxis.max',
+    type: 'rowsFrame.yBucketScale.type',
+    log: 'rowsFrame.yBucketScale.log',
+  },
+  'scales.color': { placement: 'heatmapColorScale.placement' },
+};
+for (const type of ['line', 'bar', 'scatter', 'effectScatter', 'candlestick', 'boxplot']) {
+  marks[type] = { ...marks[type], ...cartesian };
+}
+// Histogram bucket bounds determine the scale and the count axis starts at zero.
+Object.assign(marks.histogram, {
+  'axes.x': { tickRotate: 'xTickRotate' },
+  'axes.y': valueAxis,
+  'scales.y': { softMax: 'custom.axisSoftMax' },
+});
+marks.heatmap = heatmap;
+marks.matrix = { 'scales.color': heatmap['scales.color'] };
+
 export function lowerSettings(vizType, groups, fieldConfig) {
   const options = {};
   const custom = {};
   const styles = marks[vizType];
   for (const [group, values] of Object.entries(groups ?? {})) {
-    if (!styles?.[group]) {
+    if (!styles?.[group] && group !== 'axes' && group !== 'scales') {
       Object.assign(options, values);
     }
   }
   // Apply marks after panel settings so sibling paths such as performance.downsampling survive.
   for (const [group, paths] of Object.entries(styles ?? {})) {
-    for (const [key, value] of Object.entries(groups?.[group] ?? {})) {
-      const [root, child] = paths[key].split('.');
-      if (root === 'custom') {
-        custom[child] = value;
-      } else if (child) {
-        options[root] = { ...options[root], [child]: value };
-      } else {
-        options[root] = root === 'barWidthFactor' ? value / 100 : value;
+    const settings = group.split('.').reduce((node, part) => node?.[part], groups);
+    for (const [key, value] of Object.entries(settings ?? {})) {
+      const path = paths[key].split('.');
+      let target = options;
+      if (path[0] === 'custom') {
+        target = custom;
+        path.shift();
       }
+      const name = path.pop();
+      for (const part of path) {
+        // Panel settings may share this branch with the caller's input.
+        target[part] = { ...target[part] };
+        target = target[part];
+      }
+      target[name] = name === 'barWidthFactor' ? value / 100 : value;
     }
   }
   if (Object.keys(custom).length) {

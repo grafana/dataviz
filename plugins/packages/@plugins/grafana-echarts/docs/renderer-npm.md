@@ -142,9 +142,35 @@ For example, both pie and donut use the same family settings. Change just
 
 The build uses the same catalog as `chart-options.json` to generate TypeScript
 types and validators. Each chart accepts only its own settings within a family.
-For example, `bucketCount` belongs to histograms. Flame graphs have no catalog
-entry yet. When changing charts, remove incompatible settings before rendering.
+For example, `bucketCount` belongs to histograms. Flame graphs share hierarchy legend and tooltip settings. When changing charts, remove incompatible settings before rendering.
 The playground keeps the last valid chart visible while you edit.
+
+### Axes, scales and visibility
+
+Set tick and label styling under `options.axes` and numeric ranges and distributions under `options.scales`. For example, use this `spec` with the line example to draw a right-hand log axis and turn off the whole legend and tooltip.
+
+```json
+{
+  "vizType": "line",
+  "options": {
+    "axes": { "y": { "placement": "right", "label": "Requests" } },
+    "scales": { "y": { "type": "log", "log": 10 } }
+  },
+  "legend": { "showLegend": false },
+  "tooltip": { "mode": "none" }
+}
+```
+
+Move Cartesian `xTickRotate` and `xTickLabelSpacing` to `options.axes.x.tickRotate` and `options.axes.x.tickLabelSpacing`. Log bases can be 2 or 10. Histograms support only `softMax` on the count scale. Heatmaps and matrices can hide the color scale with `options.scales.color.placement` set to `"none"`.
+
+For individual series, add a rule to `fieldConfig.overrides`. Only overrides accept `custom.hideFrom`. Set any of `viz`, `legend` and `tooltip` independently. This rule hides Search from the legend while keeping its line visible.
+
+```json
+{
+  "matcher": { "id": "byName", "options": "Search" },
+  "properties": [{ "id": "custom.hideFrom", "value": { "legend": true } }]
+}
+```
 
 ## Standalone
 

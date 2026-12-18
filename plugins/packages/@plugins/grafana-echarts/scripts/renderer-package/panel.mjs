@@ -1,5 +1,5 @@
 import { lowerSettings } from './marks.mjs';
-import { validatorFor } from './options.mjs';
+import { supportsVisibility, validatorFor } from './options.mjs';
 
 // v0alpha0 is a closed preview. Reject unknown choices instead of drawing a different chart.
 function check(value, shape, path) {
@@ -36,6 +36,13 @@ function override(rule) {
     text(rule.matcher.options) &&
     rule.properties?.every((property) => {
       check(property, { id: text, value: () => true }, 'property');
+      if (property.id === 'custom.hideFrom') {
+        const flag = (value) => typeof value === 'boolean';
+        return (
+          check(property.value, { viz: flag, legend: flag, tooltip: flag }, 'custom.hideFrom') &&
+          Object.keys(property.value).length > 0
+        );
+      }
       if (property.id === 'displayName') {
         return text(property.value);
       }
@@ -119,12 +126,22 @@ export function resolvePanel(spec) {
   ) {
     throw new TypeError(`Unsupported fieldConfig.noValue for ${vizType}`);
   }
+  if (
+    !supportsVisibility(vizType) &&
+    fieldConfig?.overrides?.some((rule) => rule.properties.some((property) => property.id === 'custom.hideFrom'))
+  ) {
+    throw new TypeError(`Unsupported custom.hideFrom for ${vizType}`);
+  }
   const validate = validatorFor(vizType);
   if (!validate(settings)) {
     const error = validate.errors[0];
     const key = error.params.additionalProperty;
     const path = error.instancePath.replaceAll('/', '.') + (key ? '.' + key : '');
     throw new TypeError(`Unsupported spec${path} for ${vizType}: ${error.message}`);
+  }
+  const scale = settings.options?.scales?.y;
+  if (scale?.log !== undefined && scale.type !== 'log') {
+    throw new TypeError('options.scales.y.log requires type "log"');
   }
   const { type, options: defaults } = panels[vizType];
   const { options: groups, layout, rowFill, showValue, ...shared } = settings;

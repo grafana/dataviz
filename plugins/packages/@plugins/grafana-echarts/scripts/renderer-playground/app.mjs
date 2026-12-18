@@ -66,6 +66,9 @@ function sample(node, key) {
   if (key === 'color' && node.props?.fixedColor) {
     return { mode: 'fixed', fixedColor: '#5794F2' };
   }
+  if (key === 'custom.hideFrom') {
+    return { legend: true };
+  }
   if (key === 'thresholds' && node.props?.steps) {
     return {
       mode: 'absolute',

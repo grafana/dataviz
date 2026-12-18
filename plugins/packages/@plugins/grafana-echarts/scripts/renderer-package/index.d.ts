@@ -1,4 +1,4 @@
-import type { ChartSettings, FieldDefaults } from './chart-settings.js';
+import type { ChartSettings, FieldDefaults, VisibilityChart } from './chart-settings.js';
 import type { DataFrame } from '@grafana/data';
 import type { Notice, RenderHandle as ContractHandle, RenderOptions } from './renderer.js';
 
@@ -20,12 +20,19 @@ export type {
 } from './renderer.js';
 
 // A literal label belongs to the matched series only.
-type OverrideFields = FieldDefaults & { displayName: string };
+type OverrideFields = FieldDefaults & {
+  displayName: string;
+  'custom.hideFrom': { viz?: boolean; legend?: boolean; tooltip?: boolean };
+};
 type FieldProperty = {
   [K in keyof OverrideFields]-?: { id: K; value: Required<OverrideFields>[K] };
 }[keyof OverrideFields];
 
 type RelationChart = 'graph' | 'sankey' | 'chord';
+type PropertyFor<K> = Exclude<
+  FieldProperty,
+  { id: (K extends RelationChart ? 'noValue' : never) | (K extends VisibilityChart ? never : 'custom.hideFrom') }
+>;
 interface Presentation<K = string> {
   title?: string;
   targets?: Array<{ refId: string }>;
@@ -33,7 +40,7 @@ interface Presentation<K = string> {
     defaults?: K extends RelationChart ? Omit<FieldDefaults, 'noValue'> : FieldDefaults;
     overrides?: Array<{
       matcher: { id: 'byName'; options: string };
-      properties: Array<K extends RelationChart ? Exclude<FieldProperty, { id: 'noValue' }> : FieldProperty>;
+      properties: Array<PropertyFor<K>>;
     }>;
   };
 }

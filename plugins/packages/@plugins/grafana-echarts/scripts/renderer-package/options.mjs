@@ -27,6 +27,7 @@ const families = {
   statusHistory: 'timeline',
 };
 const aliases = {
+  flamegraph: 'sunburst',
   line: 'timeseries',
   scatter: 'timeseries',
   effectScatter: 'timeseries',
@@ -93,23 +94,26 @@ for (const key of ['unit', 'decimals', 'min', 'max', 'color', 'thresholds', 'fie
   }
 }
 
+export function supportsVisibility(type) {
+  return charts[aliases[type] ?? type]?.fieldConfig.some((item) => item.path === 'custom.hideFrom');
+}
+
 export function optionSchema(vizType) {
   const root = group();
-  // Flame graph has no catalog row. Do not borrow treemap-only controls.
-  if (vizType === 'flamegraph') {
-    return root;
-  }
   const chart = charts[aliases[vizType] ?? vizType];
   const stylePaths = new Set();
   for (const [mark, settings] of Object.entries(marks[vizType] ?? {})) {
     const fields = group();
     for (const [key, path] of Object.entries(settings)) {
-      stylePaths.add(path);
       const catalog = path.startsWith('custom.') ? chart.fieldConfig : chart.options;
       // Histograms draw bars in bucket coordinates and share the bar width scale.
       const source = vizType === 'histogram' && path === 'barWidth' ? charts.barchart.options : catalog;
-      const entry = source.find((item) => item.path === path);
-      const value = { ...entry.schema, description: entry.description, default: entry.default };
+      const entry = source.find((item) => item.path === path || path.startsWith(item.path + '.'));
+      stylePaths.add(entry.path);
+      const part = path.slice(entry.path.length + 1);
+      const value = part
+        ? { ...entry.schema.properties[part], description: entry.description, default: entry.default?.[part] }
+        : { ...entry.schema, description: entry.description, default: entry.default };
       if (path === 'barWidthFactor') {
         value.minimum *= 100;
         value.maximum *= 100;
@@ -121,9 +125,23 @@ export function optionSchema(vizType) {
       fields.properties[key] = value;
     }
     root.properties.options ??= group();
-    root.properties.options.properties[mark] = fields;
+    const [groupKey, axis] = mark.split('.');
+    const groups = root.properties.options.properties;
+    if (axis) {
+      groups[groupKey] ??= group();
+      groups[groupKey].properties[axis] = fields;
+    } else {
+      groups[groupKey] = fields;
+    }
   }
   for (const { path, schema, description, default: initial } of chart.options) {
+    // Flame graphs share hierarchy controls. Matrix cells use category axes.
+    if (vizType === 'flamegraph' && !path.startsWith('legend.') && !path.startsWith('tooltip.')) {
+      continue;
+    }
+    if (vizType === 'matrix' && (path.startsWith('yAxis.') || path.startsWith('rowsFrame.'))) {
+      continue;
+    }
     // The Cartesian catalog includes styles for other series in a mixed panel.
     if (stylePaths.has(path) || (families[vizType] === 'cartesian' && cartesianStyles.has(path))) {
       continue;
@@ -173,6 +191,10 @@ export function validatorModule(names) {
     throw Error('Panel validators must run without Node dependencies');
   }
   return (
-    code + '\nconst validators = {' + names.join(',') + '};\nexport const validatorFor = type => validators[type];\n'
+    code +
+    `\nexport const supportsVisibility = type => ${JSON.stringify(names.filter(supportsVisibility))}.includes(type);\n` +
+    '\nconst validators = {' +
+    names.join(',') +
+    '};\nexport const validatorFor = type => validators[type];\n'
   );
 }

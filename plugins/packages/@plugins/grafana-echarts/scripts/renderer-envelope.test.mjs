@@ -453,3 +453,57 @@ test('standard mappings, per-field ranges and missing values work as defaults or
     }
   }
 });
+
+test('resolve axes, scales and whole-chart visibility alongside field overrides', () => {
+  const render = withEnvelope((_, { panel }) => panel);
+  const resolve = (spec) => render(null, { ...resource, spec }, context);
+  const visibility = (value) => ({
+    overrides: [{ matcher: { id: 'byName', options: 'Search' }, properties: [{ id: 'custom.hideFrom', value }] }],
+  });
+  const fieldConfig = { defaults: { unit: 'ms' }, ...visibility({ legend: true }) };
+  const spec = {
+    vizType: 'line',
+    fieldConfig,
+    options: {
+      axes: { x: { tickRotate: 30 }, y: { placement: 'right', label: 'Latency' } },
+      scales: { y: { type: 'log', log: 10 } },
+    },
+    legend: { showLegend: false },
+    tooltip: { mode: 'none' },
+  };
+  const before = structuredClone(spec);
+  const panel = resolve(spec);
+  assert.deepEqual(panel.options, { seriesType: 'line', xTickRotate: 30, legend: spec.legend, tooltip: spec.tooltip });
+  assert.deepEqual(panel.fieldConfig, {
+    overrides: fieldConfig.overrides,
+    defaults: {
+      unit: 'ms',
+      custom: { axisPlacement: 'right', axisLabel: 'Latency', scaleDistribution: { type: 'log', log: 10 } },
+    },
+  });
+  assert.deepEqual(spec, before);
+  for (const value of [{}, { legend: 1 }, { other: true }]) {
+    assert.throws(() => resolve({ vizType: 'line', fieldConfig: visibility(value) }), TypeError);
+  }
+  assert.throws(() => resolve({ vizType: 'stat', fieldConfig }), /hideFrom/);
+  assert.throws(
+    () => resolve({ vizType: 'line', fieldConfig: { defaults: { 'custom.hideFrom': { viz: true } } } }),
+    TypeError
+  );
+  for (const options of [
+    { cartesian: { xTickRotate: 10 } },
+    { scales: { y: { log: 2 } } },
+    { scales: { y: { type: 'log', log: 3 } } },
+    { axes: { y: { placement: 'top' } } },
+  ]) {
+    assert.throws(() => resolve({ vizType: 'line', options }), TypeError);
+  }
+  assert.throws(() => resolve({ vizType: 'histogram', options: { scales: { y: { type: 'log' } } } }), TypeError);
+  const heatmap = resolve({
+    vizType: 'heatmap',
+    options: { axes: { y: { reverse: true } }, scales: { y: { type: 'log', log: 2 }, color: { placement: 'none' } } },
+  });
+  assert.deepEqual(heatmap.options.rowsFrame, { yBucketScale: { type: 'log', log: 2 } });
+  assert.deepEqual(heatmap.options.yAxis, { reverse: true });
+  assert.deepEqual(heatmap.options.heatmapColorScale, { placement: 'none' });
+});
