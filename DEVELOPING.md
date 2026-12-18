@@ -346,6 +346,38 @@ the leading `@` after `dataviz/`, unless overridden in
 
 `heatmap-bench.yml` fails when the ECharts Heatmap is over a budget against the core Heatmap. It runs on a PR that changes code that the heatmap loads, and on each release PR of `grafana-echarts-renderer`. It is not a required check, so it has a `paths` filter. The list of the changes that start it is in ["The budget check"](plugins/packages/@plugins/grafana-echarts/scripts/bench/README.md#the-budget-check).
 
+### Publishing metadata
+
+A build target can opt in to catalog publishing with `publish` in its package's
+`plugin-ci.json`. Packages without this field remain build-only. This applies to
+both standalone ECharts panels and plugins in their own workspace packages.
+
+```json
+{
+  "targets": [
+    {
+      "id": "grafana-relations-panel",
+      "script": "build:standalone",
+      "args": ["grafana-relations-panel"],
+      "pluginJson": "src/modules/relations/plugin.json",
+      "publish": {
+        "name": "Relations",
+        "directory": "src/modules/relations",
+        "environments": ["dev", "ops"],
+        "automatic": true,
+        "provisioned": true
+      }
+    }
+  ]
+}
+```
+
+`directory` is relative to the workspace package. It is the directory consumed by
+upstream CD, not the source directory used by the local build and validator.
+`automatic` opts release tags into catalog publishing. `provisioned` allows main
+and release-tag rollout; branch builds remain catalog-only. Each new plugin must
+choose these policies explicitly. Pie supports manual publishing only.
+
 ### Standalone commands
 
 Declare a target with its source manifest, `script: "build:standalone"`, positional `args: ["<target-id>"]`, and `standalone` metadata (key, README, optional server compose file and port). Run `node plugins/packages/@plugins/grafana-echarts/scripts/check-standalone.mjs` from the repository root. From the package, use `pnpm run build:standalone <id-or-key>`, `package:standalone`, `archive:standalone`, or `server:standalone` with that same argument. No per-target root script or webpack branch is required.
