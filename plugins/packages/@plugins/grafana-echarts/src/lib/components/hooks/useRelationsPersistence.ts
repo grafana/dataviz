@@ -45,17 +45,10 @@ export function useRelationsPersistence(
       return;
     }
     const zr = chart.getZr();
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    /** Coalesce a burst of drag/roam events into one write. */
-    const debounce = (write: () => void) => {
-      if (timer != null) {
-        clearTimeout(timer);
-      }
-      timer = setTimeout(() => {
-        timer = null;
-        write();
-      }, PERSIST_DEBOUNCE_MS);
-    };
+    let positionTimer: ReturnType<typeof setTimeout> | null = null;
+    let viewTimer: ReturnType<typeof setTimeout> | null = null;
+    /** Positions that a burst of dragNode actions awaits one write. */
+    const pendingPositions = new Map<string, MarkPosition>();
 
     const persistPositions = (positions: ReadonlyMap<string, MarkPosition>) => {
       const { chartContext: ctx, onFieldConfigChange: write } = latest.current;
@@ -63,6 +56,38 @@ export function useRelationsPersistence(
         return;
       }
       write(setMarkPositionsConfig(ctx.fieldConfig, positions));
+    };
+
+    /** Coalesce a burst of dragNode actions into one write of every dragged node. */
+    const schedulePositions = () => {
+      if (positionTimer != null) {
+        clearTimeout(positionTimer);
+      }
+      positionTimer = setTimeout(() => {
+        positionTimer = null;
+        const positions = new Map(pendingPositions);
+        pendingPositions.clear();
+        persistPositions(positions);
+      }, PERSIST_DEBOUNCE_MS);
+    };
+
+    /** Coalesce a burst of roam events into one view write with the latest options. */
+    const scheduleView = (view: { zoom?: number | null; center?: [number, number] | null }) => {
+      if (viewTimer != null) {
+        clearTimeout(viewTimer);
+      }
+      viewTimer = setTimeout(() => {
+        viewTimer = null;
+        const { chartContext: ctx, onOptionsChange: write } = latest.current;
+        if (ctx.options.relationsRememberView !== true || chart.isDisposed()) {
+          return;
+        }
+        write({
+          ...ctx.options,
+          ...(view.zoom != null ? { relationsViewZoom: view.zoom } : {}),
+          ...(view.center != null ? { relationsViewCenter: view.center } : {}),
+        });
+      }, PERSIST_DEBOUNCE_MS);
     };
 
     /** The graph drag, reconstructed. */
@@ -118,14 +143,14 @@ export function useRelationsPersistence(
       }
       const id = readNodeIdAt(chart, dataIndex);
       if (id != null) {
-        // The sankey layout computes the other node positions.
-        debounce(() => persistPositions(new Map([[id, { x: localX, y: localY }]])));
+        pendingPositions.set(id, { x: localX, y: localY });
+        schedulePositions();
       }
     };
 
     /** Save pan and zoom changes. */
     const onRoam = () => {
-      const { chartContext: ctx, onOptionsChange: write } = latest.current;
+      const { chartContext: ctx } = latest.current;
       if (ctx.options.relationsRememberView !== true || chart.isDisposed()) {
         return;
       }
@@ -133,13 +158,7 @@ export function useRelationsPersistence(
       if (view == null) {
         return;
       }
-      debounce(() =>
-        write({
-          ...ctx.options,
-          ...(view.zoom != null ? { relationsViewZoom: view.zoom } : {}),
-          ...(view.center != null ? { relationsViewCenter: view.center } : {}),
-        })
-      );
+      scheduleView(view);
     };
 
     chart.on('mousedown', onMouseDown);
@@ -149,9 +168,13 @@ export function useRelationsPersistence(
     zr.on('dragend', onDragEnd);
 
     return () => {
-      if (timer != null) {
-        clearTimeout(timer);
+      if (positionTimer != null) {
+        clearTimeout(positionTimer);
       }
+      if (viewTimer != null) {
+        clearTimeout(viewTimer);
+      }
+      pendingPositions.clear();
       if (!chart.isDisposed()) {
         chart.off('mousedown', onMouseDown);
         chart.off('dragnode', onDragNode);

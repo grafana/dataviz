@@ -6,8 +6,8 @@ import { getStatSeries } from 'lib/echarts/options/stat';
 import { getNoTooltipOption } from 'lib/echarts/tooltip/option';
 import { getDisplayLinks } from 'lib/grafana/dataLinks';
 import { resolveFieldDisplays } from 'lib/grafana/fieldDisplays';
-import { getStatAccessibleText } from 'lib/grafana/stat/accessibleText';
-import { layoutStatCells, resolveStatTextMode } from 'lib/grafana/stat/layout';
+import { describeValue } from 'lib/grafana/stat/accessibleText';
+import { getStatTooltip, layoutStatBoxes, layoutStatCells, resolveStatTextMode } from 'lib/grafana/stat/layout';
 import { applyGlobalFieldRange } from 'lib/grafana/stat/range';
 import { getStatIssue } from './statIssue';
 import { type ChartContext, type ChartModule, type EChartStatOption } from './types';
@@ -36,6 +36,15 @@ function resolveStatDisplays(ctx: ChartContext): FieldDisplay[] {
   });
 }
 
+/** The options of the panel, with the text mode that the automatic mode gives. */
+function resolveRenderOptions(ctx: ChartContext) {
+  const options = resolveStatOptions(ctx.options);
+  return {
+    ...options,
+    textMode: resolveStatTextMode(options.textMode, Boolean(ctx.fieldConfig.defaults.displayName), ctx.panelTitle),
+  };
+}
+
 export const statChartModule: ChartModule = {
   // The panel has no legend: each cell shows the name of its value.
   legend: { ...DEFAULT_CHART_LEGEND, showLegend: false },
@@ -47,14 +56,16 @@ export const statChartModule: ChartModule = {
   // Core Stat has no tooltip.
   getTooltipOption: getNoTooltipOption,
 
-  // The name and the value of each cell, which core Stat has as DOM text.
-  getAccessibleText(ctx) {
-    return getStatAccessibleText(resolveStatDisplays(ctx));
-  },
-
-  // One supplier for each value, in the order of the data items of the series.
-  getDataLinks(ctx) {
-    return resolveStatDisplays(ctx).map((display) => () => getDisplayLinks(display));
+  // One DOM element for each cell, with the box of the cell on the canvas (`layoutStatBoxes`).
+  getCells(ctx, { plotWidth, plotHeight }) {
+    const values = resolveStatDisplays(ctx);
+    const { orientation, textMode } = resolveRenderOptions(ctx);
+    return layoutStatBoxes(plotWidth, plotHeight, values.length, orientation).map((cell, index) => ({
+      ...cell,
+      text: describeValue(values[index]),
+      tooltip: getStatTooltip(values[index].display, textMode, values.length),
+      getLinks: () => getDisplayLinks(values[index]),
+    }));
   },
 
   buildOption(ctx): EChartStatOption | null {
@@ -62,12 +73,8 @@ export const statChartModule: ChartModule = {
     if (values.length === 0) {
       return null;
     }
-    const { theme, timeRange, fieldConfig } = ctx;
-    const statOptions = resolveStatOptions(ctx.options);
-    const options = {
-      ...statOptions,
-      textMode: resolveStatTextMode(statOptions.textMode, Boolean(fieldConfig.defaults.displayName), ctx.panelTitle),
-    };
+    const { theme, timeRange } = ctx;
+    const options = resolveRenderOptions(ctx);
 
     return {
       series: [

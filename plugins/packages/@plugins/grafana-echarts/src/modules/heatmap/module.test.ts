@@ -1,4 +1,11 @@
-import { PanelOptionsEditorBuilder, type StandardEditorContext } from '@grafana/data';
+import {
+  DataFrameType,
+  DataTopic,
+  FieldType,
+  PanelOptionsEditorBuilder,
+  type StandardEditorContext,
+  toDataFrame,
+} from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 import 'test/standardRegistries';
 import { type PanelOptions } from 'types';
@@ -34,6 +41,56 @@ describe('heatmap module', () => {
     const showIf = await showIfOf('heatmapColorScheme');
     expect(showIf(options('matrix', 'opacity'))).toBe(true);
     expect(showIf(options('matrix', 'scheme'))).toBe(true);
+  });
+
+  it('asks for the dashboard annotations, as core Heatmap', async () => {
+    const { plugin } = await import('./module');
+    // A Scenes dashboard removes `data.annotations` for a panel plugin with no annotation support.
+    expect(plugin.dataSupport.annotations).toBe(true);
+  });
+
+  it('shows the annotation options only in the Binned layout', async () => {
+    const showIf = await showIfOf('annotations');
+    const annotations = [toDataFrame({ meta: { dataTopic: DataTopic.Annotations }, fields: [] })];
+    expect(showIf(options('binned', 'scheme'), [], annotations)).toBe(true);
+    expect(showIf(options('matrix', 'scheme'), [], annotations)).toBe(false);
+  });
+
+  it('hides the annotation options on a value x axis, which draws no annotations', async () => {
+    const showIf = await showIfOf('annotations');
+    const annotations = [toDataFrame({ meta: { dataTopic: DataTopic.Annotations }, fields: [] })];
+    const frame = (type: FieldType) => [toDataFrame({ fields: [{ name: 'x', type, values: [1, 2] }] })];
+    expect(showIf(options('binned', 'scheme'), frame(FieldType.time), annotations)).toBe(true);
+    expect(showIf(options('binned', 'scheme'), frame(FieldType.number), annotations)).toBe(false);
+  });
+
+  // The chart reads the x axis of a heatmap-cells frame from `xMin`, not from another time field.
+  it('hides the annotation options for heatmap cells with a number xMin and a separate time field', async () => {
+    const showIf = await showIfOf('annotations');
+    const annotations = [toDataFrame({ meta: { dataTopic: DataTopic.Annotations }, fields: [] })];
+    const cells = (xMin: FieldType) => [
+      toDataFrame({
+        meta: { type: DataFrameType.HeatmapCells },
+        fields: [
+          { name: 'xMin', type: xMin, values: [1, 2] },
+          { name: 'yMin', type: FieldType.number, values: [1, 2] },
+          { name: 'count', type: FieldType.number, values: [3, 4] },
+          { name: 'seen', type: FieldType.time, values: [1783137094497, 1783140694497] },
+        ],
+      }),
+    ];
+    expect(showIf(options('binned', 'scheme'), cells(FieldType.time), annotations)).toBe(true);
+    expect(showIf(options('binned', 'scheme'), cells(FieldType.number), annotations)).toBe(false);
+  });
+
+  // As core, the editor shows the exemplar color when an annotation frame has the exemplar result type.
+  it('shows the exemplar color only with exemplars, in the Binned layout', async () => {
+    const showIf = await showIfOf('exemplars.color');
+    const frame = (resultType: string) => [toDataFrame({ meta: { custom: { resultType } }, fields: [] })];
+    expect(showIf(options('binned', 'scheme'), [], frame('exemplar'))).toBe(true);
+    expect(showIf(options('matrix', 'scheme'), [], frame('exemplar'))).toBe(false);
+    expect(showIf(options('binned', 'scheme'), [], frame('matrix'))).toBe(false);
+    expect(showIf(options('binned', 'scheme'), [])).toBe(false);
   });
 
   it('hides the heatmap color scheme in the Binned layout with the opacity mode', async () => {

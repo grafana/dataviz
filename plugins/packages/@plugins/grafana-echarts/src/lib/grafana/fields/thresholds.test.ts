@@ -34,7 +34,7 @@ describe('thresholdDisplayForMode', () => {
     expect(thresholdDisplayForMode(mode)).toEqual(flags);
   });
 
-  it('returns null for Off and the out-of-scope Series mode', () => {
+  it('returns null for Off and the schema value series, which core does not draw', () => {
     expect(thresholdDisplayForMode(GraphThresholdsStyleMode.Off)).toBeNull();
     expect(thresholdDisplayForMode(GraphThresholdsStyleMode.Series)).toBeNull();
   });

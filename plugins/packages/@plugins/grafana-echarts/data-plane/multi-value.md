@@ -21,24 +21,45 @@ plus several numeric fields), and a categorical boxplot is structurally the
 **Numeric** kind. See https://grafana.com/developers/dataplane/timeseries and
 https://grafana.com/developers/dataplane/numeric.
 
-The converter selects the source frame with `findCategoricalFrame` (the first
-frame with a numeric field), so it shares the [categorical model](./categorical.md)'s
-single-frame limitation, but it maps fields by **name convention** rather than
-turning every numeric field into its own series.
+For a candlestick, the converter selects the source frame with
+`findCategoricalFrame` (the first frame with a numeric field), so it shares the
+[categorical model](./categorical.md)'s single-frame limitation. A boxplot reads
+each frame. Both map fields by **name convention** rather than turning every
+numeric field into its own series.
 
 ## How a frame is read
 
 Fields are resolved by a case-insensitive name convention:
 
-| Series      | Field names (detection order)      | Fallback                            |
-| ----------- | ---------------------------------- | ----------------------------------- |
-| candlestick | `open`, `high`, `low`, `close`     | none — missing any field → `null`   |
-| boxplot     | `min`, `q1`, `median`, `q3`, `max` | first five numeric fields, in order |
+| Series      | Field names (detection order)      | Fallback                                     |
+| ----------- | ---------------------------------- | -------------------------------------------- |
+| candlestick | `open`, `high`, `low`, `close`     | none — missing any field → `null`            |
+| boxplot     | `min`, `q1`, `median`, `q3`, `max` | calculated from raw number fields, see below |
 
 - Each row becomes one item: the aligned dimension array
   (`field.values[row] ?? null` per field).
-- The whole frame is a **single series**, named from `frame.name` (falling back
-  to `"OHLC"` / `"Boxplot"`), colored from the `close` / `median` field.
+- A candlestick frame is a **single series**, named from `frame.name` (falling
+  back to `"OHLC"`), colored from the `close` field.
+- Each boxplot frame with the five fields is **one series**, colored from the
+  `median` field. The name is `frame.name`, then the refId, then `"Boxplot"`. If
+  a name repeats, the labels of the frame are added to it. A name that still
+  repeats gets a number, from 2, so each name is unique. If no frame has the
+  five fields, the frames are joined on their time or category field and drawn
+  as one series.
+- If no number field has one of the five boxplot names, the data is **raw
+  values**. Each number field of all frames (a **`TimeSeriesMulti`** or
+  **`TimeSeriesWide`** response, or the Numeric kind) becomes one item of one
+  series: `[lower whisker, Q1, median, Q3, upper whisker]` of its values
+  (`rawBoxplotStats`). Each whisker ends at the last value that is not more
+  than 1.5 times the interquartile range from the box. The values after the
+  whiskers are outliers, and they draw as points of a scatter series. The "Show
+  mean" option draws the mean of each field as a marker of a second scatter
+  series. The
+  category is the display name of the field, and the series name is the refId
+  when all frames have the same one, then `"Boxplot"`. The series has the color
+  of the first raw field. Rows outside the dashboard `timeRange`,
+  and null, NaN and infinite values are not used. A field with no value gives five
+  nulls. The quartiles use linear interpolation.
 - Before mapping, fields that are not string, numeric, or time are stripped
   (`filterUnsupportedFields`, `src/lib/grafana/filtering.ts`).
 
@@ -74,15 +95,21 @@ The chart draws on a **category** x-axis (one category per rendered row):
   time window (matching Grafana's native candlestick).
 - **Without a time field** (e.g. a categorical boxplot), the shared
   string/row-index [categories](./categorical.md) are used and every row is kept.
+- **With several boxplot frames**, the axis has the categories of all frames, in
+  the order they are first seen (time categories are in time order). A frame with
+  no row for a category leaves a gap.
 
 ## Divergences from the data plane spec
 
-- **Single frame only.** Only the first frame with a numeric field is used;
-  additional frames are not merged (see [#481](https://github.com/grafana/dataviz/issues/481)).
+- **Candlestick: single frame only.** Only the first frame with a numeric field
+  is used; additional frames are not merged (see
+  [#481](https://github.com/grafana/dataviz/issues/481)). A boxplot draws one
+  series for each frame.
 - **Name-convention field mapping.** Candlestick requires `open`/`high`/`low`/
   `close` fields (returns `null` if any is missing). Boxplot has no Grafana-native
-  convention, so it uses `min`/`q1`/`median`/`q3`/`max` names or otherwise the
-  first five numeric fields — a plugin convention, not a spec.
+  convention, so it uses `min`/`q1`/`median`/`q3`/`max` names — a plugin
+  convention, not a spec. Without these names, it calculates the five values
+  from the raw number fields.
 - **Category axis, not a continuous time axis.** Even for time-based candlesticks
   the x-axis is categorical; time-range tracking is emulated by dropping
   out-of-range rows rather than pinning the axis extent.

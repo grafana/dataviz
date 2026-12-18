@@ -1,4 +1,4 @@
-import { FieldType, toDataFrame } from '@grafana/data';
+import { FieldColorModeId, type FieldConfig, FieldType, ThresholdsMode, toDataFrame } from '@grafana/data';
 import { GraphGradientMode } from '@grafana/schema';
 import { render } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
@@ -21,13 +21,14 @@ const renderLines = async (
   custom: Record<string, unknown>,
   fillOpacity: number,
   beforeCapture?: (chart: EChartsType) => void,
-  customB = custom
+  customB = custom,
+  config: FieldConfig = {}
 ) => {
   const frame = toDataFrame({
     fields: [
       { name: 'time', type: FieldType.time, values: times },
-      { name: 'a', type: FieldType.number, values: [1, 3, 2, 4], config: { custom } },
-      { name: 'b', type: FieldType.number, values: [10, 30, 20, 40], config: { custom: customB } },
+      { name: 'a', type: FieldType.number, values: [1, 3, 2, 4], config: { ...config, custom } },
+      { name: 'b', type: FieldType.number, values: [10, 30, 20, 40], config: { ...config, custom: customB } },
     ],
   });
   const { container, unmount } = render(
@@ -53,9 +54,33 @@ const renderLines = async (
         belowBottomInPlot: inPlot(Number(first.y1) + 0.5),
       }
     : undefined;
+  // The y of the value 20, as the px of a gradient end (core and the hook round it).
+  const y20 = Math.round(chart?.convertToPixel({ seriesIndex: 0 }, [times[1], 20])[1] ?? NaN);
+  /** The color stops of each gradient that the series set as a stroke or as a fill. */
+  const colorStops = (type: 'strokeStyle' | 'fillStyle') =>
+    seriesEvents
+      .filter((event) => event.type === type)
+      .map((event): unknown => event.props.value)
+      .filter((value) => value instanceof CanvasGradient)
+      .map((gradient) => jest.mocked(gradient.addColorStop).mock.calls);
   unmount();
-  return { gradients, edges, events: normalizeCanvasEvents(seriesEvents) };
+  return { gradients, edges, y20, colorStops, events: normalizeCanvasEvents(seriesEvents) };
 };
+
+const GREEN = '#00ff00';
+const RED = '#ff0000';
+/** The color scheme "From thresholds": green below 20, and red from 20. */
+const THRESHOLDS: FieldConfig = {
+  color: { mode: FieldColorModeId.Thresholds },
+  thresholds: {
+    mode: ThresholdsMode.Absolute,
+    steps: [
+      { value: -Infinity, color: GREEN },
+      { value: 20, color: RED },
+    ],
+  },
+};
+const FIXED: FieldConfig = { color: { mode: FieldColorModeId.Fixed, fixedColor: RED } };
 
 /** A gradient that starts on the top edge of the plot and ends on the bottom edge. */
 const PLOT_EDGES = { topInPlot: true, aboveTopInPlot: false, bottomInPlot: true, belowBottomInPlot: false };
@@ -82,14 +107,39 @@ describe('cartesian line gradient mode', () => {
     expect(events).toEqual((await renderLines({}, 0)).events);
   });
 
-  it.each([GraphGradientMode.None, GraphGradientMode.Scheme])(
-    'draws Gradient mode %s as a field with no gradient mode',
-    async (gradientMode) => {
-      const { gradients, events } = await renderLines({ gradientMode }, 50);
-      expect(gradients).toEqual([]);
-      expect(events).toEqual((await renderLines({}, 50)).events);
-    }
-  );
+  it.each([
+    ['None', { gradientMode: GraphGradientMode.None }, {}],
+    ['Scheme with a fixed color', { gradientMode: GraphGradientMode.Scheme }, FIXED],
+  ])('draws Gradient mode %s as a field with no gradient mode', async (_, custom, config) => {
+    const { gradients, events } = await renderLines(custom, 50, undefined, custom, config);
+    expect(gradients).toEqual([]);
+    expect(events).toEqual((await renderLines({}, 50, undefined, {}, config)).events);
+  });
+
+  // Core `getScaleGradientFn` (#322): one color band for each threshold step, at the value of the step on the y axis.
+  it('draws Scheme with the threshold colors, from the bottom of the plot to the last step', async () => {
+    const custom = { gradientMode: GraphGradientMode.Scheme };
+    const { gradients, edges, y20, colorStops } = await renderLines(custom, 50, undefined, custom, THRESHOLDS);
+    // The two series have the same axis, so the lines and the fills have the same gradient.
+    expect(gradients.length).toBeGreaterThanOrEqual(4);
+    const [first] = gradients;
+    gradients.forEach((gradient) => expect(gradient).toEqual(first));
+    expect(first.x0).toBe(first.x1);
+    // The gradient starts on the bottom edge (`y0`), and ends at the step of 20 (`y1`).
+    expect({ bottomInPlot: edges?.topInPlot, belowBottomInPlot: edges?.aboveTopInPlot }).toEqual({
+      bottomInPlot: false,
+      belowBottomInPlot: true,
+    });
+    expect(Number(first.y1)).toBe(y20);
+    // Green from the bottom to the step, and red from the step: the canvas draws the last color after the end.
+    const addColorStop = [
+      [0, GREEN],
+      [1, GREEN],
+      [1, RED],
+    ];
+    expect(colorStops('strokeStyle')).toContainEqual(addColorStop);
+    expect(colorStops('fillStyle')).toContainEqual(addColorStop);
+  });
 
   // Core "Fill below to" (#121) draws the fill of the series as a band to another series, with the same gradient.
   // `a` has no fill, and the line of Opacity is solid, so each gradient of the render is from the band of `b`.

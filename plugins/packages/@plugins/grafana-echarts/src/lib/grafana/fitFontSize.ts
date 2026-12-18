@@ -31,11 +31,11 @@ function getContext(): CanvasRenderingContext2D | null {
 
 /**
  * A width that was measured before its font loaded is the width of a fallback font. When the document loads a
- * font, the cache is cleared, so the next fit measures again.
+ * font, the cache is cleared, so the next fit measures again. `useChartOption` draws the panel again on the same
+ * event, so a panel that fitted a text before its font loaded gets the size for the loaded font.
  *
- * This function does not draw the panel again. A panel that fitted a text before its font loaded keeps that size
- * until its next render. Grafana 13.4 loads the Inter weights 400 and 500 when it starts. A different weight loads
- * when a text is measured or drawn with it for the first time, so its first fit uses the fallback font.
+ * Grafana 13.4 loads the Inter weights 400 and 500 when it starts. A different weight loads when a text is
+ * measured or drawn with it for the first time, so its first fit uses the fallback font.
  * https://developer.mozilla.org/en-US/docs/Web/API/FontFaceSet/loadingdone_event
  */
 function watchFontLoads() {

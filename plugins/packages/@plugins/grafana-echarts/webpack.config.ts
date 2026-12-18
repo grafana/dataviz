@@ -18,8 +18,6 @@ import { copyFilePatterns } from './/.config/bundler/copyFiles.ts';
 import { DIST_DIR } from './/.config/bundler/constants.ts';
 import baseConfig, { type Env } from './/.config/webpack/webpack.config.ts';
 
-const { resolveManifest } = require('../../../../.github/scripts/target-manifest.cjs');
-
 type PluginManifest = {
   id: string;
   info?: {
@@ -51,7 +49,7 @@ type StandaloneTarget = {
   id: string;
   pluginJson: string;
   manifest?: { name?: string; description?: string };
-  standalone?: { key: string; readme: string; includeInApp?: boolean };
+  standalone?: { key: string; readme: string };
 };
 
 // The target registry also defines the standalone build and app exclusions.
@@ -61,11 +59,10 @@ const standaloneTargets = () =>
   );
 const standaloneModule = (target: StandaloneTarget) => path.posix.dirname(target.pluginJson).replace(/^src\//, '');
 const standaloneFiles = () =>
-  standaloneTargets().flatMap((target) =>
-    target.standalone?.includeInApp === false
-      ? [`${standaloneModule(target)}/**`]
-      : [`${standaloneModule(target)}/package.json`, `${standaloneModule(target)}/dist/**`]
-  );
+  standaloneTargets().flatMap((target) => [
+    `${standaloneModule(target)}/package.json`,
+    `${standaloneModule(target)}/dist/**`,
+  ]);
 
 const appPlugins = (
   plugins: NonNullable<Configuration['plugins']>,
@@ -86,7 +83,6 @@ const appPlugins = (
         from: 'modules/*/img/**',
         to: '[path][name][ext]',
         noErrorOnMissing: true,
-        globOptions: { ignore: standaloneFiles() },
       },
     ],
   }),
@@ -109,13 +105,7 @@ const templateVariablesPlugin = (manifest: PluginManifest, packageVersion: strin
 
 const appEntries = (entries: Record<string, string>): Record<string, string> => {
   const outputs = standaloneTargets().map(
-    (target) =>
-      path.resolve(
-        process.cwd(),
-        'src',
-        standaloneModule(target),
-        target.standalone?.includeInApp === false ? '.' : 'dist'
-      ) + path.sep
+    (target) => path.resolve(process.cwd(), 'src', standaloneModule(target), 'dist') + path.sep
   );
   return Object.fromEntries(
     Object.entries(entries).filter(([, modulePath]) => !outputs.some((output) => modulePath.startsWith(output)))
@@ -205,12 +195,15 @@ const ECHARTS_MODULE = /[\\/]node_modules[\\/](\.pnpm[\\/].*[\\/])?(echarts|zren
 export const GEO_BASEMAP_CHUNK = 'geo-basemap';
 
 // `pnpm run dev` (`--env withRelations`) also watches the standalone relations panel. The panel writes `dist`,
-// as `build:relations` does, so one relations stack serves either build. The app moves to its own directory.
+// as `build:standalone relations` does, so one relations stack serves either build. The app moves to its own directory.
 const APP_DEV_DIST_DIR = 'dist-app';
 
 const pluginConfig = async (env: Env): Promise<Configuration> => {
   const targets = standaloneTargets();
-  const target = targets.find((entry) => entry.standalone?.key === env.standalone || entry.id === env.standalone);
+  const target =
+    env.standalone === undefined
+      ? undefined
+      : targets.find((entry) => entry.standalone?.key === env.standalone || entry.id === env.standalone);
   if (env.standalone !== undefined && !target) {
     throw new Error(
       `Unsupported standalone target "${String(env.standalone)}". Supported targets: ${targets.map((entry) => entry.standalone?.key).join(', ')}.`
@@ -228,7 +221,15 @@ const pluginConfig = async (env: Env): Promise<Configuration> => {
   const appDistDir = env.withRelations ? APP_DEV_DIST_DIR : DIST_DIR;
   const rootManifest = readJson<PluginManifest>(path.resolve(process.cwd(), 'src/plugin.json'));
   const standaloneManifest = target
-    ? resolveManifest(readJson<PluginManifest>(path.resolve(process.cwd(), target.pluginJson)), target)
+    ? (() => {
+        const source = readJson<PluginManifest>(path.resolve(process.cwd(), target.pluginJson));
+        return {
+          ...source,
+          id: target.id,
+          name: target.manifest?.name ?? source.name,
+          info: { ...source.info, description: target.manifest?.description ?? source.info?.description },
+        };
+      })()
     : rootManifest;
   // Each standalone panel owns its version independently of the app package.
   const standalonePackage = readJson<PackageMetadata>(

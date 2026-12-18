@@ -1,17 +1,32 @@
 import { type LabelText } from 'lib/echarts/relations/edgeLabels/geometry';
 
-/** Show the hidden edge values that belong to `focus`. */
+/** Show the hidden edge values that belong to `focus`, the hovered or pinned mark of the chart. */
 export function revealEdgeLabelsFor(zr: object, focus: FocusedMark | null): void {
   const state = charts.get(zr);
   if (state == null) {
     return;
   }
-  state.shownFor =
-    (focus?.dataType === 'node' || focus?.dataType === 'edge') && focus.seriesIndex != null && focus.dataIndex != null
-      ? markKey(focus.seriesIndex, focus.dataType, focus.dataIndex)
-      : null;
+  state.shownFor = focusKey(focus);
   applyReveal(state);
 }
+
+/**
+ * Show the hidden edge values of the mark of a hovered legend row. These replace the values of the chart focus until
+ * the legend hover ends with `null`. Then the values of a pinned mark come back without a new cursor event.
+ */
+export function revealEdgeLabelsForLegend(zr: object, focus: FocusedMark | null): void {
+  const state = charts.get(zr);
+  if (state == null) {
+    return;
+  }
+  state.legendFor = focusKey(focus);
+  applyReveal(state);
+}
+
+const focusKey = (focus: FocusedMark | null): string | null =>
+  (focus?.dataType === 'node' || focus?.dataType === 'edge') && focus.seriesIndex != null && focus.dataIndex != null
+    ? markKey(focus.seriesIndex, focus.dataType, focus.dataIndex)
+    : null;
 
 /** Set a label's visibility, repainting only when it is actually changing. */
 function show(label: LabelText, visible: boolean): void {
@@ -36,8 +51,10 @@ interface ChartState {
   revealed: RevealIndex;
   /** The labels on screen because their mark is focused, so they can be put back. */
   shown: LabelText[];
-  /** Mark that requested the visible labels. */
+  /** The hovered or pinned mark of the chart. */
   shownFor: string | null;
+  /** The mark of the hovered legend row. It wins over `shownFor` while it is set. */
+  legendFor: string | null;
 }
 
 /** Per chart, keyed by its ZRender instance. */
@@ -52,14 +69,21 @@ export const markKey = (seriesIndex: number, dataType: 'node' | 'edge', dataInde
  * Without this step, a data refresh hides a pinned value because the pinned node sends no new cursor event.
  */
 export function setRevealIndex(zr: object, revealed: RevealIndex): void {
-  const state: ChartState = { revealed, shown: [], shownFor: charts.get(zr)?.shownFor ?? null };
+  const previous = charts.get(zr);
+  const state: ChartState = {
+    revealed,
+    shown: [],
+    shownFor: previous?.shownFor ?? null,
+    legendFor: previous?.legendFor ?? null,
+  };
   charts.set(zr, state);
   applyReveal(state);
 }
 
-/** Bring `state.shownFor`'s labels on screen and take the previous ones off. */
+/** Bring the labels of the focused mark on screen and take the previous ones off. */
 function applyReveal(state: ChartState): void {
-  const next = state.shownFor == null ? [] : (state.revealed.get(state.shownFor) ?? []);
+  const key = state.legendFor ?? state.shownFor;
+  const next = key == null ? [] : (state.revealed.get(key) ?? []);
   for (const label of state.shown) {
     if (!next.includes(label)) {
       show(label, false);

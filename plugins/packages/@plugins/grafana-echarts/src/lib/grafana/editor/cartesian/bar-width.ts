@@ -1,5 +1,11 @@
 import { type PanelOptionsEditorBuilder } from '@grafana/data';
-import { barWidthPath, CARTESIAN_BAR_WIDTH_DEFAULT, cartesianBarChartCategoryName } from 'editor/cartesian';
+import {
+  barWidthPath,
+  CARTESIAN_BAR_WIDTH_DEFAULT,
+  CARTESIAN_GROUP_WIDTH,
+  cartesianBarChartCategoryName,
+  groupWidthPath,
+} from 'editor/cartesian';
 import { type PanelOptions } from 'types';
 import { showIfBarOption } from './series-types';
 
@@ -16,6 +22,16 @@ export function addCartesianBarWidthOptions(builder: PanelOptionsEditorBuilder<P
     description: 'Bar width as a percentage of the category band (bar series). Empty uses auto width.',
     defaultValue: CARTESIAN_BAR_WIDTH_DEFAULT,
     settings: { min: 1, max: 100, integer: true },
+    showIf: showIfBarOption,
+  });
+  // Core Bar chart "Group width". Rendered by `getBarGaps`.
+  builder.addSliderInput({
+    category: [cartesianBarChartCategoryName],
+    path: groupWidthPath,
+    name: 'Group width',
+    description: 'Share of a category that a group of two or more bars fills.',
+    defaultValue: CARTESIAN_GROUP_WIDTH,
+    settings: { min: 0, max: 1, step: 0.01 },
     showIf: showIfBarOption,
   });
 }

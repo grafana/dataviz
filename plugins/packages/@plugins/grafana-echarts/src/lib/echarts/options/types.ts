@@ -6,10 +6,14 @@ import {
   type CartesianSingleValueSeriesType,
   type CartesianValueLabelPosition,
 } from 'editor/types';
+import { type CoreHeatmapScheme } from 'lib/echarts/options/constants';
 import { type PerfSeriesOptions } from 'lib/echarts/performance/types';
+import { type SchemeGradient } from 'lib/grafana/fields/gradientColors';
 
-/** Built-in color gradients offered for the heatmap cell layer. */
-export type HeatmapColorScheme = 'spectral' | 'blues' | 'turbo' | 'magma';
+/** The continuous gradients of the heatmap cell layer. They have no steps. */
+export type HeatmapGradient = 'spectral' | 'blues' | 'turbo' | 'magma';
+/** A gradient (lower case), or a scheme of core Heatmap (the d3 name, for example `Spectral`). */
+export type HeatmapColorScheme = HeatmapGradient | CoreHeatmapScheme;
 
 /**
  * Heatmap coordinate model:
@@ -52,6 +56,8 @@ export interface CartesianSeriesInput {
   data: LineSeriesOption['data'];
   color: string | undefined;
   zlevel: number | undefined;
+  /** A "Constant" series: where its line crosses the value axis (see `isConstant`). */
+  constantLine?: { xAxis: number } | { yAxis: number };
   stack?: string;
   /** The source field's Grafana value formatter, used by the "Show values" labels. */
   formatValue?: ValueFormatter;
@@ -84,4 +90,6 @@ export interface CartesianSeriesInput {
   lineRoundCap?: boolean;
   /** Line series: the gradient of the line and of the fill (core `custom.gradientMode`). See `getLineGradientColors`. */
   gradientMode?: GraphGradientMode;
+  /** Line series: the colors of the gradient mode Scheme. See `getSchemeGradient`. */
+  schemeGradient?: SchemeGradient;
 }

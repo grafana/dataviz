@@ -72,6 +72,8 @@ global.ResizeObserver = class ResizeObserver {
       {
         target: element,
         contentRect: { x: 0, y: 0, top: 0, left: 0, right: width, bottom: height, width, height },
+        // The grid of `@grafana/table` reads this one, not `contentRect`.
+        contentBoxSize: [{ inlineSize: width, blockSize: height }],
       },
     ]);
   }

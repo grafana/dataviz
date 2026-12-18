@@ -1,5 +1,5 @@
 import { type Field } from '@grafana/data';
-import { AxisPlacement, GraphGradientMode, type GraphFieldConfig, StackingMode } from '@grafana/schema';
+import { GraphGradientMode, type GraphFieldConfig, StackingMode } from '@grafana/schema';
 import { CARTESIAN_BAR_BORDER_WIDTH_DEFAULT, CARTESIAN_BAR_FILL_OPACITY_DEFAULT } from 'editor/cartesian';
 import { type PanelOptions } from 'types';
 
@@ -30,8 +30,9 @@ export interface HistogramStackingGroup {
 }
 
 /**
- * The style of each count field. A field setting wins. With no field setting, the panel options `stacking`,
- * `barFillOpacity` and `lineWidth` apply, and then the core defaults.
+ * The style of each count field. A field setting wins. With no field setting, the panel options `stacking` and
+ * `barFillOpacity` apply, and then the core defaults. The line width has no panel option: the editor hides the
+ * panel Line width for a histogram, so a field with no Line width gets the core default.
  */
 export function getHistogramFieldStyles(counts: Field[], options: PanelOptions): HistogramFieldStyle[] {
   return counts.map((field) => {
@@ -40,7 +41,7 @@ export function getHistogramFieldStyles(counts: Field[], options: PanelOptions):
       stacking: custom.stacking?.mode ?? options.stacking ?? StackingMode.None,
       group: custom.stacking?.group || DEFAULT_STACKING_GROUP,
       fillOpacity: finite(custom.fillOpacity) ?? finite(options.barFillOpacity) ?? CARTESIAN_BAR_FILL_OPACITY_DEFAULT,
-      lineWidth: finite(custom.lineWidth) ?? finite(options.lineWidth) ?? CARTESIAN_BAR_BORDER_WIDTH_DEFAULT,
+      lineWidth: finite(custom.lineWidth) ?? CARTESIAN_BAR_BORDER_WIDTH_DEFAULT,
       gradientMode: custom.gradientMode ?? GraphGradientMode.None,
     };
   });
@@ -72,24 +73,14 @@ export function getHistogramStackingGroups(
 }
 
 /**
- * The scale part of the stacking key, as core `buildScaleKey`: unit, min and max, soft min and max, axis
- * placement, scale distribution, axis label and field type.
- * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/internal.ts
+ * The scale part of the stacking key: unit, min and max, and field type. All series share one count axis, so
+ * per-series axis settings (soft min and max, placement, label and scale distribution) cannot make two scales and
+ * must not split the stack.
  */
 function buildScaleKey(field: Field): string {
   const { config, type } = field;
-  const custom = customOf(field);
   const na = 'na';
-  const distribution = custom.scaleDistribution;
-  return [
-    config.unit ?? '__fixed',
-    `${config.min ?? na}-${config.max ?? na}`,
-    `${custom.axisSoftMin ?? na}-${custom.axisSoftMax ?? na}`,
-    custom.axisPlacement ?? AxisPlacement.Auto,
-    distribution ? `${distribution.type}${distribution.type === 'log' ? distribution.log : ''}` : 'linear',
-    custom.axisLabel || na,
-    type,
-  ].join('/');
+  return [config.unit ?? '__fixed', `${config.min ?? na}-${config.max ?? na}`, type].join('/');
 }
 
 /** `field.config.custom`, which `@grafana/data` types as `any`. */

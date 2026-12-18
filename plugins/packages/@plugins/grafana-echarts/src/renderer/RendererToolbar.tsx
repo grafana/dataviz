@@ -22,6 +22,8 @@ interface Props {
   refresh?: RefreshOptions;
   /** `toolbarStart` of the App (`renderer.81`). */
   start?: HTMLElement;
+  /** `toolbarEnd` of the App, after the time controls (`renderer.113`). */
+  end?: HTMLElement;
   /** The box of the bar, so the view can measure its height (`renderer.83`). */
   barRef?: (node: HTMLElement | null) => void;
   /** `data.range` of the viz spec. With no valid viz spec, there is no range and no time picker. */
@@ -31,15 +33,16 @@ interface Props {
 
 /**
  * The bar above the title and the chart (`renderer.79`): the element of the App at the start (`renderer.81`), then the
- * time picker and the Refresh button (`refresh.1`). While a refresh is busy, the controls are disabled (`refresh.4`): the pickers have no
- * `disabled` prop, so a disabled `fieldset` disables their buttons. The element of the App is not in the `fieldset`.
+ * time picker and the Refresh button (`refresh.1`), then the element of the App at the end (`renderer.113`). While a
+ * refresh is busy, the controls are disabled (`refresh.4`): the pickers have no `disabled` prop, so a disabled
+ * `fieldset` disables their buttons. The elements of the App are not in the `fieldset`.
  * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/fieldset#disabled
  */
-export const RendererToolbar = ({ refresh, start, barRef, timeRange, timeZone }: Props) => {
+export const RendererToolbar = ({ refresh, start, end, barRef, timeRange, timeZone }: Props) => {
   const styles = useStyles2(getStyles);
   return (
     <div className={styles.bar} ref={barRef} {...{ [TOOLBAR_ATTRIBUTE]: '' }}>
-      {start && <ToolbarSlot element={start} />}
+      {start && <ToolbarSlot element={start} place="start" />}
       <span className={styles.message} role="status" title={refresh?.status.message}>
         {refresh?.status.message}
       </span>
@@ -49,6 +52,7 @@ export const RendererToolbar = ({ refresh, start, barRef, timeRange, timeZone }:
           <RefreshButton busy={refresh.status.busy} onRequest={refresh.onRequest} />
         </fieldset>
       )}
+      {end && <ToolbarSlot element={end} place="end" />}
     </div>
   );
 };
@@ -63,8 +67,8 @@ const getStyles = (theme: GrafanaTheme2) => ({
     flexWrap: 'nowrap',
     padding: theme.spacing(0, 0.5),
   }),
-  // `1 1 auto`: the message starts at the width of its text, and gives up width with the element of the App, so a
-  // wide element does not hide `refresh-failed` or `refresh-timeout`.
+  // `1 1 auto`: the message starts at the width of its text. It gives up width after `toolbarStart`, together with
+  // `toolbarEnd`, so a wide element does not hide `refresh-failed` or `refresh-timeout`.
   message: css({
     flex: '1 1 auto',
     minWidth: 0,

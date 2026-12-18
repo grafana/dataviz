@@ -1,38 +1,72 @@
 import { type Field, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
-import { AxisColorMode, AxisPlacement, type GraphFieldConfig, ScaleDistribution } from '@grafana/schema';
+import { AxisColorMode, AxisPlacement, type GraphFieldConfig, ScaleDistribution, StackingMode } from '@grafana/schema';
 import { type TimeAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
 import { type CartesianAxisOption, type YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { AXIS_FONT_SIZE } from 'lib/echarts/options/base';
 import { type AxisRange, type CartesianYAxes } from 'lib/echarts/axes/types';
 import { mergeAxisStyle } from 'lib/echarts/options/cartesian';
 import { getValueFormatter } from 'lib/echarts/style';
-import { getFieldConfigFromField, getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
+import {
+  getAxisGroupKey,
+  getFieldConfigFromField,
+  getFieldMinMax,
+  isRightAxisField,
+} from 'lib/grafana/fields/fieldConfig';
 import { getCoreYAxisTicks } from 'lib/echarts/axes/yTicks';
+import { fromSymlog, getSymlogRange, getSymlogTicks, toSymlog } from 'lib/echarts/axes/symlog';
 
 /** Horizontal gap (px) between stacked axes sharing a side. */
 export const AXIS_OFFSET_STEP = 50;
 /** Space (px) an axis name ("Axis > Label") takes beside the tick labels. */
 export const AXIS_NAME_SPACE = 20;
+/**
+ * Space (px) that ECharts adds to the label box of "Axis > Width" on a vertical axis: the grid padding (8), the
+ * label margin (8) and 3 px next to the text. The label box is smaller by this space, so the plot starts where
+ * core Time series starts it with the same width (measured in a browser, see `docs/plot-alignment.md`).
+ */
+const AXIS_WIDTH_SPACE = 19;
+/** Space (px) that an axis name takes in ECharts above the space that it takes in core (28 px against 20 px). */
+const AXIS_WIDTH_NAME_SPACE = 8;
 /** Unit group of the stacked fields in percent stacking: they share one percent axis. */
 const PERCENT_GROUP = '\0percent';
 
 type Side = 'left' | 'right';
 
-/** Undefined/empty units collapse into one default group. */
-const unitOf = (field: Field) => getFieldConfigFromField(field).unit ?? '';
+/** The axis key of a field: its unit, and the Right placement. The stack id has the same key (`getFieldStackId`). */
+const unitOf = getAxisGroupKey;
 
 /**
- * Unit group of a field: its unit, or the shared percent group. A field that does not stack goes on the
- * percent axis when a stacked field has its unit, because core gives one scale to each unit
+ * The linear threshold of the symlog axis of each field, or `undefined` for a field on another scale. The first
+ * field of a unit decides, because the fields of a unit share one axis. The series draw their values at the
+ * symlog positions (`resolveDrawnValues`), and the axis has the symlog range and ticks (`buildCartesianYAxes`).
+ * Percent stacking has no symlog axis: the stack is on the percent axis.
+ */
+export function getSymlogThresholds(fields: Field[], stacking: StackingMode): Array<number | undefined> {
+  const byUnit = new Map<string, number | undefined>();
+  return fields.map((field) => {
+    const unit = unitOf(field);
+    if (!byUnit.has(unit)) {
+      const custom: GraphFieldConfig = getFieldConfigFromField(field).custom ?? {};
+      const scale = custom.scaleDistribution;
+      const threshold = scale?.linearThreshold ?? 1;
+      const symlog = scale?.type === ScaleDistribution.Symlog && stacking !== StackingMode.Percent;
+      byUnit.set(unit, symlog ? (threshold > 0 ? threshold : 1) : undefined);
+    }
+    return byUnit.get(unit);
+  });
+}
+
+/**
+ * Unit group of a field: its axis key, or the shared percent group. A field that does not stack goes on the
+ * percent axis when a stacked field has its axis key, because core gives one scale to each key
  * (`buildScaleKey` in
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/internal.ts).
+ * The Right fields have their own percent group, because their stack is not the stack of the other fields.
  */
 function unitGroupOf(field: Field, percentFields: Set<Field> | undefined): string {
-  if (percentFields?.has(field)) {
-    return PERCENT_GROUP;
-  }
   const unit = unitOf(field);
-  return percentFields && [...percentFields].some((stacked) => unitOf(stacked) === unit) ? PERCENT_GROUP : unit;
+  const percent = percentFields?.has(field) || [...(percentFields ?? [])].some((stacked) => unitOf(stacked) === unit);
+  return percent ? (isRightAxisField(field) ? `${PERCENT_GROUP}\0right` : PERCENT_GROUP) : unit;
 }
 
 /** Group fields by unit, preserving first-appearance order. */
@@ -71,36 +105,49 @@ function resolveGroupPlacement(fields: Field[]): AxisPlacement {
 }
 
 /**
+ * Side of the axis of each unit group. `Auto` is the left side until an axis is on the left, then the right
+ * side, as core `UPlotConfigBuilder.addAxis` in
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/config/UPlotConfigBuilder.ts
+ * `autoSide` replaces that rule.
+ */
+function resolveGroupSides(groups: Field[][], autoSide?: Side): Array<Side | 'hidden'> {
+  let hasLeft = false;
+  return groups.map((groupFields) => {
+    const placement = resolveGroupPlacement(groupFields);
+    if (placement === AxisPlacement.Hidden) {
+      return 'hidden';
+    }
+    const side =
+      placement === AxisPlacement.Left
+        ? 'left'
+        : placement === AxisPlacement.Right
+          ? 'right'
+          : (autoSide ?? (hasLeft ? 'right' : 'left'));
+    hasLeft ||= side === 'left';
+    return side;
+  });
+}
+
+/**
  * Side of the axis of each field, with the placement rules of `buildCartesianYAxes`. The legend uses it:
  * core shows "(right y-axis)" for an item on the right axis (`yAxis: 2` in `PlotLegend`,
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/PlotLegend.tsx,
  * and `LegendTableItem` in
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/VizLegend/VizLegendTableItem.tsx).
+ * `percentFields` are the stacked fields in percent stacking: they share one axis.
  */
-export function getFieldAxisSides(fields: Field[]): Array<Side | 'hidden'> {
-  const { units, byUnit } = groupFieldsByUnit(fields, undefined);
-  const sideOf = new Map(
-    units.map((unit, groupIndex) => {
-      const placement = resolveGroupPlacement(byUnit.get(unit) ?? []);
-      const side: Side | 'hidden' =
-        placement === AxisPlacement.Hidden
-          ? 'hidden'
-          : placement === AxisPlacement.Left
-            ? 'left'
-            : placement === AxisPlacement.Right || groupIndex > 0
-              ? 'right'
-              : 'left';
-      return [unit, side];
-    })
-  );
-  return fields.map((field) => sideOf.get(unitOf(field)) ?? 'left');
+export function getFieldAxisSides(fields: Field[], percentFields?: Set<Field>): Array<Side | 'hidden'> {
+  const { units, byUnit } = groupFieldsByUnit(fields, percentFields);
+  const sides = resolveGroupSides(units.map((unit) => byUnit.get(unit) ?? []));
+  const sideOf = new Map(units.map((unit, groupIndex) => [unit, sides[groupIndex]]));
+  return fields.map((field) => sideOf.get(unitGroupOf(field, percentFields)) ?? 'left');
 }
 
 /**
  * Build one y-axis per distinct field unit and map each series (field) to its
  * axis. Placement rules mirror core Grafana:
- * - `Auto`: the first unit renders on the left, additional units on the right.
- * - `Left`/`Right`: force the side.
+ * - `Auto`: the left side until an axis is on the left, then the right side.
+ * - `Left`/`Right`: force the side. A field on the right has its own axis, also with the unit of a field on the left.
  * - `Hidden`: the axis is not drawn but the series still plots against it.
  *
  * Axes sharing a side are offset so they don't overlap, and only the first
@@ -138,6 +185,8 @@ export function buildCartesianYAxes(params: {
    * the fields that do not stack and have the unit of a stacked field.
    */
   percentFields?: Set<Field>;
+  /** The symlog linear threshold of each field (`getSymlogThresholds`). Its axis is a symlog axis. */
+  symlog?: Array<number | undefined>;
   /** Horizontal bars: the value axes lie along x, `left` draws at the bottom and `right` at the top. */
   horizontal?: boolean;
   /** Series color of each field, for "Axis > Color: Series". */
@@ -161,6 +210,7 @@ export function buildCartesianYAxes(params: {
     initialRightCount = 0,
     barFields,
     percentFields,
+    symlog,
     horizontal = false,
     colorOf,
     coreTicks,
@@ -173,6 +223,10 @@ export function buildCartesianYAxes(params: {
 
   const { units, byUnit } = groupFieldsByUnit(fields, percentFields);
   const unitAxisIndex = new Map(units.map((unit, index) => [unit, index]));
+  const sides = resolveGroupSides(
+    units.map((unit) => byUnit.get(unit) ?? []),
+    autoSide
+  );
 
   let leftAxisCount = initialLeftCount;
   let rightAxisCount = initialRightCount;
@@ -182,19 +236,9 @@ export function buildCartesianYAxes(params: {
 
   const yAxis = units.map((unit, groupIndex) => {
     const groupFields = byUnit.get(unit) ?? [];
-    const placement = resolveGroupPlacement(groupFields);
-    const hidden = placement === AxisPlacement.Hidden;
-
-    let side: Side;
-    if (placement === AxisPlacement.Left) {
-      side = 'left';
-    } else if (placement === AxisPlacement.Right) {
-      side = 'right';
-    } else {
-      // Auto (and hidden): use the caller's override, else first unit left, the
-      // rest right (core Grafana's dual-axis default).
-      side = autoSide ?? (groupIndex === 0 ? 'left' : 'right');
-    }
+    const hidden = sides[groupIndex] === 'hidden';
+    // A hidden axis draws nothing, so its side has no effect.
+    const side: Side = sides[groupIndex] === 'right' ? 'right' : 'left';
 
     // Only visible axes take up grid space / an offset slot.
     let offset = 0;
@@ -214,7 +258,7 @@ export function buildCartesianYAxes(params: {
     }
 
     const representative = groupFields[0];
-    const percent = unit === PERCENT_GROUP;
+    const percent = unit.startsWith(PERCENT_GROUP);
     const formatter = getValueFormatter(
       percent
         ? { ...representative, display: undefined, config: { ...representative.config, unit: 'percentunit' } }
@@ -226,13 +270,21 @@ export function buildCartesianYAxes(params: {
     // axis) still auto-fits any side left unset. Read from the group's
     // representative field, as the formatter/placement above.
     const custom: GraphFieldConfig = getFieldConfigFromField(representative).custom ?? {};
+    const threshold = symlog?.[fields.indexOf(representative)];
     const range = getAxisRange({
       ...getFieldMinMax(representative),
       custom,
       includeZero: groupFields.some((field) => barFields?.has(field)),
       percent: percent ? (groupFields.every((field) => percentFields?.has(field)) ? 'fixed' : 'soft') : false,
+      symlog: threshold,
     });
-    const ticks = percent ? undefined : getGroupCoreTicks(groupFields, fields, range, custom, coreTicks);
+    const ticks =
+      percent || threshold != null ? undefined : getGroupCoreTicks(groupFields, fields, range, custom, coreTicks);
+    // A symlog axis has its ticks at the symlog positions of the tick values. ECharts draws the ticks in the range.
+    const tickValues =
+      threshold != null
+        ? getSymlogTicks(threshold, custom.scaleDistribution?.log ?? 2).map((value) => toSymlog(value, threshold))
+        : ticks?.ticks;
     const color = custom.axisColorMode === AxisColorMode.Series ? colorOf?.(representative) : undefined;
     const name = !hidden && custom.axisLabel ? custom.axisLabel : undefined;
     if (name) {
@@ -255,7 +307,7 @@ export function buildCartesianYAxes(params: {
         : {}),
       axisTick: {
         ...(custom.axisBorderShow ? { show: true, lineStyle: { color: color ?? theme.colors.text.primary } } : {}),
-        ...(ticks?.ticks ? { customValues: ticks.ticks } : {}),
+        ...(tickValues ? { customValues: tickValues } : {}),
         ...(hidden ? { show: false } : {}),
       },
       ...(name
@@ -278,14 +330,34 @@ export function buildCartesianYAxes(params: {
         : {
             axisLabel: {
               ...(color ? { color } : {}),
-              ...(ticks?.ticks ? { customValues: ticks.ticks } : {}),
-              ...(custom.axisWidth ? { width: custom.axisWidth, overflow: 'truncate' } : {}),
+              ...(tickValues ? { customValues: tickValues } : {}),
+              // The powers of a symlog axis are near each other at a large range.
+              // https://echarts.apache.org/en/option.html#yAxis.axisLabel.hideOverlap
+              ...(threshold != null ? { hideOverlap: true } : {}),
+              // "Axis > Width": a longer label is cut. On a vertical axis, the invisible background makes each
+              // label a box, so the plot starts at the same position with short and long labels, and at the
+              // position of core, which gives the axis this size. Without a background, ECharts measures only
+              // the text. https://echarts.apache.org/en/option.html#yAxis.axisLabel.backgroundColor
+              ...(custom.axisWidth
+                ? horizontal
+                  ? { width: custom.axisWidth, overflow: 'truncate' }
+                  : {
+                      width: Math.max(1, custom.axisWidth - AXIS_WIDTH_SPACE - (name ? AXIS_WIDTH_NAME_SPACE : 0)),
+                      overflow: 'truncate',
+                      backgroundColor: 'transparent',
+                    }
+                : {}),
             },
           }),
     };
 
     const decimals = ticks?.decimals;
-    const tickFormatter: ValueFormatter = decimals != null ? (value) => formatter(value, decimals) : formatter;
+    const tickFormatter: ValueFormatter =
+      threshold != null
+        ? (position) => formatter(fromSymlog(position, threshold))
+        : decimals != null
+          ? (value) => formatter(value, decimals)
+          : formatter;
     return mergeAxisStyle<YAXisOption>(baseYAxis, axisStyle, extras, tickFormatter);
   });
 
@@ -333,12 +405,14 @@ function getGroupCoreTicks(
 /**
  * Value axis range and scale from the core axis options, as core Bar chart and
  * Time series. Explicit Min/Max pin the ends. "Soft min/max" extend the data
- * range to include them. "Centered zero" makes the range symmetric around 0. A
+ * range to include them. "Centered zero" makes the data range symmetric around 0,
+ * before the soft limits. A
  * bar axis includes zero (core Bar chart sets a soft min and max of 0). A percent axis is 0% to 100%.
  * With fields that do not stack, 0% and 100% are soft limits, as the core `UPlotScaleBuilder` for
  * `StackingMode.Percent`. Else
  * ECharts fits the data (`scale: true` from the base axis). "Scale:
- * Logarithmic" makes a log axis, without soft limits (as core); symlog draws linear, ECharts has no symlog axis.
+ * Logarithmic" makes a log axis, without soft limits (as core). "Scale: Symlog" gives the symlog positions of the
+ * core range (`getSymlogRange`), also without soft limits, because the series draw symlog positions.
  * https://echarts.apache.org/en/option.html#yAxis.min
  * https://echarts.apache.org/en/option.html#yAxis.type
  */
@@ -349,8 +423,30 @@ export function getAxisRange(params: {
   includeZero: boolean;
   /** `fixed`: only stacked fields, `soft`: also fields that do not stack, `false`: no percent axis. */
   percent: 'fixed' | 'soft' | false;
+  /** The linear threshold of a symlog axis. The data extent and the result are symlog positions. */
+  symlog?: number;
 }): AxisRange {
-  const { custom, includeZero, percent } = params;
+  const { custom, includeZero, percent, symlog } = params;
+  if (symlog != null && !percent) {
+    // "Centered zero" and a bar axis change the data extent. Then each end of the extent moves to a power of the
+    // base (`getSymlogRange`). A Min or Max is the end as set, with no move: core Time series draws Min 5 and
+    // Max 5000 as 5 to 5000. An axis with no data has the range of 0 to 1.
+    const ends = (extent: { min: number; max: number }) => {
+      let [min, max] =
+        extent.max >= extent.min ? [fromSymlog(extent.min, symlog), fromSymlog(extent.max, symlog)] : [0, 1];
+      if (custom.axisCenteredZero) {
+        max = Math.max(Math.abs(min), Math.abs(max));
+        min = -max;
+      } else if (includeZero) {
+        [min, max] = [Math.min(min, 0), Math.max(max, 0)];
+      }
+      return getSymlogRange(min, max, custom.scaleDistribution?.log ?? 2);
+    };
+    return {
+      min: params.min != null ? toSymlog(params.min, symlog) : (extent) => toSymlog(ends(extent)[0], symlog),
+      max: params.max != null ? toSymlog(params.max, symlog) : (extent) => toSymlog(ends(extent)[1], symlog),
+    };
+  }
   const log = custom.scaleDistribution?.type === ScaleDistribution.Log;
   const logScale = log ? { type: 'log' as const, logBase: custom.scaleDistribution?.log ?? 2 } : {};
   if (percent === 'fixed') {
@@ -364,9 +460,11 @@ export function getAxisRange(params: {
   }
   if (custom.axisCenteredZero && !log) {
     const extent = (value: { min: number; max: number }) => Math.max(Math.abs(value.min), Math.abs(value.max));
+    // Core `UPlotScaleBuilder` makes the data extent symmetric, then applies the soft limits. So a soft
+    // limit farther from zero than the data moves only its own end.
     return {
-      min: params.min ?? ((value) => -extent(value)),
-      max: params.max ?? ((value) => extent(value)),
+      min: params.min ?? ((value) => Math.min(-extent(value), custom.axisSoftMin ?? 0)),
+      max: params.max ?? ((value) => Math.max(extent(value), custom.axisSoftMax ?? 0)),
     };
   }
   // Core `UPlotScaleBuilder` ignores soft limits on a log scale: `uPlot.rangeLog` fits the data only.

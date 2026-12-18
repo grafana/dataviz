@@ -1,6 +1,6 @@
 import { type EChartsOption, type LinearGradientObject } from 'echarts';
 import { type EChartsType, init } from 'lib/echarts/echarts';
-import { getPlotGradient } from 'lib/echarts/plotGradient';
+import { getPlotGradient, getScaleGradient } from 'lib/echarts/plotGradient';
 
 // `registerLinePlotGradients` sizes only the gradients of `getPlotGradient` to the plot area. A line series with a
 // linear gradient of its own keeps the ECharts sizing: the bounding box of the line.
@@ -93,5 +93,58 @@ describe('registerLinePlotGradients', () => {
     chart.setOption({ series: option.series });
     expect(strokes(chart)[0]).toMatchObject({ y: 30, y2: 160, global: true });
     expect(strokes(chart)[1]).toEqual(ownGradient);
+  });
+});
+
+// A gradient of `getScaleGradient` with no limits reads the data range of its value axis. A flat series has no
+// data range, so the gradient uses the range of the axis, as core `getDataRange`.
+describe('registerLinePlotGradients, the data range of a scale gradient', () => {
+  const scheme = {
+    stops: [
+      [0, '#00ff00'],
+      [1, '#ff0000'],
+    ] satisfies Array<[number, string]>,
+    discrete: false,
+    range: {},
+  };
+  const render = (values: number[]) => {
+    const dom = document.createElement('div');
+    document.body.appendChild(dom);
+    const chart = init(dom, undefined, { renderer: 'canvas', width: 400, height: 300 });
+    chart.setOption({
+      animation: false,
+      grid: { left: 40, right: 20, top: 30, bottom: 40 },
+      xAxis: { type: 'value' },
+      yAxis: { type: 'value', min: 0, max: 10 },
+      series: [
+        {
+          type: 'line',
+          symbol: 'none',
+          data: values.map((y, x) => [x, y]),
+          lineStyle: { color: getScaleGradient(scheme) },
+        },
+      ],
+    });
+    const [stroke] = strokes(chart);
+    chart.dispose();
+    dom.remove();
+    return stroke;
+  };
+
+  it('spreads the colors over the data range of the axis', () => {
+    // The data is 2 to 6 on an axis of 0 to 10: 230 px of plot, from y 260 down to y 30.
+    expect(render([2, 6, 4])).toMatchObject({
+      y: 214,
+      y2: 122,
+      colorStops: [{ color: '#00ff00' }, { color: '#ff0000' }],
+    });
+  });
+
+  it('spreads the colors over the range of the axis for a flat series', () => {
+    expect(render([5, 5, 5])).toMatchObject({
+      y: 260,
+      y2: 30,
+      colorStops: [{ color: '#00ff00' }, { color: '#ff0000' }],
+    });
   });
 });

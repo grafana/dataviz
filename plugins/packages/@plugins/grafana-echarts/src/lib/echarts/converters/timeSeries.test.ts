@@ -6,11 +6,12 @@ import {
   toDataFrame,
   type ValueFormatter,
 } from '@grafana/data';
+import { GraphTransform } from '@grafana/schema';
 import { type LineSeriesOption } from 'echarts';
 import { seriesTypePath } from 'editor/constants';
 import { type CartesianSingleValueSeriesType } from 'editor/types';
 import { type ChartContext } from 'lib/echarts/charts/types';
-import { timeSeriesToEChartsOption } from 'lib/echarts/converters/timeSeries';
+import { getBarAlignmentAxes, isTimeSeriesStacked, timeSeriesToEChartsOption } from 'lib/echarts/converters/timeSeries';
 import { LARGE_MODE_THRESHOLD, SYMBOL_VISIBLE_MAX_TOTAL_POINTS } from 'lib/echarts/performance/constants';
 import { type PanelOptions } from 'types';
 
@@ -79,6 +80,69 @@ const densityFrame = (points: number): DataFrame =>
       { name: 'value', type: FieldType.number, values: Array.from({ length: points }, (_, i) => i) },
     ],
   });
+
+// Core "Bar alignment" (#122): the x axes of the bar series that are not at the center of their time.
+describe('getBarAlignmentAxes', () => {
+  const axes = (
+    alignments: Array<number | undefined>,
+    seriesType: CartesianSingleValueSeriesType = 'bar',
+    options?: Partial<PanelOptions>
+  ) => {
+    const frames = alignments.map((barAlignment, i) => {
+      const frame = multiFrame(`s${i}`, [1000, 2000], [1, 2]);
+      frame.fields[1].config = { custom: { barAlignment } };
+      return frame;
+    });
+    return getBarAlignmentAxes(makeContext(frames, seriesType, options));
+  };
+
+  it('gives no axis when each bar is at the center of its time', () => {
+    expect(axes([undefined, 0])).toEqual([]);
+  });
+
+  it('gives one axis to each series of Before or After', () => {
+    expect(axes([1, undefined, -1, -1])).toEqual([
+      { seriesIndexes: [0], alignment: 1 },
+      { seriesIndexes: [2], alignment: -1 },
+      { seriesIndexes: [3], alignment: -1 },
+    ]);
+  });
+
+  // Core "Bar width factor" (#128): the bars of one x axis with different widths are not at the center of their time.
+  it('gives one axis to a Center series with its own bar width', () => {
+    const frames = [0.2, undefined, 0.5].map((barWidthFactor, i) => {
+      const frame = multiFrame(`s${i}`, [1000, 2000], [1, 2]);
+      frame.fields[1].config = { custom: { barWidthFactor } };
+      return frame;
+    });
+    // A factor that is the panel "Bar width" needs no axis.
+    expect(getBarAlignmentAxes(makeContext(frames, 'bar', { barWidth: 50 }))).toEqual([
+      { seriesIndexes: [0], alignment: 0 },
+    ]);
+    expect(getBarAlignmentAxes(makeContext(frames, 'line', { barWidth: 50 }))).toEqual([]);
+  });
+
+  // The bars of one stack are one column.
+  it('gives one axis to the bars of one stack with one alignment', () => {
+    expect(axes([-1, -1, 1], 'bar', { stackSeries: true })).toEqual([
+      { seriesIndexes: [0, 1], alignment: -1 },
+      { seriesIndexes: [2], alignment: 1 },
+    ]);
+  });
+
+  it('gives no axis to a series that is not a bar', () => {
+    expect(axes([1], 'line')).toEqual([]);
+  });
+});
+
+describe('isTimeSeriesStacked', () => {
+  it('leaves a "Constant" line series out of the stack', () => {
+    const field = (custom: object) =>
+      toDataFrame({ fields: [{ name: 'v', type: FieldType.number, values: [1], config: { custom } }] }).fields[0];
+    expect(isTimeSeriesStacked(field({}), 'line', true)).toBe(true);
+    expect(isTimeSeriesStacked(field({ transform: GraphTransform.Constant }), 'line', true)).toBe(false);
+  });
+});
 
 describe('timeSeriesToEChartsOption', () => {
   describe('Wide format (one frame, shared time field, many value fields)', () => {

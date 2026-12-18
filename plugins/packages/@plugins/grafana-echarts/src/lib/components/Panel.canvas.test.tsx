@@ -7,7 +7,7 @@ import { type CartesianSingleValueSeriesType } from 'editor/types';
 import { getInstanceByDom } from 'lib/echarts/echarts';
 import { clickAt } from 'test/tooltipPointer';
 import { tileBox } from 'test/treemap';
-import { normalizeCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
+import { AXIS_ZLEVEL, normalizeCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
 import { getCanvasEvents, getComponent, getSeriesCanvasEvents, height, waitForFinished, width } from 'test/panel';
 
 // Integration test: render the real <Panel /> (React glue + ECharts init +
@@ -22,12 +22,10 @@ import { getCanvasEvents, getComponent, getSeriesCanvasEvents, height, waitForFi
 // snapshots live in `axis.canvas.test.tsx`. See `test/canvas.ts`.
 
 describe('Panel canvas renders', () => {
-  // Cartesian panels render in Advanced editor mode so `applyCartesianEditorModeDefaults`
-  // passes the stored options through as-is. In Default mode it resets every advanced
-  // option to its default — including forcing `animation.enabled` back on, which would
-  // clobber the `animation: { enabled: false }` these snapshots rely on for determinism
-  // (same reason the pie canvas tests use Advanced mode). The Default-mode reset itself
-  // is covered by the `applyCartesianEditorModeDefaults` unit tests.
+  // `editorMode: 'advanced'` lets the suites pass their advanced options as-is.
+  // In Default mode `applyEditorModeDefaults` resets those options to their defaults;
+  // `ANIMATION_ENABLED_DEFAULT` is `false`, so the animation stays off. One baseline in
+  // "advanced options" draws that reset.
   describe('cartesian', () => {
     const frame = toDataFrame({
       fields: [
@@ -105,6 +103,48 @@ describe('Panel canvas renders', () => {
             },
           },
         ],
+      });
+
+      // The marks are on the default layer, not on the series layer. The axes go on their own layer, so the
+      // committed snapshot holds the grid lines and the marks. It does not record the order of the marks and the
+      // series, because they are on different layers.
+      it('draws dashed lines and bands on each of two y axes', async () => {
+        const steps = (value: number) => ({
+          custom: { thresholdsStyle: { mode: GraphThresholdsStyleMode.DashedAndArea } },
+          thresholds: {
+            mode: ThresholdsMode.Absolute,
+            steps: [
+              { value: -Infinity, color: 'green' },
+              { value, color: 'red' },
+            ],
+          },
+        });
+        const twoAxes = toDataFrame({
+          fields: [
+            frame.fields[0],
+            { name: 'cpu', type: FieldType.number, values: [10, 50, 90, 30], config: steps(40) },
+            {
+              name: 'bytes',
+              type: FieldType.number,
+              values: [4000, 6000, 5500, 4500],
+              config: { unit: 'bytes', ...steps(5000) },
+            },
+          ],
+        });
+        const { container } = render(
+          getComponent([twoAxes], 'line', {
+            zLevel: { series: SERIES_ZLEVEL, axis: AXIS_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot(seriesEvents, {
+          width,
+          height,
+        });
       });
 
       it('renders lines and filled regions', async () => {
@@ -186,6 +226,82 @@ describe('Panel canvas renders', () => {
           height,
         });
       });
+
+      it('renders two series side by side, with a gap for a missing category', async () => {
+        // The second query has no `Admin` row.
+        const second = toDataFrame({
+          name: 'errors',
+          fields: [
+            { name: 'category', type: FieldType.string, values: ['Sales', 'IT'] },
+            { name: 'min', type: FieldType.number, values: [2, 1] },
+            { name: 'q1', type: FieldType.number, values: [4, 2] },
+            { name: 'median', type: FieldType.number, values: [6, 4] },
+            { name: 'q3', type: FieldType.number, values: [8, 6] },
+            { name: 'max', type: FieldType.number, values: [10, 8] },
+          ],
+        });
+        const { container } = render(
+          getComponent([frame, second], 'boxplot', {
+            zLevel: { series: SERIES_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+          width,
+          height,
+        });
+      });
+
+      it('renders one calculated box for each raw number field', async () => {
+        const raw = toDataFrame({
+          fields: [
+            { name: 'api', type: FieldType.number, values: [1, 2, 3, 4, 10] },
+            { name: 'db', type: FieldType.number, values: [5, 6, 9, null, null] },
+          ],
+        });
+        const { container } = render(
+          getComponent([raw], 'boxplot', {
+            zLevel: { series: SERIES_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+          width,
+          height,
+        });
+      });
+
+      it('draws the outliers as points and the mean of each box as a marker (Show mean)', async () => {
+        const raw = toDataFrame({
+          fields: [
+            { name: 'api', type: FieldType.number, values: [40, 42, 44, 41, 43, 45, 42, 95, 2, 44] },
+            { name: 'db', type: FieldType.number, values: [20, 22, 21, 23, 24, 22, 21, 60, 23, 22] },
+          ],
+        });
+        const { container } = render(
+          getComponent([raw], 'boxplot', {
+            zLevel: { series: SERIES_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+            boxplotShowMean: true,
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+          width,
+          height,
+        });
+      });
     });
 
     // Advanced (Bar-chart-parity / ECharts) options. Each case sets one option in
@@ -224,6 +340,19 @@ describe('Panel canvas renders', () => {
 
       it('shows value labels (Always)', async () => {
         const { defaultEvents, seriesEvents } = await renderCartesian([barFrame], 'bar', { showValues: 'always' });
+        expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+          width,
+          height,
+        });
+      });
+
+      // `editorMode`: Default mode draws the default of an Advanced option, not its stored value.
+      it('draws the value labels at the top in Default mode, with a stored position of inside', async () => {
+        const { defaultEvents, seriesEvents } = await renderCartesian([barFrame], 'bar', {
+          editorMode: 'default',
+          showValues: 'always',
+          valueLabelPosition: 'inside',
+        });
         expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
           width,
           height,

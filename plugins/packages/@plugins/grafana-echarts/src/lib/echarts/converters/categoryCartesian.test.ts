@@ -1,4 +1,4 @@
-import { StackingMode } from '@grafana/schema';
+import { GraphTransform, StackingMode } from '@grafana/schema';
 import {
   createTheme,
   type DataFrame,
@@ -10,7 +10,7 @@ import {
 import { seriesTypePath } from 'editor/constants';
 import { type CartesianSingleValueSeriesType } from 'editor/types';
 import { type ChartContext } from 'lib/echarts/charts/types';
-import { categoryCartesianToEChartsOption } from 'lib/echarts/converters/categoryCartesian';
+import { categoryCartesianToEChartsOption, categoryPoints } from 'lib/echarts/converters/categoryCartesian';
 import { LARGE_MODE_THRESHOLD, SYMBOL_VISIBLE_MAX_TOTAL_POINTS } from 'lib/echarts/performance/constants';
 import { type PanelOptions } from 'types';
 
@@ -492,5 +492,41 @@ describe('categoryCartesianToEChartsOption', () => {
 
     expect(result.categories).toEqual(['a', 'b']);
     expect(result.series).toEqual([]);
+  });
+
+  // A dense line draws no symbols. The one drawn value of a "Constant" series has no line, so it keeps its symbol.
+  it('draws only the first value of a "Constant" line series, with its symbol', () => {
+    const rows = SYMBOL_VISIBLE_MAX_TOTAL_POINTS + 1;
+    const frame = toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: Array.from({ length: rows }, (_, i) => `c${i}`) },
+        {
+          name: 'limit',
+          type: FieldType.number,
+          values: Array.from({ length: rows }, (_, i) => i + 7),
+          config: { custom: { transform: GraphTransform.Constant } },
+        },
+      ],
+    });
+    const [series] = run([frame], 'line').series as Array<{ showSymbol: boolean; data: number[][] }>;
+    // Each item is `[category, drawn value, field value]`.
+    expect(series.data.filter(([, drawn]) => drawn != null)).toEqual([[0, 7, 7]]);
+    expect(series.showSymbol).toBe(true);
+  });
+});
+
+describe('categoryPoints', () => {
+  it('gives the category index and the drawn value of each point', () => {
+    expect(categoryPoints(makeContext([tableFrame()], 'bar', false))).toEqual([
+      { x: [0, 1, 2], y: [43, 10, 30] },
+      { x: [0, 1, 2], y: [50, 14, 28] },
+    ]);
+  });
+
+  it('gives the top of each bar of a stack', () => {
+    expect(categoryPoints(makeContext([tableFrame()], 'bar', true))).toEqual([
+      { x: [0, 1, 2], y: [43, 10, 30] },
+      { x: [0, 1, 2], y: [93, 24, 58] },
+    ]);
   });
 });

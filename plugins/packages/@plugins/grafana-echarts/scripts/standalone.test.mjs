@@ -111,3 +111,38 @@ test('server uses target metadata and preserves instance overrides', (t) => {
     });
   }
 });
+
+test('standalone validation rejects missing keys without rewriting package scripts', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'standalone-validation-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'scripts'));
+  mkdirSync(join(root, 'src'));
+  copyFileSync(new URL('./check-standalone.mjs', import.meta.url), join(root, 'scripts/check-standalone.mjs'));
+  writeFileSync(join(root, 'src/README.md'), 'Panel');
+  const pkg = '{"scripts":{"custom":"keep"}}\n';
+  writeFileSync(join(root, 'package.json'), pkg);
+  for (const key of [undefined, 'sample']) {
+    writeFileSync(
+      join(root, 'plugin-ci.json'),
+      JSON.stringify({
+        targets: [
+          {
+            id: 'sample-panel',
+            pluginJson: 'src/modules/sample/plugin.json',
+            standalone: { key, readme: 'README.md' },
+          },
+        ],
+      })
+    );
+    const result = spawnSync(process.execPath, [join(root, 'scripts/check-standalone.mjs')], {
+      encoding: 'utf8',
+    });
+    if (key === undefined) {
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /Invalid or duplicate standalone key/);
+    } else {
+      assert.equal(result.status, 0, result.stderr);
+    }
+    assert.equal(readFileSync(join(root, 'package.json'), 'utf8'), pkg);
+  }
+});

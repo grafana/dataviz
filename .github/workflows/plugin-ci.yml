@@ -6,7 +6,7 @@
 #
 # No `paths:` filter: discover-plugins decides what a change affects, and a
 # second copy of that rule here would drift from it. A change that touches no
-# package runs only the discover job.
+# package runs only the discover and result jobs.
 name: Plugin CI
 
 on:
@@ -114,7 +114,7 @@ jobs:
       - name: Compatibility check
         id: compat
         continue-on-error: true
-        uses: grafana/plugin-actions/is-compatible@3ead4fe1bf6b7b8f6905513d0b8c986f4bc4754a # is-compatible/v1.1.0
+        uses: grafana/plugin-actions/is-compatible@7e6dab9577af21125b8d17f84290c18a30d653b7 # is-compatible/v1.1.1
         with:
           module: ${{ steps.module.outputs.path }}
           comment-pr: 'no'
@@ -210,3 +210,16 @@ jobs:
       script-args: ${{ toJSON(matrix.package.args || fromJSON('[]')) }}
       compose: ${{ matrix.package.compose }}
       e2e-script: ${{ matrix.package.run }}
+
+  # The one check of this workflow that a branch rule can require: the matrix job names above change with each PR.
+  result:
+    name: Plugin CI result
+    needs: [discover, compatibility, e2e]
+    # always(): a failed need would skip this job, and a skipped job counts as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Fail if a needed job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

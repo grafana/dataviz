@@ -84,4 +84,9 @@ describe('openDataLink', () => {
     openDataLink(link(), { ctrlKey: true });
     expect(recorder.clicks[0].ctrlKey).toBe(true);
   });
+
+  it('gives the modifier keys of a real mouse event to the click', () => {
+    openDataLink(link(), new MouseEvent('click', { ctrlKey: true }));
+    expect(recorder.clicks[0].ctrlKey).toBe(true);
+  });
 });

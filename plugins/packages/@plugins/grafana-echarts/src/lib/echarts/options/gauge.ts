@@ -1,9 +1,11 @@
 // Builds the ECharts gauge series of one gauge from the plain gauge model and its pixel layout.
 // This file has no Grafana code. https://echarts.apache.org/en/option.html#series-gauge
-import { type GaugeSeriesOption } from 'echarts';
+import { type CustomSeriesOption, type GaugeSeriesOption } from 'echarts';
 import { type GaugeShape } from 'editor/types';
 import { type GaugeValue, type GaugeValueAffixes } from 'lib/echarts/converters/gauge';
+import { getStatHitElement } from 'lib/echarts/options/stat';
 import { type GaugeGeometry, type GaugeTextLayout, type GaugeValueTextLine } from 'lib/grafana/gauge/layout';
+import { type RepeaterCell } from 'lib/grafana/repeater/layout';
 
 /** The start and end of the arc, in the degrees of ECharts: 0 is to the right, and the angle grows to the left. */
 export interface GaugeAngles {
@@ -162,6 +164,28 @@ export function getGaugeBarSeries(item: GaugeItem, { angles, style, zlevel }: Ga
     data: [
       { value: hasNumber ? Math.min(Math.max(value.numeric, value.min), value.max) : value.min, name: value.name },
     ],
+  };
+}
+
+/**
+ * The pointer targets of the gauges with data links: one data item for each value, and the invisible rectangle
+ * of its cell for a value with links (`cells` has no cell for a value with no link). The series is above the
+ * gauge series, so a click in a cell gives the `dataIndex` of its value. It must be the first series
+ * (`useDataLinkClicks`).
+ * https://echarts.apache.org/en/option.html#series-custom.z
+ */
+export function getGaugeHitSeries(cells: Array<RepeaterCell | undefined>, zlevel?: number): CustomSeriesOption {
+  return {
+    type: 'custom',
+    coordinateSystem: 'none',
+    zlevel,
+    // A gauge series has the z of 2.
+    z: 3,
+    data: cells.map((_, index) => index),
+    renderItem: (params) => {
+      const cell = cells[params.dataIndex];
+      return cell && getStatHitElement(cell);
+    },
   };
 }
 

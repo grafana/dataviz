@@ -84,6 +84,11 @@ export type { HeatmapColorScalePlacement } from 'lib/echarts/options/types';
  */
 export interface PieChartLegendOptions extends VizLegendOptions {
   values?: PieLegendValue[];
+  /**
+   * Cartesian only: show the "Series visibility" filter in the legend. The path is the path of the core Time
+   * series panel, so a panel change keeps it. See `LegendSeriesFilter`.
+   */
+  enableFacetedFilter?: boolean;
 }
 
 /** Core's "Y bucket scale" (a `ScaleDistributionConfig`). Unset means "Auto": ordinal rows. */
@@ -115,15 +120,24 @@ export interface CoreHeatmapOptions {
     /** `exponential` maps `value ^ exponent`, so low counts stay visible. */
     scale?: 'linear' | 'exponential';
     exponent?: number;
+    /** The number of colors of a core scheme (2 to 128). A gradient of `heatmapColorScheme` has no steps. */
+    steps?: number;
+    /** Scheme mode only: the colors in the opposite sequence. */
+    reverse?: boolean;
     min?: number;
     max?: number;
   };
   /** Heatmap-rows input. `yBucketScale` unset is core's "Auto" (ordinal rows). */
-  rowsFrame?: { layout?: string; yBucketScale?: HeatmapYBucketScale };
+  /** `value` is the name of the cell value in the tooltip. */
+  rowsFrame?: { layout?: string; yBucketScale?: HeatmapYBucketScale; value?: string };
+  /** The unit and the decimals of the cell values. Unset keeps the field config. */
+  cellValues?: { unit?: string; decimals?: number };
   /** Gap between cells, in pixels. */
   cellGap?: number;
   /** Hide cells with values `<= le` or `>= ge`. */
   filterValues?: { le?: number; ge?: number };
+  /** The color of the exemplar markers: a color name of the theme or a CSS color. */
+  exemplars?: { color?: string };
 }
 
 /**
@@ -143,6 +157,8 @@ export interface CoreTimelineOptions {
   alignValue?: TimelineValueAlignment;
   /** Status history: cell width as a part of the time between samples, 0 to 1. */
   colWidth?: number;
+  /** Lanes for each page, 1 or more. Unset shows all the lanes with no page buttons. */
+  perPage?: number;
 }
 
 /**
@@ -184,7 +200,7 @@ export interface PanelOptions
   [editorModePath]?: EditorMode;
   heatmapColorScheme?: HeatmapColorScheme;
 
-  /** The core annotation options of the cartesian panel (`OptionsWithAnnotations` in @grafana/schema). */
+  /** The core annotation options of the cartesian and heatmap panels (`OptionsWithAnnotations` in @grafana/schema). */
   annotations?: VizAnnotations;
 
   /** The core "Time zone" option of Time series. The chart uses the first zone (`resolveTimeZone`). */
@@ -214,8 +230,10 @@ export interface PanelOptions
   yAxis?: CoreHeatmapOptions['yAxis'];
   color?: CoreHeatmapOptions['color'];
   rowsFrame?: CoreHeatmapOptions['rowsFrame'];
+  cellValues?: CoreHeatmapOptions['cellValues'];
   cellGap?: CoreHeatmapOptions['cellGap'];
   filterValues?: CoreHeatmapOptions['filterValues'];
+  exemplars?: CoreHeatmapOptions['exemplars'];
 
   /** Timeline: core's state timeline options (`CoreTimelineOptions`). */
   showValue?: CoreTimelineOptions['showValue'];
@@ -223,6 +241,7 @@ export interface PanelOptions
   mergeValues?: CoreTimelineOptions['mergeValues'];
   alignValue?: CoreTimelineOptions['alignValue'];
   colWidth?: CoreTimelineOptions['colWidth'];
+  perPage?: CoreTimelineOptions['perPage'];
 
   /**
    * Legacy bar stacking switch. `true` reads as `stacking: 'normal'` when
@@ -247,6 +266,9 @@ export interface PanelOptions
 
   /** Cartesian bar fill opacity, 0 to 100 (core Bar chart `fillOpacity`, default 80). */
   barFillOpacity?: number;
+
+  /** Name of the field that gives the categories of the x-axis (core Bar chart `xField`). See `applyXField`. */
+  xField?: string;
 
   /** Name of the field whose display color colors each bar (core Bar chart `colorByField`). */
   colorByField?: string;
@@ -548,6 +570,12 @@ export interface PanelOptions
   barWidth?: number;
 
   /**
+   * Share of a category that a group of two or more bars fills, 0 to 1 (default 0.7, as core Bar chart
+   * `groupWidth`). See `getBarGaps`.
+   */
+  groupWidth?: number;
+
+  /**
    * Cartesian bar value axes include zero (default `true`, as core Bar chart). `false` fits the axis to the
    * data, as core Time series (`uPlot.rangeNum`). The Time series import sets `false`. See `getBarFieldSets`.
    */
@@ -586,6 +614,12 @@ export interface PanelOptions
    * `getXTickRotate`.
    */
   xTickRotate?: number;
+
+  /**
+   * Boxplot: draw the mean of each calculated box as a marker (a scatter series). Off/unset draws none. A
+   * five-number frame has no raw values, so it has no mean. See `buildBoxplots`.
+   */
+  boxplotShowMean?: boolean;
 
   /**
    * Radar (multivariate) fill area (Default tier; ECharts `series.areaStyle`):
@@ -692,6 +726,22 @@ export interface PanelOptions
    * `getFunnelLabel` and `resolveFunnelLabelColor`.
    */
   funnelLabelPosition?: FunnelLabelPosition;
+
+  /**
+   * Hierarchy levels ("Hierarchy" category): the names of the string fields or
+   * labels that make the levels of a flat frame, top level first. Empty: each
+   * string field is a level. See `frameToHierarchy`.
+   */
+  hierarchyLevels?: string[];
+
+  /**
+   * Hierarchy treemap levels shown ("Hierarchy" category): the number of levels
+   * that the treemap shows at one time (ECharts `series-treemap.leafDepth`). A
+   * click on a parent shows the levels below it. Defaults to
+   * `HIERARCHY_LEAF_DEPTH_DEFAULT`. The hierarchy panel also reads `displayLabels`
+   * and `sort` (see `getTreemapSeries`).
+   */
+  hierarchyLeafDepth?: number;
 
   /**
    * Stream (single-axis) render variant ("Stream" category): `river` (stacked

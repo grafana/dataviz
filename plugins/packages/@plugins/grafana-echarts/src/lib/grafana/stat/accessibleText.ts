@@ -1,6 +1,6 @@
-// The text of the stat panel for assistive tools. Core Stat draws each cell as DOM text, which a screen reader
-// reads. A canvas has no text, so the chart element gets this text as its accessible name. This file has no
-// ECharts code.
+// The text of the stat and gauge panels for assistive tools. Core draws each value as text, which a screen
+// reader reads. A canvas has no text. Each cell of the stat panel gets the text of its value, and the chart
+// element of the gauge panel gets the text of all values as its accessible name. This file has no ECharts code.
 // https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/img_role
 import { type FieldDisplay, formattedValueToString } from '@grafana/data';
 import { formatPercentChange, hasPercentChange } from './percentChange';
@@ -10,7 +10,7 @@ import { formatPercentChange, hasPercentChange } from './percentChange';
  * shows one. The text has the name and the value in each text mode, as core, which gives the part that a text
  * mode hides as a tooltip of the cell.
  */
-function describeValue({ display, name }: FieldDisplay): string {
+export function describeValue({ display, name }: FieldDisplay): string {
   const title = display.title || name;
   const value = formattedValueToString(display);
   const change = hasPercentChange(display.percentChange)

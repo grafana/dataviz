@@ -1,5 +1,11 @@
 import { VizOrientation } from '@grafana/data';
-import { BigValueColorMode, BigValueGraphMode, BigValueJustifyMode, BigValueTextMode } from '@grafana/schema';
+import {
+  BigValueColorMode,
+  BigValueGraphMode,
+  BigValueJustifyMode,
+  BigValueTextMode,
+  PercentChangeColorMode,
+} from '@grafana/schema';
 import { normalizeCanvasEvents } from 'test/canvas';
 import { height, width } from 'test/panel';
 import {
@@ -7,10 +13,13 @@ import {
   defaultColorFrame,
   gapFrame,
   mappedFrame,
+  missingIntervalFrame,
   renderStat,
   seriesFrame,
   singlePointFrame,
+  tableFrame,
   thresholdsFrame,
+  unsortedFrame,
 } from 'test/statCanvas';
 
 // Stat canvas snapshots: a case for each layout and for each editor option. Every test here is a snapshot
@@ -101,6 +110,13 @@ describe('stat canvas snapshots', () => {
   });
 
   describe('text mode', () => {
+    // Four cells with no names. The automatic mode shows the names of four values, and Value does not.
+    it('Value: four values in a grid, with no names', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([seriesFrame(4)], { textMode: BigValueTextMode.Value });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
     it('Name: the name as the large text', async () => {
       const { defaultEvents, seriesEvents } = await renderStat([cpuFrame], { textMode: BigValueTextMode.Name });
 
@@ -204,9 +220,40 @@ describe('stat canvas snapshots', () => {
 
       expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
     });
+
+    // The increase has a red arrow up and a red "106%".
+    it('the color mode Inverted', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([cpuFrame], {
+        ...withChange,
+        percentChangeColorMode: PercentChangeColorMode.Inverted,
+      });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
+    // Four cells. Each percent change has the color of its value text, for an increase and for a decrease.
+    it('the color mode Same as Value, four values in a grid', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([seriesFrame(4)], {
+        showPercentChange: true,
+        percentChangeColorMode: PercentChangeColorMode.SameAsValue,
+      });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
   });
 
   describe('text size', () => {
+    // The percent change is 40px, and not a size from the size of the value.
+    it('a set size for the percent change', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([cpuFrame], {
+        ...valueAndName,
+        showPercentChange: true,
+        text: { percentSize: 40 },
+      });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
     // The name is 40px and the value is 60px, and not the sizes that fit the cell. The sparkline has the
     // space below the two texts.
     it('a set size for the name and for the value', async () => {
@@ -253,6 +300,29 @@ describe('stat canvas snapshots', () => {
     });
   });
 
+  describe('value options', () => {
+    // Four cells, one for each row of the series: 35%, 52%, 48% and 72%. A row has no series, so a cell has
+    // no sparkline and no percent change, although the percent change is on.
+    it('All values: one cell for each row, with no sparkline and no percent change', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([cpuFrame], {
+        reduceOptions: { values: true, calcs: [] },
+        showPercentChange: true,
+      });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
+    // The options of the "Stat - discrete values" suggestion card. Six cells, one for each value of each row:
+    // the three host names and the three numbers.
+    it('All values of all fields: one cell for each text value and for each number', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([tableFrame], {
+        reduceOptions: { values: true, calcs: [], fields: '/.*/' },
+      });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+  });
+
   describe('value mappings', () => {
     // The value 72 has a mapping: the panel draws the mapped text, and the text and the sparkline are red.
     it('a mapped text in the color of the mapping', async () => {
@@ -274,6 +344,20 @@ describe('stat canvas snapshots', () => {
     // Two nulls in the middle of the series: two lines with a gap between them.
     it('a gap for null values', async () => {
       const { defaultEvents, seriesEvents } = await renderStat([gapFrame]);
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
+    // No row for 100 minutes in a series with an interval of 20 minutes: two lines with a gap between them.
+    it('a gap for a missing interval', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([missingIntervalFrame]);
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+
+    // The rows are not in time order: the line goes from left to right, and the value is that of the last row.
+    it('rows that are not in time order', async () => {
+      const { defaultEvents, seriesEvents } = await renderStat([unsortedFrame]);
 
       expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
     });

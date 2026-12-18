@@ -54,6 +54,31 @@ describe('bar value axis', () => {
     expect(ticks((await renderBars([logFrame])).axis)).toEqual(expect.arrayContaining([1, 10, 100, 1000, 10000]));
   });
 
+  it('draws a symlog axis with "Scale: Symlog": powers of the base on the two sides of zero', async () => {
+    const symlogFrame = categoryFrame([
+      {
+        name: 'A',
+        values: [-40, 0, 3, 9000],
+        config: custom({ scaleDistribution: { type: ScaleDistribution.Symlog, log: 10, linearThreshold: 1 } }),
+      },
+    ]);
+    const { axis } = await renderBars([symlogFrame], { seriesType: 'line' });
+    expect(ticks(axis).sort((a, b) => a - b)).toEqual([-100, -10, -1, 0, 1, 10, 100, 1000, 10000]);
+  });
+
+  // `getSymlogRange` gives a range of 0 to 0, with no width. ECharts makes the range wider, to the tick at 1.
+  it('draws a symlog axis from 0 to 1 when each value is zero', async () => {
+    const zeroFrame = categoryFrame([
+      {
+        name: 'A',
+        values: [0, 0, 0, 0],
+        config: custom({ scaleDistribution: { type: ScaleDistribution.Symlog, log: 10, linearThreshold: 1 } }),
+      },
+    ]);
+    const { axis } = await renderBars([zeroFrame], { seriesType: 'line' });
+    expect(ticks(axis).sort((a, b) => a - b)).toEqual([0, 1]);
+  });
+
   it('ignores the soft max on a log axis, as core uPlot.rangeLog (#564)', async () => {
     const logFrame = categoryFrame([
       {
@@ -68,6 +93,18 @@ describe('bar value axis', () => {
   it('centers zero with "Centered zero"', async () => {
     const values = ticks((await renderBars([frame(custom({ axisCenteredZero: true }))])).axis);
     expect(Math.min(...values)).toBe(-Math.max(...values));
+  });
+
+  // Core `prepConfig` sets the soft min of 0 only when "Soft min" is not set.
+  it('starts a bar axis at the soft min, not at zero, as core Bar chart', async () => {
+    expect(Math.min(...ticks((await renderBars([frame(custom({ axisSoftMin: 50 }))])).axis))).toBe(50);
+  });
+
+  it('extends only the max end of a centered bar axis to the soft max, as core (#916)', async () => {
+    const values = ticks((await renderBars([frame(custom({ axisCenteredZero: true, axisSoftMax: 300 }))])).axis);
+    expect(Math.max(...values)).toBe(300);
+    expect(Math.min(...values)).toBeGreaterThan(-300);
+    expect(Math.min(...values)).toBeLessThan(0);
   });
 
   it('draws the axis label', async () => {
@@ -105,7 +142,7 @@ describe('bar value axis', () => {
 
   it('cuts long tick labels to the "Width"', async () => {
     const wide = categoryFrame([
-      { name: 'A', values: [1000000, 2000000, 3000000, 4000000], config: custom({ axisWidth: 20 }) },
+      { name: 'A', values: [1000000, 2000000, 3000000, 4000000], config: custom({ axisWidth: 50 }) },
     ]);
     const labels = drawnTexts((await renderBars([wide])).axis).map(({ text }) => text);
     expect(labels.some((label) => label.endsWith('...') || label.endsWith('…'))).toBe(true);
