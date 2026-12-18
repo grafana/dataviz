@@ -62,14 +62,14 @@ function publicPath(vizType, path) {
   if (path === 'rowHeight') {
     return 'rowFill';
   }
-  if (path === 'mergeValues' || path === 'showValue') {
+  if (path === 'mergeValues' || path === 'showValue' || path === 'stacking') {
     return path;
   }
   if (vizType === 'bar' && path === 'showValues') {
     return 'showValue';
   }
-  if (vizType === 'bar' && path === 'orientation') {
-    return path;
+  if (['orientation', 'funnelOrient', 'relationsSankeyOrient', 'parallelLayout'].includes(path)) {
+    return 'orientation';
   }
   if (vizType === 'stat' && ['textMode', 'colorMode', 'graphMode', 'justifyMode', 'showPercentChange'].includes(path)) {
     return path;
@@ -253,7 +253,14 @@ function registration(vizType) {
     if (vizType === 'matrix' && (path.startsWith('yAxis.') || path.startsWith('rowsFrame.'))) {
       continue;
     }
-    // The Cartesian catalog includes styles for other series in a mixed panel.
+    // The shared Cartesian catalog also describes mixed panels. Explicit charts
+    // only expose the arrangement controls their series can use.
+    if (path === 'orientation' && families[vizType] === 'cartesian' && vizType !== 'bar') {
+      continue;
+    }
+    if (path === 'stacking' && !['line', 'bar', 'histogram'].includes(vizType)) {
+      continue;
+    }
     if (stylePaths.has(path) || (families[vizType] === 'cartesian' && cartesianStyles.has(path))) {
       continue;
     }

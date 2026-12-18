@@ -76,14 +76,17 @@ marks.matrix = { 'scales.color': heatmap['scales.color'] };
 // Catalog paths shared by several families can have different public parents.
 // Keep these aliases at the catalog boundary so the renderer only sees native names.
 export const optionPaths = {
+  bucketCount: 'histogram.bucketCount',
+  bucketSize: 'histogram.bucketSize',
+  bucketOffset: 'histogram.bucketOffset',
+  combine: 'histogram.combine',
+  colWidth: 'timeline.columnWidth',
   boxplotShowMean: 'boxplot.showMean',
   radarShape: 'radar.shape',
   radarFillArea: 'radar.fillArea',
   radarSplitNumber: 'radar.splitNumber',
-  parallelLayout: 'parallel.layout',
   hierarchyLevels: 'hierarchy.levels',
   hierarchyLeafDepth: 'hierarchy.leafDepth',
-  funnelOrient: 'funnel.orientation',
   funnelAlign: 'funnel.alignment',
   funnelGap: 'funnel.gap',
   funnelMinSize: 'funnel.minSize',
@@ -129,7 +132,6 @@ export const optionPaths = {
   relationsSankeyNodeGap: 'node.gap',
   relationsSankeyCurveness: 'edge.curvature',
   relationsSankeyLinkOpacity: 'edge.opacity',
-  relationsSankeyOrient: 'sankey.orientation',
   relationsSankeyLayoutIterations: 'sankey.layoutIterations',
   relationsChordLinkOpacity: 'edge.opacity',
   relationsChordStartAngle: 'chord.startAngle',

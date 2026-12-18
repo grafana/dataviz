@@ -123,7 +123,7 @@ For example, both pie and donut use the same family settings. Change just
 | `options.bar`                                       | bar, histogram, gauge                                              |
 | `options.line`                                      | line, radar, parallel                                              |
 | `options.point`                                     | line, scatter, effectScatter, radar, bubble (maxSize)              |
-| `options.cartesian`                                 | line, bar, scatter, effectScatter, histogram, candlestick, boxplot |
+| `options.cartesian`                                 | line, bar, scatter, effectScatter, candlestick, boxplot            |
 | `options.pie`                                       | pie, donut                                                         |
 | `options.hierarchy`                                 | treemap, sunburst                                                  |
 | `options.node`, `options.edge`, `options.relations` | graph, sankey, chord                                               |
@@ -131,12 +131,28 @@ For example, both pie and donut use the same family settings. Change just
 | `options.heatmap`                                   | heatmap, matrix                                                    |
 | `options.stream`                                    | streamgraph, bubble                                                |
 | `options.timeline`                                  | stateTimeline, statusHistory                                       |
-| `options.<vizType>`                                 | boxplot, chord, funnel, gauge, map, parallel, radar, sankey, stat  |
+| `options.<vizType>`                                 | boxplot, chord, funnel, gauge, histogram, map, radar, sankey, stat |
 
 The build uses the same catalog as `chart-options.json` to generate TypeScript
 types and validators. Each chart accepts only its own settings within a family.
 For example, `bucketCount` belongs to histograms. Flame graphs share hierarchy legend and tooltip settings. When changing charts, remove incompatible settings before rendering.
 The playground keeps the last valid chart visible while you edit.
+
+### Arrangement and histogram settings
+
+Use `stacking` on line, bar and histogram charts. Choose `none`, `normal` or `percent`. Line stacking requires a time axis. Try this with Service traffic.
+
+```json
+{ "vizType": "line", "stacking": "normal" }
+```
+
+Use `orientation` on category bars, stat, funnel, Sankey and parallel charts. Each accepts `horizontal` or `vertical`. Bars and stat also accept `auto`. For parallel coordinates this replaces `options.parallel.layout`.
+
+**Preview migration.** Move nested `stacking` and `orientation` directly onto `spec`. Move `bucketCount`, `bucketSize`, `bucketOffset` and `combine` from `options.cartesian` to `options.histogram`. Rename `options.timeline.colWidth` to `options.timeline.columnWidth` on status history.
+
+```json
+{ "vizType": "histogram", "options": { "histogram": { "bucketCount": 12 } } }
+```
 
 ### Shorter setting names
 

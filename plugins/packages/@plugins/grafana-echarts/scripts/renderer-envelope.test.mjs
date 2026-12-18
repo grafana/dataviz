@@ -272,6 +272,21 @@ test('pie and donut share panel settings and preserve row reduction when tuning 
 
 test('lower GVS shorthand and nested panel options without leaking preview keys', () => {
   const cases = [
+    [{ vizType: 'line', stacking: 'normal' }, { stacking: 'normal' }],
+    [
+      { vizType: 'bar', orientation: 'horizontal', stacking: 'percent' },
+      { orientation: 'horizontal', stacking: 'percent' },
+    ],
+    [{ vizType: 'stat', orientation: 'auto' }, { orientation: 'auto' }],
+    [
+      {
+        vizType: 'histogram',
+        stacking: 'normal',
+        options: { histogram: { bucketSize: 5, bucketOffset: 1, combine: false } },
+      },
+      { stacking: 'normal', bucketSize: 5, bucketOffset: 1, combine: false },
+    ],
+    [{ vizType: 'statusHistory', options: { timeline: { columnWidth: 0.6 } } }, { colWidth: 0.6 }],
     [{ vizType: 'pie', layout: 'donut' }, { pieType: 'donut' }],
     [
       { vizType: 'bar', showValue: 'always', options: { bar: { width: 0.42 } } },
@@ -290,7 +305,7 @@ test('lower GVS shorthand and nested panel options without leaking preview keys'
       { tooltip: { mode: 'details' }, view: { id: 'zero' } },
     ],
     [
-      { vizType: 'histogram', options: { bar: { width: 0.42, fillOpacity: 0.75 }, cartesian: { bucketCount: 10 } } },
+      { vizType: 'histogram', options: { bar: { width: 0.42, fillOpacity: 0.75 }, histogram: { bucketCount: 10 } } },
       { barWidth: 42, barFillOpacity: 75, bucketCount: 10 },
     ],
     [{ vizType: 'gauge', options: { bar: { width: 0.42 } } }, { barWidthFactor: 0.42 }],
@@ -330,7 +345,8 @@ test('lower GVS shorthand and nested panel options without leaking preview keys'
     [
       {
         vizType: 'funnel',
-        options: { funnel: { orientation: 'vertical', alignment: 'left', gap: 3, labels: { position: 'inside' } } },
+        orientation: 'vertical',
+        options: { funnel: { alignment: 'left', gap: 3, labels: { position: 'inside' } } },
       },
       { funnelOrient: 'vertical', funnelAlign: 'left', funnelGap: 3, funnelLabelPosition: 'inside' },
     ],
@@ -344,7 +360,7 @@ test('lower GVS shorthand and nested panel options without leaking preview keys'
       { vizType: 'radar', options: { radar: { shape: 'circle', fillArea: true } } },
       { radarShape: 'circle', radarFillArea: true },
     ],
-    [{ vizType: 'parallel', options: { parallel: { layout: 'vertical' } } }, { parallelLayout: 'vertical' }],
+    [{ vizType: 'parallel', orientation: 'vertical' }, { parallelLayout: 'vertical' }],
     [
       { vizType: 'matrix', options: { heatmap: { color: { scheme: 'blues', mode: 'scheme' } } } },
       { heatmapColorScheme: 'blues', color: { mode: 'scheme' } },
@@ -365,7 +381,8 @@ test('lower GVS shorthand and nested panel options without leaking preview keys'
     [
       {
         vizType: 'sankey',
-        options: { node: { gap: 8, width: 20 }, edge: { opacity: 0.7 }, sankey: { orientation: 'vertical' } },
+        orientation: 'vertical',
+        options: { node: { gap: 8, width: 20 }, edge: { opacity: 0.7 } },
       },
       {
         relationsSankeyNodeGap: 8,
@@ -396,6 +413,16 @@ test('lower GVS shorthand and nested panel options without leaking preview keys'
 test('reject incompatible families, duplicate spellings and invalid catalog values before updating', () => {
   const chart = withEnvelope(() => ({ update: () => assert.fail('unexpected update') }))(null, resource, context);
   for (const spec of [
+    { vizType: 'line', options: { cartesian: { stacking: 'normal' } } },
+    { vizType: 'line', orientation: 'horizontal' },
+    { vizType: 'scatter', stacking: 'normal' },
+    { vizType: 'stat', options: { stat: { orientation: 'auto' } } },
+    { vizType: 'funnel', orientation: 'auto' },
+    { vizType: 'sankey', options: { sankey: { orientation: 'vertical' } } },
+    { vizType: 'parallel', options: { parallel: { layout: 'vertical' } } },
+    { vizType: 'histogram', options: { cartesian: { bucketCount: 3 } } },
+    { vizType: 'histogram', options: { histogram: { bucketCount: 0 } } },
+    { vizType: 'statusHistory', options: { timeline: { colWidth: 0.5 } } },
     { vizType: 'bar', options: { cartesian: { barWidth: 42 } } },
     { vizType: 'bar', options: { bar: { width: 1.01 } } },
     { vizType: 'gauge', options: { bar: { width: 0.09 } } },
