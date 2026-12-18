@@ -62,6 +62,9 @@ const supported = {
 };
 
 export function linePanel(spec) {
+  if (spec != null && Object.hasOwn(spec, 'task')) {
+    throw new TypeError('The intent extension (spec.task) is unavailable in this renderer');
+  }
   check(spec, supported, 'spec');
   if (!Object.hasOwn(spec, 'vizType')) {
     throw new TypeError('Expected vizType "line"');

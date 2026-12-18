@@ -29,8 +29,7 @@ type FieldProperty = {
   [K in keyof FieldDefaults]-?: { id: K; value: Required<FieldDefaults>[K] };
 }[keyof FieldDefaults];
 
-export interface VisualizationSpec {
-  vizType: 'line';
+interface Presentation {
   title?: string;
   targets?: Array<{ refId: string }>;
   legend?: {
@@ -45,6 +44,20 @@ export interface VisualizationSpec {
     overrides?: Array<{ matcher: { id: 'byName'; options: string }; properties: FieldProperty[] }>;
   };
 }
+
+export interface CoreSpec extends Presentation {
+  vizType: 'line';
+  task?: never;
+}
+
+/** Authored intent is preserved for hosts. This preview cannot render it. */
+export interface IntentSpec extends Presentation {
+  task: 'auto' | 'trend' | 'compare' | 'distribution' | 'composition' | 'correlation';
+  vizType?: CoreSpec['vizType'];
+}
+
+/** The document format includes optional extensions that a renderer may not support. */
+export type VisualizationSpec = CoreSpec | IntentSpec;
 
 /** Save this resource independently of query results. The panel format is experimental. */
 export interface Visualization {

@@ -134,10 +134,7 @@ test('unsupported decisions fail before drawing or replacing a working chart', (
   const chart = render(null, resource, context);
   for (const spec of [
     {},
-    { task: 'compare' },
     { vizType: 'bar' },
-    { task: 'trend' },
-    { task: 'trend', vizType: 'line' },
     { type: 'grafana-echartscartesian-panel' },
     { vizType: 'line', layers: [{ mark: 'line' }] },
     { vizType: 'line', animation: true },
@@ -148,4 +145,20 @@ test('unsupported decisions fail before drawing or replacing a working chart', (
     assert.throws(() => render(null, { ...resource, spec }, context), TypeError);
     assert.throws(() => chart.update(context, { ...resource, spec }), TypeError);
   }
+});
+
+test('reject intent before drawing even when an explicit line is present', () => {
+  const calls = [];
+  const render = withEnvelope((_, spec) => {
+    calls.push(spec.panel);
+    return { update: (next) => calls.push(next.panel) };
+  });
+  const chart = render(null, resource, context);
+  for (const spec of [{ task: 'auto' }, { task: 'trend' }, { task: 'compare', vizType: 'line' }]) {
+    const input = { ...resource, spec };
+    assert.throws(() => render(null, input, context), /intent extension/);
+    assert.throws(() => chart.update(context, input), /intent extension/);
+  }
+  chart.update(context);
+  assert.deepEqual(calls, [line, line]);
 });
