@@ -1,56 +1,14 @@
 import { lowerSettings } from './marks.mjs';
-import { supportsVisibility, validatorFor } from './options.mjs';
+import { lowerPresentation } from './presentation.mjs';
+import { validatorFor } from './options.mjs';
 
 // v0alpha0 is a closed preview. Reject unknown choices instead of drawing a different chart.
-function check(value, shape, path) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new TypeError(`Expected an object at ${path}`);
-  }
-  for (const [key, item] of Object.entries(value)) {
-    if (!Object.hasOwn(shape, key) || !shape[key](item)) {
-      throw new TypeError(`Unsupported ${path}.${key}`);
-    }
-  }
-  return true;
-}
-
-const oneOf =
-  (...choices) =>
-  (value) =>
-    choices.includes(value);
-const text = (value) => typeof value === 'string';
-function validateFields(value) {
-  const validate = validatorFor('fieldDefaults');
-  if (!validate(value)) {
-    const error = validate.errors[0];
-    throw new TypeError(`Invalid fieldConfig${error.instancePath.replaceAll('/', '.')}: ${error.message}`);
-  }
-  return true;
-}
-
-function override(rule) {
-  check(rule, { matcher: Boolean, properties: Array.isArray }, 'override');
-  check(rule.matcher, { id: oneOf('byName'), options: text }, 'matcher');
+function target(value) {
   return (
-    rule.matcher.id === 'byName' &&
-    text(rule.matcher.options) &&
-    rule.properties?.every((property) => {
-      check(property, { id: text, value: () => true }, 'property');
-      if (property.id === 'custom.hideFrom') {
-        const flag = (value) => typeof value === 'boolean';
-        return (
-          check(property.value, { viz: flag, legend: flag, tooltip: flag }, 'custom.hideFrom') &&
-          Object.keys(property.value).length > 0
-        );
-      }
-      if (property.id === 'displayName') {
-        return text(property.value);
-      }
-      return text(property.id) && property.value !== undefined && validateFields({ [property.id]: property.value });
-    })
+    value && typeof value === 'object' && Object.keys(value).length === 1 && text(value.refId) && Boolean(value.refId)
   );
 }
-
+const text = (value) => typeof value === 'string';
 export const panels = {
   line: { type: 'grafana-echartscartesian-panel', options: { seriesType: 'line' } },
   bar: { type: 'grafana-echartscartesian-panel', options: { seriesType: 'bar' } },
@@ -93,17 +51,7 @@ export const panels = {
 const supported = {
   title: text,
   vizType: (value) => text(value) && Object.hasOwn(panels, value),
-  targets: (items) =>
-    Array.isArray(items) && items.every((target) => check(target, { refId: text }, 'target') && Boolean(target.refId)),
-  fieldConfig: (value) =>
-    check(
-      value,
-      {
-        defaults: validateFields,
-        overrides: (rules) => Array.isArray(rules) && rules.every(override),
-      },
-      'fieldConfig'
-    ),
+  targets: (items) => Array.isArray(items) && items.every(target),
 };
 
 export function resolvePanel(spec) {
@@ -113,25 +61,13 @@ export function resolvePanel(spec) {
   if (!spec || !Object.hasOwn(spec, 'vizType')) {
     throw new TypeError('Expected an explicit vizType');
   }
-  const { vizType, title, targets, fieldConfig, ...settings } = spec;
+  const { vizType, title, targets, ...settings } = spec;
   for (const [key, validate] of Object.entries(supported)) {
     if (Object.hasOwn(spec, key) && !validate(spec[key])) {
       throw new TypeError('Unsupported spec.' + key);
     }
   }
-  if (
-    panels[vizType].type === 'grafana-relations-panel' &&
-    (fieldConfig?.defaults?.noValue !== undefined ||
-      fieldConfig?.overrides?.some((rule) => rule.properties.some((property) => property.id === 'noValue')))
-  ) {
-    throw new TypeError(`Unsupported fieldConfig.noValue for ${vizType}`);
-  }
-  if (
-    !supportsVisibility(vizType) &&
-    fieldConfig?.overrides?.some((rule) => rule.properties.some((property) => property.id === 'custom.hideFrom'))
-  ) {
-    throw new TypeError(`Unsupported custom.hideFrom for ${vizType}`);
-  }
+  const fieldConfig = lowerPresentation(vizType, settings);
   const validate = validatorFor(vizType);
   if (!validate(settings)) {
     const error = validate.errors[0];

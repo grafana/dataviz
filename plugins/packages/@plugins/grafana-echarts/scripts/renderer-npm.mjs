@@ -3,7 +3,7 @@ import { mkdirSync, rmSync, copyFileSync, readFileSync, writeFileSync } from 'no
 import { join } from 'node:path';
 
 import { tsType } from './renderer-chart-options.mjs';
-import { fieldDefaults, optionSchema, supportsVisibility, validatorModule } from './renderer-package/options.mjs';
+import { presentations, presentationKey, optionSchema, validatorModule } from './renderer-package/options.mjs';
 import { panels } from './renderer-package/panel.mjs';
 import { DIST_DIR, RELEASE_FILES } from './renderer-manifest.mjs';
 
@@ -13,20 +13,20 @@ mkdirSync(out);
 const names = Object.keys(panels);
 const settings = names.map((name) => {
   const schema = optionSchema(name);
-  return `${name}: ${Object.keys(schema.properties).length ? tsType(schema, 'Record<string, unknown>') : '{}'};`;
+  return `${name}: ${presentationKey(name)} & ${Object.keys(schema.properties).length ? tsType(schema, 'Record<string, unknown>') : '{}'};`;
 });
 writeFileSync(
   join(out, 'chart-settings.d.ts'),
-  `export type VisibilityChart = ${names
-    .filter(supportsVisibility)
-    .map((name) => JSON.stringify(name))
-    .join(' | ')};\n` +
-    `export type FieldDefaults = ${tsType(fieldDefaults)};\n` +
+  Object.entries(presentations)
+    .map(([key, schema]) => {
+      return `export type ${key} = ${tsType(schema)};\n`;
+    })
+    .join('') +
     'export interface ChartSettings {\n' +
     settings.join('\n') +
     '\n}\n'
 );
-writeFileSync(join(out, 'options.mjs'), validatorModule([...names, 'fieldDefaults']));
+writeFileSync(join(out, 'options.mjs'), validatorModule(names));
 const {
   version,
   license,
@@ -38,7 +38,7 @@ for (const file of RELEASE_FILES) {
     copyFileSync(join(DIST_DIR, file), join(out, file));
   }
 }
-for (const file of ['index.js', 'index.d.ts', 'envelope.mjs', 'panel.mjs', 'marks.mjs']) {
+for (const file of ['index.js', 'index.d.ts', 'envelope.mjs', 'panel.mjs', 'marks.mjs', 'presentation.mjs']) {
   copyFileSync(join('scripts/renderer-package', file), join(out, file));
 }
 // Standalone consumers can supply plain frames without installing Grafana type dependencies.

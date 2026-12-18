@@ -102,7 +102,11 @@ export function lowerSettings(vizType, groups, fieldConfig) {
     }
   }
   if (Object.keys(custom).length) {
-    fieldConfig = { overrides: [], ...fieldConfig, defaults: { ...fieldConfig?.defaults, custom } };
+    fieldConfig = {
+      overrides: [],
+      ...fieldConfig,
+      defaults: { ...fieldConfig?.defaults, custom: { ...fieldConfig?.defaults?.custom, ...custom } },
+    };
   }
   return { options, fieldConfig };
 }

@@ -57,12 +57,6 @@ function schema(types, depth = 0) {
   }
   const props = {};
   for (const key of new Set(members.flatMap((m) => m.getProperties().map((p) => p.name)))) {
-    // The editor resolves override values by id using overrideFields. Traversing
-    // their combined union would mix unrelated shapes and repeat every mapping.
-    if (key === 'value' && members.every((m) => m.getProperty('id'))) {
-      props[key] = {};
-      continue;
-    }
     const types = members.map((m) => checker.getTypeOfPropertyOfType(m, key)).filter(Boolean);
     props[key] = schema(types, depth + 1);
   }
@@ -71,8 +65,6 @@ function schema(types, depth = 0) {
 // Keep the discriminator editable while narrowing the other suggestions to its branch.
 const resource = checker.getTypeAtLocation(declaration);
 export const root = schema([resource]);
-const overrideFields = source.statements.find((s) => s.name?.text === 'OverrideFields');
-root.overrideFields = schema([checker.getTypeAtLocation(overrideFields)]).props;
 const spec = root.props.spec;
 const branches = checker.getTypeOfPropertyOfType(resource, 'spec').types;
 spec.byType = {};

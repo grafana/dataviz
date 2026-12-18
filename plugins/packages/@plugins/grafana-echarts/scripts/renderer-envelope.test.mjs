@@ -3,6 +3,8 @@ import { test } from 'node:test';
 
 import { withEnvelope } from './renderer-package/envelope.mjs';
 
+import { fromGrafanaFieldConfig } from './renderer-package/presentation.mjs';
+
 const resource = {
   apiVersion: 'visualization.grafana.app/v0alpha0',
   kind: 'Visualization',
@@ -126,7 +128,14 @@ test('map presentation options and preserve the authored hidden legend', () => {
     });
     return {};
   });
-  render(null, { ...resource, spec: { vizType: 'line', legend, tooltip, fieldConfig } }, context);
+  render(
+    null,
+    {
+      ...resource,
+      spec: { vizType: 'line', legend, tooltip, unit: 'reqps', overrides: [{ field: 'Search', decimals: 2 }] },
+    },
+    context
+  );
 });
 
 test('unsupported decisions fail before drawing or replacing a working chart', () => {
@@ -333,10 +342,9 @@ test('reject incompatible families, duplicate spellings and invalid catalog valu
 });
 
 test('combine line and point styles with panel settings and preserve field defaults', () => {
-  const fieldConfig = Object.freeze({ defaults: Object.freeze({ unit: 'ms' }) });
   const spec = {
     vizType: 'line',
-    fieldConfig,
+    unit: 'ms',
     options: {
       point: { size: 6, show: 'always' },
       cartesian: { performance: { downsampling: false } },
@@ -379,8 +387,8 @@ test('use the same color and threshold schemas for defaults and byName overrides
     assert.deepEqual(panel.fieldConfig, fieldConfig);
     return { update: () => assert.fail('unexpected update') };
   });
-  const input = (config) => ({ ...resource, spec: { vizType: 'bar', fieldConfig: config } });
-  const chart = render(null, input(fieldConfig), context);
+  const input = (config) => ({ ...resource, spec: { vizType: 'bar', ...config } });
+  const chart = render(null, input(fromGrafanaFieldConfig(fieldConfig)), context);
   for (const [key, value] of [
     ['color', { mode: 'unknown' }],
     ['color', { mode: 'fixed', fixedColor: 42 }],
@@ -388,8 +396,8 @@ test('use the same color and threshold schemas for defaults and byName overrides
     ['thresholds', { mode: 'absolute', steps: [{ value: 1 }] }],
     ['thresholds', { mode: 'absolute', steps: [{ value: '10', color: 'red' }] }],
   ]) {
-    assert.throws(() => chart.update(context, input({ defaults: { [key]: value } })), TypeError);
-    assert.throws(() => chart.update(context, input({ overrides: [override(key, value)] })), TypeError);
+    assert.throws(() => chart.update(context, input({ [key]: value })), TypeError);
+    assert.throws(() => chart.update(context, input({ overrides: [{ field: 'Search', [key]: value }] })), TypeError);
   }
 });
 
@@ -397,14 +405,17 @@ test('allow literal display names only on matched fields', () => {
   const named = (value) => ({
     overrides: [{ matcher: { id: 'byName', options: 'p95' }, properties: [{ id: 'displayName', value }] }],
   });
-  const input = (fieldConfig) => ({ ...resource, spec: { vizType: 'line', fieldConfig } });
+  const input = (fields) => ({ ...resource, spec: { vizType: 'line', ...fields } });
   const expected = named('95th percentile');
   const render = withEnvelope((_, { panel }) => {
-    assert.deepEqual(panel.fieldConfig, expected);
+    assert.deepEqual(panel.fieldConfig, { defaults: {}, ...expected });
     return { update: () => assert.fail('unexpected update') };
   });
-  const chart = render(null, input(expected), context);
-  for (const config of [{ defaults: { displayName: 'Global' } }, named(95), named(null)]) {
+  const chart = render(null, input({ overrides: [{ field: 'p95', displayName: '95th percentile' }] }), context);
+  for (const config of [
+    { displayName: 'Global' },
+    ...[95, null].map((displayName) => ({ overrides: [{ field: 'p95', displayName }] })),
+  ]) {
     assert.throws(() => chart.update(context, input(config)), TypeError);
   }
 });
@@ -417,21 +428,11 @@ test('standard mappings, per-field ranges and missing values work as defaults or
     { type: 'regex', options: { pattern: '^down$', result } },
     { type: 'special', options: { match: 'null', result } },
   ];
-  const configs = (defaults) => [
-    { defaults },
-    {
-      overrides: [
-        {
-          matcher: { id: 'byName', options: 'Search' },
-          properties: Object.entries(defaults).map(([id, value]) => ({ id, value })),
-        },
-      ],
-    },
-  ];
-  const input = (fieldConfig, vizType = 'stat') => ({ ...resource, spec: { vizType, fieldConfig } });
+  const configs = (values) => [values, { overrides: [{ field: 'Search', ...values }] }];
+  const input = (fields, vizType = 'stat') => ({ ...resource, spec: { vizType, ...fields } });
   for (const fieldConfig of configs({ fieldMinMax: true, noValue: 'N/A', mappings })) {
     const render = withEnvelope((_, { panel }) => {
-      assert.deepEqual(panel.fieldConfig, fieldConfig);
+      assert.deepEqual(fromGrafanaFieldConfig(panel.fieldConfig), fieldConfig);
       return { update: () => assert.fail('unexpected update') };
     });
     const chart = render(null, input(fieldConfig), context);
@@ -463,7 +464,8 @@ test('resolve axes, scales and whole-chart visibility alongside field overrides'
   const fieldConfig = { defaults: { unit: 'ms' }, ...visibility({ legend: true }) };
   const spec = {
     vizType: 'line',
-    fieldConfig,
+    unit: 'ms',
+    overrides: [{ field: 'Search', visibility: { legend: false } }],
     options: {
       axes: { x: { tickRotate: 30 }, y: { placement: 'right', label: 'Latency' } },
       scales: { y: { type: 'log', log: 10 } },
@@ -483,13 +485,10 @@ test('resolve axes, scales and whole-chart visibility alongside field overrides'
   });
   assert.deepEqual(spec, before);
   for (const value of [{}, { legend: 1 }, { other: true }]) {
-    assert.throws(() => resolve({ vizType: 'line', fieldConfig: visibility(value) }), TypeError);
+    assert.throws(() => resolve({ vizType: 'line', overrides: [{ field: 'Search', visibility: value }] }), TypeError);
   }
-  assert.throws(() => resolve({ vizType: 'stat', fieldConfig }), /hideFrom/);
-  assert.throws(
-    () => resolve({ vizType: 'line', fieldConfig: { defaults: { 'custom.hideFrom': { viz: true } } } }),
-    TypeError
-  );
+  assert.throws(() => resolve({ vizType: 'stat', overrides: spec.overrides }), /visibility/);
+  assert.throws(() => resolve({ vizType: 'line', visibility: { viz: true } }), TypeError);
   for (const options of [
     { cartesian: { xTickRotate: 10 } },
     { scales: { y: { log: 2 } } },
@@ -506,4 +505,70 @@ test('resolve axes, scales and whole-chart visibility alongside field overrides'
   assert.deepEqual(heatmap.options.rowsFrame, { yBucketScale: { type: 'log', log: 2 } });
   assert.deepEqual(heatmap.options.yAxis, { reverse: true });
   assert.deepEqual(heatmap.options.heatmapColorScale, { placement: 'none' });
+});
+
+test('keep guides with thresholds and round-trip the supported Grafana subset', () => {
+  const render = withEnvelope((_, { panel }) => panel);
+  const resolve = (spec) => render(null, { ...resource, spec }, context);
+  const fields = {
+    unit: 'ms',
+    thresholds: {
+      mode: 'absolute',
+      steps: [
+        { value: null, color: 'green' },
+        { value: 200, color: 'red' },
+      ],
+      show: 'line+area',
+    },
+    overrides: [
+      {
+        field: 'Search',
+        displayName: 'Search latency',
+        thresholds: { show: 'dashed' },
+        visibility: { legend: false, tooltip: true },
+      },
+    ],
+  };
+  const before = structuredClone(fields);
+  const panel = resolve({ vizType: 'line', ...fields });
+  assert.deepEqual(panel.fieldConfig.defaults.custom, { thresholdsStyle: { mode: 'line+area' } });
+  assert.deepEqual(panel.fieldConfig.defaults.thresholds, { mode: 'absolute', steps: fields.thresholds.steps });
+  assert.deepEqual(panel.fieldConfig.overrides[0].properties, [
+    { id: 'displayName', value: 'Search latency' },
+    { id: 'custom.thresholdsStyle.mode', value: 'dashed' },
+    { id: 'custom.hideFrom', value: { legend: true, tooltip: false } },
+  ]);
+  assert.deepEqual(fromGrafanaFieldConfig(panel.fieldConfig), before);
+  assert.deepEqual(fields, before);
+  const styled = resolve({ vizType: 'line', ...fields, options: { axes: { y: { placement: 'right' } } } });
+  assert.equal(styled.fieldConfig.defaults.custom.thresholdsStyle.mode, 'line+area');
+  assert.equal(styled.fieldConfig.defaults.custom.axisPlacement, 'right');
+  for (const spec of [
+    { vizType: 'stat', ...fields },
+    { vizType: 'line', thresholds: { show: 'invalid' } },
+    { vizType: 'line', thresholds: { show: 'line', mode: 'absolute' } },
+    { vizType: 'line', fieldConfig: {} },
+    { vizType: 'line', unit: 'ms', fieldConfig: {} },
+    { vizType: 'line', overrides: [{ field: 'Search' }] },
+  ]) {
+    assert.throws(() => resolve(spec), TypeError);
+  }
+  for (const config of [
+    { defaults: { custom: { lineWidth: 2 } } },
+    { overrides: [{ matcher: { id: 'byRegexp', options: '.*' }, properties: [] }] },
+    { defaults: { displayName: 'Global' } },
+    {
+      overrides: [
+        {
+          matcher: { id: 'byName', options: 'Search' },
+          properties: [
+            { id: 'unit', value: 'ms' },
+            { id: 'unit', value: 's' },
+          ],
+        },
+      ],
+    },
+  ]) {
+    assert.throws(() => fromGrafanaFieldConfig(config), TypeError);
+  }
 });

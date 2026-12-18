@@ -42,55 +42,45 @@ general planner or extension support. Unsupported spec properties and choices
 throw a `TypeError` before the current chart changes.
 
 The optional `title` and `targets` (query reference IDs only) belong to the saved
-spec. Targets order results and do not filter fields. Following [GVS ADR-0001](https://github.com/grafana/grafana-viz-spec/blob/7b62ccc0/docs/adr/0001-spec-is-structure-fieldconfig-is-presentation.md),
-keep field presentation in `fieldConfig`. The preview stores this object inside
-the saved panel spec. GVS panel models place it alongside `options.spec`.
+spec. Targets order results and do not filter fields.
 
-Both `fieldConfig.defaults` and `byName` override properties accept `unit`,
-`decimals` (0–15), `min`, `max`, `fieldMinMax`, `color`, `thresholds` and `mappings`.
-Use `fieldMinMax: true` to calculate a separate range for each numeric field.
-Use `noValue` for missing values except on graph, Sankey and chord charts.
-Mappings support exact values, ranges, regular expressions and special values.
+## Field presentation
 
-For example, add this to `spec.fieldConfig.defaults` to label zero values.
+Put field defaults directly on `spec`. Use `overrides` to change individual fields by name. This preview explores a change to [GVS ADR-0001](https://github.com/grafana/grafana-viz-spec/blob/7b62ccc0/docs/adr/0001-spec-is-structure-fieldconfig-is-presentation.md) proposed in ADR-0055.
 
-```json
-{ "mappings": [{ "type": "value", "options": { "0": { "text": "Offline" } } }] }
-```
-
-To color the regional
-orders bars by value, add this to `spec.fieldConfig.defaults`.
+Try this `spec` with the service traffic example.
 
 ```json
 {
-  "color": { "mode": "thresholds" },
+  "vizType": "line",
+  "unit": "reqps",
   "thresholds": {
     "mode": "absolute",
+    "show": "line+area",
     "steps": [
       { "value": null, "color": "green" },
-      { "value": 40, "color": "red" }
+      { "value": 100, "color": "red" }
     ]
-  }
+  },
+  "overrides": [
+    { "field": "Search", "displayName": "Search traffic" },
+    { "field": "Catalog", "visibility": { "legend": false } }
+  ]
 }
 ```
 
-The null step sets the base color. Percentage thresholds use the field range.
-For a fixed color use `"color": { "mode": "fixed", "fixedColor": "#5794F2" }`.
+Defaults and overrides accept `unit`, `decimals` (0–15), `min`, `max`, `fieldMinMax`, `color`, `thresholds`, and `mappings`. Use `noValue` for missing values except on graph, Sankey and chord charts. Use `fieldMinMax: true` to calculate a separate range per numeric field. Mappings support exact values, ranges, regular expressions and special values.
 
-Use `displayName` only in a `byName` override. For example, add this to
-`spec.fieldConfig` in the latency example to rename one series. Other series
-keep their automatic labels. The renderer treats the string literally.
-[Template interpolation is tracked separately](https://github.com/grafana/dataviz/issues/1120).
+The null step sets the base color. Percentage thresholds use the field range. Cartesian guides support `off`, `line`, `dashed`, `area`, `line+area` and `dashed+area`. A rule can set just `thresholds.show` to reuse existing steps. Set `color.mode` to `"thresholds"` for threshold-based coloring.
 
-```json
-{
-  "overrides": [
-    {
-      "matcher": { "id": "byName", "options": "p95" },
-      "properties": [{ "id": "displayName", "value": "95th percentile" }]
-    }
-  ]
-}
+Only overrides accept literal `displayName` and `visibility`. Set `viz`, `legend` and `tooltip` independently. Rules use Grafana's by-name matcher in array order.
+
+**Breaking preview change.** Earlier documents must move `fieldConfig.defaults` up to `spec` and convert matcher rules. Both npm entries export `fromGrafanaFieldConfig` for this migration. It rejects unsupported properties, duplicate property IDs and other matcher types. The renderer rejects embedded `fieldConfig`, even when supplied alone.
+
+```ts
+import { fromGrafanaFieldConfig } from '@grafana/viz-renderer/standalone';
+
+const spec = { vizType: 'line', ...fromGrafanaFieldConfig(panel.fieldConfig) } as const;
 ```
 
 ## Chart settings
@@ -162,15 +152,6 @@ Set tick and label styling under `options.axes` and numeric ranges and distribut
 ```
 
 Move Cartesian `xTickRotate` and `xTickLabelSpacing` to `options.axes.x.tickRotate` and `options.axes.x.tickLabelSpacing`. Log bases can be 2 or 10. Histograms support only `softMax` on the count scale. Heatmaps and matrices can hide the color scale with `options.scales.color.placement` set to `"none"`.
-
-For individual series, add a rule to `fieldConfig.overrides`. Only overrides accept `custom.hideFrom`. Set any of `viz`, `legend` and `tooltip` independently. This rule hides Search from the legend while keeping its line visible.
-
-```json
-{
-  "matcher": { "id": "byName", "options": "Search" },
-  "properties": [{ "id": "custom.hideFrom", "value": { "legend": true } }]
-}
-```
 
 ## Standalone
 

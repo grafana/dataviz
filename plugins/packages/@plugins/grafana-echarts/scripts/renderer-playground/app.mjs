@@ -41,33 +41,19 @@ function sample(node, key) {
     return { 0: { text: 'Offline' } };
   }
   if (key === 'overrides') {
-    return [
-      {
-        matcher: { id: 'byName', options: fieldNames()[0] || 'Search' },
-        properties: [{ id: 'decimals', value: 1 }],
-      },
-    ];
+    return [{ field: fieldNames()[0] || 'Search', decimals: 1 }];
   }
   if (key === 'targets') {
     return [{ refId: 'A' }];
   }
-  if (key === 'properties') {
-    return [{ id: 'unit', value: 'ms' }];
-  }
-  if (key === 'matcher') {
-    return { id: 'byName', options: fieldNames()[0] || 'Search' };
-  }
   if (key === 'spec') {
     return resource(idx).spec;
-  }
-  if (key === 'fieldConfig') {
-    return { defaults: {} };
   }
   if (key === 'color' && node.props?.fixedColor) {
     return { mode: 'fixed', fixedColor: '#5794F2' };
   }
-  if (key === 'custom.hideFrom') {
-    return { legend: true };
+  if (key === 'visibility') {
+    return { legend: false };
   }
   if (key === 'thresholds' && node.props?.steps) {
     return {
@@ -100,22 +86,11 @@ function complete(c) {
   const tree = parseTree(text);
   const vizType = findNodeAtLocation(tree, ['spec', 'vizType'])?.value;
   let node = SCHEMA;
-  // The property id selects the value schema, including override-only fields.
-  const property = path.indexOf('properties');
-  const field =
-    property >= 0 && path[1] === 'fieldConfig'
-      ? findNodeAtLocation(tree, [...path.slice(0, property + 2), 'id'])?.value
-      : undefined;
   for (const [index, part] of path.entries()) {
     node = typeof part === 'number' ? node?.items : (node?.props?.[part] ?? node?.additional);
     if (node?.variants) {
       const kind = findNodeAtLocation(tree, [...path.slice(0, index), 'type'])?.value;
       node = Object.hasOwn(node.variants, kind) ? node.variants[kind] : undefined;
-    }
-    if (field && index === property + 1 && node?.props) {
-      if (Object.hasOwn(SCHEMA.overrideFields, field)) {
-        node = { props: { ...node.props, value: SCHEMA.overrideFields[field] } };
-      }
     }
     if (node?.byType && Object.hasOwn(node.byType, vizType)) {
       node = node.byType[vizType];
@@ -148,8 +123,7 @@ function complete(c) {
       if (keys.includes(k) && k !== key) {
         continue;
       }
-      const sampleKey = k === 'value' && path.at(-2) === 'properties' ? field : k;
-      const suffix = /^\s*:/.test(text.slice(to)) ? '' : ': ' + JSON.stringify(sample(v, sampleKey));
+      const suffix = /^\s*:/.test(text.slice(to)) ? '' : ': ' + JSON.stringify(sample(v, k));
       add(
         k,
         JSON.stringify(k) + suffix,
@@ -159,16 +133,13 @@ function complete(c) {
       );
     }
   } else {
-    const name = path.at(-1) === 'value' && path.at(-3) === 'properties' ? field : path.at(-1);
+    const name = path.at(-1);
     let vals = node.values;
     if (name === 'unit') {
       vals = ['ms', 's', 'reqps', 'percent', 'bytes', 'Bps', 'short', 'celsius', 'none'];
     }
-    if (name === 'options' && path.at(-2) === 'matcher') {
+    if (name === 'field' && path.at(-3) === 'overrides') {
       vals = fieldNames();
-    }
-    if (field && node.type === 'number' && path.at(-3) === 'properties') {
-      vals = field === 'decimals' ? [0, 1, 2] : [0, 1, 2, 100];
     }
     if ((name === 'from' || name === 'to') && path.at(-2) === 'options') {
       vals = [null, 0, 100];

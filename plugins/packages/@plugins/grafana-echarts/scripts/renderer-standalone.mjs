@@ -15,3 +15,5 @@ for (const [key, content] of Object.entries(icons)) {
     status: 'loaded',
   });
 }
+
+export { fromGrafanaFieldConfig } from '../dist-renderer-npm/presentation.mjs';

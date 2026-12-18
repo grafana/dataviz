@@ -1,4 +1,4 @@
-import type { ChartSettings, FieldDefaults, VisibilityChart } from './chart-settings.js';
+import type { ChartSettings, Guides } from './chart-settings.js';
 import type { DataFrame } from '@grafana/data';
 import type { Notice, RenderHandle as ContractHandle, RenderOptions } from './renderer.js';
 
@@ -19,38 +19,20 @@ export type {
   SeriesRef,
 } from './renderer.js';
 
-// A literal label belongs to the matched series only.
-type OverrideFields = FieldDefaults & {
-  displayName: string;
-  'custom.hideFrom': { viz?: boolean; legend?: boolean; tooltip?: boolean };
-};
-type FieldProperty = {
-  [K in keyof OverrideFields]-?: { id: K; value: Required<OverrideFields>[K] };
-}[keyof OverrideFields];
-
-type RelationChart = 'graph' | 'sankey' | 'chord';
-type PropertyFor<K> = Exclude<
-  FieldProperty,
-  { id: (K extends RelationChart ? 'noValue' : never) | (K extends VisibilityChart ? never : 'custom.hideFrom') }
->;
-interface Presentation<K = string> {
+interface Presentation {
   title?: string;
   targets?: Array<{ refId: string }>;
-  fieldConfig?: {
-    defaults?: K extends RelationChart ? Omit<FieldDefaults, 'noValue'> : FieldDefaults;
-    overrides?: Array<{
-      matcher: { id: 'byName'; options: string };
-      properties: Array<PropertyFor<K>>;
-    }>;
-  };
 }
 
+/** Import the supported Grafana field configuration subset. */
+export declare function fromGrafanaFieldConfig(config: unknown): Guides;
+
 export type ExplicitSpec = {
-  [K in keyof ChartSettings]: Presentation<K> & { vizType: K; task?: never } & ChartSettings[K];
+  [K in keyof ChartSettings]: Presentation & { vizType: K; task?: never } & ChartSettings[K];
 }[keyof ChartSettings];
 
 /** Authored intent is preserved for hosts. This preview cannot render it. */
-export interface IntentSpec extends Presentation {
+export interface IntentSpec extends Presentation, Guides {
   task: 'auto' | 'trend' | 'compare' | 'distribution' | 'composition' | 'correlation';
   vizType?: ExplicitSpec['vizType'];
 }

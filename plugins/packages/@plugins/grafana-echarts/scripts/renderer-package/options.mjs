@@ -78,8 +78,7 @@ const cartesianStyles = new Set([
 ]);
 const group = () => ({ type: 'object', additionalProperties: false, properties: {} });
 // Use the standard field schemas shared by the panels that register them.
-// GVS ADR-0001 keeps these in fieldConfig for defaults and matched overrides.
-export const fieldDefaults = group();
+const fieldDefaults = group();
 for (const key of ['unit', 'decimals', 'min', 'max', 'color', 'thresholds', 'fieldMinMax', 'noValue', 'mappings']) {
   const { schema } = charts.timeseries.fieldConfig.find((entry) => entry.path === key);
   if (key === 'mappings') {
@@ -94,9 +93,49 @@ for (const key of ['unit', 'decimals', 'min', 'max', 'color', 'thresholds', 'fie
   }
 }
 
-export function supportsVisibility(type) {
-  return charts[aliases[type] ?? type]?.fieldConfig.some((item) => item.path === 'custom.hideFrom');
+// Share one validator and declaration across charts with the same capabilities.
+export function presentationKey(type) {
+  const fields = charts[aliases[type] ?? type].fieldConfig;
+  if (fields.some((item) => item.path === 'custom.thresholdsStyle.mode')) {
+    return 'Guides';
+  }
+  if (families[type] === 'relations') {
+    return 'Relations';
+  }
+  return fields.some((item) => item.path === 'custom.hideFrom') ? 'Series' : 'Basic';
 }
+
+function presentationSchema(key) {
+  const result = structuredClone(fieldDefaults);
+  const fields = result.properties;
+  if (key === 'Relations') {
+    delete fields.noValue;
+  }
+  if (key === 'Guides') {
+    const { schema } = charts.timeseries.fieldConfig.find((item) => item.path === 'custom.thresholdsStyle.mode');
+    // A guide can use thresholds supplied by the field or a preceding rule.
+    fields.thresholds.properties.show = schema;
+    fields.thresholds = {
+      anyOf: [fields.thresholds, { ...group(), properties: { show: schema }, required: ['show'] }],
+    };
+  }
+  const rule = { ...group(), required: ['field'], minProperties: 2 };
+  rule.properties = { ...fields, field: { type: 'string', pattern: '.' }, displayName: { type: 'string' } };
+  if (key !== 'Basic') {
+    rule.properties.visibility = {
+      ...group(),
+      minProperties: 1,
+      properties: { viz: { type: 'boolean' }, legend: { type: 'boolean' }, tooltip: { type: 'boolean' } },
+    };
+  }
+  fields.overrides = { type: 'array', items: rule };
+  return result;
+}
+export const presentations = Object.fromEntries(
+  ['Guides', 'Relations', 'Series', 'Basic'].map((key) => [key, presentationSchema(key)])
+);
+export const fieldKeys = Object.keys(presentations.Guides.properties);
+export const presentationFor = (type) => validatorFor(presentationKey(type));
 
 export function optionSchema(vizType) {
   const root = group();
@@ -177,12 +216,14 @@ export function optionSchema(vizType) {
 const ajv = new Ajv({ ownProperties: true, code: { source: true, esm: true }, strict: false });
 export function validatorFor(type) {
   if (!ajv.getSchema(type)) {
-    ajv.addSchema(type === 'fieldDefaults' ? fieldDefaults : optionSchema(type), type);
+    ajv.addSchema(presentations[type] ?? optionSchema(type), type);
   }
   return ajv.getSchema(type);
 }
 
 export function validatorModule(names) {
+  const keys = Object.fromEntries(names.map((name) => [name, presentationKey(name)]));
+  names = [...names, ...Object.keys(presentations)];
   for (const name of names) {
     validatorFor(name);
   }
@@ -192,7 +233,7 @@ export function validatorModule(names) {
   }
   return (
     code +
-    `\nexport const supportsVisibility = type => ${JSON.stringify(names.filter(supportsVisibility))}.includes(type);\n` +
+    `\nexport const fieldKeys = ${JSON.stringify(fieldKeys)};\nconst keys = ${JSON.stringify(keys)};\nexport const presentationFor = type => validatorFor(keys[type]);\n` +
     '\nconst validators = {' +
     names.join(',') +
     '};\nexport const validatorFor = type => validators[type];\n'
