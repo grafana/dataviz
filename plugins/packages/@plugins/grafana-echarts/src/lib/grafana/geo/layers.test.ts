@@ -23,7 +23,7 @@ describe('geo layers', () => {
     expect(resolveLayers([])).toEqual([]);
   });
 
-  // The option defaults of the layer editors can write a layer with no name and no type (#864).
+  // The option defaults of the layer editors can write a layer with no name and no type.
   it('gives the default markers values to a layer with no name and no type', () => {
     const partial = [layer('a'), { config: { showLegend: true } }] as unknown as MapLayerOptions[];
     expect(resolveLayers(partial)).toEqual([

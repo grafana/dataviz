@@ -2,7 +2,7 @@ import { FieldType, toDataFrame } from '@grafana/data';
 import { type MapLayerOptions } from '@grafana/schema';
 import { GEO_ISSUE_MESSAGES, getGeoDataIssue } from './dataIssue';
 
-// The geo data issue for each frame shape that has no location field (#864).
+// The geo data issue for each frame shape that has no location field.
 
 const issue = { reason: 'location-field-missing', message: GEO_ISSUE_MESSAGES['location-field-missing'] };
 

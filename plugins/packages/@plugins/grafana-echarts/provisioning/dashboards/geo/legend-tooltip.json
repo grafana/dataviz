@@ -19,7 +19,7 @@
       "id": 1,
       "options": {
         "mode": "markdown",
-        "content": "The first row shows the markers legend (#511). The second row shows the tooltip modes and a data link.\n\nCheck that each legend matches the marker colors. Hover a marker to see the tooltip. Click a marker to pin it, and check the data link \"Search <name>\"."
+        "content": "The first row shows the markers legend. The second row shows the tooltip modes and a data link.\n\nCheck that each legend matches the marker colors. Hover a marker to see the tooltip. Click a marker to pin it, and check the data link \"Search <name>\"."
       }
     },
     {

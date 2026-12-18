@@ -16,8 +16,7 @@ the source of `countries.topo.json`.
 The file is 92,460 bytes. A minimum weight of 0.1 square degrees gives 76,641 bytes, with less detail. That value is
 the Phase 2 fallback if the standalone bundle needs the bytes.
 
-If `countries.geojson` changes, run `node scripts/build-basemap.mjs` and commit the two files. Issue #340 gives the
-sizes that caused this encoding.
+If `countries.geojson` changes, run `node scripts/build-basemap.mjs` and commit the two files.
 
 License: Grafana is AGPL-3.0, and this repository is AGPL-3.0-only (see `LICENSE`). Thus the copy is allowed.
 `topojson-client` decodes the file in the browser. Its license is ISC. The license comment in `basemap.ts` puts its
