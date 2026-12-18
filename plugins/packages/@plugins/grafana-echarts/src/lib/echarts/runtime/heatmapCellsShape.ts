@@ -1,6 +1,7 @@
-import { graphic } from 'echarts/core';
-import { HEATMAP_CELLS_SHAPE } from 'lib/echarts/options/constants';
+import type * as core from 'echarts/core';
 import { type HeatmapCellRects } from 'lib/echarts/options/largeBinnedHeatmap';
+
+export const HEATMAP_CELLS_SHAPE = 'heatmapCells';
 
 function isCellRects(value: unknown): value is HeatmapCellRects {
   return (
@@ -23,7 +24,7 @@ function cellsOf(shape: unknown): HeatmapCellRects | undefined {
  * (`getLargeBinnedHeatmapSeries`). One path for many rects draws with one fill.
  * https://echarts.apache.org/en/api.html#echarts.graphic.registerShape
  */
-export function registerHeatmapCellsShape(): void {
+export function registerHeatmapCellsShape(graphic: typeof core.graphic): void {
   const CellsPath = graphic.extendShape({
     type: HEATMAP_CELLS_SHAPE,
     shape: { cells: null },

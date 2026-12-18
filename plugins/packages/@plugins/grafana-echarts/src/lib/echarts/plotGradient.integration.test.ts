@@ -1,6 +1,6 @@
 import { type EChartsOption, type LinearGradientObject } from 'echarts';
 import { type EChartsType, init } from 'lib/echarts/echarts';
-import { getPlotGradient, getScaleGradient } from 'lib/echarts/plotGradient';
+import { getPlotGradient, getScaleGradient } from 'lib/echarts/runtime/plotGradient';
 
 // `registerLinePlotGradients` sizes only the gradients of `getPlotGradient` to the plot area. A line series with a
 // linear gradient of its own keeps the ECharts sizing: the bounding box of the line.

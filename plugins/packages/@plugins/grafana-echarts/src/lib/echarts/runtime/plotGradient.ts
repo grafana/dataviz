@@ -1,5 +1,5 @@
 import { type LinearGradientObject } from 'echarts';
-import { helper, registerUpdateLifecycle } from 'echarts/core';
+import type * as core from 'echarts/core';
 import { type SchemeGradient } from 'lib/grafana/fields/gradientColors';
 
 // A gradient over the plot area of a line series. Core draws the gradient of a series from the top to the bottom of
@@ -122,7 +122,10 @@ function isColorStyle(style: unknown): style is { color?: unknown } {
  * https://echarts.apache.org/en/option.html#series-line.lineStyle.color
  * https://echarts.apache.org/en/option.html#series-line.areaStyle.color
  */
-export function registerLinePlotGradients(): void {
+export function registerLinePlotGradients({
+  helper,
+  registerUpdateLifecycle,
+}: Pick<typeof core, 'helper' | 'registerUpdateLifecycle'>): void {
   registerUpdateLifecycle('series:beforeupdate', (ecModel) => {
     // The data range of each value axis, for this update: each series and each style of the axis reads it one time.
     const dataRanges = new Map<object, [number, number]>();

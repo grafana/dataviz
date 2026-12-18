@@ -1,14 +1,6 @@
-import { registerUpdateLifecycle } from 'echarts/core';
-import {
-  hideLabel,
-  isLabelHost,
-  labelBox,
-  type LabelBox,
-  type LabelHost,
-  overlaps,
-  readGraph,
-} from 'lib/echarts/relations/edgeLabels/geometry';
-import { markKey, type RevealIndex, setRevealIndex } from 'lib/echarts/relations/edgeLabels/reveal';
+import type * as core from 'echarts/core';
+import { hideLabel, isLabelHost, labelBox, type LabelBox, type LabelHost, overlaps, readGraph } from './geometry';
+import { markKey, type RevealIndex, setRevealIndex } from './reveal';
 
 /**
  * Repair edge labels after the shared ECharts label-layout stage.
@@ -46,7 +38,9 @@ import { markKey, type RevealIndex, setRevealIndex } from 'lib/echarts/relations
  * Graph reuses label hosts, but the same setting is safe there.
  * https://echarts.apache.org/en/option.html#animationDuration
  */
-export function registerEdgeLabelFadeIn(): void {
+export function registerEdgeLabelFadeIn({
+  registerUpdateLifecycle,
+}: Pick<typeof core, 'registerUpdateLifecycle'>): void {
   registerUpdateLifecycle('series:layoutlabels', (ecModel) => {
     ecModel.eachSeries((seriesModel) => {
       // Graph and sankey expose the same graph model.
@@ -68,7 +62,9 @@ export function registerEdgeLabelFadeIn(): void {
  * Restore local edge-label transforms, remove overlaps, and index hidden labels for focus.
  * https://echarts.apache.org/en/option.html#series-graph.labelLayout
  */
-export function registerEdgeLabelLayout(): void {
+export function registerEdgeLabelLayout({
+  registerUpdateLifecycle,
+}: Pick<typeof core, 'registerUpdateLifecycle'>): void {
   registerUpdateLifecycle('series:layoutlabels', (ecModel, api) => {
     const revealed: RevealIndex = new Map();
     ecModel.eachSeries((seriesModel) => {
