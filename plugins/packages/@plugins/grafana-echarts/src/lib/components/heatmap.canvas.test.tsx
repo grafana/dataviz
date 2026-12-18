@@ -2,6 +2,7 @@ import { DataTopic, FieldType, toDataFrame } from '@grafana/data';
 import { normalizeCanvasEvents } from 'test/canvas';
 import {
   denseCellsFrame,
+  leExemplarFrame,
   leRowsFrame,
   namedRowsFrame,
   oneFieldFrames,
@@ -84,6 +85,13 @@ describe('heatmap core parity canvas', () => {
       });
       expect(cells).toMatchCanvasSnapshot(context, { width, height });
     });
+  });
+
+  // The bounds are dropped only where the rows sit at row numbers. On the Auto scale every row is drawn with Y min 15
+  // and Y max 100, as core does; on the Linear scale the rows sit at their bounds and the bounds apply.
+  it('le rows on the Auto scale ignore Y min and Y max', async () => {
+    const { cells, context } = await renderCells([leRowsFrame], { yAxis: { min: '15', max: '100' } });
+    expect(cells).toMatchCanvasSnapshot(context, { width, height });
   });
 
   it('cell gap with hidden empty cells', async () => {
@@ -174,6 +182,20 @@ describe('heatmap core parity canvas', () => {
       ]
     );
     expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width, height });
+  });
+
+  // A square of 6 px at the center of the bucket of each `le` label, over the cells, in the color of
+  // `exemplars.color`. The label 5 has no bucket, so it has no marker.
+  it('exemplars: markers at the bucket centers, in the exemplar color', async () => {
+    const { seriesEvents, defaultEvents, axisEvents } = await renderHeatmap(
+      [leRowsFrame],
+      { exemplars: { color: 'blue' } },
+      [leExemplarFrame]
+    );
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot([...defaultEvents, ...axisEvents], {
+      width,
+      height,
+    });
   });
 
   // The bucket (Y) axis: the labels and ticks. The cells and grid are viewer-only context.

@@ -313,6 +313,9 @@ export function useEChartsTooltip(
   // point has to re-pin onto that point — which needs where the cursor actually
   // is now, not where the frozen pin sits.
   const livePositionRef = useRef<EChartsTooltipState['position']>(null);
+  // The same cursor in the canvas' own coordinates, which is what chart pixel
+  // conversions take. Kept beside the window position because the overlay needs
+  // one and a tooltip formatter needs the other.
   const liveOffsetRef = useRef<{ x: number; y: number } | null>(null);
   // The box of the hovered annotation marker, also while pinned, so a click can re-pin onto it.
   const liveAnchorRef = useRef<TooltipAnchor | null>(null);
@@ -954,5 +957,7 @@ export function useEChartsTooltip(
     [containerRef]
   );
 
-  return { state, sink, reportTrigger, dismiss, pinAt, showSynced, hideSynced };
+  const getPointerOffset = useCallback(() => liveOffsetRef.current, []);
+
+  return { state, sink, reportTrigger, dismiss, getPointerOffset, pinAt, showSynced, hideSynced };
 }

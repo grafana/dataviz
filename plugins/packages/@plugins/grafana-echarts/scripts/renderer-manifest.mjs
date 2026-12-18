@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { satisfies } from 'semver';
 import { CHART_OPTIONS_FILE, chartOptionsFile } from './renderer-chart-options.mjs';
 
 const PACKAGE_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -108,17 +109,11 @@ export function expectedValues() {
 }
 
 /**
- * True when a caret range `^X.Y.Z` accepts an exact version.
- * shortcut: only ranges with a major of 1 or more, upgrade to the `semver` package when a peer needs another range.
+ * True when a range accepts an exact version. Any range that `semver` reads works: a caret range, or a range such as
+ * `>=13.3.0 <13.4.0` where a later release of a peer does not build.
  */
-export function caretAccepts(range, version) {
-  const floor = /^\^([1-9]\d*)\.(\d+)\.(\d+)$/.exec(range ?? '');
-  if (!floor) {
-    return false;
-  }
-  const [major, minor, patch] = version.split('.').map(Number);
-  const [floorMajor, floorMinor, floorPatch] = floor.slice(1).map(Number);
-  return major === floorMajor && (minor > floorMinor || (minor === floorMinor && patch >= floorPatch));
+export function rangeAccepts(range, version) {
+  return typeof range === 'string' && satisfies(version, range);
 }
 
 /** The fields of the template that differ from their sources. An empty list means that the template is correct. */
@@ -139,10 +134,10 @@ export function templateProblems(template = readTemplate(), expected = expectedV
   // version: a Renovate bump of package.json inside the range passes and does not raise the minimum for the App.
   for (const [name, version] of Object.entries(expected.installedPeers)) {
     const range = template.peerDependencies?.[name];
-    if (!caretAccepts(range, version)) {
+    if (!rangeAccepts(range, version)) {
       problems.push(
         `peerDependencies.${name}: ${JSON.stringify(range)} does not accept ${version} of package.json. ` +
-          `Set a caret range that accepts it, for example ${JSON.stringify(`^${version}`)}.`
+          `Set a range that accepts it, for example ${JSON.stringify(`^${version}`)}.`
       );
     }
   }

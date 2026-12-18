@@ -63,7 +63,10 @@ export const streamChartModule: ChartModule = {
    */
   disableTimeBrush: true,
 
-  buildOption(ctx: ChartContext, { isGrafanaLegend, plotWidth }: BaseOptionParts): EChartStreamSeriesOption | null {
+  buildOption(
+    ctx: ChartContext,
+    { isGrafanaLegend, plotWidth, tooltipPointerTime }: BaseOptionParts
+  ): EChartStreamSeriesOption | null {
     const data = buildStreamData(ctx);
     if (!data) {
       return null;
@@ -97,7 +100,7 @@ export const streamChartModule: ChartModule = {
         isGrafanaLegend ? undefined : ctx.options.legend,
         plotWidth
       ),
-      series: [getThemeRiverSeries(data, streamCtx)],
+      series: [getThemeRiverSeries(data, streamCtx, tooltipPointerTime)],
     };
   },
 

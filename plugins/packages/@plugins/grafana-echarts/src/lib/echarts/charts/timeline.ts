@@ -20,7 +20,7 @@ import { prepareTimeline } from 'lib/grafana/timeline/prepareTimeline';
 import { type TimelineMode, type TimelineModel, type TimelinePrepareResult } from 'lib/grafana/timeline/types';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { getCrosshairAxisPointer } from 'lib/echarts/tooltip/option';
-import { buildTimelineMultiTooltipModel } from 'lib/echarts/tooltip/timeline';
+import { buildTimelineMultiTooltipModel, buildTimelineSyncedTooltipModel } from 'lib/echarts/tooltip/timeline';
 import { type ChartContext, type ChartModule, type EChartTimelineOption } from './types';
 
 /**
@@ -134,6 +134,15 @@ export const timelineChartModule: ChartModule = {
     const laneAt = (y: number) => bands.findIndex(({ top, bottom }) => top <= y && y <= bottom);
     const produce = buildTimelineMultiTooltipModel(model, { timeZone: ctx.timeZone }, cellWidth);
     return (time, y) => produce(time, laneAt(y));
+  },
+
+  getSyncedTooltip(ctx) {
+    const { timeZone, timeRange } = ctx;
+    const rangeEnd = timeRange.to.valueOf();
+    return (time) => {
+      const { model } = prepare(ctx);
+      return model ? buildTimelineSyncedTooltipModel(model, time, { timeZone, rangeEnd }) : null;
+    };
   },
 
   legendReadonly: true,
