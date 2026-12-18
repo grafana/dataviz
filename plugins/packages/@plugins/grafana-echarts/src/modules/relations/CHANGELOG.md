@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.7.0](https://github.com/grafana/dataviz/compare/grafana-relations-panel/v0.6.0...grafana-relations-panel/v0.7.0) (2026-12-18)
+
+
+### 🎉 Features
+
+* **echarts:** add the Group width option to the cartesian panel ([#973](https://github.com/grafana/dataviz/issues/973)) ([fdf65ba](https://github.com/grafana/dataviz/commit/fdf65baedc3791e8eb112fa6f9ee0c7bf9934494))
+* **echarts:** add the X Axis field picker to the cartesian bar panel ([#966](https://github.com/grafana/dataviz/issues/966)) ([369e35a](https://github.com/grafana/dataviz/commit/369e35af0f5fd2d7a7ab1e8638667792be8f340e))
+* **echarts:** align the plots of the panels in a dashboard column ([#998](https://github.com/grafana/dataviz/issues/998)) ([07b96c5](https://github.com/grafana/dataviz/commit/07b96c5600ed05be0b806d3bb8cc5b38e9a7958d))
+* **echarts:** Hide in area legend and tooltip toggles on pie, radar, stream, hierarchy and multi-value charts ([#909](https://github.com/grafana/dataviz/issues/909)) ([ce4d59b](https://github.com/grafana/dataviz/commit/ce4d59b9c5e5d75dda1edc0c73be9c7c493edd28))
+* **echarts:** horizontal line for the shared crosshair ([eb431a0](https://github.com/grafana/dataviz/commit/eb431a0cf3342461a3bf7256b95887aeafb9aba7))
+* **echarts:** horizontal line of the shared crosshair ([0b9dd8c](https://github.com/grafana/dataviz/commit/0b9dd8c1d305e173801c2eb9bc637741f67d2515))
+* **echarts:** pan a y axis with a drag of its labels ([#994](https://github.com/grafana/dataviz/issues/994)) ([d940708](https://github.com/grafana/dataviz/commit/d940708ed5eae5799ffa6da32817a8fa928f90d2))
+* **echarts:** publish any image for PR descriptions, comments and reviews ([#972](https://github.com/grafana/dataviz/issues/972)) ([4644c7c](https://github.com/grafana/dataviz/commit/4644c7c0934b9b2c7e12576fb8a64f913afd55ea))
+* **echarts:** shared crosshair and shared tooltip between panels ([#893](https://github.com/grafana/dataviz/issues/893)) ([b199751](https://github.com/grafana/dataviz/commit/b19975185ab55d411d74aaa205be9d1a1c5f215d))
+* **echarts:** shared crosshair for State timeline, Status history and Stream ([6e90de7](https://github.com/grafana/dataviz/commit/6e90de73fc5d60fac87704e35c00be5c48e48dcb))
+* **echarts:** shared crosshair for State timeline, Status history and Stream ([3992c4b](https://github.com/grafana/dataviz/commit/3992c4bb7e0999ea7a8df98a694751e3ff25a3ca))
+
+
+### 🐛 Bug Fixes
+
+* **echarts:** apply soft limits after centered zero on a cartesian value axis ([#965](https://github.com/grafana/dataviz/issues/965)) ([200d262](https://github.com/grafana/dataviz/commit/200d2627e1c9ce0eebc466334a2ee9665229651b))
+* **echarts:** draw Show thresholds for each y axis, with the core percentage range and line style ([#986](https://github.com/grafana/dataviz/issues/986)) ([8dc2be8](https://github.com/grafana/dataviz/commit/8dc2be8fb8343354dc5a711051dd33e7d3d1b75b))
+* **echarts:** give a Right field its own axis in the cartesian panel ([#933](https://github.com/grafana/dataviz/issues/933)) ([b6f6dd0](https://github.com/grafana/dataviz/commit/b6f6dd02781221073fca5d1bbf8f2e13abce0445))
+* **echarts:** hold the synced line only while core is locked ([dba2c72](https://github.com/grafana/dataviz/commit/dba2c72a5ffbe871fea8c064224ba60ee99fa8b9))
+* **echarts:** keep a series with the Hide in area Legend toggle drawn after a legend click ([#987](https://github.com/grafana/dataviz/issues/987)) ([1535d06](https://github.com/grafana/dataviz/commit/1535d06352a3dcad12e702f3772803f2d8cdbaf7))
+* **echarts:** no (right y-axis) legend text on the shared percent axis ([#985](https://github.com/grafana/dataviz/issues/985)) ([7891d3d](https://github.com/grafana/dataviz/commit/7891d3daecbd1e4523ef5f8acfc3c9acc84baea6))
+* **echarts:** redraw a panel when the document loads a font ([#982](https://github.com/grafana/dataviz/issues/982)) ([4fe3415](https://github.com/grafana/dataviz/commit/4fe3415176260004d079b4838f0237f2a198f5bd))
+* **relations:** accept pre-release Grafana builds in grafanaDependency ([#988](https://github.com/grafana/dataviz/issues/988)) ([f2c57a8](https://github.com/grafana/dataviz/commit/f2c57a88ac6ffcee533c4346689cf131b0b43054))
+
 ## [0.6.0](https://github.com/grafana/dataviz/compare/grafana-relations-panel/v0.5.0...grafana-relations-panel/v0.6.0) (2026-12-16)
 
 
