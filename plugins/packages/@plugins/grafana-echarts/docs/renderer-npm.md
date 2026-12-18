@@ -6,15 +6,15 @@ The renderer does not query a datasource.
 
 ## Experimental input
 
-The spec format will change. Pass the same resource shape to `render` and
-`update`. Save the complete resource with its `apiVersion` so a future reader
-can identify the format. Pin the package version during this preview.
+The panel format will change. Persist the `Visualization` resource with its
+`apiVersion`. Its `spec` is the panel configuration. Keep query results and
+the time range separate. Pin the package version during this preview.
 
-This package uses Grafana's dashboard resource conventions. The proposed
+This package follows Grafana's dashboard resource conventions. The proposed
 `Visualization` kind is local to the renderer. It has no Grafana API endpoint.
-Optional `metadata` is ignored. The inner `specVersion` and exported
-`specVersions` refer to the numeric viz contract version. An unsupported
-`apiVersion`, wrong `kind`, or missing `spec` throws a `TypeError`.
+Optional `metadata` is ignored. The renderer selects the internal contract
+version. An unsupported `apiVersion`, wrong `kind`, or missing `spec` throws
+a `TypeError` before the chart changes.
 
 ## Standalone
 
@@ -24,16 +24,21 @@ For server-rendered apps, import the module after the element mounts in the brow
 ```js
 import { render } from '@grafana/viz-renderer/standalone';
 
-export function mountChart(element, spec) {
+export function mountChart(element, panel, context) {
   element.style.height = '360px';
-  const input = (spec) => ({ apiVersion: 'visualization.grafana.app/v0alpha0', kind: 'Visualization', spec });
-  const chart = render(element, input(spec), { onState: console.log });
-  return {
-    update: (nextSpec) => chart.update(input(nextSpec)),
-    unmount: () => chart.destroy(),
-  };
+  const resource = { apiVersion: 'visualization.grafana.app/v0alpha0', kind: 'Visualization', spec: panel };
+  return render(element, resource, context, { onState: console.log });
 }
 ```
+
+Pass `{ timeRange: { from, to }, capturedAt, results }` as the context.
+Use Unix milliseconds for all three timestamps. Key results by query ID,
+for example `{ A: { frames: [frame] } }` with a Grafana JSON frame.
+The context also accepts `theme`, `timeZone`, and `notices`.
+
+Call `chart.update(nextContext)` with a complete new snapshot on refresh.
+Use `chart.update(nextContext, nextResource)` to replace the saved panel too.
+Call `chart.destroy()` on unmount.
 
 This entry includes React, Grafana UI, and the icon cache. It uses a read-only
 text view for table cell inspection. It does not load Grafana fonts.

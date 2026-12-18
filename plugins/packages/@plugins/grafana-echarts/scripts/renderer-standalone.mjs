@@ -4,7 +4,7 @@ import icons from '../dist-renderer/icons.json';
 import { render as draw } from '../dist-renderer/renderer.js';
 import { withEnvelope } from './renderer-package/envelope.mjs';
 
-export { version, specVersions, optionalControls } from '../dist-renderer/renderer.js';
+export { version, optionalControls } from '../dist-renderer/renderer.js';
 export const render = withEnvelope(draw);
 
 // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/Icon/utils.ts
