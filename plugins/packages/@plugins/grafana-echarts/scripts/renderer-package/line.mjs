@@ -45,7 +45,6 @@ const legendOptions = {
 
 const supported = {
   title: text,
-  task: oneOf('trend'),
   vizType: oneOf('line'),
   targets: (items) =>
     Array.isArray(items) && items.every((target) => check(target, { refId: text }, 'target') && Boolean(target.refId)),
@@ -64,11 +63,10 @@ const supported = {
 
 export function linePanel(spec) {
   check(spec, supported, 'spec');
-  if (!spec.task && !spec.vizType) {
-    throw new TypeError('Expected task "trend" or vizType "line"');
+  if (!Object.hasOwn(spec, 'vizType')) {
+    throw new TypeError('Expected vizType "line"');
   }
-  // Preserve the authored omission. Only the resolved panel gets the default mark.
-  const options = { seriesType: spec.vizType ?? 'line' };
+  const options = { seriesType: spec.vizType };
   if (spec.legend) {
     options.legend =
       spec.legend.displayMode === 'hidden' ? { ...spec.legend, displayMode: 'list', showLegend: false } : spec.legend;

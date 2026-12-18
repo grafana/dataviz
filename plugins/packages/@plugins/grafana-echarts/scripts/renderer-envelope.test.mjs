@@ -50,7 +50,7 @@ test('refresh data independently and retain a replacement panel across updates',
   const chart = render(null, resource, context);
   const next = { ...context, timeRange: { from: 200, to: 300 }, capturedAt: 301, errors: {} };
   chart.update(next);
-  const replacement = { ...resource, spec: { task: 'trend', title: 'Updated' } };
+  const replacement = { ...resource, spec: { vizType: 'line', title: 'Updated' } };
   chart.update(next, replacement);
   assert.throws(() => chart.update(context, { ...resource, kind: 'Dashboard' }), TypeError);
   chart.update(context);
@@ -107,17 +107,6 @@ test('group frames by query and preserve failures with and without frames', () =
   assert.equal(calls.length, 2);
 });
 
-test('trend, explicit line and both choices resolve without rewriting the saved spec', () => {
-  for (const spec of [{ task: 'trend' }, { vizType: 'line' }, { task: 'trend', vizType: 'line' }]) {
-    const saved = Object.freeze({ ...resource, spec: Object.freeze(spec) });
-    const render = withEnvelope((_, resolved) => {
-      assert.deepEqual(resolved.panel, line);
-      return {};
-    });
-    render(null, saved, context);
-  }
-});
-
 test('map presentation options and preserve the authored hidden legend', () => {
   const fieldConfig = {
     defaults: { unit: 'reqps' },
@@ -137,7 +126,7 @@ test('map presentation options and preserve the authored hidden legend', () => {
     });
     return {};
   });
-  render(null, { ...resource, spec: { task: 'trend', legend, tooltip, fieldConfig } }, context);
+  render(null, { ...resource, spec: { vizType: 'line', legend, tooltip, fieldConfig } }, context);
 });
 
 test('unsupported decisions fail before drawing or replacing a working chart', () => {
@@ -146,13 +135,15 @@ test('unsupported decisions fail before drawing or replacing a working chart', (
   for (const spec of [
     {},
     { task: 'compare' },
-    { task: 'trend', vizType: 'bar' },
+    { vizType: 'bar' },
+    { task: 'trend' },
+    { task: 'trend', vizType: 'line' },
     { type: 'grafana-echartscartesian-panel' },
-    { task: 'trend', layers: [{ mark: 'line' }] },
+    { vizType: 'line', layers: [{ mark: 'line' }] },
     { vizType: 'line', animation: true },
     { vizType: 'line', tooltip: { mode: 'unknown' } },
-    { task: 'trend', legend: { calcs: ['invalid'] } },
-    { task: 'trend', fieldConfig: { defaults: { custom: { drawStyle: 'bars' } } } },
+    { vizType: 'line', legend: { calcs: ['invalid'] } },
+    { vizType: 'line', fieldConfig: { defaults: { custom: { drawStyle: 'bars' } } } },
   ]) {
     assert.throws(() => render(null, { ...resource, spec }, context), TypeError);
     assert.throws(() => chart.update(context, { ...resource, spec }), TypeError);

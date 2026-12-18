@@ -8,13 +8,9 @@ This preview has no datasource client or dependency on a separate Viz Spec check
 Save the resource with its API version. Keep the data and time range separate.
 The schema will change. Pin the package version during this preview.
 
-| Saved choice                         | Meaning                                                        |
-| ------------------------------------ | -------------------------------------------------------------- |
-| `{ task: 'trend' }`                  | Record the analytical intent. This version defaults to a line. |
-| `{ vizType: 'line' }`                | Request a line explicitly.                                     |
-| `{ task: 'trend', vizType: 'line' }` | Record intent and pin the line choice.                         |
-
-All three use the existing time series renderer. Supply a time field and numeric
+Set `spec.vizType` to `'line'`. The preview requires an explicit chart type.
+Automatic chart selection from `task` is reserved for a future extension.
+Supply a time field and numeric
 series. New numeric series can appear on refresh. There is no field selection,
 general planner or extension support. Unsupported spec properties and choices
 throw a `TypeError` before the current chart changes.
@@ -44,7 +40,6 @@ const resource = {
   kind: 'Visualization',
   metadata: { name: 'service-traffic' },
   spec: {
-    task: 'trend',
     vizType: 'line',
     title: 'Requests per second',
     legend: { displayMode: 'table', placement: 'right', calcs: ['mean'] },
