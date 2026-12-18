@@ -201,6 +201,9 @@ export interface PanelOptions
   /** The core annotation options of the cartesian and heatmap panels (`OptionsWithAnnotations` in @grafana/schema). */
   annotations?: VizAnnotations;
 
+  /** Draw the text of each annotation on the chart. Not in `annotations`: that object is the core one. */
+  showAnnotationText?: boolean;
+
   /** The core "Time zone" option of Time series. The chart uses the first zone (`resolveTimeZone`). */
   timezone?: string[];
 

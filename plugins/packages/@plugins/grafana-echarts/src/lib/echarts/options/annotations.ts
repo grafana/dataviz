@@ -14,6 +14,9 @@ export interface AnnotationMark {
   color: string;
   /** The lane of the marker under the plot, from 0. Only the markers use it. */
   lane?: number;
+  /** The text on the chart: `text`, else `title`. They can contain HTML. Only the markers use them. */
+  title?: string;
+  text?: string;
 }
 
 /** The style of the lines and bands. A width or an opacity of 0 draws no line or no band. */

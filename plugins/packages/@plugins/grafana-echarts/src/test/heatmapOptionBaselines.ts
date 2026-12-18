@@ -108,4 +108,7 @@ export const HEATMAP_OPTION_BASELINES: Record<string, Record<Layout, Entry>> = {
   ),
   'annotations.multiLane': binnedOnly(parity('annotations: a point and a region in two rows, with lines and no band')),
   annotations: binnedOnly(parity('annotations: a point and a region in two rows, with lines and no band')),
+  showAnnotationText: binnedOnly({
+    none: 'The switch shows only for a cartesian series type, and the heatmap draws no annotation text.',
+  }),
 };

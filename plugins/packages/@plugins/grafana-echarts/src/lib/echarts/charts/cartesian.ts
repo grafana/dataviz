@@ -87,7 +87,7 @@ import { getTimeAxisLabelFormatter, isUtcTimeZone } from 'lib/grafana/timeAxisFo
 import { readAnnotationDisplay, readAnnotations } from 'lib/grafana/annotations';
 import { type FieldTypedDataFrame } from 'lib/grafana/types';
 import { type PanelOptions } from 'types';
-import { buildTimeAnnotationSeries, getAnnotationLaneMargin } from './annotations';
+import { annotationTextStyle, buildTimeAnnotationSeries, getAnnotationLaneMargin } from './annotations';
 import {
   type BaseOptionParts,
   type CartesianContext,
@@ -165,7 +165,7 @@ function buildTimeOption(
   const thresholdSeries = attachThresholdMarks(indexedSeries, ctx, false, axes.seriesYAxisIndex);
   // The annotation series go last, so the index of each data series stays its field index
   // (see `cartesianSeriesFields`): the lines and bands, then the markers under the plot.
-  const annotationSeries = buildTimeAnnotationSeries(ctx);
+  const annotationSeries = buildTimeAnnotationSeries(ctx, { text: annotationTextStyle(ctx) });
   // The "Fill below to" bands go after the data series, for the same reason.
   const series = [
     ...applyFillBelowTo(thresholdSeries, resolveFillBelowTo(timeCtx.frames)),
@@ -486,7 +486,11 @@ function candlestickAnnotationSeries(ctx: ChartContext<MultiValueSeriesType>, ca
   const display = readAnnotationDisplay(ctx.options.annotations);
   return [
     buildAnnotationSeries(indexed.marks, indexed.range, zlevel, display),
-    buildAnnotationMarkerSeries(indexed.marks, indexed.range, { zlevel, multiLane: display.multiLane }),
+    buildAnnotationMarkerSeries(indexed.marks, indexed.range, {
+      zlevel,
+      multiLane: display.multiLane,
+      text: annotationTextStyle(ctx),
+    }),
   ].filter((entry) => entry != null);
 }
 

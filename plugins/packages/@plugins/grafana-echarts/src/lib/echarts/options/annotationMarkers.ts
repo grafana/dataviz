@@ -26,7 +26,22 @@ interface MarkerOptions {
   zlevel?: number;
   /** Put the markers of each mark `lane` in their own row, as core "Enable multi-row annotations". */
   multiLane?: boolean;
+  /** Set to draw the text of each mark at the top of the plot. `stroke` is the outline that keeps it readable. */
+  text?: { fill: string; stroke: string; fontFamily: string };
 }
+
+// The text on the chart: its font size, its distance from the line and the plot top, and the least width that draws.
+const TEXT_FONT_SIZE = 12;
+const TEXT_PADDING = 4;
+const TEXT_MIN_WIDTH = 24;
+
+/** Plain text for the canvas: no HTML tags, and each run of white space is one space. */
+// shortcut: an HTML entity (`&amp;`) stays as it is, decode entities when a user reports one.
+const toPlainText = (html: string) =>
+  html
+    .replace(/<[^>]*>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /**
  * One custom series with a marker under the plot for each mark in the axis range `[min, max]`.
@@ -40,7 +55,7 @@ interface MarkerOptions {
 export function buildAnnotationMarkerSeries(
   marks: AnnotationMark[],
   range: { min: number; max: number },
-  { tooltip, sink, zlevel, multiLane }: MarkerOptions = {}
+  { tooltip, sink, zlevel, multiLane, text }: MarkerOptions = {}
 ): CustomSeriesOption | undefined {
   // The index in `marks` of each drawn marker, in data order.
   const markIndexes: number[] = [];
@@ -60,7 +75,14 @@ export function buildAnnotationMarkerSeries(
     return undefined;
   }
 
-  const renderItem: CustomSeriesRenderItem = (params, api) => {
+  // The text of each drawn marker, and the start of the next text to its right: a text stops there,
+  // so two texts do not overlap. ECharts does not hide mark labels that overlap.
+  const texts = markIndexes.map((index) => (text ? toPlainText(marks[index].text ?? marks[index].title ?? '') : ''));
+  const withText = data.map((_, index) => index).filter((index) => texts[index] !== '');
+  withText.sort((a, b) => data[a][0] - data[b][0]);
+  const nextStart = new Map(withText.map((index, at) => [index, data[withText[at + 1]]?.[0]]));
+
+  const renderMarker: CustomSeriesRenderItem = (params, api) => {
     const mark = marks[markIndexes[params.dataIndex]];
     // ECharts types `coordSys` only as `{ type }`; on cartesian2d it is the grid rect.
     if (!mark || !isRect(params.coordSys)) {
@@ -85,6 +107,45 @@ export function buildAnnotationMarkerSeries(
     }
     const right = api.coord([api.value(1), 0])[0];
     return { type: 'rect', shape: { x, y: bottom, width: right - x, height: MARKER_HEIGHT }, style };
+  };
+
+  const renderItem: CustomSeriesRenderItem = (params, api) => {
+    const marker = renderMarker(params, api);
+    const label = texts[params.dataIndex];
+    if (!marker || !text || !label || !isRect(params.coordSys)) {
+      return marker;
+    }
+    const x = api.coord([api.value(0), 0])[0];
+    const next = nextStart.get(params.dataIndex);
+    const limit = Math.min(
+      next === undefined ? Infinity : api.coord([next, 0])[0],
+      params.coordSys.x + params.coordSys.width
+    );
+    const width = limit - x - 2 * TEXT_PADDING;
+    if (width < TEXT_MIN_WIDTH) {
+      return marker;
+    }
+    // https://echarts.apache.org/en/option.html#series-custom.renderItem.return_text
+    return {
+      type: 'group',
+      children: [
+        marker,
+        {
+          type: 'text',
+          x: x + TEXT_PADDING,
+          y: params.coordSys.y + TEXT_PADDING,
+          style: {
+            text: label,
+            fill: text.fill,
+            stroke: text.stroke,
+            lineWidth: 2,
+            font: `${TEXT_FONT_SIZE}px ${text.fontFamily}`,
+            width,
+            overflow: 'truncate',
+          },
+        },
+      ],
+    };
   };
 
   return {
