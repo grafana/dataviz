@@ -78,6 +78,7 @@ scripts/*
 !scripts/renderer-dev.mjs
 !scripts/renderer-npm.mjs
 !scripts/renderer-package/
+!scripts/renderer-playground/
 !scripts/renderer-envelope.test.mjs
 !scripts/renderer-standalone.mjs
 !scripts/renderer-manifest.mjs

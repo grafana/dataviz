@@ -24,6 +24,7 @@
     "build-types": "turbo build-types",
     "type-check": "turbo type-check",
     "dev": "turbo dev",
+    "playground": "pnpm --filter @plugins/grafana-echarts run dev:renderer-playground",
     "test": "turbo test",
     "test:ci": "turbo test:ci --filter=!grafana-relations-panel",
     "lint": "turbo lint --filter=!grafana-relations-panel",
