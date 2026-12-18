@@ -42,8 +42,29 @@ general planner or extension support. Unsupported spec properties and choices
 throw a `TypeError` before the current chart changes.
 
 The optional `title` and `targets` (query reference IDs only) belong to the saved
-spec. Targets order results and do not filter fields. Field defaults and byName
-overrides accept unit, decimals, min and max.
+spec. Targets order results and do not filter fields. Following [GVS ADR-0001](https://github.com/grafana/grafana-viz-spec/blob/7b62ccc0/docs/adr/0001-spec-is-structure-fieldconfig-is-presentation.md),
+keep field presentation in `fieldConfig`. The preview stores this object inside
+the saved panel spec. GVS panel models place it alongside `options.spec`.
+
+Both `fieldConfig.defaults` and `byName` override properties accept `unit`,
+`decimals` (0–15), `min`, `max`, `color` and `thresholds`. To color the regional
+orders bars by value, add this to `spec.fieldConfig.defaults`.
+
+```json
+{
+  "color": { "mode": "thresholds" },
+  "thresholds": {
+    "mode": "absolute",
+    "steps": [
+      { "value": null, "color": "green" },
+      { "value": 40, "color": "red" }
+    ]
+  }
+}
+```
+
+The null step sets the base color. Percentage thresholds use the field range.
+For a fixed color use `"color": { "mode": "fixed", "fixedColor": "#5794F2" }`.
 
 ## Chart settings
 

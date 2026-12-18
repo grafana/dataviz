@@ -1,4 +1,4 @@
-import type { ChartSettings } from './chart-settings.js';
+import type { ChartSettings, FieldDefaults } from './chart-settings.js';
 import type { DataFrame } from '@grafana/data';
 import type { Notice, RenderHandle as ContractHandle, RenderOptions } from './renderer.js';
 
@@ -18,13 +18,6 @@ export type {
   RenderState,
   SeriesRef,
 } from './renderer.js';
-
-interface FieldDefaults {
-  unit?: string;
-  decimals?: number;
-  min?: number;
-  max?: number;
-}
 
 type FieldProperty = {
   [K in keyof FieldDefaults]-?: { id: K; value: Required<FieldDefaults>[K] };

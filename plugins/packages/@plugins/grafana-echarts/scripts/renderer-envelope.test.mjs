@@ -358,3 +358,37 @@ test('combine line and point styles with panel settings and preserve field defau
   });
   render(null, { ...resource, spec }, context);
 });
+
+test('use the same color and threshold schemas for defaults and byName overrides', () => {
+  const thresholds = {
+    mode: 'absolute',
+    steps: [
+      { value: null, color: 'green' },
+      { value: 40, color: 'red' },
+    ],
+  };
+  const override = (id, value) => ({ matcher: { id: 'byName', options: 'Search' }, properties: [{ id, value }] });
+  const fieldConfig = {
+    defaults: { color: { mode: 'thresholds' }, thresholds },
+    overrides: [
+      override('color', { mode: 'fixed', fixedColor: '#abc' }),
+      override('thresholds', { ...thresholds, mode: 'percentage' }),
+    ],
+  };
+  const render = withEnvelope((_, { panel }) => {
+    assert.deepEqual(panel.fieldConfig, fieldConfig);
+    return { update: () => assert.fail('unexpected update') };
+  });
+  const input = (config) => ({ ...resource, spec: { vizType: 'bar', fieldConfig: config } });
+  const chart = render(null, input(fieldConfig), context);
+  for (const [key, value] of [
+    ['color', { mode: 'unknown' }],
+    ['color', { mode: 'fixed', fixedColor: 42 }],
+    ['thresholds', { ...thresholds, mode: 'relative' }],
+    ['thresholds', { mode: 'absolute', steps: [{ value: 1 }] }],
+    ['thresholds', { mode: 'absolute', steps: [{ value: '10', color: 'red' }] }],
+  ]) {
+    assert.throws(() => chart.update(context, input({ defaults: { [key]: value } })), TypeError);
+    assert.throws(() => chart.update(context, input({ overrides: [override(key, value)] })), TypeError);
+  }
+});

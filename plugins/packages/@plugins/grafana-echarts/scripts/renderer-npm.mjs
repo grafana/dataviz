@@ -3,7 +3,7 @@ import { mkdirSync, rmSync, copyFileSync, readFileSync, writeFileSync } from 'no
 import { join } from 'node:path';
 
 import { tsType } from './renderer-chart-options.mjs';
-import { optionSchema, validatorModule } from './renderer-package/options.mjs';
+import { fieldDefaults, optionSchema, validatorModule } from './renderer-package/options.mjs';
 import { panels } from './renderer-package/panel.mjs';
 import { DIST_DIR, RELEASE_FILES } from './renderer-manifest.mjs';
 
@@ -15,8 +15,14 @@ const settings = names.map((name) => {
   const schema = optionSchema(name);
   return `${name}: ${Object.keys(schema.properties).length ? tsType(schema, 'Record<string, unknown>') : '{}'};`;
 });
-writeFileSync(join(out, 'chart-settings.d.ts'), 'export interface ChartSettings {\n' + settings.join('\n') + '\n}\n');
-writeFileSync(join(out, 'options.mjs'), validatorModule(names));
+writeFileSync(
+  join(out, 'chart-settings.d.ts'),
+  `export type FieldDefaults = ${tsType(fieldDefaults)};\n` +
+    'export interface ChartSettings {\n' +
+    settings.join('\n') +
+    '\n}\n'
+);
+writeFileSync(join(out, 'options.mjs'), validatorModule([...names, 'fieldDefaults']));
 const {
   version,
   license,

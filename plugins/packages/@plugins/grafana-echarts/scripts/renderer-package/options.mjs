@@ -76,6 +76,14 @@ const cartesianStyles = new Set([
   ...Object.values(marks.line.point),
 ]);
 const group = () => ({ type: 'object', additionalProperties: false, properties: {} });
+// Grafana standard field settings have the same schema in every catalog row.
+// GVS ADR-0001 keeps these in fieldConfig for defaults and matched overrides.
+export const fieldDefaults = group();
+for (const key of ['unit', 'decimals', 'min', 'max', 'color', 'thresholds']) {
+  const { schema } = charts.timeseries.fieldConfig.find((entry) => entry.path === key);
+  fieldDefaults.properties[key] = schema;
+}
+
 export function optionSchema(vizType) {
   const root = group();
   // Flame graph has no catalog row. Do not borrow treemap-only controls.
@@ -142,7 +150,7 @@ export function optionSchema(vizType) {
 const ajv = new Ajv({ ownProperties: true, code: { source: true, esm: true }, strict: false });
 export function validatorFor(type) {
   if (!ajv.getSchema(type)) {
-    ajv.addSchema(optionSchema(type), type);
+    ajv.addSchema(type === 'fieldDefaults' ? fieldDefaults : optionSchema(type), type);
   }
   return ajv.getSchema(type);
 }

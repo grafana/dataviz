@@ -49,7 +49,22 @@ function sample(node, key) {
     return resource(idx).spec;
   }
   if (key === 'fieldConfig') {
-    return { defaults: { unit: 'ms' } };
+    return { defaults: {} };
+  }
+  if (key === 'color' && node.props?.fixedColor) {
+    return { mode: 'fixed', fixedColor: '#5794F2' };
+  }
+  if (key === 'thresholds' && node.props?.steps) {
+    return {
+      mode: 'absolute',
+      steps: [
+        { value: null, color: 'green' },
+        { value: 80, color: 'red' },
+      ],
+    };
+  }
+  if (key === 'steps' && node.items?.props?.color) {
+    return [{ value: null, color: 'green' }];
   }
   if (key === 'calcs') {
     return ['mean'];
@@ -70,8 +85,20 @@ function complete(c) {
   const tree = parseTree(text);
   const vizType = findNodeAtLocation(tree, ['spec', 'vizType'])?.value;
   let node = SCHEMA;
-  for (const part of path) {
+  // A byName override's id selects the same value schema as its default.
+  const property = path.indexOf('properties');
+  const field =
+    property >= 0 && path[1] === 'fieldConfig'
+      ? findNodeAtLocation(tree, [...path.slice(0, property + 2), 'id'])?.value
+      : undefined;
+  for (const [index, part] of path.entries()) {
     node = typeof part === 'number' ? node?.items : node?.props?.[part];
+    if (field && index === property + 1 && node?.props) {
+      const defaults = SCHEMA.props.spec.props.fieldConfig.props.defaults.props;
+      if (Object.hasOwn(defaults, field)) {
+        node = { props: { ...node.props, value: defaults[field] } };
+      }
+    }
     if (node?.byType && Object.hasOwn(node.byType, vizType)) {
       node = node.byType[vizType];
     }
@@ -103,7 +130,8 @@ function complete(c) {
       if (keys.includes(k) && k !== key) {
         continue;
       }
-      const suffix = /^\s*:/.test(text.slice(to)) ? '' : ': ' + JSON.stringify(sample(v, k));
+      const sampleKey = k === 'value' && path.at(-2) === 'properties' ? field : k;
+      const suffix = /^\s*:/.test(text.slice(to)) ? '' : ': ' + JSON.stringify(sample(v, sampleKey));
       add(
         k,
         JSON.stringify(k) + suffix,
@@ -113,7 +141,7 @@ function complete(c) {
       );
     }
   } else {
-    const name = path.at(-1);
+    const name = path.at(-1) === 'value' && path.at(-3) === 'properties' ? field : path.at(-1);
     let vals = node.values;
     if (name === 'unit') {
       vals = ['ms', 's', 'reqps', 'percent', 'bytes', 'Bps', 'short', 'celsius', 'none'];
@@ -121,9 +149,11 @@ function complete(c) {
     if (name === 'options' && path.at(-2) === 'matcher') {
       vals = fieldNames();
     }
-    if (name === 'value' && path.at(-3) === 'properties') {
-      const id = findNodeAtLocation(tree, [...path.slice(0, -1), 'id'])?.value;
-      vals = id === 'unit' ? ['ms', 's', 'reqps', 'percent', 'bytes', 'short'] : [0, 1, 2, 100];
+    if (field && node.type === 'number' && path.at(-3) === 'properties') {
+      vals = field === 'decimals' ? [0, 1, 2] : [0, 1, 2, 100];
+    }
+    if (name === 'value' && path.at(-3) === 'steps') {
+      vals = [null, 0, 80];
     }
     for (const val of vals || []) {
       add(val, JSON.stringify(val), name === 'task' ? 'Intent · unavailable' : String(name), 'constant');

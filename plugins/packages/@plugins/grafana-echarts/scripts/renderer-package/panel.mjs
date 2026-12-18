@@ -19,12 +19,14 @@ const oneOf =
   (value) =>
     choices.includes(value);
 const text = (value) => typeof value === 'string';
-const fields = {
-  unit: text,
-  decimals: (value) => Number.isInteger(value) && value >= 0,
-  min: Number.isFinite,
-  max: Number.isFinite,
-};
+function validateFields(value) {
+  const validate = validatorFor('fieldDefaults');
+  if (!validate(value)) {
+    const error = validate.errors[0];
+    throw new TypeError(`Invalid fieldConfig${error.instancePath.replaceAll('/', '.')}: ${error.message}`);
+  }
+  return true;
+}
 
 function override(rule) {
   check(rule, { matcher: Boolean, properties: Array.isArray }, 'override');
@@ -34,7 +36,7 @@ function override(rule) {
     text(rule.matcher.options) &&
     rule.properties?.every((property) => {
       check(property, { id: text, value: () => true }, 'property');
-      return Object.hasOwn(fields, property.id) && fields[property.id](property.value);
+      return text(property.id) && property.value !== undefined && validateFields({ [property.id]: property.value });
     })
   );
 }
@@ -87,7 +89,7 @@ const supported = {
     check(
       value,
       {
-        defaults: (defaults) => check(defaults, fields, 'fieldConfig.defaults'),
+        defaults: validateFields,
         overrides: (rules) => Array.isArray(rules) && rules.every(override),
       },
       'fieldConfig'

@@ -19,7 +19,7 @@ function schema(types, depth = 0) {
   }
   const members = types
     .flatMap((t) => (t.isUnion() ? t.types : [t]))
-    .filter((m) => !(m.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Never)));
+    .filter((m) => !(m.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null | ts.TypeFlags.Never)));
   const values = members.flatMap((m) =>
     m.isLiteral() ? [m.value] : m.flags & ts.TypeFlags.BooleanLiteral ? [m.intrinsicName === 'true'] : []
   );
