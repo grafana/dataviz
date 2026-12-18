@@ -26,7 +26,11 @@ for (const scenario of ['draft', 'published', 'empty', 'wrong-sha', 'untrusted',
 		});
 		if (scenario === 'draft' || scenario === 'published' || scenario === 'moved') {
 			assert.equal(result.status, 0, result.stderr);
-			const releases = JSON.parse(readOutputs(output).releases);
+			const matrix = readOutputs(output);
+			const releases = JSON.parse(matrix.releases);
+			assert.deepEqual(JSON.parse(matrix.publishing), []);
+			assert.deepEqual(JSON.parse(matrix.artifacts), []);
+			assert.deepEqual(JSON.parse(matrix.plugins), releases);
 			if (scenario === 'published') assert.deepEqual(releases, []);
 			else { assert.equal(releases[0].sha, sha); assert.equal(releases[0].version, '1.2.3'); assert.equal(releases[0].publish, undefined); assert.equal(releases[0].dir, 'old-package'); assert.equal(releases[0].script, 'old-build'); }
 		} else {
