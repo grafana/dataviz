@@ -53,6 +53,7 @@ import {
   type SeriesType,
 } from 'editor/types';
 import {
+  type PointerTooltip,
   type SyncedTooltip,
   type TooltipFieldResolver,
   type TooltipSink,
@@ -578,6 +579,8 @@ export interface ChartModule {
    * panel does not take part: it publishes no time and draws no line.
    */
   getSyncedTooltip?(ctx: ChartContext): SyncedTooltip | undefined;
+
+  getPointerTooltip?(ctx: ChartContext): PointerTooltip | undefined;
 
   /**
    * The family has no meaningful "All" tooltip, so a persisted

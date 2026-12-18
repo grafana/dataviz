@@ -1,6 +1,6 @@
 import { act, fireEvent, renderHook } from '@testing-library/react';
 import { type EChartsType } from 'lib/echarts/echarts';
-import { type TooltipModel } from 'lib/echarts/tooltip/types';
+import { type PointerTooltip, type TooltipModel } from 'lib/echarts/tooltip/types';
 import { type RefObject } from 'react';
 import { useEChartsTooltip } from './useEChartsTooltip';
 
@@ -28,6 +28,7 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
   const zrHandlers: Record<string, Array<(arg: unknown) => void>> = {};
   const chartHandlers: Record<string, Array<(arg: unknown) => void>> = {};
   const dispatched: Dispatched[] = [];
+  let inPlot = true;
   const zr = {
     on: (event: string, handler: (arg: unknown) => void) => void (zrHandlers[event] ??= []).push(handler),
     off: (event: string, handler: (arg: unknown) => void) => {
@@ -49,7 +50,7 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
       }
       dispatched.push(payload);
     },
-    containPixel: () => true,
+    containPixel: () => inPlot,
     convertFromPixel: (_finder: unknown, point: number[]) => point,
     convertToPixel: (finder: { seriesIndex: number }, value: number[]) => [
       value[0],
@@ -61,6 +62,9 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
     dispatched,
     emitZr: (event: string, arg?: unknown) => (zrHandlers[event] ?? []).forEach((h) => h(arg)),
     emit: (event: string, arg?: unknown) => (chartHandlers[event] ?? []).forEach((h) => h(arg)),
+    setInPlot: (value: boolean) => {
+      inPlot = value;
+    },
   };
 }
 
@@ -675,6 +679,132 @@ describe('useEChartsTooltip', () => {
       act(() => moveTo(fake, 10, 60));
       expect(result.current.state.activeSeriesIndex).toBeNull();
       expect(result.current.state.visible).toBe(true);
+    });
+  });
+
+  describe('pointer tooltip', () => {
+    const modelAt = (x: number, y: number): TooltipModel => ({
+      header: { label: '', value: `${x}` },
+      rows: [{ label: 'lane', value: `${y}` }],
+    });
+
+    const renderPointer = (fake: ReturnType<typeof createFakeChart>, pointerTooltip: PointerTooltip) =>
+      renderHook((props: { pointerTooltip: PointerTooltip }) => useEChartsTooltip(fake.chart, containerRef, props), {
+        initialProps: { pointerTooltip },
+      });
+
+    const moveTo = (fake: ReturnType<typeof createFakeChart>, x: number, y: number) =>
+      fake.emitZr('mousemove', { offsetX: x, offsetY: y });
+
+    it('shows the content at the pointer on each move', () => {
+      const fake = createFakeChart();
+      const pointerTooltip = jest.fn(modelAt);
+      const { result } = renderPointer(fake, pointerTooltip);
+
+      act(() => moveTo(fake, 10, 20));
+      expect(pointerTooltip).toHaveBeenLastCalledWith(10, 20);
+      expect(result.current.state).toMatchObject({
+        visible: true,
+        model: modelAt(10, 20),
+        position: { x: 110, y: 70 },
+      });
+
+      act(() => moveTo(fake, 11, 20));
+      expect(result.current.state.model).toEqual(modelAt(11, 20));
+    });
+
+    it('hides the tooltip where the pointer tooltip has no content', () => {
+      const fake = createFakeChart();
+      const { result } = renderPointer(fake, (x, y) => (x < 50 ? modelAt(x, y) : null));
+
+      act(() => moveTo(fake, 10, 20));
+      expect(result.current.state.visible).toBe(true);
+      act(() => moveTo(fake, 60, 20));
+
+      expect(result.current.state.visible).toBe(false);
+    });
+
+    it('hides the tooltip outside the plot', () => {
+      const fake = createFakeChart();
+      const pointerTooltip = jest.fn(modelAt);
+      const { result } = renderPointer(fake, pointerTooltip);
+
+      act(() => moveTo(fake, 10, 20));
+      expect(result.current.state.visible).toBe(true);
+      fake.setInPlot(false);
+      pointerTooltip.mockClear();
+      act(() => moveTo(fake, 2, 20));
+
+      expect(pointerTooltip).not.toHaveBeenCalled();
+      expect(result.current.state.visible).toBe(false);
+    });
+
+    it('pins the content at the pointer and replays no point into ECharts', () => {
+      const fake = createFakeChart();
+      const { result } = renderPointer(fake, modelAt);
+
+      act(() => moveTo(fake, 10, 20));
+      act(() => {
+        fake.emitZr('click');
+        fake.emit('click', { seriesIndex: 0, dataIndex: 3 });
+      });
+
+      expect(result.current.state).toMatchObject({ pinned: true, model: modelAt(10, 20) });
+      expect(fake.dispatched.filter(({ type }) => type === 'showTip')).toEqual([]);
+
+      act(() => moveTo(fake, 30, 20));
+      expect(result.current.state.model).toEqual(modelAt(10, 20));
+    });
+
+    it('pins the content at the offset of a touch', () => {
+      const fake = createFakeChart();
+      const { result } = renderPointer(fake, modelAt);
+
+      act(() => result.current.pinAt(null, [30, 40]));
+
+      expect(result.current.state).toMatchObject({
+        pinned: true,
+        model: modelAt(30, 40),
+        position: { x: 130, y: 90 },
+      });
+    });
+
+    it('builds the content again at the pointer when a new option is applied', () => {
+      const fake = createFakeChart();
+      const { result, rerender } = renderPointer(fake, modelAt);
+
+      act(() => moveTo(fake, 10, 20));
+      rerender({ pointerTooltip: (x, y) => modelAt(x + 100, y) });
+      act(() => result.current.reportTrigger('axis'));
+
+      expect(result.current.state).toMatchObject({ visible: true, model: modelAt(110, 20) });
+    });
+
+    it('keeps a pinned tooltip when a new option is applied', () => {
+      const fake = createFakeChart();
+      const { result, rerender } = renderPointer(fake, modelAt);
+
+      act(() => moveTo(fake, 10, 20));
+      act(() => fake.emitZr('click'));
+      rerender({ pointerTooltip: (x, y) => modelAt(x + 100, y) });
+      act(() => result.current.reportTrigger('axis'));
+
+      expect(result.current.state).toMatchObject({ pinned: true, model: modelAt(10, 20) });
+    });
+
+    it('shows no tooltip for a new option after the pointer leaves the chart', () => {
+      const fake = createFakeChart();
+      const pointerTooltip = jest.fn(modelAt);
+      const { result } = renderPointer(fake, pointerTooltip);
+
+      act(() => moveTo(fake, 10, 20));
+      expect(result.current.state.visible).toBe(true);
+      act(() => fake.emitZr('globalout'));
+      pointerTooltip.mockClear();
+      act(() => result.current.reportTrigger('axis'));
+
+      expect(pointerTooltip).not.toHaveBeenCalled();
+      expect(result.current.state.visible).toBe(false);
     });
   });
 });

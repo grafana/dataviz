@@ -62,31 +62,31 @@ export function findTimelineSegment(lane: TimelineLane, time: number, cellWidth?
 }
 
 /**
- * The "All" tooltip of the timeline, as core's `StateTimelineTooltip` in Multi mode:
- * the hovered time in the header, then one row per lane with the state at that time.
- * A lane with no state there (a gap) has no row. The `axis` trigger gives the hovered
- * time in `axisValue`, but only the bar nearest to it, so each lane is searched here.
- * https://echarts.apache.org/en/option.html#tooltip.formatter
+ * The "All" tooltip of the timeline at the pointer, as core's `StateTimelineTooltip` in Multi mode:
+ * one row per lane with the state at `time`. A lane with no state there (a gap) has no row.
+ * The header is the start of the state of the hovered lane, or of the first lane with a state at `time`.
+ * With no state at `time`, there is no tooltip.
+ * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/state-timeline/StateTimelineTooltip.tsx
  */
 export function buildTimelineMultiTooltipModel(
   model: TimelineModel,
   ctx: TimelineTooltipContext,
   cellWidth?: number
-): (params: TopLevelFormatterParams) => TooltipModel {
-  return (params) => {
-    const param = Array.isArray(params) ? params[0] : params;
-    const time = param && 'axisValue' in param ? Number(param.axisValue) : NaN;
-    if (Number.isNaN(time)) {
-      return { header: { label: '', value: '' }, rows: [] };
+): (time: number, hoveredLane: number) => TooltipModel | null {
+  return (time, hoveredLane) => {
+    const segments = model.lanes.map((lane) => findTimelineSegment(lane, time, cellWidth));
+    const header = segments[hoveredLane] ?? segments.find((segment) => segment != null);
+    if (!header) {
+      return null;
     }
-    const rows = model.lanes.flatMap((lane) => {
-      const segment = findTimelineSegment(lane, time, cellWidth);
+    const rows = model.lanes.flatMap((lane, index) => {
+      const segment = segments[index];
       if (!segment) {
         return [];
       }
       const source = { field: lane.field, rowIndex: segment.rowIndex };
       return [{ color: segment.color, label: lane.name, value: segment.text, source }];
     });
-    return { header: timeHeader(time, ctx.timeZone), rows };
+    return { header: timeHeader(header.start, ctx.timeZone), rows };
   };
 }

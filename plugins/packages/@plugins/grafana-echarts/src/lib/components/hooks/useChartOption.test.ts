@@ -88,6 +88,17 @@ describe('useChartOption', () => {
     expect(reportTooltipTrigger).toHaveBeenCalledWith('axis');
   });
 
+  it('reports the tooltip trigger after the option and the brush update are applied', () => {
+    buildOption.mockReturnValue({ tooltip: { trigger: 'axis' }, brush: {} });
+    const { chart, dispatched, setOptionCalls } = createFakeChart();
+    const appliedWhenReported: number[] = [];
+    const reportTooltipTrigger = jest.fn(() => appliedWhenReported.push(setOptionCalls.length, dispatched.length));
+
+    renderHook(() => useChartOption(chart, ctx, { ...options, reportTooltipTrigger }));
+
+    expect(appliedWhenReported).toEqual([1, 1]);
+  });
+
   it('arms the time-brush cursor when the option carries a brush', () => {
     buildOption.mockReturnValue({ brush: {} });
     const { chart, dispatched, setOptionCalls } = createFakeChart();

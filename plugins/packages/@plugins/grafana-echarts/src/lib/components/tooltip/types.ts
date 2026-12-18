@@ -1,6 +1,11 @@
 import { type ECElementEvent } from 'echarts/core';
 import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
-import { type EChartsTooltipTrigger, type TooltipModel, type TooltipSink } from 'lib/echarts/tooltip/types';
+import {
+  type EChartsTooltipTrigger,
+  type PointerTooltip,
+  type TooltipModel,
+  type TooltipSink,
+} from 'lib/echarts/tooltip/types';
 
 /** A box in window coordinates. */
 export interface TooltipAnchor {
@@ -63,6 +68,7 @@ export interface EChartsTooltipOptions {
   hoverProximity?: number;
   /** True for a canvas point where a click pins no tooltip, for example the y-axis labels (`useValueAxisPan`). */
   noPinAt?: (x: number, y: number) => boolean;
+  pointerTooltip?: PointerTooltip;
 }
 
 export interface EChartsTooltipController {
