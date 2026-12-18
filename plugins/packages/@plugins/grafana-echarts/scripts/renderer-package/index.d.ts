@@ -4,7 +4,7 @@ export * from './renderer.js';
 
 /** Experimental input. The spec format will change in a future version. */
 export interface RendererInput {
-  apiVersion: 'visualization.grafana.app/v0alpha1';
+  apiVersion: 'visualization.grafana.app/v0alpha0';
   kind: 'Visualization';
   metadata?: Record<string, unknown>;
   spec: unknown;

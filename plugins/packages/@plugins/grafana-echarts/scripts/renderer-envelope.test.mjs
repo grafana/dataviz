@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { withEnvelope } from './renderer-package/envelope.mjs';
 
 const resource = {
-  apiVersion: 'visualization.grafana.app/v0alpha1',
+  apiVersion: 'visualization.grafana.app/v0alpha0',
   kind: 'Visualization',
   spec: { specVersion: 1 },
 };
@@ -29,7 +29,7 @@ test('reject invalid resources before rendering or changing the current chart', 
   for (const input of [
     null,
     resource.spec,
-    { ...resource, apiVersion: 'visualization.grafana.app/v1' },
+    { ...resource, apiVersion: 'visualization.grafana.app/v0alpha1' },
     { ...resource, kind: 'Dashboard' },
     { apiVersion: resource.apiVersion, kind: resource.kind },
   ]) {

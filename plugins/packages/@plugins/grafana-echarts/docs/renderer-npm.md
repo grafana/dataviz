@@ -26,7 +26,7 @@ import { render } from '@grafana/viz-renderer/standalone';
 
 export function mountChart(element, spec) {
   element.style.height = '360px';
-  const input = (spec) => ({ apiVersion: 'visualization.grafana.app/v0alpha1', kind: 'Visualization', spec });
+  const input = (spec) => ({ apiVersion: 'visualization.grafana.app/v0alpha0', kind: 'Visualization', spec });
   const chart = render(element, input(spec), { onState: console.log });
   return {
     update: (nextSpec) => chart.update(input(nextSpec)),
