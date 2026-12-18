@@ -1,8 +1,16 @@
-import { createTheme, FieldColorModeId, type FieldConfigSource, FieldMatcherID } from '@grafana/data';
+import {
+  ByNamesMatcherMode,
+  type ConfigOverrideRule,
+  createTheme,
+  FieldColorModeId,
+  type FieldConfigSource,
+  FieldMatcherID,
+} from '@grafana/data';
 import { SeriesVisibilityChangeMode } from '@grafana/ui';
 import {
   applyLegendOverrides,
   changeSeriesColorConfig,
+  getFilterableOverrideLookup,
   getHiddenSeriesNames,
   getMarkPositionOverride,
   getSeriesColorOverride,
@@ -155,6 +163,49 @@ describe('getMarkPositionOverride', () => {
     };
 
     expect(getMarkPositionOverride(config, 'gateway')).toBeUndefined();
+  });
+});
+
+describe('getFilterableOverrideLookup', () => {
+  const rule = (matcher: ConfigOverrideRule['matcher'], value?: unknown): ConfigOverrideRule => ({
+    matcher,
+    properties: [{ id: 'filterable', value }],
+  });
+  const byName = (name: string, value?: unknown) => rule({ id: FieldMatcherID.byName, options: name }, value);
+  const lookup = (...overrides: ConfigOverrideRule[]) => getFilterableOverrideLookup({ defaults: {}, overrides });
+
+  it.each([
+    ['byName', { id: FieldMatcherID.byName, options: 'db' }],
+    ['byRegexp', { id: FieldMatcherID.byRegexp, options: '/^d/' }],
+    ['byNames', { id: FieldMatcherID.byNames, options: { mode: ByNamesMatcherMode.include, names: ['db'] } }],
+    [
+      'byNames that excludes',
+      { id: FieldMatcherID.byNames, options: { mode: ByNamesMatcherMode.exclude, names: ['api'] } },
+    ],
+    ['byRegexpOrNames', { id: FieldMatcherID.byRegexpOrNames, options: { pattern: '/^x/', names: ['db'] } }],
+  ])('reads a %s rule for the names that it matches', (_, matcher) => {
+    expect([lookup(rule(matcher, false))('db'), lookup(rule(matcher, true))('db')]).toEqual([false, true]);
+    expect(lookup(rule(matcher, false))('api')).toBeUndefined();
+  });
+
+  it.each([undefined, null])('reads the value %s as off', (value) => {
+    expect(lookup(byName('db', value))('db')).toBe(false);
+  });
+
+  it('lets the last rule that matches win', () => {
+    const regexp = rule({ id: FieldMatcherID.byRegexp, options: '/^d/' }, false);
+
+    expect(lookup(regexp, byName('db', true))('db')).toBe(true);
+    expect(lookup(byName('db', true), regexp)('db')).toBe(false);
+  });
+
+  it.each([
+    ['a type', rule({ id: FieldMatcherID.byType, options: 'number' }, false)],
+    ['the name of an annotation field', rule({ id: FieldMatcherID.byName, options: 'db', scope: 'annotation' }, false)],
+    ['another property', { ...byName('db'), properties: [{ id: 'unit', value: 'ms' }] }],
+  ])('ignores a rule for %s', (_, ignored) => {
+    expect(lookup(ignored)('db')).toBeUndefined();
+    expect(lookup(byName('db', true), ignored)('db')).toBe(true);
   });
 });
 

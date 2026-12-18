@@ -76,6 +76,6 @@ export interface RelationsMarks {
 export interface NodeFilterLabels {
   sources: string[];
   targets: string[];
-  /** True when an edge that touches the node enables ad hoc filters. The keys then come from those edges only. */
+  /** True when the node enables ad hoc filters. A name override wins over the edges that touch the node. */
   filterable: boolean;
 }

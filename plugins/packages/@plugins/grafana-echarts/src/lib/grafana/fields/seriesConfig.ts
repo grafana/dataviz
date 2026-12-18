@@ -1,11 +1,15 @@
 import {
   ByNamesMatcherMode,
   type ConfigOverrideRule,
+  type DataFrame,
   type DynamicConfigValue,
+  type Field,
   type FieldColor,
   FieldColorModeId,
   type FieldConfigSource,
   FieldMatcherID,
+  FieldType,
+  getFieldMatcher,
   isSystemOverrideWithRef,
   type SystemConfigOverrideRule,
   type GrafanaTheme2,
@@ -39,6 +43,14 @@ const HIDE_FROM_PROP_ID = 'custom.hideFrom';
 /** Per-mark pinned coordinates (registered via `addRelationsCustomConfig`). */
 const FIXED_X_PROP_ID = 'custom.fixedX';
 const FIXED_Y_PROP_ID = 'custom.fixedY';
+const FILTERABLE_PROP_ID = 'filterable';
+
+const NAME_MATCHER_IDS: ReadonlySet<string> = new Set([
+  FieldMatcherID.byName,
+  FieldMatcherID.byNames,
+  FieldMatcherID.byRegexp,
+  FieldMatcherID.byRegexpOrNames,
+]);
 
 /** System-override ref core uses for the legend visibility toggle. */
 const HIDE_SERIES_REF = 'hideSeriesFrom';
@@ -175,6 +187,23 @@ export function getMarkPositionOverride(fieldConfig: FieldConfigSource, name: st
   // Both or neither: a node with one coordinate lays out at `[NaN, NaN]` under
   // `layout: 'none'` and takes every link touching it with it. See `resolveFixedPositions`.
   return x != null && y != null ? { x, y } : undefined;
+}
+
+export function getFilterableOverrideLookup(fieldConfig: FieldConfigSource): (name: string) => boolean | undefined {
+  const lastRuleFirst = fieldConfig.overrides
+    .filter(({ matcher }) => NAME_MATCHER_IDS.has(matcher.id) && (matcher.scope ?? 'series') === 'series')
+    .flatMap(({ matcher, properties }) =>
+      properties
+        .filter(({ id }) => id === FILTERABLE_PROP_ID)
+        .map(({ value }) => ({ matches: getFieldMatcher(matcher), filterable: value === true }))
+    )
+    .reverse();
+
+  return (name) => {
+    const field: Field = { name, type: FieldType.number, config: {}, values: [] };
+    const frame: DataFrame = { fields: [field], length: 0 };
+    return lastRuleFirst.find(({ matches }) => matches(field, frame, [frame]))?.filterable;
+  };
 }
 
 /**

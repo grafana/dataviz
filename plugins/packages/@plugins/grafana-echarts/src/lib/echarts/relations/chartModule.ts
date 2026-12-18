@@ -61,7 +61,7 @@ export const relationsChartModule: ChartModule = {
     // Build tooltip metadata only for visible marks.
     const seriesCtx: RelationsSeriesContext = {
       ...ctx,
-      marks: getRelationsTooltipMarks(data, ctx.theme, ctx.timeZone),
+      marks: getRelationsTooltipMarks(data, ctx.theme, ctx.timeZone, ctx.fieldConfig),
     };
 
     if (ctx.seriesType === 'sankey') {

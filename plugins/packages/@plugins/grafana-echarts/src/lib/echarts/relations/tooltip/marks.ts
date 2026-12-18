@@ -1,4 +1,4 @@
-import { type Field, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
+import { type Field, type FieldConfigSource, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
 
 import { SOURCE_LABEL, TARGET_LABEL, type GraphEndpointKeys } from 'lib/echarts/relations/converters/contract';
 import { linkDisplayValue, type NodeGraphData, type RelationLink } from 'lib/echarts/relations/converters/model';
@@ -12,6 +12,7 @@ import {
 } from 'lib/echarts/relations/tooltip/types';
 import { formatEChartsValue, getValueFormatter } from 'lib/echarts/style';
 import { type TooltipRow } from 'lib/echarts/tooltip/types';
+import { getFilterableOverrideLookup } from 'lib/grafana/fields/seriesConfig';
 
 import { type EChartsRelationsFieldConfig } from 'editor/relations/types';
 
@@ -92,13 +93,18 @@ export function adjacencyRows(edges: RelationsAdjacentEdge[]): TooltipRow[] {
 }
 
 /** Each mark's own display processor and link source, built once per render. */
-export function getRelationsTooltipMarks(data: NodeGraphData, theme: GrafanaTheme2, timeZone?: string): RelationsMarks {
+export function getRelationsTooltipMarks(
+  data: NodeGraphData,
+  theme: GrafanaTheme2,
+  timeZone?: string,
+  fieldConfig?: FieldConfigSource
+): RelationsMarks {
   const links = toMarkMap(data.links, theme, timeZone);
   return {
     nodes: toMarkMap(data.nodes, theme, timeZone),
     links,
     adjacency: toAdjacency(data, links),
-    nodeFilterLabels: toNodeFilterLabels(data),
+    nodeFilterLabels: toNodeFilterLabels(data, fieldConfig),
     ...(data.endpointLabels ? { endpointLabels: data.endpointLabels } : {}),
   };
 }
@@ -107,16 +113,17 @@ export function getRelationsTooltipMarks(data: NodeGraphData, theme: GrafanaThem
  * The keys each node is an endpoint under, from the edges touching it.
  * A node that touches a filterable edge takes its keys from those edges only.
  */
-function toNodeFilterLabels(data: NodeGraphData): Map<string, NodeFilterLabels> {
+function toNodeFilterLabels(data: NodeGraphData, fieldConfig?: FieldConfigSource): Map<string, NodeFilterLabels> {
   const all = nodeEndpointKeys(data, data.links);
   const optedIn = nodeEndpointKeys(
     data,
     data.links.filter((link) => link.field?.config.filterable === true)
   );
+  const filterableOverride = fieldConfig && getFilterableOverrideLookup(fieldConfig);
   return new Map(
     [...all].map(([id, keys]): [string, NodeFilterLabels] => [
       id,
-      { ...(optedIn.get(id) ?? keys), filterable: optedIn.has(id) },
+      { ...(optedIn.get(id) ?? keys), filterable: filterableOverride?.(id) ?? optedIn.has(id) },
     ])
   );
 }

@@ -186,6 +186,21 @@ describe('pinned tooltip ad-hoc filters', () => {
     expect(screen.queryByRole('button', { name: /Filter/i })).not.toBeInTheDocument();
   });
 
+  it('offers no filter on a derived node that a name override turns off', async () => {
+    const { chart: pending, onAddAdHocFilter } = renderGraph(chainEdges(), {
+      ...filterablePanel,
+      overrides: [{ matcher: { id: 'byName', options: 'b' }, properties: [{ id: 'filterable', value: false }] }],
+    });
+    const chart = await pending;
+
+    await pinMark(chart, 'node', 1, 'b');
+    expect(screen.queryByRole('button', { name: /Filter/i })).not.toBeInTheDocument();
+
+    await pinMark(chart, 'node', 0, 'a');
+    fireEvent.click(filterFor());
+    expect(onAddAdHocFilter).toHaveBeenCalledWith({ key: 'source', value: 'a', operator: '=' });
+  });
+
   /**
    * A declared node answers with its **own** field, so a `byType` override that opts the
    * numbers in reaches it — and the same panel's marks stay independent of each other.

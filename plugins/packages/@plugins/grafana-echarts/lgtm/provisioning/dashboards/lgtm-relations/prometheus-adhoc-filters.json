@@ -33,7 +33,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "# Ad hoc filters for relations\n\nPin a tooltip by selecting a node or edge. If the field is filterable, the tooltip can add or remove an ad hoc filter.\n\nThe panel writes filters to the Ad hoc filters variable at the top of this dashboard. Prometheus applies the variable to the metric selectors.\n\nAn edge can use `source` and `target` as display labels while the query uses different label keys. Keep the original labels in the query result so the panel can detect their names.\n\nThe examples use these cases:\n\n| Panel | Case |\n| --- | --- |\n| 2 | Filterable fields and derived nodes |\n| 3 | Fields that are not filterable |\n| 4 | Source and target direction for node filters |\n| 5 | A derived node with no matching field |\n| 6 | Different endpoint labels in one graph |\n| 7 | Copied endpoint labels with automatic name detection |\n\nClear the Ad hoc filters variable before you compare panels. An existing filter changes the data in every panel."
+        "content": "# Ad hoc filters for relations\n\nPin a tooltip by selecting a node or edge. If the field is filterable, the tooltip can add or remove an ad hoc filter.\n\nThe panel writes filters to the Ad hoc filters variable at the top of this dashboard. Prometheus applies the variable to the metric selectors.\n\nAn edge can use `source` and `target` as display labels while the query uses different label keys. Keep the original labels in the query result so the panel can detect their names.\n\nThe examples use these cases:\n\n| Panel | Case |\n| --- | --- |\n| 2 | Filterable fields and derived nodes |\n| 3 | Fields that are not filterable |\n| 4 | Source and target direction for node filters |\n| 5 | A name override on a derived node |\n| 6 | Different endpoint labels in one graph |\n| 7 | Copied endpoint labels with automatic name detection |\n\nClear the Ad hoc filters variable before you compare panels. An existing filter changes the data in every panel."
       },
       "transparent": true
     },
@@ -234,8 +234,8 @@
     {
       "id": 5,
       "type": "grafana-relations-panel",
-      "title": "Why the fallback exists — a node override with nothing to bind to",
-      "description": "The query returns edges but no node fields. The panel derives the `elasticsearch` node from the edge endpoints.\n\nA field override can match only a field that exists before the panel renders it. If no node field exists, the derived node uses the filterable state of its edges.\n\nTurn Filterable off for the edge fields if no mark in the panel must offer filter actions.",
+      "title": "Name override — no filters on one derived node",
+      "description": "The query returns edges but no node fields. The panel derives the `elasticsearch` node from the edge endpoints.\n\nAn override matches the `elasticsearch` node by name and sets Filterable to off. The override wins over the filterable state of the edges that touch the node.\n\nSelect `elasticsearch`. Its tooltip offers no filters. Select a different node to see the filters that it gets from its edges.",
       "datasource": {
         "type": "prometheus",
         "uid": "lgtm-prometheus"

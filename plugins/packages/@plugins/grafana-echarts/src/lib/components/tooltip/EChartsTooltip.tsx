@@ -93,7 +93,7 @@ function rowToItem(row: TooltipRow, activeSeriesIndex: number | null): VizToolti
  * - a model that states its own `filters` has already applied it, per mark, and its answer
  *   is taken as given. Only relations does, and it has to: one of its marks — a node the
  *   response only implied — has no field for this function to ask, and takes its opt-in
- *   from the edges that named it instead. See `markFilterable` in `tooltip/relations.ts`;
+ *   from a name override or the edges that named it. See `markFilterable` in `tooltip/relations.ts`;
  * - the label walk every other family uses is gated here, on the hovered field itself.
  *
  * Data links are **not** gated either way: a link is the field's own config, not a claim
