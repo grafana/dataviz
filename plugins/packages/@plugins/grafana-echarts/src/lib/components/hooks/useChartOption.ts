@@ -290,10 +290,6 @@ export function useChartOption(
       isPreview: chartContext.options?.isPreview === true,
     });
 
-    // Tell the tooltip controller the resolved trigger so it hides item tooltips
-    // on `mouseout` but keeps axis ("All") tooltips open across the grid.
-    current.reportTooltipTrigger(getTooltipTrigger(option));
-
     // `notMerge` replaces the previous option outright (removing any components
     // the new option omits) instead of merging into it. This effect rebuilds the
     // whole option on every change and the panel switches across chart families
@@ -322,6 +318,9 @@ export function useChartOption(
     if (treemapRoot != null) {
       restoreTreemapRoot(chart, option, treemapRoot);
     }
+    // Tell the tooltip controller the resolved trigger so it hides item tooltips
+    // on `mouseout` but keeps axis ("All") tooltips open across the grid.
+    current.reportTooltipTrigger(getTooltipTrigger(option));
     // `tooltipSink`/`reportTooltipTrigger` are stable (see useEChartsTooltip), so
     // this effect still only re-runs on chart, context, size, or legend changes.
   }, [

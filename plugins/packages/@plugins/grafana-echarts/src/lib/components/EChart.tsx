@@ -5,7 +5,12 @@ import { timeAtPixel, timeAtSingleAxisPixel } from 'lib/echarts/annotationGestur
 import { isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
-import { buildPanelSyncedTooltip, hasTimeAxis, hasTimeBrush } from 'lib/echarts/options/panelOption';
+import {
+  buildPanelPointerTooltip,
+  buildPanelSyncedTooltip,
+  hasTimeAxis,
+  hasTimeBrush,
+} from 'lib/echarts/options/panelOption';
 import { shouldUseProximity } from 'lib/echarts/tooltip/proximity';
 import { type AnnotationTooltipContent } from 'lib/echarts/tooltip/types';
 import { type NavPoints } from 'lib/echarts/touchNav';
@@ -146,6 +151,11 @@ export const EChart: React.FC<Props> = ({
     [chartContext, chartModule, isPreview, tooltipMode]
   );
 
+  const pointerTooltip = useMemo(
+    () => (isPreview ? undefined : buildPanelPointerTooltip(chartContext)),
+    [chartContext, isPreview]
+  );
+
   // React tooltip overlay: ECharts' (invisible) tooltip formatter feeds hovered
   // content to this controller's `sink`; the controller tracks cursor/show/hide
   // and the `EChartsTooltip` renders it with `@grafana/ui`'s VizTooltip. The
@@ -168,7 +178,11 @@ export const EChart: React.FC<Props> = ({
     pinAt: pinTooltipAt,
     showSynced,
     hideSynced,
-  } = useEChartsTooltip(isPreview ? null : chart, panelDOMRef, { series: proximitySeries, noPinAt: onYAxisLabels });
+  } = useEChartsTooltip(isPreview ? null : chart, panelDOMRef, {
+    series: proximitySeries,
+    noPinAt: onYAxisLabels,
+    pointerTooltip,
+  });
   // A theme river hovers a whole layer, so the item params cannot say which point
   // is under the cursor. Give its formatter the pointer's time instead.
   const getTooltipPointerTime = useMemo(() => {

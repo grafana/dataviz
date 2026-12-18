@@ -53,6 +53,7 @@ import {
   type SeriesType,
 } from 'editor/types';
 import {
+  type PointerTooltip,
   type SyncedTooltip,
   type TooltipFieldResolver,
   type TooltipSink,
@@ -584,6 +585,8 @@ export interface ChartModule {
    * with a time axis shows only the crosshair.
    */
   getSyncedTooltip?(ctx: ChartContext): SyncedTooltip | undefined;
+
+  getPointerTooltip?(ctx: ChartContext): PointerTooltip | undefined;
 
   /**
    * The family has no meaningful "All" tooltip, so a persisted

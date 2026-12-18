@@ -5,6 +5,7 @@ import { type EChartsType } from 'lib/echarts/echarts';
 import { isAnnotationGesture } from 'lib/echarts/annotationGestures';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
 import { flameGraphFrameId } from 'lib/echarts/options/flameGraph';
+import { plotValueAtPixel } from 'lib/echarts/plotArea';
 import { isEmptyTooltipModel } from 'lib/echarts/tooltip/model';
 import { findHoveredPoint } from 'lib/echarts/tooltip/proximity';
 import { treemapDrillDownNodeId } from 'lib/echarts/treemapDrillDown';
@@ -271,7 +272,7 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
 export function useEChartsTooltip(
   chart: EChartsType | null,
   containerRef: RefObject<HTMLElement | null>,
-  { series, hoverProximity, noPinAt }: EChartsTooltipOptions = {}
+  { series, hoverProximity, noPinAt, pointerTooltip }: EChartsTooltipOptions = {}
 ): EChartsTooltipController {
   const { state, latestRef, update } = useRafState<EChartsTooltipState>(HIDDEN);
 
@@ -285,6 +286,11 @@ export function useEChartsTooltip(
   useEffect(() => {
     proximityRef.current = { series, hoverProximity, noPinAt };
   }, [series, hoverProximity, noPinAt]);
+
+  const pointerTooltipRef = useRef(pointerTooltip);
+  useEffect(() => {
+    pointerTooltipRef.current = pointerTooltip;
+  }, [pointerTooltip]);
 
   // The point last replayed into ECharts, so an unchanged hover doesn't
   // re-dispatch. `showTip` re-runs the formatter every time it is called, which
@@ -311,6 +317,9 @@ export function useEChartsTooltip(
   // conversions take. Kept beside the window position because the overlay needs
   // one and a tooltip formatter needs the other.
   const liveOffsetRef = useRef<{ x: number; y: number } | null>(null);
+  // Whether a new option shows the pointer tooltip again at `liveOffsetRef`. Each pointer move sets it. A dismiss and a
+  // touch pin clear it, and keep the offset: a click on a pinned chart dismisses on `mousedown`, then pins at the offset.
+  const hoverActiveRef = useRef(false);
   // The box of the hovered annotation marker, also while pinned, so a click can re-pin onto it.
   const liveAnchorRef = useRef<TooltipAnchor | null>(null);
   const liveHitRef = useRef<TooltipTarget | null>(null);
@@ -318,6 +327,7 @@ export function useEChartsTooltip(
   const drillDownHoverRef = useRef(false);
   // The pin function of the bound listeners, for `pinAt`.
   const pinWithRef = useRef<((item: EChartsTooltipState['pinnedItem']) => void) | null>(null);
+  const showPointerTooltipRef = useRef<(() => void) | null>(null);
 
   // The mark the cursor is on right now (`null` for none), written by the hover handlers
   // and read once the whole event has been dispatched — see `settleFocus`.
@@ -417,10 +427,14 @@ export function useEChartsTooltip(
    */
   const reportTrigger = useCallback((trigger: EChartsTooltipTrigger) => {
     triggerRef.current = trigger;
+    if (hoverActiveRef.current) {
+      showPointerTooltipRef.current?.();
+    }
   }, []);
 
   const dismiss = useCallback(() => {
     cancelHide();
+    hoverActiveRef.current = false;
     // Read before `focusPoint` clears it, so the pin's own downplay below can tell whether
     // this already covered it.
     const focused = lastHitRef.current;
@@ -554,6 +568,22 @@ export function useEChartsTooltip(
       applyFocus(latestRef.current.pinnedItem, hoveredRef.current);
     };
 
+    const showPointerTooltip = () => {
+      const resolve = pointerTooltipRef.current;
+      const offset = liveOffsetRef.current;
+      if (resolve == null || offset == null || latestRef.current.pinned) {
+        return;
+      }
+      const value = plotValueAtPixel(chart, offset.x, offset.y);
+      const model = value ? resolve(value[0], value[1]) : null;
+      cancelHide();
+      if (model == null || isEmptyTooltipModel(model)) {
+        update({ visible: false });
+        return;
+      }
+      update({ model, visible: true, synced: false });
+    };
+
     /**
      * ZRender `mousemove`: tracks the cursor in window coordinates so the overlay
      * can follow it, and in proximity mode also resolves the nearest point and
@@ -568,6 +598,7 @@ export function useEChartsTooltip(
       const position = { x: rect.left + event.offsetX, y: rect.top + event.offsetY };
       livePositionRef.current = position;
       liveOffsetRef.current = { x: event.offsetX, y: event.offsetY };
+      hoverActiveRef.current = true;
 
       const { series: seriesPoints, hoverProximity: proximity } = proximityRef.current;
       // ZRender offsets are already relative to the canvas, which is the
@@ -589,6 +620,11 @@ export function useEChartsTooltip(
       }
 
       update({ position });
+
+      if (pointerTooltipRef.current != null) {
+        showPointerTooltip();
+        return;
+      }
 
       if (seriesPoints == null || seriesPoints.length === 0) {
         // Not a proximity-capable chart; ECharts' own hit-testing drives `sink`.
@@ -784,7 +820,9 @@ export function useEChartsTooltip(
         update({ position: livePositionRef.current, anchor: liveAnchorRef.current });
       }
 
-      if (target?.seriesIndex != null && !chart.isDisposed()) {
+      if (pointerTooltipRef.current != null) {
+        showPointerTooltip();
+      } else if (target?.seriesIndex != null && !chart.isDisposed()) {
         // Re-asserting the highlight makes the marker owned by the (persistent)
         // action rather than ZRender's element hover, which clears as soon as
         // the cursor leaves the symbol.
@@ -880,6 +918,7 @@ export function useEChartsTooltip(
     };
 
     pinWithRef.current = pinWith;
+    showPointerTooltipRef.current = showPointerTooltip;
     zr.on('mousemove', onMove);
     zr.on('globalout', onGlobalOut);
     zr.on('click', onZrClick);
@@ -889,6 +928,7 @@ export function useEChartsTooltip(
 
     return () => {
       pinWithRef.current = null;
+      showPointerTooltipRef.current = null;
       // On unmount EChart disposes the instance in its layout-effect cleanup,
       // which drops zr/instance listeners; guard against a disposed instance.
       // https://echarts.apache.org/en/api.html#echartsInstance.isDisposed
@@ -915,6 +955,7 @@ export function useEChartsTooltip(
       }
       livePositionRef.current = { x: rect.left + x, y: rect.top + y };
       liveOffsetRef.current = { x, y };
+      hoverActiveRef.current = false;
       if (target != null) {
         liveAnchorRef.current = null;
         liveHitRef.current = target;
