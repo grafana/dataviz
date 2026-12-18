@@ -43,6 +43,9 @@ jobs:
       - name: Check standalone adapters
         working-directory: .
         run: node plugins/packages/@plugins/grafana-echarts/scripts/check-standalone.mjs
+      - name: Validate publishing contracts
+        working-directory: .
+        run: bash .github/actions/discover-plugins/discover.sh plugins/packages/@plugins | node .github/scripts/publish-targets.mjs
       # Cached results require task inputs to cover every file read.
       # Keep turbo's default package inputs plus globalDependencies.
       - name: Cache turbo results

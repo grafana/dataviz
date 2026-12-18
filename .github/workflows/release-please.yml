@@ -70,6 +70,11 @@ jobs:
           ARTIFACTS: ${{ steps.targets.outputs.artifacts }}
         run: bash .github/scripts/release-matrix.sh
 
+      - name: Validate publishing contracts
+        env:
+          TARGETS: ${{ steps.targets.outputs.targets }}
+        run: printf '%s' "$TARGETS" | node .github/scripts/publish-targets.mjs
+
       # continue-on-error on each run: a release that one run creates is never
       # reported again, so a failure of another run must not skip the matrix
       # step and the build of that release. The release-please-result job
