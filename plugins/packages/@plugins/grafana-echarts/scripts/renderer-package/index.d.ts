@@ -45,7 +45,7 @@ interface Presentation {
   };
 }
 
-export interface CoreSpec extends Presentation {
+export interface ExplicitSpec extends Presentation {
   vizType: 'line';
   task?: never;
 }
@@ -53,11 +53,11 @@ export interface CoreSpec extends Presentation {
 /** Authored intent is preserved for hosts. This preview cannot render it. */
 export interface IntentSpec extends Presentation {
   task: 'auto' | 'trend' | 'compare' | 'distribution' | 'composition' | 'correlation';
-  vizType?: CoreSpec['vizType'];
+  vizType?: ExplicitSpec['vizType'];
 }
 
 /** The document format includes optional extensions that a renderer may not support. */
-export type VisualizationSpec = CoreSpec | IntentSpec;
+export type VisualizationSpec = ExplicitSpec | IntentSpec;
 
 /** Save this resource independently of query results. The panel format is experimental. */
 export interface Visualization {

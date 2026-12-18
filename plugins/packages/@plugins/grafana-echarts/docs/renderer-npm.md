@@ -8,9 +8,9 @@ This preview has no datasource client or dependency on a separate Viz Spec check
 Save the resource with its API version. Keep the data and time range separate.
 The schema will change. Pin the package version during this preview.
 
-`VisualizationSpec` describes what a host can save. It accepts either a
-`CoreSpec` with `vizType: 'line'` or an `IntentSpec` with a `task` and optional
-`vizType`. The preview renders only `CoreSpec`. Both `render` and `update` throw
+`VisualizationSpec` describes what a host can save. It accepts either an
+`ExplicitSpec` with `vizType: 'line'` or an `IntentSpec` with a `task` and optional
+`vizType`. The preview renders only `ExplicitSpec`. Both `render` and `update` throw
 a `TypeError` for any spec containing `task`, even with an explicit line.
 Hosts can check `'task' in resource.spec` and preserve the document until the
 intent extension is available.
