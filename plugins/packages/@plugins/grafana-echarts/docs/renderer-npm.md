@@ -71,7 +71,7 @@ Try this `spec` with the service traffic example.
 
 Defaults and overrides accept `unit`, `decimals` (0–15), `min`, `max`, `fieldMinMax`, `color`, `thresholds`, and `mappings`. Use `noValue` for missing values except on graph, Sankey and chord charts. Use `fieldMinMax: true` to calculate a separate range per numeric field. Mappings support exact values, ranges, regular expressions and special values.
 
-The null step sets the base color. Percentage thresholds use the field range. Cartesian guides support `off`, `line`, `dashed`, `area`, `line+area` and `dashed+area`. A rule can set just `thresholds.show` to reuse existing steps. Set `color.mode` to `"thresholds"` for threshold-based coloring.
+The null step sets the base color. Percentage thresholds use the field range, so a step of `0.8` marks 80% of that range. Cartesian guides support `off`, `line`, `dashed`, `area`, `line+area` and `dashed+area`. A rule can set just `thresholds.show` to reuse existing steps. Set `color.mode` to `"thresholds"` for threshold-based coloring.
 
 Only overrides accept literal `displayName` and `visibility`. Set `viz`, `legend` and `tooltip` independently. Rules use Grafana's by-name matcher in array order.
 
@@ -95,15 +95,16 @@ View settings such as `legend` and `tooltip` and mark settings such as `sort` an
 Style each mark under its own key. Multiple groups can be used together.
 
 ```json
-{ "vizType": "bar", "options": { "bar": { "width": 60 } } }
+{ "vizType": "bar", "options": { "bar": { "width": 0.6, "fillOpacity": 0.8 } } }
 ```
 
 ```json
 { "vizType": "line", "options": { "line": { "width": 3 }, "point": { "size": 6 } } }
 ```
 
-Bar width is a percentage of a category band or histogram bucket (1–100), or
-of a gauge radius (10–100). Histogram width leaves the bucket boundaries and
+**Preview migration.** Express opacity and percentages as fractions from 0 to 1. Divide earlier whole percentages by 100, including bar widths, fill opacities, pie radii and centers, funnel sizes, stream padding, map padding and percentage threshold steps. For example, 1 now means 100%. Already fractional values such as edge opacity and group width stay unchanged. Absolute thresholds, data values, angles and pixel sizes keep their original units.
+
+Bar width spans 0.01–1 of a category band or histogram bucket, or 0.1–1 of a gauge radius. Stream boundary gaps accept 0–0.4. Histogram width leaves the bucket boundaries and
 hover area unchanged. Line width and point size use pixels. Use
 `options.line.style.fill` for solid, dashed (`dash`) or dotted (`dot`) lines.
 Earlier preview documents must move `options.cartesian.barWidth` to

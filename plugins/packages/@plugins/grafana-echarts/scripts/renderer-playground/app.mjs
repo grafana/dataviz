@@ -173,7 +173,8 @@ function complete(c) {
       vals = [null, 0, 100];
     }
     if (name === 'value' && path.at(-3) === 'steps') {
-      vals = [null, 0, 80];
+      const mode = findNodeAtLocation(tree, [...path.slice(0, -3), 'mode'])?.value;
+      vals = mode === 'percentage' ? [null, 0, 0.8, 1] : [null, 0, 80];
     }
     for (const val of vals || []) {
       add(val, JSON.stringify(val), name === 'task' ? 'Intent · unavailable' : String(name), 'constant');

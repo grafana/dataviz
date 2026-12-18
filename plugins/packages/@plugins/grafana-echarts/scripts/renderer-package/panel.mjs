@@ -1,5 +1,5 @@
-import { lowerPresentation } from './presentation.mjs';
-import { pathsFor, validatorFor } from './options.mjs';
+import { lowerPresentation, toPercent } from './presentation.mjs';
+import { pathsFor, percentPaths, validatorFor } from './options.mjs';
 
 // v0alpha0 is a closed preview. Reject unknown choices instead of drawing a different chart.
 function target(value) {
@@ -68,7 +68,11 @@ function lowerSettings(settings, paths, options, custom) {
       target = target[path[i]] ??= {};
     }
     const name = path.at(-1);
-    target[name] = name === 'barWidthFactor' ? value / 100 : value;
+    if (name === 'view' && value.padding !== undefined) {
+      target[name] = { ...value, padding: toPercent(value.padding) };
+    } else {
+      target[name] = percentPaths.has(name) ? toPercent(value) : value;
+    }
   }
 }
 

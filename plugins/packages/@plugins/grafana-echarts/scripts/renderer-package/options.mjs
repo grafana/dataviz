@@ -102,6 +102,13 @@ for (const key of ['unit', 'decimals', 'min', 'max', 'color', 'thresholds', 'fie
   }
 }
 
+// Percentage thresholds are fractions in the preview. Absolute steps stay in data units.
+fieldDefaults.properties.thresholds = {
+  ...fieldDefaults.properties.thresholds,
+  if: { properties: { mode: { const: 'percentage' } } },
+  then: { properties: { steps: { items: { properties: { value: { minimum: 0, maximum: 1 } } } } } },
+};
+
 // Share one validator and declaration across charts with the same capabilities.
 export function presentationKey(type) {
   const fields = charts[aliases[type] ?? type].fieldConfig;
@@ -146,6 +153,46 @@ export const presentations = Object.fromEntries(
 export const fieldKeys = Object.keys(presentations.Guides.properties);
 export const presentationFor = (type) => validatorFor(presentationKey(type));
 
+// Only these panel options use percentage points. Other ratios (gauge width,
+// edge opacity, group width, etc.) already have the public scale.
+export const percentPaths = new Set([
+  'fillOpacity',
+  'barFillOpacity',
+  'barWidth',
+  'parallelLineOpacity',
+  'innerRadius',
+  'outerRadius',
+  'centerX',
+  'centerY',
+  'funnelMinSize',
+  'funnelMaxSize',
+  'streamBoundaryGap',
+  'streamFillOpacity',
+]);
+
+function fractionSchema(schema) {
+  const minimum = schema.minimum / 100;
+  const maximum = schema.maximum / 100;
+  return {
+    ...schema,
+    type: 'number',
+    minimum,
+    maximum,
+    default: schema.default === undefined ? undefined : schema.default / 100,
+    description:
+      schema.description
+        .replace(' (0–100)', '')
+        .replace('as a percentage of', 'as a fraction of')
+        .replace('100%', '1')
+        .replace('0%', '0') +
+      ' (' +
+      minimum +
+      '–' +
+      maximum +
+      ')',
+  };
+}
+
 // Register each leaf once for the editor, validators, declarations and native plan.
 const registrations = new Map();
 function registration(vizType) {
@@ -166,7 +213,7 @@ function registration(vizType) {
     if (Object.hasOwn(target, last)) {
       throw Error('Duplicate ' + vizType + ' setting ' + publicName);
     }
-    parent.properties[last] = schema;
+    parent.properties[last] = percentPaths.has(nativeName) ? fractionSchema(schema) : schema;
     target[last] = nativeName.split('.');
   }
   const chart = charts[aliases[vizType] ?? vizType];
@@ -184,12 +231,7 @@ function registration(vizType) {
         ? { ...entry.schema.properties[part], description: entry.description, default: entry.default?.[part] }
         : { ...entry.schema, description: entry.description, default: entry.default };
       if (path === 'barWidthFactor') {
-        value.minimum *= 100;
-        value.maximum *= 100;
-        if (value.default !== undefined) {
-          value.default *= 100;
-        }
-        value.description = 'Gauge bar width as a percentage of the radius.';
+        value.description = 'Gauge bar width as a fraction of the radius (0.1–1).';
       }
       add(prefix + '.' + key, path, value);
     }
@@ -220,6 +262,18 @@ function registration(vizType) {
     }
     const name = publicPath(vizType, path);
     const value = { ...schema, description, default: initial };
+    if (vizType === 'map' && path === 'view') {
+      value.properties = {
+        ...schema.properties,
+        padding: {
+          type: 'number',
+          minimum: 0,
+          maximum: 1,
+          default: 0.05,
+          description: 'Padding around the data as a fraction of its extent (0–1).',
+        },
+      };
+    }
     if (path === 'legend.displayMode') {
       value.enum = [...schema.enum, 'none'];
       value.description = 'Show a list or table, or hide the legend.';
@@ -265,6 +319,7 @@ export function validatorModule(names) {
   }
   return (
     code +
+    `\nexport const percentPaths = new Set(${JSON.stringify([...percentPaths])});\n` +
     `\nconst paths = ${JSON.stringify(paths)};\nexport const pathsFor = type => paths[type];\n` +
     `\nexport const fieldKeys = ${JSON.stringify(fieldKeys)};\nconst keys = ${JSON.stringify(keys)};\nexport const presentationFor = type => validatorFor(keys[type]);\n` +
     '\nconst validators = {' +

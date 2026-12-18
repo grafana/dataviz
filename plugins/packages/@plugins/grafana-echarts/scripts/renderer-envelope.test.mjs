@@ -274,7 +274,7 @@ test('lower GVS shorthand and nested panel options without leaking preview keys'
   const cases = [
     [{ vizType: 'pie', layout: 'donut' }, { pieType: 'donut' }],
     [
-      { vizType: 'bar', showValue: 'always', options: { bar: { width: 42 } } },
+      { vizType: 'bar', showValue: 'always', options: { bar: { width: 0.42 } } },
       { showValues: 'always', barWidth: 42 },
     ],
     [
@@ -290,10 +290,10 @@ test('lower GVS shorthand and nested panel options without leaking preview keys'
       { tooltip: { mode: 'details' }, view: { id: 'zero' } },
     ],
     [
-      { vizType: 'histogram', options: { bar: { width: 42, fillOpacity: 75 }, cartesian: { bucketCount: 10 } } },
+      { vizType: 'histogram', options: { bar: { width: 0.42, fillOpacity: 0.75 }, cartesian: { bucketCount: 10 } } },
       { barWidth: 42, barFillOpacity: 75, bucketCount: 10 },
     ],
-    [{ vizType: 'gauge', options: { bar: { width: 42 } } }, { barWidthFactor: 0.42 }],
+    [{ vizType: 'gauge', options: { bar: { width: 0.42 } } }, { barWidthFactor: 0.42 }],
     [
       { vizType: 'radar', options: { line: { width: 3 }, point: { size: 6 } } },
       { radarLineWidth: 3, radarSymbolSize: 6 },
@@ -337,7 +337,7 @@ test('lower GVS shorthand and nested panel options without leaking preview keys'
     [{ vizType: 'treemap', options: { hierarchy: { leafDepth: 3 } } }, { hierarchyLeafDepth: 3 }],
     [{ vizType: 'boxplot', options: { boxplot: { showMean: true } } }, { boxplotShowMean: true }],
     [
-      { vizType: 'streamgraph', options: { stream: { showLabels: true, fillOpacity: 42 } } },
+      { vizType: 'streamgraph', options: { stream: { showLabels: true, fillOpacity: 0.42 } } },
       { streamShowLabels: true, streamFillOpacity: 42 },
     ],
     [
@@ -397,9 +397,9 @@ test('reject incompatible families, duplicate spellings and invalid catalog valu
   const chart = withEnvelope(() => ({ update: () => assert.fail('unexpected update') }))(null, resource, context);
   for (const spec of [
     { vizType: 'bar', options: { cartesian: { barWidth: 42 } } },
-    { vizType: 'bar', options: { bar: { width: 101 } } },
-    { vizType: 'gauge', options: { bar: { width: 9 } } },
-    { vizType: 'line', options: { bar: { width: 42 } } },
+    { vizType: 'bar', options: { bar: { width: 1.01 } } },
+    { vizType: 'gauge', options: { bar: { width: 0.09 } } },
+    { vizType: 'line', options: { bar: { width: 0.42 } } },
     { vizType: 'scatter', options: { line: { width: 2 } } },
     { vizType: 'stat', options: { pie: { startAngle: 90 } } },
     { vizType: 'pie', options: { pie: { sort: 'desc' } } },
@@ -666,5 +666,73 @@ test('keep guides with thresholds and round-trip the supported Grafana subset', 
     },
   ]) {
     assert.throws(() => fromGrafanaFieldConfig(config), TypeError);
+  }
+});
+
+test('translate normalized fractions only at percentage-valued panel paths', () => {
+  const render = withEnvelope((_, { panel }) => panel);
+  const resolve = (vizType, options) => render(null, { ...resource, spec: { vizType, options } }, context).options;
+  const cases = [
+    ['line', { line: { width: 3, fillOpacity: 0.125 } }, { lineWidth: 3, fillOpacity: 12.5 }],
+    ['parallel', { line: { opacity: 1 } }, { parallelLineOpacity: 100 }],
+    [
+      'bar',
+      { bar: { width: 0.29, groupWidth: 0.7, fillOpacity: 0 } },
+      { barWidth: 29, groupWidth: 0.7, barFillOpacity: 0 },
+    ],
+    [
+      'pie',
+      { pie: { innerRadius: 0.4, outerRadius: 1, centerX: 0.55, centerY: 0.5 } },
+      { innerRadius: 40, outerRadius: 100, centerX: 55, centerY: 50 },
+    ],
+    [
+      'funnel',
+      { funnel: { minSize: 0.1, maxSize: 0.9, gap: 5 } },
+      { funnelMinSize: 10, funnelMaxSize: 90, funnelGap: 5 },
+    ],
+    [
+      'streamgraph',
+      { stream: { boundaryGap: 0.4, fillOpacity: 0.75 } },
+      { streamBoundaryGap: 40, streamFillOpacity: 75 },
+    ],
+    ['map', { map: { view: Object.freeze({ id: 'fit', padding: 0.05 }) } }, { view: { id: 'fit', padding: 5 } }],
+  ];
+  for (const [type, options, expected] of cases) {
+    const native = resolve(type, options);
+    for (const [key, value] of Object.entries(expected)) {
+      assert.deepEqual(native[key], value);
+    }
+  }
+  for (const [type, options] of [
+    ['line', { line: { fillOpacity: 80 } }],
+    ['parallel', { line: { opacity: -0.1 } }],
+    ['pie', { pie: { innerRadius: 40 } }],
+    ['streamgraph', { stream: { boundaryGap: 0.41 } }],
+    ['map', { map: { view: { id: 'fit', padding: 5 } } }],
+    ['bar', { bar: { width: 0 } }],
+  ]) {
+    assert.throws(() => resolve(type, options), TypeError);
+  }
+});
+
+test('percentage thresholds use fractions in defaults and overrides, including Grafana imports', () => {
+  const render = withEnvelope((_, { panel }) => panel);
+  const fields = (value) => {
+    const thresholds = {
+      mode: 'percentage',
+      steps: [
+        { value: null, color: 'green' },
+        { value, color: 'red' },
+      ],
+    };
+    return { thresholds, overrides: [{ field: 'Search', thresholds }] };
+  };
+  const resolve = (value) => render(null, { ...resource, spec: { vizType: 'line', ...fields(value) } }, context);
+  const { fieldConfig } = resolve(0.8);
+  assert.deepEqual(fieldConfig.defaults.thresholds, fields(80).thresholds);
+  assert.deepEqual(fieldConfig.overrides[0].properties[0].value, fields(80).thresholds);
+  assert.deepEqual(fromGrafanaFieldConfig(fieldConfig), fields(0.8));
+  for (const value of [80, -0.1, 1.1]) {
+    assert.throws(() => resolve(value), TypeError);
   }
 });

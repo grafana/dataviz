@@ -25,12 +25,31 @@ function invert(flags) {
   );
 }
 
+// Avoid turning 0.29 into 28.999999999999996 while preserving fractional percentages.
+export function toPercent(fraction) {
+  const percent = fraction * 100;
+  const nearest = Math.round(percent);
+  return Math.abs(percent - nearest) <= Number.EPSILON * percent ? nearest : percent;
+}
+
+function convertSteps(thresholds, convert) {
+  if (thresholds.mode !== 'percentage' || !Array.isArray(thresholds.steps)) {
+    return thresholds;
+  }
+  return {
+    ...thresholds,
+    steps: thresholds.steps.map((step) =>
+      typeof step?.value === 'number' ? { ...step, value: convert(step.value) } : step
+    ),
+  };
+}
+
 function properties({ thresholds, visibility, ...values }) {
   const entries = Object.entries(values);
   if (thresholds) {
     const { show, ...definition } = thresholds;
     if (definition.steps) {
-      entries.push(['thresholds', definition]);
+      entries.push(['thresholds', convertSteps(definition, toPercent)]);
     }
     if (show !== undefined) {
       entries.push([guide, show]);
@@ -99,7 +118,7 @@ function importFields(entries, override) {
       result.thresholds = { ...result.thresholds, show: value };
     } else if (id === 'thresholds') {
       only(value, ['mode', 'steps']);
-      result.thresholds = { ...result.thresholds, ...value };
+      result.thresholds = { ...result.thresholds, ...convertSteps(value, (percent) => percent / 100) };
     } else if (id === hidden) {
       only(value, ['viz', 'legend', 'tooltip']);
       result.visibility = invert(value);
