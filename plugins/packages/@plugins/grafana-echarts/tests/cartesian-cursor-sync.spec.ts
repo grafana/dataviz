@@ -10,6 +10,7 @@ const CORE = 'core: Time series (All)';
 const CORE_HEATMAP = 'core: Heatmap (Single)';
 const ECHARTS = 'echarts: line (Single)';
 const HISTOGRAM = 'core: Histogram (no time axis)';
+const CORE_NO_TOOLTIP = 'core: Time series (tooltip off)';
 const BUBBLE = 'echarts: Stream (bubble)';
 const TIME_PANELS = [
   'echarts: State timeline (Single)',
@@ -25,6 +26,33 @@ const AFTER_THROTTLE_MS = 300;
 const coreCursor = (panel: Locator) => panel.locator('.u-cursor-x');
 const syncLine = (panel: Locator) => panel.locator('[data-testid="cursor-sync-line"]');
 const syncBand = (panel: Locator) => panel.locator('[data-testid="cursor-sync-selection"]');
+const syncLineY = (panel: Locator) => panel.locator('[data-testid="cursor-sync-line-y"]');
+
+type Box = { x: number; y: number; width: number; height: number };
+
+const syncedPlotOf = async (panel: Locator): Promise<Box> => {
+  const vertical = (await syncLine(panel).boundingBox())!;
+  const horizontal = (await syncLineY(panel).boundingBox())!;
+  return { x: horizontal.x, y: vertical.y, width: horizontal.width, height: vertical.height };
+};
+
+const lineHeightOffBy = async (panel: Locator, relY: number) => {
+  const line = await syncLineY(panel).boundingBox();
+  if (!line) {
+    return Infinity;
+  }
+  const plot = await syncedPlotOf(panel);
+  return Math.abs(line.y - (plot.y + relY * plot.height));
+};
+
+const moveStraightDown = async (page: Page, plot: Box, heights: number[], check: (relY: number) => Promise<void>) => {
+  const x = plot.x + plot.width * 0.6;
+  await page.mouse.move(x - 40, plot.y + plot.height * heights[0]);
+  for (const relY of heights) {
+    await page.mouse.move(x, plot.y + plot.height * relY, { steps: 10 });
+    await check(relY);
+  }
+};
 
 // The pointer goes to the middle of the plot and moves on for some frames, as a user moves it. After a hover of a
 // core panel, the first time from the bus hides the cursor of the core panels until a later move: see "Notes / gaps"
@@ -84,9 +112,101 @@ test('a hover of a core panel draws the crosshair of the ECharts panel, and a le
 
   await sweepOut(page, core.locator('.u-over'));
   await expect(syncLine(echarts)).toBeHidden();
+  await expect(syncLineY(echarts)).toBeHidden();
   // The line stays hidden after the last hover that core publishes after its clear.
   await page.waitForTimeout(AFTER_THROTTLE_MS);
   await expect(syncLine(echarts)).toBeHidden();
+  await expect(syncLineY(echarts)).toBeHidden();
+});
+
+test('the horizontal line of the ECharts panels is at the height of the pointer on a core panel, also for a move straight down', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { core, echarts } = await panelsOf(dashboardPage);
+  const heatmap = dashboardPage.getPanelByTitle('echarts: Heatmap (Single)').locator;
+
+  await moveStraightDown(page, (await core.locator('.u-over').boundingBox())!, [0.3, 0.7], async (relY) => {
+    for (const panel of [echarts, heatmap]) {
+      await expect(syncLineY(panel)).toBeVisible();
+      await expect.poll(() => lineHeightOffBy(panel, relY)).toBeLessThanOrEqual(1.5);
+    }
+  });
+});
+
+test('the horizontal line of an ECharts panel is at the height of the pointer on another ECharts panel', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { core, echarts } = await panelsOf(dashboardPage);
+  const heatmap = dashboardPage.getPanelByTitle('echarts: Heatmap (Single)').locator;
+  await hover(page, core.locator('.u-over'));
+  await expect(syncLineY(echarts)).toBeVisible();
+  const plot = await syncedPlotOf(echarts);
+  await leave(page);
+
+  await moveStraightDown(page, plot, [0.3, 0.7], async (relY) => {
+    await expect(syncLineY(heatmap)).toBeVisible();
+    await expect.poll(() => lineHeightOffBy(heatmap, relY)).toBeLessThanOrEqual(1.5);
+  });
+});
+
+const click = async (page: Page) => {
+  await page.mouse.down();
+  await page.mouse.up();
+};
+
+test('a click on a core panel with the tooltip off does not stop the horizontal line', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  await page.setViewportSize(ALL_PANELS_VIEWPORT);
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { echarts } = await panelsOf(dashboardPage);
+  const plot = dashboardPage.getPanelByTitle(CORE_NO_TOOLTIP).locator.locator('.u-over');
+  await expect(plot).toBeVisible();
+
+  await moveStraightDown(page, (await plot.boundingBox())!, [0.3, 0.75], async (relY) => {
+    await expect(syncLineY(echarts)).toBeVisible();
+    await expect.poll(() => lineHeightOffBy(echarts, relY)).toBeLessThanOrEqual(1.5);
+    await click(page);
+  });
+});
+
+// `TooltipPlugin2` locks the cursor of core while its tooltip is pinned. `lib/grafana/cursorSync` finds that tooltip in
+// the portal container, so this test fails when a Grafana release changes it.
+test('a click that pins the tooltip of a core panel holds the horizontal line until the tooltip closes', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { core, echarts } = await panelsOf(dashboardPage);
+  const plot = (await core.locator('.u-over').boundingBox())!;
+  await hover(page, core.locator('.u-over'));
+  const point = (await core.locator('.u-cursor-pt').first().boundingBox())!;
+  const x = point.x + point.width / 2;
+  const y = point.y + point.height / 2;
+  const pinnedRelY = (y - plot.y) / plot.height;
+  await page.mouse.move(x, y);
+  await expect.poll(() => lineHeightOffBy(echarts, pinnedRelY)).toBeLessThanOrEqual(1.5);
+
+  await click(page);
+  const close = page.locator('#grafana-portal-container').getByRole('button', { name: 'Close' });
+  await expect(close).toBeVisible();
+  await page.mouse.move(x, plot.y + plot.height * 0.9, { steps: 10 });
+  expect(await lineHeightOffBy(echarts, pinnedRelY)).toBeLessThanOrEqual(1.5);
+
+  await page.keyboard.press('Escape');
+  await expect(close).toBeHidden();
+  await page.mouse.move(x, plot.y + plot.height * 0.2, { steps: 10 });
+  await expect(syncLineY(echarts)).toBeVisible();
+  await expect.poll(() => lineHeightOffBy(echarts, 0.2)).toBeLessThanOrEqual(1.5);
 });
 
 // The Histogram has a uPlot plot, but publishes no hover and no clear.
@@ -213,6 +333,7 @@ test('a hover of a core panel draws the crosshair of State timeline, Status hist
   await hover(page, core.locator('.u-over'));
   for (const panel of panels) {
     await expect(syncLine(panel)).toBeVisible();
+    await expect(syncLineY(panel)).toHaveCount(0);
   }
 
   await sweepOut(page, core.locator('.u-over'));

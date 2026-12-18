@@ -150,8 +150,8 @@ All standard options in this module are only meaningful for a cartesian
   With points on the bounds of the columns, this panel then shows the column after the bound, and core Heatmap, which
   gets the cursor position of uPlot, shows the column before it. With a cartesian overlay, the All tooltip of the panel lists the overlay series at the hovered time,
   and the synced tooltip lists the buckets of the column, as core Heatmap, which has no overlay. The other
-  differences from core are the ones of Time series: no horizontal line, no drag range between core and ECharts
-  panels, and the core quirks of a time from the bus. See "Notes / gaps" in
+  differences from core are the ones of Time series: the horizontal line at half height in core panels, no drag range
+  between core and ECharts panels, and the core quirks of a time from the bus. See "Notes / gaps" in
   [timeseries.md](../cartesian/parity/timeseries.md).
 - **Large mode.** From 3,000 cells, the Binned layout draws the cells of one color as one path, and not one
   element for each cell. A heatmap with a cartesian overlay does not use the large mode. In the large mode:

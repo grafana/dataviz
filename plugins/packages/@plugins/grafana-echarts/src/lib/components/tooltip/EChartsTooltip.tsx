@@ -12,12 +12,8 @@ import {
   Portal,
   usePanelContext,
   useStyles2,
-  VizTooltipColorIndicator,
-  VizTooltipColorPlacement,
-  VizTooltipContent,
   VizTooltipFooter,
   VizTooltipHeader,
-  type VizTooltipItem,
   VizTooltipWrapper,
 } from '@grafana/ui';
 import {
@@ -33,6 +29,7 @@ import { TooltipActionContext } from './tooltipActionContext';
 import { AnnotationTooltipContent } from './AnnotationTooltipContent';
 import { TOOLTIP_MARKER_ATTR } from './constants';
 import { anchorTransform, cursorTransform } from './placement';
+import { TooltipRows } from './TooltipRows';
 import { type EChartsTooltipState } from './types';
 
 /**
@@ -57,25 +54,6 @@ interface Props extends Pick<VizTooltipOptions, 'mode' | 'maxWidth' | 'maxHeight
 const FILTER_FOR: AdHocFilterModel['operator'] = '=';
 /** "filter out" operator (`!=`), applied to the whole hovered mark at once. */
 const FILTER_OUT: AdHocFilterModel['operator'] = '!=';
-
-/**
- * Map a model row to a `VizTooltipItem`.
- *
- * The active (bold) row is the row's own `emphasis` when the model set one (pie
- * marks its hovered slice), otherwise the proximity-focused series. Core only
- * emphasises a row in Multi mode — in Single mode there is one row and bolding
- * it would just be noise — so `activeSeriesIndex` is passed as `null` there.
- */
-function rowToItem(row: TooltipRow, activeSeriesIndex: number | null): VizTooltipItem {
-  return {
-    label: row.label,
-    value: row.value,
-    color: row.color,
-    colorIndicator: VizTooltipColorIndicator.series,
-    colorPlacement: VizTooltipColorPlacement.first,
-    isActive: row.emphasis ?? (row.seriesIndex != null && row.seriesIndex === activeSeriesIndex),
-  };
-}
 
 /**
  * The filters a hovered item offers, grouped the way the footer renders them.
@@ -370,7 +348,6 @@ export const EChartsTooltip: React.FC<Props> = ({
   // A model can give other rows for the pinned tooltip (see `TooltipModel.pinnedRows`).
   const rows = (pinned && model.pinnedRows) || model.rows;
   const activeRowCount = rows.filter((row) => row.seriesIndex === activeSeriesIndex).length;
-  const items = rows.map((row) => rowToItem(row, activeRowCount === 1 ? activeSeriesIndex : null));
 
   // The footer is interactive, so it is only shown when pinned (the tooltip only
   // receives pointer events when pinned). Mirrors core Grafana, which shows the
@@ -482,8 +459,9 @@ export const EChartsTooltip: React.FC<Props> = ({
           {model.annotation != null ? (
             <AnnotationTooltipContent annotation={model.annotation} />
           ) : (
-            <VizTooltipContent
-              items={items}
+            <TooltipRows
+              rows={rows}
+              activeSeriesIndex={activeRowCount === 1 ? activeSeriesIndex : null}
               isPinned={pinned}
               // Core `ExemplarTooltip` scrolls with a max height in each tooltip mode.
               scrollable={

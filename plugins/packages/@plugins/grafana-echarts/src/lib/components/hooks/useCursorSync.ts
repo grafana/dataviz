@@ -6,7 +6,7 @@ import { brushEndToTimeRange, isBrushEvent } from 'lib/echarts/timeBrush';
 import { readTimePlot } from 'lib/echarts/timePlot';
 import { CROSSHAIR_COLOR } from 'lib/echarts/tooltip/option';
 import { type SyncedTooltip } from 'lib/echarts/tooltip/types';
-import { connectCursorSync, type CursorSync } from 'lib/grafana/cursorSync';
+import { connectCursorSync, type CursorPoint, type CursorSync } from 'lib/grafana/cursorSync';
 import { type CSSProperties, type RefObject, useEffect, useRef } from 'react';
 import { type EChartsTooltipController } from '../tooltip/types';
 
@@ -14,17 +14,20 @@ import { type EChartsTooltipController } from '../tooltip/types';
 // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/TooltipPlugin2.tsx
 const SCROLLBAR_WIDTH = 16;
 
-// The line at the time of another panel. It is a DOM element, as the cursor of uPlot, so a move does not draw the
+// The lines at the time of another panel. They are DOM elements, as the cursor of uPlot, so a move does not draw the
 // chart again.
-export const CURSOR_SYNC_LINE_STYLE: CSSProperties = {
+const dashedLine = (direction: 'bottom' | 'right'): CSSProperties => ({
   position: 'absolute',
   top: 0,
   left: 0,
-  width: 1,
   display: 'none',
   pointerEvents: 'none',
-  backgroundImage: `repeating-linear-gradient(to bottom, ${CROSSHAIR_COLOR} 0 4px, transparent 4px 6px)`,
-};
+  willChange: 'transform',
+  backgroundImage: `repeating-linear-gradient(to ${direction}, ${CROSSHAIR_COLOR} 0 4px, transparent 4px 6px)`,
+});
+
+export const CURSOR_SYNC_LINE_STYLE: CSSProperties = { ...dashedLine('bottom'), width: 1 };
+export const CURSOR_SYNC_LINE_Y_STYLE: CSSProperties = { ...dashedLine('right'), height: 1 };
 
 export const cursorSyncSelectionStyle = (theme: GrafanaTheme2): CSSProperties => ({
   position: 'absolute',
@@ -50,13 +53,14 @@ interface Options {
 
 /**
  * Connects the chart to the shared crosshair and the shared tooltip of the dashboard (see `connectCursorSync`). The
- * pointer on the plot publishes its time. The time of another panel draws the line, and in Shared tooltip mode also
+ * pointer on the plot publishes its time. The time of another panel draws the lines, and in Shared tooltip mode also
  * the tooltip with the rows of `syncedTooltip`. The hover of this panel and a pinned tooltip come first.
  */
 export function useCursorSync(
   chart: EChartsType | null,
   containerRef: RefObject<HTMLElement | null>,
   lineRef: RefObject<HTMLElement | null>,
+  lineYRef: RefObject<HTMLElement | null>,
   selectionRef: RefObject<HTMLElement | null>,
   { chartContext, tooltip, syncedTooltip, showTooltip, chartLeft, width, height }: Options
 ): void {
@@ -85,6 +89,7 @@ export function useCursorSync(
 
   useEffect(() => {
     const line = lineRef.current;
+    const lineY = lineYRef.current;
     const band = selectionRef.current;
     const container = containerRef.current;
     if (!chart || !line || !band || !container || eventBus == null) {
@@ -99,10 +104,13 @@ export function useCursorSync(
 
     const hide = () => {
       line.style.display = 'none';
+      if (lineY) {
+        lineY.style.display = 'none';
+      }
       latest.current.tooltip.hideSynced();
     };
 
-    const show = (time: number, mode: DashboardCursorSync) => {
+    const show = ({ time, panelRelY }: CursorPoint, mode: DashboardCursorSync) => {
       if (pointer != null || isPinned() || chart.isDisposed()) {
         return;
       }
@@ -115,9 +123,15 @@ export function useCursorSync(
         return;
       }
       const { rect } = plot;
+      const y = rect.y + Math.round(panelRelY * rect.height);
       line.style.height = `${rect.height}px`;
       line.style.transform = `translate(${x}px, ${rect.y}px)`;
       line.style.display = 'block';
+      if (lineY) {
+        lineY.style.width = `${rect.width}px`;
+        lineY.style.transform = `translate(${rect.x}px, ${y}px)`;
+        lineY.style.display = 'block';
+      }
 
       // As core, the synced tooltip shows only when all of the plot is in the window (`plotVisible`).
       const box = container.getBoundingClientRect();
@@ -131,7 +145,7 @@ export function useCursorSync(
       const { tooltip, syncedTooltip, showTooltip } = latest.current;
       const model = mode === DashboardCursorSync.Tooltip && showTooltip && visible ? syncedTooltip?.(time) : null;
       if (model) {
-        tooltip.showSynced(model, { x: box.left + x, y: top + rect.height / 2 });
+        tooltip.showSynced(model, { x: box.left + x, y: box.top + y });
       } else {
         tooltip.hideSynced();
       }
@@ -165,11 +179,12 @@ export function useCursorSync(
       if (pointer == null || isPinned()) {
         return;
       }
-      const time = readTimePlot(chart)?.timeAt(pointer.x - latest.current.chartLeft, pointer.y);
-      if (time == null) {
+      const plot = readTimePlot(chart);
+      const time = plot?.timeAt(pointer.x - latest.current.chartLeft, pointer.y);
+      if (time == null || plot == null) {
         cursorSync.clear();
       } else {
-        cursorSync.hover(time);
+        cursorSync.hover({ time, panelRelY: (pointer.y - plot.rect.y) / plot.rect.height });
       }
     };
     connection.current = {
@@ -205,7 +220,7 @@ export function useCursorSync(
       }, 0);
     };
     // As core, a scroll that moves the panel hides the synced tooltip, because the tooltip does not move with the
-    // panel. The line is in the panel, so it stays. A scroll of another element, as a log panel, changes nothing.
+    // panel. The lines are in the panel, so they stay. A scroll of another element, as a log panel, changes nothing.
     const onScroll = (event: Event) => {
       if (event.target instanceof Node && event.target.contains(container)) {
         latest.current.tooltip.hideSynced();
@@ -257,5 +272,5 @@ export function useCursorSync(
       hide();
       showSelection(null);
     };
-  }, [chart, containerRef, eventBus, lineRef, selectionRef]);
+  }, [chart, containerRef, eventBus, lineRef, lineYRef, selectionRef]);
 }

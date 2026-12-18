@@ -41,7 +41,12 @@ import { TimeZoomOutContext } from './TimeZoomOutContext';
 import { ChartInitContext } from './chartInitContext';
 import { type ReplacedChartState, readReplacedChartState, useChartOption } from './hooks/useChartOption';
 import { useChartResize } from './hooks/useChartResize';
-import { CURSOR_SYNC_LINE_STYLE, cursorSyncSelectionStyle, useCursorSync } from './hooks/useCursorSync';
+import {
+  CURSOR_SYNC_LINE_STYLE,
+  CURSOR_SYNC_LINE_Y_STYLE,
+  cursorSyncSelectionStyle,
+  useCursorSync,
+} from './hooks/useCursorSync';
 import { useGutterSync } from './hooks/useGutterSync';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useRelationsPersistence } from './hooks/useRelationsPersistence';
@@ -292,16 +297,27 @@ export const EChart: React.FC<Props> = ({
     [chartContext, isTimeChart]
   );
   const cursorSyncLineRef = useRef<HTMLDivElement>(null);
+  const cursorSyncLineYRef = useRef<HTMLDivElement>(null);
+  // Core State timeline and Status history have no horizontal cursor (`cursor.y: false`).
+  // https://github.com/grafana/grafana/blob/main/public/app/core/components/TimelineChart/timeline.ts
+  const hasCursorSyncLineY = chartContext.family === 'cartesian' || chartContext.family === 'heatmap';
   const cursorSyncSelectionRef = useRef<HTMLDivElement>(null);
-  useCursorSync(isTimeChart ? chart : null, panelDOMRef, cursorSyncLineRef, cursorSyncSelectionRef, {
-    chartContext,
-    tooltip: { state: tooltipState, showSynced, hideSynced },
-    syncedTooltip,
-    showTooltip: tooltipMode !== TooltipDisplayMode.None,
-    chartLeft: gutter.left,
-    width: plotWidth,
-    height: plotHeight,
-  });
+  useCursorSync(
+    isTimeChart ? chart : null,
+    panelDOMRef,
+    cursorSyncLineRef,
+    cursorSyncLineYRef,
+    cursorSyncSelectionRef,
+    {
+      chartContext,
+      tooltip: { state: tooltipState, showSynced, hideSynced },
+      syncedTooltip,
+      showTooltip: tooltipMode !== TooltipDisplayMode.None,
+      chartLeft: gutter.left,
+      width: plotWidth,
+      height: plotHeight,
+    }
+  );
   const [annotationDraft, setAnnotationDraft] = useState<PlacedAnnotationDraft | null>(null);
   // A chart that cannot add an annotation closes the form, for example a new chart with no time axis.
   // https://react.dev/reference/react/useState#storing-information-from-previous-renders
@@ -468,13 +484,22 @@ export const EChart: React.FC<Props> = ({
       </div>
       {cells && <ChartCells cells={cells} />}
       {viewport?.isZoomed && <ResetZoomButton onClick={resetZoom} />}
-      {/* Not in the scroll box, so the line starts after the padding of the box, where the chart starts. */}
+      {/* Not in the scroll box, so the lines start after the padding of the box, where the chart starts. */}
       {isTimeChart && (
-        <div
-          ref={cursorSyncLineRef}
-          style={{ ...CURSOR_SYNC_LINE_STYLE, left: gutter.left }}
-          data-testid="cursor-sync-line"
-        />
+        <>
+          <div
+            ref={cursorSyncLineRef}
+            style={{ ...CURSOR_SYNC_LINE_STYLE, left: gutter.left }}
+            data-testid="cursor-sync-line"
+          />
+          {hasCursorSyncLineY && (
+            <div
+              ref={cursorSyncLineYRef}
+              style={{ ...CURSOR_SYNC_LINE_Y_STYLE, left: gutter.left }}
+              data-testid="cursor-sync-line-y"
+            />
+          )}
+        </>
       )}
       {isTimeChart && (
         <div

@@ -28,6 +28,7 @@ import { defaultTimeRange, getComponent, waitForFinished, width as panelWidth } 
 import { statusGridFrame, stringsFrame } from 'test/timelineCanvas';
 import { clickAt, dispatch, tooltipEl, tooltipText } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
+import { cursorTransform } from './tooltip/placement';
 
 const from = defaultTimeRange.from.valueOf();
 const to = defaultTimeRange.to.valueOf();
@@ -52,15 +53,17 @@ const movedRange: TimeRange = {
   raw: defaultTimeRange.raw,
 };
 
-const SETTLE_MS = 50;
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
-
 interface TestPanel {
   frames: DataFrame[];
   seriesType: SeriesType;
   family: ChartFamily;
 }
+
+const heatmapPanel: TestPanel = { frames: [leRowsFrame], seriesType: 'heatmap', family: 'heatmap' };
+
+const SETTLE_MS = 50;
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 
 const renderSynced = async (
   sync: DashboardCursorSync,
@@ -75,9 +78,11 @@ const renderSynced = async (
   const eventBus = root.newScopedBus('panel', { onlyLocal: false });
   const other = root.newScopedBus('other', { onlyLocal: false });
   const published: Array<{ type: string; time?: number | null }> = [];
+  const publishedHeights: Array<number | null> = [];
   root.subscribe(DataHoverEvent, (event) => {
     if (event.origin === eventBus) {
       published.push({ type: 'hover', time: event.payload.point.time });
+      publishedHeights.push(event.payload.point.panelRelY);
     }
   });
   root.subscribe(DataHoverClearEvent, (event) => {
@@ -126,7 +131,7 @@ const renderSynced = async (
     rerender(ui(panel.frames, defaultTimeRange, undefined, { ...panelContext, eventBus: bus }));
     await act(settle);
   };
-  return { chart, other, published, selections, refresh, rebind, unmount };
+  return { chart, other, published, publishedHeights, selections, refresh, rebind, unmount };
 };
 
 const publish = async (bus: EventBus, event: BusEvent) => {
@@ -152,8 +157,10 @@ const touchTap = async (dom: HTMLElement, [x, y]: [number, number]) => {
   });
 };
 
-const hoverAt = (time: number) => new DataHoverEvent({ point: { time } });
+const hoverAt = (time: number, panelRelY?: number) =>
+  new DataHoverEvent({ point: panelRelY === undefined ? { time } : { time, panelRelY } });
 const crosshair = () => screen.getByTestId('cursor-sync-line');
+const horizontalLine = () => screen.getByTestId('cursor-sync-line-y');
 /** The position of the crosshair in the panel, in pixels. */
 const crosshairX = () => {
   const { left, transform } = crosshair().style;
@@ -165,6 +172,15 @@ const pointOf = (chart: EChartsType, time: number, value: number) =>
   chart.convertToPixel({ seriesIndex: 0 }, [time, value]) as [number, number];
 // `readGridRect` takes the chart type of `lib/echarts/echarts`, the test has the one of `echarts`: the same instance.
 const plotOf = (chart: EChartsType) => readGridRect(chart as unknown as Parameters<typeof readGridRect>[0])!;
+const horizontalLineAt = (chart: EChartsType, relY: number) => {
+  const { x, y, height } = plotOf(chart);
+  return `translate(${x}px, ${y + Math.round(relY * height)}px)`;
+};
+const horizontalLineGutter = (): Gutter => {
+  const { left, width, transform } = horizontalLine().style;
+  const x = parseFloat(left) + parseFloat(transform.replace('translate(', ''));
+  return { left: x, right: panelWidth - x - parseFloat(width) };
+};
 /** The space on the left and on the right of the plot in the panel. */
 const gutterOf = (chart: EChartsType): Gutter => {
   const { x, width } = plotOf(chart);
@@ -211,6 +227,63 @@ describe('shared crosshair and shared tooltip between panels', () => {
     expect(crosshair().style.display).toBe('block');
     expect(crosshair().style.transform).toContain(`translate(${Math.round(xOf(chart, times[1]))}px`);
     expect(tooltipText()).toBe('');
+  });
+
+  it.each([
+    ['Cartesian', undefined],
+    ['Heatmap', heatmapPanel],
+  ])('draws a horizontal line across the %s plot at the height of the pointer on another panel', async (_, panel) => {
+    const { chart, other } = await renderSynced(DashboardCursorSync.Crosshair, panel);
+    for (const relY of [0, 0.3, 0.7, 1]) {
+      await publish(other, hoverAt(times[1], relY));
+
+      expect(horizontalLine().style.display).toBe('block');
+      expect(horizontalLine().style.width).toBe(`${plotOf(chart).width}px`);
+      expect(horizontalLine().style.transform).toBe(horizontalLineAt(chart, relY));
+    }
+  });
+
+  it('draws the horizontal line at half height when the other panel sends no height, as a Logs panel', async () => {
+    const { chart, other } = await renderSynced(DashboardCursorSync.Crosshair);
+    await publish(other, hoverAt(times[1]));
+
+    expect(horizontalLine().style.display).toBe('block');
+    expect(horizontalLine().style.transform).toBe(horizontalLineAt(chart, 0.5));
+  });
+
+  it('publishes the height of the pointer on its plot, also for a vertical move', async () => {
+    const { chart, publishedHeights } = await renderSynced(DashboardCursorSync.Crosshair);
+    const { x, y, width, height } = plotOf(chart);
+    for (const relY of [0.25, 0.75]) {
+      await dispatch(chart, 'mousemove', x + width / 2, y + relY * height);
+    }
+
+    expect(publishedHeights).toEqual([0.25, 0.75]);
+  });
+
+  it.each<[string, (panel: Awaited<ReturnType<typeof renderSynced>>) => Promise<void>]>([
+    ['the other panel publishes a clear', ({ other }) => publish(other, new DataHoverClearEvent())],
+    ['the next time is out of the time axis', ({ other }) => publish(other, hoverAt(to + step, 0.3))],
+    ['the pointer goes to the panel', ({ chart }) => dispatch(chart, 'mousemove', ...pointOf(chart, times[1], 20))],
+  ])('hides the horizontal line together with the vertical line when %s', async (_, end) => {
+    const panel = await renderSynced(DashboardCursorSync.Crosshair);
+    await publish(panel.other, hoverAt(times[1], 0.3));
+    expect(horizontalLine().style.display).toBe('block');
+    await end(panel);
+
+    expect(crosshair().style.display).toBe('none');
+    expect(horizontalLine().style.display).toBe('none');
+  });
+
+  it('shows the synced tooltip at the crossing of the two lines, as core', async () => {
+    const { chart, other } = await renderSynced(DashboardCursorSync.Tooltip);
+    const { y, height } = plotOf(chart);
+    for (const relY of [0.3, 0.7]) {
+      await publish(other, hoverAt(times[1], relY));
+      const crossing = { x: Math.round(xOf(chart, times[1])), y: y + Math.round(relY * height) };
+
+      expect(tooltipEl()?.style.transform).toBe(cursorTransform(crossing, { width: 0, height: 0 }));
+    }
   });
 
   it('shows each series at the time of another panel in Shared tooltip mode, also in a Single tooltip panel', async () => {
@@ -319,11 +392,7 @@ describe('shared crosshair and shared tooltip between panels', () => {
   });
 
   it('shows the buckets of the heatmap column at the time of another panel', async () => {
-    const { other } = await renderSynced(DashboardCursorSync.Tooltip, {
-      frames: [leRowsFrame],
-      seriesType: 'heatmap',
-      family: 'heatmap',
-    });
+    const { other } = await renderSynced(DashboardCursorSync.Tooltip, heatmapPanel);
     const columnStart = leRowsFrame.fields[0].values[1];
     await publish(other, hoverAt(columnStart + 60_000));
 
@@ -347,7 +416,7 @@ describe('shared crosshair and shared tooltip between panels', () => {
 
   it('draws the time of another panel again at a new panel size, on the new plot', async () => {
     const { chart, other, refresh } = await renderSynced(DashboardCursorSync.Crosshair);
-    await publish(other, hoverAt(times[1]));
+    await publish(other, hoverAt(times[1], 0.3));
     const before = plotOf(chart).height;
     await refresh([frame], defaultTimeRange, { width: 300, height: 200 });
     const plot = plotOf(chart);
@@ -355,6 +424,8 @@ describe('shared crosshair and shared tooltip between panels', () => {
     expect(plot.height).not.toBe(before);
     expect(crosshair().style.height).toBe(`${plot.height}px`);
     expect(crosshair().style.transform).toBe(`translate(${Math.round(xOf(chart, times[1]))}px, ${plot.y}px)`);
+    expect(horizontalLine().style.width).toBe(`${plot.width}px`);
+    expect(horizontalLine().style.transform).toBe(horizontalLineAt(chart, 0.3));
   });
 
   // The other panels of a column can move the plot, with no new data and no new panel size.
@@ -372,6 +443,8 @@ describe('shared crosshair and shared tooltip between panels', () => {
 
     await alignPlot(other, aligned);
     expect(Math.abs(crosshairX() - middle(aligned))).toBeLessThanOrEqual(1);
+    expect(Math.abs(horizontalLineGutter().left - aligned.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(horizontalLineGutter().right - aligned.right)).toBeLessThanOrEqual(1);
   });
 
   it('publishes the time under a pointer at rest again when its plot aligns with its column', async () => {
@@ -645,6 +718,7 @@ describe('shared crosshair and shared tooltip of State timeline, Status history 
       expect(crosshair().style.display).toBe('block');
       expect(crosshairX()).toBe(Math.round(toX(chart, times[2])));
       expect(parseFloat(crosshair().style.height)).toBeGreaterThan(chart.getHeight() / 2);
+      expect(screen.queryByTestId('cursor-sync-line-y')).not.toBeInTheDocument();
       expect(tooltipText()).toBe('');
 
       await publish(other, new DataHoverClearEvent());

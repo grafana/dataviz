@@ -65,6 +65,7 @@ so a panel switched from core keeps its settings.
   the other panel. Core shows the start of one of the listed states. Core State timeline publishes the
   start of the hovered state, not the time of the pointer. Thus, for a hover of a core State timeline,
   the line is at the start of that state. Core lightens the bars at that time, and this panel does not.
+  As core, the panel draws no horizontal line.
   The other differences are the ones of Time series. See "Notes / gaps" in
   [timeseries.md](../cartesian/parity/timeseries.md).
 - **Data outside the time range.** Core shows "Data outside time range" and a "Zoom to data"

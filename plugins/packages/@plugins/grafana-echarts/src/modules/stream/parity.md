@@ -187,7 +187,7 @@ here rather than papered over by removing the control:
   Single mode goes through `buildStreamTooltipModel` and is correct. Restoring All
   needs an axis-mode row model for the family.
 - **Shared crosshair.** With the dashboard setting Shared crosshair or Shared tooltip, the
-  panel publishes the time under the pointer and draws a line at the time of another
+  panel publishes the time under the pointer and draws a vertical line at the time of another
   panel. On the bubble variant, each row has its own axis, and the line goes through all
   rows. A hover of the bubble variant draws no line on the panel itself. Shared tooltip
   also shows only the line, because the All tooltip is withdrawn. A drag on another ECharts

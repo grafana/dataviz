@@ -330,11 +330,13 @@ describe('EChartsTooltip', () => {
       rows: [
         { label: 'Open', value: '1', seriesIndex: 0 },
         { label: 'Close', value: '2', seriesIndex: 0 },
+        { label: 'Volume', value: '3', seriesIndex: 1 },
       ],
     });
     renderTooltip(state({ model: packed, activeSeriesIndex: 0 }), undefined, TooltipDisplayMode.Multi);
 
     expect(screen.getByText('Open').className).toBe(screen.getByText('Close').className);
+    expect(screen.getByText('Open').className).toBe(screen.getByText('Volume').className);
   });
 
   it('is click-through while hovering and interactive once pinned', () => {
@@ -367,6 +369,37 @@ describe('EChartsTooltip', () => {
     expect(getComputedStyle(wrapper).padding).toBe('');
     // Core positions purely by transform; a transition makes the tooltip lag the cursor.
     expect(getComputedStyle(wrapper).transition).toBe('');
+  });
+
+  it('moves to a new position and does not render the same rows again', () => {
+    const readLabel = jest.fn(() => 'Series A');
+    const rows = [
+      {
+        value: '42',
+        color: '#ff0000',
+        get label() {
+          return readLabel();
+        },
+      },
+    ];
+    const tooltip = (over: Partial<EChartsTooltipState>) => (
+      <EChartsTooltip
+        state={state({ model: model({ rows }), ...over })}
+        dismiss={jest.fn()}
+        mode={TooltipDisplayMode.Multi}
+      />
+    );
+    const { rerender } = render(tooltip({ position: { x: 10, y: 10 } }));
+    const wrapper = document.querySelector<HTMLElement>(`[${TOOLTIP_MARKER_ATTR}]`)!;
+    const { transform } = wrapper.style;
+    expect(readLabel).toHaveBeenCalledTimes(1);
+
+    rerender(tooltip({ position: { x: 10, y: 90 } }));
+    expect(wrapper.style.transform).not.toBe(transform);
+    expect(readLabel).toHaveBeenCalledTimes(1);
+
+    rerender(tooltip({ pinned: true }));
+    expect(readLabel).toHaveBeenCalledTimes(2);
   });
 
   it('shows a close button that dismisses only when pinned', () => {
