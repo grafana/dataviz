@@ -27,7 +27,11 @@ const frameOf = (cpu: FieldConfig = {}, extra: Array<{ name: string; config: Fie
     ],
   });
 
-type Axis = { min: number; max: number; axisLabel: { customValues?: number[] } };
+type Axis = {
+  min: number;
+  max: number;
+  axisLabel: { customValues?: number[]; formatter?: (value: number) => string };
+};
 const yAxes = (chart: EChartsType) => chart.getOption().yAxis as Axis[];
 /** The limits and the ticks of an axis. The other keys have the state of ECharts, for example the axis pointer. */
 const view = ({ min, max, axisLabel }: Axis) => ({ min, max, ticks: axisLabel.customValues });
@@ -98,6 +102,153 @@ describe('value axis pan in the Grafana panel', () => {
     expect(ticks.length).toBeGreaterThan(1);
     expect(ticks.every((tick) => tick >= after.min && tick <= after.max)).toBe(true);
     expect(onChangeTimeRange).not.toHaveBeenCalled();
+  });
+
+  // Issue #1006: a drag with 200 series must not lay out and draw every series again on each mouse move.
+  it('does not set the option on each move of a drag on a chart with 200 series', () => {
+    const many = frameOf(
+      {},
+      Array.from({ length: 199 }, (_, i) => ({ name: `series${i}`, config: {} }))
+    );
+    const { chart, unmount } = renderPanel(many);
+    const setOption = jest.spyOn(chart, 'setOption');
+    const { zrX, zrY } = yAxisLabelsPoint(chart);
+
+    act(() => {
+      chart.getZr().handler.dispatch('mousedown', { zrX, zrY });
+      for (const dy of [20, 40, 60]) {
+        document.dispatchEvent(new MouseEvent('mousemove', { clientY: zrY + dy }));
+      }
+    });
+    expect(setOption).not.toHaveBeenCalled();
+    act(() => void document.dispatchEvent(new MouseEvent('mouseup', { clientY: zrY + 60 })));
+    expect(setOption).toHaveBeenCalledTimes(1);
+    setOption.mockRestore();
+    unmount();
+  });
+
+  it('shows the moved y labels during the drag, and removes the picture on release', () => {
+    const { chart, unmount } = renderPanel();
+    const dom = chart.getDom();
+    const own = Array.from(dom.querySelectorAll('canvas'));
+    const [before] = yAxes(chart);
+    const format = before.axisLabel.formatter ?? ((value: number) => String(value));
+    const oldLabels = (before.axisLabel.customValues ?? []).map(format);
+    const point = yAxisLabelsPoint(chart);
+    const drawImage = jest.spyOn(CanvasRenderingContext2D.prototype, 'drawImage');
+
+    act(() => {
+      chart.getZr().handler.dispatch('mousedown', point);
+      document.dispatchEvent(new MouseEvent('mousemove', { clientY: point.zrY + 60 }));
+    });
+    const shown = Array.from(dom.querySelectorAll('span')).map((span) => span.textContent);
+    expect(shown.length).toBeGreaterThan(1);
+    expect(shown).not.toEqual(oldLabels);
+    expect(drawImage).toHaveBeenCalled();
+    drawImage.mockRestore();
+
+    act(() => void document.dispatchEvent(new MouseEvent('mouseup', { clientY: point.zrY + 60 })));
+    const [after] = yAxes(chart);
+    const movedLabels = (after.axisLabel.customValues ?? []).map(format);
+    const left = dom.querySelectorAll('span').length;
+    const afterCanvases = Array.from(dom.querySelectorAll('canvas'));
+    const opacities = own.map((canvas) => canvas.style.opacity);
+    unmount();
+
+    expect(shown).toEqual(movedLabels);
+    expect(left).toBe(0);
+    expect(afterCanvases).toEqual(own);
+    expect(opacities).toEqual(own.map(() => ''));
+  });
+
+  // Review of #1006: the picture moves every series, so it is only for a chart with one y axis.
+  it('sets the axis on each move and shows no picture on a chart with two y axes', () => {
+    const right = { name: 'bytes', config: { unit: 'bytes', custom: { axisPlacement: 'right' } } };
+    const { chart, unmount } = renderPanel(frameOf({}, [right]));
+    const [leftBefore, rightBefore] = yAxes(chart).map(view);
+    const point = yAxisLabelsPoint(chart);
+    const setOption = jest.spyOn(chart, 'setOption');
+    const drawImage = jest.spyOn(CanvasRenderingContext2D.prototype, 'drawImage');
+
+    act(() => {
+      chart.getZr().handler.dispatch('mousedown', point);
+      document.dispatchEvent(new MouseEvent('mousemove', { clientY: point.zrY + 30 }));
+      document.dispatchEvent(new MouseEvent('mousemove', { clientY: point.zrY + 60 }));
+    });
+    const spans = chart.getDom().querySelectorAll('span').length;
+    const during = yAxes(chart).map(view);
+    const updates = setOption.mock.calls.length;
+    const previewDraws = drawImage.mock.calls.length;
+    setOption.mockRestore();
+    drawImage.mockRestore();
+    act(() => void document.dispatchEvent(new MouseEvent('mouseup', { clientY: point.zrY + 60 })));
+    const after = yAxes(chart).map(view);
+    unmount();
+
+    expect(spans).toBe(0);
+    expect(previewDraws).toBe(0);
+    expect(updates).toBe(2);
+    expect(during[0].min).toBeGreaterThan(leftBefore.min);
+    expect(during[1]).toEqual(rightBefore);
+    expect(after[1]).toEqual(rightBefore);
+  });
+
+  // Review of #1006: clear only the width of the old labels, so the axis name stays in the picture.
+  it('keeps the axis name in the picture during a drag', () => {
+    const { chart, unmount } = renderPanel(frameOf({ custom: { axisLabel: 'My axis' } }));
+    const dom = chart.getDom();
+    const nameEvent = readCanvasLayer(dom, DEFAULT_LAYER_SELECTOR).find(
+      (event) => event.type === 'fillText' && event.props?.text === 'My axis'
+    );
+    expect(nameEvent).toBeDefined();
+    const grid = readGridRect(chart)!;
+    const point = yAxisLabelsPoint(chart);
+    const clearRect = jest.spyOn(CanvasRenderingContext2D.prototype, 'clearRect');
+
+    act(() => {
+      chart.getZr().handler.dispatch('mousedown', point);
+      document.dispatchEvent(new MouseEvent('mousemove', { clientY: point.zrY + 60 }));
+    });
+    const clears = clearRect.mock.calls.map((call) => call.slice(0, 4));
+    clearRect.mockRestore();
+    unmount();
+
+    // The picture clears the plot and the old labels; the clear of the labels starts after the axis name.
+    expect(clears).toHaveLength(2);
+    const [, labelClear] = clears;
+    expect(labelClear[0]).toBeGreaterThan((nameEvent!.transform?.[4] ?? 0) + AXIS_FONT_SIZE);
+    expect(labelClear[0] + labelClear[2]).toBeLessThanOrEqual(grid.x);
+  });
+
+  // Review of #1006: the labels of the picture are where ECharts draws them on the right side too.
+  it('draws the picture labels where ECharts draws the labels of a right axis', () => {
+    const { chart, unmount } = renderPanel(frameOf({ custom: { axisPlacement: 'right' } }));
+    const dom = chart.getDom();
+    const point = yAxisLabelsPoint(chart);
+    act(() => {
+      chart.getZr().handler.dispatch('mousedown', point);
+      document.dispatchEvent(new MouseEvent('mousemove', { clientY: point.zrY + 60 }));
+    });
+    const shown = Array.from(dom.querySelectorAll('span')).map((span) => ({
+      text: span.textContent,
+      left: parseFloat(span.style.left),
+    }));
+    act(() => void document.dispatchEvent(new MouseEvent('mouseup', { clientY: point.zrY + 60 })));
+    const grid = readGridRect(chart)!;
+    const events = readCanvasLayer(dom, DEFAULT_LAYER_SELECTOR);
+    const lastClear = events.map((event) => event.type).lastIndexOf('clearRect');
+    const drawn = events
+      .slice(lastClear === -1 ? 0 : lastClear)
+      .filter((event) => event.type === 'fillText' && (event.transform?.[4] ?? 0) > grid.x + grid.width)
+      .map((event) => ({ text: String(event.props?.text), x: event.transform?.[4] ?? 0 }));
+    unmount();
+
+    expect(shown.length).toBeGreaterThan(1);
+    for (const span of shown) {
+      const label = drawn.find((candidate) => candidate.text === span.text);
+      expect(label).toBeDefined();
+      expect(Math.abs(span.left - label!.x)).toBeLessThan(0.05);
+    }
   });
 
   it('does not change the y axis for a drag of less than 5 px', () => {
