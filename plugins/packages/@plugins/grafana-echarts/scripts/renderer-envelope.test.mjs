@@ -910,3 +910,21 @@ test('lower shared paint independently from geometry and preserve sparse field o
     assert.throws(() => resolve(spec), TypeError);
   }
 });
+
+test('resolve shared paint and named overrides for additional item charts', () => {
+  const render = withEnvelope((_, { panel }) => panel);
+  for (const vizType of ['boxplot', 'scatter', 'effectScatter', 'bubble', 'candlestick', 'funnel', 'sankey', 'chord']) {
+    const spec = {
+      vizType,
+      fill: { opacity: 0 },
+      stroke: { width: 2, style: 'solid' },
+      overrides: [{ field: 'A', fill: { opacity: 0.5 } }],
+    };
+    const panel = render(null, { ...resource, spec }, context);
+    assert.deepEqual(panel.options.rendererPaint, [
+      { fill: 0, width: 2, style: 'solid' },
+      { field: 'A', fill: 0.5 },
+    ]);
+    assert.equal(render(null, { ...resource, spec: { vizType } }, context).options.rendererPaint, undefined);
+  }
+});

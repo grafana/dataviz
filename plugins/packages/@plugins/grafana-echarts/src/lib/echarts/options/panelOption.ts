@@ -78,7 +78,7 @@ export function buildPanelChartOption(
   }
 
   if ('rendererPaint' in options) {
-    applyRendererPaint(echartOption.series, options.rendererPaint);
+    applyRendererPaint(echartOption.series, options.rendererPaint, ctx.seriesType);
   }
   const isPreview = options.isPreview === true;
   const previewSeries =

@@ -2,6 +2,11 @@
 // named renderer paint channel when the native panel has no equivalent.
 const outline = { width: 'width', opacity: 'opacity', style: 'style' };
 const item = { fill: 'fill', ...outline };
+const mark = { defaults: item, rule: item };
+// Flow diagrams derive link colors from node colors. Apply opacity to the
+// node as a whole, leaving the shared endpoint color intact.
+const node = { fill: 'fill', width: 'width', style: 'style' };
+const flow = { defaults: node, rule: node };
 const field = { fill: 'custom.fillOpacity', width: 'custom.lineWidth' };
 const pie = { defaults: { ...item, width: 'sliceBorderWidth' }, rule: item };
 const line = { ...field, style: 'custom.lineStyle', opacity: 'opacity' };
@@ -16,7 +21,15 @@ export const paint = {
   statusHistory: { defaults: field, rule: field },
   pie,
   donut: pie,
-  graph: { defaults: item, rule: item },
+  graph: mark,
+  boxplot: mark,
+  scatter: mark,
+  effectScatter: mark,
+  bubble: mark,
+  candlestick: mark,
+  funnel: mark,
+  sankey: flow,
+  chord: flow,
   radar: { defaults: { ...item, width: 'radarLineWidth' }, rule: item },
   parallel: { defaults: { ...outline, width: 'parallelLineWidth', opacity: 'parallelLineOpacity' } },
   streamgraph: { defaults: { fill: 'streamFillOpacity', width: 'streamBorderWidth' } },

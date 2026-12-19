@@ -129,7 +129,12 @@ Use `fill.opacity` for interiors or the area beneath a line. Use `stroke.width` 
 Bar width spans 0.01–1 of a category band or histogram bucket, or 0.1–1 of a gauge radius. Stream boundary gaps accept 0–0.4. Histogram width leaves the bucket boundaries and
 hover area unchanged. Point size uses pixels.
 
-Line, bar, pie, donut, graph and radar support both groups, including overrides. Graph paint targets nodes. Edges keep their own options. Use the displayed series or mark name for renderer-specific overrides. Histogram, state timeline and status history support fill opacity and stroke width, including overrides. Streamgraph supports those two settings globally. Parallel coordinates supports global strokes.
+Use the displayed series or mark name for renderer-specific overrides.
+
+- Line, bar, scatter, effect scatter, bubble, pie, donut, funnel, graph, radar, box plot and candlestick support both groups, including overrides.
+- Box plot fill affects the box interior. Its outline, whiskers and median share a stroke. Mean and outlier markers stay unchanged. Candlestick paint applies to both rising and falling candles. Painted candles use individual shapes instead of the large-data line shortcut.
+- Graph, Sankey and chord paint targets nodes. Links keep their own colors and opacity. On Sankey and chord, `fill.opacity` fades the entire node, including its outline. Use `stroke.width` and `stroke.style` for the outline.
+- Histogram, state timeline and status history support fill opacity and stroke width, including overrides. Streamgraph supports those two settings globally. Parallel coordinates supports global strokes.
 
 Move earlier `options.line.width`, `options.bar.borderWidth`, `options.pie.border.width` and `options.stream.borderWidth` to `stroke.width`. Move `fillOpacity` to `fill.opacity`, parallel line opacity to `stroke.opacity` and `options.line.style.fill` to `stroke.style` (rename `dash` to `dashed` and `dot` to `dotted`). Custom dash arrays have no equivalent in this preview.
 
