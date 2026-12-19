@@ -174,6 +174,10 @@ export function connectCursorSync(
 
   const keepClickedPlot = ({ target }: MouseEvent) => {
     if (isUplotPlot(target)) {
+      // This click can pin the tooltip, and a leave does not end a pinned hover.
+      if (!isLocked(target)) {
+        endOnLeave();
+      }
       clickedPlot = target;
     }
   };
@@ -199,11 +203,15 @@ export function connectCursorSync(
     clearTimeout(repeat);
     const sync = getSync();
     if (sync !== DashboardCursorSync.Off) {
-      endOnLeave();
       if (plot) {
         corePointer = { plot, panelRelY };
       }
       const hovered = uplot ? plotUnderPointer() : undefined;
+      // `EventBusPlugin` can publish a hover from its timer after a later clear, while the core cursor is still locked.
+      // Only a hover in a new move shows that core publishes a clear for the next leave.
+      if (plot || hovered !== leavePlot) {
+        endOnLeave();
+      }
       const followed = corePointer?.plot === hovered ? corePointer : undefined;
       const point = { time, panelRelY: followed?.panelRelY ?? panelRelY };
       source = { origin: event.origin, plot: hovered, point };

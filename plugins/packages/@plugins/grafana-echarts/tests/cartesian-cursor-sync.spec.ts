@@ -19,6 +19,7 @@ const TIME_PANELS = [
   'echarts: Stream (river)',
   BUBBLE,
 ];
+const HEATMAP_COLUMNS = 18;
 const ALL_PANELS_VIEWPORT = { width: 1280, height: 2600 };
 // Longer than the throttle of core (100 ms), which publishes the last hover of a panel after its clear.
 const AFTER_THROTTLE_MS = 300;
@@ -324,6 +325,61 @@ test('a leave right after Escape closes a pinned tooltip of a core panel removes
   await page.keyboard.press('Escape');
   await leave(page);
   await page.waitForTimeout(AFTER_THROTTLE_MS);
+  await expectCrosshair(echarts, { visible: false });
+});
+
+// Core publishes the second hover from its throttle (100 ms), so here it comes after the clear of Escape and before the
+// leave. Core keeps its cursor locked for 100 ms after Escape, so the leave has no clear.
+test('a leave right after Escape removes the crosshair of the ECharts panel when core publishes a hover between the two', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 1500 });
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { coreHeatmap, echarts } = await panelsOf(dashboardPage);
+  const box = (await coreHeatmap.locator('.u-over').boundingBox())!;
+  const cell = { width: box.width / HEATMAP_COLUMNS, y: box.y + box.height / 2 };
+  const lineX = () => syncLine(echarts).evaluate((line) => line.getBoundingClientRect().x);
+
+  await page.mouse.move(box.x + 6.5 * cell.width, cell.y);
+  const first = await lineX();
+  await page.mouse.move(box.x + 8.5 * cell.width, cell.y);
+  await click(page);
+  await page.locator('#grafana-portal-container').getByRole('button', { name: 'Close' }).waitFor();
+  await page.keyboard.press('Escape');
+  await expect.poll(lineX, { intervals: [5] }).toBeGreaterThan(first);
+  await leave(page);
+  await page.waitForTimeout(AFTER_THROTTLE_MS);
+  await expectCrosshair(echarts, { visible: false });
+});
+
+test('a pinned tooltip of a core panel keeps the crosshair of the ECharts panel after a quick move over a gap and a leave', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  await page.setViewportSize(ALL_PANELS_VIEWPORT);
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { core, echarts } = await panelsOf(dashboardPage);
+  const plot = dashboardPage.getPanelByTitle(CORE_STATUS_HISTORY).locator.locator('.u-over');
+  await expect(plot).toBeVisible();
+
+  const x = await hover(page, plot);
+  const { first, gap, second } = await statusHistoryLanes(plot);
+  for (const y of [first, gap, second]) {
+    await page.mouse.move(x, y);
+  }
+  await page.waitForTimeout(AFTER_THROTTLE_MS);
+  await click(page);
+  const close = page.locator('#grafana-portal-container').getByRole('button', { name: 'Close' });
+  await expect(close).toBeVisible();
+  await leave(page);
+  await page.waitForTimeout(AFTER_THROTTLE_MS);
+  await expect(coreCursor(core)).not.toHaveClass(/u-off/);
+  await expectCrosshair(echarts);
+
+  await page.keyboard.press('Escape');
   await expectCrosshair(echarts, { visible: false });
 });
 
