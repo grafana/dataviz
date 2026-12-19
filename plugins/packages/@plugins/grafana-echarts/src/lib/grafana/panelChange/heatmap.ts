@@ -23,7 +23,7 @@ const SAME_PATH_OPTIONS: Record<string, string[]> = {
   color: ['mode', 'fill', 'scale', 'exponent', 'steps', 'reverse', 'min', 'max'],
   rowsFrame: ['yBucketScale', 'value'],
   cellValues: ['unit', 'decimals'],
-  tooltip: ['mode', 'maxWidth', 'maxHeight'],
+  tooltip: ['mode', 'maxWidth', 'maxHeight', 'yHistogram', 'showColorScale'],
   annotations: ['multiLane', 'lines', 'regions'],
   exemplars: ['color'],
 };

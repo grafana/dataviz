@@ -448,6 +448,84 @@ describe('frameToBinnedHeatmap - large inputs', () => {
   });
 });
 
+describe('frameToBinnedHeatmap - the column of a cell', () => {
+  const columnOf = (frames: DataFrame[], value: number, options?: Parameters<typeof frameToBinnedHeatmap>[2]) => {
+    const { cells, columns } = frameToBinnedHeatmap(frames, undefined, options)!;
+    const { field, rowIndex } = cells.find((cell) => cell.value === value)!;
+    return columns?.get(field)?.(rowIndex);
+  };
+  const leRows = (les: string[], counts: number[][]) =>
+    toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1, 2] },
+        ...les.map((le, i) => ({ name: le, type: FieldType.number, values: counts[i], labels: { le } })),
+      ],
+    });
+  const cellsFrame = (y: Record<string, number[]>) =>
+    toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMin', type: FieldType.time, values: [1, 1, 2, 2] },
+        ...Object.entries(y).map(([name, values]) => ({ name, type: FieldType.number, values })),
+        { name: 'count', type: FieldType.number, values: [3, 4, 5, 6] },
+      ],
+    });
+
+  it('has the le rows from the lowest bound up', () => {
+    const frame = leRows(
+      ['+Inf', '1', '5'],
+      [
+        [30, 31],
+        [10, 11],
+        [20, 21],
+      ]
+    );
+    expect(columnOf([frame], 21)).toEqual({ counts: [11, 21, 31], active: 1 });
+  });
+
+  it('has the counts of the cells that the filter hides, as core', () => {
+    const frame = leRows(
+      ['1', '5', '+Inf'],
+      [
+        [2, 2],
+        [9, 9],
+        [40, 40],
+      ]
+    );
+    expect(columnOf([frame], 9, { filter: { le: 5, ge: 20 } })).toEqual({ counts: [2, 9, 40], active: 1 });
+  });
+
+  it('has the rows of the frame of the cell only', () => {
+    const frames = [
+      leRows(
+        ['1', '5'],
+        [
+          [1, 2],
+          [3, 4],
+        ]
+      ),
+      leRows(
+        ['1', '5'],
+        [
+          [5, 6],
+          [7, 8],
+        ]
+      ),
+    ];
+    expect(columnOf(frames, 2)).toEqual({ counts: [2, 4], active: 0 });
+    expect(columnOf(frames, 7)).toEqual({ counts: [5, 7], active: 1 });
+  });
+
+  it.each(['yMin', 'yMax', 'y'])('has the buckets of a dense frame with the bound %s', (name) => {
+    expect(columnOf([cellsFrame({ [name]: [10, 20, 10, 20] })], 6)).toEqual({ counts: [5, 6], active: 1 });
+  });
+
+  it('is not available for a sparse frame, as core', () => {
+    expect(columnOf([cellsFrame({ yMin: [1, 2, 1, 2], yMax: [2, 4, 2, 4] })], 6)).toBeUndefined();
+  });
+});
+
 describe('frameToBinnedHeatmap - no usable data', () => {
   it('returns null when no cells can be derived', () => {
     const frame = toDataFrame({

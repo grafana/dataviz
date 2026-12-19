@@ -93,6 +93,19 @@ describe('heatmap module', () => {
     expect(showIf(options('binned', 'scheme'), [])).toBe(false);
   });
 
+  it.each(['tooltip.yHistogram', 'tooltip.showColorScale'])(
+    'shows %s only for the Single tooltip of the Binned layout',
+    async (path) => {
+      const showIf = await showIfOf(path);
+      const withTooltip = (layout: string, mode: string) =>
+        ({ ...options(layout, 'scheme'), tooltip: { mode } }) as PanelOptions;
+      expect(showIf(withTooltip('binned', 'single'))).toBe(true);
+      expect(showIf(withTooltip('binned', 'multi'))).toBe(false);
+      expect(showIf(withTooltip('binned', 'none'))).toBe(false);
+      expect(showIf(withTooltip('matrix', 'single'))).toBe(false);
+    }
+  );
+
   it('hides the heatmap color scheme in the Binned layout with the opacity mode', async () => {
     const showIf = await showIfOf('heatmapColorScheme');
     expect(showIf(options('binned', 'opacity'))).toBe(false);

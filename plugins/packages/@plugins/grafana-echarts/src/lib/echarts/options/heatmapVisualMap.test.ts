@@ -4,6 +4,7 @@ import { COLOR_SCHEMES, CORE_HEATMAP_SCHEMES, getCoreHeatmapColors } from './con
 import {
   getHeatmapColorAt,
   getHeatmapColorGroup,
+  getHeatmapColorScale,
   getHeatmapVisualMap,
   type HeatmapVisualMapParams,
 } from './heatmapVisualMap';
@@ -136,6 +137,36 @@ describe('getHeatmapColorAt', () => {
   it('gives no color when the scale has no stops or the value is not a number', () => {
     expect(getHeatmapColorAt({ type: 'continuous', min: 0, max: 10 }, 5)).toBeUndefined();
     expect(getHeatmapColorAt(continuous, NaN)).toBeUndefined();
+  });
+});
+
+describe('getHeatmapColorScale', () => {
+  const colorScale = (params: Partial<HeatmapVisualMapParams>) =>
+    getHeatmapColorScale(visualMap(params), { valueMin: 0, valueMax: 8, ...params });
+
+  it.each(['right', 'bottom', 'none'] as const)(
+    'gives one band for each step of a core scheme, lowest value first, with the placement %s',
+    (placement) => {
+      const [low, high] = getCoreHeatmapColors('Oranges', true, 2);
+      expect(colorScale({ scheme: 'Oranges', color: { steps: 2 }, placement })).toEqual({
+        gradient: `linear-gradient(90deg, ${low} 0% 50%, ${high} 50% 100%)`,
+        min: 0,
+        max: 8,
+      });
+    }
+  );
+
+  it('gives the color stops of a gradient, in the sequence of the cells', () => {
+    const stops = COLOR_SCHEMES.blues;
+    expect(colorScale({ scheme: 'blues' }).gradient).toBe(`linear-gradient(90deg, ${stops.join(', ')})`);
+    expect(colorScale({ scheme: 'blues', color: { reverse: true } }).gradient).toBe(
+      `linear-gradient(90deg, ${[...stops].reverse().join(', ')})`
+    );
+  });
+
+  it('has the range of the color scale of the chart', () => {
+    expect(colorScale({ color: { min: 2, max: 5 } })).toMatchObject({ min: 2, max: 5 });
+    expect(colorScale({ valueMin: 3, valueMax: 3 })).toMatchObject({ min: 3, max: 4 });
   });
 });
 

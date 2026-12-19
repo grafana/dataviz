@@ -75,7 +75,7 @@ describe('heatmapAdapter.translate', () => {
       cellGap: 0,
       cellValues: { unit: 'short', decimals: 1 },
       filterValues: { le: 0.5, ge: 100 },
-      tooltip: { mode: 'multi', maxWidth: 300, maxHeight: 200 },
+      tooltip: { mode: 'multi', yHistogram: true, showColorScale: true, maxWidth: 300, maxHeight: 200 },
       annotations: { multiLane: true, lines: { width: 0 }, regions: { opacity: 0 } },
       exemplars: { color: 'red' },
       heatmapColorScheme: 'Turbo',
@@ -164,7 +164,10 @@ describe('heatmapCapability', () => {
     expect(read).toEqual(expect.arrayContaining(written));
   });
 
-  it.each(['color.scheme', 'color.steps', 'color.reverse'])('gives the status supported to %s', (key) => {
-    expect(heatmapCapability.options[key]).toMatchObject({ status: 'supported' });
-  });
+  it.each(['color.scheme', 'color.steps', 'color.reverse', 'tooltip.yHistogram', 'tooltip.showColorScale'])(
+    'gives the status supported to %s',
+    (key) => {
+      expect(heatmapCapability.options[key]).toMatchObject({ status: 'supported' });
+    }
+  );
 });

@@ -97,6 +97,65 @@ describe('buildBinnedHeatmapTooltipModel', () => {
     expect(rowsOf(baseData({ xIsTime: false }), asParams([0, 0, 1, 1, null]))[0]).toEqual(['Value', 'null']);
   });
 
+  describe('histogram and color scale', () => {
+    const colorScale = { gradient: 'linear-gradient(90deg, red, blue)', min: 10, max: 20 };
+    const cell: BinnedHeatmapCell = {
+      xStart: 0,
+      xEnd: 10,
+      yStart: 1,
+      yEnd: 2,
+      value: 7,
+      field: valueField,
+      rowIndex: 4,
+    };
+    const hover = (value: number | null) => asParams([0, 1, 10, 2, value], { dataIndex: 0 });
+    const build = (context: Partial<BinnedHeatmapTooltipContext>, value: number | null = 7) => {
+      const read = jest.fn((rowIndex: number) => ({ counts: [rowIndex, 7], active: 1 }));
+      const data = baseData({ cells: [cell], columns: new Map([[valueField, read]]) });
+      return { model: buildBinnedHeatmapTooltipModel(data, { ...ctx, ...context })(hover(value)), read };
+    };
+
+    it('gives the column of the hovered cell to the histogram', () => {
+      expect(build({ showHistogram: true }).model.histogram).toEqual({ counts: [4, 7], active: 1 });
+    });
+
+    it('reads no column and gives no scale when the options are off', () => {
+      const { model, read } = build({});
+      expect(model).not.toHaveProperty('histogram');
+      expect(model).not.toHaveProperty('colorScale');
+      expect(read).not.toHaveBeenCalled();
+    });
+
+    it('gives no histogram for a frame with no columns', () => {
+      const data = baseData({ cells: [cell] });
+      const model = buildBinnedHeatmapTooltipModel(data, { ...ctx, showHistogram: true })(hover(7));
+      expect(model).not.toHaveProperty('histogram');
+    });
+
+    it.each([
+      [10, 0],
+      [12.5, 0.25],
+      [20, 1],
+      [3, 0],
+      [900, 1],
+    ])('puts the marker of the value %s at %s of the scale', (value, position) => {
+      expect(build({ colorScale }, value).model.colorScale).toEqual({
+        gradient: colorScale.gradient,
+        min: '10',
+        max: '20',
+        position,
+      });
+    });
+
+    it.each([null, NaN])('gives the scale with no marker for a cell with the value %s', (value) => {
+      expect(build({ colorScale }, value).model.colorScale).toEqual({
+        gradient: colorScale.gradient,
+        min: '10',
+        max: '20',
+      });
+    });
+  });
+
   describe('All mode', () => {
     const cell = (xStart: number, yStart: number, value: number | null): BinnedHeatmapCell => ({
       xStart,

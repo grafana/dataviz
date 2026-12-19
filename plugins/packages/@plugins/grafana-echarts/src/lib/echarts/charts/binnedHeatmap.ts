@@ -30,7 +30,7 @@ import {
 } from 'lib/echarts/options/binnedHeatmap';
 import { HEATMAP_EXEMPLAR_COLOR_DEFAULT, HEATMAP_LARGE_THRESHOLD } from 'lib/echarts/options/constants';
 import { buildExemplarMarkerSeries } from 'lib/echarts/options/exemplarMarkers';
-import { getHeatmapColorAt } from 'lib/echarts/options/heatmapVisualMap';
+import { getHeatmapColorAt, getHeatmapColorScale } from 'lib/echarts/options/heatmapVisualMap';
 import { getLargeBinnedHeatmapSeries } from 'lib/echarts/options/largeBinnedHeatmap';
 import { getValueFormatter } from 'lib/echarts/style';
 import { buildBinnedHeatmapSyncedTooltip } from 'lib/echarts/tooltip/binnedHeatmap';
@@ -232,6 +232,7 @@ function getCellScale(
     color: options.color,
     formatDisplayValue,
   });
+  const isSingle = (options.tooltip?.mode ?? TooltipDisplayMode.Single) === TooltipDisplayMode.Single;
   return {
     visualMap,
     tooltip: {
@@ -242,6 +243,15 @@ function getCellScale(
       allBuckets: options.tooltip?.mode === TooltipDisplayMode.Multi,
       formatY: getBinnedHeatmapYFormatter(options.yAxis),
       colorOf: (value) => getHeatmapColorAt(visualMap, value),
+      showHistogram: isSingle && options.tooltip?.yHistogram === true,
+      colorScale:
+        isSingle && options.tooltip?.showColorScale === true
+          ? getHeatmapColorScale(visualMap, {
+              valueMin: heatmap.valueMin,
+              valueMax: heatmap.valueMax,
+              color: options.color,
+            })
+          : undefined,
     },
   };
 }

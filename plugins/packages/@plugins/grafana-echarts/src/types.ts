@@ -16,11 +16,13 @@ import {
   type VizLegendOptions,
   type VizOrientation,
   type VizTextDisplayOptions,
+  type VizTooltipOptions,
 } from '@grafana/schema';
 // The core Histogram panel options. https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/histogram/
 import { type Options as CoreHistogramOptions } from '@grafana/schema/dist/esm/raw/composable/histogram/panelcfg/x/HistogramPanelCfg_types.gen';
 // The core Geomap panel options. https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/geomap/
 import { type Options as GeomapOptions } from '@grafana/schema/dist/esm/raw/composable/geomap/panelcfg/x/GeomapPanelCfg_types.gen';
+import { type HeatmapTooltip } from '@grafana/schema/dist/esm/raw/composable/heatmap/panelcfg/x/HeatmapPanelCfg_types.gen';
 import { type editorModePath, type seriesTypePath } from 'editor/constants';
 import {
   type gaugeBarWidthFactorPath,
@@ -185,6 +187,8 @@ export interface PanelOptions
 
   // Widen the inherited `legend` (`VizLegendOptions`) with the pie's `values`.
   legend: PieChartLegendOptions;
+
+  tooltip: VizTooltipOptions & Pick<HeatmapTooltip, 'yHistogram' | 'showColorScale'>;
 
   // Optional, and may be `'Auto'`: set by the cartesian panel's Series type
   // picker (default `'Auto'`), a Visualization Suggestion, or persisted dashboard
