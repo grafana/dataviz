@@ -163,6 +163,10 @@ const BASELINES: Record<string, string[]> = {
     BARS[0],
     `${BARS[1]} fills the bar that a value mapping matches with the mapping color, and labels it with the mapping text`,
   ],
+    'field.noValue': [
+    BARS[0],
+    `${BARS[1]} keeps the value labels at full size when a NaN bar has a long No value text`,
+  ],
   // "Fill below to" finds its field by the display name.
   'field.displayName': [
     FILL_BELOW[0],
@@ -171,10 +175,7 @@ const BASELINES: Record<string, string[]> = {
 };
 
 /** Options that change the canvas and have no baseline. Remove an entry when its baseline is added. */
-const KNOWN_GAPS = [
-  // The text never draws, but the text of a NaN bar sets the font size of all the bar value labels.
-  'field.noValue',
-];
+const KNOWN_GAPS: string[] = [];
 
 const HOVER = ['integration-tests/bars/hover.integration.test.tsx', 'bar hover and legend'];
 

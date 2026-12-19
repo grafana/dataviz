@@ -134,7 +134,16 @@ describe('cartesian bars: core Bar chart parity', () => {
     const { defaultEvents, seriesEvents } = await renderBars([frame]);
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
-
+ // "No value" (`noValue`): the text of the NaN bar never draws, and it must not shrink the other value labels.
+    it('keeps the value labels at full size when a NaN bar has a long No value text', async () => {
+    const config = { noValue: 'No data' };
+    const frame = categoryFrame([
+      { name: 'Budget', values: [110, NaN, 130, 105], config },
+      { name: 'Actual', values: [125, 98, 121, 112], config },
+    ]);
+    const { defaultEvents, seriesEvents } = await renderBars([frame]);
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
   it('draws a "Negative Y" field below zero with the value end rounded', async () => {
     const frame = categoryFrame([
       { name: 'Gain', values: [40, 25, 18, 50] },
