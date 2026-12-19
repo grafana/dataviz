@@ -162,15 +162,15 @@ export function chartOptionsProblems(file, versions = panelVersions()) {
 const STANDARD_TYPES = { fieldMinMax: 'boolean' };
 
 /** The TypeScript type of the values that a `schema` of `chart-options.json` accepts. */
-function tsType(schema) {
+export function tsType(schema, openObject = 'any') {
   if (schema.enum) {
     return schema.enum.map((value) => JSON.stringify(value)).join(' | ') || 'never';
   }
   if (schema.anyOf) {
-    return schema.anyOf.map((part) => `(${tsType(part)})`).join(' | ');
+    return schema.anyOf.map((part) => `(${tsType(part, openObject)})`).join(' | ');
   }
   if (Array.isArray(schema.type)) {
-    return schema.type.map((type) => `(${tsType({ ...schema, type })})`).join(' | ');
+    return schema.type.map((type) => `(${tsType({ ...schema, type }, openObject)})`).join(' | ');
   }
   switch (schema.type) {
     case 'integer':
@@ -181,14 +181,17 @@ function tsType(schema) {
     case 'null':
       return schema.type;
     case 'array':
-      return `Array<${schema.items ? tsType(schema.items) : 'unknown'}>`;
+      return `Array<${schema.items ? tsType(schema.items, openObject) : 'unknown'}>`;
     case 'object': {
+      if (!schema.properties && typeof schema.additionalProperties === 'object') {
+        return `Record<string, ${tsType(schema.additionalProperties, openObject)}>`;
+      }
       const required = schema.required ?? [];
       const parts = Object.entries(schema.properties ?? {}).map(
-        ([key, part]) => `${JSON.stringify(key)}${required.includes(key) ? '' : '?'}: ${tsType(part)}`
+        ([key, part]) => `${JSON.stringify(key)}${required.includes(key) ? '' : '?'}: ${tsType(part, openObject)}`
       );
       // shortcut: an object schema with no parts is not checked, list the parts in the schema to check them.
-      return parts.length > 0 ? `{ ${parts.join('; ')} }` : 'any';
+      return parts.length > 0 ? `{ ${parts.join('; ')} }` : openObject;
     }
     default:
       // A schema that the check cannot read accepts each value, and no option type accepts `unknown`.

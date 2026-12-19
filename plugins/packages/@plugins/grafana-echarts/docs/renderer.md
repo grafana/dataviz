@@ -72,6 +72,21 @@ The Renderer does not bundle React or the Grafana UI packages. The App gives the
 
 The build writes a `package.json` next to the bundle. Its `peerDependencies` list these packages, with the caret ranges of `src/renderer/renderer.package.json`. The lowest version of a range is the oldest version that the App can give, so a person sets it: to change it, edit that file. The check only requires that each range accepts the version in the package `package.json`, so a Renovate update inside the range needs no edit. All other code is in the bundle, for example ECharts, rxjs and `@grafana/i18n`. The bundle has no `@grafana/runtime` module: the build replaces `src/lib/grafana/GrafanaPanelServices.tsx`, the only entry point of the panel code to it, with `src/renderer/GrafanaPanelServices.tsx`.
 
+## Try the npm renderer
+
+From `plugins/`, run `pnpm install --frozen-lockfile` once. Then run `pnpm playground`
+and open <http://127.0.0.1:4176>. This command builds the local standalone renderer
+and starts the editor. It needs no published renderer package. Restart after source changes.
+
+Select an example. Edit `spec.vizType` in CodeMirror. Press Ctrl+Space for suggestions
+from the package declarations. The preview keeps the last valid chart while you edit.
+Use **View context** to inspect the frames. Drafts last until the page reloads.
+
+31 examples run offline. **Grafana · TestData** sends three random walk queries
+to the first TestData datasource at <http://127.0.0.1:3010>. It needs anonymous
+access. Only this example contacts Grafana. To change the ports, run
+`PORT=4177 GRAFANA_URL=http://127.0.0.1:3000 pnpm playground`.
+
 ## Local development
 
 From `plugins/`, run:
@@ -332,3 +347,11 @@ These differences are not rules of the `pending` list:
 This difference has a test that fails when the difference is fixed:
 
 - Radar and parallel ([#148](https://github.com/grafana/dataViz/issues/148)): the multivariate panel reads each row as one axis, but the contract reads each number field as one axis. `smoke-radar` gives `panel-error`, and `smoke-parallel` draws its axes transposed. `KNOWN_MISMATCHES` in `conformance.integration.test.tsx` records both.
+
+## Build the npm package
+
+From `plugins/`, run `pnpm --filter @plugins/grafana-echarts run build:renderer-npm`.
+Then run `npm pack ./packages/@plugins/grafana-echarts/dist-renderer-npm`.
+Install the tarball in a browser app with `npm install <path-to-tarball>`.
+See the [package README](renderer-npm.md) for both entry points.
+The private GitHub release files in `dist-renderer/` stay separate.

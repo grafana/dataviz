@@ -210,7 +210,7 @@ export function getSeriesColorOverride(
       continue;
     }
     const color: unknown = rule.properties.find((p) => p.id === COLOR_PROP_ID)?.value;
-    if (isFieldColor(color) && color.fixedColor) {
+    if (isFieldColor(color) && color.mode !== 'gradient' && color.fixedColor) {
       return theme.visualization.getColorByName(color.fixedColor);
     }
   }

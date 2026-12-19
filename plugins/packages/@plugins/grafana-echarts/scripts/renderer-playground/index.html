@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Viz spec playground</title
+  ><link rel="stylesheet" href="/style.css" />
+  <header>
+    <svg
+      width="34"
+      height="34"
+      viewBox="0 0 36 36"
+      fill="none"
+      stroke="#ff914c"
+      stroke-width="3"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M3 24 12 11 20 20 32 5" />
+      <path opacity=".5" d="m3 31 9-9 8 6 12-13" />
+    </svg>
+    <h1>Viz spec playground</h1>
+    <code>v0alpha0</code><span class="spacer"></span><span id="version"></span>
+    <button id="theme" aria-label="Light theme" aria-pressed="false" title="Switch to light theme">
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <g class="sun">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5" />
+        </g>
+        <path class="moon" d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z" />
+      </svg>
+    </button>
+  </header>
+  <nav>
+    <label for="case">Example</label
+    ><select id="case"></select
+    ><button id="reset">Reset example</button><span class="spacer"></span><button id="refresh">Refresh data</button>
+  </nav>
+  <main>
+    <section class="editor">
+      <div class="bar">
+        <b>Resource</b><small>JSON</small><span class="spacer"></span><button id="format">Format</button
+        ><button id="copy">Copy</button>
+      </div>
+      <div id="editor"></div>
+      <footer>
+        <kbd>Ctrl Space</kbd> Suggestions <kbd>Tab</kbd> Accept <span class="spacer"></span><span id="cursor"></span>
+      </footer>
+    </section>
+    <aside>
+      <section class="preview">
+        <div class="bar"><b>Preview</b><span id="status" role="status"></span></div>
+        <div id="problem" role="alert" hidden></div>
+        <div id="chart"></div>
+      </section>
+      <section class="inspect">
+        <div class="bar">
+          <b>Data frames</b><small id="summary"></small><span class="spacer"></span
+          ><button id="raw">View context</button>
+        </div>
+        <div id="info"></div>
+        <div id="table"></div>
+      </section>
+    </aside>
+  </main>
+  <dialog>
+    <div class="bar"><b>Render context</b><span class="spacer"></span><button id="close">Close</button></div>
+    <pre></pre>
+  </dialog>
+  <script type="module" src="/app.js"></script>
+</html>

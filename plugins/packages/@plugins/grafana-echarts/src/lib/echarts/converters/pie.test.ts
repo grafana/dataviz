@@ -496,3 +496,19 @@ describe('formatPieShare', () => {
     expect(formatPieShare(10, -5)).toBe('0%');
   });
 });
+
+it('ranks gradient slices by value without changing display order', () => {
+  const color = { mode: 'gradient', fixedColor: '#000000', gradientColorTo: '#ffffff' };
+  const frame = wideFrame();
+  for (const field of frame.fields) {
+    field.config.color = color;
+  }
+  const slices = resolvePieSlices(
+    [frame],
+    theme,
+    { defaults: { color }, overrides: [] },
+    calculate('sum'),
+    noopReplace
+  );
+  expect(slices.map((slice) => slice.color)).toEqual(['#000000', '#ffffff', '#808080']);
+});

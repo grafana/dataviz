@@ -199,6 +199,17 @@ describe('toReport', () => {
     expect(unitsOf(lines, 'y')).toEqual(['"bytes"', '"reqps"']);
   });
 
+  it('uses the literal display name of a byName override in the rendered report', async () => {
+    const spec = specOf('report');
+    spec.panel.fieldConfig.overrides.push({
+      matcher: { id: 'byName', options: 'plain' },
+      properties: [{ id: 'displayName', value: 'Request rate' }],
+    });
+    const lines = await reportLines(spec);
+    expect(lines).toContainEqual(expect.stringMatching(/points: "Request rate"$/));
+    expect(lines).not.toContainEqual(expect.stringMatching(/points: "plain"$/));
+  });
+
   it('pairs the series and the items of the same name by their order', async () => {
     const spec = specOf('report');
     spec.panel.fieldConfig.overrides.push(
