@@ -192,6 +192,23 @@ describe('getFilterableOverrideLookup', () => {
     expect(lookup(byName('db', value))('db')).toBe(false);
   });
 
+  it.each([
+    ['byRegexp', { id: FieldMatcherID.byRegexp, options: '/^SPAN_KIND_/g' }],
+    ['byRegexp, sticky', { id: FieldMatcherID.byRegexp, options: '/SPAN_KIND_/y' }],
+    ['byRegexpOrNames', { id: FieldMatcherID.byRegexpOrNames, options: { pattern: '/^SPAN_KIND_/g', names: [] } }],
+  ])('gives one answer for each name in any order, with %s', (_, matcher) => {
+    const filterable = lookup(rule(matcher, false));
+    const names = ['SPAN_KIND_SERVER', 'SPAN_KIND_CLIENT', 'OLD_SPAN_KIND_SERVER', 'SPAN_KIND_CLIENT'];
+
+    expect(names.map(filterable)).toEqual([false, false, undefined, false]);
+  });
+
+  it('ignores a pattern that is not valid', () => {
+    const notValid = rule({ id: FieldMatcherID.byRegexp, options: '/^d(/g' }, false);
+
+    expect(lookup(byName('db', true), notValid)('db')).toBe(true);
+  });
+
   it('lets the last rule that matches win', () => {
     const regexp = rule({ id: FieldMatcherID.byRegexp, options: '/^d/' }, false);
 
