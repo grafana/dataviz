@@ -115,6 +115,18 @@ describe('heatmap core parity canvas', () => {
     expect(cells).toMatchCanvasSnapshot(context, { width, height });
   });
 
+  it.each(['right', 'bottom'] as const)('color scale of a core scheme with few steps: %s', async (placement) => {
+    const { seriesEvents, defaultEvents, axisEvents } = await renderHeatmap([leRowsFrame], {
+      heatmapColorScheme: 'Oranges',
+      color: { steps: 3, reverse: true },
+      heatmapColorScale: { placement },
+    });
+    expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([...seriesEvents, ...axisEvents], {
+      width,
+      height,
+    });
+  });
+
   // The axis layer: the Y labels, ticks and split lines. The cell baselines above do not cover it.
   describe('log Y axis ticks', () => {
     const renderAxis = async (frames: Parameters<typeof renderHeatmap>[0], options: Partial<PanelOptions>) => {
