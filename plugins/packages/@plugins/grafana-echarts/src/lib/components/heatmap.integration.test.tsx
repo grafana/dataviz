@@ -13,12 +13,13 @@ import {
   wideSparseCellsFrame,
 } from 'test/heatmapCanvas';
 import { DataFrameType, FieldType, toDataFrame } from '@grafana/data';
-import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
+import { AxisPlacement, SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { TooltipActionContext } from 'lib/components/tooltip/tooltipActionContext';
 import React from 'react';
+import { HEATMAP_VISUALMAP_WIDTH } from 'lib/echarts/options/constants';
 import { getChart, readCanvasLayer, SERIES_LAYER_SELECTOR } from 'test/canvas';
-import { getComponent, waitForFinished } from 'test/panel';
+import { getComponent, waitForFinished, width } from 'test/panel';
 import { clickAt, dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
 import { askInChat } from '../../renderer/pointMessage';
 import { type PanelOptions } from 'types';
@@ -249,6 +250,75 @@ describe('heatmap Y label width', () => {
       );
     // "16.0 kW" is wider than "16.0"; `grid.containLabel` must reserve that room.
     expect(await left('kwatt')).toBeGreaterThan(await left());
+  });
+});
+
+describe('heatmap Y axis placement, width and label', () => {
+  const drawAxis = async (yAxis: PanelOptions['yAxis']) => {
+    const { seriesEvents, axisEvents } = await renderHeatmap([leRowsFrame], { yAxis });
+    const cells = cellRects(seriesEvents);
+    return {
+      left: Math.min(...cells.map((cell) => cell.x)),
+      right: Math.max(...cells.map((cell) => cell.x + cell.width)),
+      axisEvents,
+      labels: axisEvents
+        .filter((event) => event.type === 'fillText')
+        .map((event) => ({
+          text: String(event.props?.text),
+          x: event.transform?.[4] ?? 0,
+          turned: (event.transform?.[1] ?? 0) !== 0,
+        })),
+    };
+  };
+
+  it('keeps the plot of the default axis with Left', async () => {
+    expect((await drawAxis({ axisPlacement: AxisPlacement.Left })).left).toBe((await drawAxis({})).left);
+  });
+
+  it.each([80, 5])('starts the plot at an axis width of %i px, as core', async (axisWidth) => {
+    expect((await drawAxis({ axisWidth })).left).toBe(axisWidth);
+  });
+
+  it('ends the plot at the axis width on the right, next to the color scale', async () => {
+    const { right } = await drawAxis({ axisPlacement: AxisPlacement.Right, axisWidth: 80 });
+    expect(right).toBe(width - HEATMAP_VISUALMAP_WIDTH - 80);
+  });
+
+  it('draws the labels on the right of the cells, and starts the plot 8 px from the left, as core', async () => {
+    const { left, right, labels } = await drawAxis({ axisPlacement: AxisPlacement.Right });
+    expect(labels.map((label) => label.text).sort()).toEqual(['+Inf', '0', '1', '16', '4']);
+    expect(Math.min(...labels.map((label) => label.x))).toBeGreaterThan(right);
+    expect(left).toBe(8);
+  });
+
+  it('draws no labels, ticks or grid lines of the Y axis when hidden, and gives its space to the cells', async () => {
+    const { left, axisEvents } = await drawAxis({ axisPlacement: AxisPlacement.Hidden, axisLabel: 'Requests' });
+    expect(axisEvents.filter((event) => event.type === 'fillText' || event.type === 'stroke')).toEqual([]);
+    expect(left).toBe(8);
+  });
+
+  it('cuts a label that is longer than the axis width', async () => {
+    const { labels } = await drawAxis({ unit: 'kwatt', decimals: 1, axisWidth: 40 });
+    const texts = labels.map((label) => label.text);
+    expect(texts).not.toContain('16.0 kW');
+    expect(texts.filter((text) => text.endsWith('...'))).toHaveLength(4);
+    expect(texts).toContain('+Inf');
+  });
+
+  it('adds 20 px for the label to a fixed width, and draws the label turned 8 px out of the width, as core', async () => {
+    const { left, labels } = await drawAxis({ axisWidth: 80, axisLabel: 'Requests' });
+    expect(left).toBe(80 + 20);
+    const names = labels.filter((label) => label.text === 'Requests');
+    expect(names).toHaveLength(1);
+    expect(names[0].turned).toBe(true);
+    expect(names[0].x).toBeCloseTo(100 - 80 - 8);
+  });
+
+  it('adds 28 px for the label to an Auto width, as core', async () => {
+    const auto = await drawAxis({});
+    const labelled = await drawAxis({ axisLabel: 'Requests' });
+    expect(labelled.left - auto.left).toBeCloseTo(28);
+    expect(labelled.labels.filter((label) => label.text === 'Requests' && label.turned)).toHaveLength(1);
   });
 });
 

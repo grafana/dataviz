@@ -1,9 +1,11 @@
 import { type DisplayProcessor, formattedValueToString, getValueFormat, type GrafanaTheme2 } from '@grafana/data';
+import { AxisPlacement } from '@grafana/schema';
 import { type CustomSeriesOption, type CustomSeriesRenderItem } from 'echarts';
 import { type VisualMapComponentOption } from 'echarts/types/dist/shared';
 import type { TimeAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
 import type { CartesianAxisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { type ZRRectLike } from 'echarts/types/src/util/types';
+import { AXIS_NAME_SPACE } from 'lib/echarts/axes/yAxes';
 import {
   type BinnedHeatmapCell,
   type BinnedHeatmapData,
@@ -11,6 +13,8 @@ import {
   logCeilExponent,
   logFloorExponent,
 } from 'lib/echarts/converters/binnedHeatmap';
+import { DEFAULT_GRID_PADDING, LEFT_GRID_PADDING } from 'lib/echarts/grid/grid';
+import { AXIS_FONT_SIZE } from 'lib/echarts/options/base';
 import { HEATMAP_VALUE_DIM } from 'lib/echarts/options/constants';
 import { getHeatmapVisualMap } from 'lib/echarts/options/heatmapVisualMap';
 import { isRect } from 'lib/echarts/options/narrowing';
@@ -198,6 +202,67 @@ export function getBinnedHeatmapYAxis(
         }
       : undefined;
   return { ...getBinnedHeatmapBucketAxis(data, formatLabel), inverse, ...(data.ordinalRows ? {} : explicit) };
+}
+
+const AXIS_LABEL_MARGIN = 8;
+const AXIS_NAME_GAP = 8;
+
+export interface BinnedHeatmapYAxisLayout {
+  side: 'left' | 'right' | 'hidden';
+  axis: CartesianAxisOption;
+  space: { left: number; right: number };
+}
+
+export function getBinnedHeatmapYAxisLayout(
+  yAxis: CoreHeatmapOptions['yAxis'],
+  theme: GrafanaTheme2
+): BinnedHeatmapYAxisLayout {
+  if (yAxis?.axisPlacement === AxisPlacement.Hidden) {
+    return {
+      side: 'hidden',
+      axis: { axisLabel: { show: false }, axisTick: { show: false }, splitLine: { show: false } },
+      space: { left: DEFAULT_GRID_PADDING, right: 0 },
+    };
+  }
+  const side = yAxis?.axisPlacement === AxisPlacement.Right ? 'right' : 'left';
+  const width = yAxis?.axisWidth != null && yAxis.axisWidth > 0 ? yAxis.axisWidth : undefined;
+  const name = yAxis?.axisLabel || undefined;
+  const space =
+    (width != null || side === 'right' ? 0 : LEFT_GRID_PADDING) +
+    (name ? AXIS_NAME_SPACE + (width != null ? 0 : AXIS_NAME_GAP) : 0);
+  const axis: CartesianAxisOption = {
+    ...(side === 'right' ? { position: 'right' } : {}),
+    ...(width != null
+      ? {
+          axisLabel: {
+            margin: Math.min(AXIS_LABEL_MARGIN, width - 1),
+            width: Math.max(1, width - AXIS_LABEL_MARGIN),
+            overflow: 'truncate',
+            lineHeight: AXIS_FONT_SIZE,
+          },
+        }
+      : {}),
+    ...(name
+      ? {
+          name,
+          nameLocation: 'middle',
+          nameGap: width != null ? width + AXIS_NAME_GAP : AXIS_LABEL_MARGIN,
+          nameMoveOverlap: width == null,
+          nameRotate: side === 'left' ? 90 : -90,
+          nameTextStyle: {
+            color: theme.colors.text.primary,
+            fontFamily: theme.typography.fontFamily,
+            fontSize: AXIS_FONT_SIZE,
+            textMargin: AXIS_NAME_GAP,
+          },
+        }
+      : {}),
+  };
+  return {
+    side,
+    axis,
+    space: side === 'left' ? { left: space, right: 0 } : { left: DEFAULT_GRID_PADDING, right: space },
+  };
 }
 
 /**

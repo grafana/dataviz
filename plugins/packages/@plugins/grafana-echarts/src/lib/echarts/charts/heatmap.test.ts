@@ -298,6 +298,65 @@ describe('heatmapChartModule.buildOption', () => {
     expect(Number(grid?.right)).toBe(HEATMAP_VISUALMAP_WIDTH);
   });
 
+  it('moves the overlay axis to the left when the bucket axis is on the right', () => {
+    const ctx = makeContext([heatmapFrame(), overlayFrame()]);
+    const option = buildHeatmapOption(
+      { ...ctx, options: { ...ctx.options, yAxis: { axisPlacement: AxisPlacement.Right } } },
+      { isGrafanaLegend: true }
+    );
+    const yAxes = (Array.isArray(option?.yAxis) ? option?.yAxis : []) as YAXisOption[];
+    expect(yAxes[0]?.position).toBe('right');
+    expect(yAxes[1]?.position).toBe('left');
+    expect(yAxes[1]?.offset).toBe(0);
+    expect(yAxes[1]?.splitLine?.show).toBe(false);
+  });
+
+  it('stacks an overlay axis on the right outboard of a bucket axis on the right', () => {
+    const ctx = makeContext([heatmapFrame(), twoUnitOverlayFrame(AxisPlacement.Right)]);
+    const option = buildHeatmapOption(
+      { ...ctx, options: { ...ctx.options, yAxis: { axisPlacement: AxisPlacement.Right } } },
+      { isGrafanaLegend: true }
+    );
+    const yAxes = (Array.isArray(option?.yAxis) ? option?.yAxis : []) as YAXisOption[];
+    expect(yAxes[2]?.position).toBe('right');
+    expect(yAxes[2]?.offset).toBe(AXIS_OFFSET_STEP);
+    expect(Number(single(option?.grid)?.right)).toBe(HEATMAP_VISUALMAP_WIDTH + AXIS_OFFSET_STEP);
+  });
+
+  it('gives a hidden bucket axis no slot for the overlay axes', () => {
+    const ctx = makeContext([heatmapFrame(), twoUnitOverlayFrame(AxisPlacement.Left)]);
+    const option = buildHeatmapOption(
+      { ...ctx, options: { ...ctx.options, yAxis: { axisPlacement: AxisPlacement.Hidden } } },
+      { isGrafanaLegend: true }
+    );
+    const yAxes = (Array.isArray(option?.yAxis) ? option?.yAxis : []) as YAXisOption[];
+    expect(yAxes[0]?.axisLabel?.show).toBe(false);
+    expect(yAxes[1]?.position).toBe('right');
+    expect(yAxes[2]?.position).toBe('left');
+    expect(yAxes[2]?.offset).toBe(0);
+    expect(Number(single(option?.grid)?.left)).toBe(8);
+  });
+
+  it('keeps the axis width, the label and the placement on the empty plot, when a legend click hides each series', () => {
+    const hidden = toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [{ name: 'time', type: FieldType.time, values: [1783137094497, 1783140694497] }],
+    });
+    const ctx = makeContext([hidden]);
+    const option = buildHeatmapOption(
+      {
+        ...ctx,
+        options: {
+          ...ctx.options,
+          yAxis: { axisPlacement: AxisPlacement.Right, axisWidth: 80, axisLabel: 'Requests' },
+        },
+      },
+      { isGrafanaLegend: true }
+    );
+    expect(option?.yAxis).toMatchObject({ position: 'right', name: 'Requests', axisLabel: { width: 72 } });
+    expect(single(option?.grid)).toMatchObject({ left: 8, right: HEATMAP_VISUALMAP_WIDTH + 20 });
+  });
+
   it('uses a time x-axis when the heatmap X field is time', () => {
     const option = buildHeatmapOption(makeContext([heatmapFrame()]), { isGrafanaLegend: true });
     const xAxis = single(option?.xAxis);

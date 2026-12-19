@@ -4934,6 +4934,14 @@
         }
       },
       {
+        "path": "yAxis.axisPlacement",
+        "description": "The side of the Y axis. Hidden shows no labels, ticks or grid lines.",
+        "tier": "default",
+        "default": "left",
+        "schema": { "enum": ["left", "right", "hidden"] },
+        "core": { "root": "options", "path": "yAxis.axisPlacement" }
+      },
+      {
         "path": "rowsFrame.yBucketScale",
         "description": "For bucketed data. Auto draws every bucket at the same height. For sparse cells, Auto is a log 2 scale.",
         "tier": "default",
@@ -4971,6 +4979,20 @@
         "tier": "default",
         "schema": { "type": "number" },
         "core": { "root": "options", "path": "yAxis.max" }
+      },
+      {
+        "path": "yAxis.axisWidth",
+        "description": "The width of the Y axis, in pixels. A longer label is cut. Empty fits the labels.",
+        "tier": "default",
+        "schema": { "type": "number", "minimum": 5 },
+        "core": { "root": "options", "path": "yAxis.axisWidth" }
+      },
+      {
+        "path": "yAxis.axisLabel",
+        "description": "The text next to the Y axis.",
+        "tier": "default",
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "yAxis.axisLabel" }
       },
       {
         "path": "yAxis.reverse",
