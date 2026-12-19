@@ -26,6 +26,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Tooltip: mode (Single/All/Hidden)                  | `tooltip.mode`                                                                                         | Supported     |
 | Tooltip: hover sort, hide zeros, max width         | `tooltip.sort`, `tooltip.hideZeros`, `tooltip.maxWidth` (React `VizTooltip`)                           | Supported     |
 | Dashboard Graph tooltip: crosshair, tooltip        | Hover time on the panel event bus, both ways. A synced tooltip has the All rows. See "Notes / gaps"    | Partial       |
+| Dashboard Graph tooltip: hovered series            | Series name on the panel event bus, both ways. See "Notes / gaps"                                      | ECharts-only  |
 | Legend: visibility, mode, placement, width, values | Grafana legend via `addLegendOptions`                                                                  | Supported     |
 | Legend: series show/hide + color (interactive)     | `VizLegend` writes `hideFrom`/color field-config overrides                                             | Supported     |
 | Legend: series visibility filter (names, labels)   | `legend.enableFacetedFilter` (`LegendSeriesFilter`). No pin to sidebar, collapsed groups or Select all | Partial       |
@@ -220,6 +221,22 @@ byValue + bySeries).
     of an ECharts panel. Core to core does not. Also, the first time of an ECharts panel after such a hover hides the
     cursor of the core panels until a later move of the pointer, because core dispatches the kept event again when
     its tooltip opens (`TooltipPlugin2`). See [grafana/grafana#140776](https://github.com/grafana/grafana/issues/140776).
+- ECharts-only: **the hovered series in the other panels**. With Shared crosshair or Shared tooltip, a hover on a mark
+  publishes a `DataHoverEvent` with `dataId` set to the legend label of its series, and a `DataHoverClearEvent` with the
+  same `dataId` when the pointer leaves the mark. A cartesian panel emphasises its series with that name, and a
+  relations panel its node. The hover has no time, so core panels ignore it. The clear has the tag `uplot`: without the
+  tag, core Time series removes the shared crosshair while the pointer is still on the plot. While a click pins the
+  tooltip, the other panels keep its series. A hover on a legend row of the panel emphasises its series with each
+  setting. A legend row of another panel does it only with a shared setting. Core Time series emphasises nothing on a
+  legend hover. Tests: [integration](../../../lib/components/series-hover.integration.test.tsx). Dashboard:
+  `provisioning/dashboards/series-hover.json`. Notes:
+  - The match is by display name. A touch publishes no series, because it has no leave.
+  - A line has 1 px more width in the emphasis state, also for a hover on the panel itself: the wide line is the line of
+    the tooltip. The default emphasis of ECharts changes only the color a little, which you cannot see on a line with no
+    points.
+  - ECharts draws no emphasis on a bar or scatter series in large mode (2,000 points or more), because it has no element
+    for each mark. On a scatter chart with more than 3,000 points, the emphasis changes only the color
+    (`hoverLayerThreshold`).
 - **Hide in area** has three toggles, as core. `viz` removes the series from the
   chart, and the series stays grey in the legend. `legend` removes the legend
   item. `tooltip` removes the tooltip row. A click on a legend item sets the

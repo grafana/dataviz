@@ -406,3 +406,69 @@ describe('cartesian: symlog axis', () => {
     expect(series.markArea.data[0][1].yAxis).toBe(toSymlog(100, 2));
   });
 });
+
+describe('cartesian: line emphasis', () => {
+  const timeFrame = toDataFrame({
+    fields: [
+      { name: 'time', type: FieldType.time, values: [1000, 2000] },
+      { name: 'A', type: FieldType.number, values: [1, 2] },
+    ],
+  });
+
+  it.each([
+    ['time', timeFrame],
+    ['category', categoryFrame()],
+  ])('makes a line bolder on a %s axis, because a dense line has no symbol to scale', (_, frame) => {
+    expect(build(context([frame], {}, 'line')).series).toEqual([
+      expect.objectContaining({ emphasis: expect.objectContaining({ lineStyle: { width: 'bolder' } }) }),
+    ]);
+  });
+
+  it('keeps the emphasis of the other series types', () => {
+    expect(build(context([timeFrame], {}, 'scatter')).series).toEqual([
+      expect.objectContaining({ emphasis: { focus: 'none', scale: 2 } }),
+    ]);
+    expect(build(context([timeFrame])).series).toEqual([expect.not.objectContaining({ emphasis: expect.anything() })]);
+  });
+});
+
+describe('cartesian: legend highlight targets', () => {
+  const targets = (ctx: ChartContext<CartesianSingleValueSeriesType>, label: string) =>
+    cartesianChartModule.getLegendHighlightTargets?.(ctx, label);
+  const timeFrame = (...names: string[]) =>
+    toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1000, 2000] },
+        ...names.map((name) => ({ name, type: FieldType.number, values: [1, 2] })),
+      ],
+    });
+
+  it.each([
+    ['time axis', () => context([timeFrame('A', 'B')], {}, 'line')],
+    ['stacked bars of two queries', () => context([timeFrame('A'), timeFrame('B')], { stacking: StackingMode.Normal })],
+    ['category axis', () => context([categoryFrame()])],
+  ])('gives the series of a legend label by name (%s)', (_, getContext) => {
+    const ctx = getContext();
+    const series = [build(ctx).series].flat();
+    expect(targets(ctx, 'A')).toEqual([{ seriesName: 'A' }]);
+    expect(series.filter((entry) => entry?.name === 'A')).toHaveLength(1);
+  });
+
+  it('gives nothing for an unknown name and for a hidden series', () => {
+    const ctx = {
+      ...context([timeFrame('A', 'B')], {}, 'line'),
+      fieldConfig: {
+        defaults: {},
+        overrides: [
+          {
+            matcher: { id: 'byName', options: 'B' },
+            properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: true } }],
+          },
+        ],
+      },
+    };
+    expect(targets(ctx, 'C')).toEqual([]);
+    expect(targets(ctx, 'B')).toEqual([]);
+    expect(targets(ctx, 'A')).toEqual([{ seriesName: 'A' }]);
+  });
+});
