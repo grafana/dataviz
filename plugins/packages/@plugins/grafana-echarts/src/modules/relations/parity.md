@@ -189,7 +189,7 @@ Graph and chord do not use this pass.
 - Force layout uses integration tests instead of snapshots because simulation coordinates vary.
 - Gradient graph links need fixed positions. Other graph layouts use the source color.
 - Every frame that matches a role contributes marks. Declared metadata takes priority over shape.
-- Derived nodes need the registered pre-pass for field overrides. See [Derived nodes](../../../docs/relations-derived-nodes.md).
+- Derived nodes need the registered pre-pass for most field overrides. See [Derived nodes](../../../docs/relations-derived-nodes.md).
 
 A fixed graph emits a gradient only when positions are known. [This integration test pins that rule][int-layout].
 

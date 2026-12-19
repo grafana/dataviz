@@ -16,7 +16,7 @@ A derived node created inside the panel has no field. It cannot receive field co
 | Unit, decimals, mappings, thresholds | Yes            | No                            |
 | Radius, subtitle, and fixed position | Yes            | No                            |
 | Data links                           | Yes            | No                            |
-| Ad hoc filters                       | Yes            | Uses edge configuration       |
+| Ad hoc filters                       | Yes            | Name match, then edges        |
 | Hide from visualization              | Field override | Name match                    |
 | Override picker                      | Listed         | Not listed                    |
 
@@ -55,9 +55,13 @@ web →        800 ms
 
 The arrow shows the edge direction. Each edge uses its own field format. A self-loop appears once.
 
-The tooltip uses edge fields for ad hoc filters because endpoint labels belong to edges. A declared node uses its own `filterable` value first. A node that the panel creates itself, without the pre-pass, has no field. It offers filters only when at least one edge that touches it is `filterable`, and it uses the label keys of those edges. A node at the end of both a filterable edge and an edge that is not filterable still offers filters.
+The tooltip uses edge fields for ad hoc filters because endpoint labels belong to edges. A declared node uses its own `filterable` value first. A node that the panel creates itself, without the pre-pass, has no field. Without an override by name, it offers filters only when at least one edge that touches it is `filterable`, and it uses the label keys of those edges. A node at the end of both a filterable edge and an edge that is not filterable still offers filters.
 
-With the pre-pass, each derived node has its own field, and that field uses the panel default. To set `filterable` for one node, add an override that matches the node by name.
+With the pre-pass, each derived node has its own field, and that field uses the panel default.
+
+To set `filterable` for one derived node, add an override that matches the node by name or by regular expression. The override wins over the edges and the panel default, with or without the pre-pass. The editor does not list the name of a node that has no field. Select **Fields with name matching regex** and enter the name.
+
+Without the pre-pass, an override by type, query, or value does not change the filters of a derived node.
 
 ## Fallback
 
