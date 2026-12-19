@@ -1,5 +1,6 @@
 import { type ReduceDataOptions, type StandardOptionConfig } from '@grafana/data';
 import {
+  type AxisPlacement,
   type BigValueColorMode,
   type BigValueGraphMode,
   type BigValueJustifyMode,
@@ -107,10 +108,13 @@ export interface CoreHeatmapOptions {
   calculate?: boolean;
   calculation?: HeatmapCalculationOptions;
   yAxis?: {
+    axisPlacement?: AxisPlacement;
     unit?: string;
     decimals?: number;
     min?: number | string;
     max?: number | string;
+    axisWidth?: number;
+    axisLabel?: string;
     reverse?: boolean;
   };
   color?: {

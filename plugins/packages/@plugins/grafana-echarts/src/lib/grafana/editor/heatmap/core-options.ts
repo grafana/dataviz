@@ -1,4 +1,5 @@
 import { type PanelOptionsEditorBuilder } from '@grafana/data';
+import { AxisPlacement } from '@grafana/schema';
 import { HEATMAP_COLOR_STEPS_DEFAULT, HEATMAP_EXEMPLAR_COLOR_DEFAULT } from 'lib/echarts/options/constants';
 import { hasExemplars } from 'lib/grafana/exemplars';
 import { type PanelOptions } from 'types';
@@ -61,6 +62,21 @@ export function addCoreHeatmapOptions(builder: PanelOptionsEditorBuilder<PanelOp
       settings: { placeholder: 'Auto' },
       showIf: isCalculated,
     })
+    .addRadio({
+      path: 'yAxis.axisPlacement',
+      name: 'Placement',
+      description: 'The side of the Y axis. Hidden shows no labels, ticks or grid lines.',
+      defaultValue: AxisPlacement.Left,
+      category: yAxisCategory,
+      settings: {
+        options: [
+          { label: 'Left', value: AxisPlacement.Left },
+          { label: 'Right', value: AxisPlacement.Right },
+          { label: 'Hidden', value: AxisPlacement.Hidden },
+        ],
+      },
+      showIf: isBinned,
+    })
     // No default: core stores "Auto" as an unset scale.
     .addCustomEditor({
       id: 'rowsFrame.yBucketScale',
@@ -100,6 +116,22 @@ export function addCoreHeatmapOptions(builder: PanelOptionsEditorBuilder<PanelOp
       path: 'yAxis.max',
       name: 'Max value',
       description: 'The highest value of the Y axis. Empty uses the data.',
+      category: yAxisCategory,
+      settings: { placeholder: 'Auto' },
+      showIf: isBinned,
+    })
+    .addNumberInput({
+      path: 'yAxis.axisWidth',
+      name: 'Axis width',
+      description: 'The width of the Y axis, in pixels. A longer label is cut. Empty fits the labels.',
+      category: yAxisCategory,
+      settings: { placeholder: 'Auto', min: 5 },
+      showIf: isBinned,
+    })
+    .addTextInput({
+      path: 'yAxis.axisLabel',
+      name: 'Axis label',
+      description: 'The text next to the Y axis.',
       category: yAxisCategory,
       settings: { placeholder: 'Auto' },
       showIf: isBinned,

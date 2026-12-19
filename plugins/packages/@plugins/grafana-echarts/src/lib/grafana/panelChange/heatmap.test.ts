@@ -24,7 +24,16 @@ const translate = (options: CorePanel['options']) => heatmapAdapter.translate({ 
 const fullOptions = () => ({
   calculate: true,
   calculation: { xBuckets: { mode: 'size', value: '1m' }, yBuckets: { scale: { type: 'log', log: 2 } } },
-  yAxis: { unit: 's', decimals: 2, min: 0, max: 10, reverse: true, axisPlacement: 'right', axisWidth: 40 },
+  yAxis: {
+    unit: 's',
+    decimals: 2,
+    min: 0,
+    max: 10,
+    reverse: true,
+    axisPlacement: 'right',
+    axisWidth: 40,
+    axisLabel: 'Latency',
+  },
   rowsFrame: { layout: 'auto', yBucketScale: { type: 'log', log: 10 }, value: 'Requests' },
   color: {
     mode: 'opacity',
@@ -60,7 +69,16 @@ describe('heatmapAdapter.translate', () => {
     expect(translate(fullOptions()).options).toEqual({
       calculate: true,
       calculation: { xBuckets: { mode: 'size', value: '1m' }, yBuckets: { scale: { type: 'log', log: 2 } } },
-      yAxis: { unit: 's', decimals: 2, min: 0, max: 10, reverse: true },
+      yAxis: {
+        axisPlacement: 'right',
+        unit: 's',
+        decimals: 2,
+        min: 0,
+        max: 10,
+        axisWidth: 40,
+        axisLabel: 'Latency',
+        reverse: true,
+      },
       rowsFrame: { yBucketScale: { type: 'log', log: 10 }, value: 'Requests' },
       color: {
         mode: 'opacity',
@@ -122,7 +140,7 @@ describe('heatmapAdapter.translate', () => {
   });
 
   it('leaves out an option with no key that the heatmap panel reads', () => {
-    expect(translate({ rowsFrame: { layout: 'auto' }, yAxis: { axisPlacement: 'left' } }).options).toEqual({});
+    expect(translate({ rowsFrame: { layout: 'auto' } }).options).toEqual({});
   });
 
   // The heatmap panel ignores an option that it does not register.

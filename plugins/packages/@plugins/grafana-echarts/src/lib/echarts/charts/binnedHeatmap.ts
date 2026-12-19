@@ -23,9 +23,11 @@ import { collectTimeSeriesFields } from 'lib/echarts/converters/frames';
 import { timeSeriesToEChartsOption } from 'lib/echarts/converters/timeSeries';
 import { getHeatmapGrid } from 'lib/echarts/grid/grid';
 import {
+  type BinnedHeatmapYAxisLayout,
   getBinnedHeatmapSeries,
   getBinnedHeatmapVisualMap,
   getBinnedHeatmapYAxis,
+  getBinnedHeatmapYAxisLayout,
   getBinnedHeatmapYFormatter,
 } from 'lib/echarts/options/binnedHeatmap';
 import { HEATMAP_EXEMPLAR_COLOR_DEFAULT, HEATMAP_LARGE_THRESHOLD } from 'lib/echarts/options/constants';
@@ -133,6 +135,7 @@ export function buildBinnedHeatmapOption(
   const cartSeries = timeSeriesToEChartsOption({ ...ctx, seriesType, frames: overlayFrames }) ?? [];
 
   const axisStyle = getCartesianAxisStyle(theme);
+  const yAxisLayout = getBinnedHeatmapYAxisLayout(options.yAxis, theme);
 
   if (heatmap === null) {
     debug('Binned heatmap has empty frame', LOG_LEVELS.info);
@@ -143,13 +146,13 @@ export function buildBinnedHeatmapOption(
     // Source frames present but no cells means every series was hidden via the
     // legend (its numeric fields are stripped). Keep the axes and render an empty
     // plot (matches core Grafana), mirroring the cartesian family.
-    return buildEmptyBinnedHeatmapOption(ctx, axisStyle, isGrafanaLegend, placement, plotWidth);
+    return buildEmptyBinnedHeatmapOption(ctx, axisStyle, yAxisLayout, isGrafanaLegend, placement, plotWidth);
   }
 
   // Overlay value axes: one per distinct unit, honoring per-field Left/Right/Hidden
-  // placement (see `buildCartesianYAxes`). They default to the right (`autoSide`)
-  // so they don't collide with the bucket axis, which owns the left slot
-  // (`initialLeftCount: 1`). No overlay: keep the single bucket axis object.
+  // placement (see `buildCartesianYAxes`). They default to the side across from
+  // the bucket axis (`autoSide`), so they don't collide with it. A visible bucket
+  // axis owns the first slot on its side. No overlay: keep the single bucket axis object.
   const overlayAxes =
     cartSeries.length > 0
       ? buildCartesianYAxes({
@@ -160,8 +163,9 @@ export function buildBinnedHeatmapOption(
           timeZone,
           fallbackFormatter: formatValue,
           zlevel: options.zLevel?.axis,
-          autoSide: 'right',
-          initialLeftCount: 1,
+          autoSide: yAxisLayout.side === 'right' ? 'left' : 'right',
+          initialLeftCount: yAxisLayout.side === 'left' ? 1 : 0,
+          initialRightCount: yAxisLayout.side === 'right' ? 1 : 0,
         })
       : undefined;
 
@@ -181,8 +185,9 @@ export function buildBinnedHeatmapOption(
     ? { ...options, zLevel: { series: LARGE_MODE_ZLEVEL, axis: LARGE_MODE_ZLEVEL, ...options.zLevel } }
     : options;
   const series = buildSeries(heatmap, ctx, layered, cartSeries, overlayAxes, large ? visualMap : undefined, tooltip);
-  const yAxis = buildYAxisOption(heatmap, axisStyle, layered, overlayAxes, plotHeight);
-  const grid = buildGridOption(isGrafanaLegend, options, overlayAxes, placement);
+  const yAxisStyle = mergeAxisStyle<CartesianAxisOption>({}, axisStyle, yAxisLayout.axis);
+  const yAxis = buildYAxisOption(heatmap, yAxisStyle, layered, overlayAxes, plotHeight);
+  const grid = buildGridOption(isGrafanaLegend, options, overlayAxes, placement, yAxisLayout.space);
   const xAxis = buildXAxisOption(heatmap, ctx, axisStyle, plotWidth, large ? layered.zLevel?.axis : undefined);
 
   return { ...cartesianTimeDefaultOptions, grid, xAxis, yAxis, series, visualMap };
@@ -255,6 +260,7 @@ function getCellScale(
 function buildEmptyBinnedHeatmapOption(
   ctx: ChartContext<HeatmapSeriesType>,
   axisStyle: CartesianAxisOption | TimeAxisBaseOption,
+  yAxisLayout: BinnedHeatmapYAxisLayout,
   isGrafanaLegend: boolean,
   placement: HeatmapColorScalePlacement,
   plotWidth: number | undefined
@@ -263,12 +269,13 @@ function buildEmptyBinnedHeatmapOption(
 
   const xAxis = buildXAxisOption(null, ctx, axisStyle, plotWidth);
   const yAxis = mergeAxisStyle<YAXisOption>(cartesianTimeDefaultOptions.yAxis, axisStyle, {
+    ...yAxisLayout.axis,
     zlevel: options.zLevel?.axis,
   });
 
   return {
     ...cartesianTimeDefaultOptions,
-    grid: getHeatmapGrid(placement, isGrafanaLegend ? undefined : options.legend),
+    grid: getHeatmapGrid(placement, isGrafanaLegend ? undefined : options.legend, undefined, yAxisLayout.space),
     xAxis,
     yAxis,
     series: buildAnnotationSeries(ctx),
@@ -326,12 +333,13 @@ const buildGridOption = (
   isGrafanaLegend: boolean,
   options: PanelOptions,
   overlayAxes: CartesianYAxes | undefined,
-  placement: HeatmapColorScalePlacement
+  placement: HeatmapColorScalePlacement,
+  yAxisSpace: BinnedHeatmapYAxisLayout['space']
 ) => {
   const vizLegendOptions = isGrafanaLegend ? undefined : options.legend;
   const extraAxisSpacing = overlayAxes ? getAxisGridSpacing(overlayAxes) : undefined;
 
-  return getHeatmapGrid(placement, vizLegendOptions, extraAxisSpacing);
+  return getHeatmapGrid(placement, vizLegendOptions, extraAxisSpacing, yAxisSpace);
 };
 
 const buildSeries = (

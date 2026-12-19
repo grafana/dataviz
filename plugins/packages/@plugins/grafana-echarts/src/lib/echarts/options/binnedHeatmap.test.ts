@@ -1,8 +1,10 @@
-import { DataFrameType, FieldType, toDataFrame } from '@grafana/data';
+import { createTheme, DataFrameType, FieldType, toDataFrame } from '@grafana/data';
+import { AxisPlacement } from '@grafana/schema';
 import { type BinnedHeatmapData, frameToBinnedHeatmap } from 'lib/echarts/converters/binnedHeatmap';
 import {
   getBinnedHeatmapBucketAxis,
   getBinnedHeatmapYAxis,
+  getBinnedHeatmapYAxisLayout,
   getBinnedHeatmapYFormatter,
 } from 'lib/echarts/options/binnedHeatmap';
 
@@ -189,5 +191,85 @@ describe('getBinnedHeatmapYFormatter', () => {
   it('formats numbers and numeric labels with the unit and the decimals', () => {
     const format = getBinnedHeatmapYFormatter({ unit: 's', decimals: 1 });
     expect([format(0.01), format('0.005'), format('+Inf')]).toEqual(['10.0 ms', '5.0 ms', '+Inf']);
+  });
+});
+
+describe('getBinnedHeatmapYAxisLayout', () => {
+  const theme = createTheme();
+  const layout = (yAxis: Parameters<typeof getBinnedHeatmapYAxisLayout>[0]) =>
+    getBinnedHeatmapYAxisLayout(yAxis, theme);
+
+  it('keeps the axis on the left with no option, and with Left', () => {
+    expect(layout(undefined)).toEqual({ side: 'left', axis: {}, space: { left: 20, right: 0 } });
+    expect(layout({ axisPlacement: AxisPlacement.Left })).toEqual(layout(undefined));
+  });
+
+  it('puts the axis on the right, with the padding of core on the left', () => {
+    expect(layout({ axisPlacement: AxisPlacement.Right })).toEqual({
+      side: 'right',
+      axis: { position: 'right' },
+      space: { left: 8, right: 0 },
+    });
+  });
+
+  it('draws no labels, ticks or grid lines when hidden, and ignores the width and the label', () => {
+    expect(layout({ axisPlacement: AxisPlacement.Hidden, axisWidth: 80, axisLabel: 'Requests' })).toEqual({
+      side: 'hidden',
+      axis: { axisLabel: { show: false }, axisTick: { show: false }, splitLine: { show: false } },
+      space: { left: 8, right: 0 },
+    });
+  });
+
+  it('cuts a longer label, and measures the box of each label', () => {
+    expect(layout({ axisWidth: 80 }).axis.axisLabel).toEqual({
+      margin: 8,
+      width: 72,
+      overflow: 'truncate',
+      lineHeight: 12,
+    });
+  });
+
+  it.each([80, 9, 5, 1])('fits the labels and their margin into a width of %i px', (axisWidth) => {
+    const { axis, space } = layout({ axisWidth });
+    const { width, margin } = axis.axisLabel as { width: number; margin: number };
+    expect(space.left + width + margin).toBe(axisWidth);
+  });
+
+  it('keeps the width on the right side', () => {
+    const { axis, space } = layout({ axisPlacement: AxisPlacement.Right, axisWidth: 80 });
+    expect(axis).toMatchObject({ position: 'right', axisLabel: { margin: 8, width: 72 } });
+    expect(space).toEqual({ left: 8, right: 0 });
+  });
+
+  it.each([0, -10])('fits the labels for a width of %i', (axisWidth) => {
+    expect(layout({ axisWidth })).toEqual(layout(undefined));
+  });
+
+  it('puts the label 8 px out of a fixed width, in 20 px, as core', () => {
+    const { axis, space } = layout({ axisWidth: 80, axisLabel: 'Requests' });
+    expect(axis).toMatchObject({
+      name: 'Requests',
+      nameLocation: 'middle',
+      nameGap: 88,
+      nameMoveOverlap: false,
+      nameRotate: 90,
+    });
+    expect(space).toEqual({ left: 20, right: 0 });
+  });
+
+  it('moves the label out of the labels of an Auto width, in 28 px, as core', () => {
+    const { axis, space } = layout({ axisLabel: 'Requests' });
+    expect(axis).toMatchObject({ name: 'Requests', nameGap: 8, nameMoveOverlap: true, nameRotate: 90 });
+    expect(space).toEqual({ left: 20 + 28, right: 0 });
+  });
+
+  it('turns the label of a right axis the other way', () => {
+    const { axis, space } = layout({ axisPlacement: AxisPlacement.Right, axisLabel: 'Requests' });
+    expect(axis).toMatchObject({ position: 'right', nameRotate: -90 });
+    expect(space).toEqual({ left: 8, right: 28 });
+  });
+
+  it('shows no label for an empty text', () => {
+    expect(layout({ axisLabel: '' })).toEqual(layout(undefined));
   });
 });

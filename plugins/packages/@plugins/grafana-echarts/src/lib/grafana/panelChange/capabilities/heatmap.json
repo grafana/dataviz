@@ -18,22 +18,13 @@
       "status": "supported"
     },
     "yAxis.axisPlacement": {
-      "status": "cosmetic",
-      "values": {
-        "left": "supported"
-      },
-      "note": "The Y axis is on the left."
+      "status": "supported"
     },
     "yAxis.axisWidth": {
-      "status": "cosmetic",
-      "note": "The chart sets the width of the Y axis."
+      "status": "supported"
     },
     "yAxis.axisLabel": {
-      "status": "cosmetic",
-      "values": {
-        "": "supported"
-      },
-      "note": "The Y axis has no label."
+      "status": "supported"
     },
     "rowsFrame": {
       "status": "supported"
