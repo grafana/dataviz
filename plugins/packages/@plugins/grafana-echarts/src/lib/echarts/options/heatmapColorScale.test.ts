@@ -162,7 +162,7 @@ describe('getHeatmapColorScaleLabels', () => {
     ]);
   });
 
-  it('puts the labels right of the bar: the lowest at the bottom, the highest at the top', () => {
+  it('puts the labels right of the bar, the end labels inside its ends, with no line height', () => {
     const group = getHeatmapColorScaleLabels(layoutOf({}) as HeatmapColorScaleLayout, theme);
     expect(group).toMatchObject({ right: 49 - 8 - 9 - 8, top: 'middle', height: 280 });
     const drawn = texts(group);
@@ -170,12 +170,10 @@ describe('getHeatmapColorScaleLabels', () => {
     const last = drawn[drawn.length - 1];
     expect([first.x, first.y, first.style]).toEqual([
       0,
-      280,
-      expect.objectContaining({ ...style, text: '1', align: 'left', verticalAlign: 'bottom' }),
+      280 - 5.5,
+      expect.objectContaining({ ...style, text: '1', align: 'left', verticalAlign: 'middle' }),
     ]);
-    expect([last.y, last.style]).toEqual([0, expect.objectContaining({ text: '21', verticalAlign: 'top' })]);
-    expect(drawn.slice(1, -1).map(({ style: textStyle }) => textStyle?.verticalAlign)).toEqual(
-      Array(drawn.length - 2).fill('middle')
-    );
+    expect([last.y, last.style]).toEqual([5.5, expect.objectContaining({ text: '21', verticalAlign: 'middle' })]);
+    expect(drawn.map(({ style: textStyle }) => textStyle && 'lineHeight' in textStyle)).not.toContain(true);
   });
 });

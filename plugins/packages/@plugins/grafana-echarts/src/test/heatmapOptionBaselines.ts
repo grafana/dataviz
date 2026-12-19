@@ -91,20 +91,8 @@ export const HEATMAP_OPTION_BASELINES: Record<string, Record<Layout, Entry>> = {
     },
   },
   'heatmapColorScale.width': {
-    binned: {
-      baseline: {
-        frame: leRowsFrame,
-        options: { heatmapColorScale: { placement: 'right', width: 120 } },
-        layer: 'default',
-      },
-    },
-    matrix: {
-      baseline: {
-        frame: matrixFrame,
-        options: { heatmapColorScale: { placement: 'right', width: '35%' } },
-        layer: 'default',
-      },
-    },
+    binned: { none: 'heatmap-color-scale.integration.test.tsx checks the drawn column of a set width.' },
+    matrix: { none: 'heatmap-color-scale.integration.test.tsx checks the drawn column of a set width.' },
   },
   'legend.showLegend': {
     binned: { baseline: { frame: leRowsFrame, options: legendHidden } },

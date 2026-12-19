@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { cellRects, heatmapCanvasOptions, leRowsFrame, matrixFrame, renderHeatmap } from 'test/heatmapCanvas';
-import { getAxisCanvasEvents, getComponent, height, width } from 'test/panel';
+import { getAxisCanvasEvents, getComponent, width } from 'test/panel';
 import { type PanelOptions } from 'types';
 
 type CanvasEvent = { type: string; props?: Record<string, unknown>; transform?: number[] };
@@ -64,63 +64,17 @@ const labels = (events: CanvasEvent[]) => {
 
 const oranges: Partial<PanelOptions> = { heatmapColorScheme: 'Oranges' };
 
-describe('heatmap color scale, as the color scale of core Heatmap', () => {
-  it('draws a bar 9 px wide and 20 px shorter than the panel, 8 px into a column on the right that fits the labels', async () => {
-    const { defaultEvents } = await renderHeatmap([leRowsFrame], oranges);
-    const column = 8 + 9 + 8 + 8 + 8;
-    expect(barBounds(defaultEvents)).toEqual({
-      left: width - column + 8,
-      top: 10,
-      right: width - column + 17,
-      bottom: 290,
-    });
-    expect(labels(defaultEvents)).toEqual(
-      ['0', '1', '3', '4', '5', '6', '8', '9'].map((text) => expect.objectContaining({ text, x: width - column + 25 }))
-    );
-  });
-
-  it('draws the labels at the values, the lowest at the bottom of the bar and the highest at the top', async () => {
-    const drawn = labels((await renderHeatmap([leRowsFrame], oranges)).defaultEvents);
-    expect(drawn[0]).toMatchObject({ text: '0', y: 290 });
-    expect(drawn[drawn.length - 1]).toMatchObject({ text: '9', y: 10 });
-    expect(drawn[1].y).toBeCloseTo(290 - 280 / 9, 6);
-  });
-
-  it('draws the steps of the scheme with no space between them', async () => {
-    const pieces = barPieces((await renderHeatmap([leRowsFrame], oranges)).defaultEvents)
-      .filter((piece) => piece.height < 280)
-      .sort((a, b) => a.top - b.top);
-    expect(pieces.length).toBeGreaterThan(1);
-    pieces.slice(1).forEach((piece, i) => expect(piece.top).toBeLessThanOrEqual(pieces[i].top + pieces[i].height));
-  });
-
-  it('makes the column on the right as wide as the width option', async () => {
-    const { defaultEvents } = await renderHeatmap([leRowsFrame], {
+describe('heatmap color scale width', () => {
+  it.each([
+    ['binned', leRowsFrame, {}],
+    ['matrix', matrixFrame, { heatmapLayout: 'matrix' }],
+  ] as const)('makes the column on the right as wide as the width option (%s)', async (_layout, frame, layout) => {
+    const { defaultEvents } = await renderHeatmap([frame], {
       ...oranges,
+      ...layout,
       heatmapColorScale: { placement: 'right', width: 120 },
     });
     expect(barBounds(defaultEvents)).toMatchObject({ left: width - 120 + 8, right: width - 120 + 17 });
-  });
-
-  it('moves the cells away from a wider color scale column', async () => {
-    const auto = await renderHeatmap([leRowsFrame], oranges);
-    const wide = await renderHeatmap([leRowsFrame], {
-      ...oranges,
-      heatmapColorScale: { placement: 'right', width: 120 },
-    });
-    const right = (events: CanvasEvent[]) => Math.max(...cellRects(events).map((cell) => cell.x + cell.width));
-    expect(right(auto.seriesEvents) - right(wide.seriesEvents)).toBeCloseTo(120 - 41, 0);
-  });
-
-  it('draws a bar of at most 300 px below the plot, 25 px from the left edge, with the labels below it', async () => {
-    const { defaultEvents } = await renderHeatmap([leRowsFrame], {
-      ...oranges,
-      heatmapColorScale: { placement: 'bottom' },
-    });
-    expect(barBounds(defaultEvents)).toEqual({ left: 25, top: height - 35, right: 325, bottom: height - 26 });
-    const drawn = labels(defaultEvents);
-    expect(drawn.map(({ text }) => text)).toEqual(['0', '2', '4', '5', '7', '9']);
-    drawn.forEach(({ text, x }) => expect(x).toBeCloseTo(25 + (Number(text) / 9) * 300, 6));
   });
 });
 

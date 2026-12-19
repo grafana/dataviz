@@ -135,7 +135,6 @@ export function getHeatmapColorScaleLabels(
     fill: theme.colors.text.disabled,
     fontSize: FONT_SIZE,
     fontFamily: theme.typography.fontFamily,
-    lineHeight: FONT_SIZE,
   };
   const group = { type: 'group', bounding: 'raw', silent: true } as const;
   const last = layout.ticks.length - 1;
@@ -166,13 +165,8 @@ export function getHeatmapColorScaleLabels(
     children: layout.ticks.map(({ position, label }, i) => ({
       type: 'text',
       x: 0,
-      y: (1 - position) * layout.length,
-      style: {
-        ...style,
-        text: label,
-        align: 'left',
-        verticalAlign: i === 0 ? 'bottom' : i === last ? 'top' : 'middle',
-      },
+      y: (1 - position) * layout.length + (i === 0 ? -FONT_SIZE / 2 : i === last ? FONT_SIZE / 2 : 0),
+      style: { ...style, text: label, align: 'left', verticalAlign: 'middle' },
     })),
   };
 }
