@@ -17,12 +17,15 @@ const renderPanel = (mode: TooltipDisplayMode, family: ChartFamily = 'timeline',
     options: timelineCanvasOptions({ tooltip: { mode, sort: SortOrder.None } }),
   });
 
-/** Hover lane A, 10 minutes after the first row: lane A is OK, lane B is ERROR there. */
-const hoverFirstRow = async (chart: EChartsType) => {
-  const time = defaultTimeRange.from.valueOf() + 10 * 60 * 1000;
+/** Hover lane A, `minutes` after the first row. */
+const hoverAt = async (chart: EChartsType, minutes: number) => {
+  const time = defaultTimeRange.from.valueOf() + minutes * 60 * 1000;
   const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [time, 0.2]);
   await dispatch(chart, 'mousemove', x, y);
 };
+
+/** Hover lane A, 10 minutes after the first row: lane A is OK, lane B is ERROR there. */
+const hoverFirstRow = (chart: EChartsType) => hoverAt(chart, 10);
 
 describe('state timeline tooltip', () => {
   it('lists the state of each lane at the hovered time in the All tooltip', async () => {
@@ -32,6 +35,15 @@ describe('state timeline tooltip', () => {
     expect(tooltipText()).toContain('OK');
     expect(tooltipText()).toContain('server B');
     expect(tooltipText()).toContain('ERROR');
+  });
+
+  it('keeps the pointer time in the second half of a bar, and puts the state start in the header', async () => {
+    const chart = await renderPanel(TooltipDisplayMode.Multi);
+    await hoverAt(chart, 15);
+    const text = tooltipText();
+    expect(text).toContain('2026-07-04 03:51:34');
+    expect(text).toContain('server AOK');
+    expect(text).toContain('server BERROR');
   });
 
   it('lists only the hovered bar in the Single tooltip', async () => {
@@ -49,5 +61,15 @@ describe('status history tooltip', () => {
     for (const lane of ['api', 'db', 'cache']) {
       expect(tooltipText()).toContain(lane);
     }
+  });
+
+  it('uses the sample cell after its middle, with the sample time in the header', async () => {
+    const chart = await renderPanel(TooltipDisplayMode.Multi, 'status-history', statusGridFrame());
+    await hoverAt(chart, 5);
+    const text = tooltipText();
+    expect(text).toContain('2026-07-04 03:51:34');
+    expect(text).toContain('api10');
+    expect(text).toContain('db50');
+    expect(text).toContain('cache5');
   });
 });

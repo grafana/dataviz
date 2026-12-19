@@ -169,17 +169,26 @@ export const EChart: React.FC<Props> = ({
     showSynced,
     hideSynced,
   } = useEChartsTooltip(isPreview ? null : chart, panelDOMRef, { series: proximitySeries, noPinAt: onYAxisLabels });
-  // A theme river hovers a whole layer, so the item params cannot say which point
-  // is under the cursor. Give its formatter the pointer's time instead.
+  // A theme river hovers a whole layer, and a timeline "All" tooltip only gets the
+  // nearest bar, so their formatters need the time under the cursor. Give them the
+  // pointer's time instead.
   const getTooltipPointerTime = useMemo(() => {
-    if (chart == null || chartContext.seriesType !== 'themeRiver') {
+    if (chart == null) {
+      return undefined;
+    }
+    const stream = chartContext.family === 'stream' || chartContext.seriesType === 'themeRiver';
+    const timeline = chartContext.family === 'timeline' || chartContext.family === 'status-history';
+    if (!stream && !timeline) {
       return undefined;
     }
     return () => {
       const offset = getPointerOffset();
-      return offset == null ? null : timeAtSingleAxisPixel(chart, offset.x, offset.y);
+      if (offset == null) {
+        return null;
+      }
+      return stream ? timeAtSingleAxisPixel(chart, offset.x, offset.y) : timeAtPixel(chart, offset.x, offset.y);
     };
-  }, [chart, chartContext.seriesType, getPointerOffset]);
+  }, [chart, chartContext.family, chartContext.seriesType, getPointerOffset]);
 
   const onChartInit = useContext(ChartInitContext);
   const devicePixelRatio = useDevicePixelRatio();
