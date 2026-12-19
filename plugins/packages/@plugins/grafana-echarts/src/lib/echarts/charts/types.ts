@@ -19,6 +19,7 @@ import {
   type FunnelSeriesOption,
   type GaugeSeriesOption,
   type GeoComponentOption,
+  type GraphicComponentOption,
   type GraphSeriesOption,
   type GridComponentOption,
   type HeatmapSeriesOption,
@@ -189,6 +190,7 @@ export type EChartBinnedHeatmapOption = ComposeOption<
   | EffectScatterSeriesOption
   | GridComponentOption
   | VisualMapComponentOption
+  | GraphicComponentOption
 >;
 /**
  * The option the matrix heatmap panel builds: the native ECharts `heatmap`
@@ -197,7 +199,7 @@ export type EChartBinnedHeatmapOption = ComposeOption<
  * continuous axes), matrix uses the native heatmap series on two category axes.
  */
 export type EChartMatrixHeatmapOption = ComposeOption<
-  HeatmapSeriesOption | GridComponentOption | VisualMapComponentOption
+  HeatmapSeriesOption | GridComponentOption | VisualMapComponentOption | GraphicComponentOption
 >;
 /**
  * The option the timeline family builds: one `custom` series of state bars on a time
@@ -406,6 +408,10 @@ export interface SettledResizeDimensions {
   plotHeight: number;
 }
 
+export type ResizeOption = (
+  plot: SettledResizeDimensions & Pick<BaseOptionParts, 'isGrafanaLegend'>
+) => EChartBuildOption | undefined;
+
 /** One cell of the chart as a DOM element: its box in pixels of the chart, and what core gives a DOM cell. */
 export interface ChartCell extends RepeaterCell {
   /** The text of the cell for a screen reader. */
@@ -584,6 +590,8 @@ export interface ChartModule {
    * with a time axis shows only the crosshair.
    */
   getSyncedTooltip?(ctx: ChartContext): SyncedTooltip | undefined;
+
+  getResizeOption?(ctx: ChartContext): ResizeOption | undefined;
 
   /**
    * The family has no meaningful "All" tooltip, so a persisted

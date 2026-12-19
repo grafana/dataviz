@@ -41,7 +41,7 @@ const fullOptions = () => ({
   cellValues: { unit: 'short', decimals: 1 },
   filterValues: { le: 0.5, ge: 100 },
   showValue: 'auto',
-  legend: { show: true, placement: 'right' },
+  legend: { show: true, placement: 'right', width: '35%' },
   tooltip: { mode: 'multi', yHistogram: true, showColorScale: true, maxWidth: 300, maxHeight: 200 },
   exemplars: { color: 'red' },
   annotations: { multiLane: true, clustering: 5, lines: { width: 0 }, regions: { opacity: 0 } },
@@ -79,7 +79,7 @@ describe('heatmapAdapter.translate', () => {
       annotations: { multiLane: true, lines: { width: 0 }, regions: { opacity: 0 } },
       exemplars: { color: 'red' },
       heatmapColorScheme: 'Turbo',
-      heatmapColorScale: { placement: 'right' },
+      heatmapColorScale: { placement: 'right', width: '35%' },
     });
   });
 
@@ -101,6 +101,18 @@ describe('heatmapAdapter.translate', () => {
     [{ show: true }, 'bottom'],
   ])('puts the color scale at the placement of the core legend %j', (legend, placement) => {
     expect(translate({ legend }).options).toEqual({ heatmapColorScale: { placement } });
+  });
+
+  it.each([220, '220px', '35%'])('keeps the width %j of the core legend', (width) => {
+    expect(translate({ legend: { show: true, placement: 'right', width } }).options).toEqual({
+      heatmapColorScale: { placement: 'right', width },
+    });
+  });
+
+  it.each([0, -10, Number.NaN, '', '  ', null, true])('drops the width %j, which core draws as no width', (width) => {
+    expect(translate({ legend: { show: true, placement: 'right', width } }).options).toEqual({
+      heatmapColorScale: { placement: 'right' },
+    });
   });
 
   it('gives the scheme that core draws for a scheme that core does not know', () => {

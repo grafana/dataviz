@@ -122,6 +122,7 @@ export const SCHEMAS: Record<string, ValueSchema> = {
   'rowsFrame.yBucketScale': heatmapScale,
   'yAxis.unit': string,
   'cellValues.unit': string,
+  'heatmapColorScale.width': { anyOf: [{ type: 'number', minimum: 0 }, string] },
   relationsLayout: { enum: ['force', 'circular', 'none'] },
   relationsLinkColor: { enum: ['source', 'target', 'gradient'] },
   // The picker does not offer `break`, but a chart saved with it stays valid. The Renderer draws it as `truncate`.

@@ -90,6 +90,22 @@ export const HEATMAP_OPTION_BASELINES: Record<string, Record<Layout, Entry>> = {
       baseline: { frame: matrixFrame, options: { heatmapColorScale: { placement: 'bottom' } }, layer: 'default' },
     },
   },
+  'heatmapColorScale.width': {
+    binned: {
+      baseline: {
+        frame: leRowsFrame,
+        options: { heatmapColorScale: { placement: 'right', width: 120 } },
+        layer: 'default',
+      },
+    },
+    matrix: {
+      baseline: {
+        frame: matrixFrame,
+        options: { heatmapColorScale: { placement: 'right', width: '35%' } },
+        layer: 'default',
+      },
+    },
+  },
   'legend.showLegend': {
     binned: { baseline: { frame: leRowsFrame, options: legendHidden } },
     matrix: { baseline: { frame: matrixFrame, options: legendHidden } },

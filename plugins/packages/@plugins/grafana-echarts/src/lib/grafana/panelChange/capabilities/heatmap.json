@@ -73,7 +73,7 @@
     },
     "legend": {
       "status": "supported",
-      "note": "The legend of core Heatmap is the color scale. `show` and `placement` go to `heatmapColorScale.placement`."
+      "note": "The legend of core Heatmap is the color scale. `show` and `placement` go to `heatmapColorScale.placement`, and `width` goes to `heatmapColorScale.width`."
     },
     "tooltip": {
       "status": "supported"
