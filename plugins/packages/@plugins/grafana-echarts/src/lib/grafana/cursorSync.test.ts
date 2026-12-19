@@ -53,6 +53,11 @@ const moveOnPlot = (panel: EventBus, time: number, panelRelY?: number) => {
 const pointerAt = (target: Element, relY: number, type = 'mousemove') =>
   target.dispatchEvent(new MouseEvent(type, { clientY: PLOT.top + relY * PLOT.height, bubbles: true }));
 
+const leavePlot = (plot: Element) => {
+  plot.remove();
+  plot.dispatchEvent(new MouseEvent('mouseleave'));
+};
+
 // The tooltip of a core panel in the portal container. Core locks its cursor only while `pointer-events` is `all`.
 const showCoreTooltip = (pointerEvents: 'all' | 'none') => {
   const tooltip = document.createElement('div');
@@ -269,6 +274,176 @@ describe('connectCursorSync', () => {
 
       expect(handlers.hover.mock.calls).toEqual([[at(5), DashboardCursorSync.Tooltip]]);
     });
+
+    it('keeps a uPlot hover after a clear of its panel while the pointer is on its plot, as core keeps its cursors', () => {
+      hoverUplotPlot();
+      const { cursorSync, handlers, other } = setup();
+      moveOnPlot(other, 5);
+      other.publish(clear(['uplot']));
+      cursorSync.replay();
+
+      expect(handlers.hover.mock.calls).toEqual([
+        [at(5), DashboardCursorSync.Tooltip],
+        [at(5), DashboardCursorSync.Tooltip],
+      ]);
+      expect(handlers.clear).not.toHaveBeenCalled();
+    });
+
+    it('keeps the newer uPlot hover after a late clear of its panel', () => {
+      hoverUplotPlot();
+      const { handlers, other } = setup();
+      moveOnPlot(other, 5);
+      other.publish(clear(['uplot']));
+      other.publish(hover(6, ['uplot']));
+      other.publish(clear(['uplot']));
+
+      expect(handlers.hover.mock.calls).toEqual([
+        [at(5), DashboardCursorSync.Tooltip],
+        [at(6), DashboardCursorSync.Tooltip],
+      ]);
+      expect(handlers.clear).not.toHaveBeenCalled();
+    });
+
+    it('ends a uPlot hover with a clear of its panel when the pointer is not on its plot', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other } = setup();
+      moveOnPlot(other, 5);
+      plot.remove();
+      other.publish(clear(['uplot']));
+
+      expect(handlers.clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('ends a uPlot hover that its panel cleared when the pointer leaves the plot, also with no clear for the leave', () => {
+      const plot = hoverUplotPlot();
+      const { cursorSync, handlers, other } = setup();
+      moveOnPlot(other, 5);
+      other.publish(clear(['uplot']));
+      leavePlot(plot);
+      expect(handlers.clear).toHaveBeenCalledTimes(1);
+
+      cursorSync.replay();
+      expect(handlers.hover).toHaveBeenCalledTimes(1);
+      expect(handlers.clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('ends a cleared uPlot hover once when core also publishes a clear for the leave', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other } = setup();
+      moveOnPlot(other, 5);
+      other.publish(clear(['uplot']));
+      plot.remove();
+      other.publish(clear(['uplot']));
+      plot.dispatchEvent(new MouseEvent('mouseleave'));
+
+      expect(handlers.clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('ends a cleared uPlot hover once when a replay ends it before the leave', () => {
+      const plot = hoverUplotPlot();
+      const { cursorSync, handlers, other, setMode } = setup();
+      moveOnPlot(other, 5);
+      other.publish(clear(['uplot']));
+      setMode(DashboardCursorSync.Off);
+      cursorSync.replay();
+      leavePlot(plot);
+
+      expect(handlers.clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not end a uPlot hover at a leave of the plot after a newer hover of its panel', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other } = setup();
+      moveOnPlot(other, 5);
+      other.publish(clear(['uplot']));
+      moveOnPlot(other, 6);
+      leavePlot(plot);
+
+      expect(handlers.hover.mock.calls).toEqual([
+        [at(5), DashboardCursorSync.Tooltip],
+        [at(6), DashboardCursorSync.Tooltip],
+      ]);
+      expect(handlers.clear).not.toHaveBeenCalled();
+    });
+
+    it('ends a cleared uPlot hover at the leave, also after a hover that core publishes late', () => {
+      const plot = hoverUplotPlot();
+      const { cursorSync, handlers, other } = setup();
+      moveOnPlot(other, 5);
+      other.publish(clear(['uplot']));
+      other.publish(hover(6, ['uplot']));
+      leavePlot(plot);
+      expect(handlers.clear).toHaveBeenCalledTimes(1);
+
+      cursorSync.replay();
+      expect(handlers.hover.mock.calls).toEqual([
+        [at(5), DashboardCursorSync.Tooltip],
+        [at(6), DashboardCursorSync.Tooltip],
+      ]);
+      expect(handlers.clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not end a uPlot hover at a leave of the plot when a click pinned the core tooltip after a late hover', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other } = setup();
+      moveOnPlot(other, 5);
+      other.publish(clear(['uplot']));
+      other.publish(hover(6, ['uplot']));
+      pointerAt(plot, HALF_HEIGHT, 'click');
+      showCoreTooltip('all');
+      leavePlot(plot);
+
+      expect(handlers.hover).toHaveBeenLastCalledWith(at(6), DashboardCursorSync.Tooltip);
+      expect(handlers.clear).not.toHaveBeenCalled();
+    });
+
+    it('ends a uPlot hover at the leave after a click that closed the pinned core tooltip', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other } = setup();
+      moveOnPlot(other, 5);
+      pointerAt(plot, HALF_HEIGHT, 'click');
+      showCoreTooltip('all');
+      other.publish(clear(['uplot']));
+      pointerAt(plot, HALF_HEIGHT, 'click');
+      leavePlot(plot);
+
+      expect(handlers.clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not end the hover of another panel at a leave of the plot that core cleared', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other, third } = setup();
+      moveOnPlot(other, 5);
+      other.publish(clear(['uplot']));
+      third.publish(hover(6));
+      leavePlot(plot);
+
+      expect(handlers.hover).toHaveBeenLastCalledWith(at(6), DashboardCursorSync.Tooltip);
+      expect(handlers.clear).not.toHaveBeenCalled();
+    });
+
+    it('does not end a uPlot hover at a leave of the plot after a clear of another panel', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other, third } = setup();
+      moveOnPlot(other, 5);
+      third.publish(clear(['uplot']));
+      leavePlot(plot);
+
+      expect(handlers.hover).toHaveBeenCalledWith(at(5), DashboardCursorSync.Tooltip);
+      expect(handlers.clear).not.toHaveBeenCalled();
+    });
+
+    it('does not end a uPlot hover at a leave of the plot after dispose', () => {
+      const plot = hoverUplotPlot();
+      const { cursorSync, handlers, other } = setup();
+      moveOnPlot(other, 5);
+      other.publish(clear(['uplot']));
+      cursorSync.dispose();
+      leavePlot(plot);
+
+      expect(handlers.hover).toHaveBeenCalledWith(at(5), DashboardCursorSync.Tooltip);
+      expect(handlers.clear).not.toHaveBeenCalled();
+    });
   });
 
   describe('height of the pointer on a core panel', () => {
@@ -423,10 +598,10 @@ describe('connectCursorSync', () => {
       moveOnPlot(other, 5, 0.3);
       other.publish(clear(['uplot']));
       pointerAt(plot, 0.7);
-      expect(heights(handlers)).toEqual([0.3]);
+      expect(heights(handlers)).toEqual([0.3, 0.7]);
 
       other.publish(hover(5, ['uplot'], 0.6));
-      expect(heights(handlers)).toEqual([0.3, 0.7]);
+      expect(heights(handlers)).toEqual([0.3, 0.7, 0.7]);
     });
 
     it('does not move the height of a panel that published after the core panel', () => {
