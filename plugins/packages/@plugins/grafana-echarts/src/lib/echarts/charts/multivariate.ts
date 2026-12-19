@@ -32,6 +32,12 @@ import {
  * `modules/multivariate/parity.md`.
  */
 
+/**
+ * A hover on one row dims the other rows, so the row of the tooltip is clear.
+ * https://echarts.apache.org/en/option.html#series-radar.emphasis.focus
+ */
+const ROW_FOCUS = { focus: 'self' } as const;
+
 /** Radar render: one indicator for each number field, one polygon for each visible row. */
 function buildRadarOption(
   ctx: ChartContext,
@@ -80,6 +86,7 @@ function buildRadarOption(
         ...(areaStyle ? { areaStyle } : {}),
         ...(lineStyle ? { lineStyle } : {}),
         ...symbol,
+        emphasis: ROW_FOCUS,
         // The series canvas layer (`zLevel.series` of the panel), as for parallel. The canvas tests read it.
         zlevel: options.zLevel?.series,
       },
@@ -141,6 +148,7 @@ function buildParallelOption(ctx: ChartContext, isGrafanaLegend: boolean): EChar
         })),
         ...(smooth ? { smooth: true } : {}),
         ...(lineStyle ? { lineStyle } : {}),
+        emphasis: ROW_FOCUS,
         // Place the series on its own canvas layer (see the panel's
         // `zLevel.series`), matching the other families so layered canvas capture
         // can isolate it (also what the canvas tests read).
@@ -208,6 +216,13 @@ export const multivariateChartModule: ChartModule = {
     // Radar is the family default: an unset/`'Auto'` seriesType resolves to radar
     // upstream (see `resolveAutoSeriesType`), so anything not `parallel` is radar.
     return buildRadarOption(ctx, isGrafanaLegend, plotWidth, plotHeight);
+  },
+
+  /** The visible row with the name of the legend row. The series focus (`ROW_FOCUS`) dims the other rows. */
+  getLegendHighlightTargets(ctx, label) {
+    const visible = multivariateModel(ctx)?.items.filter((item) => !item.hidden) ?? [];
+    const dataIndex = visible.findIndex((item) => item.name === label);
+    return dataIndex < 0 ? [] : [{ dataIndex: [dataIndex] }];
   },
 
   buildLegendItems(ctx) {
