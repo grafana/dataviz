@@ -2,11 +2,14 @@ import {
   axisLabelYs,
   cellHeights,
   cellRects,
+  colorScaleHandles,
   denseCellsFrame,
+  dragLowHandle,
   heatmapCanvasOptions,
   largestCell,
   leRowsFrame,
   manyLeRowsFrame,
+  matrixFrame,
   oneFieldFrames,
   renderHeatmap,
   sparseCellsFrame,
@@ -16,6 +19,7 @@ import { DataFrameType, FieldType, toDataFrame } from '@grafana/data';
 import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { TooltipActionContext } from 'lib/components/tooltip/tooltipActionContext';
+import { getCoreHeatmapColors } from 'lib/echarts/options/constants';
 import React from 'react';
 import { getChart, readCanvasLayer, SERIES_LAYER_SELECTOR } from 'test/canvas';
 import { getComponent, waitForFinished } from 'test/panel';
@@ -180,6 +184,66 @@ describe('heatmap colors', () => {
     const wide = new Set(await fills({ min: 0, max: 1000 }));
     const data = new Set(await fills());
     expect(wide.size).toBeLessThan(data.size);
+  });
+});
+
+describe('heatmap color scale handles', () => {
+  const CLEAR = 'rgba(0, 0, 0, 0)';
+  const layouts = { binned: leRowsFrame, matrix: matrixFrame };
+  const cases: Array<[keyof typeof layouts, string, Partial<PanelOptions>]> = [
+    ['binned', 'a gradient', {}],
+    ['binned', 'a core scheme', { heatmapColorScheme: 'Oranges', color: { steps: 4 } }],
+    [
+      'binned',
+      'a core scheme at the bottom',
+      { heatmapColorScheme: 'Turbo', heatmapColorScale: { placement: 'bottom' } },
+    ],
+    ['binned', 'opacity mode', { heatmapColorScheme: 'Oranges', color: { mode: 'opacity' } }],
+    ['matrix', 'a gradient', {}],
+    ['matrix', 'a core scheme', { heatmapColorScheme: 'Oranges' }],
+  ];
+
+  it.each(cases)('a drag hides the cells out of the range in the %s layout: %s', async (heatmapLayout, _, options) => {
+    const chart = await renderTooltipPanel({
+      frames: [layouts[heatmapLayout]],
+      seriesType: 'heatmap',
+      family: 'heatmap',
+      options: heatmapCanvasOptions({ heatmapLayout, ...options }),
+    });
+    const [{ data }] = chart.getOption().series as Array<{ data: number[][] }>;
+    const values = data.map((cell) => cell[cell.length - 1]);
+    const fills = () =>
+      cellRects(readCanvasLayer(chart.getDom(), SERIES_LAYER_SELECTOR))
+        .map((cell) => cell.fillStyle)
+        .filter((fill) => fill !== CLEAR);
+    const before = fills();
+    const middle = (Math.min(...values) + Math.max(...values)) / 2;
+    expect(colorScaleHandles(chart)).toHaveLength(2);
+    expect(before).toHaveLength(values.length);
+
+    await dragLowHandle(chart, 0.5);
+    expect(fills()).toEqual(before.filter((_fill, index) => values[index] >= middle));
+    expect(fills().length).toBeLessThan(before.length);
+  });
+
+  it('draws the bar and the cells of a core scheme in the colors of its steps only', async () => {
+    const chart = await renderTooltipPanel({
+      frames: [leRowsFrame],
+      seriesType: 'heatmap',
+      family: 'heatmap',
+      options: heatmapCanvasOptions({ heatmapColorScheme: 'Turbo', color: { steps: 4 } }),
+    });
+    const opaque = (color: string) => color.replace(/\s/g, '').replace(/^rgb\((.*)\)$/, 'rgba($1,1)');
+    const steps = getCoreHeatmapColors('Turbo', true, 4).map(opaque);
+    const bar = chart
+      .getZr()
+      .storage.getDisplayList(true)
+      .find((el) => el.draggable && el.type === 'polygon');
+    const { colorStops } = bar?.style.fill as { colorStops: Array<{ offset: number; color: string }> };
+    expect(colorStops.length).toBeGreaterThan(50);
+    colorStops.forEach(({ offset, color }) => expect(opaque(color)).toBe(steps[Math.min(3, Math.floor(offset * 4))]));
+    const cells = cellRects(readCanvasLayer(chart.getDom(), SERIES_LAYER_SELECTOR)).map((cell) => cell.fillStyle);
+    expect(new Set(cells).size).toBe(4);
   });
 });
 

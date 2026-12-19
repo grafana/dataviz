@@ -30,18 +30,20 @@ const MAX_VALUE_GROUPS = 256;
  * https://echarts.apache.org/en/option.html#visualMap-continuous.range
  * https://echarts.apache.org/en/api.html#echartsInstance.getOption
  */
-function getSelectedRange(visualMap: VisualMapComponentOption, dom?: HTMLElement): [number, number] | undefined {
-  if ('pieces' in visualMap || visualMap.min == null || visualMap.max == null || !dom) {
+function getSelectedRange(visualMap: VisualMapComponentOption[], dom?: HTMLElement): [number, number] | undefined {
+  const scaleIndex = visualMap.length - 1;
+  const { min, max } = visualMap[scaleIndex];
+  if (min == null || max == null || !dom) {
     return undefined;
   }
   const maps: unknown = getInstanceByDom(dom)?.getOption().visualMap;
-  const map: unknown = Array.isArray(maps) ? maps[0] : undefined;
+  const map: unknown = Array.isArray(maps) ? maps[scaleIndex] : undefined;
   const range: unknown = typeof map === 'object' && map !== null && 'range' in map ? map.range : undefined;
   if (!Array.isArray(range)) {
     return undefined;
   }
   const [from, to] = [Number(range[0]), Number(range[1])];
-  const [noFrom, noTo] = [from <= visualMap.min, to >= visualMap.max];
+  const [noFrom, noTo] = [from <= min, to >= max];
   return noFrom && noTo ? undefined : [noFrom ? -Infinity : from, noTo ? Infinity : to];
 }
 
@@ -67,7 +69,7 @@ interface CellGroup extends HeatmapCellRects {
  */
 export function getLargeBinnedHeatmapSeries(
   data: BinnedHeatmapData,
-  visualMap: VisualMapComponentOption,
+  visualMap: VisualMapComponentOption[],
   tooltipCtx: BinnedHeatmapTooltipContext,
   zlevel?: number,
   cellGap = 0
