@@ -5068,6 +5068,12 @@
         "schema": { "enum": ["right", "bottom", "none"] }
       },
       {
+        "path": "heatmapColorScale.width",
+        "description": "The width of the color scale on the right, in pixels or in percent of the panel width.",
+        "tier": "default",
+        "schema": { "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "string" }] }
+      },
+      {
         "path": "legend.showLegend",
         "description": "Show the legend.",
         "tier": "default",

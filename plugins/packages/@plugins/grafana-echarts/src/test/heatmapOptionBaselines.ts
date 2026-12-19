@@ -90,6 +90,10 @@ export const HEATMAP_OPTION_BASELINES: Record<string, Record<Layout, Entry>> = {
       baseline: { frame: matrixFrame, options: { heatmapColorScale: { placement: 'bottom' } }, layer: 'default' },
     },
   },
+  'heatmapColorScale.width': {
+    binned: { none: 'heatmap-color-scale.integration.test.tsx checks the drawn column of a set width.' },
+    matrix: { none: 'heatmap-color-scale.integration.test.tsx checks the drawn column of a set width.' },
+  },
   'legend.showLegend': {
     binned: { baseline: { frame: leRowsFrame, options: legendHidden } },
     matrix: { baseline: { frame: matrixFrame, options: legendHidden } },

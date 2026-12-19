@@ -77,7 +77,10 @@ const KEY_CASES: Record<string, [core: Options, echarts: Options | typeof SAME]>
   'color.steps': [{ color: { steps: 8 } }, SAME],
   'color.reverse': [{ color: { reverse: true } }, SAME],
   cellValues: [{ cellValues: { unit: 'short', decimals: 1 } }, SAME],
-  legend: [{ legend: { show: true, placement: 'right' } }, { heatmapColorScale: { placement: 'right' } }],
+  legend: [
+    { legend: { show: true, placement: 'right', width: 220 } },
+    { heatmapColorScale: { placement: 'right', width: 220 } },
+  ],
   tooltip: [{ tooltip: { mode: 'multi', maxWidth: 300, maxHeight: 200 } }, SAME],
   'tooltip.yHistogram': [{ tooltip: { yHistogram: true } }, {}],
   'tooltip.showColorScale': [{ tooltip: { showColorScale: true } }, {}],

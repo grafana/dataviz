@@ -23,6 +23,7 @@ import {
 import {
   AxisPointerComponent,
   BrushComponent,
+  GraphicComponent,
   GridComponent,
   LegendComponent,
   MarkAreaComponent,
@@ -121,6 +122,7 @@ registerEChartsModules([
   SingleAxisComponent,
   VisualMapContinuousComponent, // heatmap color gradient
   VisualMapPiecewiseComponent, // heatmap color steps (core schemes)
+  GraphicComponent,
   MarkLineComponent, // threshold lines on cartesian series
   MarkAreaComponent, // threshold filled regions on cartesian series
   // Not here: `GeoComponent`. The geo panel registers it with its basemap (`lib/echarts/geo/basemap.ts`),

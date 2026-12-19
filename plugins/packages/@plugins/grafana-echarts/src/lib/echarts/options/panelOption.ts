@@ -5,7 +5,7 @@ import { partToWholeSeriesTypes } from 'editor/pie';
 import { panelTypeToAxis } from 'lib/echarts/axes/converters';
 import { isHierarchySeriesType, isMultivariateSeriesType, isRelationsSeriesType } from 'lib/echarts/charts/narrowing';
 import { resolveChartModule } from 'lib/echarts/charts/registry';
-import { type BaseOptionParts, type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
+import { type BaseOptionParts, type ChartContext, type ChartModule, type ResizeOption } from 'lib/echarts/charts/types';
 import { framesHaveTimeField } from 'lib/echarts/converters/frames';
 import { isHistogramPanel } from 'lib/echarts/converters/histogram';
 import { applyEditorModeDefaults } from 'lib/echarts/options/editorMode';
@@ -120,6 +120,14 @@ export function buildPanelSyncedTooltip(rawCtx: ChartContext): SyncedTooltip | u
     return undefined;
   }
   return chartModule.getSyncedTooltip(resolvePanelContext(rawCtx, NOOP_TOOLTIP_SINK));
+}
+
+export function buildPanelResizeOption(rawCtx: ChartContext): ResizeOption | undefined {
+  const chartModule = resolveChartModule(rawCtx.seriesType);
+  if (!chartModule?.getResizeOption) {
+    return undefined;
+  }
+  return chartModule.getResizeOption(resolvePanelContext(rawCtx, NOOP_TOOLTIP_SINK));
 }
 
 function resolvePanelContext(rawCtx: ChartContext, sink: TooltipSink): ChartContext {

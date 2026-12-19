@@ -66,7 +66,9 @@ const translateLegend = (legend: unknown) => {
     return {};
   }
   const shown = legend.placement === 'right' ? 'right' : 'bottom';
-  return { heatmapColorScale: { placement: legend.show ? shown : 'none' } };
+  const { width } = legend;
+  const hasWidth = (typeof width === 'number' && width > 0) || (typeof width === 'string' && width.trim() !== '');
+  return { heatmapColorScale: { placement: legend.show ? shown : 'none', ...(hasWidth && { width }) } };
 };
 
 /**

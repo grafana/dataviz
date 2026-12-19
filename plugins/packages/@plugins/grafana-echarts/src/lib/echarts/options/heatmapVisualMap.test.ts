@@ -4,6 +4,7 @@ import { COLOR_SCHEMES, CORE_HEATMAP_SCHEMES, getCoreHeatmapColors } from './con
 import {
   getHeatmapColorAt,
   getHeatmapColorGroup,
+  getHeatmapColorScale,
   getHeatmapVisualMap,
   type HeatmapVisualMapParams,
 } from './heatmapVisualMap';
@@ -61,7 +62,8 @@ describe('getHeatmapVisualMap', () => {
   it('gives one piece of the same width for each step of a core scheme, highest value first', () => {
     const map = visualMap({ scheme: 'Oranges', color: { steps: 4 } });
     const colors = getCoreHeatmapColors('Oranges', true, 4);
-    expect(map).toMatchObject({ type: 'piecewise', text: ['8', '0'], selectedMode: false });
+    expect(map).toMatchObject({ type: 'piecewise', showLabel: false, selectedMode: false });
+    expect(map).not.toHaveProperty('text');
     // `toEqual`: the end pieces must have no outer limit, or a value at the end of the range gets no color.
     expect('pieces' in map && map.pieces).toEqual([
       { gte: 6, color: colors[3] },
@@ -73,7 +75,7 @@ describe('getHeatmapVisualMap', () => {
 
   it('gives the pieces lowest value first for the bottom placement', () => {
     const map = visualMap({ scheme: 'Oranges', color: { steps: 2 }, placement: 'bottom' });
-    expect(map).toMatchObject({ pieces: [{ lt: 4 }, { gte: 4 }], text: ['8', '0'], orient: 'horizontal' });
+    expect(map).toMatchObject({ pieces: [{ lt: 4 }, { gte: 4 }], orient: 'horizontal' });
   });
 
   it('uses the fixed color range and the theme', () => {
@@ -98,6 +100,85 @@ describe('getHeatmapVisualMap', () => {
 
   it('keeps opacity mode continuous for a core scheme', () => {
     expect(visualMap({ scheme: 'Oranges', color: { mode: 'opacity' } }).type).toBe('continuous');
+  });
+});
+
+describe('getHeatmapColorScale', () => {
+  const plot = { plotWidth: 762, plotHeight: 322 };
+  const scale = (params: Partial<HeatmapVisualMapParams>) =>
+    getHeatmapColorScale({
+      valueMin: 0,
+      valueMax: 8,
+      dimension: 2,
+      theme: dark,
+      seriesIndex: 0,
+      formatDisplayValue,
+      ...plot,
+      ...params,
+    });
+
+  it('draws the steps of a core scheme as one bar of the core size, with the steps 1 px over each other', () => {
+    expect(scale({ scheme: 'Oranges', color: { steps: 4 } }).visualMap).toMatchObject({
+      orient: 'vertical',
+      right: 41 - 8 - 9,
+      top: 'middle',
+      padding: 0,
+      itemWidth: 9,
+      itemHeight: (280 + 3) / 4,
+      itemGap: -1,
+    });
+    expect(scale({ scheme: 'Oranges', color: { steps: 4 }, placement: 'bottom' }).visualMap).toMatchObject({
+      orient: 'horizontal',
+      left: 25,
+      bottom: 26,
+      itemWidth: (300 + 3) / 4,
+      itemHeight: 9,
+      itemGap: -1,
+    });
+  });
+
+  it.each([0, 0.5, 280])('keeps the steps in order and the bar length for a bar of %d px', (length) => {
+    const { visualMap } = scale({ scheme: 'Oranges', plotHeight: length + 20 });
+    const steps = 'pieces' in visualMap ? (visualMap.pieces?.length ?? 0) : 0;
+    const item = Number(visualMap.itemHeight);
+    const gap = Number('itemGap' in visualMap && visualMap.itemGap);
+    expect(item + gap).toBeGreaterThanOrEqual(0);
+    expect(steps * item + (steps - 1) * gap).toBeCloseTo(length, 6);
+  });
+
+  it('places a continuous bar so that its handles stay in the color scale space', () => {
+    const vertical = scale({ scheme: 'blues' }).visualMap;
+    const horizontal = scale({ scheme: 'blues', placement: 'bottom' }).visualMap;
+    expect(vertical).toMatchObject({ right: 41 - 8 - 9 - 1.9, top: 'middle', itemWidth: 9, itemHeight: 280 });
+    expect(horizontal).toMatchObject({ left: 25 - 2.3, bottom: 26 - 1.9, itemWidth: 9, itemHeight: 300 });
+  });
+
+  it('hides the value labels of the handles and of the hover marker: the labels of the scale show the values', () => {
+    const { visualMap } = scale({ scheme: 'blues' });
+    const formatter = 'formatter' in visualMap ? visualMap.formatter : undefined;
+    expect(typeof formatter === 'function' && formatter(4, 4)).toBe('');
+  });
+
+  it('gives the labels and the space of the color scale', () => {
+    expect(scale({ scheme: 'Oranges' })).toMatchObject({ right: 41, bottom: 0, labels: { type: 'group' } });
+    expect(scale({ scheme: 'Oranges', placement: 'bottom' })).toMatchObject({ right: 0, bottom: 45 });
+    expect(scale({ scheme: 'Oranges', width: 120 })).toMatchObject({ right: 120, visualMap: { right: 120 - 17 } });
+  });
+
+  it('gives no labels, no space and no bar size when the color scale is hidden', () => {
+    const hidden = scale({ scheme: 'Oranges', placement: 'none' });
+    expect(hidden).toMatchObject({ right: 0, bottom: 0, visualMap: { show: false } });
+    expect(hidden.labels).toBeUndefined();
+    expect(hidden.visualMap).not.toHaveProperty('itemHeight');
+  });
+
+  it('labels the fixed color range', () => {
+    const { labels } = scale({ scheme: 'Oranges', color: { min: 10, max: 20 } });
+    const children = (labels && 'children' in labels && labels.children) || [];
+    const texts = children.map((child) =>
+      'style' in child && child.style && 'text' in child.style ? child.style.text : ''
+    );
+    expect([texts[0], texts[texts.length - 1]]).toEqual(['10', '20']);
   });
 });
 

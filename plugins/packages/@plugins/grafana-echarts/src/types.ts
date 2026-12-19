@@ -69,6 +69,7 @@ import {
 } from 'editor/types';
 import {
   type HeatmapColorScalePlacement,
+  type HeatmapColorScaleWidth,
   type HeatmapColorScheme,
   type HeatmapLayout,
 } from 'lib/echarts/options/types';
@@ -221,8 +222,8 @@ export interface PanelOptions
    */
   heatmapLayout?: HeatmapLayout;
 
-  /** Placement of the heatmap color scale (ECharts `visualMap`). */
-  heatmapColorScale?: { placement: HeatmapColorScalePlacement };
+  /** Placement and width of the heatmap color scale (ECharts `visualMap`). */
+  heatmapColorScale?: { placement: HeatmapColorScalePlacement; width?: HeatmapColorScaleWidth };
 
   /** Heatmap: bin raw time series into buckets (core's "Calculate from data"). */
   calculate?: CoreHeatmapOptions['calculate'];
