@@ -1,6 +1,7 @@
 import { type DataFrame, DataFrameType, FieldType, toDataFrame } from '@grafana/data';
 import { HEATMAP_LARGE_THRESHOLD } from 'lib/echarts/options/constants';
-import { act } from '@testing-library/react';
+import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
+import { act, screen } from '@testing-library/react';
 import { readCanvasLayer, SERIES_LAYER_SELECTOR } from 'test/canvas';
 import { type CellRect, cellRects, heatmapCanvasOptions, renderHeatmap } from 'test/heatmapCanvas';
 import { defaultTimeRange } from 'test/panel';
@@ -150,6 +151,28 @@ describe('binned heatmap in large mode', () => {
 
   // The handles of a continuous color scale select a value range, and ECharts hides each series item that has
   // a value out of the range. One item of the large mode is a group of cells that can have different values.
+  it('shows the histogram of the column of the cell below the pointer', async () => {
+    const chart = await renderTooltipPanel({
+      frames: [cellsFrame()],
+      seriesType: 'heatmap',
+      family: 'heatmap',
+      options: { tooltip: { mode: TooltipDisplayMode.Single, sort: SortOrder.None, yHistogram: true } },
+    });
+    for (const [column, row] of [
+      [10, 7],
+      [11, 5],
+    ]) {
+      const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [START + (column + 0.5) * STEP, row + 0.5]);
+      await dispatch(chart, 'mousemove', x, y);
+      const [bars, active] = Array.from(screen.getByTestId('tooltip-histogram').querySelectorAll('path'), (path) =>
+        Array.from(path.getAttribute('d')!.matchAll(/v-(\d+)/g), ([, height]) => Number(height))
+      );
+      const heights = Array.from({ length: ROWS }, (_, i) => Math.round((64 * countOf(column, i)) / 7));
+      expect(active).toEqual([heights[row]]);
+      expect(bars).toEqual(heights.filter((_, i) => i !== row));
+    }
+  });
+
   it('hides only the cells out of the range of the color scale when a handle divides a color group', async () => {
     // Values 0 to 1,000: more than 256 values, so a group is one of 256 color levels. The values 98 to 101
     // have one level, and the cell with 98 is the first cell of the group.

@@ -123,6 +123,17 @@ function binnedHeatmapTooltip(data: BinnedHeatmapData, ctx: BinnedHeatmapTooltip
     coordinate: { type: data.xIsTime ? 'time' : 'number', value: x },
   });
 
+  const { colorScale: scale } = ctx;
+  const colorScale = scale && {
+    gradient: scale.gradient,
+    min: formatEChartsValue(scale.min, ctx.formatValue),
+    max: formatEChartsValue(scale.max, ctx.formatValue),
+  };
+  const markerPosition = (value: unknown): number | undefined =>
+    scale && typeof value === 'number' && Number.isFinite(value)
+      ? Math.min(1, Math.max(0, (value - scale.min) / (scale.max - scale.min)))
+      : undefined;
+
   const produce = (params: TopLevelFormatterParams): TooltipModel => {
     const param = Array.isArray(params) ? params[0] : params;
     const tuple = Array.isArray(param?.value) ? param.value : [];
@@ -153,6 +164,7 @@ function binnedHeatmapTooltip(data: BinnedHeatmapData, ctx: BinnedHeatmapTooltip
     ];
     // All mode: the rows of the column. As in core, the pinned tooltip has the rows of the cell.
     const hoveredColumn = ctx.allBuckets && cell ? columnRows(columnOf(cell.xStart), cell, color) : undefined;
+    const histogram = ctx.showHistogram && cell ? data.columns?.get(cell.field)?.(cell.rowIndex) : undefined;
 
     // Time-style header: the x (time/value) goes in `value`, matching core's
     // heatmap tooltip composition.
@@ -160,6 +172,8 @@ function binnedHeatmapTooltip(data: BinnedHeatmapData, ctx: BinnedHeatmapTooltip
       header: header(headerX),
       rows: hoveredColumn ?? cellRows,
       ...(hoveredColumn && { pinnedRows: cellRows }),
+      ...(histogram && { histogram }),
+      ...(colorScale && { colorScale: { ...colorScale, position: markerPosition(value) } }),
       source,
     };
   };

@@ -81,6 +81,23 @@ describe('EChartsTooltip', () => {
     expect(screen.getByText('42')).toBeInTheDocument();
   });
 
+  it.each([false, true])('shows the histogram and the color scale under the rows, pinned: %s', (pinned) => {
+    const colorScale = { gradient: 'linear-gradient(90deg, red, blue)', min: '1 ms', max: '9 ms', position: 0.25 };
+    renderTooltip(state({ model: model({ histogram: { counts: [1, 2], active: 1 }, colorScale }), pinned }));
+
+    const histogram = screen.getByTestId('tooltip-histogram');
+    const scale = screen.getByTestId('tooltip-color-scale');
+    expect(screen.getByText('42').compareDocumentPosition(histogram)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(histogram.compareDocumentPosition(scale)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(scale).toHaveTextContent('1 ms9 ms');
+    expect(scale.querySelector('[style*="left"]')).toHaveStyle({ left: '25%' });
+  });
+
+  it('shows the color scale with no marker for a cell with no value', () => {
+    renderTooltip(state({ model: model({ colorScale: { gradient: 'none', min: '1', max: '9' } }) }));
+    expect(screen.getByTestId('tooltip-color-scale').querySelector('[style*="left"]')).toBeNull();
+  });
+
   it('shows data links in the footer only when pinned', () => {
     const source = { field: fieldWithLinks(), rowIndex: 0 };
 

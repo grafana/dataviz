@@ -119,6 +119,38 @@ test.describe('dense cells', () => {
   });
 });
 
+test.describe('tooltip options', () => {
+  test('the switches of the panel editor add the histogram and the color scale to the tooltip', async ({
+    gotoPanelEditPage,
+    readProvisionedDashboard,
+    selectors,
+    page,
+  }) => {
+    const dashboard = await readProvisionedDashboard({ fileName: DENSE_CELLS });
+    const panelEditPage = await gotoPanelEditPage({ dashboard, id: DENSE_CELLS_PANEL });
+    const panel = panelEditPage.panel.locator;
+    const tooltip = panelEditPage.getByGrafanaSelector(selectors.components.Panels.Visualization.Tooltip.Wrapper);
+    const histogram = tooltip.getByTestId('tooltip-histogram');
+    const colorScale = tooltip.getByTestId('tooltip-color-scale');
+    const hover = async () => {
+      await expect.poll(() => huePixels(panel)).toBeGreaterThan(MIN_CELL_PIXELS);
+      const box = (await panel.locator('canvas').first().boundingBox())!;
+      await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5, { steps: 3 });
+      await expect(tooltip).toContainText('00:10:00');
+    };
+    await hover();
+    await expect(histogram).toBeHidden();
+    await expect(colorScale).toBeHidden();
+
+    const options = panelEditPage.getCustomOptions('Tooltip');
+    await options.getSwitch('Show histogram (Y axis)').check();
+    await options.getSwitch('Show color scale').check();
+    await hover();
+    await expect(histogram).toBeVisible();
+    await expect(colorScale).toBeVisible();
+  });
+});
+
 test.describe('exemplars', () => {
   test('a hover on a marker shows the exemplar, and a click pins the tooltip with its trace link', async ({
     gotoPanelEditPage,
