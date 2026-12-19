@@ -104,7 +104,7 @@ export function buildPanelChartOption(
   return {
     ...echartOption,
     ...(previewSeries ? { series: previewSeries } : {}),
-    tooltip: isPreview ? { show: false } : (chartModule.getTooltipOption?.(ctx) ?? tooltipOption),
+    tooltip: isPreview ? { show: false } : (chartModule.getTooltipOption?.(ctx, tooltipPointerTime) ?? tooltipOption),
     // Animation is opt-in and off by default for every family — density thresholds
     // were tried and could not fire early enough to help. See `resolveAnimation`.
     animation: isPreview ? false : resolveAnimation(ctx.options),

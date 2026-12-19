@@ -98,24 +98,39 @@ function buildLaneRows(
 
 /**
  * The "All" tooltip of the timeline, as core's `StateTimelineTooltip` in Multi mode:
- * the hovered time in the header, then one row per lane with the state at that time.
- * A lane with no state there (a gap) has no row. The `axis` trigger gives the hovered
- * time in `axisValue`, but only the bar nearest to it, so each lane is searched here.
+ * the start of the hovered state in the header, then one row per lane with the state
+ * at that time. A lane with no state there (a gap) has no row. The `axis` trigger
+ * gives only the start of the nearest bar in `axisValue`, so the pointer time is used
+ * when it is available. Status history uses the nearest sample time for the header
+ * and the rows, as core's Samples mode.
  * https://echarts.apache.org/en/option.html#tooltip.formatter
  */
 export function buildTimelineMultiTooltipModel(
   model: TimelineModel,
   ctx: TimelineTooltipContext,
-  cellWidth?: number
+  cellWidth?: number,
+  pointerTime?: () => number | null
 ): (params: TopLevelFormatterParams) => TooltipModel {
   return (params) => {
     const param = Array.isArray(params) ? params[0] : params;
-    const time = param && 'axisValue' in param ? Number(param.axisValue) : NaN;
-    if (Number.isNaN(time)) {
+    const axisTime = param && 'axisValue' in param ? Number(param.axisValue) : NaN;
+    const pointer = pointerTime?.();
+    const time = typeof pointer === 'number' && Number.isFinite(pointer) ? pointer : axisTime;
+    if (!Number.isFinite(time)) {
       return { header: { label: '', value: '' }, rows: [] };
     }
-    const rows = buildLaneRows(model, (lane) => findTimelineSegment(lane, time, cellWidth));
-    return { header: timeHeader(time, ctx.timeZone), rows };
+    if (cellWidth != null) {
+      const sampleTime = findNearestSampleTime(model, time, model.sampleInterval ?? cellWidth);
+      const rows =
+        sampleTime == null
+          ? []
+          : buildLaneRows(model, (lane) => findTimelineSegment(lane, sampleTime, SAMPLE_TIME_ONLY));
+      return { header: timeHeader(sampleTime ?? time, ctx.timeZone), rows };
+    }
+    const rows = buildLaneRows(model, (lane) => findTimelineSegment(lane, time));
+    // Core takes the header from the first series with a state at the hovered time.
+    const headerTime = model.lanes.map((lane) => findTimelineSegment(lane, time)).find(Boolean)?.start ?? time;
+    return { header: timeHeader(headerTime, ctx.timeZone), rows };
   };
 }
 
@@ -128,11 +143,18 @@ function findStateInRange({ segments }: TimelineLane, time: number, rangeEnd: nu
   return started && (time < started.end || started.end >= rangeEnd) ? started : undefined;
 }
 
-/** The sample time nearest to `time` in all the lanes, at most half a `sampleInterval` away. */
-function findNearestSampleTime({ lanes, sampleInterval }: TimelineModel, time: number): number | undefined {
+/** The sample time nearest to `time` in all the lanes, at most half a cell away. */
+function findNearestSampleTime(
+  { lanes, sampleInterval }: TimelineModel,
+  time: number,
+  cellWidth = sampleInterval
+): number | undefined {
+  if (cellWidth == null) {
+    return undefined;
+  }
   let nearest: number | undefined;
   for (const lane of lanes) {
-    const start = findTimelineSegment(lane, time, sampleInterval)?.start;
+    const start = findTimelineSegment(lane, time, cellWidth)?.start;
     if (start != null && (nearest == null || Math.abs(start - time) < Math.abs(nearest - time))) {
       nearest = start;
     }

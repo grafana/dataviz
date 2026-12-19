@@ -102,18 +102,36 @@ describe('findTimelineSegment', () => {
 });
 
 describe('buildTimelineMultiTooltipModel', () => {
-  it('lists the state of each lane at the hovered time', () => {
-    const model = buildTimelineMultiTooltipModel(multiModel, { timeZone: 'utc' })(at(16));
-    expect(model.header).toEqual({ label: '', value: '1970-01-01 00:00:00', coordinate: { type: 'time', value: 16 } });
+  it('lists the state of each lane at the pointer time, with the first state start in the header', () => {
+    const model = buildTimelineMultiTooltipModel(multiModel, { timeZone: 'utc' }, undefined, () => 16)(at(20));
+    expect(model.header).toEqual({ label: '', value: '1970-01-01 00:00:00', coordinate: { type: 'time', value: 10 } });
     expect(model.rows).toEqual([
       { color: 'red', label: 'A', value: 'ERR', source: { field, rowIndex: 1 } },
       { color: 'green', label: 'B', value: 'OK', source: { field, rowIndex: 0 } },
     ]);
   });
 
+  it('falls back to the axis time when the pointer is outside the plot', () => {
+    const model = buildTimelineMultiTooltipModel(multiModel, { timeZone: 'utc' }, undefined, () => null)(at(16));
+    expect(model.header.coordinate?.value).toBe(10);
+    expect(model.rows.map((row) => row.label)).toEqual(['A', 'B']);
+  });
+
   it('has no row for a lane with no state at that time', () => {
     const model = buildTimelineMultiTooltipModel(multiModel, { timeZone: 'utc' })(at(5));
     expect(model.rows.map((row) => row.label)).toEqual(['A']);
+  });
+
+  it('uses the nearest sample cell and that sample time when pointer times are samples', () => {
+    const samples = (...times: number[]) => times.map((time, i) => seg(time, time, time === 20 ? 'ERR' : 'OK', i));
+    const sampleModel: TimelineModel = {
+      lanes: [lane('A', samples(10, 20, 30)), lane('B', samples(10, 30, 40))],
+      legendItems: [],
+      sampleInterval: 10,
+    };
+    const model = buildTimelineMultiTooltipModel(sampleModel, { timeZone: 'utc' }, 10, () => 21)(at(30));
+    expect(model.header.coordinate?.value).toBe(20);
+    expect(model.rows).toEqual([{ color: 'red', label: 'A', value: 'ERR', source: { field, rowIndex: 1 } }]);
   });
 });
 

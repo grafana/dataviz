@@ -114,7 +114,7 @@ export const timelineChartModule: ChartModule = {
   // "All" uses the `axis` trigger, which gives the hovered time; each lane is then
   // searched for its state at that time. Single and Hidden use the panel tooltip.
   // https://echarts.apache.org/en/option.html#tooltip.trigger
-  getTooltipOption(ctx) {
+  getTooltipOption(ctx, tooltipPointerTime) {
     const { model } = prepare(ctx);
     if (ctx.options.tooltip?.mode !== TooltipDisplayMode.Multi || !model) {
       return undefined;
@@ -123,7 +123,7 @@ export const timelineChartModule: ChartModule = {
       timelineMode(ctx) === 'samples'
         ? getSampleCellWidth(model, resolveTimelineOptions(ctx.options).colWidth)
         : undefined;
-    const produce = buildTimelineMultiTooltipModel(model, { timeZone: ctx.timeZone }, cellWidth);
+    const produce = buildTimelineMultiTooltipModel(model, { timeZone: ctx.timeZone }, cellWidth, tooltipPointerTime);
     return getSilentTooltipOption('axis', TooltipDisplayMode.Multi, produce, ctx.tooltipSink ?? NOOP_TOOLTIP_SINK);
   },
 

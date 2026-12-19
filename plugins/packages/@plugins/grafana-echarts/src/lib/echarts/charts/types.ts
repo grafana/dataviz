@@ -576,7 +576,7 @@ export interface ChartModule {
    * The timeline family sets it for the "All" mode, which needs one row per lane at the hovered time.
    * https://echarts.apache.org/en/option.html#tooltip
    */
-  getTooltipOption?(ctx: ChartContext): TooltipOption | undefined;
+  getTooltipOption?(ctx: ChartContext, tooltipPointerTime?: () => number | null): TooltipOption | undefined;
 
   /**
    * The tooltip at the time of another panel, for the shared crosshair and shared tooltip of the dashboard (see
