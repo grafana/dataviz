@@ -357,12 +357,14 @@ export interface ChartNotice {
  * entry when the series focus already reaches the other marks.
  * https://echarts.apache.org/en/api.html#action.highlight
  */
-export interface LegendHighlightTarget {
-  /** `'node'` / `'edge'` for graph-like series; omit for single-table series. */
-  dataType?: 'node' | 'edge';
-  /** Rows within that table. Batched, since ECharts accepts an array. */
-  dataIndex: number[];
-}
+export type LegendHighlightTarget =
+  | {
+      /** `'node'` / `'edge'` for graph-like series; omit for single-table series. */
+      dataType?: 'node' | 'edge';
+      /** Rows within that table. Batched, since ECharts accepts an array. */
+      dataIndex: number[];
+    }
+  | { seriesName: string };
 
 /**
  * How the panel's own zoom buttons reach a family's view — see `ChartZoomControls`.

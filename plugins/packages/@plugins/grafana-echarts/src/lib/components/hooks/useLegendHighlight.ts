@@ -1,8 +1,13 @@
-import { DataHoverClearEvent, DataHoverEvent, type EventBus } from '@grafana/data';
-import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
+import { type DataHoverClearEvent, type DataHoverEvent, type EventBus } from '@grafana/data';
+import { DashboardCursorSync } from '@grafana/schema';
+import { usePanelContext } from '@grafana/ui';
+import { type ChartContext, type ChartModule, type LegendHighlightTarget } from 'lib/echarts/charts/types';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { revealEdgeLabelsForLegend } from 'lib/echarts/relations/edgeLabels/reveal';
+import { subscribeToSeriesHover } from 'lib/grafana/seriesHover';
 import { type RefObject, useCallback, useEffect, useRef } from 'react';
+
+const toQuery = (target: LegendHighlightTarget) => ('seriesName' in target ? target : { seriesIndex: 0, ...target });
 
 /**
  * Emphasise a legend row's marks in the chart while the cursor is on that row.
@@ -16,10 +21,8 @@ import { type RefObject, useCallback, useEffect, useRef } from 'react';
  * only channel a legend hover actually reaches the panel through — which is also
  * how core wires legend-to-viz hover sync.
  *
- * No filtering by event origin: an unrecognised `dataId` resolves to no targets,
- * so a hover published by another panel is inert unless it happens to name one of
- * this chart's own marks — which is exactly the cross-panel behaviour the shared
- * bus exists for.
+ * A `dataId` hover of another panel emphasises the marks of that name too, when the
+ * dashboard shares the crosshair (see {@link subscribeToSeriesHover}).
  *
  * Which marks light up is the chart family's business — a relations row means
  * "this node", and its adjacency focus brings in its links — so the targets come from
@@ -39,19 +42,25 @@ export function useLegendHighlight(
 ): void {
   // What is currently emphasised, so the same payload can be reverted rather than
   // recomputed — the data may have changed underneath since it was applied.
-  const activeRef = useRef<Array<{ dataType?: string; dataIndex: number[] }>>([]);
+  const activeRef = useRef<{ label: string; targets: LegendHighlightTarget[] } | null>(null);
+  const { sync } = usePanelContext();
+  const syncRef = useRef(sync);
+  useEffect(() => {
+    syncRef.current = sync;
+  });
 
   const clear = useCallback(() => {
     const chart = chartRef.current;
+    const targets = activeRef.current?.targets ?? [];
     if (chart != null && !chart.isDisposed()) {
-      for (const target of activeRef.current) {
-        chart.dispatchAction({ type: 'downplay', seriesIndex: 0, ...target });
+      for (const target of targets) {
+        chart.dispatchAction({ type: 'downplay', ...toQuery(target) });
       }
-      if (activeRef.current.length > 0) {
+      if (targets.length > 0) {
         revealEdgeLabelsForLegend(chart.getZr(), null);
       }
     }
-    activeRef.current = [];
+    activeRef.current = null;
   }, [chartRef]);
 
   const resolve = useCallback(
@@ -64,18 +73,18 @@ export function useLegendHighlight(
       clear();
       const targets = chartModule.getLegendHighlightTargets?.(chartContext, label) ?? [];
       for (const target of targets) {
-        chart.dispatchAction({ type: 'highlight', seriesIndex: 0, ...target });
+        chart.dispatchAction({ type: 'highlight', ...toQuery(target) });
       }
       // Show the hidden relations edge values of the first mark, as a hover on it does. Other charts have none.
       const [first] = targets;
-      if (first != null) {
+      if (first != null && 'dataIndex' in first) {
         revealEdgeLabelsForLegend(chart.getZr(), {
           seriesIndex: 0,
           dataType: first.dataType,
           dataIndex: first.dataIndex[0],
         });
       }
-      activeRef.current = targets;
+      activeRef.current = { label, targets };
     },
     [chartRef, chartModule, chartContext, clear]
   );
@@ -85,6 +94,10 @@ export function useLegendHighlight(
   const resolveRef = useRef(resolve);
   useEffect(() => {
     resolveRef.current = resolve;
+    const active = activeRef.current;
+    if (active?.targets.some((target) => 'seriesName' in target)) {
+      resolve(active.label);
+    }
   }, [resolve]);
 
   const supported = enabled && chartModule.getLegendHighlightTargets != null;
@@ -93,16 +106,12 @@ export function useLegendHighlight(
     if (!supported) {
       return;
     }
-    const hover = eventBus.subscribe(DataHoverEvent, (event) => {
-      const label = event.payload?.dataId;
-      if (label != null) {
-        resolveRef.current(label);
-      }
+    const unsubscribe = subscribeToSeriesHover(eventBus, () => syncRef.current?.() ?? DashboardCursorSync.Off, {
+      hover: (label) => resolveRef.current(label),
+      clear,
     });
-    const cleared = eventBus.subscribe(DataHoverClearEvent, () => clear());
     return () => {
-      hover.unsubscribe();
-      cleared.unsubscribe();
+      unsubscribe();
       clear();
     };
   }, [supported, eventBus, clear]);

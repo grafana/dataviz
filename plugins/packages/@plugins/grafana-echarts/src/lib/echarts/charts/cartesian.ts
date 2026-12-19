@@ -1,7 +1,7 @@
 import { getDuplicateFieldIssue, getFieldShapeIssue, getTextNumberIssue } from './dataShape';
 import { type Field } from '@grafana/data';
 import { BarAlignment, StackingMode } from '@grafana/schema';
-import { type BarSeriesOption, type MarkLineComponentOption } from 'echarts';
+import { type BarSeriesOption, type LineSeriesOption, type MarkLineComponentOption } from 'echarts';
 import {
   type CartesianAxisOption,
   type XAXisOption,
@@ -58,6 +58,7 @@ import {
   getCartesianAxisStyle,
   getTimeAxisBounds,
   getXTickRotate,
+  HOVER_POINT_EMPHASIS,
   mergeAxisStyle,
 } from 'lib/echarts/options/cartesian';
 import { DEFAULT_CHART_LEGEND, resolveEChartsLegend } from 'lib/echarts/options/legend';
@@ -98,6 +99,12 @@ import {
   type EChartMultiValueCartesianSeriesOption,
 } from './types';
 import { buildHistogramChartOption, buildHistogramLegendItems, getHistogramDataIssue } from './histogram';
+
+const BOLDER_LINE: LineSeriesOption['emphasis'] = { lineStyle: { width: 'bolder' } };
+
+function withLineEmphasis<T extends { type?: string }>(series: T, emphasis: LineSeriesOption['emphasis']): T {
+  return series.type === 'line' ? { ...series, emphasis } : series;
+}
 
 // Cartesian family (Groups 1-2). The x-axis mode follows the data, not the
 // series type: time frames render on a `time` axis, while Numeric frames with no
@@ -153,7 +160,7 @@ function buildTimeOption(
   const indexedSeries = cartSeries.map((cartesian, i) => {
     const axis = alignmentAxes.findIndex(({ seriesIndexes }) => seriesIndexes.includes(i));
     return {
-      ...cartesian,
+      ...withLineEmphasis(cartesian, { ...HOVER_POINT_EMPHASIS, ...BOLDER_LINE }),
       yAxisIndex: axes.seriesYAxisIndex[i] ?? 0,
       ...(axis < 0 ? {} : isCenter(axis) ? { xAxisIndex: axis + 1 } : alignmentBar(axis)),
     };
@@ -262,7 +269,7 @@ function buildCategoryOption(
   const baseSeries = categoryData.series;
   const seriesArray = Array.isArray(baseSeries) ? baseSeries : baseSeries ? [baseSeries] : [];
   const indexedSeries = seriesArray.map((cartesian, i) => ({
-    ...cartesian,
+    ...withLineEmphasis(cartesian, BOLDER_LINE),
     ...(horizontal
       ? { xAxisIndex: axes.seriesYAxisIndex[i] ?? 0, yAxisIndex: 0 }
       : { yAxisIndex: axes.seriesYAxisIndex[i] ?? 0 }),
@@ -595,6 +602,18 @@ function attachThresholdMarks<T extends object>(
   return result;
 }
 
+const drawnLegendLabels = new WeakMap<ChartContext, Set<string>>();
+
+function getDrawnLegendLabels(ctx: ChartContext): Set<string> {
+  let labels = drawnLegendLabels.get(ctx);
+  if (!labels) {
+    const items = cartesianChartModule.buildLegendItems(ctx, []);
+    labels = new Set(items.filter(({ disabled }) => !disabled).map(({ label }) => label));
+    drawnLegendLabels.set(ctx, labels);
+  }
+  return labels;
+}
+
 export const cartesianChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
   sharedCategoryAxis: true,
@@ -751,6 +770,10 @@ export const cartesianChartModule: ChartModule = {
     }
 
     throw new Error(`Invalid series type: ${ctx.seriesType}`);
+  },
+
+  getLegendHighlightTargets(ctx, label) {
+    return getDrawnLegendLabels(ctx).has(label) ? [{ seriesName: label }] : [];
   },
 
   buildLegendItems(ctx, calcs) {
