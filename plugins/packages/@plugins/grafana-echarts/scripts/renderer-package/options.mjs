@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import Ajv from 'ajv';
 import standaloneCode from 'ajv/dist/standalone/index.js';
 
+import { paint } from './paint.mjs';
 import { marks, optionPaths } from './marks.mjs';
 
 const charts = createRequire(import.meta.url)('../../src/renderer/chartOptions.json');
@@ -81,6 +82,8 @@ function publicPath(vizType, path) {
 }
 
 const cartesianStyles = new Set([
+  ...Object.values(paint.line.defaults),
+  ...Object.values(paint.bar.defaults),
   ...Object.values(marks.bar.bar),
   ...Object.values(marks.line.line),
   ...Object.values(marks.line.point),
@@ -153,7 +156,7 @@ fieldDefaults.properties.thresholds = {
 };
 
 // Share one validator and declaration across charts with the same capabilities.
-export function presentationKey(type) {
+function basePresentation(type) {
   if (type === 'pie' || type === 'donut') {
     return 'Pie';
   }
@@ -167,7 +170,38 @@ export function presentationKey(type) {
   return fields.some((item) => item.path === 'custom.hideFrom') ? 'Series' : 'Basic';
 }
 
-function presentationSchema(key) {
+export function presentationKey(type) {
+  return Object.hasOwn(paint, type) ? type[0].toUpperCase() + type.slice(1) + 'Presentation' : basePresentation(type);
+}
+
+function paintSchema(routes, chart) {
+  if (!routes) {
+    return {};
+  }
+  const result = {};
+  const opacity = { type: 'number', minimum: 0, maximum: 1 };
+  if (routes.fill) {
+    result.fill = { ...group(), required: ['opacity'], properties: { opacity } };
+  }
+  const properties = {};
+  if (routes.width) {
+    const catalog = routes.width.startsWith('custom.') ? chart.fieldConfig : chart.options;
+    properties.width =
+      routes.width === 'width'
+        ? fieldSchema('custom.lineWidth')
+        : catalog.find((entry) => entry.path === routes.width).schema;
+  }
+  if (routes.opacity) {
+    properties.opacity = opacity;
+  }
+  if (routes.style) {
+    properties.style = { enum: ['solid', 'dashed', 'dotted'] };
+  }
+  result.stroke = { ...group(), minProperties: 1, properties };
+  return result;
+}
+
+function presentationSchema(key, routes, chart) {
   const result = structuredClone(fieldDefaults);
   const fields = result.properties;
   if (key === 'Pie') {
@@ -193,12 +227,18 @@ function presentationSchema(key) {
       properties: { viz: { type: 'boolean' }, legend: { type: 'boolean' }, tooltip: { type: 'boolean' } },
     };
   }
+  Object.assign(fields, paintSchema(routes?.defaults, chart));
+  Object.assign(rule.properties, paintSchema(routes?.rule, chart));
   fields.overrides = { type: 'array', items: rule };
   return result;
 }
-export const presentations = Object.fromEntries(
-  ['Pie', 'Guides', 'Relations', 'Series', 'Basic'].map((key) => [key, presentationSchema(key)])
-);
+export const presentations = Object.fromEntries([
+  ...['Guides', 'Relations', 'Series', 'Basic'].map((key) => [key, presentationSchema(key)]),
+  ...Object.entries(paint).map(([type, routes]) => [
+    presentationKey(type),
+    presentationSchema(basePresentation(type), routes, charts[aliases[type] ?? type]),
+  ]),
+]);
 export const fieldKeys = Object.keys(presentations.Guides.properties);
 export const presentationFor = (type) => validatorFor(presentationKey(type));
 
@@ -266,7 +306,7 @@ function registration(vizType) {
     target[last] = nativeName.split('.');
   }
   const chart = charts[aliases[vizType] ?? vizType];
-  const stylePaths = new Set();
+  const stylePaths = new Set(Object.values(paint[vizType]?.defaults ?? {}));
   for (const [mark, settings] of Object.entries(marks[vizType] ?? {})) {
     const prefix = mark.includes('.') ? mark : 'options.' + mark;
     for (const [key, path] of Object.entries(settings)) {
@@ -354,10 +394,30 @@ function registration(vizType) {
 export const optionSchema = (type) => registration(type).root;
 export const pathsFor = (type) => registration(type).paths;
 
-const ajv = new Ajv({ ownProperties: true, code: { source: true, esm: true }, strict: false });
+// Compile large shared field validators once for the entire standalone bundle.
+const ajv = new Ajv({ inlineRefs: false, ownProperties: true, code: { source: true, esm: true }, strict: false });
+const sharedValidators = new Map();
+function validationSchema(type) {
+  if (!presentations[type]) {
+    return optionSchema(type);
+  }
+  const schema = structuredClone(presentations[type]);
+  const fields = schema.properties;
+  for (const key of ['mappings', 'color', 'thresholds']) {
+    const shape = JSON.stringify(fields[key]);
+    let id = sharedValidators.get(shape);
+    if (!id) {
+      id = 'shared' + sharedValidators.size;
+      sharedValidators.set(shape, id);
+      ajv.addSchema(fields[key], id);
+    }
+    fields[key] = fields.overrides.items.properties[key] = { $ref: id };
+  }
+  return schema;
+}
 export function validatorFor(type) {
   if (!ajv.getSchema(type)) {
-    ajv.addSchema(presentations[type] ?? optionSchema(type), type);
+    ajv.addSchema(validationSchema(type), type);
   }
   return ajv.getSchema(type);
 }

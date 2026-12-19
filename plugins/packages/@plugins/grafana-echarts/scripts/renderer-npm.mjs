@@ -38,7 +38,15 @@ for (const file of RELEASE_FILES) {
     copyFileSync(join(DIST_DIR, file), join(out, file));
   }
 }
-for (const file of ['index.js', 'index.d.ts', 'colors.mjs', 'envelope.mjs', 'panel.mjs', 'presentation.mjs']) {
+for (const file of [
+  'index.js',
+  'index.d.ts',
+  'paint.mjs',
+  'colors.mjs',
+  'envelope.mjs',
+  'panel.mjs',
+  'presentation.mjs',
+]) {
   copyFileSync(join('scripts/renderer-package', file), join(out, file));
 }
 // Standalone consumers can supply plain frames without installing Grafana type dependencies.

@@ -1,4 +1,5 @@
-import { lowerPresentation, toPercent } from './presentation.mjs';
+import { toPercent } from './paint.mjs';
+import { lowerPresentation } from './presentation.mjs';
 import { pathsFor, percentPaths, validatorFor } from './options.mjs';
 
 // v0alpha0 is a closed preview. Reject unknown choices instead of drawing a different chart.
@@ -89,7 +90,9 @@ export function resolvePanel(spec) {
       throw new TypeError('Unsupported spec.' + key);
     }
   }
-  const fieldConfig = lowerPresentation(vizType, settings);
+  const native = {};
+  const custom = {};
+  const fieldConfig = lowerPresentation(vizType, settings, native, custom);
   const validate = validatorFor(vizType);
   if (!validate(settings)) {
     const error = validate.errors[0];
@@ -102,8 +105,6 @@ export function resolvePanel(spec) {
     throw new TypeError('scales.y.base requires type "log"');
   }
   const { type, options: defaults } = panels[vizType];
-  const native = {};
-  const custom = {};
   lowerSettings(settings, pathsFor(vizType), native, custom);
   const options = { ...defaults, ...native };
   if (native.reduceOptions && defaults.reduceOptions) {

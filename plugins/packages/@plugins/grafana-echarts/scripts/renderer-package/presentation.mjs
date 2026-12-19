@@ -1,3 +1,4 @@
+import { lowerPaint, toPercent } from './paint.mjs';
 import { fieldKeys, presentationFor, validatorFor } from './options.mjs';
 
 const guide = 'custom.thresholdsStyle.mode';
@@ -29,13 +30,6 @@ function invert(flags) {
       return [key, !value];
     })
   );
-}
-
-// Avoid turning 0.29 into 28.999999999999996 while preserving fractional percentages.
-export function toPercent(fraction) {
-  const percent = fraction * 100;
-  const nearest = Math.round(percent);
-  return Math.abs(percent - nearest) <= Number.EPSILON * percent ? nearest : percent;
 }
 
 function convertSteps(thresholds, convert) {
@@ -76,9 +70,9 @@ function properties({ domain, thresholds, visibility, ...values }) {
 }
 
 // Consume only field presentation from the resolver's private settings copy.
-export function lowerPresentation(vizType, settings) {
+export function lowerPresentation(vizType, settings, options, custom) {
   const fields = {};
-  for (const key of fieldKeys) {
+  for (const key of [...fieldKeys, 'fill', 'stroke']) {
     if (Object.hasOwn(settings, key)) {
       fields[key] = settings[key];
       delete settings[key];
@@ -87,7 +81,8 @@ export function lowerPresentation(vizType, settings) {
   if (!Object.keys(fields).length) {
     return undefined;
   }
-  const { overrides = [], ...values } = validate(fields, presentationFor(vizType));
+  const { overrides = [], fill, stroke, ...values } = validate(fields, presentationFor(vizType));
+  lowerPaint(vizType, { fill, stroke }, options, custom);
   const defaults = {};
   for (const [key, value] of properties(values)) {
     if (key === guide) {
@@ -96,13 +91,22 @@ export function lowerPresentation(vizType, settings) {
       defaults[key] = value;
     }
   }
-  return {
-    defaults,
-    overrides: overrides.map(({ field, ...rule }) => ({
-      matcher: { id: 'byName', options: field },
-      properties: properties(rule).map(([id, value]) => ({ id, value })),
-    })),
-  };
+  const rules = [];
+  for (const { field, fill, stroke, ...rule } of overrides) {
+    const style = {};
+    lowerPaint(vizType, { fill, stroke }, options, style, field);
+    const pairs = properties(rule);
+    for (const [key, value] of Object.entries(style)) {
+      pairs.push(['custom.' + key, value]);
+    }
+    if (pairs.length) {
+      rules.push({
+        matcher: { id: 'byName', options: field },
+        properties: pairs.map(([id, value]) => ({ id, value })),
+      });
+    }
+  }
+  return rules.length || Object.keys(defaults).length ? { defaults, overrides: rules } : undefined;
 }
 
 function only(value, keys) {

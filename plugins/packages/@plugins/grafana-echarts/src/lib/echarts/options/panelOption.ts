@@ -9,6 +9,7 @@ import { type BaseOptionParts, type ChartContext, type ChartModule } from 'lib/e
 import { framesHaveTimeField } from 'lib/echarts/converters/frames';
 import { isHistogramPanel } from 'lib/echarts/converters/histogram';
 import { applyEditorModeDefaults } from 'lib/echarts/options/editorMode';
+import { applyRendererPaint } from './paint';
 import { resolveAnimation } from 'lib/echarts/performance/resolvers';
 import { getTimeBrushOption } from 'lib/echarts/timeBrush';
 import { NOOP_TOOLTIP_SINK } from 'lib/echarts/tooltip/model';
@@ -76,6 +77,9 @@ export function buildPanelChartOption(
     return null;
   }
 
+  if ('rendererPaint' in options) {
+    applyRendererPaint(echartOption.series, options.rendererPaint);
+  }
   const isPreview = options.isPreview === true;
   const previewSeries =
     isPreview && Array.isArray(echartOption.series)

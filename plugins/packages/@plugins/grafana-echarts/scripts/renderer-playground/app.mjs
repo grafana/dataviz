@@ -55,6 +55,12 @@ function sample(node, key) {
   if (key === 'color' && node.props?.fixedColor) {
     return { mode: 'fixed', fixedColor: '#5794F2' };
   }
+  if (key === 'fill' && node.props?.opacity) {
+    return { opacity: 0.3 };
+  }
+  if (key === 'stroke' && node.props?.width) {
+    return { width: 2 };
+  }
   if (key === 'visibility') {
     return { legend: false };
   }

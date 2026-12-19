@@ -306,16 +306,20 @@ test('lower GVS shorthand and nested panel options without leaking preview keys'
       { tooltip: { mode: 'details' }, view: { id: 'zero' } },
     ],
     [
-      { vizType: 'histogram', options: { bar: { width: 0.42, fillOpacity: 0.75 }, histogram: { bucketCount: 10 } } },
+      {
+        vizType: 'histogram',
+        fill: { opacity: 0.75 },
+        options: { bar: { width: 0.42 }, histogram: { bucketCount: 10 } },
+      },
       { barWidth: 42, barFillOpacity: 75, bucketCount: 10 },
     ],
     [{ vizType: 'gauge', options: { bar: { width: 0.42 } } }, { barWidthFactor: 0.42 }],
     [
-      { vizType: 'radar', options: { line: { width: 3 }, point: { size: 6 } } },
+      { vizType: 'radar', stroke: { width: 3 }, options: { point: { size: 6 } } },
       { radarLineWidth: 3, radarSymbolSize: 6 },
     ],
     [
-      { vizType: 'parallel', options: { line: { width: 3, smooth: true } } },
+      { vizType: 'parallel', stroke: { width: 3 }, options: { line: { smooth: true } } },
       { parallelLineWidth: 3, parallelSmooth: true },
     ],
     [{ vizType: 'scatter', options: { point: { size: 6 } } }, { pointSize: 6 }],
@@ -326,10 +330,11 @@ test('lower GVS shorthand and nested panel options without leaking preview keys'
     [
       {
         vizType: 'pie',
+        stroke: { width: 2 },
         options: {
           pie: {
             labels: { position: 'outside', fontSize: 12, color: 'white', avoidOverlap: true },
-            border: { width: 2, radius: 4 },
+            border: { radius: 4 },
           },
         },
       },
@@ -354,7 +359,7 @@ test('lower GVS shorthand and nested panel options without leaking preview keys'
     [{ vizType: 'treemap', options: { hierarchy: { leafDepth: 3 } } }, { hierarchyLeafDepth: 3 }],
     [{ vizType: 'boxplot', options: { boxplot: { showMean: true } } }, { boxplotShowMean: true }],
     [
-      { vizType: 'streamgraph', options: { stream: { showLabels: true, fillOpacity: 0.42 } } },
+      { vizType: 'streamgraph', fill: { opacity: 0.42 }, options: { stream: { showLabels: true } } },
       { streamShowLabels: true, streamFillOpacity: 42 },
     ],
     [
@@ -463,9 +468,10 @@ test('combine line and point styles with panel settings and preserve field defau
     vizType: 'line',
     unit: 'ms',
     performance: { downsampling: false },
+    stroke: { width: 3, style: 'dashed' },
     options: {
       point: { size: 6, show: 'always' },
-      line: { width: 3, style: { fill: 'dash' }, interpolation: 'smooth' },
+      line: { interpolation: 'smooth' },
     },
   };
   const render = withEnvelope((_, { panel }) => {
@@ -708,13 +714,7 @@ test('translate normalized fractions only at percentage-valued panel paths', () 
   const render = withEnvelope((_, { panel }) => panel);
   const resolve = (vizType, options) => render(null, { ...resource, spec: { vizType, options } }, context).options;
   const cases = [
-    ['line', { line: { width: 3, fillOpacity: 0.125 } }, { lineWidth: 3, fillOpacity: 12.5 }],
-    ['parallel', { line: { opacity: 1 } }, { parallelLineOpacity: 100 }],
-    [
-      'bar',
-      { bar: { width: 0.29, groupWidth: 0.7, fillOpacity: 0 } },
-      { barWidth: 29, groupWidth: 0.7, barFillOpacity: 0 },
-    ],
+    ['bar', { bar: { width: 0.29, groupWidth: 0.7 } }, { barWidth: 29, groupWidth: 0.7 }],
     [
       'pie',
       { pie: { innerRadius: 0.4, outerRadius: 1, centerX: 0.55, centerY: 0.5 } },
@@ -725,11 +725,7 @@ test('translate normalized fractions only at percentage-valued panel paths', () 
       { funnel: { minSize: 0.1, maxSize: 0.9, gap: 5 } },
       { funnelMinSize: 10, funnelMaxSize: 90, funnelGap: 5 },
     ],
-    [
-      'streamgraph',
-      { stream: { boundaryGap: 0.4, fillOpacity: 0.75 } },
-      { streamBoundaryGap: 40, streamFillOpacity: 75 },
-    ],
+    ['streamgraph', { stream: { boundaryGap: 0.4 } }, { streamBoundaryGap: 40 }],
     ['map', { map: { view: Object.freeze({ id: 'fit', padding: 0.05 }) } }, { view: { id: 'fit', padding: 5 } }],
   ];
   for (const [type, options, expected] of cases) {
@@ -870,4 +866,47 @@ test('reuse hidden calculators across updates without mutating the palette or sa
   assert.equal(modes.size, 4);
   assert.equal(spec.color.mode, 'continuous-viridis');
   assert.equal(spec.overrides[0].color.mode, 'palette-colorblind');
+});
+
+test('lower shared paint independently from geometry and preserve sparse field overrides', () => {
+  const render = withEnvelope((_, { panel }) => panel);
+  const resolve = (spec) => render(null, { ...resource, spec }, context);
+  const overrides = [{ field: 'Search', fill: { opacity: 0 }, stroke: { width: 0, style: 'dotted' } }];
+  const line = resolve({ vizType: 'line', fill: { opacity: 0.125 }, stroke: { width: 3, opacity: 0.4 }, overrides });
+  assert.equal(line.options.fillOpacity, 12.5);
+  assert.equal(line.options.lineWidth, 3);
+  assert.deepEqual(line.options.rendererPaint, [{ opacity: 0.4 }]);
+  assert.deepEqual(Object.fromEntries(line.fieldConfig.overrides[0].properties.map(({ id, value }) => [id, value])), {
+    'custom.fillOpacity': 0,
+    'custom.lineWidth': 0,
+    'custom.lineStyle': { fill: 'dot' },
+  });
+  const bar = resolve({
+    vizType: 'bar',
+    fill: { opacity: 0 },
+    stroke: { width: 2 },
+    options: { bar: { width: 0.29 } },
+  });
+  assert.equal(bar.options.barFillOpacity, 0);
+  assert.equal(bar.options.lineWidth, 2);
+  assert.equal(bar.options.barWidth, 29);
+  for (const vizType of ['stateTimeline', 'statusHistory']) {
+    assert.deepEqual(resolve({ vizType, fill: { opacity: 0.25 }, stroke: { width: 0 } }).fieldConfig.defaults.custom, {
+      fillOpacity: 25,
+      lineWidth: 0,
+    });
+  }
+  assert.equal(resolve({ vizType: 'parallel', stroke: { opacity: 1 } }).options.parallelLineOpacity, 100);
+  for (const spec of [
+    { vizType: 'bar', options: { bar: { borderWidth: 2 } } },
+    { vizType: 'line', stroke: { width: -1 } },
+    { vizType: 'pie', stroke: { width: 1.5 } },
+    { vizType: 'graph', stroke: { opacity: 2 } },
+    { vizType: 'line', overrides: [{ field: 'A', fill: { opacity: -1 } }] },
+    { vizType: 'histogram', stroke: { style: 'dotted' } },
+    { vizType: 'parallel', fill: { opacity: 1 } },
+    { vizType: 'stat', stroke: { width: 1 } },
+  ]) {
+    assert.throws(() => resolve(spec), TypeError);
+  }
 });

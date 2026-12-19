@@ -110,24 +110,28 @@ With the menu closed, Tab indents as usual. The preview uses a single chart as s
 View settings such as `legend` and `tooltip` and mark settings such as `sort` and
 `displayLabels` sit beside `vizType`. The preview adds `options` for native panel settings.
 
-Style each mark under its own key. Multiple groups can be used together.
+Use `fill.opacity` for interiors or the area beneath a line. Use `stroke.width` (whole pixels), `stroke.opacity` and `stroke.style` (`solid`, `dashed`, `dotted`) for lines or outlines. Omitted settings retain chart defaults. Bar width stays under `options.bar.width`.
 
 ```json
-{ "vizType": "bar", "options": { "bar": { "width": 0.6, "fillOpacity": 0.8 } } }
+{ "vizType": "bar", "fill": { "opacity": 0.8 }, "options": { "bar": { "width": 0.6 } } }
 ```
 
 ```json
-{ "vizType": "line", "options": { "line": { "width": 3 }, "point": { "size": 6 } } }
+{
+  "vizType": "line",
+  "stroke": { "width": 3 },
+  "overrides": [{ "field": "Search", "fill": { "opacity": 0.2 }, "stroke": { "style": "dashed" } }]
+}
 ```
 
 **Preview migration.** Express opacity and percentages as fractions from 0 to 1. Divide earlier whole percentages by 100, including bar widths, fill opacities, pie radii and centers, funnel sizes, stream padding, map padding and percentage threshold steps. For example, 1 now means 100%. Already fractional values such as edge opacity and group width stay unchanged. Absolute thresholds, data values, angles and pixel sizes keep their original units.
 
 Bar width spans 0.01–1 of a category band or histogram bucket, or 0.1–1 of a gauge radius. Stream boundary gaps accept 0–0.4. Histogram width leaves the bucket boundaries and
-hover area unchanged. Line width and point size use pixels. Use
-`options.line.style.fill` for solid, dashed (`dash`) or dotted (`dot`) lines.
-Earlier preview documents must move `options.cartesian.barWidth` to
-`options.bar.width`, `lineWidth` to `options.line.width` (or `options.bar.borderWidth`
-on bars), and `pointSize` to `options.point.size`.
+hover area unchanged. Point size uses pixels.
+
+Line, bar, pie, donut, graph and radar support both groups, including overrides. Graph paint targets nodes. Edges keep their own options. Use the displayed series or mark name for renderer-specific overrides. Histogram, state timeline and status history support fill opacity and stroke width, including overrides. Streamgraph supports those two settings globally. Parallel coordinates supports global strokes.
+
+Move earlier `options.line.width`, `options.bar.borderWidth`, `options.pie.border.width` and `options.stream.borderWidth` to `stroke.width`. Move `fillOpacity` to `fill.opacity`, parallel line opacity to `stroke.opacity` and `options.line.style.fill` to `stroke.style` (rename `dash` to `dashed` and `dot` to `dotted`). Custom dash arrays have no equivalent in this preview.
 
 For example, both pie and donut use the same family settings. Change just
 `vizType` to switch between them.
