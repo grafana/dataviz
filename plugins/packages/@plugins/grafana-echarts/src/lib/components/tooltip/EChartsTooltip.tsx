@@ -24,6 +24,7 @@ import {
   type TooltipAdHocFilter,
   type AnnotationTooltipContent as AnnotationContent,
   type TooltipFilters,
+  type TooltipHeaderItem,
   type TooltipRow,
   type TooltipSource,
 } from 'lib/echarts/tooltip/types';
@@ -201,19 +202,34 @@ function groupedLabelFilters(
  * radar polygon or multi-value Single tooltip. Rows spanning several series keep
  * the footer empty because no one of them was clicked.
  */
-function resolveActiveSources(state: EChartsTooltipState): TooltipSource[] {
-  const { model, pinnedItem } = state;
+function resolveActiveSources(
+  state: EChartsTooltipState,
+  activeSeriesIndex = state.pinnedItem?.seriesIndex
+): TooltipSource[] {
+  const { model } = state;
   if (model == null) {
     return [];
   }
   if (model.source != null) {
     return [model.source];
   }
-  const seriesIndex = pinnedItem?.seriesIndex ?? singleRowSeriesIndex(model.rows);
+  const seriesIndex = activeSeriesIndex ?? singleRowSeriesIndex(model.rows);
   if (seriesIndex == null) {
     return [];
   }
   return model.rows.flatMap((row) => (row.seriesIndex === seriesIndex && row.source != null ? [row.source] : []));
+}
+
+export function getOneClickLink(state: EChartsTooltipState): LinkModel<Field> | undefined {
+  if (state.model == null || state.model.annotation != null) {
+    return undefined;
+  }
+  const sources = resolveActiveSources(state, state.activeSeriesIndex ?? undefined);
+  return collectDataLinks(sources).find((link) => link.oneClick === true);
+}
+
+function toHeaderItem(header: TooltipHeaderItem): VizTooltipItem {
+  return header.color ? { ...header, colorIndicator: VizTooltipColorIndicator.marker_md } : header;
 }
 
 function singleRowSeriesIndex(rows: TooltipRow[]): number | undefined {
@@ -381,7 +397,12 @@ export const EChartsTooltip: React.FC<Props> = ({
     if (dataLinks.length > 0) {
       footer = <VizTooltipFooter dataLinks={dataLinks} />;
     }
-  } else if (pinned) {
+  } else if (!pinned) {
+    const oneClickLink = getOneClickLink(state);
+    if (oneClickLink) {
+      footer = <VizTooltipFooter dataLinks={[oneClickLink]} />;
+    }
+  } else {
     const sources = resolveActiveSources(state);
     const dataLinks = collectDataLinks(sources);
     const [source] = sources;
@@ -454,7 +475,7 @@ export const EChartsTooltip: React.FC<Props> = ({
         <VizTooltipWrapper>
           {model.annotation != null ? (
             <div className={styles.annotationHeader}>
-              <VizTooltipHeader item={model.header} isPinned={pinned} />
+              <VizTooltipHeader item={toHeaderItem(model.header)} isPinned={pinned} />
               {pinned && annotation != null && saved != null && (canEdit || canDelete) && (
                 <div className={styles.annotationActions}>
                   {canEdit && (
@@ -475,7 +496,7 @@ export const EChartsTooltip: React.FC<Props> = ({
               )}
             </div>
           ) : (
-            <VizTooltipHeader item={model.header} isPinned={pinned} />
+            <VizTooltipHeader item={toHeaderItem(model.header)} isPinned={pinned} />
           )}
           {model.annotation != null ? (
             <AnnotationTooltipContent annotation={model.annotation} />

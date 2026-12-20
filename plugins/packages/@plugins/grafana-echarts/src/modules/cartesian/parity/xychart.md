@@ -17,11 +17,11 @@ This module has no X/Y field-mapping editor. It applies the Auto rule of core:
 
 - The frames have no time field: the first number field of each frame is X, on a
   number x axis. Each other number field is one series. A string field does not
-  change the rule. The x tick labels and the tooltip header have the unit and the
-  decimals of the X field. The name of the X field is below the axis. The X field
-  takes no palette color, so the first series has the first color. The X field
-  stays when the legend hides the other fields. When no frame has a second
-  number field, the panel shows a message in place of the chart.
+  change the rule. The x tick labels and the X row of the tooltip have the unit
+  and the decimals of the X field. The name of the X field is below the axis.
+  The X field takes no palette color, so the first series has the first color.
+  The X field stays when the legend hides the other fields. When no frame has a
+  second number field, the panel shows a message in place of the chart.
 - A frame has a time field: the chart keeps the time axis.
 
 The rule applies when the panel series type is `scatter` or `effectScatter`. A
@@ -31,6 +31,37 @@ axis of that panel.
 The tooltip shows the point below the pointer, as core. Annotations have a time,
 so the number x axis draws none.
 
+## Tooltip of a point on the number x axis
+
+As core `XYChartTooltip`
+([source](https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/XYChartTooltip.tsx)):
+
+- The header is the series name, with a round marker in the color of the point.
+- The rows are the X field, the Y field, and then the other fields of the same
+  row in frame order. The other series of the frame are not rows. A number field
+  that Hide in area hides from the chart only is a row. A label has no series
+  name in it (`stripSeriesName` of core).
+- Each value is the display value of the field: unit, decimals, value mappings.
+  An empty cell shows no text.
+- Hide in area: Tooltip removes the row of the field. The value comes from the
+  defaults and the overrides, not from the legend (`decoupleHideFromState` of
+  core). Thus a legend click does not remove the X row. When the Y field is
+  hidden, the header and the other rows stay.
+- The pinned footer has the data links of the Y field only. A one-click link of
+  the Y field shows "Click to open" on hover, and a click on the point opens it.
+- The All mode draws as Single. Core offers Single and Hidden only.
+
+Differences:
+
+- Core shows no header marker for a color scheme other than Classic palette and
+  Single color. The ECharts header marker has the color of the point.
+- The actions of the Y field need the actions in the shared tooltip footer
+  (#590).
+- The size row and the color row need the size field (#527) and the color field
+  (#528).
+- Core removes the common words from the series names (#525). Until then, a
+  header can have more words than core.
+
 ## Panel options
 
 | Core Grafana option                            | ECharts equivalent                                                                                                                                                                                                     | Status        |
@@ -39,14 +70,15 @@ so the number x axis draws none.
 | Series editor (per-series X/Y/size/color/name) | none                                                                                                                                                                                                                   | Not supported |
 | Point size / size field                        | `pointSize` (one size for each point, Default tier); no size field                                                                                                                                                     | Partial       |
 | Color by field                                 | none (Color field config)                                                                                                                                                                                              | Partial       |
-| Tooltip: mode                                  | `tooltip.mode`                                                                                                                                                                                                         | Supported     |
+| Tooltip: mode                                  | `tooltip.mode`; on the number x axis, All draws as Single, as core                                                                                                                                                     | Supported     |
 | Legend                                         | Grafana legend via `addLegendOptions`; interactive show/hide + color persist as field-config overrides                                                                                                                 | Supported     |
 | —                                              | `editorMode` radio (Default / Advanced editor tiers)                                                                                                                                                                   | ECharts-only  |
 | —                                              | Advanced: `performance.downsampling` (line-only), `animation.enabled` (off by default); `scatter` auto-enables `large` at 2,000+ points/series (`effectScatter` untouched). Show points is Default tier (Graph styles) | Advanced      |
 
 ## Standard (field-config) options
 
-Both keep the full standard field-config set; this module customizes only Color.
+Both keep the full standard field-config set; this module customizes Color, and
+data links have the One click switch, as core XY chart and Time series.
 Core XY additionally provides scatter-specific custom field config (point shape,
 line style) that this module does not expose.
 

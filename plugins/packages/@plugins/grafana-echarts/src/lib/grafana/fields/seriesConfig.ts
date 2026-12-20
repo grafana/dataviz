@@ -1,11 +1,15 @@
 import {
   ByNamesMatcherMode,
   type ConfigOverrideRule,
+  type DataFrame,
   type DynamicConfigValue,
+  type Field,
   type FieldColor,
   FieldColorModeId,
   type FieldConfigSource,
   FieldMatcherID,
+  getFieldMatcher,
+  isSystemOverride,
   isSystemOverrideWithRef,
   type SystemConfigOverrideRule,
   type GrafanaTheme2,
@@ -381,6 +385,30 @@ export function isSeriesHiddenByName(
     }
   }
   return hidden;
+}
+
+export function getConfiguredHideFrom(
+  fieldConfig: FieldConfigSource
+): (field: Field, frame: DataFrame, frames: DataFrame[]) => HideSeriesConfig {
+  const custom: unknown = fieldConfig.defaults.custom;
+  const defaults = typeof custom === 'object' && custom !== null && 'hideFrom' in custom ? custom.hideFrom : undefined;
+  const rules = fieldConfig.overrides.flatMap((rule) => {
+    const values = rule.properties.flatMap((property) => {
+      const value: unknown = property.value;
+      return property.id === HIDE_FROM_PROP_ID && typeof value === 'object' && value !== null ? [value] : [];
+    });
+    return isSystemOverride(rule) || values.length === 0 ? [] : [{ matches: getFieldMatcher(rule.matcher), values }];
+  });
+  return (field, frame, frames) => {
+    const hideFrom: HideSeriesConfig = { legend: false, tooltip: false, viz: false };
+    Object.assign(hideFrom, typeof defaults === 'object' ? defaults : undefined);
+    for (const rule of rules) {
+      if (rule.matches(field, frame, frames)) {
+        Object.assign(hideFrom, ...rule.values);
+      }
+    }
+    return hideFrom;
+  };
 }
 
 /**

@@ -154,8 +154,9 @@ export interface TooltipFilters {
 export interface TooltipHeaderItem {
   label: string;
   value: string;
+  color?: string;
   /** Numeric coordinate behind the displayed x value. Category headers have none. */
-  coordinate?: { type: 'time' | 'number'; value: number };
+  coordinate?: { type: 'time' | 'number'; value: number; text?: string };
 }
 
 /** The hovered item's source field and its row index within that field's values. */
@@ -250,7 +251,7 @@ export interface TooltipModelOptions {
    * Formats the hovered x value for the header (e.g. Grafana time formatting on
    * time axes, where item-trigger params carry the raw `[time, value]` tuple).
    */
-  formatHeader?: (item: { value?: unknown; name?: string; seriesIndex?: number }) => TooltipHeaderItem | undefined;
+  formatHeader?: (item: { value?: unknown; name?: string }) => TooltipHeaderItem | undefined;
   /**
    * Labels for the dimensions a multi-value series packs into a single item, in
    * the series' own data order — `[Open, Close, Low, High]` for candlestick,

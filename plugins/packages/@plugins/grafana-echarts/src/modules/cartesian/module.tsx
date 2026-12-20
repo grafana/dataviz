@@ -1,4 +1,4 @@
-import { PanelPlugin, type SelectFieldConfigSettings } from '@grafana/data';
+import { FieldConfigProperty, PanelPlugin, type SelectFieldConfigSettings } from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 import { GraphThresholdsStyleMode, GraphTransform } from '@grafana/schema';
 import { commonOptionsBuilder, getGraphFieldOptions } from '@grafana/ui';
@@ -72,7 +72,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
   // includes the full set by default and applies them to every field in
   // `data.series` before the panel renders; here we only customize Color.
   .useFieldConfig({
-    standardOptions: STANDARD_FIELD_OPTIONS,
+    standardOptions: { ...STANDARD_FIELD_OPTIONS, [FieldConfigProperty.Links]: { settings: { showOneClick: true } } },
     // Per-field series type override. Combined with Grafana field overrides
     // (by name, regex, type, or query), this lets a single panel mix cartesian
     // types, e.g. drawing one field as `bar` and another as `line`. Unset

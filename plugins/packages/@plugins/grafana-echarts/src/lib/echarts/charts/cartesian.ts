@@ -1,5 +1,5 @@
 import { getDuplicateFieldIssue, getFieldShapeIssue, getTextNumberIssue } from './dataShape';
-import { type Field, formattedValueToString, getFieldDisplayName } from '@grafana/data';
+import { type Field, getFieldDisplayName } from '@grafana/data';
 import { BarAlignment, StackingMode } from '@grafana/schema';
 import { type BarSeriesOption, type MarkLineComponentOption } from 'echarts';
 import {
@@ -76,6 +76,7 @@ import { getCartesianSeriesColor, getFieldValueFormatters, getValueFormatter } f
 import { indexedFormatterResolver } from 'lib/echarts/tooltip/model';
 import { buildSyncedSeriesTooltip } from 'lib/echarts/tooltip/synced';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
+import { formatFieldValue, getXYTooltipRows, getXYTooltipSeries } from 'lib/grafana/xyTooltip';
 import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
 import {
   findThresholdField,
@@ -663,7 +664,8 @@ export const cartesianChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
   sharedCategoryAxis: true,
   // A histogram bar has its own tooltip with the counts of its bucket (see `buildHistogramOption`).
-  singleTooltipOnly: (ctx) => isHistogramPanel(ctx),
+  singleTooltipOnly: (ctx) =>
+    isHistogramPanel(ctx) || isNumberXScatter(ctx.seriesType, framesHaveTimeField(ctx.frames)),
 
   getDataIssue(ctx) {
     if (isHistogramPanel(ctx)) {
@@ -700,24 +702,40 @@ export const cartesianChartModule: ChartModule = {
     return indexedFormatterResolver(formatters, ctx.formatValue, 'seriesIndex');
   },
 
-  getTooltipHeaderFormatter(ctx: CartesianContext) {
+  getTooltipItemModel(ctx: CartesianContext) {
     if (!isNumberXScatter(ctx.seriesType, framesHaveTimeField(ctx.frames))) {
       return undefined;
     }
-    // The X field of each series, in series order. The header has its name, unit and decimals.
-    const xFields: Field[] = [];
-    forEachTimeSeriesField(cartesianTimeFrames(ctx), ({ timeField }) => xFields.push(timeField));
-    const formatters = getFieldValueFormatters(xFields, ctx.theme, ctx.timeZone);
+    const pairs: Array<{ x: Field; y: Field }> = [];
+    forEachTimeSeriesField(cartesianTimeFrames(ctx), ({ field, timeField }) => pairs.push({ x: timeField, y: field }));
+    const series = getXYTooltipSeries(ctx.sourceFrames ?? ctx.frames, pairs, ctx.fieldConfig);
+    const resolveField = cartesianChartModule.getTooltipFieldResolver?.(ctx);
     return (item) => {
-      const x: unknown = Array.isArray(item.value) ? item.value[0] : undefined;
-      const index = item.seriesIndex ?? 0;
-      if (typeof x !== 'number' || !xFields[index]) {
+      const xy = item.componentType === 'series' && item.seriesIndex != null ? series[item.seriesIndex] : undefined;
+      const source = xy && resolveField?.(item);
+      if (!xy || source?.field !== xy.y) {
         return undefined;
       }
+      const { rowIndex } = source;
+      const x: unknown = xy.x.values[rowIndex];
       return {
-        label: getFieldDisplayName(xFields[index]),
-        value: formattedValueToString(formatters[index](x)),
-        coordinate: { type: 'number', value: x },
+        header: {
+          label: xy.name,
+          value: '',
+          ...(typeof item.color === 'string' && { color: item.color }),
+          ...(typeof x === 'number' &&
+            Number.isFinite(x) && {
+              coordinate: {
+                type: 'number' as const,
+                value: x,
+                text: formatFieldValue(xy.x, rowIndex, ctx.theme, ctx.timeZone),
+              },
+            }),
+        },
+        rows: getXYTooltipRows(xy, rowIndex, ctx.theme, ctx.timeZone).map(({ field, label, value }) =>
+          field === xy.y ? { label, value, source } : { label, value }
+        ),
+        source,
       };
     };
   },
