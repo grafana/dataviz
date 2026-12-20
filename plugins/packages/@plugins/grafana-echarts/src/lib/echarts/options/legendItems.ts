@@ -16,7 +16,7 @@ import { type VizLegendItem } from '@grafana/ui';
 import type { MultiValueSeriesType, PieLegendValue } from 'editor/types';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { framesToCategoryCartesian } from 'lib/echarts/converters/categoryCartesianModel';
-import { forEachTimeSeriesField } from 'lib/echarts/converters/frames';
+import { forEachTimeSeriesField, framesHaveTimeField } from 'lib/echarts/converters/frames';
 import { multiValueCartesianToEChartsOption } from 'lib/echarts/converters/multiValueCartesian';
 import { frameToMultivariate } from 'lib/echarts/converters/multivariate';
 import { formatPieShare, getPieSliceTotal, resolvePieSlices } from 'lib/echarts/converters/pie';
@@ -73,7 +73,7 @@ export function buildTimeSeriesLegendItems(
   return refs.map(({ field, frameIndex, fieldIndex, label }) => ({
     label,
     fieldName: label,
-    color: getCartesianSeriesColor(field, series, theme),
+    color: getCartesianSeriesColor(field, series, theme, !framesHaveTimeField(series)),
     yAxis: rightAxis.has(field) ? 2 : 1,
     // Kept in the legend when hidden from the viz so it can be toggled back.
     disabled: hidden.has(label),

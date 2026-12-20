@@ -519,3 +519,76 @@ describe('buildPanelChartOption for the relations family', () => {
     expect(buildPanelChartOption(context, { isGrafanaLegend: true })).toBeNull();
   });
 });
+
+describe('buildPanelChartOption: scatter on a number x axis (#1065)', () => {
+  const xyFrame = (): DataFrame =>
+    toDataFrame({
+      fields: [
+        { name: 'duration', type: FieldType.number, values: [1, 2, 10], config: { unit: 'ms' } },
+        { name: 'size', type: FieldType.number, values: [5, 8, 30] },
+        { name: 'count', type: FieldType.number, values: [12, 9, 22] },
+      ],
+    });
+  const noOverrides: FieldConfigSource = { defaults: {}, overrides: [] };
+  const xAxisName = (option: PanelOption) => (firstXAxis(option) as { name?: string } | undefined)?.name;
+  const names = (option: PanelOption) => (seriesArray(option) as Array<{ name?: string }>).map(({ name }) => name);
+
+  // A click on `count` in the legend writes "hide all except count". The legend does not list the X field,
+  // so the override hides `duration` too.
+  it('keeps the X field when a legend click hides all the fields but one', () => {
+    const onlyCount: FieldConfigSource = {
+      defaults: {},
+      overrides: [
+        {
+          ...hideAllOverride,
+          matcher: { ...hideAllOverride.matcher, options: { ...hideAllOverride.matcher.options, names: ['count'] } },
+        },
+      ],
+    };
+    const option = buildPanelChartOption(makeContext([xyFrame()], 'scatter', onlyCount), { isGrafanaLegend: true });
+
+    expect(xAxisName(option)).toBe('duration');
+    expect(seriesArray(option)).toEqual([
+      expect.objectContaining({
+        name: 'count',
+        data: [
+          [1, 12],
+          [2, 9],
+          [10, 22],
+        ],
+      }),
+    ]);
+  });
+
+  it('gives the tooltip of a hovered point a header with the X value and its unit', () => {
+    const sink = jest.fn();
+    const option = buildPanelChartOption(makeContext([xyFrame()], 'scatter', noOverrides), {
+      isGrafanaLegend: true,
+      tooltipSink: sink,
+    });
+    const { formatter } = (option as unknown as { tooltip: { formatter: (params: unknown) => string } }).tooltip;
+    formatter({ seriesIndex: 1, dataIndex: 2, seriesName: 'count', value: [10, 22] });
+
+    expect(sink).toHaveBeenCalledWith(
+      expect.objectContaining({
+        header: { label: 'duration', value: '10 ms', coordinate: { type: 'number', value: 10 } },
+      })
+    );
+  });
+
+  // An annotation has a time, and the x axis has numbers.
+  it('draws no annotations', () => {
+    const annotation = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1783140694497] },
+        { name: 'text', type: FieldType.string, values: ['deploy'] },
+      ],
+    });
+    const context = { ...makeContext([xyFrame()], 'scatter', noOverrides), annotations: [annotation] };
+
+    expect(names(buildPanelChartOption(context, { isGrafanaLegend: true }))).toEqual(['size', 'count']);
+    // The same annotation frame adds its series on a time axis.
+    const timeContext = { ...makeContext([timeFrame()], 'scatter', noOverrides), annotations: [annotation] };
+    expect(seriesArray(buildPanelChartOption(timeContext, { isGrafanaLegend: true })).length).toBeGreaterThan(2);
+  });
+});
