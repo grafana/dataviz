@@ -353,6 +353,63 @@
       ],
       "title": "Rings: 8",
       "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Advanced \"Tick labels\" (radar.axisLabel.show): the outer tick of each axis shows its value, with the unit of the field of that axis. Requires Advanced editor mode.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Speed" },
+            "properties": [{ "id": "unit", "value": "velocitykmh" }]
+          },
+          { "matcher": { "id": "byName", "options": "Power" }, "properties": [{ "id": "unit", "value": "watt" }] },
+          { "matcher": { "id": "byName", "options": "Range" }, "properties": [{ "id": "unit", "value": "lengthkm" }] },
+          {
+            "matcher": { "id": "byName", "options": "Durability" },
+            "properties": [
+              { "id": "unit", "value": "percent" },
+              { "id": "max", "value": 100 }
+            ]
+          },
+          { "matcher": { "id": "byName", "options": "Precision" }, "properties": [{ "id": "unit", "value": "ms" }] }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 8, "x": 8, "y": 9 },
+      "id": 5,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "seriesType": "radar",
+        "editorMode": "advanced",
+        "radarTickLabels": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "team,Speed,Power,Range,Durability,Precision\nTeam A,80,70,60,90,55\nTeam B,60,90,50,70,80\nTeam C,70,50,85,60,95"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "Speed", "destinationType": "number" },
+              { "targetField": "Power", "destinationType": "number" },
+              { "targetField": "Range", "destinationType": "number" },
+              { "targetField": "Durability", "destinationType": "number" },
+              { "targetField": "Precision", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "Tick labels",
+      "type": "grafana-echartsmultivariate-panel"
     }
   ]
 }
