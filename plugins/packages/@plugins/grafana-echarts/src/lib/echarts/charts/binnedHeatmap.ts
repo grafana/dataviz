@@ -1,4 +1,4 @@
-import { getDisplayProcessor, type TimeRange } from '@grafana/data';
+import { type AbsoluteTimeRange, getDisplayProcessor, type TimeRange } from '@grafana/data';
 import { TooltipDisplayMode } from '@grafana/schema';
 import { type VizLegendItem } from '@grafana/ui';
 import { debug, LOG_LEVELS } from 'development';
@@ -20,7 +20,7 @@ import {
 } from 'lib/echarts/converters/binnedHeatmap';
 import { placeHeatmapExemplars } from 'lib/echarts/converters/binnedHeatmapExemplars';
 import { collectTimeSeriesFields } from 'lib/echarts/converters/frames';
-import { timeSeriesToEChartsOption } from 'lib/echarts/converters/timeSeries';
+import { timeSeriesSpans, timeSeriesToEChartsOption } from 'lib/echarts/converters/timeSeries';
 import { getHeatmapGrid } from 'lib/echarts/grid/grid';
 import {
   getBinnedHeatmapSeries,
@@ -46,6 +46,7 @@ import { buildTimeSeriesLegendItems } from 'lib/echarts/options/legendItems';
 import { readExemplarFrame } from 'lib/grafana/exemplars';
 import { getDefaultShortValueFieldConfig } from 'lib/grafana/fields/fieldConfig';
 import { calculateHeatmapFrames } from 'lib/grafana/heatmap/calculate';
+import { findOutsideDataRange } from 'lib/grafana/time/outsideRange';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { type EChartsFrame } from 'lib/grafana/types';
 import { type HeatmapColorScalePlacement, type HeatmapYBucketScale, type PanelOptions } from 'types';
@@ -108,6 +109,27 @@ const buildExemplarSeries = (ctx: ChartContext<HeatmapSeriesType>, heatmap: Binn
  */
 export function getOverlayFrames(ctx: ChartContext): EChartsFrame[] {
   return ctx.frames.filter(frameHasCartesianOverride);
+}
+
+export function getOutsideHeatmapRange(ctx: ChartContext<HeatmapSeriesType>): AbsoluteTimeRange | undefined {
+  const { overlayFrames, heatmap } = splitFrames(ctx);
+  if (!heatmap?.xIsTime) {
+    return undefined;
+  }
+  const { calculate } = ctx.options;
+  const spans = timeSeriesSpans({ ...ctx, frames: calculate ? ctx.frames : overlayFrames });
+  let start = Infinity;
+  let end = -Infinity;
+  for (const { xStart, xEnd, value } of heatmap.cells) {
+    if (calculate ? value : value != null) {
+      start = Math.min(start, xStart);
+      end = Math.max(end, xEnd);
+    }
+  }
+  if (start < end) {
+    spans.push([start, end]);
+  }
+  return findOutsideDataRange(spans, ctx.timeRange);
 }
 
 /**

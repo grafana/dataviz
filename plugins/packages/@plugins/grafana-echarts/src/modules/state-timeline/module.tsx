@@ -1,4 +1,5 @@
 import { FieldColorModeId, FieldConfigProperty, PanelPlugin } from '@grafana/data';
+import { initPluginTranslations } from '@grafana/i18n';
 import { type EChartsTimelineFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
 import { STANDARD_FILTERABLE_OPTION } from 'lib/grafana/editor/common/fieldConfig';
@@ -17,6 +18,10 @@ import { type PanelOptions } from 'types';
 import { stateTimelineSuggestionsSupplier } from './suggestions';
 
 const category = ['State timeline'];
+
+declare const __PLUGIN_ID__: string;
+
+initPluginTranslations(__PLUGIN_ID__);
 
 // State timeline panel: one lane per value field, one bar per state, drawn by the
 // timeline family (`lib/echarts/charts/timeline.ts`) with an ECharts `custom` series.

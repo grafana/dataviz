@@ -143,6 +143,11 @@ All standard options in this module are only meaningful for a cartesian
   relocated to a custom category.
 - The default scheme is the `spectral` gradient, and the default of core is `Oranges`. A saved panel keeps its
   gradient, so the default does not change.
+- **Data outside the time range.** The panel shows the message and the "Zoom to data" button of Time series. See
+  "Notes / gaps" in [timeseries.md](../cartesian/parity/timeseries.md). A column counts with its full width, so the
+  button also shows the last column in full. With "Calculate from data", the button gives the range of the source
+  values. Core Heatmap has the same plugin, but it shows no message: `OutsideRangePlugin` reads the times from
+  `u.data[0]`, and this is `null` for a heatmap (`facets` in `HeatmapPanel.tsx`).
 - In opacity mode, core draws `color.steps` opacity levels. This module draws a continuous opacity scale.
 - **Dashboard Graph tooltip.** A time on the bound of two columns is in the later column, because the cells are
   `[start, end)`. Core Heatmap publishes the x value of the hovered cell. For a frame with the start of each column

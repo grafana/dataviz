@@ -39,6 +39,9 @@ On a cartesian chart, drag the labels of a y axis to pan that axis. The pan send
 The renderer omits Reset time range in both toolbar and chart-only views. Without `onRefresh`, zoom and pan
 stay within the supplied data; double-click zooms out within that data.
 
+When all the data is outside the visible time range, a chart with a time axis shows "Data outside time range" and a
+"Zoom to data" button. Without `onRefresh`, the button shows only when the supplied time range has data.
+
 Contract 1.17.0 permits these omissions. The renderer exports `optionalControls = []`.
 Reset-only rules (`renderer.76`, `renderer.77`) and the reset use of `spec.17` do not apply.
 The delivery checks verify that no optional control is shown, and exercise the required chart gestures.

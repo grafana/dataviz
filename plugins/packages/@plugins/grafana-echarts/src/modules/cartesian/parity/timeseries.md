@@ -267,6 +267,20 @@ byValue + bySeries).
   (ECharts and core pair). Tests: [integration](../../../lib/components/time-axis-pan.integration.test.tsx),
   [core formula](../../../lib/echarts/timePan.test.ts),
   [standalone](../../../standalone/renderPan.integration.test.tsx).
+- **Data outside the time range** (line, bar, scatter, candlestick and boxplot). When all the values are before the
+  time range, or all are after it, the panel shows "Data outside time range" and a "Zoom to data" button, as core
+  `OutsideRangePlugin`. The button sets the time range from the first value to the last value. For one value, the new
+  range has the width of the current range, with the value at its center. The texts are the translations of core
+  (`grafana` namespace). Differences from core:
+  - A series that the legend hides does not count. In core, it counts, and its values in the time range hide the
+    message. A hidden boxplot series counts, as in core.
+  - A Constant series does not count, because the chart draws its line at each time range.
+  - A drag to zoom can start on the text of the message. In core, the text stops the drag.
+
+  Dashboard: [data-outside-time-range.json](../../../../provisioning/dashboards/data-outside-time-range.json)
+  (ECharts and core pairs). Tests: [rules](../../../lib/echarts/options/panelOutsideDataRange.test.ts),
+  [integration](../../../lib/components/outside-data-message.integration.test.tsx).
+
 - **Add an annotation** from the chart, as core. The pinned tooltip has an "Add annotation"
   button, which adds a point at the cursor time. Ctrl or cmd + click adds a point, and
   ctrl or cmd + drag adds a region. A ctrl or cmd click does not pin the tooltip, and a
