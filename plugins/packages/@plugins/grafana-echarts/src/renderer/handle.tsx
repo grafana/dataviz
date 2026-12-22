@@ -18,6 +18,7 @@ import { computeState } from './computeState';
 import { LOG_PREFIX } from './log';
 import { errorMessage } from './messages';
 import { type Prepared, prepare } from './prepare';
+import { applyPreset, presetsOf, previewSpec } from './presets';
 import { type RefreshCause, RefreshController } from './refresh';
 import { DEFAULT_HEIGHT_PX } from './registry';
 import { RendererView } from './RendererView';
@@ -50,8 +51,14 @@ class Renderer {
   /** Set when `el` had a box once, and `setDefaultHeight` looked at its height. */
   private heightChecked = false;
   private prepared: Prepared | undefined;
-  /** The last viz spec, so `redraw` can draw it again. */
+  /** The last viz spec with the preset of the user, so `redraw` can draw it again. */
   private spec: unknown;
+  /** The last viz spec as `update` got it. */
+  private input: unknown;
+  /** The preset that the user picked (#751). It stays for the next viz spec, if its chart has the preset. */
+  private preset: string | undefined;
+  /** The preview of each preset, by name: its own session, and the prepared view of the last viz spec. */
+  private readonly previews = new Map<string, { session: object; prepared?: Prepared }>();
   /** The key of the interaction state of the adapters (`PrepareInput.session`). */
   private readonly session = {};
   /** The `prepared` of the last view that React committed. Until it is `prepared`, the chart shows an earlier spec. */
@@ -94,9 +101,11 @@ class Renderer {
     this.reporter.rendering();
     this.updates++;
     this.signals = newSignals();
-    this.spec = spec;
+    this.input = spec;
+    this.previews.forEach((preview) => (preview.prepared = undefined));
+    this.spec = applyPreset(spec, this.preset);
     this.localRange = undefined;
-    this.prepared = prepare(spec, this.adapters, this.session, this.redraw);
+    this.prepared = prepare(this.spec, this.adapters, this.session, this.redraw);
     this.refresh?.updated();
     this.draw();
   }
@@ -263,6 +272,28 @@ class Renderer {
     this.draw();
   };
 
+  /** Draws the last viz spec with the preset `name`, or with no preset. A new draw has new signals, as `update`. */
+  private readonly onPickPreset = (name: string | undefined) => {
+    if (this.destroyed) {
+      return;
+    }
+    this.preset = name;
+    this.reporter.rendering();
+    this.updates++;
+    this.signals = newSignals();
+    this.spec = applyPreset(this.input, name);
+    this.prepared = prepare(this.spec, this.adapters, this.session, this.redraw);
+    this.draw();
+  };
+
+  /** The preview of the preset `name`: the last viz spec with the preset, prepared once for each viz spec. */
+  private readonly preview = (name: string) => {
+    const entry = this.previews.get(name) ?? { session: {} };
+    this.previews.set(name, entry);
+    const prepared = (entry.prepared ??= prepare(previewSpec(this.input, name), this.adapters, entry.session));
+    return { prepared, session: entry.session };
+  };
+
   private readonly onPanelError = (message: string | null) => {
     this.signals.panelError = message;
     this.report();
@@ -341,9 +372,15 @@ class Renderer {
     if (this.destroyed || !this.prepared) {
       return;
     }
+    const presets = presetsOf(this.input);
     this.root.render(
       <RendererView
         prepared={this.prepared}
+        presets={
+          presets.length > 0
+            ? { list: presets, value: this.preset, onPick: this.onPickPreset, preview: this.preview }
+            : undefined
+        }
         onMessage={this.options?.onMessage}
         toolbarStart={this.toolbarStart}
         toolbarEnd={this.toolbarEnd}
