@@ -11,7 +11,7 @@
       "gridPos": { "x": 0, "y": 0, "w": 24, "h": 3 },
       "options": {
         "mode": "markdown",
-        "content": "Hover a panel: each other panel shows the crosshair at that time, and with **Shared tooltip** also the tooltip of that time (All rows, as core). Ctrl+O (Cmd+O on macOS) changes the dashboard **Graph tooltip**: Default, Shared crosshair, Shared tooltip."
+        "content": "Hover a panel: each other panel shows the crosshair at that time, and with **Shared tooltip** also the tooltip of that time (All rows, as core). The Stream panels show only the crosshair. Ctrl+O (Cmd+O on macOS) changes the dashboard **Graph tooltip**: Default, Shared crosshair, Shared tooltip."
       }
     },
     {
@@ -133,6 +133,235 @@
       "gridPos": { "x": 0, "y": 27, "w": 12, "h": 8 },
       "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
       "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "panelId": 1, "refId": "A" }]
+    },
+    {
+      "id": 9,
+      "type": "state-timeline",
+      "title": "core: State timeline (Single)",
+      "gridPos": { "x": 0, "y": 35, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "alias": "api",
+          "stringInput": "OK,OK,OK,WARN,WARN,OK,OK,OK,OK,DOWN,DOWN,OK,OK"
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "B",
+          "scenarioId": "csv_metric_values",
+          "alias": "db",
+          "stringInput": "OK,OK,DOWN,DOWN,OK,OK,OK,WARN,OK,OK,OK,OK,OK"
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "C",
+          "scenarioId": "csv_metric_values",
+          "alias": "cache",
+          "stringInput": "OK,OK,OK,OK,null,null,null,OK,OK,WARN,WARN,WARN,OK"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 70, "lineWidth": 0 },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "OK": { "color": "green", "index": 0 },
+                "WARN": { "color": "orange", "index": 1 },
+                "DOWN": { "color": "red", "index": 2 }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "rowHeight": 0.9,
+        "showValue": "auto",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      }
+    },
+    {
+      "id": 10,
+      "type": "grafana-echartsstatetimeline-panel",
+      "title": "echarts: State timeline (Single)",
+      "gridPos": { "x": 12, "y": 35, "w": 12, "h": 8 },
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "panelId": 9, "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "fillOpacity": 70, "lineWidth": 0 },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "OK": { "color": "green", "index": 0 },
+                "WARN": { "color": "orange", "index": 1 },
+                "DOWN": { "color": "red", "index": 2 }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "rowHeight": 0.9,
+        "showValue": "auto",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      }
+    },
+    {
+      "id": 11,
+      "type": "status-history",
+      "title": "core: Status history (Single)",
+      "gridPos": { "x": 0, "y": 43, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "alias": "api",
+          "stringInput": "10,20,30,40,50,60,70,80,90,80,70,60,50"
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "B",
+          "scenarioId": "csv_metric_values",
+          "alias": "db",
+          "stringInput": "90,80,70,60,50,40,30,20,10,20,30,40,50"
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "C",
+          "scenarioId": "csv_metric_values",
+          "alias": "cache",
+          "stringInput": "5,15,25,35,null,null,null,75,85,95,85,75,65"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "custom": { "fillOpacity": 70, "lineWidth": 1 },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "green" },
+              { "value": 50, "color": "orange" },
+              { "value": 80, "color": "red" }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colWidth": 0.9,
+        "rowHeight": 0.9,
+        "showValue": "auto",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      }
+    },
+    {
+      "id": 12,
+      "type": "grafana-echartsstatushistory-panel",
+      "title": "echarts: Status history (Single)",
+      "gridPos": { "x": 12, "y": 43, "w": 12, "h": 8 },
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "panelId": 11, "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "custom": { "fillOpacity": 70, "lineWidth": 1 },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "green" },
+              { "value": 50, "color": "orange" },
+              { "value": 80, "color": "red" }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colWidth": 0.9,
+        "rowHeight": 0.9,
+        "showValue": "auto",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      }
+    },
+    {
+      "id": 13,
+      "type": "grafana-echartsstream-panel",
+      "title": "echarts: Stream (river)",
+      "gridPos": { "x": 12, "y": 27, "w": 12, "h": 8 },
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "panelId": 1, "refId": "A" }],
+      "options": {
+        "seriesType": "themeRiver",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      }
+    },
+    {
+      "id": 14,
+      "type": "grafana-echartsstream-panel",
+      "title": "echarts: Stream (bubble)",
+      "gridPos": { "x": 0, "y": 51, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_metric_values",
+          "alias": "api",
+          "stringInput": "3,null,12,null,1,null,7,null,2,null,null,20,null"
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "B",
+          "scenarioId": "csv_metric_values",
+          "alias": "worker",
+          "stringInput": "null,1,null,null,4,null,null,9,null,null,null,2,null"
+        },
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "C",
+          "scenarioId": "csv_metric_values",
+          "alias": "cron",
+          "stringInput": "null,null,2,null,null,1,null,null,4,null,null,null,null"
+        }
+      ],
+      "options": {
+        "seriesType": "themeRiver",
+        "streamChartType": "bubble",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      }
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "core: Time series (tooltip off)",
+      "gridPos": { "x": 12, "y": 51, "w": 12, "h": 8 },
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "panelId": 1, "refId": "A" }],
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "none" }
+      }
     }
   ],
   "schemaVersion": 41,

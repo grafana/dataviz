@@ -1,5 +1,6 @@
 import { type PanelOptionsEditorBuilder } from '@grafana/data';
-import { HEATMAP_COLOR_STEPS_DEFAULT } from 'lib/echarts/options/constants';
+import { HEATMAP_COLOR_STEPS_DEFAULT, HEATMAP_EXEMPLAR_COLOR_DEFAULT } from 'lib/echarts/options/constants';
+import { hasExemplars } from 'lib/grafana/exemplars';
 import { type PanelOptions } from 'types';
 import { ScaleEditor } from './ScaleEditor';
 
@@ -241,4 +242,19 @@ export function addCoreHeatmapOptions(builder: PanelOptionsEditorBuilder<PanelOp
       settings: { placeholder: 'None' },
       showIf: isBinned,
     });
+}
+
+/**
+ * Register the core "Exemplars" option. As in core, the editor shows it when the data has exemplars.
+ * https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/heatmap/#exemplars
+ */
+export function addCoreHeatmapExemplarOptions(builder: PanelOptionsEditorBuilder<PanelOptions>) {
+  builder.addColorPicker({
+    path: 'exemplars.color',
+    name: 'Color',
+    description: 'The color of the exemplar markers.',
+    defaultValue: HEATMAP_EXEMPLAR_COLOR_DEFAULT,
+    category: ['Exemplars'],
+    showIf: (options, _data, annotations) => isBinned(options) && hasExemplars(annotations),
+  });
 }

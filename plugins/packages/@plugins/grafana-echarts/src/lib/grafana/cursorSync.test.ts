@@ -4,6 +4,10 @@ import { connectCursorSync } from './cursorSync';
 
 const FRAME_MS = 16;
 const CLEAR_REPEAT_MS = 60;
+const HALF_HEIGHT = 0.5;
+const PLOT = { top: 100, height: 200 };
+
+const at = (time: number, panelRelY = HALF_HEIGHT) => ({ time, panelRelY });
 
 const setup = (initial = DashboardCursorSync.Tooltip) => {
   const root = new EventBusSrv();
@@ -11,34 +15,50 @@ const setup = (initial = DashboardCursorSync.Tooltip) => {
   const other = root.newScopedBus('other', { onlyLocal: false });
   const third = root.newScopedBus('third', { onlyLocal: false });
   const seen: Array<{ type: string; time?: number | null; origin?: EventBus }> = [];
-  root.subscribe(DataHoverEvent, (event) =>
-    seen.push({ type: 'hover', time: event.payload.point.time, origin: event.origin })
-  );
+  const points: Array<DataHoverEvent['payload']['point']> = [];
+  root.subscribe(DataHoverEvent, (event) => {
+    seen.push({ type: 'hover', time: event.payload.point.time, origin: event.origin });
+    points.push(event.payload.point);
+  });
   root.subscribe(DataHoverClearEvent, (event) => seen.push({ type: 'clear', origin: event.origin }));
   const handlers = { hover: jest.fn(), clear: jest.fn() };
   let mode = initial;
   const cursorSync = connectCursorSync(panel, () => mode, handlers);
   const published = () => seen.filter((event) => event.origin === panel).map(({ type, time }) => ({ type, time }));
-  return { cursorSync, handlers, other, third, published, setMode: (next: DashboardCursorSync) => (mode = next) };
+  const setMode = (next: DashboardCursorSync) => (mode = next);
+  return { cursorSync, handlers, other, third, published, points, setMode };
 };
 
-const hover = (time: number, tags: string[] = []) => new DataHoverEvent({ point: { time } }).setTags(tags);
+const hover = (time: number, tags: string[] = [], panelRelY?: number | null) =>
+  new DataHoverEvent({ point: panelRelY === undefined ? { time } : { time, panelRelY } }).setTags(tags);
 const clear = (tags: string[] = []) => new DataHoverClearEvent().setTags(tags);
 
 const hoverUplotPlot = () => {
   const plot = document.createElement('div');
   plot.className = 'u-over';
+  jest.spyOn(plot, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, PLOT.top, 300, PLOT.height));
   document.body.append(plot);
   jest.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
     return selector === ':hover' && this === plot;
   });
-  return () => plot.remove();
+  return plot;
 };
 
 // Core publishes the first hover of a move in the pointer event on its plot.
-const moveOnPlot = (panel: EventBus, time: number) => {
-  window.addEventListener('mousemove', () => panel.publish(hover(time, ['uplot'])), { once: true });
+const moveOnPlot = (panel: EventBus, time: number, panelRelY?: number) => {
+  window.addEventListener('mousemove', () => panel.publish(hover(time, ['uplot'], panelRelY)), { once: true });
   window.dispatchEvent(new MouseEvent('mousemove'));
+};
+
+const pointerAt = (target: Element, relY: number, type = 'mousemove') =>
+  target.dispatchEvent(new MouseEvent(type, { clientY: PLOT.top + relY * PLOT.height, bubbles: true }));
+
+// The tooltip of a core panel in the portal container. Core locks its cursor only while `pointer-events` is `all`.
+const showCoreTooltip = (pointerEvents: 'all' | 'none') => {
+  const tooltip = document.createElement('div');
+  tooltip.style.pointerEvents = pointerEvents;
+  document.body.append(tooltip);
+  return tooltip;
 };
 
 describe('connectCursorSync', () => {
@@ -52,20 +72,28 @@ describe('connectCursorSync', () => {
   describe('publish', () => {
     it('publishes the last hovered time once in each animation frame', () => {
       const { cursorSync, published } = setup();
-      cursorSync.hover(1);
-      cursorSync.hover(2);
-      cursorSync.hover(3);
+      cursorSync.hover(at(1));
+      cursorSync.hover(at(2));
+      cursorSync.hover(at(3));
       expect(published()).toEqual([]);
 
       jest.advanceTimersByTime(FRAME_MS);
       expect(published()).toEqual([{ type: 'hover', time: 3 }]);
     });
 
+    it('publishes the height of the pointer with its time', () => {
+      const { cursorSync, points } = setup();
+      cursorSync.hover(at(1, 0.3));
+      jest.advanceTimersByTime(FRAME_MS);
+
+      expect(points).toEqual([{ time: 1, panelRelY: 0.3 }]);
+    });
+
     it('publishes one clear after a hover, and no hover after the clear', () => {
       const { cursorSync, published } = setup();
-      cursorSync.hover(1);
+      cursorSync.hover(at(1));
       jest.advanceTimersByTime(FRAME_MS);
-      cursorSync.hover(2);
+      cursorSync.hover(at(2));
       cursorSync.clear();
       cursorSync.clear();
       jest.advanceTimersByTime(FRAME_MS);
@@ -75,7 +103,7 @@ describe('connectCursorSync', () => {
 
     it('publishes no clear when no hover was published', () => {
       const { cursorSync, published } = setup();
-      cursorSync.hover(1);
+      cursorSync.hover(at(1));
       cursorSync.clear();
       jest.advanceTimersByTime(FRAME_MS);
 
@@ -84,7 +112,7 @@ describe('connectCursorSync', () => {
 
     it('publishes nothing when the dashboard does not share the crosshair', () => {
       const { cursorSync, published } = setup(DashboardCursorSync.Off);
-      cursorSync.hover(1);
+      cursorSync.hover(at(1));
       jest.advanceTimersByTime(FRAME_MS);
       cursorSync.clear();
 
@@ -93,7 +121,7 @@ describe('connectCursorSync', () => {
 
     it('publishes a clear and stops to listen when it is disposed', () => {
       const { cursorSync, handlers, other, published } = setup();
-      cursorSync.hover(1);
+      cursorSync.hover(at(1));
       jest.advanceTimersByTime(FRAME_MS);
       cursorSync.dispose();
       other.publish(hover(2));
@@ -104,11 +132,11 @@ describe('connectCursorSync', () => {
 
     it('publishes the clear three times again, each after the clear window of core panels', () => {
       const { cursorSync, other, published } = setup();
-      cursorSync.hover(1);
+      cursorSync.hover(at(1));
       jest.advanceTimersByTime(FRAME_MS);
       cursorSync.clear();
       // A hover that ends before its frame publishes nothing, so it does not stop the repeats.
-      cursorSync.hover(2);
+      cursorSync.hover(at(2));
       cursorSync.clear();
       other.publish(hover(5, ['uplot']));
       jest.advanceTimersByTime(CLEAR_REPEAT_MS);
@@ -122,7 +150,7 @@ describe('connectCursorSync', () => {
       hoverUplotPlot();
       const { cursorSync, other, published } = setup();
       moveOnPlot(other, 5);
-      cursorSync.hover(1);
+      cursorSync.hover(at(1));
       jest.advanceTimersByTime(FRAME_MS);
       cursorSync.clear();
       jest.advanceTimersByTime(10 * CLEAR_REPEAT_MS);
@@ -132,10 +160,10 @@ describe('connectCursorSync', () => {
 
     it('does not publish the clear again when the panel or another panel shows a new time', () => {
       const { cursorSync, other, published } = setup();
-      cursorSync.hover(1);
+      cursorSync.hover(at(1));
       jest.advanceTimersByTime(FRAME_MS);
       cursorSync.clear();
-      cursorSync.hover(2);
+      cursorSync.hover(at(2));
       jest.advanceTimersByTime(CLEAR_REPEAT_MS);
       cursorSync.clear();
       other.publish(hover(5));
@@ -155,12 +183,26 @@ describe('connectCursorSync', () => {
       const { handlers, other } = setup(DashboardCursorSync.Crosshair);
       other.publish(hover(5));
 
-      expect(handlers.hover).toHaveBeenCalledWith(5, DashboardCursorSync.Crosshair);
+      expect(handlers.hover).toHaveBeenCalledWith(at(5), DashboardCursorSync.Crosshair);
+    });
+
+    it.each([
+      ['inside the plot', 0.3, 0.3],
+      ['on the top edge', 0, 0],
+      ['above the plot', -0.1, 0],
+      ['below the plot', 1.1, 1],
+      ['null', null, HALF_HEIGHT],
+      ['not a number', NaN, HALF_HEIGHT],
+    ])('gives the height of another panel, which is %s', (_, panelRelY, expected) => {
+      const { handlers, other } = setup();
+      other.publish(hover(5, [], panelRelY));
+
+      expect(handlers.hover).toHaveBeenCalledWith(at(5, expected), DashboardCursorSync.Tooltip);
     });
 
     it('ignores its own events', () => {
       const { cursorSync, handlers } = setup();
-      cursorSync.hover(1);
+      cursorSync.hover(at(1));
       jest.advanceTimersByTime(FRAME_MS);
       cursorSync.clear();
 
@@ -200,20 +242,20 @@ describe('connectCursorSync', () => {
       other.publish(hover(6, ['uplot']));
       other.publish(clear(['uplot']));
 
-      expect(handlers.hover.mock.calls).toEqual([[5, DashboardCursorSync.Tooltip]]);
+      expect(handlers.hover.mock.calls).toEqual([[at(5), DashboardCursorSync.Tooltip]]);
       expect(handlers.clear).not.toHaveBeenCalled();
     });
 
     it('follows a uPlot hover while the pointer is on a uPlot plot', () => {
-      const remove = hoverUplotPlot();
+      const plot = hoverUplotPlot();
       const { handlers, other, third } = setup();
       other.publish(hover(6, ['uplot']));
       // The late clear of the last core panel.
       third.publish(clear(['uplot']));
-      expect(handlers.hover).toHaveBeenCalledWith(6, DashboardCursorSync.Tooltip);
+      expect(handlers.hover).toHaveBeenCalledWith(at(6), DashboardCursorSync.Tooltip);
       expect(handlers.clear).not.toHaveBeenCalled();
 
-      remove();
+      plot.remove();
       third.publish(clear(['uplot']));
       expect(handlers.clear).toHaveBeenCalledTimes(1);
     });
@@ -225,7 +267,202 @@ describe('connectCursorSync', () => {
       hoverUplotPlot();
       other.publish(hover(6, ['uplot']));
 
-      expect(handlers.hover.mock.calls).toEqual([[5, DashboardCursorSync.Tooltip]]);
+      expect(handlers.hover.mock.calls).toEqual([[at(5), DashboardCursorSync.Tooltip]]);
+    });
+  });
+
+  describe('height of the pointer on a core panel', () => {
+    const heights = ({ hover: { mock } }: ReturnType<typeof setup>['handlers']) =>
+      mock.calls.map(([{ panelRelY }]) => panelRelY);
+
+    it('follows a vertical move, for which core publishes no hover', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other } = setup();
+      moveOnPlot(other, 5, 0.3);
+      pointerAt(plot, 0.7);
+
+      expect(handlers.hover.mock.calls).toEqual([
+        [at(5, 0.3), DashboardCursorSync.Tooltip],
+        [at(5, 0.7), DashboardCursorSync.Tooltip],
+      ]);
+    });
+
+    it('keeps the height of the pointer when core publishes an older height from its timer', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other } = setup();
+      moveOnPlot(other, 5, 0.3);
+      pointerAt(plot, 0.7);
+      other.publish(hover(6, ['uplot'], 0.4));
+
+      expect(handlers.hover).toHaveBeenLastCalledWith(at(6, 0.7), DashboardCursorSync.Tooltip);
+    });
+
+    it('keeps the height of a click that pins the core tooltip, until the tooltip closes', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other } = setup();
+      moveOnPlot(other, 5, 0.3);
+      pointerAt(plot, 0.3, 'click');
+      const tooltip = showCoreTooltip('all');
+      pointerAt(plot, 0.7);
+      pointerAt(tooltip, 0.7, 'click');
+      other.publish(hover(6, ['uplot'], 0.2));
+      pointerAt(plot, 0.6);
+      expect(heights(handlers)).toEqual([0.3, 0.3]);
+
+      tooltip.remove();
+      pointerAt(plot, 0.8);
+      expect(heights(handlers)).toEqual([0.3, 0.3, 0.8]);
+    });
+
+    it.each([
+      ['the tooltip of the core panel is off', () => {}],
+      ['no series is near the pointer, so the core tooltip is not pinned', () => showCoreTooltip('none')],
+    ])('follows a vertical move after a click when %s', (_, showTooltip) => {
+      const plot = hoverUplotPlot();
+      const { handlers, other } = setup(DashboardCursorSync.Crosshair);
+      moveOnPlot(other, 5, 0.3);
+      showTooltip();
+      pointerAt(plot, 0.3, 'click');
+      pointerAt(plot, 0.75);
+
+      expect(handlers.hover.mock.calls).toEqual([
+        [at(5, 0.3), DashboardCursorSync.Crosshair],
+        [at(5, 0.75), DashboardCursorSync.Crosshair],
+      ]);
+    });
+
+    it('keeps the height of a click that pins the core tooltip before core publishes its first hover', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other } = setup();
+      pointerAt(plot, 0.3);
+      pointerAt(plot, 0.3, 'click');
+      showCoreTooltip('all');
+      pointerAt(plot, 0.7);
+      other.publish(hover(5, ['uplot'], 0.3));
+      pointerAt(plot, 0.8);
+
+      expect(heights(handlers)).toEqual([0.3]);
+    });
+
+    it('ignores a move on an element in the plot, as core does for an annotation marker', () => {
+      const plot = hoverUplotPlot();
+      const marker = plot.appendChild(document.createElement('div'));
+      const { handlers, other } = setup();
+      moveOnPlot(other, 5, 0.3);
+      pointerAt(marker, 0.7);
+      pointerAt(marker, 0.7, 'click');
+      pointerAt(plot, 0.6);
+
+      expect(heights(handlers)).toEqual([0.3, 0.6]);
+    });
+
+    it('uses the height of the hover until the pointer moves on the plot', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other } = setup();
+      other.publish(hover(5, ['uplot'], 0.3));
+      pointerAt(plot, 0.7);
+
+      expect(heights(handlers)).toEqual([0.3, 0.7]);
+    });
+
+    it('has the height of a pointer at rest when core publishes the first hover of its panel from its timer', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other } = setup();
+      pointerAt(plot, 0.7);
+      other.publish(hover(5, ['uplot'], HALF_HEIGHT));
+
+      expect(heights(handlers)).toEqual([0.7]);
+    });
+
+    it('keeps a pinned hover while the pointer is on a uPlot plot that is not on the bus, as a Histogram', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other } = setup();
+      moveOnPlot(other, 5, 0.3);
+      pointerAt(plot, 0.3);
+      pointerAt(plot, 0.3, 'click');
+      showCoreTooltip('all');
+      const histogram = hoverUplotPlot();
+      pointerAt(histogram, 0.7);
+
+      expect(heights(handlers)).toEqual([0.3, 0.3]);
+      expect(handlers.clear).not.toHaveBeenCalled();
+    });
+
+    it('follows the pointer on another core panel while the tooltip of the first one is pinned', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other, third } = setup();
+      moveOnPlot(other, 5, 0.3);
+      pointerAt(plot, 0.3, 'click');
+      showCoreTooltip('all');
+      const next = hoverUplotPlot();
+      pointerAt(next, 0.6);
+      third.publish(hover(6, ['uplot'], 0.4));
+      pointerAt(next, 0.8);
+
+      expect(heights(handlers)).toEqual([0.3, 0.6, 0.8]);
+    });
+
+    it('follows again after the clear of a dismissed pin', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other } = setup();
+      moveOnPlot(other, 5, 0.3);
+      pointerAt(plot, 0.3, 'click');
+      const tooltip = showCoreTooltip('all');
+      pointerAt(plot, 0.5);
+      tooltip.remove();
+      other.publish(clear(['uplot']));
+      other.publish(hover(6, ['uplot'], 0.4));
+      pointerAt(plot, 0.7);
+
+      expect(heights(handlers)).toEqual([0.3, 0.3, 0.7]);
+    });
+
+    it('has the height of the pointer after core cleared its hover between two heatmap cells', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other } = setup();
+      moveOnPlot(other, 5, 0.3);
+      other.publish(clear(['uplot']));
+      pointerAt(plot, 0.7);
+      expect(heights(handlers)).toEqual([0.3]);
+
+      other.publish(hover(5, ['uplot'], 0.6));
+      expect(heights(handlers)).toEqual([0.3, 0.7]);
+    });
+
+    it('does not move the height of a panel that published after the core panel', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other, third } = setup();
+      moveOnPlot(other, 5, 0.3);
+      third.publish(hover(6));
+      pointerAt(plot, 0.7);
+
+      expect(heights(handlers)).toEqual([0.3, HALF_HEIGHT]);
+    });
+
+    it('clears the hover at the next move when the dashboard does not share the crosshair now', () => {
+      const plot = hoverUplotPlot();
+      const { handlers, other, setMode } = setup();
+      moveOnPlot(other, 5, 0.3);
+      setMode(DashboardCursorSync.Off);
+      pointerAt(plot, 0.7);
+
+      expect(heights(handlers)).toEqual([0.3]);
+      expect(handlers.clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops to follow the pointer and removes its window listeners when it is disposed', () => {
+      const added = jest.spyOn(window, 'addEventListener');
+      const removed = jest.spyOn(window, 'removeEventListener');
+      const plot = hoverUplotPlot();
+      const { cursorSync, handlers, other } = setup();
+      const listeners = [...added.mock.calls];
+      moveOnPlot(other, 5, 0.3);
+      cursorSync.dispose();
+      pointerAt(plot, 0.7);
+
+      expect(heights(handlers)).toEqual([0.3]);
+      expect(listeners).not.toHaveLength(0);
+      expect(removed.mock.calls).toEqual(listeners);
     });
   });
 
@@ -238,10 +475,21 @@ describe('connectCursorSync', () => {
       cursorSync.replay();
 
       expect(handlers.hover.mock.calls).toEqual([
-        [5, DashboardCursorSync.Tooltip],
-        [6, DashboardCursorSync.Tooltip],
-        [6, DashboardCursorSync.Crosshair],
+        [at(5), DashboardCursorSync.Tooltip],
+        [at(6), DashboardCursorSync.Tooltip],
+        [at(6), DashboardCursorSync.Crosshair],
       ]);
+    });
+
+    it('gives the height of the pointer on a core panel', () => {
+      const plot = hoverUplotPlot();
+      const { cursorSync, handlers, other } = setup();
+      moveOnPlot(other, 5, 0.3);
+      pointerAt(plot, 0.7);
+      cursorSync.replay();
+
+      expect(handlers.hover).toHaveBeenLastCalledWith(at(5, 0.7), DashboardCursorSync.Tooltip);
+      expect(handlers.hover).toHaveBeenCalledTimes(3);
     });
 
     it('gives nothing after the clear of the other panel, or before a hover', () => {
@@ -268,16 +516,16 @@ describe('connectCursorSync', () => {
     });
 
     it('removes a uPlot time when the pointer is not on a uPlot plot now', () => {
-      const remove = hoverUplotPlot();
+      const plot = hoverUplotPlot();
       const { cursorSync, handlers, other } = setup();
       other.publish(hover(6, ['uplot']));
       cursorSync.replay();
-      remove();
+      plot.remove();
       cursorSync.replay();
 
       expect(handlers.hover.mock.calls).toEqual([
-        [6, DashboardCursorSync.Tooltip],
-        [6, DashboardCursorSync.Tooltip],
+        [at(6), DashboardCursorSync.Tooltip],
+        [at(6), DashboardCursorSync.Tooltip],
       ]);
       expect(handlers.clear).toHaveBeenCalledTimes(1);
     });

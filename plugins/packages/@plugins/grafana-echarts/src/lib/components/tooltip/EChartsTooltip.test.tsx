@@ -379,11 +379,13 @@ describe('EChartsTooltip', () => {
       rows: [
         { label: 'Open', value: '1', seriesIndex: 0 },
         { label: 'Close', value: '2', seriesIndex: 0 },
+        { label: 'Volume', value: '3', seriesIndex: 1 },
       ],
     });
     renderTooltip(state({ model: packed, activeSeriesIndex: 0 }), undefined, TooltipDisplayMode.Multi);
 
     expect(screen.getByText('Open').className).toBe(screen.getByText('Close').className);
+    expect(screen.getByText('Open').className).toBe(screen.getByText('Volume').className);
   });
 
   it('is click-through while hovering and interactive once pinned', () => {
@@ -416,6 +418,37 @@ describe('EChartsTooltip', () => {
     expect(getComputedStyle(wrapper).padding).toBe('');
     // Core positions purely by transform; a transition makes the tooltip lag the cursor.
     expect(getComputedStyle(wrapper).transition).toBe('');
+  });
+
+  it('moves to a new position and does not render the same rows again', () => {
+    const readLabel = jest.fn(() => 'Series A');
+    const rows = [
+      {
+        value: '42',
+        color: '#ff0000',
+        get label() {
+          return readLabel();
+        },
+      },
+    ];
+    const tooltip = (over: Partial<EChartsTooltipState>) => (
+      <EChartsTooltip
+        state={state({ model: model({ rows }), ...over })}
+        dismiss={jest.fn()}
+        mode={TooltipDisplayMode.Multi}
+      />
+    );
+    const { rerender } = render(tooltip({ position: { x: 10, y: 10 } }));
+    const wrapper = document.querySelector<HTMLElement>(`[${TOOLTIP_MARKER_ATTR}]`)!;
+    const { transform } = wrapper.style;
+    expect(readLabel).toHaveBeenCalledTimes(1);
+
+    rerender(tooltip({ position: { x: 10, y: 90 } }));
+    expect(wrapper.style.transform).not.toBe(transform);
+    expect(readLabel).toHaveBeenCalledTimes(1);
+
+    rerender(tooltip({ pinned: true }));
+    expect(readLabel).toHaveBeenCalledTimes(2);
   });
 
   it('shows a close button that dismisses only when pinned', () => {
@@ -504,6 +537,51 @@ describe('EChartsTooltip', () => {
     const annotation = { title: 'Deploy', tags: [], sources: [{ field: fieldWithLinks(), rowIndex: 0 }] };
     renderTooltip(state({ model: model({ rows: [], annotation }) }));
     expect(screen.getByText('MyLink')).toBeInTheDocument();
+  });
+
+  it('shows the data links of an exemplar also when not pinned, and no filters or "Add annotation", as core', () => {
+    const sources = [
+      { field: fieldWithLinks(), rowIndex: 0 },
+      { field: fieldWithLabels(), rowIndex: 0 },
+    ];
+    const ui = (over: Partial<TooltipModel>, pinned: boolean) => (
+      <PanelContextProvider value={{ onAddAdHocFilter: jest.fn() } as unknown as PanelContext}>
+        <EChartsTooltip
+          state={state({ pinned, model: model(over) })}
+          dismiss={jest.fn()}
+          annotate={jest.fn()}
+          mode={TooltipDisplayMode.Single}
+        />
+      </PanelContextProvider>
+    );
+    // A data tooltip of the same field, pinned: the footer has the filters and the "Add annotation" button.
+    const { rerender } = render(ui({ source: sources[1] }, true));
+    expect(screen.getByRole('button', { name: /Filter for/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add annotation' })).toBeInTheDocument();
+
+    rerender(ui({ exemplar: { sources } }, false));
+    expect(screen.getByText('MyLink')).toBeInTheDocument();
+    rerender(ui({ exemplar: { sources } }, true));
+    expect(screen.getByText('MyLink')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Filter for/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add annotation' })).not.toBeInTheDocument();
+  });
+
+  it('scrolls the rows of an exemplar with a max height also in the Single mode, as core', () => {
+    const rowsStyle = () => screen.getByText('Series A').closest<HTMLElement>('[style]')?.style;
+    const ui = (over: Partial<TooltipModel>) => (
+      <EChartsTooltip
+        state={state({ model: model(over) })}
+        dismiss={jest.fn()}
+        mode={TooltipDisplayMode.Single}
+        maxHeight={120}
+      />
+    );
+    // A data tooltip scrolls only in the All mode.
+    const { rerender } = render(ui({}));
+    expect(rowsStyle()?.maxHeight ?? '').toBe('');
+    rerender(ui({ exemplar: { sources: [] } }));
+    expect(rowsStyle()).toMatchObject({ maxHeight: '120px', overflowY: 'auto' });
   });
 
   it('places the tooltip of an annotation under its anchor, and a data tooltip at the cursor', () => {

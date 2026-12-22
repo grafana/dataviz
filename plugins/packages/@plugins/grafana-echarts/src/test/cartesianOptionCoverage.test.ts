@@ -64,6 +64,10 @@ const BASELINES: Record<string, string[]> = {
   lineWidth: [PANEL[0], `${PANEL[1]} advanced options thickens the line (line width)`],
   fillOpacity: [PANEL[0], `${PANEL[1]} advanced options fills the area under the line (fill opacity)`],
   pointSize: [PANEL[0], `${PANEL[1]} advanced options enlarges the points (point size)`],
+  boxplotShowMean: [
+    PANEL[0],
+    `${PANEL[1]} boxplot draws the outliers as points and the mean of each box as a marker (Show mean)`,
+  ],
   bucketSize: [HISTOGRAM[0], `${HISTOGRAM[1]} draws the buckets of two fields over each other`],
   bucketCount: [HISTOGRAM[0], `${HISTOGRAM[1]} draws %s`],
   bucketOffset: [HISTOGRAM[0], `${HISTOGRAM[1]} draws %s`],

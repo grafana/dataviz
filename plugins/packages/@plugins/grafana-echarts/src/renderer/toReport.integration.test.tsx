@@ -297,7 +297,10 @@ describe('toReport', () => {
     async (set) => {
       const { options, fieldConfig } = JSON.parse((await reportLines(fixtureSpec(set)))[0].slice('Options: '.length));
       const lists = Object.values(
-        chartOptionLists as Record<string, Record<string, Array<{ path: string; schema: object; default?: unknown }>>>
+        chartOptionLists as Record<
+          string,
+          Record<'options' | 'fieldConfig', Array<{ path: string; schema: object; default?: unknown }>>
+        >
       );
       for (const [kind, values] of [
         ['options', options],

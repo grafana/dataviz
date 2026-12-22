@@ -13,8 +13,6 @@ import {
   usePanelContext,
   useStyles2,
   VizTooltipColorIndicator,
-  VizTooltipColorPlacement,
-  VizTooltipContent,
   VizTooltipFooter,
   VizTooltipHeader,
   type VizTooltipItem,
@@ -34,6 +32,7 @@ import { TooltipActionContext } from './tooltipActionContext';
 import { AnnotationTooltipContent } from './AnnotationTooltipContent';
 import { TOOLTIP_MARKER_ATTR } from './constants';
 import { anchorTransform, cursorTransform } from './placement';
+import { TooltipRows } from './TooltipRows';
 import { type EChartsTooltipState } from './types';
 
 /**
@@ -58,25 +57,6 @@ interface Props extends Pick<VizTooltipOptions, 'mode' | 'maxWidth' | 'maxHeight
 const FILTER_FOR: AdHocFilterModel['operator'] = '=';
 /** "filter out" operator (`!=`), applied to the whole hovered mark at once. */
 const FILTER_OUT: AdHocFilterModel['operator'] = '!=';
-
-/**
- * Map a model row to a `VizTooltipItem`.
- *
- * The active (bold) row is the row's own `emphasis` when the model set one (pie
- * marks its hovered slice), otherwise the proximity-focused series. Core only
- * emphasises a row in Multi mode — in Single mode there is one row and bolding
- * it would just be noise — so `activeSeriesIndex` is passed as `null` there.
- */
-function rowToItem(row: TooltipRow, activeSeriesIndex: number | null): VizTooltipItem {
-  return {
-    label: row.label,
-    value: row.value,
-    color: row.color,
-    colorIndicator: VizTooltipColorIndicator.series,
-    colorPlacement: VizTooltipColorPlacement.first,
-    isActive: row.emphasis ?? (row.seriesIndex != null && row.seriesIndex === activeSeriesIndex),
-  };
-}
 
 /**
  * The filters a hovered item offers, grouped the way the footer renders them.
@@ -305,6 +285,8 @@ const getStyles = (theme: GrafanaTheme2) => ({
  * with the focused field's data links and label-based ad-hoc filters.
  * A hovered annotation marker shows the annotation under the header ({@link AnnotationTooltipContent}),
  * and the data links of the annotation frame in the footer. The tooltip is under the marker.
+ * A hovered exemplar marker shows the fields of the exemplar, and their data links in the footer.
+ * https://github.com/grafana/grafana/blob/main/public/app/features/visualization/data-hover/ExemplarTooltip.tsx
  * The footer of a data tooltip has an "Add annotation" button when the caller gives `annotate`.
  * The header of a pinned annotation that Grafana saved has the "Edit" and "Delete" buttons, as core
  * `AnnotationTooltip`, when `PanelContext.canEditAnnotations` and `canDeleteAnnotations` permit. Difference
@@ -384,16 +366,15 @@ export const EChartsTooltip: React.FC<Props> = ({
   // A model can give other rows for the pinned tooltip (see `TooltipModel.pinnedRows`).
   const rows = (pinned && model.pinnedRows) || model.rows;
   const activeRowCount = rows.filter((row) => row.seriesIndex === activeSeriesIndex).length;
-  const items = rows.map((row) => rowToItem(row, activeRowCount === 1 ? activeSeriesIndex : null));
 
   // The footer is interactive, so it is only shown when pinned (the tooltip only
   // receives pointer events when pinned). Mirrors core Grafana, which shows the
   // links/filters footer for the focused series once pinned.
   let footer: React.ReactNode = null;
-  if (model.annotation != null) {
-    // The data links of the annotation frame, also on hover, as core `AnnotationTooltip`. No
-    // filters and no "Add annotation" button.
-    const dataLinks = collectDataLinks(model.annotation.sources ?? []);
+  if (model.annotation != null || model.exemplar != null) {
+    // The data links of the annotation or the exemplar, also on hover, as core `AnnotationTooltip` and
+    // `ExemplarTooltip`. No filters and no "Add annotation" button.
+    const dataLinks = collectDataLinks(model.annotation?.sources ?? model.exemplar?.sources ?? []);
     if (dataLinks.length > 0) {
       footer = <VizTooltipFooter dataLinks={dataLinks} />;
     }
@@ -501,10 +482,14 @@ export const EChartsTooltip: React.FC<Props> = ({
           {model.annotation != null ? (
             <AnnotationTooltipContent annotation={model.annotation} />
           ) : (
-            <VizTooltipContent
-              items={items}
+            <TooltipRows
+              rows={rows}
+              activeSeriesIndex={activeRowCount === 1 ? activeSeriesIndex : null}
               isPinned={pinned}
-              scrollable={isTooltipScrollable({ mode: displayMode, maxHeight })}
+              // Core `ExemplarTooltip` scrolls with a max height in each tooltip mode.
+              scrollable={
+                model.exemplar != null ? maxHeight != null : isTooltipScrollable({ mode: displayMode, maxHeight })
+              }
               maxHeight={maxHeight}
             />
           )}

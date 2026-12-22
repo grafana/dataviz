@@ -422,6 +422,58 @@
       ],
       "title": "ECharts Boxplot — calculated from one query of raw values",
       "type": "grafana-echartscartesian-panel"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Raw values with outliers. Each value that is more than 1.5 times the interquartile range from the box draws as a point: 95 and 2 for api, 60 for db. Show mean is on, so each box has a diamond marker at its mean. The tooltip of a point shows its value.",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 28
+      },
+      "id": 8,
+      "options": {
+        "seriesType": "boxplot",
+        "boxplotShowMean": true,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "api,db\n40,20\n42,22\n44,21\n41,23\n43,24\n45,22\n42,21\n95,60\n2,23\n44,22"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "api", "destinationType": "number" },
+              { "targetField": "db", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "ECharts Boxplot — outliers and the mean marker",
+      "type": "grafana-echartscartesian-panel"
     }
   ],
   "refresh": "",

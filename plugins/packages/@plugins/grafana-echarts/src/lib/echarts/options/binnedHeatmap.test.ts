@@ -1,10 +1,21 @@
-import { FieldType } from '@grafana/data';
-import { type BinnedHeatmapData } from 'lib/echarts/converters/binnedHeatmap';
+import { DataFrameType, FieldType, toDataFrame } from '@grafana/data';
+import { type BinnedHeatmapData, frameToBinnedHeatmap } from 'lib/echarts/converters/binnedHeatmap';
 import {
   getBinnedHeatmapBucketAxis,
   getBinnedHeatmapYAxis,
   getBinnedHeatmapYFormatter,
 } from 'lib/echarts/options/binnedHeatmap';
+
+const leRowsFrame = () =>
+  toDataFrame({
+    meta: { type: DataFrameType.HeatmapRows },
+    fields: [
+      { name: 'time', type: FieldType.time, values: [1, 2] },
+      { name: 'b1', type: FieldType.number, values: [5, 6], labels: { le: '10' } },
+      { name: 'b2', type: FieldType.number, values: [7, 8], labels: { le: '20' } },
+      { name: 'b3', type: FieldType.number, values: [9, 10], labels: { le: '+Inf' } },
+    ],
+  });
 
 const baseData = (overrides: Partial<BinnedHeatmapData>): BinnedHeatmapData => ({
   cells: [],
@@ -15,6 +26,7 @@ const baseData = (overrides: Partial<BinnedHeatmapData>): BinnedHeatmapData => (
   xIsTime: true,
   yBuckets: [],
   yLabelPlacement: 'bound',
+  ordinalRows: true,
   valueField: { name: 'value', type: FieldType.number, values: [], config: {} },
   valueName: 'Value',
   ...overrides,
@@ -96,6 +108,32 @@ describe('getBinnedHeatmapYAxis', () => {
     });
     expect(labelFormatter(axis)(1.5)).toBe('512.0 kW');
     expect(axis).toMatchObject({ inverse: true });
+  });
+
+  it('ignores Y min and max on bucket rows, as core does', () => {
+    // On a category axis ECharts reads min and max as row numbers, so a rule for a
+    // numeric Y axis cut the lowest buckets or squeezed the rows into part of the plot.
+    const axis = getBinnedHeatmapYAxis(baseData({ yBuckets: buckets }), { min: 2, max: 10 });
+    expect(axis).not.toHaveProperty('min');
+    expect(axis).not.toHaveProperty('max');
+  });
+
+  it('keeps Y min and max on rows that sit at real numbers', () => {
+    // A linear bucket scale places row r at its real bounds, not at r, so a bound
+    // names a value and core applies it.
+    const axis = getBinnedHeatmapYAxis(baseData({ ordinalRows: false, yBuckets: buckets }), { min: 2, max: 10 });
+    expect(axis).toMatchObject({ min: 2, max: 10 });
+  });
+
+  it('keeps Y min and max on le rows drawn on a linear bucket scale', () => {
+    const data = frameToBinnedHeatmap([leRowsFrame()], undefined, { rowsScale: { type: 'linear' } })!;
+    const axis = getBinnedHeatmapYAxis(data, { min: 15, max: 100 });
+    expect(axis).toMatchObject({ min: 15, max: 100 });
+  });
+
+  it('sets Y min and max on a numeric Y axis', () => {
+    const axis = getBinnedHeatmapYAxis(baseData({ yScale: { type: 'linear' } }), { min: 2, max: 10 });
+    expect(axis).toMatchObject({ type: 'value', min: 2, max: 10 });
   });
 
   it('uses a log axis snapped to whole magnitudes for a log Y scale', () => {

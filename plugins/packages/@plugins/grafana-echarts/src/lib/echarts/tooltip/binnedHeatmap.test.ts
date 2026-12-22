@@ -8,6 +8,7 @@ const valueField: Field<number> = { name: 'value', type: FieldType.number, value
 
 const baseData = (overrides: Partial<BinnedHeatmapData>): BinnedHeatmapData => ({
   cells: [],
+  ordinalRows: false,
   valueMin: 0,
   valueMax: 1,
   yMin: 0,

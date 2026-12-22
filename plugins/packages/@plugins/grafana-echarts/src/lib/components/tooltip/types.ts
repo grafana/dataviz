@@ -74,6 +74,12 @@ export interface EChartsTooltipController {
   /** Dismiss a pinned tooltip (used by the overlay's close affordances). */
   dismiss: () => void;
   /**
+   * The cursor's last position in canvas coordinates, or `null` before the first
+   * pointer event. Tooltip formatters that need the hovered time read this,
+   * since ECharts' item params do not carry the pointer.
+   */
+  getPointerOffset: () => { x: number; y: number } | null;
+  /**
    * Pin the tooltip beside the canvas pixel `offset`, as a click there (touch gestures). With no `target`, the
    * tooltip pins the item that the last hover found.
    */

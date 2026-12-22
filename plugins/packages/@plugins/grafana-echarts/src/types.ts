@@ -136,6 +136,8 @@ export interface CoreHeatmapOptions {
   cellGap?: number;
   /** Hide cells with values `<= le` or `>= ge`. */
   filterValues?: { le?: number; ge?: number };
+  /** The color of the exemplar markers: a color name of the theme or a CSS color. */
+  exemplars?: { color?: string };
 }
 
 /**
@@ -231,6 +233,7 @@ export interface PanelOptions
   cellValues?: CoreHeatmapOptions['cellValues'];
   cellGap?: CoreHeatmapOptions['cellGap'];
   filterValues?: CoreHeatmapOptions['filterValues'];
+  exemplars?: CoreHeatmapOptions['exemplars'];
 
   /** Timeline: core's state timeline options (`CoreTimelineOptions`). */
   showValue?: CoreTimelineOptions['showValue'];
@@ -611,6 +614,12 @@ export interface PanelOptions
    * `getXTickRotate`.
    */
   xTickRotate?: number;
+
+  /**
+   * Boxplot: draw the mean of each calculated box as a marker (a scatter series). Off/unset draws none. A
+   * five-number frame has no raw values, so it has no mean. See `buildBoxplots`.
+   */
+  boxplotShowMean?: boolean;
 
   /**
    * Radar (multivariate) fill area (Default tier; ECharts `series.areaStyle`):

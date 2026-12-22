@@ -8,8 +8,7 @@
     "renderer.98",
     "renderer.99",
     "renderer.100",
-    "renderer.101",
-    "delivery.39"
+    "renderer.101"
   ],
   "renderer": [
     "renderer.49",
@@ -150,6 +149,7 @@
     "renderer.109",
     "renderer.110",
     "delivery.38",
+    "delivery.39",
     "fixtures.48"
   ],
   "notRenderer": [

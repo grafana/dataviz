@@ -1,6 +1,11 @@
 import { createDataFrame, DataFrameType, FieldType, getPanelDataSummary } from '@grafana/data';
 import { MULTIVARIATE_PREVIEW_MAX_ROWS } from 'lib/echarts/charts/suggestionLimits';
-import { MULTIVARIATE_FILL_MAX_ROWS, MULTIVARIATE_OPAQUE_MAX_ROWS, multivariatePresetsSupplier } from './presets';
+import {
+  MULTIVARIATE_FILL_MAX_ROWS,
+  MULTIVARIATE_OPAQUE_MAX_ROWS,
+  MULTIVARIATE_PRESETS,
+  multivariatePresetsSupplier,
+} from './presets';
 
 /** An entity table: one string label column plus `metrics` numeric columns. */
 const entityFrame = (metrics: number, rows: number) =>
@@ -90,6 +95,11 @@ describe('multivariatePresetsSupplier', () => {
     expect(multivariatePresetsSupplier({ dataSummary: getPanelDataSummary(frames) })?.[0].options?.radarFillArea).toBe(
       false
     );
+  });
+
+  // `chart-options.json` of the Renderer has the presets of the list only.
+  it('gives only presets of MULTIVARIATE_PRESETS', () => {
+    expect(MULTIVARIATE_PRESETS.map((preset) => preset.name)).toEqual(names(3, 2));
   });
 
   it('gives no preset for no data and for data with no number field', () => {

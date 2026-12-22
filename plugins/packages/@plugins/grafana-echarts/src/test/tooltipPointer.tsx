@@ -36,7 +36,7 @@ export const dispatch = async (
   type: string,
   x: number,
   y: number,
-  modifiers: Modifiers = {}
+  modifiers: Modifiers & { zrByTouch?: boolean } = {}
 ): Promise<void> => {
   await act(async () => {
     // ZRender's Handler is not part of the public typings.

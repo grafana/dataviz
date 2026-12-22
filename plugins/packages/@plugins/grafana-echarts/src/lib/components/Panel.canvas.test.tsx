@@ -278,6 +278,30 @@ describe('Panel canvas renders', () => {
           height,
         });
       });
+
+      it('draws the outliers as points and the mean of each box as a marker (Show mean)', async () => {
+        const raw = toDataFrame({
+          fields: [
+            { name: 'api', type: FieldType.number, values: [40, 42, 44, 41, 43, 45, 42, 95, 2, 44] },
+            { name: 'db', type: FieldType.number, values: [20, 22, 21, 23, 24, 22, 21, 60, 23, 22] },
+          ],
+        });
+        const { container } = render(
+          getComponent([raw], 'boxplot', {
+            zLevel: { series: SERIES_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+            boxplotShowMean: true,
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+          width,
+          height,
+        });
+      });
     });
 
     // Advanced (Bar-chart-parity / ECharts) options. Each case sets one option in
