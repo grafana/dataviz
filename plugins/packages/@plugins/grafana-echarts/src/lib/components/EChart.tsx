@@ -253,7 +253,7 @@ export const EChart: React.FC<Props> = ({
   // tooltip's "Add annotation" button. Only when the dashboard lets the user add annotations
   // and the x-axis is a time axis (candlestick and boxplot use a category axis).
   // https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/annotate-visualizations/#add-annotations
-  const { canAddAnnotations } = usePanelContext();
+  const { canAddAnnotations, onSelectRange } = usePanelContext();
   const timeAxis = useMemo(
     () => !isPreview && hasTimeBrush(chartContext, chartModule) && !isMultiValueSeriesType(chartContext.seriesType),
     [chartContext, chartModule, isPreview]
@@ -264,9 +264,11 @@ export const EChart: React.FC<Props> = ({
     [chartContext, isPreview]
   );
   const canAnnotate = timeAxis && canAddAnnotations?.() === true;
+  const selection = useMemo(() => chartModule.getBrushSelection?.(chartContext), [chartContext, chartModule]);
   useChartOption(chart, chartContext, {
     // With no pan (a busy host), the brush stays for the ctrl/cmd drag of an annotation.
     brushEnabled: pan !== null || canAnnotate,
+    brushType: selection?.brushType,
     isGrafanaLegend,
     plotWidth,
     plotHeight,
@@ -362,7 +364,9 @@ export const EChart: React.FC<Props> = ({
   useBrushTimeZoom(
     isPreview || (pan === null && !canAnnotate) ? null : chart,
     pan === null ? ignoreTimeRange : onChangeTimeRange,
-    annotationGestureRef
+    annotationGestureRef,
+    selection,
+    pan === null ? undefined : onSelectRange
   );
   // Pan with a drag of the x-axis labels, on the same time axes as the annotations (viz contract 26.2, rule 1).
   const axisRange = useMemo(

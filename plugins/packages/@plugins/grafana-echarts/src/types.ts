@@ -138,6 +138,7 @@ export interface CoreHeatmapOptions {
   filterValues?: { le?: number; ge?: number };
   /** The color of the exemplar markers: a color name of the theme or a CSS color. */
   exemplars?: { color?: string };
+  selectionMode?: 'x' | 'y' | 'xy';
 }
 
 /**
@@ -234,6 +235,7 @@ export interface PanelOptions
   cellGap?: CoreHeatmapOptions['cellGap'];
   filterValues?: CoreHeatmapOptions['filterValues'];
   exemplars?: CoreHeatmapOptions['exemplars'];
+  selectionMode?: CoreHeatmapOptions['selectionMode'];
 
   /** Timeline: core's state timeline options (`CoreTimelineOptions`). */
   showValue?: CoreTimelineOptions['showValue'];

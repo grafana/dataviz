@@ -52,6 +52,7 @@ import {
   type MultiValueSeriesType,
   type SeriesType,
 } from 'editor/types';
+import { type BrushSelection } from 'lib/echarts/timeBrush';
 import {
   type SyncedTooltip,
   type TooltipFieldResolver,
@@ -615,6 +616,7 @@ export interface ChartModule {
    * never resolves to a time range.
    */
   disableTimeBrush?: boolean;
+  getBrushSelection?(ctx: ChartContext): BrushSelection;
   /**
    * The legend lists states, not series, so a click must not hide anything. The
    * panel renders `VizLegend` as `readonly`, as core's state timeline does.

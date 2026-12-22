@@ -1,9 +1,17 @@
 import { type AbsoluteTimeRange } from '@grafana/data';
+import { type PanelContext } from '@grafana/ui';
 import { debug, LOG_LEVELS } from 'development';
 import { type ComposeOption } from 'echarts';
 import type { XAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { type EChartsType } from 'lib/echarts/echarts';
-import { type BrushEndEvent, brushEndToTimeRange, CLEAR_TIME_BRUSH_ACTION } from 'lib/echarts/timeBrush';
+import {
+  type BrushEndEvent,
+  brushEndToSelection,
+  brushEndToTimeRange,
+  type BrushSelection,
+  CLEAR_TIME_BRUSH_ACTION,
+  isTooNarrowToZoom,
+} from 'lib/echarts/timeBrush';
 import { type RefObject, useEffect, useRef } from 'react';
 
 /**
@@ -19,12 +27,14 @@ import { type RefObject, useEffect, useRef } from 'react';
 export function useBrushTimeZoom(
   chart: EChartsType | null,
   onChangeTimeRange: (timeRange: AbsoluteTimeRange) => void,
-  annotationGestureRef?: RefObject<boolean>
+  annotationGestureRef?: RefObject<boolean>,
+  selection?: BrushSelection,
+  onSelectRange?: PanelContext['onSelectRange']
 ): void {
-  const onChangeTimeRangeRef = useRef(onChangeTimeRange);
+  const latest = useRef({ onChangeTimeRange, selection, onSelectRange });
   useEffect(() => {
-    onChangeTimeRangeRef.current = onChangeTimeRange;
-  }, [onChangeTimeRange]);
+    latest.current = { onChangeTimeRange, selection, onSelectRange };
+  }, [onChangeTimeRange, selection, onSelectRange]);
 
   useEffect(() => {
     if (!chart) {
@@ -47,8 +57,17 @@ export function useBrushTimeZoom(
       const range = brushEndToTimeRange(event, option.xAxis[0]);
       // Clear the selection highlight so it does not linger through the refetch.
       chart.dispatchAction(CLEAR_TIME_BRUSH_ACTION);
-      if (range && annotationGestureRef?.current !== true) {
-        onChangeTimeRangeRef.current(range);
+      if (annotationGestureRef?.current === true) {
+        return;
+      }
+      const { onChangeTimeRange, selection, onSelectRange } = latest.current;
+      if (selection && onSelectRange) {
+        const selected = brushEndToSelection(event, selection.toYRange);
+        if (selected) {
+          onSelectRange([selected]);
+        }
+      } else if (range && !(selection && isTooNarrowToZoom(event))) {
+        onChangeTimeRange(range);
       }
     };
 

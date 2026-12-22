@@ -1,11 +1,13 @@
 import { type AbsoluteTimeRange } from '@grafana/data';
 import { renderHook } from '@testing-library/react';
 import { type EChartsType } from 'lib/echarts/echarts';
-import { CLEAR_TIME_BRUSH_ACTION } from 'lib/echarts/timeBrush';
+import { type BrushSelection, CLEAR_TIME_BRUSH_ACTION } from 'lib/echarts/timeBrush';
 import { useBrushTimeZoom } from './useBrushTimeZoom';
 
 /** A `lineX` brush selection, as ECharts reports it on a time axis. */
-const brushEnd = (from: number, to: number) => ({ areas: [{ coordRange: [from, to] }] });
+const brushEnd = (from: number, to: number, range?: [number, number]) => ({
+  areas: [{ coordRange: [from, to], range }],
+});
 
 function createFakeChart(xAxis: unknown = [{ type: 'time' }], { disposed = false } = {}) {
   const handlers: Record<string, Array<(arg: unknown) => void>> = {};
@@ -118,6 +120,78 @@ describe('useBrushTimeZoom', () => {
     annotationGestureRef.current = false;
     emit('brushEnd', brushEnd(1000, 5000));
     expect(onChangeTimeRange).toHaveBeenCalledWith<[AbsoluteTimeRange]>({ from: 1000, to: 5000 });
+  });
+
+  describe('for a chart with a selection mode', () => {
+    const selection: BrushSelection = { brushType: 'lineX', toYRange: ([from, to]) => ({ from, to }) };
+
+    it('gives the selection to the host, and does not zoom', () => {
+      const { chart, emit, dispatched } = createFakeChart();
+      const onChangeTimeRange = jest.fn();
+      const onSelectRange = jest.fn();
+
+      renderHook(() => useBrushTimeZoom(chart, onChangeTimeRange, undefined, selection, onSelectRange));
+      emit('brushEnd', brushEnd(1000, 5000));
+
+      expect(onSelectRange.mock.calls).toEqual([[[{ x: { from: 1000, to: 5000 } }]]]);
+      expect(onChangeTimeRange).not.toHaveBeenCalled();
+      expect(dispatched).toEqual([CLEAR_TIME_BRUSH_ACTION]);
+    });
+
+    it('zooms when the host does not take selections', () => {
+      const { chart, emit } = createFakeChart();
+      const onChangeTimeRange = jest.fn();
+
+      renderHook(() => useBrushTimeZoom(chart, onChangeTimeRange, undefined, selection));
+      emit('brushEnd', brushEnd(1000, 5000));
+
+      expect(onChangeTimeRange).toHaveBeenCalledWith<[AbsoluteTimeRange]>({ from: 1000, to: 5000 });
+    });
+
+    it('does not zoom to a selection narrower than 5 px, but gives it to the host', () => {
+      const { chart, emit } = createFakeChart();
+      const onChangeTimeRange = jest.fn();
+      const onSelectRange = jest.fn();
+      const { rerender } = renderHook(
+        ({ host }) => useBrushTimeZoom(chart, onChangeTimeRange, undefined, selection, host),
+        { initialProps: { host: undefined as typeof onSelectRange | undefined } }
+      );
+
+      emit('brushEnd', brushEnd(1000, 5000, [100, 104]));
+      rerender({ host: onSelectRange });
+      emit('brushEnd', brushEnd(1000, 5000, [100, 104]));
+
+      expect(onChangeTimeRange).not.toHaveBeenCalled();
+      expect(onSelectRange.mock.calls).toEqual([[[{ x: { from: 1000, to: 5000 } }]]]);
+    });
+
+    it('gives the host no selection for a drag with no size or a ctrl/cmd drag', () => {
+      const { chart, emit } = createFakeChart();
+      const onSelectRange = jest.fn();
+      const annotationGestureRef = { current: false };
+
+      renderHook(() => useBrushTimeZoom(chart, jest.fn(), annotationGestureRef, selection, onSelectRange));
+      emit('brushEnd', brushEnd(1000, 1000));
+      annotationGestureRef.current = true;
+      emit('brushEnd', brushEnd(1000, 5000));
+      expect(onSelectRange).not.toHaveBeenCalled();
+
+      annotationGestureRef.current = false;
+      emit('brushEnd', brushEnd(1000, 5000));
+      expect(onSelectRange).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('zooms to a selection of any width for a chart with no selection mode, also when the host takes selections', () => {
+    const { chart, emit } = createFakeChart();
+    const onChangeTimeRange = jest.fn();
+    const onSelectRange = jest.fn();
+
+    renderHook(() => useBrushTimeZoom(chart, onChangeTimeRange, undefined, undefined, onSelectRange));
+    emit('brushEnd', brushEnd(1000, 5000, [100, 104]));
+
+    expect(onChangeTimeRange).toHaveBeenCalledWith<[AbsoluteTimeRange]>({ from: 1000, to: 5000 });
+    expect(onSelectRange).not.toHaveBeenCalled();
   });
 
   it('does nothing before the instance exists', () => {

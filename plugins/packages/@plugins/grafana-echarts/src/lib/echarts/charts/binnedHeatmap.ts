@@ -33,6 +33,7 @@ import { buildExemplarMarkerSeries } from 'lib/echarts/options/exemplarMarkers';
 import { getHeatmapColorAt } from 'lib/echarts/options/heatmapVisualMap';
 import { getLargeBinnedHeatmapSeries } from 'lib/echarts/options/largeBinnedHeatmap';
 import { getValueFormatter } from 'lib/echarts/style';
+import { type BrushSelection } from 'lib/echarts/timeBrush';
 import { buildBinnedHeatmapSyncedTooltip } from 'lib/echarts/tooltip/binnedHeatmap';
 import { buildExemplarTooltipModel } from 'lib/echarts/tooltip/exemplar';
 import { type BinnedHeatmapTooltipContext, type SyncedTooltip } from 'lib/echarts/tooltip/types';
@@ -56,6 +57,9 @@ import {
   type EChartBinnedHeatmapOption,
   type EChartSingleValueCartesianSeries,
 } from './types';
+
+const SELECTION_BRUSHES = { x: 'lineX', y: 'lineY', xy: 'rect' } as const;
+const CORE_ROW_OFFSETS: Record<string, number> = { le: 1, ge: 0, unknown: 0.5 };
 
 /** The canvas layer of the cells and the axes in large mode. It is below the default layer. */
 const LARGE_MODE_ZLEVEL = -1;
@@ -196,6 +200,28 @@ export function getBinnedHeatmapSyncedTooltip(ctx: ChartContext<HeatmapSeriesTyp
   }
   const placement = ctx.options.heatmapColorScale?.placement ?? 'right';
   return buildBinnedHeatmapSyncedTooltip(heatmap, getCellScale(ctx, heatmap, placement).tooltip);
+}
+
+function getCoreRowOffset(ctx: ChartContext): number {
+  const { heatmap } = splitFrames(ctx);
+  if (!heatmap?.ordinalRows) {
+    return 0;
+  }
+  const { le, ge } = heatmap.valueField.labels ?? {};
+  const layout = le != null ? 'le' : ge != null ? 'ge' : 'unknown';
+  return CORE_ROW_OFFSETS[ctx.options.rowsFrame?.layout ?? layout] ?? CORE_ROW_OFFSETS[layout];
+}
+
+export function getBinnedHeatmapSelection(ctx: ChartContext): BrushSelection {
+  const { selectionMode = 'x', yAxis } = ctx.options;
+  return {
+    brushType: SELECTION_BRUSHES[selectionMode] ?? 'lineX',
+    toYRange([low, high]) {
+      const offset = getCoreRowOffset(ctx);
+      const [from, to] = yAxis?.reverse === true ? [high, low] : [low, high];
+      return { from: from - offset, to: to - offset };
+    },
+  };
 }
 
 function getCellScale(

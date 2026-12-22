@@ -108,6 +108,9 @@
     },
     "exemplars.color": {
       "status": "supported"
+    },
+    "selectionMode": {
+      "status": "supported"
     }
   },
   "fieldConfig": {}

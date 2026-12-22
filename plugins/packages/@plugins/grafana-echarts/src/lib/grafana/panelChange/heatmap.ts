@@ -26,6 +26,7 @@ const SAME_PATH_OPTIONS: Record<string, string[]> = {
   tooltip: ['mode', 'maxWidth', 'maxHeight'],
   annotations: ['multiLane', 'lines', 'regions'],
   exemplars: ['color'],
+  selectionMode: [],
 };
 
 /** The scheme that core draws for a `color.scheme` that it does not know (`DEFAULT_SCHEME` in core `palettes.ts`). */
