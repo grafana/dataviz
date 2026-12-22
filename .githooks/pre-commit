@@ -1,0 +1,26 @@
+#!/bin/sh
+# Enable once per clone: git config core.hooksPath .githooks
+# Runs <package>/.githooks/pre-commit for each package with staged files. The package hook runs
+# in the package directory and gets the staged files of that package as arguments.
+# shortcut: checks read the working tree, not the index, so a partly staged file is checked with
+# its unstaged lines. Upgrade to lint-staged if that causes wrong results.
+set -e
+
+if [ "$(git config --type=bool commit.gpgsign)" != true ]; then
+  echo "pre-commit: commit.gpgsign is not true. See CONTRIBUTING.md#signed-commits." >&2
+  exit 1
+fi
+
+cd "$(git rev-parse --show-toplevel)"
+git diff --cached --name-only --diff-filter=ACMR |
+  sed -n 's|^\(plugins/packages/@[^/]*/[^/]*\)/.*|\1|p' |
+  sort -u |
+  while read -r pkg; do
+    [ -x "$pkg/.githooks/pre-commit" ] || continue
+    echo "pre-commit: $pkg"
+    # Git runs here, at the root: a hook has GIT_DIR set, so Git in the package directory finds no prefix.
+    # The package hook gets no Git variables: a test that runs Git in a temporary directory would
+    # write to this clone.
+    git diff --cached --name-only --diff-filter=ACMR --relative="$pkg/" -z |
+      (cd "$pkg" && unset $(git rev-parse --local-env-vars) && xargs -0 ./.githooks/pre-commit)
+  done
