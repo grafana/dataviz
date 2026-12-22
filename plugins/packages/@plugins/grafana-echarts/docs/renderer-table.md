@@ -13,7 +13,7 @@ pnpm run build:renderer && pnpm run build:renderer-harness
 pnpm exec playwright test -c playwright.renderer.config.ts table.spec
 ```
 
-The test App is `scripts/renderer-harness/table.mjs`. It draws `TableNG` with the peers of the harness and with no Renderer, because the Renderer has no table adapter. The frame has one field of each type: time, string, number, boolean and other (an object).
+The test App is `scripts/renderer-harness/table.mjs`. It draws `TableNG` with the peers of the harness and with no Renderer, because the Renderer has only the Table view spike ([renderer.md](renderer.md#table-view-spike)), which has no filter, no pagination and no cell inspector. The frame has one field of each type: time, string, number, boolean and other (an object).
 
 If a result in this file changes, the test fails. Then change the test and this file together.
 

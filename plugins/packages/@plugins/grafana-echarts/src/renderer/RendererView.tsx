@@ -26,6 +26,7 @@ import { type SpecPanelProps } from './toPanelProps';
 import { RendererErrorView } from './RendererErrorView';
 import { RendererTitle } from './RendererTitle';
 import { type RefreshOptions, RendererToolbar } from './RendererToolbar';
+import { type TableViewOptions } from './TableViewButton';
 import { useBoxHeight } from './useBoxHeight';
 import { useHasChildNodes } from './useHasChildNodes';
 import { rootClassName } from './rootStyles';
@@ -62,6 +63,8 @@ interface Props {
   toolbarEnd?: HTMLElement;
   /** The Refresh and time picker controls. Only when the App gives `onRefresh` (`refresh.1`). */
   refresh?: RefreshOptions;
+  /** The Table view button of the toolbar. */
+  tableView?: TableViewOptions;
 }
 
 const renderDataIssue = (props: PanelDataErrorViewProps) => <RendererErrorView message={dataIssueText(props)} />;
@@ -90,8 +93,11 @@ export const RendererView = ({
   toolbarStart,
   toolbarEnd,
   refresh,
+  tableView,
 }: Props) => {
   // `renderer.79`, `renderer.82`, `renderer.114`: with no `onRefresh`, empty elements give no bar.
+  // shortcut: the Table view button shows only in this bar, so there is none with no bar. Upgrade when the contract
+  // has a rule for the button (grafana/viz-contract#97).
   const startHasChildNodes = useHasChildNodes(toolbarStart);
   const endHasChildNodes = useHasChildNodes(toolbarEnd);
   const hasToolbar = refresh !== undefined || startHasChildNodes || endHasChildNodes;
@@ -150,6 +156,7 @@ export const RendererView = ({
               {hasToolbar && (
                 <RendererToolbar
                   refresh={refresh}
+                  tableView={tableView}
                   start={toolbarStart}
                   end={toolbarEnd}
                   barRef={toolbarRef}

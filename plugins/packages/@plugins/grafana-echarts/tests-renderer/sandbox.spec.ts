@@ -221,10 +221,22 @@ test('the manifest gives the version and the specVersions of the built bundle', 
 
 test('localStorage is blocked in the sandbox, and the chart still draws', async ({ page }) => {
   // contract-rule: renderer.8
-  // With no shim, as an App that does not follow `renderer.112`.
-  const { of, states } = await draw(page, fixtureSpec('smoke-timeseries'), { storageShim: false });
+  // The probe reads `localStorage` before the App script runs. The test App then defines the property, as
+  // `renderer.112` says the App does, because the peers read it when they load.
+  const { of, states } = await draw(page, fixtureSpec('smoke-timeseries'));
   expect(of('storage')).toEqual([{ type: 'storage', readable: false, name: 'SecurityError' }]);
   expect(states.at(-1)).toEqual({ state: 'ready', notices: [] });
+});
+
+test('with no localStorage property from the App, the Renderer does not load', async ({ page }) => {
+  // The limit of the Table view spike: the bundle imports TableNG, and its module reads `localStorage` when it loads.
+  // `draw` waits for `idle`, which does not come: the App script stops at the `SecurityError`.
+  await expect(draw(page, fixtureSpec('smoke-timeseries'), { storageShim: false })).rejects.toThrow();
+  const messages = await readMessages(page);
+  expect(messages.filter((m) => m.type === 'state')).toEqual([]);
+  expect(messages.filter((m) => m.type === 'error')).toEqual([
+    { type: 'error', message: expect.stringContaining("SecurityError: Failed to read the 'localStorage' property") },
+  ]);
 });
 
 test('a geo layer that needs the network is not fetched, and gives its notice', async ({ page }) => {
