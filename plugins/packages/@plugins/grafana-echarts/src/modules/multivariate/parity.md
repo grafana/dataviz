@@ -124,6 +124,15 @@ that row. `custom.hideFrom.tooltip` on the name of a row removes the tooltip of 
 `custom.hideFrom.tooltip` on the name of a number field removes the tooltip row of that
 axis.
 
+Reverse (`custom.axisReverse`) is an option of this panel, not a standard option. It shows
+only in an override. On a parallel chart, it sets
+[`parallelAxis.inverse`](https://echarts.apache.org/en/option.html#parallelAxis.inverse) on
+the axis of the field: the largest value is at the bottom. Use it when a small value is good
+(latency), so that the good end of each axis points the same way. A radar axis has no
+`inverse` in ECharts, so the option has no effect on a radar. The dashboard
+[parallel-basic.json](../../../provisioning/dashboards/multivariate/parallel-basic.json) has a
+panel with one reversed axis.
+
 ## Options reviewed and not added
 
 The spike [grafana/dataviz#861](https://github.com/grafana/dataviz/issues/861) compared

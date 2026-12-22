@@ -9345,6 +9345,13 @@
           "additionalProperties": false
         }
       },
+      {
+        "path": "custom.axisReverse",
+        "description": "Show the parallel axis of this field with the largest value at the bottom. No effect on a radar.",
+        "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" }
+      },
       { "path": "unit", "description": "Standard options: Unit", "tier": "default", "schema": { "type": "string" } },
       {
         "path": "min",
@@ -9645,6 +9652,13 @@
           "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
+      },
+      {
+        "path": "custom.axisReverse",
+        "description": "Show the parallel axis of this field with the largest value at the bottom. No effect on a radar.",
+        "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" }
       },
       { "path": "unit", "description": "Standard options: Unit", "tier": "default", "schema": { "type": "string" } },
       {
