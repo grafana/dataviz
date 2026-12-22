@@ -42,7 +42,7 @@ import {
 // renders on) is declared in ECharts' shared types but not re-exported from the
 // `echarts` barrel, so it is imported from there directly (as `ECBasicOption` and
 // `TooltipOption` are elsewhere in this codebase).
-import { type SingleAxisOption, type TooltipOption } from 'echarts/types/dist/shared';
+import { type CallbackDataParams, type SingleAxisOption, type TooltipOption } from 'echarts/types/dist/shared';
 import { type LineSeriesOption } from 'echarts/types/src/chart/line/LineSeries';
 import {
   type CartesianSingleValueSeriesType,
@@ -55,6 +55,7 @@ import {
 import {
   type SyncedTooltip,
   type TooltipFieldResolver,
+  type TooltipModel,
   type TooltipSink,
   type TooltipValueFormatterResolver,
 } from 'lib/echarts/tooltip/types';
@@ -70,6 +71,7 @@ import { type PanelOptions } from 'types';
 /** Shared chart render context passed to chart modules. */
 export interface ChartContext<T = SeriesType, C = EChartsFieldConfig, V = EChartsValueType> {
   frames: Array<FieldTypedDataFrame<V, C>>;
+  sourceFrames?: DataFrame[];
   theme: GrafanaTheme2;
   timeZone: TimeZone;
   timeRange: TimeRange;
@@ -554,6 +556,8 @@ export interface ChartModule {
    * footer.
    */
   getTooltipFieldResolver?(ctx: ChartContext): TooltipFieldResolver;
+
+  getTooltipItemModel?(ctx: ChartContext): ((item: CallbackDataParams) => TooltipModel | undefined) | undefined;
 
   /**
    * Labels for the dimensions a multi-value series packs into one item, so the

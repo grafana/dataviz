@@ -45,6 +45,15 @@ export function isTimeAxisSupportedForSeriesType(type: SeriesType): type is Time
   return supportsTimeAxisSeriesTypes.some((t) => t === type);
 }
 
+/**
+ * A scatter panel with no time field draws on a number x axis, as the Auto series mapping of core XY chart:
+ * the first number field of each frame is X, and each other number field is one series.
+ * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/utils.ts
+ */
+export function isNumberXScatter(type: SeriesType, hasTimeField: boolean): boolean {
+  return !hasTimeField && (type === 'scatter' || type === 'effectScatter');
+}
+
 // Single value cartesian like line, bar, scatter. Accepts the wider
 // `SeriesTypeOption` so callers holding a per-field override (which may be the
 // `'Auto'` sentinel) can narrow directly; `'Auto'` simply never matches.

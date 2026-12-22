@@ -164,8 +164,9 @@ export interface TooltipFilters {
 export interface TooltipHeaderItem {
   label: string;
   value: string;
+  color?: string;
   /** Numeric coordinate behind the displayed x value. Category headers have none. */
-  coordinate?: { type: 'time' | 'number'; value: number };
+  coordinate?: { type: 'time' | 'number'; value: number; text?: string };
 }
 
 /** The hovered item's source field and its row index within that field's values. */

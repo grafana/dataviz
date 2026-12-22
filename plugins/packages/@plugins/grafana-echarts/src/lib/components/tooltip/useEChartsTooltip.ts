@@ -10,7 +10,9 @@ import { findHoveredPoint } from 'lib/echarts/tooltip/proximity';
 import { treemapDrillDownNodeId } from 'lib/echarts/treemapDrillDown';
 import { type EChartsTooltipTrigger, type TooltipModel, type TooltipSink } from 'lib/echarts/tooltip/types';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { openDataLink } from 'lib/grafana/dataLinks';
 import { TOOLTIP_MARKER_ATTR } from './constants';
+import { getOneClickLink } from './EChartsTooltip';
 import {
   type EChartsTooltipController,
   type EChartsTooltipOptions,
@@ -295,6 +297,7 @@ export function useEChartsTooltip(
   // while pinned. Re-pinning onto an item that `showTip` cannot address — an edge
   // of a graph-like series — restores content from here instead. See `pinWith`.
   const liveModelRef = useRef<TooltipModel | null>(null);
+  const oneClickEventRef = useRef<object | null>(null);
 
   // New data invalidates the cached indices — the same `dataIndex` now points at
   // a different point, so the dedupe above must not suppress the next dispatch.
@@ -751,6 +754,19 @@ export function useEChartsTooltip(
       }
     };
 
+    const openOneClickLink = (event: Pick<MouseEvent, 'ctrlKey' | 'metaKey'> | undefined): boolean => {
+      const cur = latestRef.current;
+      const link = !cur.pinned && cur.visible ? getOneClickLink(cur) : undefined;
+      if (!link) {
+        return false;
+      }
+      if (event == null || oneClickEventRef.current !== event) {
+        oneClickEventRef.current = event ?? null;
+        openDataLink(link, event);
+      }
+      return true;
+    };
+
     // Click pins the current tooltip (freezes content + position and enables
     // interaction). Unpinning is handled by the outside-click / Escape effect
     // below. A drag still brushes the time axis (ZRender only synthesizes
@@ -832,7 +848,7 @@ export function useEChartsTooltip(
      */
     const onChartClick = (params: ECElementEvent) => {
       // A ctrl/cmd click adds an annotation (`useAnnotationGestures`) and does not pin, as core.
-      if (isAnnotationGesture(params.event?.event) || isDrillDown(params)) {
+      if (isAnnotationGesture(params.event?.event) || isDrillDown(params) || openOneClickLink(params.event?.event)) {
         return;
       }
       const cur = latestRef.current;
@@ -873,7 +889,7 @@ export function useEChartsTooltip(
       // leave it alone: it knows the `seriesIndex`/`dataIndex`/`dataType` ZRender
       // cannot report, and re-pinning here would discard them. Mirrors the
       // `cur.pinned` guard in `onChartClick`.
-      if (latestRef.current.pinned) {
+      if (latestRef.current.pinned || openOneClickLink(event?.event)) {
         return;
       }
       pinWith(null);

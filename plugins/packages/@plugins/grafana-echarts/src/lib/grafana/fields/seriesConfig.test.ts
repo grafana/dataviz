@@ -1,8 +1,16 @@
-import { createTheme, FieldColorModeId, type FieldConfigSource, FieldMatcherID } from '@grafana/data';
+import {
+  createTheme,
+  FieldColorModeId,
+  type FieldConfigSource,
+  FieldMatcherID,
+  FieldType,
+  toDataFrame,
+} from '@grafana/data';
 import { SeriesVisibilityChangeMode } from '@grafana/ui';
 import {
   applyLegendOverrides,
   changeSeriesColorConfig,
+  getConfiguredHideFrom,
   getHiddenSeriesNames,
   getMarkPositionOverride,
   getSeriesColorOverride,
@@ -451,5 +459,52 @@ describe('the legend state', () => {
     expect(applied.overrides.at(-1)?.properties).toEqual([
       { id: 'color', value: { mode: FieldColorModeId.Fixed, fixedColor: '#222222' } },
     ]);
+  });
+});
+
+describe('getConfiguredHideFrom', () => {
+  const frame = toDataFrame({
+    fields: [
+      { name: 'x', type: FieldType.number, values: [1] },
+      { name: 'cpu', type: FieldType.number, values: [2] },
+      { name: 'host', type: FieldType.string, values: ['a'] },
+    ],
+  });
+  const [x, cpu, host] = frame.fields;
+  const hideFrom = (value: object) => [{ id: 'custom.hideFrom', value }];
+  const read = (fieldConfig: FieldConfigSource) => {
+    const resolve = getConfiguredHideFrom(fieldConfig);
+    return [x, cpu, host].map((field) => resolve(field, frame, [frame]));
+  };
+  const off = { viz: false, legend: false, tooltip: false };
+
+  it('reads the defaults and the overrides in order, with any matcher', () => {
+    expect(
+      read({
+        defaults: { custom: { hideFrom: { viz: false, legend: false, tooltip: true } } },
+        overrides: [
+          {
+            matcher: { id: FieldMatcherID.byType, options: FieldType.number },
+            properties: hideFrom({ tooltip: false }),
+          },
+          { matcher: { id: FieldMatcherID.byRegexp, options: 'c.*' }, properties: hideFrom({ viz: true }) },
+        ],
+      })
+    ).toEqual([
+      { viz: false, legend: false, tooltip: false },
+      { viz: true, legend: false, tooltip: false },
+      { viz: false, legend: false, tooltip: true },
+    ]);
+  });
+
+  it('leaves out the override of a legend click, as core decoupleHideFromState', () => {
+    const legend = toggleSeriesVisibilityConfig(
+      emptyConfig(),
+      'cpu',
+      SeriesVisibilityChangeMode.ToggleSelection,
+      names
+    );
+    expect(legend.overrides).toHaveLength(1);
+    expect(read(legend)).toEqual([off, off, off]);
   });
 });

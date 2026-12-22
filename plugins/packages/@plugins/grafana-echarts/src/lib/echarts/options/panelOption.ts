@@ -3,7 +3,12 @@ import { debug, LOG_LEVELS } from 'development';
 import { type ECBasicOption } from 'echarts/types/dist/shared';
 import { partToWholeSeriesTypes } from 'editor/pie';
 import { panelTypeToAxis } from 'lib/echarts/axes/converters';
-import { isHierarchySeriesType, isMultivariateSeriesType, isRelationsSeriesType } from 'lib/echarts/charts/narrowing';
+import {
+  isHierarchySeriesType,
+  isMultivariateSeriesType,
+  isNumberXScatter,
+  isRelationsSeriesType,
+} from 'lib/echarts/charts/narrowing';
 import { resolveChartModule } from 'lib/echarts/charts/registry';
 import { type BaseOptionParts, type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { framesHaveTimeField } from 'lib/echarts/converters/frames';
@@ -170,7 +175,17 @@ function resolvePanelContext(rawCtx: ChartContext, sink: TooltipSink): ChartCont
     isHistogramPanel(rawCtx);
   return hidesItsOwnMarks
     ? { ...rawCtx, tooltipSink: sink, options }
-    : { ...rawCtx, tooltipSink: sink, options, frames: stripHiddenValueFields(rawCtx.frames, rawCtx.fieldConfig) };
+    : {
+        ...rawCtx,
+        tooltipSink: sink,
+        options,
+        sourceFrames: rawCtx.frames,
+        frames: stripHiddenValueFields(
+          rawCtx.frames,
+          rawCtx.fieldConfig,
+          isNumberXScatter(rawCtx.seriesType, framesHaveTimeField(rawCtx.frames))
+        ),
+      };
 }
 
 /**
