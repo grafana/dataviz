@@ -50,6 +50,9 @@ export const HEATMAP_OPTION_BASELINES: Record<string, Record<Layout, Entry>> = {
   'calculation.yBuckets.scale': binnedOnly(hostCalculation),
   'calculation.yBuckets.value': binnedOnly(hostCalculation),
   'rowsFrame.yBucketScale': binnedOnly(parity('le rows Y bucket scale linear')),
+  'rowsFrame.layout': binnedOnly(
+    parity('bucket axis labels at the lower bounds, with no label at the top edge (le rows, Bottom)')
+  ),
   'yAxis.unit': binnedOnly(parity('long unit labels on the Y axis')),
   'yAxis.decimals': binnedOnly(parity('long unit labels on the Y axis')),
   // The frame has a numeric Y axis, where the bounds are values. On `le` bucket rows, the bounds are row numbers.

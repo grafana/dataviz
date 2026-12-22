@@ -27,8 +27,8 @@ import { type CoreHeatmapOptions } from 'types';
  * ECharts auto-picks "nice" numeric ticks on a value axis (e.g. 0, 5, 10, ...),
  * which land between bucket bounds. Instead we pin:
  * - split lines to every bucket boundary (so each row is fenced off), and
- * - labels to each bucket's upper edge (`le`/numeric bounds) or midpoint
- *   (ordinal rows labelled by name), formatted from the bucket's own label.
+ * - labels to each bucket's upper edge (`le`/numeric bounds), lower edge (`ge`
+ *   rows) or midpoint (ordinal rows labelled by name), formatted from the bucket's own label.
  *   A label that overlaps another label is not drawn.
  *
  * Uses ECharts `customValues` (value-axis support added in 5.5), so it requires
@@ -44,14 +44,22 @@ export function getBinnedHeatmapBucketAxis(
   }
 
   const labelByValue = new Map<number, string>();
+  const [first] = rawBuckets;
   if (data.yLabelPlacement === 'center') {
     for (const bucket of rawBuckets) {
       labelByValue.set((bucket.start + bucket.end) / 2, bucket.label);
     }
+  } else if (data.yLabelPlacement === 'lowerBound') {
+    for (const bucket of rawBuckets) {
+      labelByValue.set(bucket.start, bucket.label);
+    }
   } else {
     // Label the bottom edge of the first bucket too, so the axis isn't missing
     // its lower bound (e.g. the leading "0" of a Prometheus histogram).
-    labelByValue.set(rawBuckets[0].start, formatBucketBound(rawBuckets[0].start));
+    const lowest = Number(first.boundLabels?.[0] ?? first.start);
+    if (!first.isName && !Number.isNaN(lowest)) {
+      labelByValue.set(first.start, formatBucketBound(lowest));
+    }
     for (const bucket of rawBuckets) {
       labelByValue.set(bucket.end, bucket.label);
     }
@@ -60,6 +68,8 @@ export function getBinnedHeatmapBucketAxis(
   const labelValues = Array.from(labelByValue.keys()).sort((a, b) => a - b);
   const labels = labelValues.map((value) => formatLabel(labelByValue.get(value) ?? ''));
   const widest = labels.reduce((a, b) => (b.length > a.length ? b : a), '');
+  const tickValues =
+    data.yLabelPlacement === 'center' ? labelValues : [first.start, ...rawBuckets.map((bucket) => bucket.end)];
 
   return {
     axisLabel: {
@@ -80,7 +90,7 @@ export function getBinnedHeatmapBucketAxis(
         return label == null ? widest : formatLabel(label);
       },
     },
-    axisTick: { customValues: labelValues },
+    axisTick: { customValues: tickValues },
     // Do not set `breaks` from the buckets. An axis break collapses its range, and the
     // buckets fill the full axis, so the cells shrink to one line.
     // https://echarts.apache.org/en/option.html#yAxis.breaks

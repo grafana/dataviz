@@ -25,7 +25,7 @@ const fullOptions = () => ({
   calculate: true,
   calculation: { xBuckets: { mode: 'size', value: '1m' }, yBuckets: { scale: { type: 'log', log: 2 } } },
   yAxis: { unit: 's', decimals: 2, min: 0, max: 10, reverse: true, axisPlacement: 'right', axisWidth: 40 },
-  rowsFrame: { layout: 'auto', yBucketScale: { type: 'log', log: 10 }, value: 'Requests' },
+  rowsFrame: { layout: 'ge', yBucketScale: { type: 'log', log: 10 }, value: 'Requests' },
   color: {
     mode: 'opacity',
     fill: 'dark-red',
@@ -61,7 +61,7 @@ describe('heatmapAdapter.translate', () => {
       calculate: true,
       calculation: { xBuckets: { mode: 'size', value: '1m' }, yBuckets: { scale: { type: 'log', log: 2 } } },
       yAxis: { unit: 's', decimals: 2, min: 0, max: 10, reverse: true },
-      rowsFrame: { yBucketScale: { type: 'log', log: 10 }, value: 'Requests' },
+      rowsFrame: { layout: 'ge', yBucketScale: { type: 'log', log: 10 }, value: 'Requests' },
       color: {
         mode: 'opacity',
         fill: 'dark-red',
@@ -122,7 +122,7 @@ describe('heatmapAdapter.translate', () => {
   });
 
   it('leaves out an option with no key that the heatmap panel reads', () => {
-    expect(translate({ rowsFrame: { layout: 'auto' }, yAxis: { axisPlacement: 'left' } }).options).toEqual({});
+    expect(translate({ annotations: { clustering: 5 }, yAxis: { axisPlacement: 'left' } }).options).toEqual({});
   });
 
   // The heatmap panel ignores an option that it does not register.
@@ -149,6 +149,7 @@ describe('heatmapCapability', () => {
       'filterValues',
       'yAxis',
       'rowsFrame',
+      'rowsFrame.layout',
       'rowsFrame.value',
       'color',
       'tooltip',

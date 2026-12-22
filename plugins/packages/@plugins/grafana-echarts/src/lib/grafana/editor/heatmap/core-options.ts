@@ -1,4 +1,5 @@
 import { type PanelOptionsEditorBuilder } from '@grafana/data';
+import { HeatmapCellLayout } from '@grafana/schema';
 import { HEATMAP_COLOR_STEPS_DEFAULT, HEATMAP_EXEMPLAR_COLOR_DEFAULT } from 'lib/echarts/options/constants';
 import { hasExemplars } from 'lib/grafana/exemplars';
 import { type PanelOptions } from 'types';
@@ -103,6 +104,22 @@ export function addCoreHeatmapOptions(builder: PanelOptionsEditorBuilder<PanelOp
       category: yAxisCategory,
       settings: { placeholder: 'Auto' },
       showIf: isBinned,
+    })
+    .addRadio({
+      path: 'rowsFrame.layout',
+      name: 'Tick alignment',
+      description: 'Where the label is on each bucket. Auto reads the le or ge labels of the data.',
+      defaultValue: HeatmapCellLayout.auto,
+      category: yAxisCategory,
+      settings: {
+        options: [
+          { label: 'Auto', value: HeatmapCellLayout.auto },
+          { label: 'Top (LE)', value: HeatmapCellLayout.le },
+          { label: 'Middle', value: HeatmapCellLayout.unknown },
+          { label: 'Bottom (GE)', value: HeatmapCellLayout.ge },
+        ],
+      },
+      showIf: (options) => isBinned(options) && options.calculate !== true && !options.rowsFrame?.yBucketScale,
     })
     .addBooleanSwitch({
       path: 'yAxis.reverse',

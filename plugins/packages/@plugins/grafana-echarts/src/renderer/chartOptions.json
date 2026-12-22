@@ -4973,6 +4973,14 @@
         "core": { "root": "options", "path": "yAxis.max" }
       },
       {
+        "path": "rowsFrame.layout",
+        "description": "Where the label is on each bucket. Auto reads the le or ge labels of the data.",
+        "tier": "default",
+        "default": "auto",
+        "schema": { "enum": ["auto", "le", "unknown", "ge"] },
+        "core": { "root": "options", "path": "rowsFrame.layout" }
+      },
+      {
         "path": "yAxis.reverse",
         "description": "Show the Y axis from top to bottom.",
         "tier": "default",

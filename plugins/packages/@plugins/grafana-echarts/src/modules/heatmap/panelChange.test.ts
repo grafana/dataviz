@@ -70,7 +70,7 @@ const KEY_CASES: Record<string, [core: Options, echarts: Options | typeof SAME]>
   'yAxis.axisWidth': [{ yAxis: { axisWidth: 40 } }, {}],
   'yAxis.axisLabel': [{ yAxis: { axisLabel: 'Latency' } }, {}],
   rowsFrame: [{ rowsFrame: { yBucketScale: { type: 'log', log: 10 } } }, SAME],
-  'rowsFrame.layout': [{ rowsFrame: { layout: 'ge' } }, {}],
+  'rowsFrame.layout': [{ rowsFrame: { layout: 'ge' } }, SAME],
   'rowsFrame.value': [{ rowsFrame: { value: 'Requests' } }, SAME],
   color: [{ color: { mode: 'opacity', fill: 'dark-red', scale: 'linear', exponent: 0.3, min: 1, max: 50 } }, SAME],
   'color.scheme': [{ color: { scheme: 'Turbo' } }, { heatmapColorScheme: 'Turbo' }],

@@ -396,11 +396,13 @@ function splitFrames(ctx: ChartContext): SplitFrames {
     ? calculateHeatmapFrames(heatmapSourceFrames, ctx.options.calculation, ctx.timeRange)
     : undefined;
 
+  const { yBucketScale, layout, value } = ctx.options.rowsFrame ?? {};
   // returns null when there are no frames, otherwise throw
   const heatmap = frameToBinnedHeatmap(calculated ?? heatmapSourceFrames, ctx.frames, {
     filter: ctx.options.filterValues,
-    rowsScale: toRowsScale(ctx.options.rowsFrame?.yBucketScale),
-    valueName: ctx.options.rowsFrame?.value,
+    rowsScale: toRowsScale(yBucketScale),
+    layout: yBucketScale ? undefined : layout,
+    valueName: value,
   });
 
   const split = { overlayFrames, heatmapSourceFrames, heatmap };
