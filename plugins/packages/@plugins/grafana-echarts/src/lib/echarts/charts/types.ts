@@ -1,4 +1,5 @@
 import {
+  type AbsoluteTimeRange,
   type DataFrame,
   type FieldConfigSource,
   type GrafanaTheme2,
@@ -434,6 +435,8 @@ export interface ChartModule {
 
   /** Return a known data problem before the chart mounts, or nothing when the chart can render. */
   getDataIssue?(ctx: ChartContext): ChartDataIssue | undefined;
+
+  getOutsideDataRange?(ctx: ChartContext): AbsoluteTimeRange | undefined;
 
   /**
    * The data links of each data item of the first series, by `dataIndex`. A click on an item opens its link, or

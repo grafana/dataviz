@@ -1,4 +1,5 @@
 import { FieldColorModeId, FieldConfigProperty, PanelPlugin } from '@grafana/data';
+import { initPluginTranslations } from '@grafana/i18n';
 import { STATUS_HISTORY_LINE_WIDTH_DEFAULT } from 'editor/timeline';
 import { type EChartsTimelineFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
@@ -16,6 +17,10 @@ import { type PanelOptions } from 'types';
 import { statusHistorySuggestionsSupplier } from './suggestions';
 
 const category = ['Status history'];
+
+declare const __PLUGIN_ID__: string;
+
+initPluginTranslations(__PLUGIN_ID__);
 
 // Status history panel: one lane per value field, one cell per sample. The
 // `status-history` family draws core's Samples mode with the timeline chart module

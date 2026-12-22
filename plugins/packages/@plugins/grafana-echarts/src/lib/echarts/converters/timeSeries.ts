@@ -1,7 +1,11 @@
 import { type Field, getFieldDisplayName } from '@grafana/data';
 import { BarAlignment, StackingMode } from '@grafana/schema';
 import { type CartesianSingleValueSeriesType, type HeatmapSeriesType, type SeriesType } from 'editor/types';
-import { type CartesianContextWithOverlay, type EChartSingleValueCartesianSeries } from 'lib/echarts/charts/types';
+import {
+  type CartesianContextWithOverlay,
+  type ChartContext,
+  type EChartSingleValueCartesianSeries,
+} from 'lib/echarts/charts/types';
 import {
   getFieldStackId,
   resolveFieldBarAlignment,
@@ -31,6 +35,8 @@ import { getCartesianSeriesColor, getValueFormatter } from 'lib/echarts/style';
 import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
 import { type SyncedSeries } from 'lib/echarts/tooltip/synced';
 import { getSchemeGradient } from 'lib/grafana/fields/gradientColors';
+import { isTimeField } from 'lib/grafana/narrowing';
+import { type TimeSpan } from 'lib/grafana/time/outsideRange';
 
 /**
  * Convert Grafana time series DataFrames into ECharts series data.
@@ -202,6 +208,28 @@ export function timeSeriesSyncedSeries(ctx: CartesianContextWithOverlay): Synced
     x: sources[i].xs,
     values: sources[i].values,
   }));
+}
+
+export function timeSeriesSpans({ frames, seriesType }: Pick<ChartContext, 'frames' | 'seriesType'>): TimeSpan[] {
+  const spans: TimeSpan[] = [];
+  forEachTimeSeriesField(frames, ({ field, timeField }) => {
+    if (!isTimeField(timeField) || isConstant(field, resolveFieldSeriesType(field, seriesType) === 'bar')) {
+      return;
+    }
+    let first = Infinity;
+    let last = -Infinity;
+    for (let row = 0; row < field.values.length; row++) {
+      const time = timeField.values[row];
+      if (Number.isFinite(time) && Number.isFinite(field.values[row])) {
+        first = Math.min(first, time);
+        last = Math.max(last, time);
+      }
+    }
+    if (first <= last) {
+      spans.push([first, first], [last, last]);
+    }
+  });
+  return spans;
 }
 
 /** The fields of the time-axis series, in series order, and the value source of each of them. */

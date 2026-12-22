@@ -43,6 +43,7 @@ import {
   getDrawnSeries,
   isTimeSeriesStacked,
   timeSeriesHoverPoints,
+  timeSeriesSpans,
   timeSeriesSyncedSeries,
   timeSeriesToEChartsOption,
 } from 'lib/echarts/converters/timeSeries';
@@ -86,6 +87,7 @@ import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { getTimeAxisLabelFormatter, isUtcTimeZone } from 'lib/grafana/timeAxisFormat';
 import { readAnnotationDisplay, readAnnotations } from 'lib/grafana/annotations';
 import { type FieldTypedDataFrame } from 'lib/grafana/types';
+import { findOutsideDataRange } from 'lib/grafana/time/outsideRange';
 import { type PanelOptions } from 'types';
 import { buildTimeAnnotationSeries, getAnnotationLaneMargin } from './annotations';
 import {
@@ -694,6 +696,10 @@ export const cartesianChartModule: ChartModule = {
       rowOptions: { sort: ctx.options.tooltip?.sort, hideZeros: ctx.options.tooltip?.hideZeros },
       timeZone: ctx.timeZone,
     }));
+  },
+
+  getOutsideDataRange(ctx: CartesianContext) {
+    return isHistogramPanel(ctx) ? undefined : findOutsideDataRange(timeSeriesSpans(ctx), ctx.timeRange);
   },
 
   getNavPoints(ctx: CartesianContext, plot) {
