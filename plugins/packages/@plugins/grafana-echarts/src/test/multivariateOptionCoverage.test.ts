@@ -22,6 +22,7 @@ const PARALLEL = 'multivariate (parallel) canvas renders';
 /** The test in `multivariate.canvas.test.tsx` that draws each option at a value that is not the default. */
 const BASELINES: Record<string, string> = {
   seriesType: `${PARALLEL} base one axis per number field, one polyline per row`,
+  colorByField: `${PARALLEL} color by the threshold color of the Color by field on each polyline`,
   radarFillArea: `${RADAR} options fill area`,
   radarShape: `${RADAR} options shape Circle`,
   radarLineWidth: `${RADAR} options line width`,

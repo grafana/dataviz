@@ -4,6 +4,8 @@ import {
   type FieldConfigSource,
   FieldType,
   formatLabels,
+  getDisplayProcessor,
+  getFieldColorModeForField,
   getFieldDisplayName,
   type GrafanaTheme2,
 } from '@grafana/data';
@@ -50,14 +52,65 @@ export interface MultivariateModel {
  * frame with a number field is read. The legend toggle and the color overrides name rows, not fields, so
  * the item reads them by name, as pie slices do.
  *
+ * The color of a row is the first of these that applies:
+ * - A `byName` fixed color override on the name of the row.
+ * - The color that the Color scheme gives to the value of the Color by axis in the row, when that scheme
+ *   colors by value (thresholds, or a continuous scheme). The Color by axis is the axis named `colorByField`,
+ *   else the first axis.
+ * - The classic palette color of the row index.
+ *
  * Returns `null` when no frame has a number field, or when the series shape is too large (the data issue
  * `too-many-series` then shows in place of the chart).
  */
 export function frameToMultivariate(
   frames: DataFrame[],
   theme: GrafanaTheme2,
-  fieldConfig: FieldConfigSource | undefined
+  fieldConfig: FieldConfigSource | undefined,
+  colorByField?: string
 ): MultivariateModel | null {
+  const source = readAxes(frames);
+  if (!source) {
+    return null;
+  }
+  const { frame, axes } = source;
+
+  const stringFields = frame.fields.filter(isStringField);
+  const names = Array.from({ length: frame.length }, (_, rowIndex) => rowName(stringFields, rowIndex));
+  const hidden = fieldConfig ? getHiddenSeriesNames(fieldConfig, names) : new Set<string>();
+
+  const colorField = (axes.find(({ name, field }) => name === colorByField || field.name === colorByField) ?? axes[0])
+    ?.field;
+  // A field with no color mode reads as thresholds in `getFieldColorModeForField`, so it does not color by value.
+  const colorByValue =
+    colorField?.config.color?.mode != null && getFieldColorModeForField(colorField).isByValue
+      ? (colorField.display ?? getDisplayProcessor({ field: colorField, theme }))
+      : undefined;
+
+  const items: MultivariateItem[] = names.map((name, rowIndex) => {
+    const colorValue = colorField?.values[rowIndex];
+    return {
+      name,
+      rowIndex,
+      values: axes.map(({ field }) => field.values[rowIndex] ?? null),
+      color:
+        (fieldConfig ? getSeriesColorOverride(fieldConfig, name, theme) : undefined) ??
+        // A row with no value on the Color by axis keeps its palette color.
+        (colorByValue && colorValue != null ? colorByValue(colorValue).color : undefined) ??
+        getPaletteColorByIndex(rowIndex, theme),
+      hidden: hidden.has(name),
+    };
+  });
+
+  return { axes, items };
+}
+
+/** The names of the axes, which are the values of the Color by option. */
+export function getMultivariateAxisNames(frames: DataFrame[]): string[] {
+  return readAxes(frames)?.axes.map(({ name }) => name) ?? [];
+}
+
+/** The frame that the model reads and its axes, else `null` (see `frameToMultivariate`). */
+function readAxes(frames: DataFrame[]): { frame: DataFrame; axes: MultivariateAxis[] } | null {
   const wide = seriesToWideFrame(frames);
   if (wide === 'too-large') {
     return null;
@@ -66,25 +119,10 @@ export function frameToMultivariate(
   if (!frame) {
     return null;
   }
-
   const axes: MultivariateAxis[] = frame.fields
     .filter(isNumberField)
     .map((field) => ({ name: getFieldDisplayName(field, frame, frames), field }));
-  const stringFields = frame.fields.filter(isStringField);
-  const names = Array.from({ length: frame.length }, (_, rowIndex) => rowName(stringFields, rowIndex));
-  const hidden = fieldConfig ? getHiddenSeriesNames(fieldConfig, names) : new Set<string>();
-
-  const items: MultivariateItem[] = names.map((name, rowIndex) => ({
-    name,
-    rowIndex,
-    values: axes.map(({ field }) => field.values[rowIndex] ?? null),
-    color:
-      (fieldConfig ? getSeriesColorOverride(fieldConfig, name, theme) : undefined) ??
-      getPaletteColorByIndex(rowIndex, theme),
-    hidden: hidden.has(name),
-  }));
-
-  return { axes, items };
+  return { frame, axes };
 }
 
 /**

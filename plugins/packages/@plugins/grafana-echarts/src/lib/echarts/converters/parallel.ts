@@ -68,9 +68,10 @@ export interface ParallelData {
 export function parallelToEChartsOption(
   series: DataFrame[],
   theme: GrafanaTheme2,
-  fieldConfig?: FieldConfigSource
+  fieldConfig?: FieldConfigSource,
+  colorByField?: string
 ): ParallelData | null {
-  const model = frameToMultivariate(series, theme, fieldConfig);
+  const model = frameToMultivariate(series, theme, fieldConfig, colorByField);
 
   if (!model) {
     return null;
