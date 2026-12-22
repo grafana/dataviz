@@ -293,6 +293,7 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
       'color.min',
       'color.max',
       'cellGap',
+      'rowsFrame.layout',
       'rowsFrame.value',
       'cellValues.unit',
       'cellValues.decimals',

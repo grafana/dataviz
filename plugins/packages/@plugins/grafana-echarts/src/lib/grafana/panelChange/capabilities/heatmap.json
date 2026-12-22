@@ -39,11 +39,7 @@
       "status": "supported"
     },
     "rowsFrame.layout": {
-      "status": "cosmetic",
-      "values": {
-        "auto": "supported"
-      },
-      "note": "The chart sets the tick alignment."
+      "status": "supported"
     },
     "rowsFrame.value": {
       "status": "supported"

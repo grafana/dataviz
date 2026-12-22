@@ -47,6 +47,16 @@ export const leRowsFrame = toDataFrame({
   ],
 });
 
+export const geRowsFrame = toDataFrame({
+  meta: { type: DataFrameType.HeatmapRows },
+  fields: [
+    { name: 'time', type: FieldType.time, values: times },
+    { name: 'Value', type: FieldType.number, values: [3, 4, 6], labels: { ge: '0' } },
+    { name: 'Value', type: FieldType.number, values: [5, 1, 7], labels: { ge: '1' } },
+    { name: 'Value', type: FieldType.number, values: [8, 9, 2], labels: { ge: '4' } },
+  ],
+});
+
 const MINUTE = 60_000;
 
 /**

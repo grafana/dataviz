@@ -3,17 +3,19 @@ import {
   cellHeights,
   cellRects,
   denseCellsFrame,
+  geRowsFrame,
   heatmapCanvasOptions,
   largestCell,
   leRowsFrame,
   manyLeRowsFrame,
+  namedRowsFrame,
   oneFieldFrames,
   renderHeatmap,
   sparseCellsFrame,
   wideSparseCellsFrame,
 } from 'test/heatmapCanvas';
-import { DataFrameType, FieldType, toDataFrame } from '@grafana/data';
-import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
+import { type DataFrame, DataFrameType, FieldType, toDataFrame } from '@grafana/data';
+import { HeatmapCellLayout, SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { TooltipActionContext } from 'lib/components/tooltip/tooltipActionContext';
 import React from 'react';
@@ -239,6 +241,49 @@ describe('heatmap Y labels with more buckets than the labels that fit', () => {
   });
 });
 
+describe('heatmap tick alignment', () => {
+  const { auto, le, ge, unknown } = HeatmapCellLayout;
+  const draw = async (frame: DataFrame, options: Partial<PanelOptions>) => {
+    const { axisEvents, seriesEvents } = await renderHeatmap([frame], options);
+    const cells = cellRects(seriesEvents);
+    const top = Math.min(...cells.map((cell) => cell.y));
+    const bottom = Math.max(...cells.map((cell) => cell.y + cell.height));
+    const rowHeight = (bottom - top) / (frame.fields.length - 1);
+    const rowOf = (y: number) => Math.round((2 * (bottom - y)) / rowHeight) / 2;
+    return { cells, labels: axisLabelYs(axisEvents).map(({ text, y }) => `${text} at ${rowOf(y)}`) };
+  };
+
+  it.each([
+    ['le', leRowsFrame, auto, ['+Inf at 4', '16 at 3', '4 at 2', '1 at 1', '0 at 0']],
+    ['le', leRowsFrame, le, ['+Inf at 4', '16 at 3', '4 at 2', '1 at 1', '0 at 0']],
+    ['le', leRowsFrame, unknown, ['+Inf at 3.5', '16 at 2.5', '4 at 1.5', '1 at 0.5']],
+    ['le', leRowsFrame, ge, ['+Inf at 3', '16 at 2', '4 at 1', '1 at 0']],
+    ['ge', geRowsFrame, auto, ['4 at 2', '1 at 1', '0 at 0']],
+    ['ge', geRowsFrame, le, ['4 at 3', '1 at 2', '0 at 1']],
+    ['named', namedRowsFrame, auto, ['20-30 at 2.5', '10-20 at 1.5', '0-10 at 0.5']],
+    ['named', namedRowsFrame, le, ['20-30 at 3', '10-20 at 2', '0-10 at 1']],
+    ['named', namedRowsFrame, ge, ['20-30 at 2', '10-20 at 1', '0-10 at 0']],
+  ])('draws the labels of %s rows at the core positions (%#)', async (_name, frame, layout, labels) => {
+    expect((await draw(frame, { rowsFrame: { layout } })).labels).toEqual(labels);
+  });
+
+  it('follows a reversed Y axis', async () => {
+    const { labels } = await draw(leRowsFrame, { rowsFrame: { layout: ge }, yAxis: { reverse: true } });
+    expect(labels).toEqual(['1 at 4', '4 at 3', '16 at 2', '+Inf at 1']);
+  });
+
+  it.each([le, unknown, ge])('draws each cell at the same place with the layout %s', async (layout) => {
+    const { cells } = await draw(leRowsFrame, { rowsFrame: { layout } });
+    expect(cells).toEqual((await draw(leRowsFrame, {})).cells);
+  });
+
+  it('has no effect on a linear Y bucket scale', async () => {
+    const yBucketScale = { type: 'linear' as const };
+    const { labels } = await draw(leRowsFrame, { rowsFrame: { layout: ge, yBucketScale } });
+    expect(labels).toEqual((await draw(leRowsFrame, { rowsFrame: { yBucketScale } })).labels);
+  });
+});
+
 describe('heatmap Y label width', () => {
   it('moves the cells right to fit a long unit label', async () => {
     const left = async (unit?: string) =>
@@ -278,6 +323,14 @@ describe('heatmap tooltip with the rows of core Heatmap', () => {
     await clickAt(chart, x, y);
     expect(tooltipText()).toContain('Value9Bucket4-16');
     expect(tooltipText()).not.toContain('Bucket 0.0-1');
+  });
+
+  it.each([
+    [HeatmapCellLayout.ge, 'Value9Bucket16-+Inf'],
+    [HeatmapCellLayout.unknown, 'Value916'],
+  ])('shows the bucket for the tick alignment %s', async (layout, text) => {
+    await hoverCell({ rowsFrame: { layout } });
+    expect(tooltipText()).toContain(text);
   });
 
   it('formats the name of a row with the unit of the Y axis', async () => {

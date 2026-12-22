@@ -66,9 +66,23 @@ describe('buildBinnedHeatmapTooltipModel', () => {
   });
 
   it('shows the labels of the bounds of an ordinal bucket', () => {
-    const data = baseData({ yBuckets: [{ start: 1, end: 2, label: '0.5', lowerLabel: '0.1' }] });
+    const data = baseData({ yBuckets: [{ start: 1, end: 2, label: '0.5', boundLabels: ['0.1', '0.5'] }] });
 
     expect(rowsOf(data, asParams([0, 1, 60000, 2, 7]))).toContainEqual(['Bucket', '0.1-0.5']);
+  });
+
+  it('shows only the label of a bucket with its label at the center', () => {
+    const data = baseData({
+      cells: [{ xStart: 0, xEnd: 60000, yStart: 1, yEnd: 2, value: 7, field: valueField, rowIndex: 0 }],
+      yBuckets: [{ start: 1, end: 2, label: '0.5', boundLabels: ['0.5'] }],
+    });
+    const params = asParams([0, 1, 60000, 2, 7], { dataIndex: 0 });
+
+    expect(rowsOf(data, params)).toEqual([
+      ['Value', '7'],
+      ['', '0.5'],
+    ]);
+    expect(rowsOf(data, params, { ...ctx, allBuckets: true })).toEqual([['0.5', '7']]);
   });
 
   it('shows the name of a row that a field name labels', () => {
