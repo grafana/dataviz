@@ -16,7 +16,7 @@ import {
 } from 'lib/echarts/relations/options/view';
 import { applyForceLayoutHoverFade } from 'lib/echarts/relations/forceHoverFade';
 import { applyTreemapBreadcrumb, restoreTreemapRoot } from 'lib/echarts/treemapDrillDown';
-import { DISABLE_TIME_BRUSH_ACTION, ENABLE_TIME_BRUSH_ACTION } from 'lib/echarts/timeBrush';
+import { type BrushSelection, DISABLE_TIME_BRUSH_ACTION, ENABLE_BRUSH_ACTIONS } from 'lib/echarts/timeBrush';
 import { getTooltipTrigger } from 'lib/echarts/tooltip/option';
 import { type TooltipSink } from 'lib/echarts/tooltip/types';
 import { type ComposeOption } from 'echarts';
@@ -26,6 +26,7 @@ import { type EChartsTooltipController } from '../tooltip/types';
 
 interface Options {
   brushEnabled?: boolean;
+  brushType?: BrushSelection['brushType'];
   /** True when the panel renders a Grafana DOM legend instead of ECharts' native legend. */
   isGrafanaLegend: boolean;
   /** Width in pixels that Grafana allocated to the ECharts plot. */
@@ -115,6 +116,7 @@ export function useChartOption(
   chartContext: ChartContext,
   {
     brushEnabled = true,
+    brushType = 'lineX',
     isGrafanaLegend,
     plotWidth,
     plotHeight,
@@ -144,7 +146,7 @@ export function useChartOption(
     reportTooltipTrigger,
   });
   const brushChart = useRef<EChartsType | null>(null);
-  const cursorAction = brushEnabled ? ENABLE_TIME_BRUSH_ACTION : DISABLE_TIME_BRUSH_ACTION;
+  const cursorAction = brushEnabled ? ENABLE_BRUSH_ACTIONS[brushType] : DISABLE_TIME_BRUSH_ACTION;
   const brushAction = useRef(cursorAction);
   // A refresh can disable the brush without rebuilding the chart option.
   useEffect(() => {

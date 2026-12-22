@@ -145,3 +145,28 @@ test.describe('exemplars', () => {
     await expect(tooltipDataLink(tooltip, 'Open trace')).toHaveAttribute('href', /traceId=a4b5c6$/);
   });
 });
+
+test('a drag over a Y range keeps the time range of the dashboard, and a drag over a rectangle sets it', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'heatmap-core-parity-selection-mode.json' });
+  const dashboardPage = await gotoDashboardPage(dashboard);
+  const drag = async (title: string, width: number) => {
+    const panel = dashboardPage.getPanelByTitle(title).locator;
+    await panel.scrollIntoViewIfNeeded();
+    await expect.poll(() => huePixels(panel)).toBeGreaterThan(MIN_CELL_PIXELS);
+    const box = (await panel.locator('canvas').first().boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * (0.3 + width), box.y + box.height * 0.6, { steps: 5 });
+    await page.mouse.up();
+  };
+
+  await drag('echarts: selection mode y', 0.1);
+  await drag('echarts: selection mode xy', 0.4);
+
+  await expect.poll(() => urlRangeMs(page.url())).toBeLessThan(DASHBOARD_RANGE_MS);
+  expect(urlRangeMs(page.url())).toBeGreaterThan(DASHBOARD_RANGE_MS * 0.4);
+});

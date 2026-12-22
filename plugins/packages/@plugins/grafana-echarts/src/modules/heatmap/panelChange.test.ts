@@ -85,6 +85,7 @@ const KEY_CASES: Record<string, [core: Options, echarts: Options | typeof SAME]>
   'annotations.clustering': [{ annotations: { clustering: 5 } }, {}],
   exemplars: [{ exemplars: { color: 'red' } }, SAME],
   'exemplars.color': [{ exemplars: { color: 'dark-blue' } }, SAME],
+  selectionMode: [{ selectionMode: 'xy' }, SAME],
 };
 
 describe('heatmapPanelChangeHandler, for each key of capabilities/heatmap.json', () => {

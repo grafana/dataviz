@@ -42,6 +42,12 @@ export const ENABLE_TIME_BRUSH_ACTION = {
   brushOption: { brushType: 'lineX', brushMode: 'single' },
 };
 
+export const ENABLE_BRUSH_ACTIONS = {
+  lineX: ENABLE_TIME_BRUSH_ACTION,
+  lineY: { ...ENABLE_TIME_BRUSH_ACTION, brushOption: { brushType: 'lineY', brushMode: 'single' } },
+  rect: { ...ENABLE_TIME_BRUSH_ACTION, brushOption: { brushType: 'rect', brushMode: 'single' } },
+};
+
 /** `takeGlobalCursor` payload that exits brush mode (non-time axes). */
 export const DISABLE_TIME_BRUSH_ACTION = {
   type: 'takeGlobalCursor',
@@ -52,6 +58,18 @@ export const DISABLE_TIME_BRUSH_ACTION = {
 /** `brush` payload that clears any active selection highlight. */
 export const CLEAR_TIME_BRUSH_ACTION = { type: 'brush', areas: [] };
 
+const MIN_ZOOM_WIDTH = 5;
+
+interface SelectedRange {
+  from: number;
+  to: number;
+}
+
+export interface BrushSelection {
+  brushType: keyof typeof ENABLE_BRUSH_ACTIONS;
+  toYRange(range: [number, number]): SelectedRange;
+}
+
 function isFiniteNumberPair(value: unknown): value is [number, number] {
   return (
     Array.isArray(value) &&
@@ -61,6 +79,24 @@ function isFiniteNumberPair(value: unknown): value is [number, number] {
     Number.isFinite(value[0]) &&
     Number.isFinite(value[1])
   );
+}
+
+function getAxisRanges(area: BrushAreaParam | undefined): { x?: unknown; y?: unknown } {
+  const coordRange = area?.coordRange;
+  switch (area?.brushType) {
+    case 'rect':
+      return { x: coordRange?.[0], y: coordRange?.[1] };
+    case 'lineY':
+      return { y: coordRange };
+    default:
+      return { x: coordRange };
+  }
+}
+
+export function isTooNarrowToZoom(event: BrushEndEvent): boolean {
+  const area = event?.areas?.[0];
+  const width = area?.brushType === 'rect' ? area.range?.[0] : area?.range;
+  return isFiniteNumberPair(width) && width[1] - width[0] < MIN_ZOOM_WIDTH;
 }
 
 /**
@@ -131,7 +167,11 @@ function categoryBrushToTimeRange(
  * @todo open issue/PR in eCharts to properly expose the missing types and clean up the types here and in Panel.tsx
  */
 export function brushEndToTimeRange(event: BrushEndEvent, xAxis?: BrushXAxisInfo): AbsoluteTimeRange | null {
-  const coordRange = event?.areas?.[0]?.coordRange;
+  const area = event?.areas?.[0];
+  if (area?.brushType === 'lineY') {
+    return null;
+  }
+  const { x: coordRange } = getAxisRanges(area);
   if (!isFiniteNumberPair(coordRange)) {
     debug('Invalid coordinate range', LOG_LEVELS.warn, { coordRange, event });
     return null;
@@ -145,4 +185,16 @@ export function brushEndToTimeRange(event: BrushEndEvent, xAxis?: BrushXAxisInfo
   const from = Math.round(Math.min(coordRange[0], coordRange[1]));
   const to = Math.round(Math.max(coordRange[0], coordRange[1]));
   return from === to ? null : { from, to };
+}
+
+export function brushEndToSelection(
+  event: BrushEndEvent,
+  toYRange: BrushSelection['toYRange']
+): { x?: SelectedRange; y?: SelectedRange } | null {
+  const { x, y } = getAxisRanges(event?.areas?.[0]);
+  const selection = {
+    ...(isFiniteNumberPair(x) && { x: { from: Math.round(x[0]), to: Math.round(x[1]) } }),
+    ...(isFiniteNumberPair(y) && { y: toYRange(y) }),
+  };
+  return Object.values(selection).some(({ from, to }) => from !== to) ? selection : null;
 }

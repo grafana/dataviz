@@ -1,5 +1,25 @@
 import type BrushModel from 'echarts/types/src/component/brush/BrushModel';
-import { brushEndToTimeRange } from 'lib/echarts/timeBrush';
+import { brushEndToSelection, brushEndToTimeRange, isTooNarrowToZoom } from 'lib/echarts/timeBrush';
+
+const timeBand = (width = 60) =>
+  ({ areas: [{ brushType: 'lineX', range: [100, 100 + width], coordRange: [1000.4, 4999.6] }] }) as BrushModel;
+const yBand = { areas: [{ brushType: 'lineY', range: [20, 80], coordRange: [0.25, 2.5] }] } as BrushModel;
+const rectangle = (width = 60) =>
+  ({
+    areas: [
+      {
+        brushType: 'rect',
+        range: [
+          [100, 100 + width],
+          [20, 80],
+        ],
+        coordRange: [
+          [1000.4, 4999.6],
+          [0.25, 2.5],
+        ],
+      },
+    ],
+  }) as BrushModel;
 
 describe('brushEndToTimeRange', () => {
   it('maps a lineX selection to an absolute time range', () => {
@@ -34,6 +54,14 @@ describe('brushEndToTimeRange', () => {
     expect(brushEndToTimeRange({ areas: [{ coordRange: [1000] }] } as BrushModel)).toBeNull();
     expect(brushEndToTimeRange({ areas: [{ coordRange: ['a', 'b'] }] } as unknown as BrushModel)).toBeNull();
     expect(brushEndToTimeRange({ areas: [{}] } as BrushModel)).toBeNull();
+  });
+
+  it('maps the time part of a rectangle', () => {
+    expect(brushEndToTimeRange(rectangle())).toEqual({ from: 1000, to: 5000 });
+  });
+
+  it('returns null for a Y band, which has no time part', () => {
+    expect(brushEndToTimeRange(yBand)).toBeNull();
   });
 
   describe('category axis (candlestick/boxplot)', () => {
@@ -100,5 +128,62 @@ describe('brushEndToTimeRange', () => {
 
       expect(brushEndToTimeRange(event, { type: 'category', data: ['alpha', 'beta'] })).toBeNull();
     });
+  });
+});
+
+describe('isTooNarrowToZoom', () => {
+  it.each([
+    ['a time band', timeBand],
+    ['a rectangle', rectangle],
+  ])('is true below a width of 5 px for %s', (_, selection) => {
+    expect(isTooNarrowToZoom(selection(4.9))).toBe(true);
+    expect(isTooNarrowToZoom(selection(5))).toBe(false);
+  });
+});
+
+describe('brushEndToSelection', () => {
+  const toYRange = ([low, high]: [number, number]) => ({ from: low * 10, to: high * 10 });
+
+  it('gives the axes of each brush', () => {
+    expect(brushEndToSelection(timeBand(), toYRange)).toEqual({ x: { from: 1000, to: 5000 } });
+    expect(brushEndToSelection(yBand, toYRange)).toEqual({ y: { from: 2.5, to: 25 } });
+    expect(brushEndToSelection(rectangle(), toYRange)).toEqual({
+      x: { from: 1000, to: 5000 },
+      y: { from: 2.5, to: 25 },
+    });
+  });
+
+  it('keeps a rectangle of any width', () => {
+    expect(brushEndToSelection(rectangle(1), toYRange)).toEqual({
+      x: { from: 1000, to: 5000 },
+      y: { from: 2.5, to: 25 },
+    });
+  });
+
+  it('keeps a rectangle that has a size on one axis only', () => {
+    const vertical = {
+      areas: [
+        {
+          brushType: 'rect',
+          coordRange: [
+            [1000, 1000],
+            [0.25, 2.5],
+          ],
+        },
+      ],
+    } as BrushModel;
+
+    expect(brushEndToSelection(vertical, toYRange)).toEqual({ x: { from: 1000, to: 1000 }, y: { from: 2.5, to: 25 } });
+  });
+
+  it('returns null for a selection with no size', () => {
+    const flat = { areas: [{ brushType: 'lineY', coordRange: [2, 2] }] } as BrushModel;
+
+    expect(brushEndToSelection(flat, toYRange)).toBeNull();
+  });
+
+  it('returns null when no area is present', () => {
+    expect(brushEndToSelection({ areas: [] }, toYRange)).toBeNull();
+    expect(brushEndToSelection({} as unknown as BrushModel, toYRange)).toBeNull();
   });
 });

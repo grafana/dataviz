@@ -45,6 +45,7 @@ const fullOptions = () => ({
   tooltip: { mode: 'multi', yHistogram: true, showColorScale: true, maxWidth: 300, maxHeight: 200 },
   exemplars: { color: 'red' },
   annotations: { multiLane: true, clustering: 5, lines: { width: 0 }, regions: { opacity: 0 } },
+  selectionMode: 'xy',
 });
 
 describe('heatmapAdapter.translate', () => {
@@ -78,6 +79,7 @@ describe('heatmapAdapter.translate', () => {
       tooltip: { mode: 'multi', maxWidth: 300, maxHeight: 200 },
       annotations: { multiLane: true, lines: { width: 0 }, regions: { opacity: 0 } },
       exemplars: { color: 'red' },
+      selectionMode: 'xy',
       heatmapColorScheme: 'Turbo',
       heatmapColorScale: { placement: 'right' },
     });
@@ -126,12 +128,13 @@ describe('heatmapAdapter.translate', () => {
   });
 
   // The heatmap panel ignores an option that it does not register.
-  it('writes only options that the heatmap panel registers', () => {
+  it('writes only options that the heatmap panel registers, and the selection mode, which core has only in JSON', () => {
     // https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/panel/PanelPlugin.ts
     const builder = new PanelOptionsEditorBuilder<PanelOptions>();
     heatmap.getPanelOptionsSupplier()(builder, { data: [] } as StandardEditorContext<PanelOptions>);
     const paths = builder.getItems().map((item) => item.path.split('.')[0]);
-    expect(paths).toEqual(expect.arrayContaining(Object.keys(translate(fullOptions()).options)));
+    const written = Object.keys(translate(fullOptions()).options);
+    expect([...paths, 'selectionMode']).toEqual(expect.arrayContaining(written));
   });
 });
 
@@ -155,6 +158,7 @@ describe('heatmapCapability', () => {
       'annotations',
       'exemplars',
       'exemplars.color',
+      'selectionMode',
     ];
     for (const key of [...read, 'legend']) {
       expect(heatmapCapability.options[key]).toMatchObject({ status: 'supported' });

@@ -4,7 +4,7 @@ import { type ChartContext } from 'lib/echarts/charts/types';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { buildPanelChartOption } from 'lib/echarts/options/panelOption';
 import { type InteractedRelationsView } from 'lib/echarts/relations/options/view';
-import { ENABLE_TIME_BRUSH_ACTION } from 'lib/echarts/timeBrush';
+import { type BrushSelection, ENABLE_TIME_BRUSH_ACTION } from 'lib/echarts/timeBrush';
 import { NOOP_TOOLTIP_SINK } from 'lib/echarts/tooltip/model';
 import { type RefObject } from 'react';
 import { useChartOption } from './useChartOption';
@@ -98,6 +98,22 @@ describe('useChartOption', () => {
     expect(dispatched).toEqual([ENABLE_TIME_BRUSH_ACTION]);
     // The brush action runs the update, so `setOption` does not: the chart draws one time.
     expect(setOptionCalls[0].opts).toEqual({ notMerge: true, lazyUpdate: true });
+  });
+
+  it('arms the brush of the selection mode, also when only the mode changes', () => {
+    buildOption.mockReturnValue({ brush: {} });
+    const { chart, dispatched, setOptionCalls } = createFakeChart();
+    const { rerender } = renderHook(({ brushType }) => useChartOption(chart, ctx, { ...options, brushType }), {
+      initialProps: { brushType: 'lineY' as BrushSelection['brushType'] },
+    });
+
+    rerender({ brushType: 'rect' });
+
+    expect(dispatched).toEqual([
+      { type: 'takeGlobalCursor', key: 'brush', brushOption: { brushType: 'lineY', brushMode: 'single' } },
+      { type: 'takeGlobalCursor', key: 'brush', brushOption: { brushType: 'rect', brushMode: 'single' } },
+    ]);
+    expect(setOptionCalls).toHaveLength(1);
   });
 
   it('does not dispatch a cursor action for a graph-like option', () => {
