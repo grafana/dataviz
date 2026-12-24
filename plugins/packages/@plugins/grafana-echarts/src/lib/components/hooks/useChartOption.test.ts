@@ -24,7 +24,7 @@ function createFakeChart() {
   const setOptionCalls: SetOptionCall[] = [];
   const dispatched: unknown[] = [];
   const clear = jest.fn();
-  const handlers: Record<string, Array<() => void>> = {};
+  const handlers: Record<string, Array<(payload?: unknown) => void>> = {};
   let liveOption: ECBasicOption = {};
   return {
     chart: {
@@ -36,15 +36,15 @@ function createFakeChart() {
       clear,
       getOption: () => liveOption,
       isDisposed: () => false,
-      on: (event: string, handler: () => void) => void (handlers[event] ??= []).push(handler),
-      off: (event: string, handler: () => void) => {
+      on: (event: string, handler: (payload?: unknown) => void) => void (handlers[event] ??= []).push(handler),
+      off: (event: string, handler: (payload?: unknown) => void) => {
         handlers[event] = (handlers[event] ?? []).filter((candidate) => candidate !== handler);
       },
     } as unknown as EChartsType,
     setOptionCalls,
     dispatched,
     clear,
-    emit: (event: string) => (handlers[event] ?? []).forEach((handler) => handler()),
+    emit: (event: string, payload?: unknown) => (handlers[event] ?? []).forEach((handler) => handler(payload)),
     setLiveSeries: (series: Record<string, unknown>) => {
       liveOption = { series: [series] };
     },
@@ -330,5 +330,144 @@ describe('useChartOption', () => {
     } finally {
       Reflect.deleteProperty(document, 'fonts');
     }
+  });
+
+  it('re-applies kept parallel axis selections across a data refresh with matching axes', () => {
+    const firstOption = {
+      parallelAxis: [
+        { dim: 0, name: 'Speed', type: 'value' },
+        { dim: 1, name: 'Power', type: 'value' },
+      ],
+      series: [{ type: 'parallel', data: [[1, 2]] }],
+    };
+    const refreshedOption = {
+      parallelAxis: [
+        { dim: 0, name: 'Speed', type: 'value' },
+        { dim: 1, name: 'Power', type: 'value' },
+      ],
+      series: [{ type: 'parallel', data: [[3, 4]] }],
+    };
+    buildOption.mockReturnValueOnce(firstOption).mockReturnValueOnce(refreshedOption);
+    const fake = createFakeChart();
+    const parallelContext = { ...ctx, seriesType: 'parallel' } as ChartContext;
+    const { rerender } = renderHook(({ context }) => useChartOption(fake.chart, context, options), {
+      initialProps: { context: parallelContext },
+    });
+
+    act(() => {
+      fake.emit('axisareaselected', { parallelAxisId: '\u0000Speed\u00000', intervals: [[65, 85]] });
+      fake.emit('axisareaselected', { parallelAxisId: '\u0000Power\u00000', intervals: [[40, 80]] });
+    });
+    rerender({ context: { ...parallelContext } as ChartContext });
+
+    expect(fake.dispatched).toEqual([
+      { type: 'axisAreaSelect', parallelAxisId: '\u0000Speed\u00000', intervals: [[65, 85]] },
+      { type: 'axisAreaSelect', parallelAxisId: '\u0000Power\u00000', intervals: [[40, 80]] },
+    ]);
+    // Empty merge follows `axisAreaSelect` so `ParallelAxisView` redraws the cover handles.
+    expect(fake.setOptionCalls).toEqual([
+      { option: firstOption, opts: { notMerge: true } },
+      { option: refreshedOption, opts: { notMerge: true } },
+      { option: {}, opts: undefined },
+    ]);
+  });
+
+  it('drops cleared parallel axis selections when intervals become empty', () => {
+    const option = {
+      parallelAxis: [{ dim: 0, name: 'Speed', type: 'value' }],
+      series: [{ type: 'parallel', data: [[1]] }],
+    };
+    buildOption.mockReturnValue(option);
+    const fake = createFakeChart();
+    const parallelContext = { ...ctx, seriesType: 'parallel' } as ChartContext;
+    const { rerender } = renderHook(({ context }) => useChartOption(fake.chart, context, options), {
+      initialProps: { context: parallelContext },
+    });
+
+    act(() => {
+      fake.emit('axisareaselected', { parallelAxisId: '\u0000Speed\u00000', intervals: [[65, 85]] });
+      fake.emit('axisareaselected', { parallelAxisId: '\u0000Speed\u00000', intervals: [] });
+    });
+    rerender({ context: { ...parallelContext } as ChartContext });
+
+    expect(fake.dispatched).toEqual([]);
+    expect(fake.setOptionCalls).toHaveLength(2);
+  });
+
+  it('removes kept parallel selections when the set of axes changes', () => {
+    buildOption
+      .mockReturnValueOnce({
+        parallelAxis: [
+          { dim: 0, name: 'Speed', type: 'value' },
+          { dim: 1, name: 'Power', type: 'value' },
+        ],
+        series: [{ type: 'parallel', data: [[1, 2]] }],
+      })
+      .mockReturnValueOnce({
+        parallelAxis: [
+          { dim: 0, name: 'Speed', type: 'value' },
+          { dim: 1, name: 'Latency', type: 'value' },
+        ],
+        series: [{ type: 'parallel', data: [[3, 4]] }],
+      });
+    const fake = createFakeChart();
+    const parallelContext = { ...ctx, seriesType: 'parallel' } as ChartContext;
+    const { rerender } = renderHook(({ context }) => useChartOption(fake.chart, context, options), {
+      initialProps: { context: parallelContext },
+    });
+
+    act(() => {
+      fake.emit('axisareaselected', { parallelAxisId: '\u0000Speed\u00000', intervals: [[65, 85]] });
+    });
+    rerender({ context: { ...parallelContext } as ChartContext });
+
+    expect(fake.dispatched).toEqual([]);
+  });
+
+  it('discards parallel selections when switching to another chart type', () => {
+    const parallelOption = {
+      parallelAxis: [{ dim: 0, name: 'Speed', type: 'value' }],
+      series: [{ type: 'parallel', data: [[1]] }],
+    };
+    buildOption
+      .mockReturnValueOnce(parallelOption)
+      .mockReturnValueOnce({ series: [{ type: 'radar' }] })
+      .mockReturnValueOnce(parallelOption);
+    const fake = createFakeChart();
+    const parallelContext = { ...ctx, seriesType: 'parallel' } as ChartContext;
+    const { rerender } = renderHook(({ context }) => useChartOption(fake.chart, context, options), {
+      initialProps: { context: parallelContext },
+    });
+
+    act(() => {
+      fake.emit('axisareaselected', { parallelAxisId: '\u0000Speed\u00000', intervals: [[10, 20]] });
+    });
+    rerender({ context: { ...ctx, seriesType: 'radar' } as ChartContext });
+    rerender({ context: { ...parallelContext } as ChartContext });
+
+    expect(fake.dispatched).toEqual([]);
+  });
+
+  it('keeps parallel selections across a temporary no-data clear when the same axes return', () => {
+    const parallelOption = {
+      parallelAxis: [{ dim: 0, name: 'Speed', type: 'value' }],
+      series: [{ type: 'parallel', data: [[1]] }],
+    };
+    buildOption.mockReturnValueOnce(parallelOption).mockReturnValueOnce(null).mockReturnValueOnce(parallelOption);
+    const fake = createFakeChart();
+    const parallelContext = { ...ctx, seriesType: 'parallel' } as ChartContext;
+    const { rerender } = renderHook(({ context }) => useChartOption(fake.chart, context, options), {
+      initialProps: { context: parallelContext },
+    });
+
+    act(() => {
+      fake.emit('axisareaselected', { parallelAxisId: '\u0000Speed\u00000', intervals: [[10, 20]] });
+    });
+    rerender({ context: { ...parallelContext } as ChartContext });
+    rerender({ context: { ...parallelContext } as ChartContext });
+
+    expect(fake.dispatched).toEqual([
+      { type: 'axisAreaSelect', parallelAxisId: '\u0000Speed\u00000', intervals: [[10, 20]] },
+    ]);
   });
 });
