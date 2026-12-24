@@ -23,7 +23,7 @@ import { formatPieShare, getPieSliceTotal, resolvePieSlices } from 'lib/echarts/
 import { type PieSliceModel } from 'lib/echarts/converters/types';
 import { getFieldAxisSides } from 'lib/echarts/axes/yAxes';
 import { getFieldConfigFromField } from 'lib/grafana/fields/fieldConfig';
-import { getHiddenSeriesNames, isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
+import { getHiddenFieldMatcher, getHiddenSeriesNames, isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 import { getCartesianSeriesColor } from 'lib/echarts/style';
 
 /**
@@ -57,12 +57,6 @@ export function buildTimeSeriesLegendItems(
     refs.push({ frame, frameIndex, field, fieldIndex, label: getFieldDisplayName(field, frame, series) });
   });
 
-  // Hidden state comes from `fieldConfig` so legend greys with the chart on toggle. See `getHiddenSeriesNames`.
-  const hidden = getHiddenSeriesNames(
-    fieldConfig,
-    refs.map((ref) => ref.label)
-  );
-
   // Item on the right axis: y axis 2, as core.
   const sides = getFieldAxisSides(
     refs.map((ref) => ref.field),
@@ -70,13 +64,15 @@ export function buildTimeSeriesLegendItems(
   );
   const rightAxis = new Set(refs.filter((_, i) => sides[i] === 'right').map((ref) => ref.field));
 
-  return refs.map(({ field, frameIndex, fieldIndex, label }) => ({
+  const isHidden = getHiddenFieldMatcher(fieldConfig);
+  return refs.map(({ frame, field, frameIndex, fieldIndex, label }) => ({
     label,
     fieldName: label,
     color: getCartesianSeriesColor(field, series, theme),
     yAxis: rightAxis.has(field) ? 2 : 1,
-    // Kept in the legend when hidden from the viz so it can be toggled back.
-    disabled: hidden.has(label),
+    // Kept in the legend when hidden from the viz so it can be toggled back. The state comes from `fieldConfig`,
+    // so the legend greys with the chart on toggle.
+    disabled: isHidden(field, frame, series),
     data: unlistedIf(isHiddenFromLegend(field)),
     getItemKey: () => `${frameIndex}-${fieldIndex}`,
     getDisplayValues: () => getCalcDisplayValues(calcs, field, theme, timeZone),
@@ -104,19 +100,15 @@ export function buildCategoryCartesianLegendItems(
     return [];
   }
 
-  // Hidden state from `fieldConfig` keeps the legend in lockstep with the chart.
-  const hidden = getHiddenSeriesNames(
-    fieldConfig,
-    model.series.map(({ name }) => name)
-  );
-
-  return model.series.map(({ field, name, color }, index) => ({
+  const isHidden = getHiddenFieldMatcher(fieldConfig);
+  return model.series.map(({ frame, field, name, color }, index) => ({
     label: name,
     fieldName: name,
     color,
     yAxis: 1,
-    // Kept in the legend when hidden from the viz so it can be toggled back.
-    disabled: hidden.has(name),
+    // Kept in the legend when hidden from the viz so it can be toggled back. The state comes from `fieldConfig`,
+    // so the legend greys with the chart on toggle.
+    disabled: isHidden(field, frame, series),
     data: unlistedIf(isHiddenFromLegend(field)),
     getItemKey: () => `series-${index}`,
     getDisplayValues: () => getCalcDisplayValues(calcs, field, theme, timeZone),
