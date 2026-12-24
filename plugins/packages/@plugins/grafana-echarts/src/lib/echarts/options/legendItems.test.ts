@@ -8,10 +8,12 @@ import {
   type SystemConfigOverrideRule,
   toDataFrame,
 } from '@grafana/data';
+import { type VizLegendItem } from '@grafana/ui';
 import { seriesTypePath } from 'editor/constants';
 import { type MultiValueSeriesType } from 'editor/types';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import {
+  buildCategoryCartesianLegendItems,
   buildMultiValueCartesianLegendItems,
   buildPieLegendItems,
   buildRadarLegendItems,
@@ -377,6 +379,28 @@ describe('legend disabled state (per-field families)', () => {
 
     expect(items.map((item) => item.label)).toEqual(['cpu', 'mem']);
     expect(items.map((item) => item.disabled ?? false)).toEqual([false, true]);
+  });
+
+  it('marks items disabled when an override with a regex matcher hides them from the viz', () => {
+    const config: FieldConfigSource = {
+      defaults: {},
+      overrides: [
+        {
+          matcher: { id: 'byRegexp', options: '/^m/' },
+          properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } }],
+        },
+      ],
+    };
+    const states = (items: VizLegendItem[]) => items.map((item) => [item.label, item.disabled]);
+
+    expect(states(buildTimeSeriesLegendItems([wideFrame()], theme, [], config))).toEqual([
+      ['cpu', false],
+      ['mem', true],
+    ]);
+    expect(states(buildCategoryCartesianLegendItems([wideFrame()], theme, [], config))).toEqual([
+      ['cpu', false],
+      ['mem', true],
+    ]);
   });
 
   it('marks radar polygons disabled when the field config hides their rows from the viz', () => {

@@ -89,16 +89,43 @@ describe('stripHiddenValueFields', () => {
   };
 
   it('removes hidden numeric fields but keeps visible and non-numeric fields', () => {
-    const [stripped] = stripHiddenValueFields([frame()], hideMem);
+    const original = frame();
+    const [stripped] = stripHiddenValueFields([original], hideMem);
 
     expect(stripped.fields.map((f) => f.name)).toEqual(['time', 'cpu']);
     expect(stripped.length).toBe(2);
+    expect(original.fields.map((f) => f.name)).toEqual(['time', 'cpu', 'mem']);
+  });
+
+  it.each([
+    ['regex', { id: FieldMatcherID.byRegexp, options: '/^m/' }, ['time', 'cpu']],
+    ['type', { id: FieldMatcherID.byType, options: FieldType.number }, ['time']],
+  ])('removes the numeric fields that an override with a %s matcher hides', (_, matcher, names) => {
+    const [stripped] = stripHiddenValueFields([frame()], {
+      defaults: {},
+      overrides: [{ ...hideMem.overrides[0], matcher }],
+    });
+
+    expect(stripped.fields.map((f) => f.name)).toEqual(names);
+  });
+
+  it('uses the last override that matches the field, as Grafana does', () => {
+    const [hide] = hideMem.overrides;
+    const show = {
+      matcher: { id: FieldMatcherID.byRegexp, options: '/^m/' },
+      properties: [{ id: 'custom.hideFrom', value: { viz: false, legend: false, tooltip: false } }],
+    };
+    const namesOf = (overrides: FieldConfigSource['overrides']) =>
+      stripHiddenValueFields([frame()], { defaults: {}, overrides })[0].fields.map((f) => f.name);
+
+    expect(namesOf([hide, show])).toEqual(['time', 'cpu', 'mem']);
+    expect(namesOf([show, hide])).toEqual(['time', 'cpu']);
   });
 
   it('keeps all fields when nothing is hidden', () => {
-    const [stripped] = stripHiddenValueFields([frame()], { defaults: {}, overrides: [] });
+    const frames = [frame()];
 
-    expect(stripped.fields.map((f) => f.name)).toEqual(['time', 'cpu', 'mem']);
+    expect(stripHiddenValueFields(frames, { defaults: {}, overrides: [] })).toBe(frames);
   });
 
   it('keeps a renamed field when the kept names of the legend hold its field name', () => {

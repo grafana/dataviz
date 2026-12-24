@@ -5,7 +5,9 @@ import {
   type FieldColor,
   FieldColorModeId,
   type FieldConfigSource,
+  type FieldMatcher,
   FieldMatcherID,
+  getFieldMatcher,
   isSystemOverrideWithRef,
   type SystemConfigOverrideRule,
   type GrafanaTheme2,
@@ -388,8 +390,9 @@ export function isSeriesHiddenByName(
  * full legend universe) straight from `fieldConfig` — the source of truth passed
  * fresh on every render.
  *
- * Every chart family reads hidden state here rather than from Grafana-applied
- * `custom.hideFrom.viz` on `data.series`: row/series families (pie slices,
+ * Every chart family reads hidden state from `fieldConfig` (here, or with
+ * `getHiddenFieldMatcher`) rather than from Grafana-applied `custom.hideFrom.viz`
+ * on `data.series`: row/series families (pie slices,
  * candlestick/boxplot) have no field per legend item for the override engine to
  * target, and reading one source keeps the chart and DOM legend in lockstep.
  *
@@ -429,6 +432,20 @@ export function getHiddenSeriesNames(fieldConfig: FieldConfigSource, seriesNames
 
   debug('getHiddenSeriesNames::hiddenSeriesNames', LOG_LEVELS.debug, { hidden, seriesNames });
   return hidden;
+}
+
+/**
+ * Matches the fields that the overrides hide from the viz, for the chart families that have a field for each series.
+ * It uses the matchers of Grafana, so a rule with any matcher counts (name, regular expression, type, and the
+ * `hideSeriesFrom` rule). The last rule that matches and has `custom.hideFrom` gives the value, as in
+ * `applyFieldOverrides`.
+ */
+export function getHiddenFieldMatcher(fieldConfig: FieldConfigSource): FieldMatcher {
+  const rules = fieldConfig.overrides
+    .filter((rule) => rule.properties.some((p) => p.id === HIDE_FROM_PROP_ID))
+    .map((rule) => ({ matches: getFieldMatcher(rule.matcher), hides: overrideHidesViz(rule) }));
+  return (field, frame, frames) =>
+    rules.reduce((hidden, { matches, hides }) => (matches(field, frame, frames) ? hides : hidden), false);
 }
 
 /**
