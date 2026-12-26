@@ -66,7 +66,8 @@ export function getBinnedHeatmapBucketAxis(
       customValues: labelValues,
       // An axis can have more bucket bounds than the labels that fit. ECharts
       // does not draw a label that overlaps another label. The first and the
-      // last label always show, so the axis keeps its bounds. The ticks stay.
+      // last label show if both fit (`registerAxisEndLabels`), so the axis
+      // keeps its bounds. The grid lines stay.
       // https://echarts.apache.org/en/option.html#yAxis.axisLabel.hideOverlap
       // https://echarts.apache.org/en/option.html#yAxis.axisLabel.showMinLabel
       hideOverlap: true,
