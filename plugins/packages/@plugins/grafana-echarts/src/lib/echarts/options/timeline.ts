@@ -7,7 +7,7 @@ import { clipRectByRect } from 'lib/echarts/options/binnedHeatmap';
 import { isRect } from 'lib/echarts/options/narrowing';
 import { seriesTooltip } from 'lib/echarts/tooltip/option';
 import { buildTimelineTooltipModel, type TimelineItem } from 'lib/echarts/tooltip/timeline';
-import { type TimelineTooltipContext } from 'lib/echarts/tooltip/types';
+import { type TimelineTooltipContext, type TooltipSource } from 'lib/echarts/tooltip/types';
 
 /**
  * ECharts side of the timeline family: the `custom` series that draws each state as a
@@ -214,6 +214,7 @@ export function makeTimelineRenderItem(
         fill: segment.fillColor,
         ...(lineWidth > 0 ? { stroke: segment.color, lineWidth } : {}),
       },
+      info: { field: lane.field, rowIndex: segment.rowIndex } satisfies TooltipSource,
     };
 
     const label = getTimelineText(segment.text, box, grid, lineWidth, textOptions, pxPerChar);

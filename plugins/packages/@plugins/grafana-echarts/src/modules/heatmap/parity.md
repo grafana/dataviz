@@ -123,10 +123,15 @@ change in Grafana 13.3.0, from a saved ECharts Heatmap with each setting below s
 | No value       | Disabled                    | Kept                                                  |
 | Thresholds     | Disabled                    | Kept                                                  |
 | Value mappings | Disabled                    | Kept                                                  |
-| Data links     | Enabled (`showOneClick`)    | Kept                                                  |
+| Data links     | Enabled (`showOneClick`)    | Kept, also for the cells                              |
 
-All standard options in this module are only meaningful for a cartesian
-**overlay** field; they do not affect the heatmap cell layer.
+All standard options in this module, except Data links, are only meaningful for a
+cartesian **overlay** field; they do not affect the heatmap cell layer.
+
+With One click, a hover shows "Click to open" and the link of the cell, and a click opens
+it (see [the test](../../lib/components/one-click-links.integration.test.tsx)). Core Heatmap
+has the One click switch, but it opens no link: a click pins the tooltip, which shows only
+the text "Click to open". `heatmap-core-parity-dense-cells.json` has a panel for each.
 
 ## Notes / known limitations
 
@@ -182,7 +187,7 @@ registered runtime surface.
 | `tooltip`                                                                                            | Supported                                                                                  | Per-cell content rendered by a React `@grafana/ui` `VizTooltip` overlay; overlay rows use their field formatters. Both layouts build one cell per (field, row) pair, so a pinned cell shows that field's data links.                                                                            |
 | Tooltip: histogram, color scale                                                                      | none                                                                                       | Not supported                                                                                                                                                                                                                                                                                   |
 | Tooltip: max width/height + scroll                                                                   | `tooltip.maxWidth` / `maxHeight` (React `VizTooltip`)                                      | Supported                                                                                                                                                                                                                                                                                       |
-| Tooltip: click-to-pin, data links, ad-hoc filters                                                    | React `VizTooltip` footer for the hovered cell's source field + row, with "Add annotation" | Supported                                                                                                                                                                                                                                                                                       |
+| Tooltip: click-to-pin, data links (also One click), ad-hoc filters                                   | React `VizTooltip` footer for the hovered cell's source field + row, with "Add annotation" | Supported                                                                                                                                                                                                                                                                                       |
 | `markLine` / `markArea`                                                                              | Supported                                                                                  | Threshold lines / regions on the cartesian overlay, and the annotation lines.                                                                                                                                                                                                                   |
 | `legend`                                                                                             | Partial                                                                                    | Grafana DOM legend governs the cartesian overlay series, not the cells. Interactive show/hide + color persist as field-config overrides.                                                                                                                                                        |
 | `axisPointer`                                                                                        | Partial                                                                                    | Crosshair via `tooltip.axisPointer`; binned time-x only.                                                                                                                                                                                                                                        |

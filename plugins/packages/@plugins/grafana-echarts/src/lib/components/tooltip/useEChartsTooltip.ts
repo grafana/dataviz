@@ -1,3 +1,4 @@
+import { type LinkModel } from '@grafana/data';
 import { debug, LOG_LEVELS } from 'development';
 import { type ECElementEvent } from 'echarts/core';
 import { type EChartsType } from 'lib/echarts/echarts';
@@ -8,9 +9,16 @@ import { flameGraphFrameId } from 'lib/echarts/options/flameGraph';
 import { isEmptyTooltipModel } from 'lib/echarts/tooltip/model';
 import { findHoveredPoint } from 'lib/echarts/tooltip/proximity';
 import { treemapDrillDownNodeId } from 'lib/echarts/treemapDrillDown';
-import { type EChartsTooltipTrigger, type TooltipModel, type TooltipSink } from 'lib/echarts/tooltip/types';
+import {
+  type EChartsTooltipTrigger,
+  type TooltipModel,
+  type TooltipSink,
+  type TooltipSource,
+} from 'lib/echarts/tooltip/types';
+import { openDataLink } from 'lib/grafana/dataLinks';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { TOOLTIP_MARKER_ATTR } from './constants';
+import { resolveOneClickLink } from './EChartsTooltip';
 import {
   type EChartsTooltipController,
   type EChartsTooltipOptions,
@@ -273,7 +281,7 @@ export function useEChartsTooltip(
   containerRef: RefObject<HTMLElement | null>,
   { series, hoverProximity, noPinAt }: EChartsTooltipOptions = {}
 ): EChartsTooltipController {
-  const { state, latestRef, update } = useRafState<EChartsTooltipState>(HIDDEN);
+  const { state, latestRef, update: patchState } = useRafState<EChartsTooltipState>(HIDDEN);
 
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const triggerRef = useRef<EChartsTooltipTrigger>(undefined);
@@ -314,8 +322,18 @@ export function useEChartsTooltip(
   // The box of the hovered annotation marker, also while pinned, so a click can re-pin onto it.
   const liveAnchorRef = useRef<TooltipAnchor | null>(null);
   const liveHitRef = useRef<TooltipTarget | null>(null);
+  const liveSourceRef = useRef<TooltipSource | undefined>(undefined);
   // Whether a click on the hovered mark drills down instead of pinning.
   const drillDownHoverRef = useRef(false);
+
+  const update = useCallback(
+    (patch: Partial<EChartsTooltipState>) => {
+      const next = { ...latestRef.current, ...patch };
+      patchState({ ...patch, oneClick: drillDownHoverRef.current ? undefined : resolveOneClickLink(next) });
+    },
+    [latestRef, patchState]
+  );
+
   // The pin function of the bound listeners, for `pinAt`.
   const pinWithRef = useRef<((item: EChartsTooltipState['pinnedItem']) => void) | null>(null);
 
@@ -329,6 +347,11 @@ export function useEChartsTooltip(
       hideTimerRef.current = null;
     }
   }, []);
+
+  const getHoveredLink = useCallback(
+    () => (hideTimerRef.current == null ? latestRef.current.oneClick?.link : undefined),
+    [latestRef]
+  );
 
   /**
    * Move the emphasised datapoint to `hit` (or clear it), returning whether it
@@ -451,7 +474,14 @@ export function useEChartsTooltip(
       // outside click) with no chart event behind it.
       revealEdgeLabelsFor(chart.getZr(), null);
     }
-    update({ pinned: false, pinnedItem: null, visible: false, model: null, anchor: null });
+    update({
+      pinned: false,
+      pinnedItem: null,
+      visible: false,
+      model: null,
+      anchor: null,
+      itemSource: liveSourceRef.current,
+    });
   }, [cancelHide, chart, focusPoint, latestRef, update]);
 
   useEffect(() => {
@@ -667,6 +697,7 @@ export function useEChartsTooltip(
       // Nothing is hovered *yet*; a move onto an adjacent mark reports its `mouseover`
       // in this same dispatch, and `settleFocus` reads the ref once both have run.
       hoveredRef.current = null;
+      liveSourceRef.current = undefined;
       scheduleSettle();
       if (isAnnotationMarker(params)) {
         liveAnchorRef.current = null;
@@ -685,7 +716,7 @@ export function useEChartsTooltip(
       // Without proximity, ECharts' own element hit-testing owns which item is
       // hovered (e.g. bars), so leaving an element clears the active row it drove.
       if (!inProximityMode()) {
-        update({ activeSeriesIndex: null });
+        update({ activeSeriesIndex: null, itemSource: undefined });
       }
       // Axis-triggered ("All") tooltips stay open across the whole grid; ECharts
       // fires `mouseout` when the cursor leaves each series element, which is not
@@ -751,6 +782,13 @@ export function useEChartsTooltip(
       }
     };
 
+    const onItemPointer = ({ info: itemSource }: ECElementEvent & { info?: TooltipSource }) => {
+      liveSourceRef.current = itemSource;
+      if (!latestRef.current.pinned) {
+        update({ itemSource });
+      }
+    };
+
     // Click pins the current tooltip (freezes content + position and enables
     // interaction). Unpinning is handled by the outside-click / Escape effect
     // below. A drag still brushes the time axis (ZRender only synthesizes
@@ -764,7 +802,7 @@ export function useEChartsTooltip(
     //   tooltip can be pinned anywhere on the plot.
     // On an element click both fire; whichever runs first pins, and the element
     // handler still records the item on the same tick.
-    const pinWith = (pinnedItem: EChartsTooltipState['pinnedItem']) => {
+    const pinWith = (pinnedItem: EChartsTooltipState['pinnedItem'], byMouse = false) => {
       // In proximity mode the click often lands on empty grid *near* a line, so
       // ECharts reports no element and `pinnedItem` is null — the
       // proximity-focused point is the one the user meant, and pinning it is
@@ -776,7 +814,6 @@ export function useEChartsTooltip(
       // point all have to be rebuilt for the newly clicked item rather than
       // reused. Clearing `pinned` first lets `sink` accept the replayed content.
       latestRef.current = { ...latestRef.current, pinned: false };
-      cancelHide();
 
       // The frozen position belongs to the old pin; the cursor is what the new
       // one should sit beside.
@@ -815,14 +852,20 @@ export function useEChartsTooltip(
       // An empty model (a mark with `hideFrom.tooltip`) also stays unpinned: the pin
       // draws nothing, and it stops each hover tooltip until a click in another place.
       const cur = latestRef.current;
-      if (!cur.visible || cur.model == null || isEmptyTooltipModel(cur.model)) {
+      if (!cur.visible || cur.model == null || isEmptyTooltipModel(cur.model) || (byMouse && cur.oneClick)) {
         return;
       }
+      cancelHide();
       update({ pinned: true, pinnedItem: target });
       // The pin is the focused mark now, and asserting it re-applies element states — which
       // is what would otherwise drop a hidden edge value the hover had revealed, with no
       // event left to put it back until the cursor moves. See `settleFocus`.
       scheduleSettle();
+    };
+
+    let pressedLink: LinkModel | undefined;
+    const onZrMouseDown = () => {
+      pressedLink = getHoveredLink();
     };
 
     /**
@@ -832,7 +875,7 @@ export function useEChartsTooltip(
      */
     const onChartClick = (params: ECElementEvent) => {
       // A ctrl/cmd click adds an annotation (`useAnnotationGestures`) and does not pin, as core.
-      if (isAnnotationGesture(params.event?.event) || isDrillDown(params)) {
+      if (isAnnotationGesture(params.event?.event) || isDrillDown(params) || pressedLink) {
         return;
       }
       const cur = latestRef.current;
@@ -849,7 +892,7 @@ export function useEChartsTooltip(
       }
       // `dataType` is what makes a clicked edge distinguishable from the node at
       // the same `dataIndex`; without it the pin resolves the wrong item.
-      pinWith({ seriesIndex: params.seriesIndex, dataIndex: params.dataIndex, dataType: params.dataType });
+      pinWith({ seriesIndex: params.seriesIndex, dataIndex: params.dataIndex, dataType: params.dataType }, true);
     };
 
     const onZrClick = (event?: {
@@ -868,6 +911,10 @@ export function useEChartsTooltip(
       ) {
         return;
       }
+      if (pressedLink) {
+        openDataLink(pressedLink, event?.event);
+        return;
+      }
       // Both clicks fire for a click on an element and the order is not
       // guaranteed. If the element handler already pinned this same user click,
       // leave it alone: it knows the `seriesIndex`/`dataIndex`/`dataType` ZRender
@@ -876,15 +923,18 @@ export function useEChartsTooltip(
       if (latestRef.current.pinned) {
         return;
       }
-      pinWith(null);
+      pinWith(null, true);
     };
 
     pinWithRef.current = pinWith;
     zr.on('mousemove', onMove);
     zr.on('globalout', onGlobalOut);
+    zr.on('mousedown', onZrMouseDown);
     zr.on('click', onZrClick);
     chart.on('mouseout', onMouseOut);
     chart.on('mouseover', onMouseOver);
+    chart.on('mousemove', onItemPointer);
+    chart.on('mousedown', onItemPointer);
     chart.on('click', onChartClick);
 
     return () => {
@@ -895,14 +945,17 @@ export function useEChartsTooltip(
       if (!chart.isDisposed()) {
         zr.off('mousemove', onMove);
         zr.off('globalout', onGlobalOut);
+        zr.off('mousedown', onZrMouseDown);
         zr.off('click', onZrClick);
         chart.off('mouseout', onMouseOut);
         chart.off('mouseover', onMouseOver);
+        chart.off('mousemove', onItemPointer);
+        chart.off('mousedown', onItemPointer);
         chart.off('click', onChartClick);
       }
       cancelHide();
     };
-  }, [chart, containerRef, cancelHide, focusPoint, latestRef, update]);
+  }, [chart, containerRef, cancelHide, focusPoint, getHoveredLink, latestRef, update]);
 
   usePinnedDismiss(state.pinned, dismiss, containerRef);
 
@@ -924,7 +977,15 @@ export function useEChartsTooltip(
     [containerRef]
   );
 
+  const openOneClickLink = useCallback(() => {
+    const link = getHoveredLink();
+    if (link) {
+      openDataLink(link);
+    }
+    return link !== undefined;
+  }, [getHoveredLink]);
+
   const getPointerOffset = useCallback(() => liveOffsetRef.current, []);
 
-  return { state, sink, reportTrigger, dismiss, getPointerOffset, pinAt, showSynced, hideSynced };
+  return { state, sink, reportTrigger, dismiss, getPointerOffset, pinAt, openOneClickLink, showSynced, hideSynced };
 }

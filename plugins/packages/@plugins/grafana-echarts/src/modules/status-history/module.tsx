@@ -2,7 +2,7 @@ import { FieldColorModeId, FieldConfigProperty, PanelPlugin } from '@grafana/dat
 import { STATUS_HISTORY_LINE_WIDTH_DEFAULT } from 'editor/timeline';
 import { type EChartsTimelineFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
-import { STANDARD_FILTERABLE_OPTION } from 'lib/grafana/editor/common/fieldConfig';
+import { ONE_CLICK_LINKS_OPTION, STANDARD_FILTERABLE_OPTION } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
 import {
   addColWidthOption,
@@ -31,6 +31,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsTimelineFieldConfig>(
         defaultValue: { mode: FieldColorModeId.Thresholds },
       },
       [FieldConfigProperty.Filterable]: STANDARD_FILTERABLE_OPTION,
+      [FieldConfigProperty.Links]: ONE_CLICK_LINKS_OPTION,
     },
     useCustomConfig: (builder) => {
       addLineWidthFieldOption(builder, category, STATUS_HISTORY_LINE_WIDTH_DEFAULT);

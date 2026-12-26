@@ -30,7 +30,7 @@ import { AnnotationTooltipContent } from './AnnotationTooltipContent';
 import { TOOLTIP_MARKER_ATTR } from './constants';
 import { anchorTransform, cursorTransform } from './placement';
 import { TooltipRows } from './TooltipRows';
-import { type EChartsTooltipState } from './types';
+import { type EChartsTooltipState, type OneClickLink } from './types';
 
 /**
  * `mode`/`maxWidth`/`maxHeight` are the panel's own Grafana tooltip options:
@@ -180,14 +180,15 @@ function groupedLabelFilters(
  * the footer empty because no one of them was clicked.
  */
 function resolveActiveSources(state: EChartsTooltipState): TooltipSource[] {
-  const { model, pinnedItem } = state;
+  const { model, itemSource, pinned, pinnedItem, activeSeriesIndex } = state;
   if (model == null) {
     return [];
   }
-  if (model.source != null) {
-    return [model.source];
+  const source = model.source ?? itemSource;
+  if (source != null) {
+    return [source];
   }
-  const seriesIndex = pinnedItem?.seriesIndex ?? singleRowSeriesIndex(model.rows);
+  const seriesIndex = pinned ? (pinnedItem?.seriesIndex ?? singleRowSeriesIndex(model.rows)) : activeSeriesIndex;
   if (seriesIndex == null) {
     return [];
   }
@@ -200,6 +201,23 @@ function singleRowSeriesIndex(rows: TooltipRow[]): number | undefined {
     return undefined;
   }
   return first.seriesIndex;
+}
+
+export function resolveOneClickLink(state: EChartsTooltipState): OneClickLink | undefined {
+  const { model, visible, pinned, synced, oneClick } = state;
+  if (!visible || pinned || synced || model?.annotation != null || model?.exemplar != null) {
+    return undefined;
+  }
+  const source = resolveActiveSources(state).find(({ field }) => field.config.links?.some((link) => link.oneClick));
+  if (source == null) {
+    return undefined;
+  }
+  const { field, rowIndex } = source;
+  if (oneClick?.source.field === field && oneClick.source.rowIndex === rowIndex) {
+    return oneClick;
+  }
+  const link = getFieldDisplayLinks(field, rowIndex).find((link) => link.oneClick && link.origin.values.length > 0);
+  return link && { source, link };
 }
 
 /**
@@ -294,7 +312,7 @@ export const EChartsTooltip: React.FC<Props> = ({
   // current cursor without being torn down on every mouse move.
   const placeRef = useRef<() => void>(() => undefined);
 
-  const { model, position, anchor, visible, pinned } = state;
+  const { model, position, anchor, visible, pinned, oneClick } = state;
   const active = visible && model != null && position != null;
   // The tooltip of an annotation marker is under the marker, as core `AnnotationMarker`.
   const markerAnchor = model?.annotation != null ? anchor : null;
@@ -351,7 +369,8 @@ export const EChartsTooltip: React.FC<Props> = ({
 
   // The footer is interactive, so it is only shown when pinned (the tooltip only
   // receives pointer events when pinned). Mirrors core Grafana, which shows the
-  // links/filters footer for the focused series once pinned.
+  // links/filters footer for the focused series once pinned. A hover shows only the
+  // text of a one-click link, as core.
   let footer: React.ReactNode = null;
   if (model.annotation != null || model.exemplar != null) {
     // The data links of the annotation or the exemplar, also on hover, as core `AnnotationTooltip` and
@@ -362,7 +381,7 @@ export const EChartsTooltip: React.FC<Props> = ({
     }
   } else if (pinned) {
     const sources = resolveActiveSources(state);
-    const dataLinks = collectDataLinks(sources);
+    const dataLinks = collectDataLinks(sources).map((link) => ({ ...link, oneClick: false }));
     const [source] = sources;
     // The action gets the rows that the tooltip shows, which can be `pinnedRows`.
     const onPointAction = action && source ? action.resolve({ ...model, rows }, source) : undefined;
@@ -389,8 +408,8 @@ export const EChartsTooltip: React.FC<Props> = ({
       annotate != null ||
       pointAction
     ) {
-      // `annotate` renders core's "Add annotation" button. The footer hides it when a data
-      // link is one-click, as core.
+      // `annotate` renders core's "Add annotation" button. The footer shows only text for a
+      // one-click link, so a pinned tooltip has it as an ordinary link.
       // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/VizTooltip/VizTooltipFooter.tsx
       footer = (
         <VizTooltipFooter
@@ -402,6 +421,8 @@ export const EChartsTooltip: React.FC<Props> = ({
         />
       );
     }
+  } else if (oneClick) {
+    footer = <VizTooltipFooter dataLinks={[oneClick.link]} />;
   }
   // As core: only an annotation that Grafana saved has the buttons (see `readAnnotations`).
   const { annotation } = model;

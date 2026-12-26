@@ -613,6 +613,31 @@ describe('frameToBinnedHeatmap - one number field per frame with le labels', () 
     ).toEqual(expected!.cells.map(({ xStart, xEnd, yStart, yEnd, value }) => ({ xStart, xEnd, yStart, yEnd, value })));
   });
 
+  it('gives the link of a cell its row in the source frame when the le frames have different times', () => {
+    const frames = [
+      { le: '1', times: [1, 2, 3], values: [11, 12, 13] },
+      { le: '5', times: [2, 3], values: [22, 23] },
+    ].map(({ le, times, values }) =>
+      toDataFrame({
+        fields: [
+          { name: 'time', type: FieldType.time, values: times },
+          { name: 'count', type: FieldType.number, values, labels: { le } },
+        ],
+      })
+    );
+    for (const { fields } of frames) {
+      const [, count] = fields;
+      count.getLinks = ({ valueRowIndex }) => [
+        { href: '', title: String(count.values[valueRowIndex!]), target: undefined, origin: count },
+      ];
+    }
+    const cells = frameToBinnedHeatmap(frames)!.cells.filter(({ value }) => value != null);
+    expect(cells.map(({ value }) => value)).toEqual([11, 12, 13, 22, 23]);
+    expect(cells.map(({ field, rowIndex }) => field.getLinks!({ valueRowIndex: rowIndex })[0].title)).toEqual(
+      cells.map(({ value }) => String(value))
+    );
+  });
+
   it('sorts one-field le frames and uses their le bounds on linear and log scales', () => {
     const frames = [leFrame('10', 10), leFrame('5', 5), leFrame('1', 1)];
     const linear = frameToBinnedHeatmap(frames, undefined, { rowsScale: { type: 'linear' } });
