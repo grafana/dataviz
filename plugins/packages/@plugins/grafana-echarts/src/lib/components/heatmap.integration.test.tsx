@@ -221,17 +221,18 @@ describe('heatmap log Y axis ticks', () => {
 describe('heatmap Y labels with more buckets than the labels that fit', () => {
   // 60 buckets have 61 bounds. The plot is too short for 61 lines of 12 px text.
   const FONT_SIZE = 12;
-  const labels = async (options?: Parameters<typeof renderHeatmap>[1]) =>
-    axisLabelYs((await renderHeatmap([manyLeRowsFrame()], options)).axisEvents);
+  const labels = async (buckets: number, options?: Parameters<typeof renderHeatmap>[1]) =>
+    axisLabelYs((await renderHeatmap([manyLeRowsFrame(buckets)], options)).axisEvents);
   const gaps = (drawn: Awaited<ReturnType<typeof labels>>) => drawn.slice(1).map((label, i) => label.y - drawn[i].y);
 
   it.each([
-    ['Auto', undefined],
-    ['Linear', { rowsFrame: { yBucketScale: { type: 'linear' as const } } }],
-  ])('does not draw labels that overlap on the %s scale', async (_name, options) => {
-    const drawn = await labels(options);
+    ['Auto', 59, undefined],
+    ['Auto', 60, undefined],
+    ['Linear', 60, { rowsFrame: { yBucketScale: { type: 'linear' as const } } }],
+  ])('does not draw labels that overlap on the %s scale with %i buckets', async (_name, buckets, options) => {
+    const drawn = await labels(buckets, options);
     expect(drawn.length).toBeGreaterThan(2);
-    expect(drawn.length).toBeLessThan(61);
+    expect(drawn.length).toBeLessThan(buckets);
     expect(Math.min(...gaps(drawn))).toBeGreaterThanOrEqual(FONT_SIZE);
     // The axis keeps its two bounds.
     expect(drawn[0].text).toBe('+Inf');

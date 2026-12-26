@@ -68,6 +68,7 @@ import { use as registerEChartsModules } from 'echarts/core';
 import { LabelLayout, LegacyGridContainLabel } from 'echarts/features';
 import { CanvasRenderer } from 'echarts/renderers';
 
+import { registerAxisEndLabels } from 'lib/echarts/axes/endLabels';
 import { registerHeatmapCellsShape } from 'lib/echarts/heatmapCellsShape';
 import { registerLinePlotGradients } from 'lib/echarts/plotGradient';
 import { registerChordFill } from 'lib/echarts/relations/chordFill/register';
@@ -140,6 +141,7 @@ registerChordFill();
 registerLinePlotGradients();
 // The path of the cells of one color, for a binned heatmap in large mode.
 registerHeatmapCellsShape();
+registerAxisEndLabels();
 
 // `init` creates a chart instance bound to a DOM node. This module is imported
 // statically by Panel.tsx, which is itself React.lazy-loaded (see
