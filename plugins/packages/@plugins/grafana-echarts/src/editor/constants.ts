@@ -4,6 +4,7 @@ import {
   type CategoricalAxisSeriesType,
   type CategoricalOnlySeriesType,
   type EditorMode,
+  type FlameGraphDirection,
   type HeatmapSeriesType,
   type HierarchySeriesType,
   type PerformanceMode,
@@ -113,6 +114,11 @@ export const hierarchySeriesTypeOptions: Array<SelectableValue<HierarchySeriesTy
   { value: 'treemap', label: 'Treemap' },
   { value: 'sunburst', label: 'Sunburst' },
   { value: 'flamegraph', label: 'Flame graph' },
+];
+export const FLAME_GRAPH_DIRECTION_DEFAULT: FlameGraphDirection = 'rootAtTop';
+export const flameGraphDirectionOptions: Array<SelectableValue<FlameGraphDirection>> = [
+  { value: 'rootAtTop', label: 'Root at top' },
+  { value: 'rootAtBottom', label: 'Root at bottom' },
 ];
 /**
  * Grafana dataplane frame types that carry a heatmap. A frame tagged with one

@@ -289,7 +289,9 @@ the cost of a draw follows the bars that the user sees and not the rows of the
 profile. A new width or a new zoom calculates the bars again.
 
 The items have the order of the data, so the Sort option does not apply. Each item
-has the path of its names as its `id`, which is also the zoom state.
+has the path of its names as its `id`, which is also the zoom state. The Direction
+option changes only the vertical place of the rows: they start at the upper edge
+of the plot (default) or at the lower edge.
 
 A chart that is higher than three panels draws only a window of three panels
 around the rows in view (`EChart`), so the size of the canvas and the number of

@@ -161,6 +161,7 @@ export interface BaseOptionParts {
   /**
    * The first pixel of the chart that the plot shows. A chart that is higher than three panels draws only a window
    * of three panels around the rows in view (see `ChartModule.getViewport`). 0 for each other chart.
+   * The pixels count from the edge where the chart starts.
    */
   plotTop?: number;
   /** The frame that the user zoomed into, in a chart with `ChartModule.getViewport` (`useFlameGraphZoom`). */
@@ -421,6 +422,7 @@ export interface ChartViewport {
   minHeight: number;
   /** True after a zoom. `EChart` then shows the Reset zoom button. */
   isZoomed: boolean;
+  startsAtBottom?: boolean;
 }
 
 export interface ChartModule {
