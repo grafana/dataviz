@@ -24,6 +24,8 @@ Core has a **Flame graph** panel. The Flame graph chart type draws the same fram
 | Frame under 0.5 px | Not drawn, with the frames below it.                        | The same.                                               |
 | Frame up to 10 px  | One muted color, no label.                                  | The same.                                               |
 | Label              | From 20 px. Name and value, cut at the edge of the frame.   | From 20 px. The Labels option, cut at a character.      |
+| Symbol label       | With the import path (default) or without it.               | The same rule, but the label is never empty.            |
+| Text align         | A name that does not fit shows its start or its end.        | The same.                                               |
 | Groups             | A chain of frames with almost one value is one bar.         | **None.** Each frame has a bar, as "Expand all groups". |
 | Hover              | A tooltip. The frame does not change.                       | The same.                                               |
 | Focus              | "Focus block" in the menu of a frame. A refresh removes it. | A click on a frame. A refresh keeps it.                 |
@@ -62,6 +64,8 @@ with a missing field or a level jump gives a data issue with the steps to correc
 | Levels shown (`hierarchyLeafDepth`)    | Yes      | **None** | **None**    | ECharts `leafDepth`, default 5. The treemap shows this number of levels. A click on a parent shows the levels below it. The editor hides it for the sunburst and the flame graph.                                                                               |
 | Sort (`sort`)                          | Yes      | Yes      | **None**    | ECharts `sort`. Descending (default), Ascending, or None: the nodes keep the order of the data. The same path and values as the pie option.                                                                                                                     |
 | Labels (`displayLabels`)               | Yes      | Yes      | Yes         | ECharts `label.formatter`. Name (default), Value, Percent. The value has the unit of the field. The percent is the share of the total. No selection hides the labels. A treemap header always shows the name first. The same path and values as the pie option. |
+| Symbol label (`flameGraphSymbolLabel`) | **None** | **None** | Yes         | `full` (default) or `name`, as core. `name` removes the import path: `net/http.(*conn).serve` shows `http.(*conn).serve`. The tooltip, the color and the overrides use the full name. The editor shows it for the flame graph only.                             |
+| Text align (`flameGraphTextAlign`)     | **None** | **None** | Yes         | `left` (default) or `right`, as core. `right` shows the end of a name that does not fit, without the value and the percent. A name that fits starts at the left. The editor shows it for the flame graph only.                                                  |
 | Value options: Show, Limit             | Yes      | Yes      | Yes         | Calculate (default): one node for each time series. All values: one node for each row, up to Limit (default 25, time series only).                                                                                                                              |
 | Value options: Calculation             | Yes      | Yes      | Yes         | The value of a time series. Default Last \*, as core Stat. Does nothing for a table frame or a flame graph frame.                                                                                                                                               |
 | Value options: Fields                  | Yes      | Yes      | Yes         | The number fields that give the values. Empty (default): the number fields. Does nothing for a flame graph frame.                                                                                                                                               |
@@ -131,6 +135,7 @@ the treemap. A diff profile shows the change of each frame with each color schem
 - **Display name** for a node that a text field or a label names.
 - **Levels shown** for the sunburst and the flame graph. They show all levels.
 - **Sort** for the flame graph. The frames keep the order of the data, which is the order of the call stack.
+- **Symbol label** and **Text align** when the Labels option has no Name.
 - **Color scheme** and a fixed color override by name for the flame graph of a diff profile. It shows the change of
   each frame.
 

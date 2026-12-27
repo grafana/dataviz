@@ -1,6 +1,7 @@
 import { colorManipulator, FieldColorModeId } from '@grafana/data';
 import { type CustomSeriesOption } from 'echarts';
 import { type ECElementEvent } from 'echarts/core';
+import { type FlameGraphTextAlign } from 'editor/types';
 import { type ChartViewport } from 'lib/echarts/charts/types';
 import { getDiffShares, type HierarchyData, type HierarchyNode } from 'lib/echarts/converters/hierarchy';
 import { getDiffColor, getPackageColor } from 'lib/echarts/options/flameGraphColors';
@@ -9,10 +10,12 @@ import {
   hierarchyLabel,
   hierarchyTooltip,
   makeHierarchyColorResolver,
+  selectedLabels,
 } from 'lib/echarts/options/hierarchy';
 import { resolveContrastLabelColor } from 'lib/echarts/options/labels';
 import { type HierarchyTreeItem } from 'lib/echarts/tooltip/types';
 import { getSeriesColorOverride } from 'lib/grafana/fields/seriesConfig';
+import { getMeasureContext } from 'lib/grafana/fitFontSize';
 
 const FLAME_GRAPH_SERIES_ID = 'flamegraph';
 // The sizes of core Flame graph in CSS px.
@@ -25,6 +28,10 @@ const MIN_LABEL_WIDTH = 20;
 const LABEL_PADDING = 4;
 // The opacity of the frames above the frame that the user zoomed into.
 const ANCESTOR_OPACITY = 0.6;
+
+const TRUNCATE_RESERVE = 1;
+const IMPORT_PATH = /^(?:[\w.-]+\/)+(?!\s*$)/;
+const UNSAFE_CACHE_KEY = '__proto__';
 
 /** A frame with its place in the row, in units of the value. */
 interface FlameFrame {
@@ -43,6 +50,7 @@ interface Bar {
   fill: string;
   opacity: number;
   text?: string;
+  align?: FlameGraphTextAlign;
 }
 
 /** The color of a frame. `undefined` keeps the color of the parent. */
@@ -159,6 +167,47 @@ export function makeFlameGraphColor(data: HierarchyData, ctx: HierarchySeriesCon
   };
 }
 
+function cutStart(text: string, width: number, font: string): string {
+  const context = getMeasureContext();
+  if (!context) {
+    return text;
+  }
+  context.font = font;
+  const fits = (part: string) => context.measureText(part).width <= width - TRUNCATE_RESERVE;
+  if (fits(text)) {
+    return text;
+  }
+  const characters = [...text];
+  let start = 1;
+  let end = characters.length;
+  while (start < end) {
+    const middle = Math.floor((start + end) / 2);
+    if (fits(characters.slice(middle).join(''))) {
+      end = middle;
+    } else {
+      start = middle + 1;
+    }
+  }
+  const longestEnd = characters.slice(start).join('');
+  return longestEnd === UNSAFE_CACHE_KEY ? longestEnd.slice(1) : longestEnd;
+}
+
+function makeFrameLabel(label: ReturnType<typeof hierarchyLabel>, ctx: HierarchySeriesContext, font: string) {
+  const { flameGraphSymbolLabel, flameGraphTextAlign } = ctx.options;
+  const showsNameEnd = flameGraphTextAlign === 'right' && selectedLabels(ctx).includes('name');
+  return (fullName: string, value: number, width: number): Pick<Bar, 'text' | 'align'> => {
+    const symbol = flameGraphSymbolLabel === 'name' ? fullName.replace(IMPORT_PATH, '') : fullName;
+    if (showsNameEnd) {
+      const name = symbol.replace(/\s+/g, ' ');
+      const nameEnd = cutStart(name, width - 2 * LABEL_PADDING, font);
+      if (nameEnd !== name) {
+        return { text: nameEnd, align: 'right' };
+      }
+    }
+    return { text: (label?.formatter?.({ name: symbol, value }) ?? symbol).replace(/\s+/g, ' ') };
+  };
+}
+
 /**
  * A flame graph as an ECharts `custom` series: one data item for each frame that the user can see. A frame under
  * 0.5 px, each frame below it, and each row outside the plot is not an item, so the cost of a draw follows what the
@@ -177,6 +226,8 @@ export function getFlameGraphSeries(
   const frameColor = makeFlameGraphColor(data, ctx);
   const mutedColor = colorManipulator.emphasize(theme.colors.background.secondary, 0.1);
   const label = hierarchyLabel(data, ctx);
+  const font = `12px ${theme.typography.fontFamily}`;
+  const frameLabel = makeFrameLabel(label, ctx, font);
   const firstDepth = Math.floor(top / ROW_HEIGHT);
   const maxDepth = Math.ceil((top + height) / ROW_HEIGHT);
   const items: HierarchyTreeItem[] = [];
@@ -216,7 +267,7 @@ export function getFlameGraphSeries(
       shape: { x: x + gap / 2, y: depth * ROW_HEIGHT - top, width: visibleWidth - gap, height: ROW_HEIGHT - FRAME_GAP },
       fill,
       opacity: !isViewRoot && view.focused?.id.startsWith(id) ? ANCESTOR_OPACITY : 1,
-      text: hasLabel ? (label?.formatter?.({ name, value }) ?? name).replace(/\s+/g, ' ') : undefined,
+      ...(hasLabel && frameLabel(name, value, visibleWidth - gap)),
     });
     // The frame that fills the width has no id, so a click on it pins the tooltip and does not zoom.
     const itemId = isViewRoot ? undefined : id;
@@ -235,7 +286,7 @@ export function getFlameGraphSeries(
     data: items,
     // https://echarts.apache.org/en/option.html#series-custom.renderItem
     renderItem: ({ dataIndex }) => {
-      const { shape, fill, opacity, text } = bars[dataIndex];
+      const { shape, fill, opacity, text, align } = bars[dataIndex];
       const rect = { type: 'rect' as const, shape, style: { fill, opacity } };
       // A frame has no hover state, as in core. Otherwise the `highlight` of a hover changes the state of the frame,
       // and a state change paints each frame of the canvas again.
@@ -257,12 +308,13 @@ export function getFlameGraphSeries(
             silent: true,
             z2: 1,
             style: {
-              x: shape.x + LABEL_PADDING,
+              x: align === 'right' ? shape.x + shape.width - LABEL_PADDING : shape.x + LABEL_PADDING,
               y: shape.y + shape.height / 2,
               text,
               // The label of a dimmed frame contrasts with the color that the panel shows.
               fill: resolveContrastLabelColor(theme, fill, opacity),
-              font: `12px ${theme.typography.fontFamily}`,
+              font,
+              align,
               verticalAlign: 'middle',
               width: shape.width - 2 * LABEL_PADDING,
               overflow: 'truncate',

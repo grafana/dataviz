@@ -175,6 +175,10 @@ export function hierarchyTooltip(data: HierarchyData, ctx: HierarchySeriesContex
  */
 const HIERARCHY_LABEL_LINE_HEIGHT = 15;
 
+// A saved panel can hold one value or a list (see `PIE_LABELS_DEFAULT`).
+export const selectedLabels = ({ options }: HierarchySeriesContext) =>
+  [options.displayLabels ?? PIE_LABELS_DEFAULT].flat();
+
 /**
  * The label of a node for the Labels option (Name, Value, Percent), with the parts in the order of the
  * pie labels (`buildPieLabelLines`). The value has the unit of the field, and the percent is the share of
@@ -190,8 +194,7 @@ export function hierarchyLabel(
 ):
   | { show?: boolean; lineHeight?: number; formatter?: (params: Pick<CallbackDataParams, 'name' | 'value'>) => string }
   | undefined {
-  // A saved panel can hold one value or a list (see `PIE_LABELS_DEFAULT`).
-  const selected = [ctx.options.displayLabels ?? PIE_LABELS_DEFAULT].flat();
+  const selected = selectedLabels(ctx);
   if (selected.length === 0) {
     return { show: false };
   }

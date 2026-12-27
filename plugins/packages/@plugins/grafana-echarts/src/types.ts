@@ -46,6 +46,8 @@ import {
   type CartesianShowValues,
   type CartesianValueLabelPosition,
   type EditorMode,
+  type FlameGraphSymbolLabel,
+  type FlameGraphTextAlign,
   type FunnelAlign,
   type FunnelLabelPosition,
   type FunnelOrient,
@@ -742,6 +744,10 @@ export interface PanelOptions
    * and `sort` (see `getTreemapSeries`).
    */
   hierarchyLeafDepth?: number;
+
+  flameGraphSymbolLabel?: FlameGraphSymbolLabel;
+
+  flameGraphTextAlign?: FlameGraphTextAlign;
 
   /**
    * Stream (single-axis) render variant ("Stream" category): `river` (stacked

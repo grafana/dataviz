@@ -6,6 +6,7 @@ import { getChart } from 'test/canvas';
 import { cloneElement } from 'react';
 import { getComponent, getSeriesCanvasEvents, waitForFinished, width } from 'test/panel';
 import { clickAt, dispatch, DISPATCH_SETTLE_MS, tooltipText } from 'test/tooltipPointer';
+import { type PanelOptions } from 'types';
 
 const frameWith = (level: number[], value: number[], label: string[], self = value): DataFrame =>
   toDataFrame({
@@ -33,10 +34,11 @@ const branches = (...counts: number[]) => {
   );
 };
 
-const panel = (frame: DataFrame) => getComponent([frame], 'flamegraph', {}, {}, {}, 'hierarchy');
+const panel = (frame: DataFrame, options: Partial<PanelOptions>) =>
+  getComponent([frame], 'flamegraph', options, {}, {}, 'hierarchy');
 
-const renderPanel = async (frame = profile()) => {
-  let element = panel(frame);
+const renderPanel = async (frame = profile(), options: Partial<PanelOptions> = {}) => {
+  let element = panel(frame, options);
   const { container, rerender } = render(element);
   const chart = getChart(container).chart!;
   const show = async (next: typeof element) => {
@@ -53,7 +55,7 @@ const renderPanel = async (frame = profile()) => {
   return {
     chart,
     paintedLabels,
-    refresh: (next: DataFrame) => show(panel(next)),
+    refresh: (next: DataFrame, nextOptions = options) => show(panel(next, nextOptions)),
     resize: (width: number) => show(cloneElement(element, {}, cloneElement(element.props.children, { width }))),
   };
 };
@@ -65,7 +67,7 @@ interface SeriesData {
 }
 interface DrawnElement {
   shape: { x: number; y: number; width: number };
-  style: { fill: string };
+  style: { fill: string; x?: number; align?: string };
   isGroup?: boolean;
   incremental?: number;
   childAt: (index: number) => DrawnElement;
@@ -78,12 +80,17 @@ const drawnRects = (chart: EChartsType) => {
   const data = internals.getModel().getSeriesByIndex(0).getData();
   return Array.from({ length: data.count() }, (_, index) => {
     const drawn = data.getItemGraphicEl(index);
-    return { name: data.getName(index), rect: drawn.isGroup ? drawn.childAt(0) : drawn };
+    const [rect, label] = drawn.isGroup ? [drawn.childAt(0), drawn.childAt(1)] : [drawn];
+    return { name: data.getName(index), rect, label };
   });
 };
 const drawnFrames = (chart: EChartsType) =>
   drawnRects(chart).map(({ name, rect: { shape } }) => ({ name, x: shape.x, y: shape.y, width: shape.width }));
 const frameOf = (chart: EChartsType, name: string) => drawnFrames(chart).find((frame) => frame.name === name)!;
+const labelOf = (chart: EChartsType, name: string) => {
+  const { x, align } = drawnRects(chart).find((frame) => frame.name === name)!.label!.style;
+  return [x, align];
+};
 
 const click = async (chart: EChartsType, name: string) => {
   const { x, y, width } = frameOf(chart, name);
@@ -139,6 +146,24 @@ describe('flame graph', () => {
     await refresh(profile(undefined, ['total', 'other', 'draw', 'paint', 'io']));
     expect(drawnFrames(chart).map(({ name }) => name)).toEqual(['total', 'other', 'draw', 'paint', 'io']);
     expect(resetButton()).toBeNull();
+  });
+
+  it('writes the end of a cut name, the name after a zoom, and the full symbol after a change of the option', async () => {
+    const symbol = 'github.com/grafana/app/render.(*Panel).Draw';
+    const frame = frameWith([0, 1, 1], [1000, 150, 850], ['total', symbol, 'io']);
+    const options: Partial<PanelOptions> = { flameGraphSymbolLabel: 'name', flameGraphTextAlign: 'right' };
+    const { chart, paintedLabels, refresh } = await renderPanel(frame, options);
+    expect(await paintedLabels()).toEqual(['el).Draw', 'io', 'total']);
+    expect(labelOf(chart, symbol)).toEqual([55.5, 'right']);
+    await dispatch(chart, 'mousemove', 30, 32);
+    expect(tooltipText()).toContain(symbol);
+
+    await click(chart, symbol);
+    expect(await paintedLabels()).toEqual(['render.(*Panel).Draw', 'total']);
+    expect(labelOf(chart, symbol)).toEqual([4.5, undefined]);
+
+    await refresh(frame, { ...options, flameGraphSymbolLabel: 'full' });
+    expect(await paintedLabels()).toEqual([symbol, 'total']);
   });
 
   it('draws the labels without the letter spacing of the page, because ECharts measures them without it', async () => {
