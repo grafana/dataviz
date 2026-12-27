@@ -231,7 +231,7 @@ export const EChart: React.FC<Props> = ({
   const gutter = useGutterSync(isPreview ? null : chart, scrollRef, { chartContext, width, height, panelWidth });
   // A classic scrollbar takes space in the box, so the plot is narrower by its width and the bars stay visible.
   const plotWidth = Math.max(0, width - scrollbarWidth - gutter.left - gutter.right);
-  const chartHeight = Math.max(height, viewport?.minHeight ?? 0);
+  const chartHeight = isPreview ? height : Math.max(height, viewport?.minHeight ?? 0);
   const scrolls = chartHeight > height;
   // A chart that is higher than three panels draws only a window of three panels around the rows in view, so the
   // size of the canvas and the frames that a draw paints do not grow with the depth of a profile. The box scrolls
