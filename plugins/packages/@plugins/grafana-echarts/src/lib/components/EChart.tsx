@@ -464,6 +464,7 @@ export const EChart: React.FC<Props> = ({
             marginTop: plotTop,
             marginBottom: chartHeight - plotTop - plotHeight,
             touchAction: touch ? (tooltipState.pinned && touchNav ? 'none' : 'pan-y') : undefined,
+            letterSpacing: viewport && 'normal',
           }}
           role={accessibleText === undefined ? undefined : 'img'}
           aria-label={accessibleText}

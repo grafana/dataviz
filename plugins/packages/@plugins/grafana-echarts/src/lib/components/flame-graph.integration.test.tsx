@@ -141,6 +141,11 @@ describe('flame graph', () => {
     expect(resetButton()).toBeNull();
   });
 
+  it('draws the labels without the letter spacing of the page, because ECharts measures them without it', async () => {
+    const { chart } = await renderPanel();
+    expect(chart.getDom().style.letterSpacing).toBe('normal');
+  });
+
   it('shows the value, the self value and the shares, with the unit of the value field', async () => {
     const { chart } = await renderPanel();
     await dispatch(chart, 'mousemove', 5, 32);
