@@ -6,6 +6,7 @@ import { DEFAULT_CHART_LEGEND } from 'lib/echarts/options/legend';
 import { getFieldValueFormatters } from 'lib/echarts/style';
 import { indexedFormatterResolver } from 'lib/echarts/tooltip/model';
 import { type SyncedTooltip } from 'lib/echarts/tooltip/types';
+import { rebuildAnnotationsOnResize } from './annotations';
 import {
   buildBinnedHeatmapLegendItems,
   buildBinnedHeatmapOption,
@@ -32,6 +33,7 @@ import {
  */
 export const heatmapChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
+  rebuildOnResize: rebuildAnnotationsOnResize,
 
   getDataIssue(ctx) {
     return getHeatmapIssue(ctx.frames, ctx.options.heatmapLayout ?? heatmapLayoutDefault);

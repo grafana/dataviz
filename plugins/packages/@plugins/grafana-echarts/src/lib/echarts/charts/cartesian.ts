@@ -97,7 +97,7 @@ import { getTimeAxisLabelFormatter, isUtcTimeZone } from 'lib/grafana/timeAxisFo
 import { readAnnotationDisplay, readAnnotations, type ResolvedAnnotation } from 'lib/grafana/annotations';
 import { type FieldTypedDataFrame } from 'lib/grafana/types';
 import { type PanelOptions } from 'types';
-import { buildTimeAnnotationSeries, getAnnotationLaneMargin } from './annotations';
+import { buildTimeAnnotationSeries, getAnnotationLaneMargin, rebuildAnnotationsOnResize } from './annotations';
 import {
   type BaseOptionParts,
   type CartesianContext,
@@ -708,9 +708,7 @@ export const cartesianChartModule: ChartModule = {
   sharedCategoryAxis: true,
   // A histogram bar has its own tooltip with the counts of its bucket (see `buildHistogramOption`).
   singleTooltipOnly: (ctx) => isHistogramPanel(ctx),
-  // Annotation clustering joins the marks by their distance in pixels (`clusterAnnotationMarks`).
-  rebuildOnResize: (ctx) =>
-    readAnnotationDisplay(ctx.options.annotations).clustering && (ctx.annotations?.length ?? 0) > 0,
+  rebuildOnResize: rebuildAnnotationsOnResize,
 
   getDataIssue(ctx) {
     if (isHistogramPanel(ctx)) {

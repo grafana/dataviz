@@ -317,7 +317,7 @@ byValue + bySeries).
   data links of its own row of the annotation frame, under its content. Core shows only the
   links of the first row of the frame for a cluster. Core main has a new header since
   grafana/grafana#140019 (the count before the time range), which no Grafana release has
-  yet. The heatmap panel has no clustering switch. Tests:
+  yet. The heatmap panel has the same switch and the same rule. Tests:
   [rule](../../../lib/echarts/options/annotations.test.ts),
   [tooltip](../../../lib/components/tooltip/EChartsTooltip.test.tsx),
   [canvas baseline](../../../lib/components/annotation-options.canvas.test.tsx),
