@@ -5245,6 +5245,22 @@
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
+      },
+      {
+        "path": "tooltip.yHistogram",
+        "description": "Show a histogram of the Y buckets of the hovered column in the tooltip.",
+        "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "tooltip.yHistogram" }
+      },
+      {
+        "path": "tooltip.showColorScale",
+        "description": "Show the color scale in the tooltip, with a marker at the hovered value.",
+        "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "tooltip.showColorScale" }
       }
     ],
     "fieldConfig": [

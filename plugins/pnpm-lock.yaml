@@ -237,10 +237,10 @@ importers:
     devDependencies:
       '@grafana/data':
         specifier: 13.4.1
-        version: 13.4.1(@types/react@19.3.3)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+        version: 13.4.1(@types/react@19.3.4)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/ui':
         specifier: 13.4.1
-        version: 13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@19.3.3)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+        version: 13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@19.3.4)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@swc/core':
         specifier: 1.16.32
         version: 1.16.32(@swc/helpers@0.5.24)
@@ -249,16 +249,16 @@ importers:
         version: 0.2.39(@swc/core@1.16.32(@swc/helpers@0.5.24))
       '@testing-library/react':
         specifier: 16.3.3
-        version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/jest':
         specifier: 30.0.0
         version: 30.0.0
       '@types/react':
-        specifier: 19.3.3
-        version: 19.3.3
+        specifier: 19.3.4
+        version: 19.3.4
       '@types/react-dom':
         specifier: 19.3.0
-        version: 19.3.0(@types/react@19.3.3)
+        version: 19.3.0(@types/react@19.3.4)
       identity-obj-proxy:
         specifier: 3.0.0
         version: 3.0.0
@@ -285,19 +285,19 @@ importers:
         version: 11.13.5(supports-color@8.1.1)
       '@grafana/data':
         specifier: 13.4.1
-        version: 13.4.1(@types/react@18.3.32)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+        version: 13.4.1(@types/react@18.3.33)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/i18n':
         specifier: 13.4.1
-        version: 13.4.1(@types/react@18.3.32)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+        version: 13.4.1(@types/react@18.3.33)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/runtime':
         specifier: 13.4.1
-        version: 13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@18.3.32)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+        version: 13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@18.3.33)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/schema':
         specifier: 13.4.1
         version: 13.4.1
       '@grafana/ui':
         specifier: 13.4.1
-        version: 13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@18.3.32)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+        version: 13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@18.3.33)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       moment-timezone:
         specifier: 0.6.6
         version: 0.6.6
@@ -346,7 +346,7 @@ importers:
         version: 6.9.1
       '@testing-library/react':
         specifier: 16.3.3
-        version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.33))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@types/jest':
         specifier: 30.0.0
         version: 30.0.0
@@ -357,11 +357,11 @@ importers:
         specifier: 24.19.4
         version: 24.19.4
       '@types/react':
-        specifier: 18.3.32
-        version: 18.3.32
+        specifier: 18.3.33
+        version: 18.3.33
       '@types/react-dom':
         specifier: 18.3.7
-        version: 18.3.7(@types/react@18.3.32)
+        version: 18.3.7(@types/react@18.3.33)
       '@types/semver':
         specifier: 7.8.0
         version: 7.8.0
@@ -373,13 +373,13 @@ importers:
         version: 8.75.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
       copy-webpack-plugin:
         specifier: 14.0.0
-        version: 14.0.0(webpack-cli@7.3.3)(webpack@5.109.2)
+        version: 14.0.0(webpack-cli@7.3.4)(webpack@5.109.2)
       cspell:
         specifier: 10.7.0
         version: 10.7.0
       css-loader:
         specifier: 7.1.5
-        version: 7.1.5(webpack-cli@7.3.3)(webpack@5.109.2)
+        version: 7.1.5(webpack-cli@7.3.4)(webpack@5.109.2)
       eslint:
         specifier: 9.39.5
         version: 9.39.5(jiti@2.7.0)(supports-color@8.1.1)
@@ -397,22 +397,22 @@ importers:
         version: 7.1.1(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)
       eslint-webpack-plugin:
         specifier: 6.0.0
-        version: 6.0.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(webpack-cli@7.3.3)(webpack@5.109.2)
+        version: 6.0.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(webpack-cli@7.3.4)(webpack@5.109.2)
       fork-ts-checker-webpack-plugin:
         specifier: 9.2.4
-        version: 9.2.4(typescript@5.9.3)(webpack-cli@7.3.3)(webpack@5.109.2)
+        version: 9.2.4(typescript@5.9.3)(webpack-cli@7.3.4)(webpack@5.109.2)
       glob:
         specifier: 14.0.9
         version: 14.0.9
       i18next-cli:
         specifier: 1.97.0
-        version: 1.97.0(@swc/helpers@0.5.24)(@types/node@24.19.4)(@types/react@18.3.32)(react@18.3.1)(typescript@5.9.3)
+        version: 1.97.0(@swc/helpers@0.5.24)(@types/node@24.19.4)(@types/react@18.3.33)(react@18.3.1)(typescript@5.9.3)
       identity-obj-proxy:
         specifier: 3.0.0
         version: 3.0.0
       imports-loader:
         specifier: 5.0.0
-        version: 5.0.0(webpack-cli@7.3.3)(webpack@5.109.2)
+        version: 5.0.0(webpack-cli@7.3.4)(webpack@5.109.2)
       jest:
         specifier: 30.5.2
         version: 30.5.2(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(supports-color@8.1.1)(ts-node@10.9.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(@types/node@24.19.4)(typescript@5.9.3))
@@ -436,16 +436,16 @@ importers:
         version: 1.108.2
       sass-loader:
         specifier: 17.1.1
-        version: 17.1.1(sass@1.108.2)(webpack-cli@7.3.3)(webpack@5.109.2)
+        version: 17.1.1(sass@1.108.2)(webpack-cli@7.3.4)(webpack@5.109.2)
       style-loader:
         specifier: 4.0.0
-        version: 4.0.0(webpack-cli@7.3.3)(webpack@5.109.2)
+        version: 4.0.0(webpack-cli@7.3.4)(webpack@5.109.2)
       swc-loader:
         specifier: 0.2.7
-        version: 0.2.7(@swc/core@1.16.32(@swc/helpers@0.5.24))(webpack-cli@7.3.3)(webpack@5.109.2)
+        version: 0.2.7(@swc/core@1.16.32(@swc/helpers@0.5.24))(webpack-cli@7.3.4)(webpack@5.109.2)
       terser-webpack-plugin:
         specifier: 5.6.1
-        version: 5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)(webpack@5.109.2)
+        version: 5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)(webpack@5.109.2)
       ts-node:
         specifier: 10.9.2
         version: 10.9.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(@types/node@24.19.4)(typescript@5.9.3)
@@ -454,16 +454,16 @@ importers:
         version: 5.9.3
       webpack:
         specifier: 5.109.2
-        version: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)
+        version: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
       webpack-cli:
-        specifier: 7.3.3
-        version: 7.3.3(js-yaml@4.3.1)(json5@2.2.3)(webpack-bundle-analyzer@5.4.3)(webpack@5.109.2)
+        specifier: 7.3.4
+        version: 7.3.4(js-yaml@4.3.1)(json5@2.2.3)(webpack-bundle-analyzer@5.4.3)(webpack@5.109.2)
       webpack-livereload-plugin:
         specifier: 3.0.2
-        version: 3.0.2(supports-color@8.1.1)(webpack-cli@7.3.3)(webpack@5.109.2)
+        version: 3.0.2(supports-color@8.1.1)(webpack-cli@7.3.4)(webpack@5.109.2)
       webpack-subresource-integrity:
         specifier: 5.1.0
-        version: 5.1.0(webpack-cli@7.3.3)(webpack@5.109.2)
+        version: 5.1.0(webpack-cli@7.3.4)(webpack@5.109.2)
       webpack-virtual-modules:
         specifier: 0.6.2
         version: 0.6.2
@@ -478,19 +478,19 @@ importers:
         version: 0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@grafana/data':
         specifier: 13.4.1
-        version: 13.4.1(@types/react@19.3.3)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+        version: 13.4.1(@types/react@19.3.4)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/i18n':
         specifier: 13.4.1
-        version: 13.4.1(@types/react@19.3.3)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+        version: 13.4.1(@types/react@19.3.4)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/runtime':
         specifier: 13.4.1
-        version: 13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@19.3.3)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+        version: 13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@19.3.4)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/schema':
         specifier: 13.4.1
         version: 13.4.1
       '@grafana/ui':
         specifier: 13.4.1
-        version: 13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@19.3.3)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+        version: 13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@19.3.4)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@react-aria/dialog':
         specifier: 3.6.1
         version: 3.6.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -514,7 +514,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-hook-form:
         specifier: 7.93.0
-        version: 7.93.0(@types/react@19.3.3)(react@19.3.1)
+        version: 7.93.0(@types/react@19.3.4)(react@19.3.1)
       react-use:
         specifier: 17.6.1
         version: 17.6.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -566,7 +566,7 @@ importers:
         version: 6.9.1
       '@testing-library/react':
         specifier: 16.3.3
-        version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@testing-library/user-event':
         specifier: 14.6.13
         version: 14.6.13(@testing-library/dom@10.4.1)
@@ -580,11 +580,11 @@ importers:
         specifier: 24.19.4
         version: 24.19.4
       '@types/react':
-        specifier: 19.3.3
-        version: 19.3.3
+        specifier: 19.3.4
+        version: 19.3.4
       '@types/react-dom':
         specifier: 19.3.0
-        version: 19.3.0(@types/react@19.3.3)
+        version: 19.3.0(@types/react@19.3.4)
       '@types/topojson-client':
         specifier: 3.1.5
         version: 3.1.5
@@ -712,10 +712,10 @@ importers:
         version: 11.6.16(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@grafana/runtime':
         specifier: ^11.6.0
-        version: 11.6.16(@react-spectrum/provider@3.11.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+        version: 11.6.16(@react-spectrum/provider@3.11.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/ui':
         specifier: ^11.6.0
-        version: 11.6.16(@react-spectrum/provider@3.11.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+        version: 11.6.16(@react-spectrum/provider@3.11.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@shared/core':
         specifier: workspace:*
         version: link:../../@shared/core
@@ -737,16 +737,16 @@ importers:
         version: 6.9.1
       '@testing-library/react':
         specifier: 16.3.3
-        version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.33))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@types/jest':
         specifier: 30.0.0
         version: 30.0.0
       '@types/react':
-        specifier: 18.3.32
-        version: 18.3.32
+        specifier: 18.3.33
+        version: 18.3.33
       '@types/react-dom':
         specifier: 18.3.7
-        version: 18.3.7(@types/react@18.3.32)
+        version: 18.3.7(@types/react@18.3.33)
       copy-webpack-plugin:
         specifier: 11.0.0
         version: 11.0.0(webpack-cli@5.1.4)(webpack@5.109.2)
@@ -791,7 +791,7 @@ importers:
     dependencies:
       '@grafana/ui':
         specifier: ^11.6.0
-        version: 11.6.16(@react-spectrum/provider@3.11.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+        version: 11.6.16(@react-spectrum/provider@3.11.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       tslib:
         specifier: ^2.8.1
         version: 2.9.1
@@ -801,7 +801,7 @@ importers:
         version: 11.6.16(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@grafana/runtime':
         specifier: 11.6.16
-        version: 11.6.16(@react-spectrum/provider@3.11.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+        version: 11.6.16(@react-spectrum/provider@3.11.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@swc/jest':
         specifier: 0.2.39
         version: 0.2.39(@swc/core@1.16.32(@swc/helpers@0.5.24))
@@ -809,8 +809,8 @@ importers:
         specifier: 30.0.0
         version: 30.0.0
       '@types/react':
-        specifier: 18.3.32
-        version: 18.3.32
+        specifier: 18.3.33
+        version: 18.3.33
       jest:
         specifier: 30.5.2
         version: 30.5.2(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(supports-color@8.1.1)(ts-node@10.9.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(@types/node@24.19.4)(typescript@5.9.3))
@@ -3098,11 +3098,11 @@ packages:
     peerDependencies:
       '@types/react': '*'
 
-  '@types/react@18.3.32':
-    resolution: {integrity: sha512-hKTeN+STHjfr2eS1uLImPsGpmIQD5SD8DUTQ+14zSne5CTwRpYh25ggOKG/pFIs2r0JmNYrSv4ZqIL07ipSvOA==}
+  '@types/react@18.3.33':
+    resolution: {integrity: sha512-+Ytb0uX6HEePdv//VP1wwFa2HmJQRJ3avEI6afVUcnpgBDPw25+7nFJMov3sVDqBigSPz+RaPRNrAqYKeAFXDw==}
 
-  '@types/react@19.3.3':
-    resolution: {integrity: sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==}
+  '@types/react@19.3.4':
+    resolution: {integrity: sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==}
 
   '@types/semver@7.8.0':
     resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
@@ -7470,12 +7470,12 @@ packages:
       webpack-dev-server:
         optional: true
 
-  webpack-cli@7.3.3:
-    resolution: {integrity: sha512-oAceugsrptqM8+nPAfIh0MNBAbdm16PnH/+cOoLn1i9LZZU7jztYiqpcQm+ixlM/8lNCNtUPRdg9hYgLdwklsw==}
+  webpack-cli@7.3.4:
+    resolution: {integrity: sha512-YiCy3FxHtJVDLkEWNuwrmHH+vtGc+XDEpNcZc2jjvYhu6t6npj/tG73/o2dyYIODIbED3XabfIzsW49UzkJa2A==}
     engines: {node: '>=20.9.0'}
     hasBin: true
     peerDependencies:
-      '@bomb.sh/tab': ^0.0.22 || ^0.0.23
+      '@bomb.sh/tab': ~0.0.22
       js-yaml: ^4.0.0 || ^5.0.0
       json5: ^2.2.3
       toml: ^3.0.0 || ^4.0.0 || ^5.0.0
@@ -8486,7 +8486,7 @@ snapshots:
 
   '@emotion/memoize@0.9.0': {}
 
-  '@emotion/react@11.14.0(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1)':
+  '@emotion/react@11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1)':
     dependencies:
       '@babel/runtime': 7.29.7
       '@emotion/babel-plugin': 11.13.5(supports-color@8.1.1)
@@ -8498,11 +8498,11 @@ snapshots:
       hoist-non-react-statics: 3.3.2
       react: 18.3.1
     optionalDependencies:
-      '@types/react': 18.3.32
+      '@types/react': 18.3.33
     transitivePeerDependencies:
       - supports-color
 
-  '@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1)':
+  '@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)':
     dependencies:
       '@babel/runtime': 7.29.7
       '@emotion/babel-plugin': 11.13.5(supports-color@8.1.1)
@@ -8514,7 +8514,7 @@ snapshots:
       hoist-non-react-statics: 3.3.2
       react: 19.3.1
     optionalDependencies:
-      '@types/react': 19.3.3
+      '@types/react': 19.3.4
     transitivePeerDependencies:
       - supports-color
 
@@ -8719,10 +8719,10 @@ snapshots:
       uplot: 1.6.31
       xss: 1.0.15
 
-  '@grafana/data@13.4.1(@types/react@18.3.32)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
+  '@grafana/data@13.4.1(@types/react@18.3.33)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
     dependencies:
       '@braintree/sanitize-url': 7.0.1
-      '@grafana/i18n': 13.4.1(@types/react@18.3.32)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+      '@grafana/i18n': 13.4.1(@types/react@18.3.33)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/schema': 13.4.1
       '@leeoniya/ufuzzy': 1.0.19
       '@react-hookz/web': 26.1.1(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -8758,10 +8758,10 @@ snapshots:
       - supports-color
       - typescript
 
-  '@grafana/data@13.4.1(@types/react@19.3.3)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
+  '@grafana/data@13.4.1(@types/react@19.3.4)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
     dependencies:
       '@braintree/sanitize-url': 7.0.1
-      '@grafana/i18n': 13.4.1(@types/react@19.3.3)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+      '@grafana/i18n': 13.4.1(@types/react@19.3.4)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/schema': 13.4.1
       '@leeoniya/ufuzzy': 1.0.19
       '@react-hookz/web': 26.1.1(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -8865,7 +8865,7 @@ snapshots:
       ua-parser-js: 1.0.41
       web-vitals: 6.2.2
 
-  '@grafana/i18n@13.4.1(@types/react@18.3.32)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
+  '@grafana/i18n@13.4.1(@types/react@18.3.33)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
     dependencies:
       '@formatjs/intl-durationformat': 0.13.3
       '@typescript-eslint/utils': 8.75.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
@@ -8875,7 +8875,7 @@ snapshots:
       i18next-pseudo: 2.2.1
       micro-memoize: 5.2.4
       react: 18.3.1
-      react-i18next: 18.0.3(@types/react@18.3.32)(i18next@27.2.2(typescript@5.9.3))(react@18.3.1)(typescript@5.9.3)
+      react-i18next: 18.0.3(@types/react@18.3.33)(i18next@27.2.2(typescript@5.9.3))(react@18.3.1)(typescript@5.9.3)
     transitivePeerDependencies:
       - '@types/react'
       - '@typescript/native'
@@ -8883,7 +8883,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@grafana/i18n@13.4.1(@types/react@19.3.3)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
+  '@grafana/i18n@13.4.1(@types/react@19.3.4)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
     dependencies:
       '@formatjs/intl-durationformat': 0.13.3
       '@typescript-eslint/utils': 8.75.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
@@ -8893,7 +8893,7 @@ snapshots:
       i18next-pseudo: 2.2.1
       micro-memoize: 5.2.4
       react: 19.3.1
-      react-i18next: 18.0.3(@types/react@19.3.3)(i18next@27.2.2(typescript@5.9.3))(react@19.3.1)(typescript@5.9.3)
+      react-i18next: 18.0.3(@types/react@19.3.4)(i18next@27.2.2(typescript@5.9.3))(react@19.3.1)(typescript@5.9.3)
     transitivePeerDependencies:
       - '@types/react'
       - '@typescript/native'
@@ -8931,13 +8931,13 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@grafana/runtime@11.6.16(@react-spectrum/provider@3.11.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
+  '@grafana/runtime@11.6.16(@react-spectrum/provider@3.11.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
     dependencies:
       '@grafana/data': 11.6.16(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@grafana/e2e-selectors': 11.6.16
       '@grafana/faro-web-sdk': 1.19.0
       '@grafana/schema': 11.6.16
-      '@grafana/ui': 11.6.16(@react-spectrum/provider@3.11.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+      '@grafana/ui': 11.6.16(@react-spectrum/provider@3.11.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       history: 4.10.1
       lodash: 4.18.1
       react: 18.3.1
@@ -8955,12 +8955,12 @@ snapshots:
       - supports-color
       - typescript
 
-  '@grafana/runtime@13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@18.3.32)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
+  '@grafana/runtime@13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@18.3.33)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
     dependencies:
-      '@grafana/data': 13.4.1(@types/react@18.3.32)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+      '@grafana/data': 13.4.1(@types/react@18.3.33)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/faro-web-sdk': 2.15.0-alpha.0
       '@grafana/schema': 13.4.1
-      '@grafana/ui': 13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@18.3.32)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+      '@grafana/ui': 13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@18.3.33)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@openfeature/core': 1.12.0
       '@openfeature/localstorage-provider': 0.1.2(@openfeature/web-sdk@1.10.0(@openfeature/core@1.12.0))
       '@openfeature/ofrep-web-provider': 0.4.3(@openfeature/core@1.12.0)(@openfeature/web-sdk@1.10.0(@openfeature/core@1.12.0))
@@ -8988,12 +8988,12 @@ snapshots:
       - supports-color
       - typescript
 
-  '@grafana/runtime@13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@19.3.3)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
+  '@grafana/runtime@13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@19.3.4)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
     dependencies:
-      '@grafana/data': 13.4.1(@types/react@19.3.3)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+      '@grafana/data': 13.4.1(@types/react@19.3.4)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/faro-web-sdk': 2.15.0-alpha.0
       '@grafana/schema': 13.4.1
-      '@grafana/ui': 13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@19.3.3)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+      '@grafana/ui': 13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@19.3.4)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@openfeature/core': 1.12.0
       '@openfeature/localstorage-provider': 0.1.2(@openfeature/web-sdk@1.10.0(@openfeature/core@1.12.0))
       '@openfeature/ofrep-web-provider': 0.4.3(@openfeature/core@1.12.0)(@openfeature/web-sdk@1.10.0(@openfeature/core@1.12.0))
@@ -9042,17 +9042,17 @@ snapshots:
 
   '@grafana/tsconfig@2.2.0': {}
 
-  '@grafana/ui@11.6.16(@react-spectrum/provider@3.11.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
+  '@grafana/ui@11.6.16(@react-spectrum/provider@3.11.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
     dependencies:
       '@emotion/css': 11.13.5(supports-color@8.1.1)
-      '@emotion/react': 11.14.0(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1)
+      '@emotion/react': 11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1)
       '@emotion/serialize': 1.3.3
       '@floating-ui/react': 0.27.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@grafana/data': 11.6.16(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@grafana/e2e-selectors': 11.6.16
       '@grafana/faro-web-sdk': 1.19.0
       '@grafana/schema': 11.6.16
-      '@hello-pangea/dnd': 17.0.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@hello-pangea/dnd': 17.0.0(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@leeoniya/ufuzzy': 1.0.18
       '@monaco-editor/react': 4.6.0(monaco-editor@0.34.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@popperjs/core': 2.11.8
@@ -9087,19 +9087,19 @@ snapshots:
       rc-slider: 11.1.8(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       rc-tooltip: 6.4.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react: 18.3.1
-      react-calendar: 5.1.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      react-calendar: 5.1.0(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react-colorful: 5.6.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react-custom-scrollbars-2: 4.5.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react-dom: 18.3.1(react@18.3.1)
       react-dropzone: 14.3.5(react@18.3.1)
       react-highlight-words: 0.21.0(react@18.3.1)
-      react-hook-form: 7.93.0(@types/react@18.3.32)(react@18.3.1)
+      react-hook-form: 7.93.0(@types/react@18.3.33)(react@18.3.1)
       react-i18next: 15.7.4(i18next@24.2.3(typescript@5.9.3))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3)
       react-inlinesvg: 4.2.0(react@18.3.1)
       react-loading-skeleton: 3.5.0(react@18.3.1)
       react-router-dom: 5.3.4(react@18.3.1)
       react-router-dom-v5-compat: 6.30.4(react-dom@18.3.1(react@18.3.1))(react-router-dom@5.3.4(react@18.3.1))(react@18.3.1)
-      react-select: 5.10.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)
+      react-select: 5.10.0(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)
       react-table: 7.8.0(react@18.3.1)
       react-transition-group: 4.4.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react-use: 17.6.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -9121,7 +9121,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@grafana/ui@13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@18.3.32)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
+  '@grafana/ui@13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@18.3.33)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
     dependencies:
       '@codemirror/autocomplete': 6.20.3
       '@codemirror/lang-go': 6.0.1
@@ -9139,16 +9139,16 @@ snapshots:
       '@codemirror/state': 6.7.5
       '@codemirror/view': 6.43.12
       '@emotion/css': 11.13.5(supports-color@8.1.1)
-      '@emotion/react': 11.14.0(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1)
+      '@emotion/react': 11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1)
       '@emotion/serialize': 1.3.3
       '@floating-ui/react': 0.27.20(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@grafana/data': 13.4.1(@types/react@18.3.32)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+      '@grafana/data': 13.4.1(@types/react@18.3.33)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/e2e-selectors': 13.4.1
       '@grafana/faro-web-sdk': 2.15.0-alpha.0
-      '@grafana/i18n': 13.4.1(@types/react@18.3.32)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+      '@grafana/i18n': 13.4.1(@types/react@18.3.33)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/react-data-grid': 7.0.0-beta.60(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@grafana/schema': 13.4.1
-      '@hello-pangea/dnd': 18.0.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@hello-pangea/dnd': 18.0.1(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@lezer/highlight': 1.2.5
       '@monaco-editor/react': 4.7.0(monaco-editor@0.34.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@popperjs/core': 2.11.8
@@ -9176,19 +9176,19 @@ snapshots:
       ol: 10.11.0
       prismjs: 1.30.0
       react: 18.3.1
-      react-calendar: 6.0.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      react-calendar: 6.0.1(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react-codemirror-merge: 4.25.16(@babel/runtime@8.0.5)(@codemirror/autocomplete@6.20.3)(@codemirror/language@6.12.4)(@codemirror/lint@6.9.7)(@codemirror/search@6.7.2)(@codemirror/state@6.7.5)(@codemirror/theme-one-dark@6.1.3)(@codemirror/view@6.43.12)(codemirror@6.0.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react-colorful: 5.6.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react-custom-scrollbars-2: 4.5.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react-dom: 18.3.1(react@18.3.1)
-      react-dropzone: 20.2.3(@types/react@18.3.32)(react@18.3.1)
+      react-dropzone: 20.2.3(@types/react@18.3.33)(react@18.3.1)
       react-highlight-words: 1.0.0(react@18.3.1)
-      react-hook-form: 7.93.0(@types/react@18.3.32)(react@18.3.1)
+      react-hook-form: 7.93.0(@types/react@18.3.33)(react@18.3.1)
       react-inlinesvg: 4.6.0(react@18.3.1)
       react-loading-skeleton: 3.5.0(react@18.3.1)
       react-router-dom: 5.3.4(react@18.3.1)
       react-router-dom-v5-compat: 6.30.4(react-dom@18.3.1(react@18.3.1))(react-router-dom@5.3.4(react@18.3.1))(react@18.3.1)
-      react-select: 5.10.2(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)
+      react-select: 5.10.2(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)
       react-table: 7.8.0(react@18.3.1)
       react-transition-group: 4.4.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react-use: 17.6.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -9212,7 +9212,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@grafana/ui@13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@19.3.3)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
+  '@grafana/ui@13.4.1(@babel/runtime@8.0.5)(@codemirror/lint@6.9.7)(@codemirror/theme-one-dark@6.1.3)(@types/react@19.3.4)(codemirror@6.0.2)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)':
     dependencies:
       '@codemirror/autocomplete': 6.20.3
       '@codemirror/lang-go': 6.0.1
@@ -9230,16 +9230,16 @@ snapshots:
       '@codemirror/state': 6.7.5
       '@codemirror/view': 6.43.12
       '@emotion/css': 11.13.5(supports-color@8.1.1)
-      '@emotion/react': 11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1)
+      '@emotion/react': 11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
       '@emotion/serialize': 1.3.3
       '@floating-ui/react': 0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@grafana/data': 13.4.1(@types/react@19.3.3)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+      '@grafana/data': 13.4.1(@types/react@19.3.4)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(js-cookie@3.0.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/e2e-selectors': 13.4.1
       '@grafana/faro-web-sdk': 2.15.0-alpha.0
-      '@grafana/i18n': 13.4.1(@types/react@19.3.3)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+      '@grafana/i18n': 13.4.1(@types/react@19.3.4)(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
       '@grafana/react-data-grid': 7.0.0-beta.60(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@grafana/schema': 13.4.1
-      '@hello-pangea/dnd': 18.0.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@hello-pangea/dnd': 18.0.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@lezer/highlight': 1.2.5
       '@monaco-editor/react': 4.7.0(monaco-editor@0.34.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@popperjs/core': 2.11.8
@@ -9267,19 +9267,19 @@ snapshots:
       ol: 10.11.0
       prismjs: 1.30.0
       react: 19.3.1
-      react-calendar: 6.0.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-calendar: 6.0.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-codemirror-merge: 4.25.16(@babel/runtime@8.0.5)(@codemirror/autocomplete@6.20.3)(@codemirror/language@6.12.4)(@codemirror/lint@6.9.7)(@codemirror/search@6.7.2)(@codemirror/state@6.7.5)(@codemirror/theme-one-dark@6.1.3)(@codemirror/view@6.43.12)(codemirror@6.0.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-colorful: 5.6.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-custom-scrollbars-2: 4.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-dom: 19.3.1(react@19.3.1)
-      react-dropzone: 20.2.3(@types/react@19.3.3)(react@19.3.1)
+      react-dropzone: 20.2.3(@types/react@19.3.4)(react@19.3.1)
       react-highlight-words: 1.0.0(react@19.3.1)
-      react-hook-form: 7.93.0(@types/react@19.3.3)(react@19.3.1)
+      react-hook-form: 7.93.0(@types/react@19.3.4)(react@19.3.1)
       react-inlinesvg: 4.6.0(react@19.3.1)
       react-loading-skeleton: 3.5.0(react@19.3.1)
       react-router-dom: 5.3.4(react@19.3.1)
       react-router-dom-v5-compat: 6.30.4(react-dom@19.3.1(react@19.3.1))(react-router-dom@5.3.4(react@19.3.1))(react@19.3.1)
-      react-select: 5.10.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)
+      react-select: 5.10.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)
       react-table: 7.8.0(react@19.3.1)
       react-transition-group: 4.4.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-use: 17.6.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -9305,7 +9305,7 @@ snapshots:
 
   '@grafana/viz-contract@1.38.0': {}
 
-  '@hello-pangea/dnd@17.0.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@hello-pangea/dnd@17.0.0(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@babel/runtime': 7.29.7
       css-box-model: 1.2.1
@@ -9313,32 +9313,32 @@ snapshots:
       raf-schd: 4.0.3
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
-      react-redux: 9.3.0(@types/react@18.3.32)(react@18.3.1)(redux@5.0.1)
+      react-redux: 9.3.0(@types/react@18.3.33)(react@18.3.1)(redux@5.0.1)
       redux: 5.0.1
       use-memo-one: 1.1.3(react@18.3.1)
     transitivePeerDependencies:
       - '@types/react'
 
-  '@hello-pangea/dnd@18.0.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@hello-pangea/dnd@18.0.1(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@babel/runtime': 7.29.7
       css-box-model: 1.2.1
       raf-schd: 4.0.3
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
-      react-redux: 9.3.0(@types/react@18.3.32)(react@18.3.1)(redux@5.0.1)
+      react-redux: 9.3.0(@types/react@18.3.33)(react@18.3.1)(redux@5.0.1)
       redux: 5.0.1
     transitivePeerDependencies:
       - '@types/react'
 
-  '@hello-pangea/dnd@18.0.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@hello-pangea/dnd@18.0.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@babel/runtime': 7.29.7
       css-box-model: 1.2.1
       raf-schd: 4.0.3
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      react-redux: 9.3.0(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1)
+      react-redux: 9.3.0(@types/react@19.3.4)(react@19.3.1)(redux@5.0.1)
       redux: 5.0.1
     transitivePeerDependencies:
       - '@types/react'
@@ -10766,25 +10766,25 @@ snapshots:
       picocolors: 1.1.1
       redent: 3.0.0
 
-  '@testing-library/react@16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@testing-library/react@16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.33))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@babel/runtime': 7.29.7
       '@testing-library/dom': 10.4.1
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
     optionalDependencies:
-      '@types/react': 18.3.32
-      '@types/react-dom': 18.3.7(@types/react@18.3.32)
+      '@types/react': 18.3.33
+      '@types/react-dom': 18.3.7(@types/react@18.3.33)
 
-  '@testing-library/react@16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@testing-library/react@16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@babel/runtime': 7.29.7
       '@testing-library/dom': 10.4.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     optionalDependencies:
-      '@types/react': 19.3.3
-      '@types/react-dom': 19.3.0(@types/react@19.3.3)
+      '@types/react': 19.3.4
+      '@types/react-dom': 19.3.0(@types/react@19.3.4)
 
   '@testing-library/user-event@14.6.13(@testing-library/dom@10.4.1)':
     dependencies:
@@ -10915,32 +10915,32 @@ snapshots:
 
   '@types/rbush@4.0.0': {}
 
-  '@types/react-dom@18.3.7(@types/react@18.3.32)':
+  '@types/react-dom@18.3.7(@types/react@18.3.33)':
     dependencies:
-      '@types/react': 18.3.32
+      '@types/react': 18.3.33
 
-  '@types/react-dom@19.3.0(@types/react@19.3.3)':
+  '@types/react-dom@19.3.0(@types/react@19.3.4)':
     dependencies:
-      '@types/react': 19.3.3
+      '@types/react': 19.3.4
 
   '@types/react-table@7.7.20':
     dependencies:
-      '@types/react': 19.3.3
+      '@types/react': 19.3.4
 
-  '@types/react-transition-group@4.4.12(@types/react@18.3.32)':
+  '@types/react-transition-group@4.4.12(@types/react@18.3.33)':
     dependencies:
-      '@types/react': 18.3.32
+      '@types/react': 18.3.33
 
-  '@types/react-transition-group@4.4.12(@types/react@19.3.3)':
+  '@types/react-transition-group@4.4.12(@types/react@19.3.4)':
     dependencies:
-      '@types/react': 19.3.3
+      '@types/react': 19.3.4
 
-  '@types/react@18.3.32':
+  '@types/react@18.3.33':
     dependencies:
       '@types/prop-types': 15.7.15
       csstype: 3.2.3
 
-  '@types/react@19.3.3':
+  '@types/react@19.3.4':
     dependencies:
       csstype: 3.2.3
 
@@ -11862,14 +11862,14 @@ snapshots:
       serialize-javascript: 6.0.2
       webpack: 5.104.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@5.1.4)
 
-  copy-webpack-plugin@14.0.0(webpack-cli@7.3.3)(webpack@5.109.2):
+  copy-webpack-plugin@14.0.0(webpack-cli@7.3.4)(webpack@5.109.2):
     dependencies:
       glob-parent: 6.0.2
       normalize-path: 3.0.0
       schema-utils: 4.3.3
       serialize-javascript: 7.1.0
       tinyglobby: 0.2.17
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)
+      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
     transitivePeerDependencies:
       - webpack-cli
 
@@ -12023,7 +12023,7 @@ snapshots:
     transitivePeerDependencies:
       - webpack-cli
 
-  css-loader@7.1.5(webpack-cli@7.3.3)(webpack@5.109.2):
+  css-loader@7.1.5(webpack-cli@7.3.4)(webpack@5.109.2):
     dependencies:
       icss-utils: 5.1.0(postcss@8.5.26)
       postcss: 8.5.26
@@ -12034,7 +12034,7 @@ snapshots:
       postcss-value-parser: 4.2.0
       semver: 7.8.6
     optionalDependencies:
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)
+      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
     transitivePeerDependencies:
       - webpack-cli
 
@@ -12633,14 +12633,14 @@ snapshots:
 
   eslint-visitor-keys@5.0.1: {}
 
-  eslint-webpack-plugin@6.0.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(webpack-cli@7.3.3)(webpack@5.109.2):
+  eslint-webpack-plugin@6.0.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(webpack-cli@7.3.4)(webpack@5.109.2):
     dependencies:
       '@types/eslint': 9.6.1
       eslint: 9.39.5(jiti@2.7.0)(supports-color@8.1.1)
       micromatch: 4.0.8
       normalize-path: 3.0.0
       schema-utils: 4.3.3
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)
+      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
     transitivePeerDependencies:
       - webpack-cli
 
@@ -12868,7 +12868,7 @@ snapshots:
       cross-spawn: 7.1.2
       signal-exit: 4.1.0
 
-  fork-ts-checker-webpack-plugin@9.2.4(typescript@5.9.3)(webpack-cli@7.3.3)(webpack@5.109.2):
+  fork-ts-checker-webpack-plugin@9.2.4(typescript@5.9.3)(webpack-cli@7.3.4)(webpack@5.109.2):
     dependencies:
       '@babel/code-frame': 7.29.7
       chalk: 4.1.2
@@ -12879,11 +12879,11 @@ snapshots:
       memfs: 3.6.0
       minimatch: 9.0.9
       node-abort-controller: 3.1.1
-      schema-utils: 4.8.5(webpack-cli@7.3.3)(webpack@5.109.2)
+      schema-utils: 4.8.5(webpack-cli@7.3.4)(webpack@5.109.2)
       semver: 7.8.6
       tapable: 2.3.4
       typescript: 5.9.3
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)
+      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
     transitivePeerDependencies:
       - webpack-cli
 
@@ -13177,7 +13177,7 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.7
 
-  i18next-cli@1.97.0(@swc/helpers@0.5.24)(@types/node@24.19.4)(@types/react@18.3.32)(react@18.3.1)(typescript@5.9.3):
+  i18next-cli@1.97.0(@swc/helpers@0.5.24)(@types/node@24.19.4)(@types/react@18.3.33)(react@18.3.1)(typescript@5.9.3):
     dependencies:
       '@croct/json5-parser': 0.2.2
       '@formatjs/icu-messageformat-parser': 3.5.23
@@ -13198,7 +13198,7 @@ snapshots:
       messageformat: 4.1.0
       minimatch: 11.0.9
       nano-spawn: 3.0.0
-      react-i18next: 18.0.3(@types/react@18.3.32)(i18next@27.2.2(typescript@5.9.3))(react@18.3.1)(typescript@5.9.3)
+      react-i18next: 18.0.3(@types/react@18.3.33)(i18next@27.2.2(typescript@5.9.3))(react@18.3.1)(typescript@5.9.3)
       yaml: 2.9.1
       yocto-spinner: 1.2.2
     transitivePeerDependencies:
@@ -13271,11 +13271,11 @@ snapshots:
 
   import-meta-resolve@4.2.0: {}
 
-  imports-loader@5.0.0(webpack-cli@7.3.3)(webpack@5.109.2):
+  imports-loader@5.0.0(webpack-cli@7.3.4)(webpack@5.109.2):
     dependencies:
       source-map-js: 1.2.1
       strip-comments: 2.0.1
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)
+      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
     transitivePeerDependencies:
       - webpack-cli
 
@@ -14142,13 +14142,13 @@ snapshots:
     transitivePeerDependencies:
       - webpack-cli
 
-  minimizer-webpack-plugin@5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)(webpack@5.109.2):
+  minimizer-webpack-plugin@5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)(webpack@5.109.2):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
       schema-utils: 4.3.3
       terser: 5.50.0
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)
+      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
     optionalDependencies:
       '@swc/core': 1.16.32(@swc/helpers@0.5.24)
       postcss: 8.5.26
@@ -14798,7 +14798,7 @@ snapshots:
       react-stately: 3.49.0(react@19.3.1)
       use-sync-external-store: 1.6.0(react@19.3.1)
 
-  react-calendar@5.1.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+  react-calendar@5.1.0(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
       '@wojtekmaj/date-utils': 1.5.1
       clsx: 2.1.1
@@ -14807,9 +14807,9 @@ snapshots:
       react-dom: 18.3.1(react@18.3.1)
       warning: 4.0.3
     optionalDependencies:
-      '@types/react': 18.3.32
+      '@types/react': 18.3.33
 
-  react-calendar@6.0.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+  react-calendar@6.0.1(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
       '@wojtekmaj/date-utils': 2.0.2
       clsx: 2.1.1
@@ -14818,9 +14818,9 @@ snapshots:
       react-dom: 18.3.1(react@18.3.1)
       warning: 4.0.3
     optionalDependencies:
-      '@types/react': 18.3.32
+      '@types/react': 18.3.33
 
-  react-calendar@6.0.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  react-calendar@6.0.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@wojtekmaj/date-utils': 2.0.2
       clsx: 2.1.1
@@ -14829,7 +14829,7 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
       warning: 4.0.3
     optionalDependencies:
-      '@types/react': 19.3.3
+      '@types/react': 19.3.4
 
   react-codemirror-merge@4.25.16(@babel/runtime@8.0.5)(@codemirror/autocomplete@6.20.3)(@codemirror/language@6.12.4)(@codemirror/lint@6.9.7)(@codemirror/search@6.7.2)(@codemirror/state@6.7.5)(@codemirror/theme-one-dark@6.1.3)(@codemirror/view@6.43.12)(codemirror@6.0.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
@@ -14909,21 +14909,21 @@ snapshots:
       prop-types: 15.8.1
       react: 18.3.1
 
-  react-dropzone@20.2.3(@types/react@18.3.32)(react@18.3.1):
+  react-dropzone@20.2.3(@types/react@18.3.33)(react@18.3.1):
     dependencies:
       attr-accept: 4.0.1
       file-selector: 5.0.3
       react: 18.3.1
     optionalDependencies:
-      '@types/react': 18.3.32
+      '@types/react': 18.3.33
 
-  react-dropzone@20.2.3(@types/react@19.3.3)(react@19.3.1):
+  react-dropzone@20.2.3(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       attr-accept: 4.0.1
       file-selector: 5.0.3
       react: 19.3.1
     optionalDependencies:
-      '@types/react': 19.3.3
+      '@types/react': 19.3.4
 
   react-from-dom@0.7.5(react@18.3.1):
     dependencies:
@@ -14949,17 +14949,17 @@ snapshots:
       highlight-words-core: 2.0.0
       react: 19.3.1
 
-  react-hook-form@7.93.0(@types/react@18.3.32)(react@18.3.1):
+  react-hook-form@7.93.0(@types/react@18.3.33)(react@18.3.1):
     dependencies:
       react: 18.3.1
     optionalDependencies:
-      '@types/react': 18.3.32
+      '@types/react': 18.3.33
 
-  react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1):
+  react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
-      '@types/react': 19.3.3
+      '@types/react': 19.3.4
 
   react-i18next@15.7.4(i18next@24.2.3(typescript@5.9.3))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3):
     dependencies:
@@ -14971,22 +14971,22 @@ snapshots:
       react-dom: 18.3.1(react@18.3.1)
       typescript: 5.9.3
 
-  react-i18next@18.0.3(@types/react@18.3.32)(i18next@27.2.2(typescript@5.9.3))(react@18.3.1)(typescript@5.9.3):
+  react-i18next@18.0.3(@types/react@18.3.33)(i18next@27.2.2(typescript@5.9.3))(react@18.3.1)(typescript@5.9.3):
     dependencies:
       html-parse-stringify: 4.0.1
       i18next: 27.2.2(typescript@5.9.3)
       react: 18.3.1
     optionalDependencies:
-      '@types/react': 18.3.32
+      '@types/react': 18.3.33
       typescript: 5.9.3
 
-  react-i18next@18.0.3(@types/react@19.3.3)(i18next@27.2.2(typescript@5.9.3))(react@19.3.1)(typescript@5.9.3):
+  react-i18next@18.0.3(@types/react@19.3.4)(i18next@27.2.2(typescript@5.9.3))(react@19.3.1)(typescript@5.9.3):
     dependencies:
       html-parse-stringify: 4.0.1
       i18next: 27.2.2(typescript@5.9.3)
       react: 19.3.1
     optionalDependencies:
-      '@types/react': 19.3.3
+      '@types/react': 19.3.4
       typescript: 5.9.3
 
   react-immutable-proptypes@2.2.0(immutable@5.1.5):
@@ -15030,22 +15030,22 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  react-redux@9.3.0(@types/react@18.3.32)(react@18.3.1)(redux@5.0.1):
+  react-redux@9.3.0(@types/react@18.3.33)(react@18.3.1)(redux@5.0.1):
     dependencies:
       '@types/use-sync-external-store': 0.0.6
       react: 18.3.1
       use-sync-external-store: 1.6.0(react@18.3.1)
     optionalDependencies:
-      '@types/react': 18.3.32
+      '@types/react': 18.3.33
       redux: 5.0.1
 
-  react-redux@9.3.0(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1):
+  react-redux@9.3.0(@types/react@19.3.4)(react@19.3.1)(redux@5.0.1):
     dependencies:
       '@types/use-sync-external-store': 0.0.6
       react: 19.3.1
       use-sync-external-store: 1.6.0(react@19.3.1)
     optionalDependencies:
-      '@types/react': 19.3.3
+      '@types/react': 19.3.4
       redux: 5.0.1
 
   react-router-dom-v5-compat@6.30.4(react-dom@18.3.1(react@18.3.1))(react-router-dom@5.3.4(react@18.3.1))(react@18.3.1):
@@ -15124,53 +15124,53 @@ snapshots:
       '@remix-run/router': 1.23.3
       react: 19.3.1
 
-  react-select@5.10.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1):
+  react-select@5.10.0(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1):
     dependencies:
       '@babel/runtime': 7.29.7
       '@emotion/cache': 11.14.0
-      '@emotion/react': 11.14.0(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1)
+      '@emotion/react': 11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1)
       '@floating-ui/dom': 1.8.0
-      '@types/react-transition-group': 4.4.12(@types/react@18.3.32)
+      '@types/react-transition-group': 4.4.12(@types/react@18.3.33)
       memoize-one: 6.0.0
       prop-types: 15.8.1
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
       react-transition-group: 4.4.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      use-isomorphic-layout-effect: 1.2.1(@types/react@18.3.32)(react@18.3.1)
+      use-isomorphic-layout-effect: 1.2.1(@types/react@18.3.33)(react@18.3.1)
     transitivePeerDependencies:
       - '@types/react'
       - supports-color
 
-  react-select@5.10.2(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1):
+  react-select@5.10.2(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1):
     dependencies:
       '@babel/runtime': 7.29.7
       '@emotion/cache': 11.14.0
-      '@emotion/react': 11.14.0(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1)
+      '@emotion/react': 11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1)
       '@floating-ui/dom': 1.8.0
-      '@types/react-transition-group': 4.4.12(@types/react@18.3.32)
+      '@types/react-transition-group': 4.4.12(@types/react@18.3.33)
       memoize-one: 6.0.0
       prop-types: 15.8.1
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
       react-transition-group: 4.4.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      use-isomorphic-layout-effect: 1.2.1(@types/react@18.3.32)(react@18.3.1)
+      use-isomorphic-layout-effect: 1.2.1(@types/react@18.3.33)(react@18.3.1)
     transitivePeerDependencies:
       - '@types/react'
       - supports-color
 
-  react-select@5.10.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1):
+  react-select@5.10.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1):
     dependencies:
       '@babel/runtime': 7.29.7
       '@emotion/cache': 11.14.0
-      '@emotion/react': 11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1)
+      '@emotion/react': 11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
       '@floating-ui/dom': 1.8.0
-      '@types/react-transition-group': 4.4.12(@types/react@19.3.3)
+      '@types/react-transition-group': 4.4.12(@types/react@19.3.4)
       memoize-one: 6.0.0
       prop-types: 15.8.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       react-transition-group: 4.4.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      use-isomorphic-layout-effect: 1.2.1(@types/react@19.3.3)(react@19.3.1)
+      use-isomorphic-layout-effect: 1.2.1(@types/react@19.3.4)(react@19.3.1)
     transitivePeerDependencies:
       - '@types/react'
       - supports-color
@@ -15447,10 +15447,10 @@ snapshots:
     transitivePeerDependencies:
       - webpack-cli
 
-  sass-loader@17.1.1(sass@1.108.2)(webpack-cli@7.3.3)(webpack@5.109.2):
+  sass-loader@17.1.1(sass@1.108.2)(webpack-cli@7.3.4)(webpack@5.109.2):
     optionalDependencies:
       sass: 1.108.2
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)
+      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
     transitivePeerDependencies:
       - webpack-cli
 
@@ -15484,14 +15484,14 @@ snapshots:
       ajv-formats: 2.1.1
       ajv-keywords: 5.1.0(ajv@8.20.0)
 
-  schema-utils@4.8.5(webpack-cli@7.3.3)(webpack@5.109.2):
+  schema-utils@4.8.5(webpack-cli@7.3.4)(webpack@5.109.2):
     dependencies:
       '@types/json-schema': 7.0.15
       ajv: 8.20.0
       ajv-formats: 3.0.1
       ajv-keywords: 5.1.0(ajv@8.20.0)
     optionalDependencies:
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)
+      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
     transitivePeerDependencies:
       - webpack-cli
 
@@ -15952,9 +15952,9 @@ snapshots:
     transitivePeerDependencies:
       - webpack-cli
 
-  style-loader@4.0.0(webpack-cli@7.3.3)(webpack@5.109.2):
+  style-loader@4.0.0(webpack-cli@7.3.4)(webpack@5.109.2):
     dependencies:
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)
+      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
     transitivePeerDependencies:
       - webpack-cli
 
@@ -15986,11 +15986,11 @@ snapshots:
     transitivePeerDependencies:
       - webpack-cli
 
-  swc-loader@0.2.7(@swc/core@1.16.32(@swc/helpers@0.5.24))(webpack-cli@7.3.3)(webpack@5.109.2):
+  swc-loader@0.2.7(@swc/core@1.16.32(@swc/helpers@0.5.24))(webpack-cli@7.3.4)(webpack@5.109.2):
     dependencies:
       '@swc/core': 1.16.32(@swc/helpers@0.5.24)
       '@swc/counter': 0.1.3
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)
+      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
     transitivePeerDependencies:
       - webpack-cli
 
@@ -16026,13 +16026,13 @@ snapshots:
       minizlib: 3.1.0
       yallist: 5.0.0
 
-  terser-webpack-plugin@5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)(webpack@5.109.2):
+  terser-webpack-plugin@5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)(webpack@5.109.2):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
       schema-utils: 4.3.3
       terser: 5.50.0
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)
+      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
     optionalDependencies:
       '@swc/core': 1.16.32(@swc/helpers@0.5.24)
       postcss: 8.5.26
@@ -16306,17 +16306,17 @@ snapshots:
     dependencies:
       punycode: 2.3.1
 
-  use-isomorphic-layout-effect@1.2.1(@types/react@18.3.32)(react@18.3.1):
+  use-isomorphic-layout-effect@1.2.1(@types/react@18.3.33)(react@18.3.1):
     dependencies:
       react: 18.3.1
     optionalDependencies:
-      '@types/react': 18.3.32
+      '@types/react': 18.3.33
 
-  use-isomorphic-layout-effect@1.2.1(@types/react@19.3.3)(react@19.3.1):
+  use-isomorphic-layout-effect@1.2.1(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
-      '@types/react': 19.3.3
+      '@types/react': 19.3.4
 
   use-memo-one@1.1.3(react@18.3.1):
     dependencies:
@@ -16451,27 +16451,27 @@ snapshots:
     optionalDependencies:
       webpack-bundle-analyzer: 5.4.3
 
-  webpack-cli@7.3.3(js-yaml@4.3.1)(json5@2.2.3)(webpack-bundle-analyzer@5.4.3)(webpack@5.109.2):
+  webpack-cli@7.3.4(js-yaml@4.3.1)(json5@2.2.3)(webpack-bundle-analyzer@5.4.3)(webpack@5.109.2):
     dependencies:
       '@discoveryjs/json-ext': 1.1.0
       commander: 14.0.3
       envinfo: 7.21.0
       interpret: 3.1.1
       rechoir: 1.0.0
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)
+      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
       webpack-merge: 6.0.1
     optionalDependencies:
       js-yaml: 4.3.1
       json5: 2.2.3
       webpack-bundle-analyzer: 5.4.3
 
-  webpack-livereload-plugin@3.0.2(supports-color@8.1.1)(webpack-cli@7.3.3)(webpack@5.109.2):
+  webpack-livereload-plugin@3.0.2(supports-color@8.1.1)(webpack-cli@7.3.4)(webpack@5.109.2):
     dependencies:
       anymatch: 3.1.3
       portfinder: 1.0.38(supports-color@8.1.1)
       schema-utils: 4.3.3
       tiny-lr: 1.1.1(supports-color@8.1.1)
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)
+      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
     transitivePeerDependencies:
       - supports-color
       - webpack-cli
@@ -16500,10 +16500,10 @@ snapshots:
 
   webpack-sources@3.5.1: {}
 
-  webpack-subresource-integrity@5.1.0(webpack-cli@7.3.3)(webpack@5.109.2):
+  webpack-subresource-integrity@5.1.0(webpack-cli@7.3.4)(webpack@5.109.2):
     dependencies:
       typed-assert: 1.0.9
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)
+      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
     transitivePeerDependencies:
       - webpack-cli
 
@@ -16635,7 +16635,7 @@ snapshots:
       - postcss
       - uglify-js
 
-  webpack@5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3):
+  webpack@5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4):
     dependencies:
       '@types/estree': 1.0.9
       '@types/json-schema': 7.0.15
@@ -16651,14 +16651,14 @@ snapshots:
       events: 3.3.0
       graceful-fs: 4.2.11
       mime-db: 1.54.0
-      minimizer-webpack-plugin: 5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.3)(webpack@5.109.2)
+      minimizer-webpack-plugin: 5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)(webpack@5.109.2)
       neo-async: 2.6.2
       schema-utils: 4.3.3
       tapable: 2.3.3
       watchpack: 2.5.2
       webpack-sources: 3.5.1
     optionalDependencies:
-      webpack-cli: 7.3.3(js-yaml@4.3.1)(json5@2.2.3)(webpack-bundle-analyzer@5.4.3)(webpack@5.109.2)
+      webpack-cli: 7.3.4(js-yaml@4.3.1)(json5@2.2.3)(webpack-bundle-analyzer@5.4.3)(webpack@5.109.2)
     transitivePeerDependencies:
       - '@minify-html/node'
       - '@swc/core'

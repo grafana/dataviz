@@ -246,7 +246,7 @@ export const EChart: React.FC<Props> = ({
   const gutter = useGutterSync(isPreview ? null : chart, scrollRef, { chartContext, width, height, panelWidth });
   // A classic scrollbar takes space in the box, so the plot is narrower by its width and the bars stay visible.
   const plotWidth = Math.max(0, width - scrollbarWidth - gutter.left - gutter.right);
-  const chartHeight = Math.max(height, viewport?.minHeight ?? 0);
+  const chartHeight = isPreview ? height : Math.max(height, viewport?.minHeight ?? 0);
   const scrolls = chartHeight > height;
   // A chart that is higher than three panels draws only a window of three panels around the rows in view, so the
   // size of the canvas and the frames that a draw paints do not grow with the depth of a profile. The box scrolls
@@ -268,7 +268,7 @@ export const EChart: React.FC<Props> = ({
   // tooltip's "Add annotation" button. Only when the dashboard lets the user add annotations
   // and the x-axis is a time axis (candlestick and boxplot use a category axis).
   // https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/annotate-visualizations/#add-annotations
-  const { canAddAnnotations } = usePanelContext();
+  const { canAddAnnotations, onSelectRange } = usePanelContext();
   const timeAxis = useMemo(
     () => !isPreview && hasTimeBrush(chartContext, chartModule) && !isMultiValueSeriesType(chartContext.seriesType),
     [chartContext, chartModule, isPreview]
@@ -279,9 +279,11 @@ export const EChart: React.FC<Props> = ({
     [chartContext, isPreview]
   );
   const canAnnotate = timeAxis && canAddAnnotations?.() === true;
+  const selection = useMemo(() => chartModule.getBrushSelection?.(chartContext), [chartContext, chartModule]);
   useChartOption(chart, chartContext, {
     // With no pan (a busy host), the brush stays for the ctrl/cmd drag of an annotation.
     brushEnabled: pan !== null || canAnnotate,
+    brushType: selection?.brushType,
     isGrafanaLegend,
     plotWidth,
     plotHeight,
@@ -379,7 +381,9 @@ export const EChart: React.FC<Props> = ({
   useBrushTimeZoom(
     isPreview || (pan === null && !canAnnotate) ? null : chart,
     pan === null ? ignoreTimeRange : onChangeTimeRange,
-    annotationGestureRef
+    annotationGestureRef,
+    selection,
+    pan === null ? undefined : onSelectRange
   );
   // Pan with a drag of the x-axis labels, on the same time axes as the annotations (viz contract 26.2, rule 1).
   const axisRange = useMemo(

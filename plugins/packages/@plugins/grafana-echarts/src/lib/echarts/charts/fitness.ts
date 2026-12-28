@@ -403,22 +403,26 @@ export const scorePartToWhole = (summary: PanelDataSummary): VisualizationSugges
 };
 
 /**
- * Hierarchy (treemap/sunburst): a flame graph is the ideal fit and is detected
- * outright; otherwise the family reads a flat categorical shape, sharing
+ * Both flame-graph signals are checked. `meta.preferredVisualisationType` is
+ * Grafana's canonical one and the summary surfaces it directly; the nested-set
+ * field shape (`isFlameGraphFrame`) is the fallback that lets provisioned TestData
+ * CSV — which cannot set frame metadata — be recognised.
+ */
+export const hasFlameGraphFrame = (summary: PanelDataSummary): boolean =>
+  summary.hasPreferredVisualisationType('flamegraph') || framesOf(summary).some(isFlameGraphFrame);
+
+/**
+ * Hierarchy (treemap/sunburst/flame graph): a flame graph is the ideal fit and is
+ * detected outright; otherwise the family reads a flat categorical shape, sharing
  * part-to-whole's slice bounds rather than restating them (which is what the
  * supplier used to do, in a copy that had already drifted).
  *
  * It shares part-to-whole's shape tolerance too: the panel has the standard Value
  * options, so the flat path of `frameToHierarchy` reduces each time series to one
  * node with the selected calculation.
- *
- * Both flame-graph signals are checked. `meta.preferredVisualisationType` is
- * Grafana's canonical one and the summary surfaces it directly; the nested-set
- * field shape (`isFlameGraphFrame`) is the fallback that lets provisioned TestData
- * CSV — which cannot set frame metadata — be recognised.
  */
 export const scoreHierarchy = (summary: PanelDataSummary): VisualizationSuggestionScore | undefined => {
-  if (summary.hasPreferredVisualisationType('flamegraph') || framesOf(summary).some(isFlameGraphFrame)) {
+  if (hasFlameGraphFrame(summary)) {
     return VisualizationSuggestionScore.Best;
   }
   return scorePartToWhole(summary);

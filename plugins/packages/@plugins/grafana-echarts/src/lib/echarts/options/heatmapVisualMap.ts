@@ -111,6 +111,38 @@ export function getHeatmapColorGroup(visualMap: VisualMapComponentOption, value:
   return Math.min(Math.floor(position * CONTINUOUS_COLOR_GROUPS), CONTINUOUS_COLOR_GROUPS - 1);
 }
 
+export interface HeatmapColorScale {
+  gradient: string;
+  min: number;
+  max: number;
+}
+
+function getColorGradient(visualMap: VisualMapComponentOption): string {
+  if (!('pieces' in visualMap)) {
+    const stops: unknown = visualMap.inRange?.color;
+    return `linear-gradient(90deg, ${Array.isArray(stops) ? stops.join(', ') : ''})`;
+  }
+  const pieces = [...(visualMap.pieces ?? [])].sort((a, b) => (a.gte ?? -Infinity) - (b.gte ?? -Infinity));
+  const width = 100 / pieces.length;
+  const stops = pieces.map(({ color }, i) => `${String(color)} ${i * width}% ${(i + 1) * width}%`);
+  return `linear-gradient(90deg, ${stops.join(', ')})`;
+}
+
+export function getHeatmapColorScale(
+  visualMap: VisualMapComponentOption,
+  range: Pick<HeatmapVisualMapParams, 'valueMin' | 'valueMax' | 'color'>
+): HeatmapColorScale {
+  return { gradient: getColorGradient(visualMap), ...getColorRange(range) };
+}
+
+function getColorRange({ valueMin, valueMax, color }: Pick<HeatmapVisualMapParams, 'valueMin' | 'valueMax' | 'color'>) {
+  // A fixed color range (core's "Start/End color from value") overrides the data range.
+  const min = color?.min ?? valueMin;
+  const max = color?.max ?? valueMax;
+  // Widen a degenerate single-value range so the scale still renders.
+  return { min, max: max === min ? min + 1 : max };
+}
+
 /**
  * Continuous visualMap (the heatmap color scale) shared by the binned and matrix
  * layouts. Placed on the right (vertical) or bottom (horizontal) per `placement`,
@@ -133,9 +165,7 @@ export function getHeatmapVisualMap({
   color,
   formatDisplayValue,
 }: HeatmapVisualMapParams): VisualMapComponentOption {
-  // A fixed color range (core's "Start/End color from value") overrides the data range.
-  const min = color?.min ?? valueMin;
-  const max = color?.max ?? valueMax;
+  const { min, max: top } = getColorRange({ valueMin, valueMax, color });
   // Position/size the bar per placement. ECharts positions accept a number (px)
   // or a percent/keyword string, so plain px numbers are used here.
   const orientation: Pick<
@@ -158,8 +188,6 @@ export function getHeatmapVisualMap({
           itemHeight: VISUALMAP_ITEM_LENGTH,
         };
 
-  // Widen a degenerate single-value range so the scale still renders.
-  const top = max === min ? min + 1 : max;
   // `none` hides the color scale legend but still maps cell values to colors,
   // so the heatmap stays colored without the scale taking up panel space.
   // https://echarts.apache.org/en/option.html#visualMap-continuous.show

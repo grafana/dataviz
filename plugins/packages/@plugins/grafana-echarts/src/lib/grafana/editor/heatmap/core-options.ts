@@ -1,4 +1,5 @@
 import { type PanelOptionsEditorBuilder } from '@grafana/data';
+import { TooltipDisplayMode } from '@grafana/schema';
 import { HEATMAP_COLOR_STEPS_DEFAULT, HEATMAP_EXEMPLAR_COLOR_DEFAULT } from 'lib/echarts/options/constants';
 import { hasExemplars } from 'lib/grafana/exemplars';
 import { type PanelOptions } from 'types';
@@ -241,6 +242,30 @@ export function addCoreHeatmapOptions(builder: PanelOptionsEditorBuilder<PanelOp
       category: cellCategory,
       settings: { placeholder: 'None' },
       showIf: isBinned,
+    });
+}
+
+const isSingleTooltip = (options: PanelOptions) =>
+  isBinned(options) && options.tooltip?.mode === TooltipDisplayMode.Single;
+
+export function addCoreHeatmapTooltipOptions(builder: PanelOptionsEditorBuilder<PanelOptions>) {
+  const category = builder.getItems().find(({ path }) => path === 'tooltip.mode')?.category;
+  builder
+    .addBooleanSwitch({
+      path: 'tooltip.yHistogram',
+      name: 'Show histogram (Y axis)',
+      description: 'Show a histogram of the Y buckets of the hovered column in the tooltip.',
+      defaultValue: false,
+      category,
+      showIf: isSingleTooltip,
+    })
+    .addBooleanSwitch({
+      path: 'tooltip.showColorScale',
+      name: 'Show color scale',
+      description: 'Show the color scale in the tooltip, with a marker at the hovered value.',
+      defaultValue: false,
+      category,
+      showIf: isSingleTooltip,
     });
 }
 

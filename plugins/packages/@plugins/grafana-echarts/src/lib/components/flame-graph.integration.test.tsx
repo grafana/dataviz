@@ -169,6 +169,16 @@ describe('flame graph', () => {
     expect([chart.getHeight(), box.style.overflow]).toEqual([parseInt(box.style.height, 10), '']);
   });
 
+  it('is only as high as its suggestion card and does not scroll, so the wheel scrolls the list of cards', async () => {
+    const card = getComponent([chain(60)], 'flamegraph', { isPreview: true }, {}, {}, 'hierarchy');
+    const { chart } = getChart(render(card).container);
+    await waitForFinished(chart!);
+
+    const box = chart!.getDom().parentElement!;
+    expect([chart!.getHeight(), box.style.overflow]).toEqual([parseInt(box.style.height, 10), '']);
+    expect(drawnFrames(chart!).map(({ y }) => y)).toEqual(Array.from({ length: 12 }, (_, row) => row * 22));
+  });
+
   it('makes the plot narrower by a classic scrollbar, so the scrollbar covers no frame', async () => {
     // jsdom has no layout: the scroll box gets a scrollbar of 11 px, and each other element keeps its size.
     const clientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')!.get!;
