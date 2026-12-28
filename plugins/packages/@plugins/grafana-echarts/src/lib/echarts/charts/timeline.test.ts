@@ -42,6 +42,15 @@ describe('timelineChartModule prepare cache', () => {
     expect(prepareTimeline).toHaveBeenCalledTimes(2);
   });
 
+  it('prepares the shared tooltip at the first hover, and once for all hovers', () => {
+    const tooltip = timelineChartModule.getSyncedTooltip?.(panelContext());
+    expect(prepareTimeline).not.toHaveBeenCalled();
+
+    tooltip?.(1);
+    tooltip?.(2);
+    expect(prepareTimeline).toHaveBeenCalledTimes(1);
+  });
+
   it('prepares again when the time range changes', () => {
     const ctx = panelContext();
     timelineChartModule.getDataIssue?.(ctx);

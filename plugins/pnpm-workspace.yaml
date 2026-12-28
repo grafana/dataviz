@@ -10,6 +10,8 @@ allowBuilds:
   '@parcel/watcher': true
   '@swc/core': true
   esbuild: true
+  # pnpm runs its bundled launcher without installing native command shims.
+  pnpm: false
   protobufjs: true
   unrs-resolver: true
 minimumReleaseAgeExclude:

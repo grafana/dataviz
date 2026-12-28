@@ -1,4 +1,4 @@
-import { createTheme, type DataFrame, FieldType, toDataFrame } from '@grafana/data';
+import { createTheme, type DataFrame, type FieldConfigSource, FieldType, toDataFrame } from '@grafana/data';
 import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { GRAPH_EDGES_WIDE, GRAPH_NODES_WIDE } from 'lib/echarts/relations/converters/contract';
 import { frameToRelationsGraph } from 'lib/echarts/relations/converters/nodeGraph';
@@ -118,13 +118,14 @@ const options = (extra: Partial<PanelOptions> = {}): PanelOptions =>
 
 const modelFor = (
   frames: DataFrame[],
-  panelOptions: PanelOptions = options()
+  panelOptions: PanelOptions = options(),
+  fieldConfig?: FieldConfigSource
 ): ((params: TopLevelFormatterParams) => TooltipModel) => {
   const data = frameToRelationsGraph(frames, theme, panelOptions.reduceOptions);
   if (data.kind !== 'data') {
     throw new Error(`fixture produced ${data.reason}`);
   }
-  return buildRelationsTooltipModel(getRelationsTooltipMarks(data.data, theme, 'utc'), panelOptions);
+  return buildRelationsTooltipModel(getRelationsTooltipMarks(data.data, theme, 'utc', fieldConfig), panelOptions);
 };
 
 /** A hovered node, as the graph variant emits it. */
@@ -239,6 +240,62 @@ describe('buildRelationsTooltipModel', () => {
 
       // `b` and `c` also touch an edge that opts out.
       expect([offered('a'), offered('b'), offered('c'), offered('d')]).toEqual([true, true, false, false]);
+    });
+
+    describe('with a name override on a derived node', () => {
+      const edge = (source: string, target: string, labels: Record<string, string>, filterable: boolean) => ({
+        name: `${source}-->${target}`,
+        type: FieldType.number,
+        labels: { source, target, ...labels },
+        values: [1],
+        config: { filterable },
+      });
+      const outcomes = (serviceEdgeFilterable: boolean) =>
+        toDataFrame({
+          name: 'edges',
+          meta: { type: GRAPH_EDGES_WIDE },
+          fields: [
+            edge(
+              'checkout',
+              'SPAN_KIND_SERVER',
+              { service: 'checkout', span_kind: 'SPAN_KIND_SERVER' },
+              serviceEdgeFilterable
+            ),
+            edge(
+              'SPAN_KIND_SERVER',
+              'STATUS_CODE_ERROR',
+              { span_kind: 'SPAN_KIND_SERVER', status_code: 'STATUS_CODE_ERROR' },
+              false
+            ),
+          ],
+        });
+      const filtersOf = (frame: DataFrame, matcher: { id: string; options: unknown }, value?: boolean) => {
+        const overrides = [{ matcher, properties: [{ id: 'filterable', value }] }];
+        const model = modelFor([frame], options(), { defaults: {}, overrides });
+        return ['checkout', 'SPAN_KIND_SERVER', 'STATUS_CODE_ERROR'].map(
+          (id) => model(nodeParams({ id, name: id })).filters?.filterFor
+        );
+      };
+
+      it.each([
+        ['a name', { id: 'byName', options: 'SPAN_KIND_SERVER' }, false],
+        ['a regular expression', { id: 'byRegexp', options: '/^SPAN_KIND_[A-Z]+$/' }, false],
+        ['no value, as the editor saves a new override', { id: 'byName', options: 'SPAN_KIND_SERVER' }, undefined],
+      ])('offers filters on the service only, with %s', (_, matcher, value) => {
+        expect(filtersOf(outcomes(true), matcher, value)).toEqual([
+          [{ key: 'service', value: 'checkout' }],
+          undefined,
+          undefined,
+        ]);
+      });
+
+      it('offers the key of the edges on a node that the override turns on', () => {
+        expect(filtersOf(outcomes(false), { id: 'byName', options: 'checkout' }, true)).toEqual([
+          [{ key: 'service', value: 'checkout' }],
+          undefined,
+          undefined,
+        ]);
+      });
     });
 
     /** No opt-in anywhere: the footer's buttons would write filters nothing can answer. */

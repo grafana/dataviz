@@ -2,13 +2,14 @@ import {
   colorManipulator,
   type DataFrame,
   type Field,
+  FieldType,
   formatLabels,
   getFieldDisplayName,
   type GrafanaTheme2,
   outerJoinDataFrames,
   type TimeRange,
 } from '@grafana/data';
-import { type BoxplotSeriesOption, type CandlestickSeriesOption } from 'echarts';
+import { type BoxplotSeriesOption, type CandlestickSeriesOption, type ScatterSeriesOption } from 'echarts';
 import { type EChartsFieldConfig, type MultiValueSeriesType } from 'editor/types';
 import { type ChartContext, type ChartDataIssue, type MultiValueCartesianOption } from 'lib/echarts/charts/types';
 import { findCategoricalFrame, framesHaveTimeField, resolveCategoriesFromFrame } from 'lib/echarts/converters/frames';
@@ -171,6 +172,64 @@ export function fiveNumberSummary(values: Array<number | null | undefined>): Arr
   });
 }
 
+/** One calculated box: the item of the boxplot series, the values outside its whiskers, and the mean. */
+export interface RawBoxplotStats {
+  /** `[lower whisker, q1, median, q3, upper whisker]`. An item can hold `null` at runtime (a gap). */
+  box: number[];
+  outliers: number[];
+  mean: number | null;
+}
+
+/**
+ * The box of raw values with the 1.5 × IQR rule of Tukey, the default of matplotlib and R: each whisker ends at
+ * the last value that is not more than 1.5 times the interquartile range from the box. The values after the
+ * whiskers are the outliers. A whisker does not go into the box, as in matplotlib.
+ * https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.boxplot.html
+ */
+export function rawBoxplotStats(values: Array<number | null | undefined>): RawBoxplotStats {
+  const [, q1, median, q3] = fiveNumberSummary(values);
+  if (q1 == null || median == null || q3 == null) {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- ECharts has no type for a `null` gap
+    return { box: [null, null, null, null, null] as unknown as number[], outliers: [], mean: null };
+  }
+  const reach = 1.5 * (q3 - q1);
+  const outliers: number[] = [];
+  let lower = q1;
+  let upper = q3;
+  let sum = 0;
+  let count = 0;
+  for (const value of values) {
+    if (value == null || !Number.isFinite(value)) {
+      continue;
+    }
+    sum += value;
+    count++;
+    if (value < q1 - reach || value > q3 + reach) {
+      outliers.push(value);
+    } else {
+      lower = Math.min(lower, value);
+      upper = Math.max(upper, value);
+    }
+  }
+  // A sum of large values can overflow to infinity. Then the mean is a running mean, which stays in the range
+  // of the values. The two divisions keep `value - mean` from an overflow with values of opposite signs.
+  let mean = sum / count;
+  if (!Number.isFinite(mean)) {
+    mean = 0;
+    let seen = 0;
+    for (const value of values) {
+      if (value != null && Number.isFinite(value)) {
+        seen++;
+        mean += value / seen - mean / seen;
+      }
+    }
+    // The mean of finite values is finite: a rounding error at the limit does not give infinity.
+    mean = Math.max(-Number.MAX_VALUE, Math.min(Number.MAX_VALUE, mean));
+  }
+  // Equal outliers draw on the same spot, so each value is kept one time (a field of mostly zeros has many).
+  return { box: [lower, q1, median, q3, upper], outliers: [...new Set(outliers)], mean };
+}
+
 /**
  * How a rendered multi-value item maps back to the frame: `fields` in ECharts
  * data (dimension) order and `rows[dataIndex]` giving the frame row each item
@@ -187,6 +246,12 @@ export interface MultiValueSourceMapping {
    * comes from all rows of one field, so `fields` and `rows` are empty and no data link applies.
    */
   itemFields?: Array<Field<number>>;
+  /**
+   * Calculates the items of a calculated boxplot, one for each field of `itemFields`. Without it, the items are
+   * read from `fields` and `rows`. It sorts the values, so only `buildBoxplots` calls it: the tooltip does not
+   * sort the values again.
+   */
+  stats?: () => RawBoxplotStats[];
 }
 
 /** One {@link MultiValueSourceMapping} for each drawn series, in series order. Empty when unavailable. */
@@ -201,7 +266,7 @@ export function resolveMultiValueSources(ctx: ChartContext<MultiValueSeriesType>
     );
     return series.filter(({ name }) => !hidden.has(name));
   }
-  const frame = findCategoricalFrame(frames);
+  const frame = resolveCandlestickFrame(frames);
   const fields = frame && resolveMultiValueFields(frame, ctx.seriesType);
   return frame && fields ? [{ fields, rows: resolveRowIndices(frame, ctx.timeRange) }] : [];
 }
@@ -254,12 +319,6 @@ function boxplotSeriesNames(frames: DataFrame[]): string[] {
 /** One boxplot series: its legend name and how its items map back to the frame. */
 interface BoxplotSeriesSource extends MultiValueSourceMapping {
   name: string;
-  /**
-   * Calculates the items of a calculated series. Without it, the items are read from `fields` and `rows`. An item
-   * can hold `null` at runtime (a gap), as the items of `rowValues`. Only `buildBoxplots` calls it, so the tooltip
-   * does not sort the values again.
-   */
-  data?: () => number[][];
 }
 
 /**
@@ -294,11 +353,9 @@ function resolveBoxplotSeries(
           rows: [],
           itemFields: raw.map(({ field }) => field),
           // Rows outside the dashboard time range are not used.
-          data: () =>
-            raw.map(
-              ({ field, frame }) =>
-                // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- ECharts has no type for a `null` gap
-                fiveNumberSummary(resolveRowIndices(frame, timeRange).map((row) => field.values[row])) as number[]
+          stats: () =>
+            raw.map(({ field, frame }) =>
+              rawBoxplotStats(resolveRowIndices(frame, timeRange).map((row) => field.values[row]))
             ),
         },
       ],
@@ -339,6 +396,76 @@ function resolveBoxplotSeries(
   };
 }
 
+/**
+ * `JoinNullMode` "retain": the join keeps `null`s and fills rows a frame does not have with `undefined`.
+ * The constant is `@grafana/data` internal (`joinDataFrames.d.ts`).
+ */
+const NULL_RETAIN = 1;
+
+/**
+ * The frame a candlestick reads. Several frames with a time field are joined on time, as the core candlestick
+ * does, so one candle can use fields from several queries. A time that a frame does not have gives a gap in the
+ * fields of that frame. If two frames have a field with the same name, the field of the first frame is used.
+ * The joined frame keeps the name of the first frame, so the legend name and its color override do not change.
+ * A joined row without an OHLC value is left out: the category axis has one slot for each row, so the times of
+ * a query on another time grid make the candles thin.
+ * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/candlestick/fields.ts
+ */
+function resolveCandlestickFrame(frames: DataFrame[]): DataFrame | undefined {
+  const timed = frames.filter((frame) => frame.fields.some(isTimeField));
+  // One frame with a time field is read as it is. A frame without a time field is not used, as in the join.
+  if (timed.length < 2) {
+    return timed[0] ?? findCategoricalFrame(frames);
+  }
+  // Each frame gets a last field with its row numbers. The join sorts and removes rows, and the row numbers go
+  // with them, so this field gives the source row of each joined row.
+  const numbered = timed.map((frame) => ({
+    ...frame,
+    fields: [
+      ...frame.fields,
+      { name: '', type: FieldType.number, config: {}, values: Array.from({ length: frame.length }, (_, row) => row) },
+    ],
+  }));
+  // One null mode for all fields, so that a value and its row number come from the same source row.
+  const joined = outerJoinDataFrames({ frames: numbered, nullMode: () => NULL_RETAIN });
+  if (!joined) {
+    return timed[0];
+  }
+  const ohlc = CANDLESTICK_FIELDS.map((name) => findNumericFieldByName(joined, name));
+  const rows = joined.fields[0].values.flatMap((_, row) =>
+    ohlc.some((field) => field?.values[row] != null) ? [row] : []
+  );
+  // The join puts the time field first, then the other fields of each frame in frame order. These are the
+  // indexes of the row number fields.
+  let end = 0;
+  const rowNumberIndexes = timed.map((frame) => (end += frame.fields.length));
+  return {
+    ...joined,
+    name: findCategoricalFrame(timed)?.name,
+    length: rows.length,
+    fields: joined.fields.flatMap((field, index) => {
+      if (rowNumberIndexes.includes(index)) {
+        return [];
+      }
+      const rowNumbers = joined.fields[rowNumberIndexes.find((rowNumberIndex) => rowNumberIndex > index)!];
+      return [
+        {
+          ...field,
+          values: rows.map((row): unknown => field.values[row]),
+          // A data link reads the row of the source frame, as core `regenerateLinksSupplier` (see `insertNulls.ts`).
+          // A time that the source frame does not have gives no row, so the value has no link.
+          getLinks:
+            field.getLinks &&
+            ((config) => {
+              const row: unknown = rowNumbers.values[rows[config.valueRowIndex!]];
+              return typeof row === 'number' ? field.getLinks!({ ...config, valueRowIndex: row }) : [];
+            }),
+        },
+      ];
+    }),
+  };
+}
+
 /** The fix steps for each candlestick data issue (#931). Rows are numbered from 1. */
 export const CANDLESTICK_ISSUE_MESSAGES = {
   'candlestick-time-missing': 'A candlestick needs a time field. Add a time field, or select another series type.',
@@ -360,7 +487,7 @@ export function getCandlestickDataIssue(ctx: ChartContext): ChartDataIssue | und
   if (!framesHaveTimeField(ctx.frames)) {
     return { reason: 'candlestick-time-missing', message: CANDLESTICK_ISSUE_MESSAGES['candlestick-time-missing'] };
   }
-  const frame = findCategoricalFrame(filterUnsupportedFields(ctx.frames));
+  const frame = resolveCandlestickFrame(filterUnsupportedFields(ctx.frames));
   const missing = CANDLESTICK_FIELDS.find((name) => !frame || !findNumericFieldByName(frame, name));
   if (!frame || missing) {
     return {
@@ -483,25 +610,52 @@ function getBoxplotFillColor(color: string): string {
  * (`min`/`q1`/`median`/`q3`/`max`, case-insensitive). ECharts puts the series side by side in each category.
  * The name is the frame name, then the refId. Raw data is one series of calculated items.
  * https://echarts.apache.org/en/option.html#series-boxplot
+ *
+ * `markers` are the scatter series of a calculated series, on the category index of each box: the outliers,
+ * then the means when the "Show mean" option is on. ECharts has no outlier or mean in the boxplot series.
+ * https://echarts.apache.org/en/option.html#series-scatter
  */
 function buildBoxplots(
   series: BoxplotSeriesSource[],
   ctx: ChartContext<MultiValueSeriesType>,
   zlevel: number | undefined
-): BoxplotSeriesOption[] {
-  return series.map(({ name, fields, rows, data, itemFields }) => {
+): { series: BoxplotSeriesOption[]; markers: ScatterSeriesOption[] } {
+  const markers: ScatterSeriesOption[] = [];
+  const boxes = series.map(({ name, fields, rows, stats, itemFields }): BoxplotSeriesOption => {
     // A series maps to a legend item by name, so a fixed-color override is read by name. Without one, the
     // median field (or the first raw field) gives a representative series color.
     const color =
       getSeriesColorOverride(ctx.fieldConfig, name, ctx.theme) ??
       getSeriesColor(fields[2] ?? itemFields?.[0], ctx.theme);
+    const items = stats?.();
+    if (items) {
+      markers.push({
+        name: 'Outlier',
+        type: 'scatter',
+        zlevel,
+        symbolSize: 6,
+        itemStyle: { color },
+        data: items.flatMap((item, index) => item.outliers.map((value) => [index, value])),
+      });
+      if (ctx.options.boxplotShowMean) {
+        markers.push({
+          name: 'Mean',
+          type: 'scatter',
+          zlevel,
+          symbol: 'diamond',
+          itemStyle: { color },
+          // A field with no value has no mean: `null` draws no marker.
+          data: items.map((item, index) => [index, item.mean]),
+        });
+      }
+    }
     return {
       name,
       type: 'boxplot',
       zlevel,
       // ECharts types boxplot values as `number | '-'`, but the plugin uses `null` for gaps
       // we might get runtime values of null for missing values within echarts, but the types are on the input from grafana
-      data: data?.() ?? rows.map((row) => rowValues(fields, row)),
+      data: items?.map((item) => item.box) ?? rows.map((row) => rowValues(fields, row)),
       // Boxplot draws its box border, whiskers and median with the stroke, and the
       // tooltip chip reads the stroke too. The fill is the same series color at lower
       // opacity so the solid median line stays visible on top of the box.
@@ -511,14 +665,15 @@ function buildBoxplots(
       },
     };
   });
+  return { series: boxes, markers };
 }
 
 /**
  * Convert Grafana frames into an ECharts multi-value cartesian chart: candlestick / boxplot.
  *
  * Each x position carries multiple aligned numeric dimensions instead of the
- * single value of line/bar. A candlestick uses only the first frame with a numeric
- * field (single-frame limitation shared with the categorical model). A boxplot
+ * single value of line/bar. A candlestick draws one series: several frames are joined
+ * on the time field (see `resolveCandlestickFrame`). A boxplot
  * draws one series for each frame. The context's
  * `seriesType` selects both the field mapping and the ECharts series type.
  *
@@ -532,17 +687,18 @@ function buildBoxplots(
  */
 export function multiValueCartesianToEChartsOption(
   ctx: ChartContext<MultiValueSeriesType>
-): CategoryCartesianData<MultiValueCartesianOption['series']> | null {
+): (CategoryCartesianData<MultiValueCartesianOption['series']> & { markers?: ScatterSeriesOption[] }) | null {
   const { frames: unfilteredFrames, theme, seriesType, timeRange, options } = ctx;
   const frames = filterUnsupportedFields(unfilteredFrames);
   const zlevel = options.zLevel?.series;
 
   if (seriesType === 'boxplot') {
     const { categories, series } = resolveBoxplotSeries(frames, timeRange);
-    return series.length > 0 ? { categories, series: buildBoxplots(series, ctx, zlevel) } : null;
+    // The markers are not in `series`: they have no legend item, and they draw only with their box series.
+    return series.length > 0 ? { categories, ...buildBoxplots(series, ctx, zlevel) } : null;
   }
 
-  const frame = findCategoricalFrame(frames);
+  const frame = resolveCandlestickFrame(frames);
   if (!frame) {
     return null;
   }

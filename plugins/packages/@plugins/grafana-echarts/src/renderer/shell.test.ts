@@ -37,7 +37,9 @@ describe('the shell of the Renderer', () => {
       .readdirSync(__dirname, { recursive: true, encoding: 'utf8' })
       .filter((name) => /\.tsx?$/.test(name) && !name.includes('.test.') && !name.startsWith('adapters'))
       .filter((name) => !READS_ADAPTERS.has(name));
-    expect(files).toEqual(expect.arrayContaining(['handle.tsx', path.join('timeRangeSelector', 'utils.ts')]));
+    expect(files).toEqual(
+      expect.arrayContaining(['handle.tsx', path.join('timeRangeSelector', 'TimeRangePicker.tsx')])
+    );
     expect(
       files.filter((name) => VISUALIZATION_IMPORT.test(fs.readFileSync(path.join(__dirname, name), 'utf8')))
     ).toEqual([]);

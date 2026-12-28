@@ -1,0 +1,22 @@
+#!/bin/sh
+# Run by the root .githooks/pre-commit. Arguments: the staged files of this package.
+# The root hook stops the commit of a file that has more changes that are not staged, so each file
+# on disk is the staged version. The root hook also runs the type check.
+set -e
+
+pnpm exec prettier --check --ignore-unknown "$@"
+pnpm exec eslint --cache --no-warn-ignored "$@"
+
+case " $* " in
+  # The inputs of the contract rules check. package.json has the version of the contract.
+  *" package.json "* | *" src/renderer/contractRules.json "* | *contract-rules.mjs\ *)
+    pnpm run check:contract-rules
+    ;;
+esac
+case " $* " in
+  # Unit, canvas and integration tests are all Jest tests. Only the tests that import a staged file run.
+  *" src/"*) pnpm exec jest --ci --passWithNoTests --findRelatedTests "$@" ;;
+esac
+case " $* " in
+  *" scripts/"*) node --test 'scripts/*.test.mjs' ;;
+esac

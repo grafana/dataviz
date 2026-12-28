@@ -293,6 +293,46 @@ describe('tooltip emission through a real ECharts instance', () => {
     chart.dispose();
   });
 
+  describe('boxplot of raw values', () => {
+    // `a` has the outlier 50 and `b` has the outlier 100. The units show that each marker has the formatter of
+    // its field.
+    const rawContext = () => {
+      const frame = toDataFrame({
+        fields: [
+          { name: 'a', type: FieldType.number, values: [1, 2, 3, 4, 50], config: { unit: 'ms' } },
+          { name: 'b', type: FieldType.number, values: [1, 2, 3, 4, 100], config: { unit: 'percent' } },
+        ],
+      });
+      const ctx = makeContext([frame], 'boxplot', TooltipDisplayMode.Single);
+      return { ...ctx, options: { ...ctx.options, boxplotShowMean: true } };
+    };
+    const rowsOf = (seriesIndex: number, dataIndex: number) => {
+      const { emitted, chart } = emitViaShowTip(rawContext(), { seriesIndex, dataIndex });
+      chart.dispose();
+      return emitted.map((model) => [model.header, model.rows.map((row) => [row.label, row.value])]);
+    };
+
+    it('names the whiskers of a box, which stop before the outlier', () => {
+      expect(rowsOf(0, 1)[0][1]).toEqual([
+        ['Lower whisker', '1%'],
+        ['Q1', '2%'],
+        ['Median', '3%'],
+        ['Q3', '4%'],
+        ['Upper whisker', '4%'],
+      ]);
+    });
+
+    it('shows the value of an outlier under the category of its box, with the unit of its field', () => {
+      expect(rowsOf(1, 0)).toEqual([[{ label: '', value: 'a' }, [['Outlier', '50 ms']]]]);
+      expect(rowsOf(1, 1)).toEqual([[{ label: '', value: 'b' }, [['Outlier', '100%']]]]);
+    });
+
+    it('shows the mean of a box, with the unit of its field', () => {
+      expect(rowsOf(2, 0)).toEqual([[{ label: '', value: 'a' }, [['Mean', '12 ms']]]]);
+      expect(rowsOf(2, 1)).toEqual([[{ label: '', value: 'b' }, [['Mean', '22%']]]]);
+    });
+  });
+
   it('radar: emits the hovered polygon and resolves its field for the footer', () => {
     const { emitted, chart } = emitViaShowTip(makeContext([radarFrame()], 'radar', TooltipDisplayMode.Single), {
       seriesIndex: 0,

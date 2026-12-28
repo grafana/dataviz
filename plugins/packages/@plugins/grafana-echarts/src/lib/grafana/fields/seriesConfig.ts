@@ -1,12 +1,19 @@
 import {
   ByNamesMatcherMode,
   type ConfigOverrideRule,
+  type DataFrame,
   type DynamicConfigValue,
+  type Field,
   type FieldColor,
   FieldColorModeId,
   type FieldConfigSource,
+  type FieldMatcher,
   FieldMatcherID,
+  FieldType,
+  getFieldMatcher,
   isSystemOverrideWithRef,
+  type MatcherConfig,
+  stringToJsRegex,
   type SystemConfigOverrideRule,
   type GrafanaTheme2,
 } from '@grafana/data';
@@ -39,6 +46,14 @@ const HIDE_FROM_PROP_ID = 'custom.hideFrom';
 /** Per-mark pinned coordinates (registered via `addRelationsCustomConfig`). */
 const FIXED_X_PROP_ID = 'custom.fixedX';
 const FIXED_Y_PROP_ID = 'custom.fixedY';
+const FILTERABLE_PROP_ID = 'filterable';
+
+const NAME_MATCHER_IDS: ReadonlySet<string> = new Set([
+  FieldMatcherID.byName,
+  FieldMatcherID.byNames,
+  FieldMatcherID.byRegexp,
+  FieldMatcherID.byRegexpOrNames,
+]);
 
 /** System-override ref core uses for the legend visibility toggle. */
 const HIDE_SERIES_REF = 'hideSeriesFrom';
@@ -68,6 +83,15 @@ function isByNamesOptions(value: unknown): value is ByNamesOptions {
     return false;
   }
   return Array.isArray(value.names);
+}
+
+interface RegexpOrNamesOptions {
+  pattern?: string;
+  names?: string[];
+}
+
+function isRegexpOrNamesOptions(value: unknown): value is RegexpOrNamesOptions {
+  return typeof value === 'object' && value !== null;
 }
 
 /** The series name a `byName` override targets, or `undefined` for other matchers. */
@@ -175,6 +199,53 @@ export function getMarkPositionOverride(fieldConfig: FieldConfigSource, name: st
   // Both or neither: a node with one coordinate lays out at `[NaN, NaN]` under
   // `layout: 'none'` and takes every link touching it with it. See `resolveFixedPositions`.
   return x != null && y != null ? { x, y } : undefined;
+}
+
+/** Grafana logs a pattern that is not valid when it applies the overrides. Here it matches no name. */
+function toRegExp(pattern: unknown): RegExp | undefined {
+  try {
+    return typeof pattern === 'string' ? stringToJsRegex(pattern) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The matcher of a name rule. `getFieldMatcher` tests each name with the same regular expression, and one with the
+ * `g` or `y` flag starts where the last match ended. `search` always starts at index 0.
+ * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/search
+ */
+function getNameMatcher({ id, options }: MatcherConfig<unknown>): FieldMatcher {
+  if (id === FieldMatcherID.byRegexp) {
+    const regexp = toRegExp(options);
+    return ({ name }) => regexp !== undefined && name.search(regexp) >= 0;
+  }
+  if (id === FieldMatcherID.byRegexpOrNames && isRegexpOrNamesOptions(options)) {
+    const { pattern, names } = options;
+    const matchers = [
+      getNameMatcher({ id: FieldMatcherID.byRegexp, options: pattern }),
+      getFieldMatcher({ id: FieldMatcherID.byNames, options: { names } }),
+    ];
+    return (...args) => matchers.some((matches) => matches(...args));
+  }
+  return getFieldMatcher({ id, options });
+}
+
+export function getFilterableOverrideLookup(fieldConfig: FieldConfigSource): (name: string) => boolean | undefined {
+  const lastRuleFirst = fieldConfig.overrides
+    .filter(({ matcher }) => NAME_MATCHER_IDS.has(matcher.id) && (matcher.scope ?? 'series') === 'series')
+    .flatMap(({ matcher, properties }) =>
+      properties
+        .filter(({ id }) => id === FILTERABLE_PROP_ID)
+        .map(({ value }) => ({ matches: getNameMatcher(matcher), filterable: value === true }))
+    )
+    .reverse();
+
+  return (name) => {
+    const field: Field = { name, type: FieldType.number, config: {}, values: [] };
+    const frame: DataFrame = { fields: [field], length: 0 };
+    return lastRuleFirst.find(({ matches }) => matches(field, frame, [frame]))?.filterable;
+  };
 }
 
 /**

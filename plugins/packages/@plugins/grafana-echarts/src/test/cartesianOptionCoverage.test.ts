@@ -64,6 +64,10 @@ const BASELINES: Record<string, string[]> = {
   lineWidth: [PANEL[0], `${PANEL[1]} advanced options thickens the line (line width)`],
   fillOpacity: [PANEL[0], `${PANEL[1]} advanced options fills the area under the line (fill opacity)`],
   pointSize: [PANEL[0], `${PANEL[1]} advanced options enlarges the points (point size)`],
+  boxplotShowMean: [
+    PANEL[0],
+    `${PANEL[1]} boxplot draws the outliers as points and the mean of each box as a marker (Show mean)`,
+  ],
   bucketSize: [HISTOGRAM[0], `${HISTOGRAM[1]} draws the buckets of two fields over each other`],
   bucketCount: [HISTOGRAM[0], `${HISTOGRAM[1]} draws %s`],
   bucketOffset: [HISTOGRAM[0], `${HISTOGRAM[1]} draws %s`],
@@ -90,6 +94,10 @@ const BASELINES: Record<string, string[]> = {
   'annotations.multiLane': [
     OPTIONS[0],
     `${OPTIONS[1]} draws the markers of each frame in its own row, with no lines and no band`,
+  ],
+  'annotations.clustering': [
+    OPTIONS[0],
+    `${OPTIONS[1]} joins the two points that are near each other into one region marker`,
   ],
   'custom.seriesType': [CATEGORY[0], `${CATEGORY[1]} draws a line overlay over categorical bars`],
   'custom.stackSeries': [

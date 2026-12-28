@@ -1,5 +1,7 @@
 import { type PanelOptionsEditorBuilder } from '@grafana/data';
-import { HEATMAP_COLOR_STEPS_DEFAULT } from 'lib/echarts/options/constants';
+import { TooltipDisplayMode } from '@grafana/schema';
+import { HEATMAP_COLOR_STEPS_DEFAULT, HEATMAP_EXEMPLAR_COLOR_DEFAULT } from 'lib/echarts/options/constants';
+import { hasExemplars } from 'lib/grafana/exemplars';
 import { type PanelOptions } from 'types';
 import { ScaleEditor } from './ScaleEditor';
 
@@ -241,4 +243,43 @@ export function addCoreHeatmapOptions(builder: PanelOptionsEditorBuilder<PanelOp
       settings: { placeholder: 'None' },
       showIf: isBinned,
     });
+}
+
+const isSingleTooltip = (options: PanelOptions) =>
+  isBinned(options) && options.tooltip?.mode === TooltipDisplayMode.Single;
+
+export function addCoreHeatmapTooltipOptions(builder: PanelOptionsEditorBuilder<PanelOptions>) {
+  const category = builder.getItems().find(({ path }) => path === 'tooltip.mode')?.category;
+  builder
+    .addBooleanSwitch({
+      path: 'tooltip.yHistogram',
+      name: 'Show histogram (Y axis)',
+      description: 'Show a histogram of the Y buckets of the hovered column in the tooltip.',
+      defaultValue: false,
+      category,
+      showIf: isSingleTooltip,
+    })
+    .addBooleanSwitch({
+      path: 'tooltip.showColorScale',
+      name: 'Show color scale',
+      description: 'Show the color scale in the tooltip, with a marker at the hovered value.',
+      defaultValue: false,
+      category,
+      showIf: isSingleTooltip,
+    });
+}
+
+/**
+ * Register the core "Exemplars" option. As in core, the editor shows it when the data has exemplars.
+ * https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/heatmap/#exemplars
+ */
+export function addCoreHeatmapExemplarOptions(builder: PanelOptionsEditorBuilder<PanelOptions>) {
+  builder.addColorPicker({
+    path: 'exemplars.color',
+    name: 'Color',
+    description: 'The color of the exemplar markers.',
+    defaultValue: HEATMAP_EXEMPLAR_COLOR_DEFAULT,
+    category: ['Exemplars'],
+    showIf: (options, _data, annotations) => isBinned(options) && hasExemplars(annotations),
+  });
 }

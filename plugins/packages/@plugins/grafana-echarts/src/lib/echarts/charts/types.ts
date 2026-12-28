@@ -52,7 +52,9 @@ import {
   type MultiValueSeriesType,
   type SeriesType,
 } from 'editor/types';
+import { type BrushSelection } from 'lib/echarts/timeBrush';
 import {
+  type PointerTooltip,
   type SyncedTooltip,
   type TooltipFieldResolver,
   type TooltipSink,
@@ -159,12 +161,23 @@ export interface BaseOptionParts {
   /** Height in pixels that Grafana allocated to the ECharts plot. */
   plotHeight?: number;
   /**
+   * The width in pixels of the grid that the chart drew last, without its axes. ECharts calculates it in its
+   * layout, so the first build has none. Only for a family with `ChartModule.rebuildOnResize` and a grid.
+   */
+  gridWidth?: number;
+  /**
    * The first pixel of the chart that the plot shows. A chart that is higher than three panels draws only a window
    * of three panels around the rows in view (see `ChartModule.getViewport`). 0 for each other chart.
    */
   plotTop?: number;
   /** The frame that the user zoomed into, in a chart with `ChartModule.getViewport` (`useFlameGraphZoom`). */
   viewRoot?: string;
+  /**
+   * The time under the pointer, for a family whose tooltip has to find the
+   * hovered point itself. The theme river draws one graphic for a whole layer, so
+   * its item params carry the layer index but not the point within it.
+   */
+  tooltipPointerTime?: () => number | null;
 }
 
 /**
@@ -282,9 +295,10 @@ export type EChartBoxPlotSeriesOption = ComposeOption<BoxplotSeriesOption>;
 export type EChartEffectScatterSeriesOption = ComposeOption<EffectScatterSeriesOption>;
 
 // The line series is the annotation overlay (lib/echarts/options/annotations.ts), and the custom
-// series is the annotation markers (lib/echarts/options/annotationMarkers.ts).
+// series is the annotation markers (lib/echarts/options/annotationMarkers.ts). The scatter series is the
+// outliers and the means of a calculated boxplot (lib/echarts/converters/multiValueCartesian.ts).
 export type EChartMultiValueCartesianSeriesOption = ComposeOption<
-  CandlestickSeriesOption | BoxplotSeriesOption | LineSeriesOption | CustomSeriesOption
+  CandlestickSeriesOption | BoxplotSeriesOption | LineSeriesOption | CustomSeriesOption | ScatterSeriesOption
 >;
 export type EChartCartesianSeriesOption = ComposeOption<
   // The custom series is the annotation markers (lib/echarts/options/annotationMarkers.ts).
@@ -450,6 +464,7 @@ export interface ChartModule {
 
   /**
    * True when `buildOption` calculates its layout in pixels from the plot size. A panel resize then builds the option again.
+   * A chart with a grid also builds the option again when a draw changes the grid width (`BaseOptionParts.gridWidth`).
    * A function decides for each render, like `singleTooltipOnly`.
    */
   rebuildOnResize?: boolean | ((ctx: ChartContext) => boolean);
@@ -573,10 +588,12 @@ export interface ChartModule {
 
   /**
    * The tooltip at the time of another panel, for the shared crosshair and shared tooltip of the dashboard (see
-   * `useCursorSync`). It has the All rows, also when the panel tooltip is Single, as core. With `undefined`, the
-   * panel does not take part: it publishes no time and draws no line.
+   * `useCursorSync`). It has the All rows, also when the panel tooltip is Single, as core. With `undefined`, a panel
+   * with a time axis shows only the crosshair.
    */
   getSyncedTooltip?(ctx: ChartContext): SyncedTooltip | undefined;
+
+  getPointerTooltip?(ctx: ChartContext): PointerTooltip | undefined;
 
   /**
    * The family has no meaningful "All" tooltip, so a persisted
@@ -608,6 +625,7 @@ export interface ChartModule {
    * never resolves to a time range.
    */
   disableTimeBrush?: boolean;
+  getBrushSelection?(ctx: ChartContext): BrushSelection;
   /**
    * The legend lists states, not series, so a click must not hide anything. The
    * panel renders `VizLegend` as `readonly`, as core's state timeline does.

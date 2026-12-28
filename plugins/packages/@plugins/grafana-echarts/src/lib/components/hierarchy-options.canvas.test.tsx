@@ -19,10 +19,19 @@ const table = () =>
     ],
   });
 
-const renderOptions = async (seriesType: 'treemap' | 'sunburst', options: Partial<PanelOptions>) => {
+const smallNodes = () =>
+  toDataFrame({
+    fields: [
+      { name: 'namespace', type: FieldType.string, values: ['prod', 'prod', 'dev', 'staging', 'staging'] },
+      { name: 'service', type: FieldType.string, values: ['api', 'db', 'api', 'api', 'web'] },
+      { name: 'requests', type: FieldType.number, values: [900, 400, 120, 60, 20], config: { unit: 'reqps' } },
+    ],
+  });
+
+const renderOptions = async (seriesType: 'treemap' | 'sunburst', options: Partial<PanelOptions>, frame = table()) => {
   const { container } = render(
     getComponent(
-      [table()],
+      [frame],
       seriesType,
       { zLevel: { series: SERIES_ZLEVEL }, animation: { enabled: false }, ...options },
       undefined,
@@ -55,6 +64,15 @@ describe('hierarchy option canvas renders', () => {
       const { defaultEvents, seriesEvents } = await renderOptions(seriesType, { sort: SortOrder.Ascending });
       expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
     });
+  });
+
+  it.each(['treemap', 'sunburst'] as const)('%s Labels: small nodes', async (seriesType) => {
+    const { defaultEvents, seriesEvents } = await renderOptions(
+      seriesType,
+      { displayLabels: ['name', 'value', 'percent'] },
+      smallNodes()
+    );
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
 
   it('treemap Levels shown: 1 shows the top level only', async () => {
