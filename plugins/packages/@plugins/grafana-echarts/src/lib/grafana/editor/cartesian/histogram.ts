@@ -67,6 +67,7 @@ export const PATHS_HIDDEN_IN_HISTOGRAM = [
   'transform',
   'lineStyle',
   'spanNulls',
+  'insertNulls',
   'fillBelowTo',
   'lineInterpolation',
   'barAlignment',

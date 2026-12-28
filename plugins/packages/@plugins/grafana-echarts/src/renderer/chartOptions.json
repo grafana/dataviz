@@ -1863,13 +1863,6 @@
         "core": { "root": "fieldConfig", "path": "custom.axisSoftMax" }
       },
       {
-        "path": "custom.insertNulls",
-        "description": "Show a gap where the time between values is more than the threshold. Applies to line series.",
-        "tier": "default",
-        "default": false,
-        "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] }
-      },
-      {
         "path": "custom.stacking",
         "description": "Histogram: Stack series",
         "tier": "default",
