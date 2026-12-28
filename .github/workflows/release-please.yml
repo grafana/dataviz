@@ -63,7 +63,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.table.outputs.tag }}
-        run: gh workflow run npm-publish.yml --ref main -f "tag=$TAG"
+        run: gh workflow run npm-publish.yml --ref main -f package=@grafana/table -f "tag=$TAG"
 
   release-please:
     name: Release PRs and releases

@@ -282,8 +282,25 @@ If dispatch or publication fails, check npm first. If the version is still unpub
 gh workflow run npm-publish.yml --repo grafana/dataviz --ref main -f tag=grafana-table/v0.1.1
 ```
 
-An empty tag publishes the version on main directly. Reserve this for a manual version bump without a release tag.
-npm rejects a version it already has.
+An empty tag selects the version on main. Reserve live runs without a tag for manual version bumps.
+If npm already has the version, verify the registry artifact and provenance before taking any further action.
+A correction requires a new version.
+
+To preview the package on main, run:
+
+```bash
+gh workflow run npm-publish.yml --repo grafana/dataviz --ref main -f package=@grafana/table -f dry_run=true
+```
+
+Add the same tag input as above to preview a release. The dry run builds and validates the tarball,
+then invokes npm offline with an empty cache so it also works for published versions. It cannot verify
+OIDC permissions, version availability or provenance. Without `dry_run=true` the workflow publishes.
+
+To onboard a package, configure its trusted publisher as below. Add the package to the choice list in
+`npm-publish.yml` and the allowlist in `.github/scripts/npm-release.sh`. Define the release tag prefix,
+workspace, package directory and required files. Adapt the build and version lookup for generated
+packages. Test the packed artifact and run a preview before enabling release dispatch. Pass both
+`package` and `tag` from Release Please. Table remains the default for existing dispatches.
 
 **There is no npm token.** The job logs in with its GitHub OIDC token
 ([npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers)). npm accepts the token because the
