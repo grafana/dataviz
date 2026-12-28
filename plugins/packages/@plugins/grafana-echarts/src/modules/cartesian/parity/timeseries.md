@@ -79,7 +79,8 @@ across the new null row, as in core. Dashboard:
 
 Show thresholds follows core `UPlotThresholds`. The chart draws the steps one time for each y axis
 (`attachThresholdMarks`). The steps are those of the first field of the axis that has a Show thresholds style and
-steps (`findThresholdField`). The lines are 2 px wide, the dashes are 10 px, and the area alpha is 0.15.
+steps (`findThresholdField`). The lines are 2 px wide, the dashes are 10 px, and the area alpha is 0.15. The lines
+and bands are below the series, so a tall bar hides them.
 
 A percentage step is a part of a range: `min + (percent / 100) * (max - min)` (`getThresholdPercentRange`, as core
 `getGradientRange`). Each end of the range is the Min or Max option, then the soft limit, then the smallest or
@@ -88,9 +89,7 @@ and a soft max of 200, it is at 100.
 
 The differences from core: with stacked series, core uses the stack totals for the range, and the chart uses the
 field values. When all the values are equal, core uses the range of the y scale, and the chart puts each step at
-that value. Core draws an opaque line color with an alpha of 0.7, and the chart draws it opaque. Core draws the
-lines and bands below the series. The chart draws them below a line series, as core, and above the bars: a line
-goes across a tall bar, and a band tints the bar color.
+that value. Core draws an opaque line color with an alpha of 0.7, and the chart draws it opaque.
 
 The schema value `series` draws nothing in the chart and in core, because core has no option and no renderer for
 it.

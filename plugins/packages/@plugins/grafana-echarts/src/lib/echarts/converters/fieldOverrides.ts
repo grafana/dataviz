@@ -154,7 +154,8 @@ export function resolveFieldStyleOptions(field: Field, options: PanelOptions): P
     ...(barWidth !== undefined ? { barWidth } : {}),
     ...(showValues !== undefined ? { showValues: showValues ? ('always' as const) : ('never' as const) } : {}),
     ...(lineWidth !== undefined ? { lineWidth } : {}),
-    ...(fillOpacity !== undefined ? { fillOpacity } : {}),
+    // Core Time series has one Fill opacity for lines and bars.
+    ...(fillOpacity !== undefined ? { fillOpacity, barFillOpacity: fillOpacity } : {}),
     ...(pointSize !== undefined ? { pointSize } : {}),
     ...(showPoints !== undefined ? { performance: { ...options.performance, showPoints } } : {}),
   };

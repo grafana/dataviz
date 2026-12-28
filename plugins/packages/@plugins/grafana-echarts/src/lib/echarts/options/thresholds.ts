@@ -55,6 +55,9 @@ function buildMarkLine(steps: ThresholdMark[], dashed: boolean, horizontal: bool
     silent: true,
     symbol: 'none',
     label: { show: false },
+    // Below the series, as core. The default z (5) is above them.
+    // https://echarts.apache.org/en/option.html#series-bar.markLine.z
+    z: 1,
     data: steps
       .filter((step) => Number.isFinite(step.value))
       .map((step) => ({
