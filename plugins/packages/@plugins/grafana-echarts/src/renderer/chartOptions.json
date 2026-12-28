@@ -1810,25 +1810,6 @@
     ],
     "fieldConfig": [
       {
-        "path": "custom.seriesType",
-        "description": "Sets series renderer (bar, line, scatter)",
-        "tier": "default",
-        "default": "Auto",
-        "schema": { "enum": ["Auto", "line", "bar", "scatter", "effectScatter"] }
-      },
-      {
-        "path": "custom.stackSeries",
-        "description": "Stack this field with the other stacked series of its type: bar, or line on a time axis.",
-        "tier": "default",
-        "schema": { "type": "boolean" }
-      },
-      {
-        "path": "custom.stackGroup",
-        "description": "Stack this field only with the stacked fields of the same group. Empty is the group A.",
-        "tier": "default",
-        "schema": { "type": "string" }
-      },
-      {
         "path": "custom.axisPlacement",
         "description": "Axis: Placement",
         "tier": "default",
@@ -1875,34 +1856,6 @@
         "core": { "root": "fieldConfig", "path": "custom.axisBorderShow" }
       },
       {
-        "path": "custom.scaleDistribution",
-        "description": "Axis: Scale",
-        "tier": "default",
-        "default": { "type": "linear" },
-        "schema": {
-          "type": "object",
-          "properties": { "type": { "enum": ["linear", "log"] }, "log": { "enum": [2, 10] } },
-          "required": ["type"],
-          "additionalProperties": false
-        },
-        "core": { "root": "fieldConfig", "path": "custom.scaleDistribution" }
-      },
-      {
-        "path": "custom.axisCenteredZero",
-        "description": "Axis: Centered zero",
-        "tier": "default",
-        "default": false,
-        "schema": { "type": "boolean" },
-        "core": { "root": "fieldConfig", "path": "custom.axisCenteredZero" }
-      },
-      {
-        "path": "custom.axisSoftMin",
-        "description": "Axis: Soft min",
-        "tier": "default",
-        "schema": { "type": "number" },
-        "core": { "root": "fieldConfig", "path": "custom.axisSoftMin" }
-      },
-      {
         "path": "custom.axisSoftMax",
         "description": "Axis: Soft max",
         "tier": "default",
@@ -1910,57 +1863,11 @@
         "core": { "root": "fieldConfig", "path": "custom.axisSoftMax" }
       },
       {
-        "path": "custom.transform",
-        "description": "Graph styles: Transform",
-        "tier": "default",
-        "schema": { "enum": ["constant", "negative-Y"] }
-      },
-      {
-        "path": "custom.lineStyle",
-        "description": "Draw the line solid, dashed or dotted. Applies to line series.",
-        "tier": "default",
-        "schema": {
-          "type": "object",
-          "properties": {
-            "fill": { "enum": ["solid", "dash", "dot"] },
-            "dash": { "type": "array", "items": { "type": "number" } }
-          },
-          "additionalProperties": false
-        }
-      },
-      {
-        "path": "custom.spanNulls",
-        "description": "Draw the line across null values. Applies to line series.",
-        "tier": "default",
-        "default": false,
-        "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] }
-      },
-      {
         "path": "custom.insertNulls",
         "description": "Show a gap where the time between values is more than the threshold. Applies to line series.",
         "tier": "default",
         "default": false,
         "schema": { "anyOf": [{ "type": "boolean" }, { "type": "number", "minimum": 0 }] }
-      },
-      {
-        "path": "custom.fillBelowTo",
-        "description": "Fill the area between this series and another series. Applies to line series on a time axis.",
-        "tier": "default",
-        "schema": { "type": "string" }
-      },
-      {
-        "path": "custom.lineInterpolation",
-        "description": "The shape of the line between two points: linear, smooth, step before or step after.",
-        "tier": "default",
-        "default": "linear",
-        "schema": { "enum": ["linear", "smooth", "stepBefore", "stepAfter"] }
-      },
-      {
-        "path": "custom.barAlignment",
-        "description": "The position of a bar on a time axis: before, at the center of, or after its time.",
-        "tier": "default",
-        "default": 0,
-        "schema": { "enum": [-1, 0, 1] }
       },
       {
         "path": "custom.stacking",
@@ -1993,30 +1900,6 @@
         "tier": "default",
         "schema": { "enum": ["none", "opacity", "hue", "scheme"] },
         "core": { "root": "fieldConfig", "path": "custom.gradientMode" }
-      },
-      {
-        "path": "custom.pointSize",
-        "description": "Empty uses the panel option.",
-        "tier": "default",
-        "schema": { "type": "integer", "minimum": 0, "maximum": 40 }
-      },
-      {
-        "path": "custom.showPoints",
-        "description": "Empty uses the panel option.",
-        "tier": "default",
-        "schema": { "enum": ["auto", "always", "never"] }
-      },
-      {
-        "path": "custom.barWidthFactor",
-        "description": "The bar width of a bar series, as a part of the band (1 is the full band). Empty uses the panel option.",
-        "tier": "default",
-        "schema": { "type": "number", "minimum": 0.05, "maximum": 1 }
-      },
-      {
-        "path": "custom.showValues",
-        "description": "On labels each point or bar of the field. Off draws no labels. The panel option sets the default.",
-        "tier": "default",
-        "schema": { "type": "boolean" }
       },
       {
         "path": "custom.hideFrom",
@@ -2232,13 +2115,6 @@
           "required": ["mode", "steps"],
           "additionalProperties": false
         }
-      },
-      {
-        "path": "custom.thresholdsStyle.mode",
-        "description": "Thresholds: Show thresholds",
-        "tier": "default",
-        "default": "off",
-        "schema": { "enum": ["off", "line", "dashed", "area", "line+area", "dashed+area"] }
       }
     ]
   },

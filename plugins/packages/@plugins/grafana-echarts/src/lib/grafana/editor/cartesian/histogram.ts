@@ -57,7 +57,7 @@ export function addCartesianHistogramOptions(builder: PanelOptionsEditorBuilder<
  * Transform, Fill below to and the stacking of the other modes. The histogram reads the Stacking of
  * `addCartesianHistogramFieldConfig`, not `stackSeries` and `stackGroup`.
  */
-const PATHS_HIDDEN_IN_HISTOGRAM = [
+export const PATHS_HIDDEN_IN_HISTOGRAM = [
   'scaleDistribution',
   'axisCenteredZero',
   'axisSoftMin',
