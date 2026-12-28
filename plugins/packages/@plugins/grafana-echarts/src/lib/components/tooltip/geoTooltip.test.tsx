@@ -106,6 +106,33 @@ describe('Geo marker tooltip', () => {
     expect(tooltipText()).toBe('HeatnameBerlinlat52.5lon13.4value90%');
   });
 
+  it('heatmap layer: a point after a point with no hover area shows its own row', async () => {
+    const frame = citiesFrame();
+    // Berlin has the lowest value, so its weight is 0 and it has no hover target.
+    frame.fields[3].values = [70, 90];
+    const config = { weight: { field: 'value', min: 0, max: 1 } };
+    const { chart, berlin } = await renderGeoPanel(frame, geoOptions('details', { type: 'heatmap', config }));
+    await dispatch(chart, 'mousemove', ...berlin);
+    expect(tooltipText()).toBe('');
+
+    await dispatch(chart, 'mousemove', ...markerPixel(chart, [2.3522, 48.8566]));
+    expect(tooltipText()).toContain('nameParis');
+  });
+
+  it('heatmap layer over a markers layer: the marker keeps its tooltip, and the area around it shows the heatmap', async () => {
+    const options = {
+      ...geoOptions('details'),
+      layers: [markersLayer({ name: 'Marks' }), markersLayer({ type: 'heatmap', name: 'Heat', config: {} })],
+    } as unknown as Partial<PanelOptions>;
+    const { chart, berlin } = await renderGeoPanel(citiesFrame(), options);
+    await dispatch(chart, 'mousemove', ...berlin);
+    expect(tooltipText()).toContain('MarksnameBerlin');
+
+    // The default marker radius is 5 px. The hover area of the default heatmap point is 11.9 px.
+    await dispatch(chart, 'mousemove', berlin[0] + 9, berlin[1]);
+    expect(tooltipText()).toContain('HeatnameBerlin');
+  });
+
   it('heatmap layer: tooltip false shows no tooltip on hover or click', async () => {
     const { chart, berlin } = await renderGeoPanel(citiesFrame(), heatmap(false));
     await dispatch(chart, 'mousemove', ...berlin);

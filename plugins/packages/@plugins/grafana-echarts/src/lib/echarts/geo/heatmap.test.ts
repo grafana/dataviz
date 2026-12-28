@@ -50,10 +50,10 @@ describe('buildHeatmapHoverSeries', () => {
   };
 
   it('has one target for each point with a hover area, of the size of that area', () => {
-    const series = buildHeatmapHoverSeries(layer, 4, { theme: geoTheme });
+    const series = buildHeatmapHoverSeries(layer, { theme: geoTheme });
 
     expect(series.data).toEqual([{ value: [2, 2], symbolSize: getHeatmapHitRadius(layer, 1) * 2 }]);
     // The targets are not drawn.
-    expect(series).toMatchObject({ z: 4, itemStyle: { opacity: 0 }, emphasis: { disabled: true } });
+    expect(series).toMatchObject({ itemStyle: { opacity: 0 }, emphasis: { disabled: true } });
   });
 });

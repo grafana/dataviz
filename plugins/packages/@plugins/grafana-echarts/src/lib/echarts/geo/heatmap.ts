@@ -23,20 +23,23 @@ export function getHeatmapHitRadius(layer: Pick<GeoHeatmap, 'radius' | 'blur'>, 
   return Math.max(0, (layer.radius + layer.blur) * (1 - edge / slope));
 }
 
+// Below the marker series of every layer (`TEXT_Z` in `markers.ts`), so a marker below a heatmap keeps its tooltip.
+const HOVER_Z = 1;
+
 /**
  * The hover targets of a heatmap layer with a tooltip. An ECharts heatmap on `geo` does not react to the mouse, so
  * a scatter series gives one circle for each point that core finds below the pointer (`getHeatmapHitRadius`). The
  * opacity 0 keeps the circles out of the canvas; zrender still finds them below the pointer.
  * https://echarts.apache.org/en/option.html#series-scatter.itemStyle.opacity
  */
-export function buildHeatmapHoverSeries(layer: GeoHeatmap, z: number, ctx: GeoTooltipContext): ScatterSeriesOption {
+export function buildHeatmapHoverSeries(layer: GeoHeatmap, ctx: GeoTooltipContext): ScatterSeriesOption {
   const targets = layer.points
     .map((point) => ({ point, radius: getHeatmapHitRadius(layer, point.weight) }))
     .filter((target) => target.radius > 0);
   return {
     type: 'scatter',
     coordinateSystem: 'geo',
-    z,
+    z: HOVER_Z,
     emphasis: { disabled: true },
     itemStyle: { opacity: 0 },
     tooltip: geoMarkerTooltip(

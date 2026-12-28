@@ -201,7 +201,7 @@ export function buildGeoOption(input: GeoMarkersInput): EChartGeoOption {
     series.push(layer.series);
     visualMap.push(layer.visualMap);
     if (heatmap.tooltip) {
-      series.push(buildHeatmapHoverSeries(heatmap, layerZ(heatmap.layerIndex), input.tooltip));
+      series.push(buildHeatmapHoverSeries(heatmap, input.tooltip));
     }
   }
   for (const route of input.routes) {
