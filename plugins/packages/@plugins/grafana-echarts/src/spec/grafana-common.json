@@ -231,7 +231,7 @@
                     "to": { "type": ["number", "null"] },
                     "result": { "$ref": "#/$defs/mappingResult" }
                   },
-                  "required": ["from", "to", "result"],
+                  "required": ["result"],
                   "additionalProperties": false
                 }
               }

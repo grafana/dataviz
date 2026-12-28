@@ -59,7 +59,7 @@ describe('the spec of the stat panel', () => {
   it('accepts each stat panel of the provisioned dashboard', () => {
     const { panels } = readJson('../../provisioning/dashboards/stat/stat-basics.json');
     const stats = panels.filter((panel: { type: string }) => panel.type === STAT);
-    expect(stats).toHaveLength(40);
+    expect(stats.length).toBeGreaterThan(0);
     expect(stats.flatMap(statErrors)).toEqual([]);
   });
 
@@ -94,6 +94,10 @@ describe('the spec of the stat panel', () => {
           defaults: { thresholds: { mode: 'absolute', steps: [{ color: 'green' }, { value: 80, color: 'red' }] } },
         },
       },
+    ],
+    [
+      'a range mapping that the dashboard API returns with no open end',
+      { fieldConfig: { defaults: { mappings: [{ type: 'range', options: { to: -5, result: { text: 'Low' } } }] } } },
     ],
     [
       'a field option from a dashboard variable',

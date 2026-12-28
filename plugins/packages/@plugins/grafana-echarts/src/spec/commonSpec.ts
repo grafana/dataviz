@@ -34,9 +34,10 @@ const mappingResult: ValueSchema = { $ref: '#/$defs/mappingResult' };
 /** The `options` of each type of value mapping. */
 const MAPPING_OPTIONS: Record<MappingType, ValueSchema> = {
   [MappingType.ValueToText]: { type: 'object', additionalProperties: mappingResult },
+  // `from` and `to` are not required: the dashboard API leaves out the `null` of an open end.
   [MappingType.RangeToText]: objectOf<RangeMapOptions>(
     { from: numberOrNull, to: numberOrNull, result: mappingResult },
-    ['from', 'to', 'result']
+    ['result']
   ),
   [MappingType.RegexToText]: objectOf<RegexMapOptions>({ pattern: string, result: mappingResult }, [
     'pattern',
