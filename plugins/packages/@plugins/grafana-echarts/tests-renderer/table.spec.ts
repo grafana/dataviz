@@ -41,12 +41,9 @@ const problems = async (page: Page) => {
     .map((m) => String(m.blocked ?? m.message));
 };
 
-test('with no localStorage shim, the module of TableNG does not load', async ({ page }) => {
-  // `draw` waits for `idle`, which does not come: the App script stops at the `SecurityError`.
-  await expect(drawTable(page, {}, { storageShim: false })).rejects.toThrow();
-  expect((await readMessages(page)).filter((m) => m.type === 'error')).toEqual([
-    { type: 'error', message: expect.stringContaining("SecurityError: Failed to read the 'localStorage' property") },
-  ]);
+test('TableNG loads without a localStorage shim', async ({ page }) => {
+  await drawTable(page, {}, { storageShim: false });
+  expect((await readMessages(page)).filter((m) => m.type === 'error')).toEqual([]);
 });
 
 test('1000 rows of mixed types draw with no request, no CSP report and no error', async ({ page }) => {

@@ -603,7 +603,7 @@ describe('EChartsTooltip', () => {
         const row = screen.getByText(time).parentElement!.parentElement!;
         expect(within(row).getByText(title).closest('a')).toHaveAttribute('href', href);
       }
-      expect(screen.getAllByRole('link')).toHaveLength(2);
+      expect(screen.getAllByRole('menuitem')).toHaveLength(2);
     });
 
     // The header of a cluster has a z-index, for its shadow over the list. jsdom has no layout, so the
@@ -727,8 +727,10 @@ describe('EChartsTooltip', () => {
       fonts.push(getComputedStyle(node).fontFamily);
     }
     expect(fonts.find((font) => font !== '')).toContain('Roboto Mono');
-    // `Tag` colors each tag by its name (`getTagColorsFromName`).
-    const colors = ['release', 'api'].map((tag) => getComputedStyle(screen.getByText(tag).closest('span')!).background);
+    // `Tag` colors each tag by its name.
+    const colors = ['release', 'api'].map((tag) =>
+      getComputedStyle(screen.getByText(tag).closest('span')!).getPropertyValue('--tag-background')
+    );
     expect(colors[0]).not.toBe('');
     expect(colors[0]).not.toBe(colors[1]);
   });

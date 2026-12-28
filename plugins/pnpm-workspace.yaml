@@ -35,3 +35,6 @@ patchedDependencies:
   # patch. pnpm only reads patchedDependencies from the workspace root, so the
   # path is relative to this file, not to the package.
   jest-canvas-mock@2.5.2: packages/@plugins/grafana-echarts/patches/jest-canvas-mock@2.5.2.patch
+  # zrender 6.1.0 caches text widths in a plain object, so a label such as `__proto__` changes `Object.prototype`.
+  # Remove with the upgrade to a release that has https://github.com/ecomfe/zrender/pull/1190
+  zrender@6.1.0: packages/@plugins/grafana-echarts/patches/zrender@6.1.0.patch

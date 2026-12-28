@@ -2,7 +2,7 @@
 
 This file records if `TableNG` of `@grafana/table` can draw in the sandbox of the Renderer ([issue 266](https://github.com/grafana/dataviz/issues/266)). The sandbox is `<iframe sandbox="allow-scripts">` with the default content security policy of MCP Apps and no network. [renderer.md](renderer.md#tests) describes it.
 
-The result with `@grafana/ui` 13.3.2: the table draws and its interactions work, if the App does three things first and its build replaces the Monaco code editor. The result with `@grafana/ui` 13.4.0: the App build fails, so the table cannot draw.
+With Grafana 13.4.1, the table draws and its interactions work without a localStorage shim. The App still needs the icons and bundling setup below.
 
 ## The check
 
@@ -20,8 +20,7 @@ If a result in this file changes, the test fails. Then change the test and this 
 ## Versions
 
 - `@grafana/table` is the workspace package. It exports `TableNG` of `@grafana/ui/unstable`.
-- `@grafana/ui` and `@grafana/data` are 13.3.2, the version that the workspace pins.
-- The issue asks for a comparison with Grafana 13.4. The test does not hold this result, because the workspace does not pin 13.4. It comes from one build on 2026-12-11, with a temporary pnpm override of `@grafana/ui`, `@grafana/data`, `@grafana/schema`, `@grafana/i18n` and `@grafana/e2e-selectors` to 13.4.0. See Blockers.
+- `@grafana/ui` and `@grafana/data` are 13.4.1, the version that the workspace pins.
 
 ## What works
 
@@ -44,8 +43,7 @@ Each line is an assertion of the test, but the `@grafana/runtime` line and the M
 
 ## What the App must do
 
-1. **Replace `localStorage` before the peers load.** The module of `TableNG` imports the sparkline cell, and `components/uPlot/utils` of `@grafana/ui` calls `createLogger` when it loads. `createLogger` reads `window.localStorage` through `store` of `@grafana/data`. In the sandbox this read throws a `SecurityError`, so the App script stops and nothing draws. `scripts/renderer-harness/storageShim.mjs` shows the workaround: a `localStorage` property on `window` that keeps nothing. The Renderer cannot do this, because the peers load before the Renderer. `renderer.112` makes this step a rule for the App, and `delivery.40` checks it.
-2. **Fill the icon cache with the icons of the table.** With no icon, a button that has only an icon has no size, so a person cannot click it. These icons are not in `src/renderer/iconList.json` today:
+1. **Fill the icon cache with the icons of the table.** With no icon, a button that has only an icon has no size, so a person cannot click it. These icons are not in `src/renderer/iconList.json` today:
    - `unicons/arrow-down` and `unicons/arrow-up`: the sort direction.
    - `unicons/ellipsis-v`: the page list.
    - `unicons/eye`: the Inspect value button of a cell.
@@ -54,8 +52,8 @@ Each line is an assertion of the test, but the `@grafana/runtime` line and the M
 
    The table also uses `angle-down`, `angle-left`, `angle-right`, `copy`, `search` and `times`, which are in the list. The test found the icons of its states only. The header menu, the columns sidebar and the cell types that it does not draw can need more.
 
-3. **Bundle `@grafana/ui/unstable` and its lazy imports into the one file.** The App build must resolve `ol/format/WKT` and `prismjs/components/prism-json`, which the `.mjs` files of `@grafana/ui` import with no file extension. webpack needs `resolve.fullySpecified: false` for `.mjs` files (`webpack.renderer-harness.config.ts`). The App of mcp-grafana uses Vite: this check did not build with Vite.
-4. **Replace the Monaco code editor in the build.** `TableNG` imports the cell inspector, and the cell inspector imports `components/Monaco/CodeEditor` of `@grafana/ui`. In the sandbox, Monaco asks for its icon font (a `.ttf` file), which `default-src 'none'` blocks, and it throws two `Unexpected usage` errors, because it cannot start its worker. In a build with one file, Monaco is also 3.5 MB. `webpack.renderer-harness.config.ts` shows the workaround ([issue 831](https://github.com/grafana/dataviz/issues/831)):
+2. **Bundle `@grafana/ui/unstable` and its lazy imports into the one file.** The App build must resolve `ol/format/WKT` and `prismjs/components/prism-json`, which the `.mjs` files of `@grafana/ui` import with no file extension. webpack needs `resolve.fullySpecified: false` for `.mjs` files (`webpack.renderer-harness.config.ts`). The App of mcp-grafana uses Vite: this check did not build with Vite.
+3. **Replace the Monaco code editor in the build.** `TableNG` imports the cell inspector, and the cell inspector imports `components/Monaco/CodeEditor` of `@grafana/ui`. In the sandbox, Monaco asks for its icon font (a `.ttf` file), which `default-src 'none'` blocks, and it throws two `Unexpected usage` errors, because it cannot start its worker. In a build with one file, Monaco is also 3.5 MB. `webpack.renderer-harness.config.ts` shows the workaround ([issue 831](https://github.com/grafana/dataviz/issues/831)):
    - It replaces `components/Monaco/CodeEditor` with `scripts/renderer-harness/codeEditor.mjs`, which shows the value in a `<pre>` element. The Code editor tab of the inspector then has no line numbers and no colors.
 
    With the replacement, the minified test App of the table is 2.7 MB. Without it, it is 6.2 MB. This step stays until `@grafana/table` has no Monaco import ([issue 831](https://github.com/grafana/dataviz/issues/831)).
@@ -68,7 +66,6 @@ Each line is an assertion of the test, but the `@grafana/runtime` line and the M
 
 ## Not checked
 
-- A draw with Grafana 13.4, because the build fails (see Blockers).
 - The Copy to Clipboard button of the inspector. The sandbox can block the clipboard.
 - The cell types that the frame of the test does not have: sparkline, gauge, image, geo, markdown, pill, data links and actions.
 - Nested frames, the footer, the header menu and the columns sidebar.
