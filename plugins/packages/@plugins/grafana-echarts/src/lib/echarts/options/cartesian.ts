@@ -456,6 +456,8 @@ export function buildCartesianSeries(
             animation: false,
             // A mark line has its own layer option. The default is layer 0, not the layer of the series.
             zlevel,
+            // The threshold lines of the same mark line are below the series, and this line is a series.
+            z: 5,
             data: [
               {
                 ...constantLine,

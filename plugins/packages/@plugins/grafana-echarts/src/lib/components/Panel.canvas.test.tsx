@@ -163,6 +163,26 @@ describe('Panel canvas renders', () => {
           height,
         });
       });
+
+      // No series layer, as in a panel, so the snapshot records the order of the bars and the marks.
+      it('draws lines and filled regions below opaque bars', async () => {
+        const opaque = { ...frame.fields[1].config, custom: { ...frame.fields[1].config.custom, fillOpacity: 100 } };
+        const bars = toDataFrame({ fields: [frame.fields[0], { ...frame.fields[1], config: opaque }] });
+        const { container } = render(
+          getComponent([bars], 'bar', {
+            zLevel: { axis: AXIS_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getSeriesCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot(seriesEvents, {
+          width,
+          height,
+        });
+      });
     });
 
     describe('candlestick', () => {

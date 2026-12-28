@@ -1,6 +1,8 @@
 import {
   createTheme,
   type DataFrame,
+  type FieldColor,
+  FieldColorModeId,
   FieldType,
   getDefaultTimeRange,
   ThresholdsMode,
@@ -305,7 +307,7 @@ describe('cartesian: Transform Constant', () => {
     const [series] = build(context([frame], { zLevel: { series: 3 } } as Partial<PanelOptions>, 'line'))
       .series as Array<{ markLine: { zlevel: number; animation: boolean; data: Array<{ yAxis: number }> } }>;
     expect(series.markLine.data.map((line) => line.yAxis)).toEqual([40, 100]);
-    expect(series.markLine).toMatchObject({ zlevel: 3, animation: false });
+    expect(series.markLine).toMatchObject({ zlevel: 3, z: 5, animation: false });
   });
 });
 
@@ -408,6 +410,65 @@ describe('cartesian: Show thresholds', () => {
     expect(
       lines(toDataFrame({ fields: [category, { name: 'A', type: FieldType.number, values: [10, 95], config }] }))
     ).toEqual([[-52.5, -27]]);
+  });
+
+  it('draws the threshold lines below the bars', () => {
+    const config = thresholdConfig(ThresholdsMode.Absolute, [40]);
+    const frame = toDataFrame({ fields: [category, { name: 'A', type: FieldType.number, values: [30, 90], config }] });
+    const [series] = build(context([frame])).series as Array<{ markLine: { z: number } }>;
+    expect(series.markLine.z).toBe(1);
+  });
+
+  it('draws the threshold lines below the bars and the Constant line above them', () => {
+    const constant = thresholdConfig(ThresholdsMode.Absolute, [40], {
+      seriesType: 'line',
+      transform: GraphTransform.Constant,
+    });
+    const frame = toDataFrame({
+      fields: [
+        category,
+        { name: 'A', type: FieldType.number, values: [50, 50], config: constant },
+        { name: 'B', type: FieldType.number, values: [30, 90] },
+      ],
+    });
+    const series = build(context([frame])).series as Array<{
+      markLine?: { z: number; data: Array<{ yAxis: number }> };
+    }>;
+    expect(series.map(({ markLine }) => [markLine?.z, markLine?.data.map((line) => line.yAxis)])).toEqual([
+      [5, [50]],
+      [1, [40]],
+    ]);
+  });
+});
+
+describe('cartesian: field Fill opacity of a bar', () => {
+  const frame = (color: FieldColor) =>
+    toDataFrame({
+      fields: [
+        { name: 'category', type: FieldType.string, values: ['a', 'b'] },
+        {
+          name: 'A',
+          type: FieldType.number,
+          values: [1, 2],
+          config: { color, custom: { fillOpacity: 100 } },
+        },
+      ],
+    });
+
+  it('fills the bar at the Fill opacity of the field, as core Time series', () => {
+    const fixed = frame({ mode: FieldColorModeId.Fixed, fixedColor: '#5794F2' });
+    const [series] = build(context([fixed], { barFillOpacity: 80 })).series as Array<{
+      itemStyle: { color: string };
+    }>;
+    expect(series.itemStyle.color).toBe('#5794F2ff');
+  });
+
+  it('fills a bar with its own color at the Fill opacity of the field', () => {
+    const byValue = frame({ mode: FieldColorModeId.Thresholds });
+    const [series] = build(context([byValue], { barFillOpacity: 80 })).series as Array<{
+      data: Array<{ itemStyle: { color: string } }>;
+    }>;
+    expect(series.data[0].itemStyle.color).toBe('#808080ff');
   });
 });
 

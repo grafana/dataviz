@@ -23,7 +23,7 @@ describe('heatmapPanelChangeHandler', () => {
     });
     expect(options).toEqual({
       cellGap: 0,
-      yAxis: { unit: 's' },
+      yAxis: { unit: 's', axisPlacement: 'left' },
       color: { mode: 'scheme', steps: 64 },
       exemplars: { color: 'rgba(255,0,255,0.7)' },
       heatmapColorScheme: 'Turbo',
@@ -66,9 +66,9 @@ const KEY_CASES: Record<string, [core: Options, echarts: Options | typeof SAME]>
   cellGap: [{ cellGap: 4 }, SAME],
   filterValues: [{ filterValues: { le: 0.5, ge: 100 } }, SAME],
   yAxis: [{ yAxis: { unit: 's', decimals: 2, min: 0, max: 10, reverse: true } }, SAME],
-  'yAxis.axisPlacement': [{ yAxis: { axisPlacement: 'right' } }, {}],
-  'yAxis.axisWidth': [{ yAxis: { axisWidth: 40 } }, {}],
-  'yAxis.axisLabel': [{ yAxis: { axisLabel: 'Latency' } }, {}],
+  'yAxis.axisPlacement': [{ yAxis: { axisPlacement: 'right' } }, SAME],
+  'yAxis.axisWidth': [{ yAxis: { axisWidth: 40 } }, SAME],
+  'yAxis.axisLabel': [{ yAxis: { axisLabel: 'Latency' } }, SAME],
   rowsFrame: [{ rowsFrame: { yBucketScale: { type: 'log', log: 10 } } }, SAME],
   'rowsFrame.layout': [{ rowsFrame: { layout: 'ge' } }, {}],
   'rowsFrame.value': [{ rowsFrame: { value: 'Requests' } }, SAME],

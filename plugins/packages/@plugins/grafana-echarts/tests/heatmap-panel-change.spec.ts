@@ -34,7 +34,7 @@ test('a change from core Heatmap to ECharts Heatmap saves the core options', asy
   expect(options).toMatchObject({
     calculate: false,
     cellGap: 1,
-    yAxis: { reverse: false },
+    yAxis: { axisPlacement: 'left', reverse: false },
     color: { mode: 'scheme', steps: 8, reverse: true, scale: 'exponential', exponent: 0.5 },
     tooltip: { mode: 'single', yHistogram: false, showColorScale: false },
     // The core `color.scheme`.
@@ -43,6 +43,5 @@ test('a change from core Heatmap to ECharts Heatmap saves the core options', asy
     heatmapColorScale: { placement: 'bottom' },
   });
   // The handler does not copy an option that the panel does not read.
-  expect(options?.yAxis).not.toHaveProperty('axisPlacement');
   expect(options?.color).not.toHaveProperty('scheme');
 });

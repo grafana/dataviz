@@ -284,10 +284,13 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
   // The same options as the adapter of core Heatmap (`lib/grafana/panelChange/heatmap.ts`).
   heatmap: {
     options: [
+      'yAxis.axisPlacement',
       'yAxis.unit',
       'yAxis.decimals',
       'yAxis.min',
       'yAxis.max',
+      'yAxis.axisWidth',
+      'yAxis.axisLabel',
       'yAxis.reverse',
       'color.mode',
       'color.min',

@@ -658,7 +658,8 @@ function getSpanNullsNotices(ctx: CartesianContext): ChartNotice[] {
 /**
  * Attach the threshold lines and regions, one time for each value axis, as core `UPlotThresholds`. The steps
  * are those of the first field of the axis with an active threshold display. The marks go on the first series
- * of the axis. `axisOf` is the axis index of each series. Candlestick and boxplot have one axis and no field
+ * of the axis that has no "Constant" line, because that line is above the bars. If there is none, they go on the
+ * first series. `axisOf` is the axis index of each series. Candlestick and boxplot have one axis and no field
  * for each series: the number fields of the frames are the fields of that axis.
  */
 function attachThresholdMarks<T extends object>(
@@ -679,7 +680,8 @@ function attachThresholdMarks<T extends object>(
     const field = findThresholdField(axisFields);
     const display = field && thresholdDisplayForMode(getThresholdsStyleMode(field));
     const steps = field && resolveFieldThresholds(field, ctx.theme, getThresholdPercentRange(field, axisFields, isBar));
-    const index = fields.indexOf(axisFields[0]);
+    const plainIndex = result.findIndex((item, i) => axisFields.includes(fields[i]) && !('markLine' in item));
+    const index = plainIndex === -1 ? fields.indexOf(axisFields[0]) : plainIndex;
     const target: { markLine?: MarkLineComponentOption } | undefined = result[index];
     if (!display || !steps || !target) {
       continue;
