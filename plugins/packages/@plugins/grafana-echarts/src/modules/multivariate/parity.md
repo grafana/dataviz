@@ -127,7 +127,7 @@ axis.
 Reverse (`custom.axisReverse`) is an option of this panel, not a standard option. It shows
 only in an override. On a parallel chart, it sets
 [`parallelAxis.inverse`](https://echarts.apache.org/en/option.html#parallelAxis.inverse) on
-the axis of the field: the largest value is at the bottom. Use it when a small value is good
+the axis of the field: the direction of the axis is reversed. Use it when a small value is good
 (latency), so that the good end of each axis points the same way. A radar axis has no
 `inverse` in ECharts, so the option has no effect on a radar. The dashboard
 [parallel-basic.json](../../../provisioning/dashboards/multivariate/parallel-basic.json) has a

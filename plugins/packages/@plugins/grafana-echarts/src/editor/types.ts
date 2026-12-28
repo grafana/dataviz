@@ -332,8 +332,8 @@ export interface EChartsFieldConfig extends HideableFieldConfig {
   // Core "Fill below to" of line series: the name of the series where the fill stops. See
   // `lib/echarts/converters/fillBelowTo.ts`.
   fillBelowTo?: string;
-  // "Reverse" of the multivariate family: the parallel axis of the field has its largest value at the
-  // bottom. No effect on a radar. See `parallelToEChartsOption`.
+  // "Reverse" of the multivariate family: the parallel axis of the field runs in the opposite direction.
+  // No effect on a radar. See `parallelToEChartsOption`.
   axisReverse?: boolean;
 }
 export interface EChartsGraphFieldConfig extends GraphFieldConfig, EChartsFieldConfig {}

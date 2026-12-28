@@ -8,8 +8,8 @@ import { getFieldConfigFromField, getFieldMinMax } from 'lib/grafana/fields/fiel
  * `name` is the label drawn at the axis. `min` and `max` (optional) are the
  * standard Min and Max options of the field. When one is omitted, the axis
  * auto-scales that side from its own data range (the caller sets `type: 'value'`).
- * `inverse` is the "Reverse" option of the field (`custom.axisReverse`): the largest
- * value is at the bottom of the axis.
+ * `inverse` is the "Reverse" option of the field (`custom.axisReverse`): the axis
+ * runs in the opposite direction.
  *
  * See https://echarts.apache.org/en/option.html#parallelAxis.min and
  * https://echarts.apache.org/en/option.html#parallelAxis.inverse
@@ -88,7 +88,7 @@ export function parallelToEChartsOption(
       name,
       ...(min !== undefined && { min }),
       ...(max !== undefined && { max }),
-      ...(getFieldConfigFromField(field).custom?.axisReverse &&{ inverse: true }),
+      ...(getFieldConfigFromField(field).custom?.axisReverse && { inverse: true }),
     };
   });
 

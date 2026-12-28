@@ -47,7 +47,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
       builder.addBooleanSwitch({
         path: 'axisReverse',
         name: 'Reverse',
-        description: 'Show the parallel axis of this field with the largest value at the bottom. No effect on a radar.',
+        description: 'Reverse the direction of the parallel axis of this field. No effect on a radar.',
         defaultValue: false,
         hideFromDefaults: true,
       });

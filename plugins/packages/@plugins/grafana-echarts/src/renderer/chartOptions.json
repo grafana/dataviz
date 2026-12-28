@@ -9242,7 +9242,7 @@
       },
       {
         "path": "custom.axisReverse",
-        "description": "Show the parallel axis of this field with the largest value at the bottom. No effect on a radar.",
+        "description": "Reverse the direction of the parallel axis of this field. No effect on a radar.",
         "tier": "default",
         "default": false,
         "schema": { "type": "boolean" }
@@ -9543,7 +9543,7 @@
       },
       {
         "path": "custom.axisReverse",
-        "description": "Show the parallel axis of this field with the largest value at the bottom. No effect on a radar.",
+        "description": "Reverse the direction of the parallel axis of this field. No effect on a radar.",
         "tier": "default",
         "default": false,
         "schema": { "type": "boolean" }
