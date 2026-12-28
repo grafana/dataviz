@@ -16,11 +16,9 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: npm package
-        type: choice
-        default: '@grafana/table'
-        options:
-          - '@grafana/table'
+        description: 'Exact npm package name (e.g. @grafana/table)'
+        type: string
+        required: true
       dry_run:
         description: Validate the package without publishing
         type: boolean

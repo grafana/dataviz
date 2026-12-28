@@ -279,7 +279,7 @@ commit used to build the package if `main` has advanced.
 If dispatch or publication fails, check npm first. If the version is still unpublished, retry with the same tag:
 
 ```bash
-gh workflow run npm-publish.yml --repo grafana/dataviz --ref main -f tag=grafana-table/v0.1.1
+gh workflow run npm-publish.yml --repo grafana/dataviz --ref main -f package=@grafana/table -f tag=grafana-table/v0.1.1
 ```
 
 An empty tag selects the version on main. Reserve live runs without a tag for manual version bumps.
@@ -296,11 +296,11 @@ Add the same tag input as above to preview a release. The dry run builds and val
 then invokes npm offline with an empty cache so it also works for published versions. It cannot verify
 OIDC permissions, version availability or provenance. Without `dry_run=true` the workflow publishes.
 
-To onboard a package, configure its trusted publisher as below. Add the package to the choice list in
-`npm-publish.yml` and the allowlist in `.github/scripts/npm-release.sh`. Define the release tag prefix,
+To onboard a package, configure its trusted publisher as below. Add the package to the
+allowlist in `.github/scripts/npm-release.sh`. Define the release tag prefix,
 workspace, package directory and required files. Adapt the build and version lookup for generated
 packages. Test the packed artifact and run a preview before enabling release dispatch. Pass both
-`package` and `tag` from Release Please. Table remains the default for existing dispatches.
+`package` and `tag` from Release Please. Every dispatch must supply the exact package name.
 
 **There is no npm token.** The job logs in with its GitHub OIDC token
 ([npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers)). npm accepts the token because the

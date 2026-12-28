@@ -55,6 +55,7 @@ test('Table publication rejects tags outside main', (t) => {
 test('manual publication selects the workspace and version on main only for an allowed package', (t) => {
 	const { cwd, commit, checkout } = setup(t);
 	commit('0.1.1');
+	assert.notEqual(checkout('', '').status, 0);
 	assert.notEqual(checkout('', '@grafana/unknown').status, 0);
 	assert.equal(checkout('').status, 0);
 	assert.equal(readFileSync(join(cwd, 'output'), 'utf8'), 'workspace=@grafana/table\nversion=0.1.1\n');
