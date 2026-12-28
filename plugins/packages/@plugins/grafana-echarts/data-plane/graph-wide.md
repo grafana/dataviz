@@ -174,7 +174,7 @@ If a self-loop has the same value at both ends, the panel uses the first two oth
 
 Different edges in one frame can recover different filter-key pairs. The panel does not read a `filterKeys` tuple at this time.
 
-The panel creates an ad hoc filter only when `field.config.filterable === true`. If no related field enables filters, the panel does not create them.
+The panel creates an ad hoc filter only when `field.config.filterable === true`. If no related field enables filters, the panel does not create them. A derived node that has no field uses a `filterable` override that matches its name. Without one, it uses the edges that touch it.
 
 ## Identity
 

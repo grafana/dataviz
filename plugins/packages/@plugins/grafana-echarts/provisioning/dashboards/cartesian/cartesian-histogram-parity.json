@@ -2466,6 +2466,113 @@
       "title": "ECharts: Series type override of line",
       "type": "grafana-echartscartesian-panel",
       "transformations": []
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Gradient mode Scheme with the color scheme Green-Yellow-Red: the bars show the colors of the scheme on the count axis.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "continuous-GrYlRd"
+          },
+          "custom": {
+            "gradientMode": "scheme",
+            "fillOpacity": 60,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 184
+      },
+      "id": 45,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "bucketSize": 1
+      },
+      "targets": [
+        {
+          "scenarioId": "csv_content",
+          "csvContent": "a\n1\n2\n2\n3\n3\n3\n4\n4\n4\n4\n5\n5\n5\n6\n6\n7",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A"
+        }
+      ],
+      "title": "Core: Gradient mode Scheme",
+      "type": "histogram"
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Gradient mode Scheme with the color scheme Green-Yellow-Red: the bars show the colors of the scheme on the count axis.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "continuous-GrYlRd"
+          },
+          "custom": {
+            "gradientMode": "scheme",
+            "fillOpacity": 60,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 184
+      },
+      "id": 46,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "bucketSize": 1,
+        "seriesType": "histogram"
+      },
+      "targets": [
+        {
+          "scenarioId": "csv_content",
+          "csvContent": "a\n1\n2\n2\n3\n3\n3\n4\n4\n4\n4\n5\n5\n5\n6\n6\n7",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A"
+        }
+      ],
+      "title": "ECharts: Gradient mode Scheme",
+      "type": "grafana-echartscartesian-panel"
     }
   ],
   "refresh": "",

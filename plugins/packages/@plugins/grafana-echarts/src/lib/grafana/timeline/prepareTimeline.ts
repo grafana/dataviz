@@ -207,6 +207,14 @@ function joinEndTimes(frame: DataFrame, endFieldIdx: number): DataFrame {
   return joined;
 }
 
+/** The field types that make a lane. Keep in step with the cases of `graphableFields`. */
+export const TIMELINE_VALUE_FIELD_TYPES: FieldType[] = [
+  FieldType.enum,
+  FieldType.number,
+  FieldType.boolean,
+  FieldType.string,
+];
+
 /** Keep the time field and the value fields a timeline can draw. */
 function graphableFields(frame: DataFrame, mergeValues: boolean, theme: GrafanaTheme2): Field[] {
   const fields: Field[] = [];

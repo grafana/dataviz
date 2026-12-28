@@ -79,18 +79,10 @@
       "status": "supported"
     },
     "tooltip.yHistogram": {
-      "status": "cosmetic",
-      "values": {
-        "false": "supported"
-      },
-      "note": "The tooltip has no histogram."
+      "status": "supported"
     },
     "tooltip.showColorScale": {
-      "status": "cosmetic",
-      "values": {
-        "false": "supported"
-      },
-      "note": "The tooltip has no color scale."
+      "status": "supported"
     },
     "annotations": {
       "status": "supported"
@@ -103,9 +95,14 @@
       },
       "note": "The chart draws each annotation marker."
     },
+    "exemplars": {
+      "status": "supported"
+    },
     "exemplars.color": {
-      "status": "cosmetic",
-      "note": "The chart does not read the exemplar color."
+      "status": "supported"
+    },
+    "selectionMode": {
+      "status": "supported"
     }
   },
   "fieldConfig": {}

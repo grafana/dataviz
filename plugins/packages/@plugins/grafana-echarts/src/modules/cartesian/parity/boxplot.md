@@ -33,11 +33,25 @@ category field and drawn as one series.
 ### Raw values
 
 If no number field has one of the five names, the data is raw values. The panel
-calculates min, Q1, median, Q3 and max of each number field of all frames, and
+calculates the whiskers, Q1, median and Q3 of each number field of all frames, and
 draws one series with one box for each field. The x-axis label is the display
 name of the field. A query grouped by a tag returns one series for each tag, so
 it draws one box for each tag over the dashboard time range.
 
+- Each whisker ends at the last value that is not more than 1.5 times the
+  interquartile range (Q3 minus Q1) from the box. This is the rule of Tukey, the
+  default of matplotlib and R. The values after the whiskers are outliers, and
+  each outlier draws as a point (equal outliers are one point). Without outliers, the whiskers are the min and
+  the max. A whisker does not go into the box.
+- The tooltip of a box names the whiskers "Lower whisker" and "Upper whisker".
+  The tooltip of an outlier shows its value.
+- The option **Show mean** (Graph styles) draws the mean of each field as a
+  diamond marker, with the mean in its tooltip. A five-number frame has no raw
+  values, so it has no outliers and no mean marker.
+- With the tooltip mode All, the tooltip shows only one of the outliers of the
+  hovered box.
+- The outliers and the mean markers have no legend item. They hide with their
+  series.
 - Rows outside the dashboard time range and null, NaN and infinite values are
   not used.
 - A field with no value keeps its label and draws no box. A field with one value
@@ -78,6 +92,8 @@ converter.
 | ----------------------------- | ------------------------------------------------- |
 | Render type selection         | Panel-level Series type (multi-value frames only) |
 | Five-number field mapping     | By field name, or calculated; no editor UI        |
+| Outliers (raw values)         | Always drawn; 1.5 × IQR, no editor UI             |
+| Mean marker (raw values)      | `boxplotShowMean` switch (Show mean)              |
 | Tooltip mode                  | `tooltip.mode`                                    |
 | Legend                        | Grafana legend via `addLegendOptions`             |
 | Standard field-config options | Full set kept (Color customized)                  |
@@ -102,6 +118,7 @@ the registered runtime surface.
 | ECharts API                                                                                    | Status          | Notes                                                                                                                                                                                                                                                                                                                                           |
 | ---------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `series` (boxplot)                                                                             | Supported       | `seriesType: boxplot`, selected by the panel Series type when the frames have the five-number shape.                                                                                                                                                                                                                                            |
+| `series` (scatter)                                                                             | Supported       | The outliers and the mean markers of a boxplot of raw values.                                                                                                                                                                                                                                                                                   |
 | `grid`                                                                                         | Supported       | Single cartesian grid; spacing adapts to the legend.                                                                                                                                                                                                                                                                                            |
 | `xAxis` / `yAxis`                                                                              | Supported       | Category x (ISO-timestamp labels); single shared value axis.                                                                                                                                                                                                                                                                                    |
 | `tooltip`                                                                                      | Supported       | Rendered by a React `@grafana/ui` `VizTooltip` overlay; category axis uses per-item `trigger`. One row per packed dimension (Min/Q1/Median/Q3/Max), each resolving its own field, so a pinned item's footer unions their data links. Hide in area: Tooltip, in a "Fields with name" override that names a field, removes the row of that field. |

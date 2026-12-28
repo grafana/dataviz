@@ -8,10 +8,10 @@ import { type PanelOptions } from 'types';
 jest.mock('@grafana/i18n', () => ({ initPluginTranslations: jest.fn(), t: (key: string) => key }));
 
 /**
- * **Each cartesian option that changes the canvas has a canvas baseline, or is a known gap.**
+ * **Each cartesian option that changes the canvas has a canvas baseline or a hover test, or is a known gap.**
  *
  * The options come from the options pane and from the field config of the module, standard and custom. Each option
- * must be in one of the three lists below. A new option that is in no list fails here, and so does an entry that names
+ * must be in one of the four lists below. A new option that is in no list fails here, and so does an entry that names
  * a test that does not exist.
  */
 const COMPONENTS = path.join(__dirname, '../lib/components');
@@ -47,6 +47,11 @@ const BASELINES: Record<string, string[]> = {
   stacking: [BARS[0], `${BARS[1]} fills the axis with each stack in 100% stacking`],
   xField: [BARS[0], `${BARS[1]} draws the categories of the "X Axis" field, not of the first string field`],
   orientation: [BARS[0], `${BARS[1]} draws horizontal bars, first category at the top`],
+  // In Default mode, the chart ignores the stored values of the Advanced options.
+  editorMode: [
+    PANEL[0],
+    `${PANEL[1]} advanced options draws the value labels at the top in Default mode, with a stored position of inside`,
+  ],
   showValues: [PANEL[0], `${PANEL[1]} advanced options shows value labels (Always)`],
   barFillOpacity: BAR_OPTION,
   barsIncludeZero: BAR_OPTION,
@@ -59,6 +64,10 @@ const BASELINES: Record<string, string[]> = {
   lineWidth: [PANEL[0], `${PANEL[1]} advanced options thickens the line (line width)`],
   fillOpacity: [PANEL[0], `${PANEL[1]} advanced options fills the area under the line (fill opacity)`],
   pointSize: [PANEL[0], `${PANEL[1]} advanced options enlarges the points (point size)`],
+  boxplotShowMean: [
+    PANEL[0],
+    `${PANEL[1]} boxplot draws the outliers as points and the mean of each box as a marker (Show mean)`,
+  ],
   bucketSize: [HISTOGRAM[0], `${HISTOGRAM[1]} draws the buckets of two fields over each other`],
   bucketCount: [HISTOGRAM[0], `${HISTOGRAM[1]} draws %s`],
   bucketOffset: [HISTOGRAM[0], `${HISTOGRAM[1]} draws %s`],
@@ -85,6 +94,10 @@ const BASELINES: Record<string, string[]> = {
   'annotations.multiLane': [
     OPTIONS[0],
     `${OPTIONS[1]} draws the markers of each frame in its own row, with no lines and no band`,
+  ],
+  'annotations.clustering': [
+    OPTIONS[0],
+    `${OPTIONS[1]} joins the two points that are near each other into one region marker`,
   ],
   'custom.seriesType': [CATEGORY[0], `${CATEGORY[1]} draws a line overlay over categorical bars`],
   'custom.stackSeries': [
@@ -163,14 +176,24 @@ const BASELINES: Record<string, string[]> = {
 
 /** Options that change the canvas and have no baseline. Remove an entry when its baseline is added. */
 const KNOWN_GAPS = [
-  // In Default mode, the chart ignores the stored values of the Advanced options.
-  'editorMode',
-  // These two options change the canvas only on a hover: the highlight of a bar, and the crosshair.
-  'fullHighlight',
-  'tooltip.mode',
   // The text never draws, but the text of a NaN bar sets the font size of all the bar value labels.
   'field.noValue',
 ];
+
+const HOVER = ['integration-tests/bars/hover.integration.test.tsx', 'bar hover and legend'];
+
+/**
+ * Options that change the canvas only on a hover: the highlight of a bar, and the crosshair. A baseline is a paint
+ * with no pointer, so each option has an integration test that asserts the drawn primitives after a hover: the file
+ * in `src/lib/components` and the full test name.
+ */
+const HOVER_TESTS: Record<string, string[]> = {
+  fullHighlight: [HOVER[0], `${HOVER[1]} draws a band over the hovered category with "Highlight full area on hover"`],
+  'tooltip.mode': [
+    HOVER[0],
+    `${HOVER[1]} strokes the vertical crosshair line at the hovered time with the tooltip mode %s`,
+  ],
+};
 
 const LEGEND = 'The Grafana legend is DOM, not canvas.';
 const TOOLTIP = 'The tooltip is DOM, not canvas.';
@@ -206,14 +229,20 @@ const registeredOptions = async () => {
 
 describe('cartesian option baselines', () => {
   it('has each option in one list, and no entry for an option that the editor does not have', async () => {
-    const listed = [...Object.keys(BASELINES), ...KNOWN_GAPS, ...Object.keys(NOT_ON_CANVAS)];
+    const lists = [BASELINES, HOVER_TESTS, NOT_ON_CANVAS].flatMap(Object.keys);
+    const listed = [...lists, ...KNOWN_GAPS];
     expect((await registeredOptions()).sort()).toEqual(listed.sort());
   });
 
-  it.each(Object.entries(BASELINES))(
-    '%s cites a canvas test that exists, in a file that names the option',
-    (option, [file, testName]) => {
-      const tests = parseTests(path.join(COMPONENTS, file)).filter((test) => test.snapshot && !test.skipped);
+  it.each([
+    ...Object.entries(BASELINES).map((entry) => [...entry, true] as const),
+    ...Object.entries(HOVER_TESTS).map((entry) => [...entry, false] as const),
+  ])(
+    '%s cites a test of its kind that exists, in a file that names the option',
+    (option, [file, testName], snapshot) => {
+      const tests = parseTests(path.join(COMPONENTS, file)).filter(
+        (test) => test.snapshot === snapshot && !test.skipped
+      );
       expect(tests.map((test) => test.fullName)).toContain(testName);
       // shortcut: this finds only a citation of a file that never names the option, upgrade when `parseTests` gives the test body.
       expect(readFileSync(path.join(COMPONENTS, file), 'utf8')).toContain(option.split('.').pop());

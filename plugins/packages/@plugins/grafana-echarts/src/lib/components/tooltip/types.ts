@@ -1,6 +1,11 @@
 import { type ECElementEvent } from 'echarts/core';
 import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
-import { type EChartsTooltipTrigger, type TooltipModel, type TooltipSink } from 'lib/echarts/tooltip/types';
+import {
+  type EChartsTooltipTrigger,
+  type PointerTooltip,
+  type TooltipModel,
+  type TooltipSink,
+} from 'lib/echarts/tooltip/types';
 
 /** A box in window coordinates. */
 export interface TooltipAnchor {
@@ -63,6 +68,7 @@ export interface EChartsTooltipOptions {
   hoverProximity?: number;
   /** True for a canvas point where a click pins no tooltip, for example the y-axis labels (`useValueAxisPan`). */
   noPinAt?: (x: number, y: number) => boolean;
+  pointerTooltip?: PointerTooltip;
 }
 
 export interface EChartsTooltipController {
@@ -73,6 +79,14 @@ export interface EChartsTooltipController {
   reportTrigger: (trigger: EChartsTooltipTrigger) => void;
   /** Dismiss a pinned tooltip (used by the overlay's close affordances). */
   dismiss: () => void;
+  /** The pointer is on the tooltip (`true`), or left it. Keeps the tooltip of an annotation open under the pointer. */
+  hold: (held: boolean) => void;
+  /**
+   * The cursor's last position in canvas coordinates, or `null` before the first
+   * pointer event. Tooltip formatters that need the hovered time read this,
+   * since ECharts' item params do not carry the pointer.
+   */
+  getPointerOffset: () => { x: number; y: number } | null;
   /**
    * Pin the tooltip beside the canvas pixel `offset`, as a click there (touch gestures). With no `target`, the
    * tooltip pins the item that the last hover found.

@@ -79,7 +79,7 @@ Grouped roughly: the **contract** fixtures (`node-graph-testdata`, `graph-wide`,
   in no frame the datasource returned. Needs the panel-registered transformations API
   ([#129992](https://github.com/grafana/grafana/pull/129992)) with
   `grafana.panelPluginTransformations` on; without it the graphs still draw and the
-  overrides go inert except hiding, which the panel re-reads by name. Background:
+  overrides go inert except hiding and `filterable`, which the panel re-reads by name. Background:
   [../docs/relations-derived-nodes.md](../docs/relations-derived-nodes.md).
 - **`value-mappings.json`** — what Grafana's standard **Value mappings** option does
   here, one use case per panel: mapped text in the tooltip row and the node value label,

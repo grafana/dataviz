@@ -12,12 +12,8 @@ import {
   Portal,
   usePanelContext,
   useStyles2,
-  VizTooltipColorIndicator,
-  VizTooltipColorPlacement,
-  VizTooltipContent,
   VizTooltipFooter,
   VizTooltipHeader,
-  type VizTooltipItem,
   VizTooltipWrapper,
 } from '@grafana/ui';
 import {
@@ -31,8 +27,10 @@ import { isEmptyTooltipModel } from 'lib/echarts/tooltip/model';
 import React, { useContext, useLayoutEffect, useRef } from 'react';
 import { TooltipActionContext } from './tooltipActionContext';
 import { AnnotationTooltipContent } from './AnnotationTooltipContent';
+import { AnnotationTooltipHeader } from './AnnotationTooltipHeader';
 import { TOOLTIP_MARKER_ATTR } from './constants';
 import { anchorTransform, cursorTransform } from './placement';
+import { TooltipRows } from './TooltipRows';
 import { type EChartsTooltipState } from './types';
 
 /**
@@ -51,31 +49,14 @@ interface Props extends Pick<VizTooltipOptions, 'mode' | 'maxWidth' | 'maxHeight
   annotate?: () => void;
   /** Opens the annotation editor for the annotation of the tooltip: the "Edit" button of its header. */
   editAnnotation?: (annotation: AnnotationContent) => void;
+  /** Tells that the pointer is on the tooltip, or left it (`EChartsTooltipController.hold`). */
+  hold?: (held: boolean) => void;
 }
 
 /** "filter for" operator (`=`); `AdHocFilterModel['operator']` is `'=' | '!='`. */
 const FILTER_FOR: AdHocFilterModel['operator'] = '=';
 /** "filter out" operator (`!=`), applied to the whole hovered mark at once. */
 const FILTER_OUT: AdHocFilterModel['operator'] = '!=';
-
-/**
- * Map a model row to a `VizTooltipItem`.
- *
- * The active (bold) row is the row's own `emphasis` when the model set one (pie
- * marks its hovered slice), otherwise the proximity-focused series. Core only
- * emphasises a row in Multi mode — in Single mode there is one row and bolding
- * it would just be noise — so `activeSeriesIndex` is passed as `null` there.
- */
-function rowToItem(row: TooltipRow, activeSeriesIndex: number | null): VizTooltipItem {
-  return {
-    label: row.label,
-    value: row.value,
-    color: row.color,
-    colorIndicator: VizTooltipColorIndicator.series,
-    colorPlacement: VizTooltipColorPlacement.first,
-    isActive: row.emphasis ?? (row.seriesIndex != null && row.seriesIndex === activeSeriesIndex),
-  };
-}
 
 /**
  * The filters a hovered item offers, grouped the way the footer renders them.
@@ -93,7 +74,7 @@ function rowToItem(row: TooltipRow, activeSeriesIndex: number | null): VizToolti
  * - a model that states its own `filters` has already applied it, per mark, and its answer
  *   is taken as given. Only relations does, and it has to: one of its marks — a node the
  *   response only implied — has no field for this function to ask, and takes its opt-in
- *   from the edges that named it instead. See `markFilterable` in `tooltip/relations.ts`;
+ *   from a name override or the edges that named it. See `markFilterable` in `tooltip/relations.ts`;
  * - the label walk every other family uses is gated here, on the hovered field itself.
  *
  * Data links are **not** gated either way: a link is the field's own config, not a claim
@@ -133,6 +114,15 @@ function dedupeBy<T>(items: T[], key: (item: T) => string): T[] {
 function collectDataLinks(sources: TooltipSource[]): Array<LinkModel<Field>> {
   const links = sources.flatMap((source) => getFieldDisplayLinks(source.field, source.rowIndex));
   return dedupeBy(links, (link) => `${link.title}/${link.href}`);
+}
+
+/**
+ * The footer with the data links of an annotation, or nothing when it has no link. An annotation of a
+ * cluster has its own footer, with the links of its own row of the annotation frame.
+ */
+function annotationLinks(annotation: Pick<AnnotationContent, 'sources'>): React.ReactNode {
+  const dataLinks = collectDataLinks(annotation.sources ?? []);
+  return dataLinks.length > 0 ? <VizTooltipFooter dataLinks={dataLinks} /> : null;
 }
 
 /** The footer's "filter for" buttons: one per label/value pair, deduped. */
@@ -252,29 +242,18 @@ const getStyles = (theme: GrafanaTheme2) => ({
   pinned: css({
     boxShadow: theme.shadows.z3,
   }),
-  // Core `AnnotationTooltipHeader`: the time in the monospace font at the body size, with a
-  // line under it.
-  annotationHeader: css({
-    fontFamily: theme.typography.fontFamilyMonospace,
-    fontSize: theme.typography.fontSize,
-    borderBottom: `1px solid ${theme.colors.border.weak}`,
-    display: 'flex',
-    alignItems: 'center',
-    '> :first-child': { flexGrow: 1 },
-  }),
-  // The edit and delete buttons, to the left of the close button of a pinned tooltip.
-  annotationActions: css({
-    display: 'flex',
-    gap: theme.spacing(1),
-    padding: theme.spacing(0, 4, 0, 1),
-  }),
+  // The edit and delete buttons of an annotation header.
+  annotationActions: css({ display: 'flex', gap: theme.spacing(1) }),
+  // Room in the header of a pinned annotation tooltip for the close button, which is absolute.
+  closeButtonSpace: css({ width: theme.spacing(3) }),
   // Matches core's tooltip CloseButton placement (absolute top-right).
   closeButton: css({
     position: 'absolute',
     margin: 0,
     right: 5,
     top: 6,
-    zIndex: 1,
+    // Above the header of a cluster (`AnnotationTooltipHeader`, z-index 1), which is after the button in the document.
+    zIndex: 2,
   }),
 });
 
@@ -289,10 +268,13 @@ const getStyles = (theme: GrafanaTheme2) => ({
  * with the focused field's data links and label-based ad-hoc filters.
  * A hovered annotation marker shows the annotation under the header ({@link AnnotationTooltipContent}),
  * and the data links of the annotation frame in the footer. The tooltip is under the marker.
+ * A hovered exemplar marker shows the fields of the exemplar, and their data links in the footer.
+ * https://github.com/grafana/grafana/blob/main/public/app/features/visualization/data-hover/ExemplarTooltip.tsx
  * The footer of a data tooltip has an "Add annotation" button when the caller gives `annotate`.
- * The header of a pinned annotation that Grafana saved has the "Edit" and "Delete" buttons, as core
- * `AnnotationTooltip`, when `PanelContext.canEditAnnotations` and `canDeleteAnnotations` permit. Difference
- * from core: the buttons show only after a click on the marker pins the tooltip.
+ * The tooltip of an annotation is interactive with no pin, as core: the pointer can go onto it (`hold`).
+ * The header of an annotation that Grafana saved has the "Edit" and "Delete" buttons, as core
+ * `AnnotationTooltip`, when `PanelContext.canEditAnnotations` and `canDeleteAnnotations` permit. Each
+ * annotation of a cluster has its own header and buttons, as core `AnnotationTooltipCluster`.
  * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/timeseries/plugins/annotations/AnnotationTooltip.tsx
  */
 export const EChartsTooltip: React.FC<Props> = ({
@@ -300,6 +282,7 @@ export const EChartsTooltip: React.FC<Props> = ({
   dismiss,
   annotate,
   editAnnotation,
+  hold,
   mode,
   maxWidth,
   maxHeight,
@@ -368,7 +351,6 @@ export const EChartsTooltip: React.FC<Props> = ({
   // A model can give other rows for the pinned tooltip (see `TooltipModel.pinnedRows`).
   const rows = (pinned && model.pinnedRows) || model.rows;
   const activeRowCount = rows.filter((row) => row.seriesIndex === activeSeriesIndex).length;
-  const items = rows.map((row) => rowToItem(row, activeRowCount === 1 ? activeSeriesIndex : null));
 
   // The footer is interactive, so it is only shown when pinned (the tooltip only
   // receives pointer events when pinned). Mirrors core Grafana, which shows the
@@ -377,10 +359,10 @@ export const EChartsTooltip: React.FC<Props> = ({
   if (model.annotation != null) {
     // The data links of the annotation frame, also on hover, as core `AnnotationTooltip`. No
     // filters and no "Add annotation" button.
-    const dataLinks = collectDataLinks(model.annotation.sources ?? []);
-    if (dataLinks.length > 0) {
-      footer = <VizTooltipFooter dataLinks={dataLinks} />;
-    }
+    footer = annotationLinks(model.annotation);
+  } else if (model.exemplar != null) {
+    // The data links of the exemplar, also on hover, as core `ExemplarTooltip`.
+    footer = annotationLinks(model.exemplar);
   } else if (pinned) {
     const sources = resolveActiveSources(state);
     const dataLinks = collectDataLinks(sources);
@@ -424,25 +406,53 @@ export const EChartsTooltip: React.FC<Props> = ({
       );
     }
   }
-  // As core: only an annotation that Grafana saved has the buttons (see `readAnnotations`).
   const { annotation } = model;
-  const saved = annotation?.saved;
-  // With no update handler, a save of the editor stores nothing, so there is no "Edit" button.
-  const canEdit =
-    editAnnotation != null && onAnnotationUpdate != null && canEditAnnotations?.(saved?.dashboardUID) === true;
-  const canDelete = onAnnotationDelete != null && canDeleteAnnotations?.(saved?.dashboardUID) === true;
+  // The "Edit" and "Delete" buttons of an annotation, also of an annotation of a cluster. As core: only an
+  // annotation that Grafana saved has the buttons (see `readAnnotations`), and a hover shows them.
+  const annotationActions = (item: AnnotationContent) => {
+    const { saved } = item;
+    if (saved == null) {
+      return null;
+    }
+    // With no update handler, a save of the editor stores nothing, so there is no "Edit" button.
+    const canEdit =
+      editAnnotation != null && onAnnotationUpdate != null && canEditAnnotations?.(saved.dashboardUID) === true;
+    const canDelete = onAnnotationDelete != null && canDeleteAnnotations?.(saved.dashboardUID) === true;
+    return (
+      (canEdit || canDelete) && (
+        <div className={styles.annotationActions}>
+          {canEdit && <IconButton name="pen" size="sm" tooltip="Edit" onClick={() => editAnnotation?.(item)} />}
+          {canDelete && (
+            <IconButton
+              name="trash-alt"
+              size="sm"
+              tooltip="Delete"
+              onClick={() => {
+                onAnnotationDelete?.(saved.id);
+                dismiss();
+              }}
+            />
+          )}
+        </div>
+      )
+    );
+  };
   return (
     <Portal>
       <div
         ref={wrapperRef}
         className={cx(styles.wrapper, pinned && styles.pinned)}
         style={{
-          // Only a pinned tooltip is interactive. While hovering it must stay
+          // A data tooltip is interactive only when pinned. While hovering it must stay
           // click-through, or it would swallow the pointer and flicker as the
-          // cursor crosses it (core does the same).
-          pointerEvents: pinned ? 'auto' : 'none',
+          // cursor crosses it (core does the same). The tooltip of an annotation is under
+          // its marker, so the pointer can go onto it, as core `AnnotationMarker`.
+          pointerEvents: pinned || annotation != null ? 'auto' : 'none',
           maxWidth: maxWidth ?? 'none',
         }}
+        // The tooltip of an annotation stays open while the pointer is on it.
+        onMouseEnter={() => hold?.(true)}
+        onMouseLeave={() => hold?.(false)}
         // Marks this subtree for the outside-click dismiss handler, so a click
         // *inside* a pinned tooltip (a data link, a "filter for" button) is not
         // treated as a click outside it.
@@ -452,39 +462,31 @@ export const EChartsTooltip: React.FC<Props> = ({
       >
         {pinned && <IconButton aria-label="Close" className={styles.closeButton} name="times" onClick={dismiss} />}
         <VizTooltipWrapper>
-          {model.annotation != null ? (
-            <div className={styles.annotationHeader}>
-              <VizTooltipHeader item={model.header} isPinned={pinned} />
-              {pinned && annotation != null && saved != null && (canEdit || canDelete) && (
-                <div className={styles.annotationActions}>
-                  {canEdit && (
-                    <IconButton name="pen" size="sm" tooltip="Edit" onClick={() => editAnnotation?.(annotation)} />
-                  )}
-                  {canDelete && (
-                    <IconButton
-                      name="trash-alt"
-                      size="sm"
-                      tooltip="Delete"
-                      onClick={() => {
-                        onAnnotationDelete?.(saved.id);
-                        dismiss();
-                      }}
-                    />
-                  )}
-                </div>
-              )}
-            </div>
+          {annotation != null ? (
+            <AnnotationTooltipHeader
+              time={String(model.header.value)}
+              count={annotation.cluster && `${annotation.cluster.length} annotations`}
+            >
+              {annotationActions(annotation)}
+              {pinned && <span className={styles.closeButtonSpace} />}
+            </AnnotationTooltipHeader>
           ) : (
             <VizTooltipHeader item={model.header} isPinned={pinned} />
           )}
-          {model.annotation != null ? (
-            <AnnotationTooltipContent annotation={model.annotation} />
+          {annotation != null ? (
+            <AnnotationTooltipContent annotation={annotation} actions={annotationActions} links={annotationLinks} />
           ) : (
-            <VizTooltipContent
-              items={items}
+            <TooltipRows
+              rows={rows}
+              activeSeriesIndex={activeRowCount === 1 ? activeSeriesIndex : null}
               isPinned={pinned}
-              scrollable={isTooltipScrollable({ mode: displayMode, maxHeight })}
+              // Core `ExemplarTooltip` scrolls with a max height in each tooltip mode.
+              scrollable={
+                model.exemplar != null ? maxHeight != null : isTooltipScrollable({ mode: displayMode, maxHeight })
+              }
               maxHeight={maxHeight}
+              histogram={model.histogram}
+              colorScale={model.colorScale}
             />
           )}
           {footer}

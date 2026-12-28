@@ -24,7 +24,8 @@ import { getCanvasEvents, getComponent, getSeriesCanvasEvents, height, waitForFi
 describe('Panel canvas renders', () => {
   // `editorMode: 'advanced'` lets the suites pass their advanced options as-is.
   // In Default mode `applyEditorModeDefaults` resets those options to their defaults;
-  // `ANIMATION_ENABLED_DEFAULT` is `false`, so the animation stays off.
+  // `ANIMATION_ENABLED_DEFAULT` is `false`, so the animation stays off. One baseline in
+  // "advanced options" draws that reset.
   describe('cartesian', () => {
     const frame = toDataFrame({
       fields: [
@@ -195,6 +196,46 @@ describe('Panel canvas renders', () => {
       });
     });
 
+    describe('candlestick from two frames', () => {
+      // The frames are joined on time (#481). Frame B has no row for the third time, so that candle has no
+      // low and no close.
+      const times = [1783137094497, 1783140694497, 1783144294497, 1783147894497];
+      const frames = [
+        toDataFrame({
+          name: 'BTC',
+          fields: [
+            { name: 'time', type: FieldType.time, values: times },
+            { name: 'open', type: FieldType.number, values: [10, 18, 22, 15] },
+            { name: 'high', type: FieldType.number, values: [20, 25, 28, 24] },
+          ],
+        }),
+        toDataFrame({
+          fields: [
+            { name: 'time', type: FieldType.time, values: [times[0], times[1], times[3]] },
+            { name: 'low', type: FieldType.number, values: [5, 12, 11] },
+            { name: 'close', type: FieldType.number, values: [18, 22, 21] },
+          ],
+        }),
+      ];
+
+      it('renders', async () => {
+        const { container } = render(
+          getComponent(frames, 'candlestick', {
+            zLevel: { series: SERIES_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+          width,
+          height,
+        });
+      });
+    });
+
     describe('boxplot', () => {
       // Five aligned numeric fields over a category axis: [min, Q1, median, Q3, max].
       const frame = toDataFrame({
@@ -277,6 +318,30 @@ describe('Panel canvas renders', () => {
           height,
         });
       });
+
+      it('draws the outliers as points and the mean of each box as a marker (Show mean)', async () => {
+        const raw = toDataFrame({
+          fields: [
+            { name: 'api', type: FieldType.number, values: [40, 42, 44, 41, 43, 45, 42, 95, 2, 44] },
+            { name: 'db', type: FieldType.number, values: [20, 22, 21, 23, 24, 22, 21, 60, 23, 22] },
+          ],
+        });
+        const { container } = render(
+          getComponent([raw], 'boxplot', {
+            zLevel: { series: SERIES_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+            boxplotShowMean: true,
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+          width,
+          height,
+        });
+      });
     });
 
     // Advanced (Bar-chart-parity / ECharts) options. Each case sets one option in
@@ -315,6 +380,19 @@ describe('Panel canvas renders', () => {
 
       it('shows value labels (Always)', async () => {
         const { defaultEvents, seriesEvents } = await renderCartesian([barFrame], 'bar', { showValues: 'always' });
+        expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+          width,
+          height,
+        });
+      });
+
+      // `editorMode`: Default mode draws the default of an Advanced option, not its stored value.
+      it('draws the value labels at the top in Default mode, with a stored position of inside', async () => {
+        const { defaultEvents, seriesEvents } = await renderCartesian([barFrame], 'bar', {
+          editorMode: 'default',
+          showValues: 'always',
+          valueLabelPosition: 'inside',
+        });
         expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
           width,
           height,
