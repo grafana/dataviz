@@ -268,6 +268,21 @@ describe('multiValueCartesianToEChartsOption', () => {
         ]);
       });
 
+      it('reads the one frame with a time field when a frame without a time field is first', () => {
+        const volume = toDataFrame({ fields: [{ name: 'volume', type: FieldType.number, values: [1, 2] }] });
+        const frames = [volume, ohlcFrame()];
+
+        expect(getCandlestickDataIssue(makeContext(frames, 'candlestick'))).toBeUndefined();
+        expect(run(frames, 'candlestick')!.series[0]).toMatchObject({
+          name: 'BTC',
+          data: [
+            [10, 18, 5, 20],
+            [15, 22, 12, 25],
+          ],
+        });
+        expect(resolveMultiValueSources(makeContext(frames, 'candlestick'))[0].rows).toEqual([0, 1]);
+      });
+
       it('uses the fields of the first frame when two frames have full OHLC fields', () => {
         const second = part('ETH', [0, 60_000], { open: [1, 1], high: [2, 2], low: [0, 0], close: [1, 1] });
         const result = run([ohlcFrame(), second], 'candlestick');

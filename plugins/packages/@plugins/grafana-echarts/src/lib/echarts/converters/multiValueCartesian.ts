@@ -356,8 +356,11 @@ const NULL_RETAIN = 1;
  * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/candlestick/fields.ts
  */
 function resolveCandlestickFrame(frames: DataFrame[]): DataFrame | undefined {
-  const first = findCategoricalFrame(frames);
   const timed = frames.filter((frame) => frame.fields.some(isTimeField));
+  // One frame with a time field is read as it is. A frame without a time field is not used, as in the join.
+  if (timed.length < 2) {
+    return timed[0] ?? findCategoricalFrame(frames);
+  }
   // Each frame gets a last field with its row numbers. The join sorts and removes rows, and the row numbers go
   // with them, so this field gives the source row of each joined row.
   const numbered = timed.map((frame) => ({
@@ -368,9 +371,9 @@ function resolveCandlestickFrame(frames: DataFrame[]): DataFrame | undefined {
     ],
   }));
   // One null mode for all fields, so that a value and its row number come from the same source row.
-  const joined = timed.length > 1 ? outerJoinDataFrames({ frames: numbered, nullMode: () => NULL_RETAIN }) : undefined;
+  const joined = outerJoinDataFrames({ frames: numbered, nullMode: () => NULL_RETAIN });
   if (!joined) {
-    return first;
+    return timed[0];
   }
   const ohlc = CANDLESTICK_FIELDS.map((name) => findNumericFieldByName(joined, name));
   const rows = joined.fields[0].values.flatMap((_, row) =>
@@ -382,7 +385,7 @@ function resolveCandlestickFrame(frames: DataFrame[]): DataFrame | undefined {
   const rowNumberIndexes = timed.map((frame) => (end += frame.fields.length));
   return {
     ...joined,
-    name: first?.name,
+    name: findCategoricalFrame(timed)?.name,
     length: rows.length,
     fields: joined.fields.flatMap((field, index) => {
       if (rowNumberIndexes.includes(index)) {
