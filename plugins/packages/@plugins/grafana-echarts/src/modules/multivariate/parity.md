@@ -181,6 +181,17 @@ options are not in the editor, each for the reason given.
   so an untouched panel renders unchanged.
 - Parallel per-line color rides on each data item's `lineStyle.color` (ECharts has
   no per-line `itemStyle` for parallel), resolved from the color of the row.
+- **A hover highlights one row.** A hover on a polygon or a polyline dims the other
+  rows (`series.emphasis.focus: 'self'`). A hover on a legend row does the same for
+  each visible row with that name (`getLegendHighlightTargets`). Rows can have the
+  same name, and the legend hover gives only the name. A pinned tooltip
+  keeps its row highlighted while the cursor moves to other rows. There is no
+  editor option.
+- **A legend hover on a row outside a parallel axis selection shows no row.** A drag
+  on a parallel axis selects a value range, and ECharts does not draw the rows
+  outside the range. A hover on the legend row of such a row dims the drawn rows,
+  and the row itself stays not drawn. The rows come back when the pointer leaves
+  the legend. The chart module cannot read the axis selection.
 - **No proximity hover** for either render type — hovering _near_ a polygon or
   polyline does nothing; you must be on it. This is by design, not a gap. The
   proximity gate (`tooltip/proximity.ts`) admits only `line` / `scatter` /

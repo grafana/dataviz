@@ -248,4 +248,26 @@ describe('multivariateChartModule legend', () => {
       theme.visualization.getColorByName('green'),
     ]);
   });
+
+  // The series holds only the visible rows, so the index counts only those rows.
+  it('gives the legend highlight the index of the row among the visible rows', () => {
+    const targets = (label: string) =>
+      multivariateChartModule.getLegendHighlightTargets!(makeContext(hideSales), label);
+
+    expect(targets('Admin')).toEqual([{ dataIndex: [0] }]);
+    expect(targets('Sales')).toEqual([]);
+  });
+
+  // The legend hover gives only the name, so it cannot select one of two rows with the same name.
+  it('gives the legend highlight each row that has the name', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'team', type: FieldType.string, values: ['Sales', 'Admin', 'Sales'] },
+        { name: 'Budget', type: FieldType.number, values: [43, 10, 20] },
+      ],
+    });
+    const ctx = { ...makeContext(), frames: [frame] };
+
+    expect(multivariateChartModule.getLegendHighlightTargets!(ctx, 'Sales')).toEqual([{ dataIndex: [0, 2] }]);
+  });
 });
