@@ -2,7 +2,15 @@
 // options builder of the panel. `panelSpec.test.ts` compares the result with the checked-in `<panel id>.json`.
 // The format is in https://github.com/grafana/dataviz/issues/926.
 // https://json-schema.org/draft/2020-12
-import { fieldColorModeRegistry, PanelOptionsEditorBuilder, type PanelPlugin } from '@grafana/data';
+import {
+  type FieldColor,
+  fieldColorModeRegistry,
+  PanelOptionsEditorBuilder,
+  type PanelPlugin,
+  type Threshold,
+  type ThresholdsConfig,
+  ThresholdsMode,
+} from '@grafana/data';
 import { plugin as stat } from 'modules/stat/module';
 import statManifest from 'modules/stat/plugin.json';
 import { editorSchema, object, SCHEMAS, type ValueSchema } from 'renderer/chartOptions';
@@ -20,14 +28,37 @@ export const PANELS: PanelSource[] = [{ plugin: stat, manifest: statManifest }];
  * applies, and a dashboard can have each value that Grafana applies.
  */
 const PANEL_SCHEMAS: Record<string, ValueSchema> = {
-  // `SCHEMAS` has only the color modes of the Grafana version that the Renderer supports.
+  // `SCHEMAS` has only the color modes and the keys of the Grafana version that the Renderer supports. `satisfies`
+  // fails the type check when Grafana adds a key.
   color: object(
     {
+      // The registry, because the `FieldColorModeId` enum also has a mode that Grafana does not register.
       mode: { enum: fieldColorModeRegistry.list().map((mode) => mode.id) },
       fixedColor: { type: 'string' },
+      gradientColorTo: { type: 'string' },
       seriesBy: { enum: ['last', 'min', 'max'] },
-    },
+      reverse: { type: 'boolean' },
+      assignment: { enum: ['seriesIndex', 'seriesName', 'value'] },
+    } satisfies Record<keyof FieldColor, ValueSchema>,
     ['mode']
+  ),
+  thresholds: object(
+    {
+      mode: { enum: Object.values(ThresholdsMode) },
+      steps: {
+        type: 'array',
+        items: object(
+          {
+            value: { type: ['number', 'null'] },
+            color: { type: 'string' },
+            valueExpr: { type: 'string' },
+            state: { type: 'string' },
+          } satisfies Record<keyof Threshold, ValueSchema>,
+          ['value', 'color']
+        ),
+      },
+    } satisfies Record<keyof ThresholdsConfig, ValueSchema>,
+    ['mode', 'steps']
   ),
   links: { type: 'array', items: { type: 'object' } },
   filterable: { type: 'boolean' },

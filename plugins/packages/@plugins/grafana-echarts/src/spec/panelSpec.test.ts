@@ -63,7 +63,22 @@ describe('the spec of the stat panel', () => {
 
   it.each([
     ['an option that a suggestion saves', { options: { seriesType: 'stat' } }],
-    ['a color mode that the Renderer does not support', { fieldConfig: { defaults: { color: { mode: 'gradient' } } } }],
+    [
+      'a color mode that the Renderer does not support',
+      {
+        fieldConfig: {
+          defaults: { color: { mode: 'gradient', fixedColor: 'blue', gradientColorTo: 'red', reverse: true } },
+        },
+      },
+    ],
+    [
+      'a threshold from a dashboard variable',
+      {
+        fieldConfig: {
+          defaults: { thresholds: { mode: 'absolute', steps: [{ value: 80, color: 'red', valueExpr: '$limit' }] } },
+        },
+      },
+    ],
     ['the other keys of a panel', { title: 'CPU', gridPos: { x: 0, y: 0, w: 12, h: 8 }, targets: [{ refId: 'A' }] }],
     [
       'an override',

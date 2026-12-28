@@ -223,7 +223,10 @@
               ]
             },
             "fixedColor": { "type": "string" },
-            "seriesBy": { "enum": ["last", "min", "max"] }
+            "gradientColorTo": { "type": "string" },
+            "seriesBy": { "enum": ["last", "min", "max"] },
+            "reverse": { "type": "boolean" },
+            "assignment": { "enum": ["seriesIndex", "seriesName", "value"] }
           },
           "required": ["mode"],
           "additionalProperties": false,
@@ -332,7 +335,12 @@
               "type": "array",
               "items": {
                 "type": "object",
-                "properties": { "value": { "type": ["number", "null"] }, "color": { "type": "string" } },
+                "properties": {
+                  "value": { "type": ["number", "null"] },
+                  "color": { "type": "string" },
+                  "valueExpr": { "type": "string" },
+                  "state": { "type": "string" }
+                },
                 "required": ["value", "color"],
                 "additionalProperties": false
               }
