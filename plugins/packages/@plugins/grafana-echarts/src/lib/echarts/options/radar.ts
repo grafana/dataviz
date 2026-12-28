@@ -114,9 +114,6 @@ const RADAR_MIN_RADIUS_RATIO = 0.5;
  */
 const RADAR_AXIS_NAME_GAP = 8;
 
-/** The ring count of ECharts when `radar.splitNumber` is not set. */
-const RADAR_DEFAULT_SPLIT_NUMBER = 5;
-
 /** Space between an indicator name and the panel edge. */
 const RADAR_AXIS_NAME_EDGE_GAP = 4;
 
@@ -256,6 +253,16 @@ export function getRadarComponent(
   tickFormatters?: ValueFormatter[]
 ): RadarComponentOption {
   const hasNativeLegend = legend?.placement === 'bottom' || legend?.placement === 'right';
+  // Tick labels: the maximum of each axis is the second line of its name. The radius and the width
+  // limits below make room for the names, so the value does not draw over the web or another name.
+  // A label on each tick is not readable: the labels of all axes overlap at the center.
+  if (tickFormatters) {
+    indicator = indicator.map((axis, index) =>
+      axis.max == null
+        ? axis
+        : { ...axis, name: `${axis.name}\n${formattedValueToString(tickFormatters[index](axis.max))}` }
+    );
+  }
   const indicatorNames = indicator.map((axis) => axis.name);
   const radius = getRadarRadius(indicatorNames, theme, hasNativeLegend, plotWidth, plotHeight);
   const widthLimits =
@@ -267,26 +274,9 @@ export function getRadarComponent(
         )
       : undefined;
   const font = getRadarLabelFont(theme);
-  const outerTick = splitNumber != null && splitNumber > 0 ? splitNumber : RADAR_DEFAULT_SPLIT_NUMBER;
 
   return {
-    // Each axis has its own scale, so each indicator has its own label formatter. ECharts keeps an
-    // `axisLabel` key of an indicator: `RadarModel.optionUpdated` merges the shared `axisLabel` into
-    // it without overwrite. The option docs do not list this key.
-    // https://github.com/apache/echarts/blob/6.1.0/src/coord/radar/RadarModel.ts
-    // Only the outer tick of each axis has a label. The labels of all ticks overlap near the center,
-    // where the axes meet. ECharts gives the formatter the tick index, and the outer tick is the ring count.
-    indicator: tickFormatters
-      ? indicator.map((axis, index) => ({
-          ...axis,
-          axisLabel: {
-            formatter: (value: number, tick: number) =>
-              tick === outerTick ? formattedValueToString(tickFormatters[index](value)) : '',
-          },
-        }))
-      : indicator,
-    // https://echarts.apache.org/en/option.html#radar.axisLabel
-    ...(tickFormatters ? { axisLabel: { show: true, ...getThemeTextStyle(theme), fontSize: AXIS_FONT_SIZE } } : {}),
+    indicator,
     radius,
     axisNameGap: RADAR_AXIS_NAME_GAP,
     axisName: {

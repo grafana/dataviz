@@ -9177,7 +9177,7 @@
       },
       {
         "path": "radarTickLabels",
-        "description": "Advanced. Show the scale numbers on each axis, with the unit of its field.",
+        "description": "Advanced. Show the maximum of each axis, with the unit of its field.",
         "tier": "advanced",
         "default": false,
         "schema": { "type": "boolean" }

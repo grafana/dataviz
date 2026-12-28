@@ -99,9 +99,9 @@ export const radarSplitNumberPath = 'radarSplitNumber';
 /** Default radar ring count: unset (ECharts default, 5 rings), so nothing is written. */
 export const RADAR_SPLIT_NUMBER_DEFAULT: number | undefined = undefined;
 
-/** Panel option path for the radar tick labels (ECharts `radar.axisLabel.show`). Advanced. */
+/** Panel option path for the radar tick labels: the maximum of each axis, in its name. Advanced. */
 export const radarTickLabelsPath = 'radarTickLabels';
-/** Default radar tick labels: off (no scale numbers on the axes). */
+/** Default radar tick labels: off (the axis names show no value). */
 export const RADAR_TICK_LABELS_DEFAULT = false;
 
 /**

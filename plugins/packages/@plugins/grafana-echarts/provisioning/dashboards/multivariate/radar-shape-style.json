@@ -356,7 +356,7 @@
     },
     {
       "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
-      "description": "Advanced \"Tick labels\" (radar.axisLabel.show): the outer tick of each axis shows its value, with the unit of the field of that axis. Requires Advanced editor mode.",
+      "description": "Advanced \"Tick labels\" : the name of each axis shows the maximum of that axis on a second line, with the unit of its field. Requires Advanced editor mode.",
       "fieldConfig": {
         "defaults": { "color": { "mode": "palette-classic" } },
         "overrides": [

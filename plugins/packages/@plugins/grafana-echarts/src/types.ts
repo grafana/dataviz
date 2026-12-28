@@ -644,8 +644,9 @@ export interface PanelOptions
   radarSplitNumber?: number;
 
   /**
-   * Radar tick labels (Advanced; ECharts `radar.axisLabel.show`): the scale numbers
-   * on each axis, with the unit of its field. Off/unset shows none. See
+   * Radar tick labels (Advanced; ECharts `radar.indicator.name`): the maximum
+   * of each axis, with the unit of its field, as a second line of the axis name.
+   * Off/unset shows none. See
    * `getRadarComponent`.
    */
   radarTickLabels?: boolean;

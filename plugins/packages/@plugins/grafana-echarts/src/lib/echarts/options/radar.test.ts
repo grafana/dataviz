@@ -70,38 +70,57 @@ describe('getRadarComponent', () => {
     expect(getRadarComponent(indicator, 'polygon', 8, theme).splitNumber).toBe(8);
   });
 
-  it('shows no tick labels without formatters', () => {
-    const radar = getRadarComponent(indicator, 'polygon', undefined, theme);
-    expect(radar).not.toHaveProperty('axisLabel');
-    expect(radar.indicator).toBe(indicator);
-  });
+  describe('tick labels', () => {
+    const formatters = [
+      (value: unknown) => ({ text: `${value}`, suffix: ' km/h' }),
+      (value: unknown) => ({ text: `${value}`, suffix: ' W' }),
+    ];
 
-  it('labels the outer tick of each axis with the formatter of that axis', () => {
-    const formatters = [(value: unknown) => ({ text: `${value}`, suffix: ' km/h' }), () => ({ text: 'W' })];
-    const radar = getRadarComponent(indicator, 'polygon', 3, theme, undefined, undefined, undefined, formatters);
-    const label = (axis: number, value: number, tick: number) =>
-      // The indicator type of ECharts does not list `axisLabel`.
-      (radar.indicator as Array<{ axisLabel: { formatter: (value: number, tick: number) => string } }>)[
-        axis
-      ].axisLabel.formatter(value, tick);
+    it('adds the maximum of each axis to its name, with the formatter of that axis', () => {
+      const radar = getRadarComponent(
+        indicator,
+        'polygon',
+        undefined,
+        theme,
+        undefined,
+        undefined,
+        undefined,
+        formatters
+      );
+      expect(radar.indicator).toEqual([
+        { name: 'Speed\n80 km/h', max: 80 },
+        { name: 'Power\n90 W', max: 90 },
+      ]);
+    });
 
-    expect(radar.axisLabel).toMatchObject({ show: true, color: theme.colors.text.primary, fontSize: 12 });
-    expect(radar.indicator?.[0]).toMatchObject(indicator[0]);
-    // 3 rings: tick 3 is the outer tick.
-    expect(label(0, 80, 3)).toBe('80 km/h');
-    expect(label(1, 90, 3)).toBe('W');
-    expect(label(0, 40, 2)).toBe('');
-  });
+    it('keeps the name of an axis that has no maximum', () => {
+      const radar = getRadarComponent(
+        [{ name: 'Speed' }],
+        'polygon',
+        undefined,
+        theme,
+        undefined,
+        undefined,
+        undefined,
+        formatters
+      );
+      expect(radar.indicator).toEqual([{ name: 'Speed' }]);
+    });
 
-  it('labels tick 5 when the ring count is not set', () => {
-    const radar = getRadarComponent(indicator, 'polygon', undefined, theme, undefined, undefined, undefined, [
-      () => ({ text: 'a' }),
-      () => ({ text: 'b' }),
-    ]);
-    const formatter = (
-      radar.indicator as Array<{ axisLabel: { formatter: (value: number, tick: number) => string } }>
-    )[1].axisLabel.formatter;
-    expect([formatter(90, 5), formatter(72, 4)]).toEqual(['b', '']);
+    // The radius makes room for the names, and thus for the value line.
+    it('shrinks the web for a value that is wider than its axis name', () => {
+      const wide = [() => ({ text: 'a value much wider than the name of the axis' }), ...formatters];
+      const axes: RadarIndicator[] = [
+        { name: 'Up', max: 1 },
+        { name: 'Left', max: 1 },
+        { name: 'Right', max: 1 },
+      ];
+      const radius = (tick?: typeof wide) =>
+        getRadarComponent(axes, 'polygon', undefined, theme, undefined, 300, 300, tick).radius;
+      // Axis 2 is on the left side, where a wide name needs room.
+      expect(radius([formatters[0], wide[0], formatters[1]])).toBeLessThan(112);
+      expect(radius()).toBe('75%');
+    });
   });
 
   // ECharts' own 50% is a quarter of the panel's smaller dimension, which left

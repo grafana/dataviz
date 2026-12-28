@@ -72,7 +72,7 @@ function buildRadarOption(
       isGrafanaLegend ? undefined : options.legend,
       plotWidth,
       plotHeight,
-      // Advanced tick labels: each axis formats with its own field (unit, decimals).
+      // Advanced tick labels: the maximum of each axis formats with its own field (unit, decimals).
       options.radarTickLabels ? getFieldValueFormatters(radar.fields, theme, ctx.timeZone) : undefined
     ),
     series: [
