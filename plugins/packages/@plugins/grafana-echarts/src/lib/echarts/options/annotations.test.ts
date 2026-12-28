@@ -2,6 +2,7 @@ import {
   ANNOTATION_SERIES_ID,
   buildAnnotationSeries,
   buildCategoryAnnotationSeries,
+  clusterAnnotationMarks,
 } from 'lib/echarts/options/annotations';
 
 const range = { min: 1000, max: 2000 };
@@ -134,5 +135,38 @@ describe('buildAnnotationSeries style', () => {
   it('gives the style to the category axis series', () => {
     const series = buildCategoryAnnotationSeries(marks, [1000, 1500, 2000], undefined, { regionOpacity: 0 });
     expect(series?.markArea?.data).toEqual([]);
+  });
+});
+
+describe('clusterAnnotationMarks', () => {
+  // 1000 units in 1000 px: marks join at a distance of 24 units or less.
+  const point = (time: number, lane = 0) => ({ time, color: `c${time}`, lane });
+
+  it('joins the points 24 px or less from each other into one region, in the color of the first', () => {
+    const marks = [point(1124), point(1100), point(1148), point(1173)];
+    expect(clusterAnnotationMarks(marks, range, 1000)).toEqual([
+      { time: 1100, timeEnd: 1148, color: 'c1100', lane: 0, cluster: [point(1100), point(1124), point(1148)] },
+      point(1173),
+    ]);
+  });
+
+  it('joins a mark that starts in a region or 24 px or less after its end', () => {
+    const region = { time: 1100, timeEnd: 1500, color: 'red', lane: 0 };
+    const marks = [region, point(1300), point(1524), point(1549)];
+    const [cluster, rest] = clusterAnnotationMarks(marks, range, 1000);
+    expect(cluster).toMatchObject({ time: 1100, timeEnd: 1524, color: 'red' });
+    expect(rest).toEqual(point(1549));
+  });
+
+  it('does not join the marks of two lanes', () => {
+    const marks = [point(1100, 0), point(1110, 1)];
+    expect(clusterAnnotationMarks(marks, range, 1000)).toEqual(marks);
+  });
+
+  it('joins nearer marks in a wider plot only, and no marks with no width', () => {
+    const marks = [point(1100), point(1124)];
+    expect(clusterAnnotationMarks(marks, range, 2000)).toEqual(marks);
+    expect(clusterAnnotationMarks(marks, range, undefined)).toBe(marks);
+    expect(clusterAnnotationMarks(marks, range, 0)).toBe(marks);
   });
 });

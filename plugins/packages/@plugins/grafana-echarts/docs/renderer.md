@@ -320,6 +320,8 @@ These differences are not rules of the `pending` list:
 
 - Add annotation on a streamgraph (`renderer.49`): the stream panel has a time axis, but it has no Add annotation UI. The Ctrl and Cmd gestures use the time brush of the chart, and the stream chart has none (`disableTimeBrush` in `src/lib/echarts/charts/stream.ts`). `annotate.integration.test.tsx` has the test.
 
+- `custom.axisReverse` on a radar (`delivery.17`): the `radar` row lists the option, but the Renderer does not apply it to a radar. `LEFT_OUT` leaves out a path for all charts, so it cannot leave the option out of one row.
+
 - `xField` in a `barchart` (`delivery.25`): the entry has a `core`, but with no value the two panels can draw different x-axes. If a frame has a time field and a string field, the Renderer draws the time axis and core Bar chart draws the string field. With a value, the two draw the same categories.
 
 - The check of the core panels (`delivery.27`) reads the types of `@grafana/schema` of `coreVersion`. The types do not give the standard field options that a core panel registers, so the check does not compare them with the `fieldOptions` of a row of `core-panels.json` ([grafana/viz-contract#139](https://github.com/grafana/viz-contract/issues/139)). The `FieldConfig` type also has no `fieldMinMax`: the check reads that option as a boolean. The check does not read the parts of an object schema that lists no parts, for example the `options` of a value map in `mappings`. The check also does not fail when an object schema has a key that the core type does not have, because TypeScript accepts an object with more keys. No schema has such a key now.

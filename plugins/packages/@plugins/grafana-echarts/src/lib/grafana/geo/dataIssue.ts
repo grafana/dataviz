@@ -9,7 +9,7 @@ const DATA_LAYER_TYPES = new Set([MARKERS_LAYER_TYPE, HEATMAP_LAYER_TYPE, ROUTE_
 
 type GeoIssueReason = 'layer-filter-no-frame' | 'location-field-missing' | 'location-out-of-range';
 
-// Each message names the problem and the fix (epic #921). The location message starts with the text of the core
+// Each message names the problem and the fix. The location message starts with the text of the core
 // Geomap location warning (`getGeometryField` in
 // https://github.com/grafana/grafana/blob/main/public/app/features/geo/utils/location.ts).
 export const GEO_ISSUE_MESSAGES: Record<GeoIssueReason, string> = {
@@ -51,7 +51,7 @@ function getLayerIssue(
 
 /**
  * The data issue when the frames have rows, but no data layer (markers, heatmap or route) can put a position on the
- * map. Then the panel shows the Grafana error view, not an empty map (#864, #925). The issue of the first data layer
+ * map. Then the panel shows the Grafana error view, not an empty map. The issue of the first data layer
  * is given. A panel with only GeoJSON layers needs no location field, and gets no issue.
  */
 export function getGeoDataIssue(

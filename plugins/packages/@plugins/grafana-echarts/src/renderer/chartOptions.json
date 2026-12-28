@@ -294,7 +294,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -1084,7 +1084,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -1789,7 +1789,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -2537,7 +2537,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -3309,7 +3309,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       },
@@ -4158,7 +4158,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -4644,7 +4644,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       },
@@ -5241,10 +5241,26 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
+      },
+      {
+        "path": "tooltip.yHistogram",
+        "description": "Show a histogram of the Y buckets of the hovered column in the tooltip.",
+        "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "tooltip.yHistogram" }
+      },
+      {
+        "path": "tooltip.showColorScale",
+        "description": "Show the color scale in the tooltip, with a marker at the hovered value.",
+        "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "tooltip.showColorScale" }
       }
     ],
     "fieldConfig": [
@@ -5820,7 +5836,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -6130,7 +6146,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -8450,7 +8466,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }
@@ -9024,7 +9040,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }
@@ -9249,6 +9265,12 @@
   "radar": {
     "options": [
       {
+        "path": "colorByField",
+        "description": "The number field whose value colors each row. The Color scheme must color by value, for example From thresholds. When not set, the first number field colors the rows.",
+        "tier": "default",
+        "schema": { "type": "string" }
+      },
+      {
         "path": "radarFillArea",
         "description": "Fill each polygon with a translucent tint",
         "tier": "default",
@@ -9279,6 +9301,13 @@
         "description": "Advanced. Number of concentric grid rings. Empty uses the default.",
         "tier": "advanced",
         "schema": { "type": "integer", "minimum": 1, "maximum": 20 }
+      },
+      {
+        "path": "radarTickLabels",
+        "description": "Advanced. Show the maximum of each axis, with the unit of its field.",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
       },
       {
         "path": "animation.enabled",
@@ -9323,7 +9352,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }
@@ -9344,6 +9373,13 @@
           "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
+      },
+      {
+        "path": "custom.axisReverse",
+        "description": "Reverse the direction of the parallel axis of this field. No effect on a radar.",
+        "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" }
       },
       { "path": "unit", "description": "Standard options: Unit", "tier": "default", "schema": { "type": "string" } },
       {
@@ -9548,12 +9584,18 @@
       {
         "name": "radar",
         "description": "One polygon for each row",
-        "options": { "radarFillArea": true, "radarShape": "polygon" }
+        "options": { "radarFillArea": true, "radarShape": "polygon", "radarTickLabels": false }
       }
     ]
   },
   "parallel": {
     "options": [
+      {
+        "path": "colorByField",
+        "description": "The number field whose value colors each row. The Color scheme must color by value, for example From thresholds. When not set, the first number field colors the rows.",
+        "tier": "default",
+        "schema": { "type": "string" }
+      },
       {
         "path": "parallelSmooth",
         "description": "Curve each polyline through its axis crossings",
@@ -9624,7 +9666,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }
@@ -9645,6 +9687,13 @@
           "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
+      },
+      {
+        "path": "custom.axisReverse",
+        "description": "Reverse the direction of the parallel axis of this field. No effect on a radar.",
+        "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" }
       },
       { "path": "unit", "description": "Standard options: Unit", "tier": "default", "schema": { "type": "string" } },
       {
@@ -10076,7 +10125,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }
@@ -10501,7 +10550,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }

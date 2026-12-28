@@ -14,6 +14,11 @@ name: npm publish
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Table release tag (grafana-table/vX.Y.Z). Leave empty to publish main manually.
+        type: string
+        required: false
 
 permissions: {}
 
@@ -39,6 +44,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check out the Table release from main
+        if: inputs.tag != ''
+        env:
+          TAG: ${{ inputs.tag }}
+        run: bash .github/scripts/checkout-table-release.sh
 
       - name: Set up workspace
         uses: $/.github/actions/setup-workspace

@@ -16,11 +16,13 @@ import {
   type VizLegendOptions,
   type VizOrientation,
   type VizTextDisplayOptions,
+  type VizTooltipOptions,
 } from '@grafana/schema';
 // The core Histogram panel options. https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/histogram/
 import { type Options as CoreHistogramOptions } from '@grafana/schema/dist/esm/raw/composable/histogram/panelcfg/x/HistogramPanelCfg_types.gen';
 // The core Geomap panel options. https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/geomap/
 import { type Options as GeomapOptions } from '@grafana/schema/dist/esm/raw/composable/geomap/panelcfg/x/GeomapPanelCfg_types.gen';
+import { type HeatmapTooltip } from '@grafana/schema/dist/esm/raw/composable/heatmap/panelcfg/x/HeatmapPanelCfg_types.gen';
 import { type editorModePath, type seriesTypePath } from 'editor/constants';
 import {
   type gaugeBarWidthFactorPath,
@@ -140,6 +142,7 @@ export interface CoreHeatmapOptions {
   filterValues?: { le?: number; ge?: number };
   /** The color of the exemplar markers: a color name of the theme or a CSS color. */
   exemplars?: { color?: string };
+  selectionMode?: 'x' | 'y' | 'xy';
 }
 
 /**
@@ -187,6 +190,8 @@ export interface PanelOptions
 
   // Widen the inherited `legend` (`VizLegendOptions`) with the pie's `values`.
   legend: PieChartLegendOptions;
+
+  tooltip: VizTooltipOptions & Pick<HeatmapTooltip, 'yHistogram' | 'showColorScale'>;
 
   // Optional, and may be `'Auto'`: set by the cartesian panel's Series type
   // picker (default `'Auto'`), a Visualization Suggestion, or persisted dashboard
@@ -236,6 +241,7 @@ export interface PanelOptions
   cellGap?: CoreHeatmapOptions['cellGap'];
   filterValues?: CoreHeatmapOptions['filterValues'];
   exemplars?: CoreHeatmapOptions['exemplars'];
+  selectionMode?: CoreHeatmapOptions['selectionMode'];
 
   /** Timeline: core's state timeline options (`CoreTimelineOptions`). */
   showValue?: CoreTimelineOptions['showValue'];
@@ -272,7 +278,10 @@ export interface PanelOptions
   /** Name of the field that gives the categories of the x-axis (core Bar chart `xField`). See `applyXField`. */
   xField?: string;
 
-  /** Name of the field whose display color colors each bar (core Bar chart `colorByField`). */
+  /**
+   * Name of the field whose display color colors each bar (core Bar chart `colorByField`). On the multivariate
+   * panel, the name of the axis whose value colors each row (see `frameToMultivariate`).
+   */
   colorByField?: string;
 
   /** Highlight the full category on hover (core Bar chart `fullHighlight`). */
@@ -653,6 +662,14 @@ export interface PanelOptions
    * default (5 rings). See `getRadarComponent`.
    */
   radarSplitNumber?: number;
+
+  /**
+   * Radar tick labels (Advanced; ECharts `radar.indicator.name`): the maximum
+   * of each axis, with the unit of its field, as a second line of the axis name.
+   * Off/unset shows none. See
+   * `getRadarComponent`.
+   */
+  radarTickLabels?: boolean;
 
   /**
    * Parallel (multivariate) smooth lines (Default tier; ECharts `series.smooth`):

@@ -30,6 +30,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Table ships through npm Trusted Publishing, outside the plugin and Renderer matrix.
+  table:
+    name: Table release PR and tag
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Vault login for the release-please App
+    outputs:
+      tag: ${{ fromJSON(steps.table.outputs.release-outputs)['plugins/packages/@grafana/table--tag_name'] }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/release-please
+        id: table
+        with:
+          config-file: release-please-config.table.json
+          manifest-file: .release-please-manifest.table.json
+
+  publish-table:
+    name: Start npm publication
+    needs: table
+    if: needs.table.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # Dispatch the workflow trusted by npm.
+    steps:
+      - name: Publish the tagged Table version from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.table.outputs.tag }}
+        run: gh workflow run npm-publish.yml --ref main -f "tag=$TAG"
+
   release-please:
     name: Release PRs and releases
     # A manual run from another branch would run that branch's copy of this

@@ -299,6 +299,8 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
       'filterValues.le',
       'filterValues.ge',
       ...TOOLTIP,
+      'tooltip.yHistogram',
+      'tooltip.showColorScale',
     ],
     fieldConfig: [],
   },
