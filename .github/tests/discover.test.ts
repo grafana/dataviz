@@ -6,6 +6,7 @@ import { describe, test, type TestContext } from 'node:test';
 import { DISCOVER, type PkgOptions, type RunResult, bash, errors, git, mkPkg, tempDir, writeJson, writeText } from './helpers.ts';
 
 interface Target {
+	publish?: unknown;
 	touched: boolean;
 	dir: string;
 	pkg: string;
@@ -62,6 +63,20 @@ describe('discover-plugins/discover.sh', () => {
 					plugin_json: 'src/plugin.json',
 				},
 			]);
+		});
+
+		test('preserves publish metadata only on targets that declare it', (t) => {
+			const root = tempDir(t);
+			const publish = { name: 'Clock', directory: '.', environments: ['dev', 'ops'], automatic: true, provisioned: false };
+			for (const id of ['clock', 'pie']) {
+				const target = { id, script: 'build', pluginJson: 'src/plugin.json' };
+				mkPkg(root, id, { id, pluginCi: { targets: [id === 'clock' ? { ...target, publish } : target] } });
+			}
+			const { targets } = ok(discover(root));
+			assert.deepEqual(targets.find((target) => target.id === 'clock')?.publish, publish);
+			const pie = targets.find((target) => target.id === 'pie');
+			assert.ok(pie);
+			assert.equal('publish' in pie, false);
 		});
 
 		test('an explicit sourceId preserves the distribution id and build arguments', (t) => {

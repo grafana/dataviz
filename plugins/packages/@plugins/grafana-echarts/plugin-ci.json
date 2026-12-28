@@ -26,13 +26,6 @@
       "sourceId": "grafana-echartsparttowhole-panel",
       "script": "build:standalone",
       "pluginJson": "src/modules/part-to-whole/plugin.json",
-      "publish": {
-        "name": "Part to whole (Pie)",
-        "directory": "src/modules/part-to-whole",
-        "environments": ["dev", "ops"],
-        "automatic": false,
-        "provisioned": false
-      },
       "manifest": {
         "name": "Pie chart",
         "description": "Display categorical values as a Pie chart using ECharts."
