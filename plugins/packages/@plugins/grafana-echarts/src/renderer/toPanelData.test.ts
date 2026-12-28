@@ -160,8 +160,17 @@ it('converts no target with no format when the result of one target is not one c
 // contract-rule: renderer.119
 it('does not convert a target with a format that is not heatmap', () => {
   const input = fixtureSpec('prometheus-heatmap-buckets-no-format');
-  input.panel = { ...(input.panel as object), targets: [{ refId: 'A', format: 'time_series' }] };
-  expect(preparePanel(parse(input), heatmap).props.data.series).toHaveLength(3);
+  input.panel = { ...(input.panel as object), targets: [{ refId: 'A', format: 'time_series' }, { refId: 'B' }] };
+  // `B` has no format and the same frames, so the Renderer converts `B` only.
+  const { results } = input.data as { results: Record<string, unknown> };
+  results.B = results.A;
+  const series = preparePanel(parse(input), heatmap).props.data.series;
+  expect(series.map((frame) => [frame.refId, frame.meta?.type])).toEqual([
+    ['A', DataFrameType.TimeSeriesMulti],
+    ['A', DataFrameType.TimeSeriesMulti],
+    ['A', DataFrameType.TimeSeriesMulti],
+    ['B', DataFrameType.HeatmapRows],
+  ]);
 });
 
 // contract-rule: renderer.116

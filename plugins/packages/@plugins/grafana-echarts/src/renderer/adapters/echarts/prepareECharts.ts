@@ -51,12 +51,12 @@ function classicHistograms(
   for (const frame of series) {
     queries.set(frame.refId, [...(queries.get(frame.refId) ?? []), frame]);
   }
-  const all =
-    noFormat.length > 0 && Array.from(queries.values()).every((frames) => classicHistogramRows(frames) !== frames);
+  const results = Array.from(queries, ([refId, frames]) => ({ refId, frames, rows: classicHistogramRows(frames) }));
+  const all = results.every(({ frames, rows }) => rows !== frames);
   let histogram: { unit?: string } | undefined;
-  const rows = Array.from(queries).flatMap(([refId, frames]) => {
+  const rows = results.flatMap(({ refId, frames, rows }) => {
     const convert = refId !== undefined && (refIds.includes(refId) || (all && noFormat.includes(refId)));
-    const converted = convert ? classicHistogramRows(frames) : frames;
+    const converted = convert ? rows : frames;
     if (converted !== frames) {
       const metric = frames[0].fields[1].labels?.__name__ ?? frames[0].meta?.executedQueryString?.split('\n')[0];
       const unit = metric?.match(/_(seconds|bytes)_bucket\b/)?.[1];
