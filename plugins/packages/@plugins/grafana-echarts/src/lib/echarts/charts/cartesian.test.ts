@@ -1,4 +1,5 @@
 import {
+  colorManipulator,
   createTheme,
   type DataFrame,
   type FieldColor,
@@ -572,9 +573,47 @@ describe('cartesian scatter: number x axis (#1065)', () => {
     const items = cartesianChartModule.buildLegendItems(ctx, []);
     expect(items.map((item) => item.color)).toEqual([palette[0], palette[1]]);
     expect(build(ctx).series).toEqual([
-      expect.objectContaining({ itemStyle: expect.objectContaining({ color: palette[0] }) }),
-      expect.objectContaining({ itemStyle: expect.objectContaining({ color: palette[1] }) }),
+      expect.objectContaining({ itemStyle: expect.objectContaining({ borderColor: palette[0] }) }),
+      expect.objectContaining({ itemStyle: expect.objectContaining({ borderColor: palette[1] }) }),
     ]);
+  });
+
+  it('draws the points with the core XY chart defaults (#1066)', () => {
+    const color = colorManipulator.alpha(theme.visualization.getColorByName(theme.visualization.palette[0]), 0.5);
+    expect(build(context([xyFrame()], {}, 'scatter')).series).toMatchObject([
+      { type: 'scatter', symbol: 'circle', itemStyle: { color, borderWidth: 1, opacity: 1 } },
+      { type: 'scatter' },
+    ]);
+  });
+
+  it('draws a line in row order for Show: Lines and Both, and keeps the points of the other field (#1066)', () => {
+    const frame = xyFrame();
+    frame.fields[2].config = { custom: { show: 'lines', lineWidth: 0 } };
+    const data = [
+      [10, 3],
+      [1, 4],
+      [5, 5],
+    ];
+    // No `sampling`: the X values are not in order, and LTTB needs them in order.
+    expect(build(context([frame], {}, 'scatter')).series).toMatchObject([
+      { type: 'line', data, showSymbol: false, lineStyle: { width: 0 } },
+      { type: 'scatter' },
+    ]);
+    expect(build(context([frame], {}, 'scatter')).series).not.toHaveProperty('0.sampling', 'lttb');
+    frame.fields[2].config = { custom: { show: 'points+lines', pointShape: 'square' } };
+    const [both] = build(context([frame], {}, 'scatter')).series as object[];
+    expect(both).toMatchObject({ type: 'line', data, symbol: 'rect', symbolSize: 10, lineStyle: { width: 2 } });
+    expect(both).not.toHaveProperty('showSymbol', false);
+  });
+
+  it('ignores the XY chart settings on a time axis (#1066)', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1, 2] },
+        { name: 'size', type: FieldType.number, values: [3, 4], config: { custom: { show: 'lines' } } },
+      ],
+    });
+    expect(build(context([frame], {}, 'scatter')).series).toMatchObject([{ type: 'scatter' }]);
   });
 
   it('keeps the category axis for a scatter override on a bar panel', () => {

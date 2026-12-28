@@ -1,6 +1,7 @@
 import { type Field, getFieldDisplayName } from '@grafana/data';
 import { BarAlignment, StackingMode } from '@grafana/schema';
 import { type CartesianSingleValueSeriesType, type HeatmapSeriesType, type SeriesType } from 'editor/types';
+import { isNumberXScatter } from 'lib/echarts/charts/narrowing';
 import { type CartesianContextWithOverlay, type EChartSingleValueCartesianSeries } from 'lib/echarts/charts/types';
 import {
   getFieldStackId,
@@ -12,6 +13,7 @@ import {
   resolveFieldSpanNulls,
   resolveFieldStack,
   resolveFieldStyleOptions,
+  resolveFieldXYStyle,
 } from 'lib/echarts/converters/fieldOverrides';
 import {
   findColorByField,
@@ -69,6 +71,7 @@ export function timeSeriesToEChartsOption(
     theme
   );
 
+  const hasTimeField = framesHaveTimeField(frames);
   let cartesianIndex = 0;
   return refs.map(({ frame, field, timeField, type }, i) => {
     const { color } = sources[i];
@@ -100,6 +103,7 @@ export function timeSeriesToEChartsOption(
     const drawnValues = sources[i].drawnValues ?? sources[i].values;
     // The field style (line width, fill opacity, point size and show points) wins over the panel option.
     const seriesOptions = resolveFieldStyleOptions(field, options);
+    const xyStyle = isNumberXScatter(type, hasTimeField) ? resolveFieldXYStyle(field) : undefined;
     const perf = getSeriesPerfOptions({
       type,
       density,
@@ -119,7 +123,8 @@ export function timeSeriesToEChartsOption(
         ...(sources[i].stackId ? { stack: sources[i].stackId } : {}),
         ...(connectNulls ? { connectNulls } : {}),
         lineInterpolation: resolveFieldLineInterpolation(field),
-        ...(type === 'line' ? resolveFieldLineDash(field) : undefined),
+        ...(type === 'line' || xyStyle ? resolveFieldLineDash(field) : undefined),
+        xyStyle,
         gradientMode: resolveFieldGradientMode(field),
         schemeGradient: getSchemeGradient(field, theme),
       },
