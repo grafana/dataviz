@@ -1,10 +1,10 @@
-// The definitions that the panel specs share. Each one comes from an enum or a type of `@grafana/data`, so a Grafana
-// upgrade that adds a value or a key fails `panelSpec.test.ts` or the type check.
+// The definitions that the panel specs share. Each one comes from `@grafana/data`: an enum, a registry or a type. A
+// Grafana upgrade that adds a value or a key fails `panelSpec.test.ts` or the type check.
 // https://json-schema.org/understanding-json-schema/structuring#dollarref
 import {
   type FieldColor,
   type FieldColorAssignment,
-  FieldColorModeId,
+  fieldColorModeRegistry,
   type FieldColorSeriesByMode,
   MappingType,
   type RangeMapOptions,
@@ -52,7 +52,8 @@ const DEFS = {
   reducer: { enum: Object.values(ReducerID) },
   color: objectOf<FieldColor>(
     {
-      mode: { enum: Object.values(FieldColorModeId) },
+      // The registry and not `FieldColorModeId`: the enum has `palette-saturated`, which Grafana does not register.
+      mode: { enum: fieldColorModeRegistry.list().map((mode) => mode.id) },
       fixedColor: string,
       gradientColorTo: string,
       seriesBy: oneOf<FieldColorSeriesByMode>({ last: true, min: true, max: true }),

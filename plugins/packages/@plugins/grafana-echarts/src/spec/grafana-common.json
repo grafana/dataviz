@@ -136,14 +136,21 @@
       "properties": {
         "mode": {
           "enum": [
+            "fixed",
+            "shades",
+            "gradient",
             "thresholds",
             "palette-classic",
             "palette-classic-by-name",
-            "palette-saturated",
             "palette-colorblind",
             "palette-categorical-next",
             "palette-categorical-next-2",
             "palette-categorical-next-3",
+            "continuous-viridis",
+            "continuous-magma",
+            "continuous-plasma",
+            "continuous-inferno",
+            "continuous-cividis",
             "continuous-GrYlRd",
             "continuous-RdYlGr",
             "continuous-BlYlRd",
@@ -153,15 +160,7 @@
             "continuous-blues",
             "continuous-reds",
             "continuous-greens",
-            "continuous-purples",
-            "continuous-viridis",
-            "continuous-magma",
-            "continuous-plasma",
-            "continuous-inferno",
-            "continuous-cividis",
-            "fixed",
-            "shades",
-            "gradient"
+            "continuous-purples"
           ]
         },
         "fixedColor": { "type": "string" },
