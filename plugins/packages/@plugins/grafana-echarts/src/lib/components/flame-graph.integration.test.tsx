@@ -166,6 +166,23 @@ describe('flame graph', () => {
     expect(await paintedLabels()).toEqual([symbol, 'total']);
   });
 
+  it.each([
+    ['toString', 53],
+    ['__proto__', 66],
+  ])('writes all of %s as the end of a cut name, also when the text cache of ECharts is full', async (end, width) => {
+    const method = frameWith([0, 1, 1], [400, width, 400 - width], ['total', `java/lang/Object.${end}`, 'io']);
+    // More names than the 500 texts that the cache holds.
+    const rows = [...Array(540).keys()];
+    const levels = rows.map((row) => row % 30);
+    const names = rows.map((row) => `main.functionWithALongName${row}`);
+    const { paintedLabels, refresh } = await renderPanel();
+    for (let draw = 0; draw < 2; draw++) {
+      await refresh(frameWith(levels, Array(540).fill(1), names));
+      await refresh(method, { flameGraphTextAlign: 'right' });
+      expect(await paintedLabels()).toContain(end);
+    }
+  });
+
   it('draws the labels without the letter spacing of the page, because ECharts measures them without it', async () => {
     const { chart } = await renderPanel();
     expect(chart.getDom().style.letterSpacing).toBe('normal');

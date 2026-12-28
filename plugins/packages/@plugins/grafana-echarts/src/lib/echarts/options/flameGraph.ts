@@ -31,7 +31,6 @@ const ANCESTOR_OPACITY = 0.6;
 
 const TRUNCATE_RESERVE = 1;
 const IMPORT_PATH = /^(?:[\w.-]+\/)+(?!\s*$)/;
-const UNSAFE_CACHE_KEY = '__proto__';
 
 /** A frame with its place in the row, in units of the value. */
 interface FlameFrame {
@@ -188,8 +187,7 @@ function cutStart(text: string, width: number, font: string): string {
       start = middle + 1;
     }
   }
-  const longestEnd = characters.slice(start).join('');
-  return longestEnd === UNSAFE_CACHE_KEY ? longestEnd.slice(1) : longestEnd;
+  return characters.slice(start).join('');
 }
 
 function makeFrameLabel(label: ReturnType<typeof hierarchyLabel>, ctx: HierarchySeriesContext, font: string) {

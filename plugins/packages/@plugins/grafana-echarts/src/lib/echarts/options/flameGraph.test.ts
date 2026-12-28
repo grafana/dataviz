@@ -226,11 +226,6 @@ describe('flame graph labels and colors', () => {
     expect(text).toBe('🔥');
   });
 
-  it('does not cut a name to __proto__, a text that the text cache of ECharts cannot hold', () => {
-    const ends = [66, 72].map((width) => labelAlignedRight(width, 'get __proto__')[0]);
-    expect(ends).toEqual(['_proto__', 't __proto__']);
-  });
-
   it('writes a name that fits from the left with the Text align Right, and only then its value', () => {
     expect(labelAlignedRight(82, 'runtime.mcall')).toEqual(['runtime.mcall', 'left', 4.5]);
     expect(labelAlignedRight(82, 'runtime.mcall', ['name', 'value'])).toEqual(['runtime.mcall 1.23 GiB', 'left', 4.5]);
