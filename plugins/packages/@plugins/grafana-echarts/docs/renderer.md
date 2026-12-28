@@ -219,7 +219,7 @@ The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candl
 - `xTickRotate` in a `histogram`: core Histogram does not have it.
 - The line options in a `barchart`, a `histogram` and a `candlestick`: `custom.transform`, `custom.lineStyle`, `custom.spanNulls`, `custom.fillBelowTo`, `custom.lineInterpolation`, `custom.showPoints` and `custom.showValues`. Core Bar chart and core Histogram do not have them, and nobody compared them with core Candlestick.
 - `custom.barAlignment` in a `barchart`, a `histogram` and a `candlestick`: the cartesian panel reads it only for bars on a time axis, and the three core panels do not have it.
-- `custom.lineWidth`, `custom.fillOpacity` and `custom.gradientMode` in a `barchart` and a `candlestick`: the cartesian panel applies them to lines, and core Bar chart applies them to bars.
+- `custom.lineWidth`, `custom.fillOpacity` and `custom.gradientMode` in a `barchart` and a `candlestick`: the cartesian panel applies `custom.lineWidth` and `custom.fillOpacity` to lines and bars, and `custom.gradientMode` only to lines. Core Bar chart applies them to bars.
 
 The other charts:
 
