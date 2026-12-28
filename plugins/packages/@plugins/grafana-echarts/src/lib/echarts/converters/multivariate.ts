@@ -78,9 +78,12 @@ export function frameToMultivariate(
   const names = Array.from({ length: frame.length }, (_, rowIndex) => rowName(stringFields, rowIndex));
   const hidden = fieldConfig ? getHiddenSeriesNames(fieldConfig, names) : new Set<string>();
 
-  // A name that matches no axis, for example after a rename of the field, colors no row (as `findColorByField`).
+  // The picker lists the display names, so they match before the field names. A name that matches no axis, for
+  // example after a rename of the field, colors no row (as `findColorByField`).
   const colorField = (
-    colorByField ? axes.find(({ name, field }) => name === colorByField || field.name === colorByField) : axes[0]
+    colorByField
+      ? (axes.find(({ name }) => name === colorByField) ?? axes.find(({ field }) => field.name === colorByField))
+      : axes[0]
   )?.field;
   // A field with no color mode reads as thresholds in `getFieldColorModeForField`, so it does not color by value.
   // The processor is new, with no range in the state: Grafana puts the range of all the number fields there, and

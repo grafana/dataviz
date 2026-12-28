@@ -161,6 +161,22 @@ describe('frameToMultivariate color by value', () => {
     );
   });
 
+  it('matches Color by to a display name before a field name', () => {
+    const source = frame({ mode: FieldColorModeId.Thresholds });
+    const [, first, second] = source.fields;
+    first.name = 'Latency';
+    first.config = { displayName: 'Duration' };
+    second.name = 'p99';
+    second.config = { ...second.config, displayName: 'Latency' };
+    const colorBy = (name: string) =>
+      frameToMultivariate([source], theme, undefined, name)!.items.map((item) => item.color);
+
+    const byValue = [named('green'), named('red'), named('red')];
+    expect(colorBy('Latency')).toEqual(byValue);
+    // No display name is `p99`, so the field name matches.
+    expect(colorBy('p99')).toEqual(byValue);
+  });
+
   // Grafana gives each field the range of all the number fields when Min and Max are not set. On that range,
   // the three `load` values of a continuous scheme are one color.
   it('takes the range of a continuous scheme from the Color by field alone', () => {
