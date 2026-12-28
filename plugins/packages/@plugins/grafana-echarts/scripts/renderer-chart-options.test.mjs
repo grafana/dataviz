@@ -225,4 +225,22 @@ describe('chart-options.json', () => {
       ]
     );
   });
+
+  // contract-rule: delivery.39
+  test('fails for a preset name that is not unique, a key that is not a path, and a value that does not validate', () => {
+    const [{ name }] = chartOptionsFile().charts.stat.presets;
+    assert.deepEqual(
+      problemsAfter(({ charts }) => {
+        charts.stat.presets.push({ name, description: 'A copy' });
+        charts.radar.presets[0].options = { x: true, radarFillArea: 1 };
+        charts.radar.presets[0].fieldConfig = { x: true };
+      }),
+      [
+        'charts.radar.presets radar: options x is not a path of the options list',
+        'charts.radar.presets radar: options radarFillArea 1 does not validate against the schema',
+        'charts.radar.presets radar: fieldConfig x is not a path of the fieldConfig list',
+        `charts.stat.presets ${name}: another preset of the chart has the name`,
+      ]
+    );
+  });
 });

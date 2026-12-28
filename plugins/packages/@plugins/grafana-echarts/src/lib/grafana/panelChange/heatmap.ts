@@ -23,8 +23,10 @@ const SAME_PATH_OPTIONS: Record<string, string[]> = {
   color: ['mode', 'fill', 'scale', 'exponent', 'steps', 'reverse', 'min', 'max'],
   rowsFrame: ['yBucketScale', 'value'],
   cellValues: ['unit', 'decimals'],
-  tooltip: ['mode', 'maxWidth', 'maxHeight'],
+  tooltip: ['mode', 'maxWidth', 'maxHeight', 'yHistogram', 'showColorScale'],
   annotations: ['multiLane', 'lines', 'regions'],
+  exemplars: ['color'],
+  selectionMode: [],
 };
 
 /** The scheme that core draws for a `color.scheme` that it does not know (`DEFAULT_SCHEME` in core `palettes.ts`). */

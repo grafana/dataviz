@@ -326,6 +326,49 @@
     },
     {
       "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Reverse option of the field config. An override on the Latency field reverses the Latency axis only, so the smallest latency is at the top. The good end of each axis then points up. No effect on a radar.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Latency" },
+            "properties": [{ "id": "custom.axisReverse", "value": true }]
+          }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 18 },
+      "id": 5,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "seriesType": "parallel"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "service,Availability,Throughput,Latency\nService A,99.9,800,120\nService B,99.5,650,340\nService C,98.7,900,80"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "Availability", "destinationType": "number" },
+              { "targetField": "Throughput", "destinationType": "number" },
+              { "targetField": "Latency", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "Reverse override on one axis (Latency)",
+      "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
       "description": "Color by is Power, and the Color scheme is From thresholds. Each line takes the threshold color of its Power value: Team A (70) is orange, Team B (90) is red, Team C (50) is green. The legend shows the same colors.",
       "fieldConfig": {
         "defaults": {
@@ -341,8 +384,8 @@
         },
         "overrides": []
       },
-      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 18 },
-      "id": 5,
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 18 },
+      "id": 6,
       "options": {
         "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
         "tooltip": { "mode": "single" },

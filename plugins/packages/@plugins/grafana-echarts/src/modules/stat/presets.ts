@@ -141,6 +141,18 @@ const horizontalThresholdValueSparkline = preset(
   }
 );
 
+/** Each preset. `chart-options.json` of the Renderer lists them, because its build has no data (`delivery.39`). */
+export const STAT_PRESETS = [
+  thresholdValue,
+  thresholdValueSparkline,
+  thresholdBackground,
+  thresholdBackgroundSparkline,
+  wideList,
+  list,
+  horizontalThresholdValue,
+  horizontalThresholdValueSparkline,
+];
+
 /** The number of frames from which the data has many series, as core. */
 const FEW_SERIES_THRESHOLD = 5;
 

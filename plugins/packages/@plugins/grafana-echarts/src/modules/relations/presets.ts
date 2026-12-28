@@ -207,6 +207,18 @@ const timeNetwork = (nodeCount?: number) =>
     ...graphDensityOptions(nodeCount),
   });
 
+/**
+ * Each preset, with the values for an unknown node count. `chart-options.json` of the Renderer lists them, because
+ * its build has no data (`delivery.39`).
+ */
+export const RELATIONS_PRESETS = [
+  serviceTopology(),
+  circularNetwork(),
+  weightedFlow(),
+  mutualRelations(),
+  timeNetwork(),
+];
+
 export const relationsPresetsSupplier: VisualizationPresetsSupplier<PanelOptions, EChartsRelationsFieldConfig> = ({
   dataSummary,
 }) => {

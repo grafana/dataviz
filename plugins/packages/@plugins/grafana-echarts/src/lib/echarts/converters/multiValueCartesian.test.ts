@@ -20,7 +20,9 @@ import {
   getBoxplotDataIssue,
   getCandlestickDataIssue,
   multiValueCartesianToEChartsOption,
+  rawBoxplotStats,
   resolveMultiValueSeriesType,
+  resolveMultiValueSources,
 } from 'lib/echarts/converters/multiValueCartesian';
 import { type PanelOptions } from 'types';
 
@@ -162,6 +164,139 @@ describe('multiValueCartesianToEChartsOption', () => {
       });
 
       expect(run([frame], 'candlestick')).toBeNull();
+    });
+
+    describe('several frames (#481)', () => {
+      const part = (name: string, times: number[], fields: Record<string, number[]>): DataFrame =>
+        toDataFrame({
+          name,
+          fields: [
+            { name: 'time', type: FieldType.time, values: times },
+            ...Object.entries(fields).map(([field, values]) => ({ name: field, type: FieldType.number, values })),
+          ],
+        });
+
+      it('joins the fields of several queries on time into one candle series', () => {
+        const frames = [
+          part('A', [0, 60_000], { open: [10, 15], high: [20, 25] }),
+          part('B', [60_000, 120_000], { low: [12, 1], close: [22, 2] }),
+        ];
+        const range = timeRange(0, 120_000);
+        const result = run(frames, 'candlestick', range);
+
+        expect(result!.categories).toHaveLength(3);
+        expect(result!.series).toHaveLength(1);
+        // A time that one frame does not have gives a gap in the fields of that frame.
+        expect(result!.series[0]).toMatchObject({
+          name: 'A',
+          data: [
+            [10, null, null, 20],
+            [15, 22, 12, 25],
+            [null, 2, 1, null],
+          ],
+        });
+        expect(getCandlestickDataIssue(makeContext(frames, 'candlestick', range))).toBeUndefined();
+        expect(resolveMultiValueSources(makeContext(frames, 'candlestick', range))[0].rows).toEqual([0, 1, 2]);
+      });
+
+      it('leaves out a joined row without an OHLC value, so a query on another time grid adds no slot', () => {
+        const range = timeRange(0, 120_000);
+        const average = part('B', [0, 30_000, 60_000, 90_000, 120_000], { ma: [1, 2, 3, 4, 5] });
+        const result = run([ohlcFrame(), average], 'candlestick', range);
+
+        expect(result!.categories).toEqual(['1970-01-01T00:00:00.000Z', '1970-01-01T00:01:00.000Z']);
+        expect(result!.series[0]).toMatchObject({
+          data: [
+            [10, 18, 5, 20],
+            [15, 22, 12, 25],
+          ],
+        });
+      });
+
+      it('gives the link supplier of a field the row of its source frame', () => {
+        const a = part('A', [10, 20, 30], { open: [1, 2, 3], high: [1, 2, 3] });
+        const b = part('B', [0, 10, 20], { low: [1, 2, 3], close: [1, 2, 3] });
+        const getLinks = jest.fn().mockReturnValue([]);
+        a.fields[1].getLinks = getLinks;
+        b.fields[2].getLinks = getLinks;
+        // ECharts order: [open, close, low, high]. The joined rows are the times 0, 10, 20, 30.
+        const [open, close] = resolveMultiValueSources(makeContext([a, b], 'candlestick'))[0].fields;
+
+        open.getLinks!({ valueRowIndex: 1 });
+        expect(getLinks).toHaveBeenLastCalledWith({ valueRowIndex: 0 });
+        close.getLinks!({ valueRowIndex: 1 });
+        expect(getLinks).toHaveBeenLastCalledWith({ valueRowIndex: 1 });
+        // Frame B has no row at the time 30, so its supplier is not called.
+        getLinks.mockClear();
+        expect(close.getLinks!({ valueRowIndex: 3 })).toEqual([]);
+        expect(getLinks).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        // The join keeps the last row of a time that repeats: open is 101 at the time 10.
+        { other: [10, 20], joinedRow: 0, sourceRow: 1 },
+        // With the same times in the two frames, the join keeps each row.
+        { other: [10, 10, 20], joinedRow: 0, sourceRow: 0 },
+        { other: [10, 10, 20], joinedRow: 1, sourceRow: 1 },
+      ])('gives the link supplier the row that gave the value when a time repeats (%o)', (testCase) => {
+        const a = part('A', [10, 10, 20], { open: [100, 101, 102], high: [1, 2, 3] });
+        const b = part('B', testCase.other, { low: testCase.other, close: testCase.other });
+        const getLinks = jest.fn().mockReturnValue([]);
+        a.fields[1].getLinks = getLinks;
+        const [open] = resolveMultiValueSources(makeContext([a, b], 'candlestick'))[0].fields;
+
+        expect(open.values[testCase.joinedRow]).toBe(a.fields[1].values[testCase.sourceRow]);
+        open.getLinks!({ valueRowIndex: testCase.joinedRow });
+        expect(getLinks).toHaveBeenLastCalledWith({ valueRowIndex: testCase.sourceRow });
+      });
+
+      it('gives each candle of a time that repeats its own source row, also after the join sorts the rows', () => {
+        // The two frames have the same times, not in time order. The two rows of the time 10 have the same value.
+        const times = [20, 10, 10];
+        const a = part('A', times, { open: [102, 100, 100], high: [1, 2, 3] });
+        const b = part('B', times, { low: times, close: times });
+        // The link target is the source row, so the two rows of the time 10 have different targets.
+        a.fields[1].getLinks = (config) => [
+          { href: `/row/${config.valueRowIndex}`, title: '', target: '_self', origin: a.fields[1] },
+        ];
+        const [open] = resolveMultiValueSources(makeContext([a, b], 'candlestick'))[0].fields;
+
+        expect(open.values).toEqual([100, 100, 102]);
+        expect([0, 1, 2].map((row) => open.getLinks!({ valueRowIndex: row })[0].href)).toEqual([
+          '/row/1',
+          '/row/2',
+          '/row/0',
+        ]);
+      });
+
+      it('reads the one frame with a time field when a frame without a time field is first', () => {
+        const volume = toDataFrame({ fields: [{ name: 'volume', type: FieldType.number, values: [1, 2] }] });
+        const frames = [volume, ohlcFrame()];
+
+        expect(getCandlestickDataIssue(makeContext(frames, 'candlestick'))).toBeUndefined();
+        expect(run(frames, 'candlestick')!.series[0]).toMatchObject({
+          name: 'BTC',
+          data: [
+            [10, 18, 5, 20],
+            [15, 22, 12, 25],
+          ],
+        });
+        expect(resolveMultiValueSources(makeContext(frames, 'candlestick'))[0].rows).toEqual([0, 1]);
+      });
+
+      it('uses the fields of the first frame when two frames have full OHLC fields', () => {
+        const second = part('ETH', [0, 60_000], { open: [1, 1], high: [2, 2], low: [0, 0], close: [1, 1] });
+        const result = run([ohlcFrame(), second], 'candlestick');
+
+        expect(result!.series).toHaveLength(1);
+        expect(result!.series[0]).toMatchObject({
+          name: 'BTC',
+          data: [
+            [10, 18, 5, 20],
+            [15, 22, 12, 25],
+          ],
+        });
+      });
     });
 
     it('places the series on the configured zlevel', () => {
@@ -674,6 +809,94 @@ describe('getBoxplotDataIssue', () => {
     expect(getBoxplotDataIssue(makeContext([box([], [[]])], 'boxplot'))?.message).toBe(
       BOXPLOT_ISSUE_MESSAGES['boxplot-fields-missing']('min')
     );
+  });
+});
+
+describe('rawBoxplotStats', () => {
+  it.each([
+    // No outlier: the whiskers are the min and the max.
+    { values: [4, 1, 3, 2], expected: { box: [1, 1.75, 2.5, 3.25, 4], outliers: [], mean: 2.5 } },
+    // 10 is above q3 + 1.5 × IQR (7), and -9 is below q1 - 1.5 × IQR (-1).
+    { values: [1, 2, 3, 4, 10], expected: { box: [1, 2, 3, 4, 4], outliers: [10], mean: 4 } },
+    { values: [-9, 1, 2, 3, 4, 5, 6], expected: { box: [1, 1.5, 3, 4.5, 6], outliers: [-9], mean: 12 / 7 } },
+    // Equal outliers are one point. Null and infinite values are not used.
+    {
+      values: [1, 1, 1, 1, 1, 1, 1, 1, 9, null, 9, Infinity],
+      expected: { box: [1, 1, 1, 1, 1], outliers: [9], mean: 2.6 },
+    },
+    // The lower whisker does not go into the box: q1 is 75, and 0 is an outlier.
+    { values: [0, 100, 101, 102], expected: { box: [75, 75, 100.5, 101.25, 102], outliers: [0], mean: 75.75 } },
+    // The sum of the values overflows, and the mean does not.
+    { values: [1e308, 1e308], expected: { box: [1e308, 1e308, 1e308, 1e308, 1e308], outliers: [], mean: 1e308 } },
+    // A third of the largest number, three times, rounds to more than the largest number.
+    {
+      values: [Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE],
+      expected: { box: new Array(5).fill(Number.MAX_VALUE), outliers: [], mean: Number.MAX_VALUE },
+    },
+    { values: [], expected: { box: [null, null, null, null, null], outliers: [], mean: null } },
+  ])('gives $expected for $values', ({ values, expected }) => {
+    expect(rawBoxplotStats(values)).toEqual(expected);
+  });
+
+  it('gives a finite mean when the sum overflows and the values have opposite signs', () => {
+    const { mean } = rawBoxplotStats([Number.MAX_VALUE, Number.MAX_VALUE, -Number.MAX_VALUE]);
+
+    expect(mean).toBeCloseTo(Number.MAX_VALUE / 3, -295);
+  });
+
+  it('gives the outliers as points on the category index of their box, and the means with the option', () => {
+    const frame = toDataFrame({
+      refId: 'A',
+      fields: [
+        { name: 'a', type: FieldType.number, values: [1, 2, 3, 4] },
+        { name: 'b', type: FieldType.number, values: [1, 2, 3, 4, 10] },
+        { name: 'c', type: FieldType.number, values: [] },
+      ],
+    });
+    const ctx = makeContext([frame], 'boxplot');
+    const markers = (options: Partial<PanelOptions>) =>
+      multiValueCartesianToEChartsOption({ ...ctx, options: { ...ctx.options, ...options } })!.markers;
+
+    expect(markers({})).toMatchObject([{ name: 'Outlier', type: 'scatter', data: [[1, 10]] }]);
+    expect(markers({ boxplotShowMean: true })).toMatchObject([
+      { name: 'Outlier' },
+      {
+        name: 'Mean',
+        data: [
+          [0, 2.5],
+          [1, 4],
+          [2, null],
+        ],
+      },
+    ]);
+    // A five-number frame has no raw values.
+    const summary = toDataFrame({
+      fields: ['min', 'q1', 'median', 'q3', 'max'].map((name, i) => ({ name, type: FieldType.number, values: [i] })),
+    });
+    expect(multiValueCartesianToEChartsOption(makeContext([summary], 'boxplot'))!.markers).toEqual([]);
+  });
+
+  it('draws the markers only with their box series', () => {
+    const frame = toDataFrame({
+      refId: 'A',
+      fields: [{ name: 'a', type: FieldType.number, values: [1, 2, 3, 4, 10] }],
+    });
+    const ctx = makeContext([frame], 'boxplot');
+    ctx.options.boxplotShowMean = true;
+    const seriesTypes = () => {
+      const series = cartesianChartModule.buildOption(ctx, { isGrafanaLegend: true })?.series;
+      return (Array.isArray(series) ? series : []).map(({ type }) => type);
+    };
+
+    expect(seriesTypes()).toEqual(['boxplot', 'scatter', 'scatter']);
+    // A legend click on another name hides the series `A`.
+    const hideA = {
+      __systemRef: 'hideSeriesFrom',
+      matcher: { id: 'byNames', options: { mode: 'exclude', names: ['B'], prefix: 'All except:', readOnly: true } },
+      properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } }],
+    };
+    ctx.fieldConfig.overrides = [hideA];
+    expect(seriesTypes()).toEqual([]);
   });
 });
 

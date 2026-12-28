@@ -1,12 +1,12 @@
-import { type VisualizationSuggestionsSupplier } from '@grafana/data';
+import { type VisualizationSuggestion, type VisualizationSuggestionsSupplier } from '@grafana/data';
 import { seriesTypePath } from 'editor/constants';
 import { pieLabelsPath } from 'editor/pie';
 import { type EChartsFieldConfig } from 'editor/types';
-import { scoreHierarchy } from 'lib/echarts/charts/fitness';
+import { hasFlameGraphFrame, scoreHierarchy } from 'lib/echarts/charts/fitness';
 import { previewCardOptions } from 'lib/echarts/charts/suggestionCards';
 import { type PanelOptions } from 'types';
 
-// Visualization Suggestions for the hierarchy family (treemap/sunburst).
+// Visualization Suggestions for the hierarchy family (treemap/sunburst/flame graph).
 //
 // Flame-graph nested-set frames are the ideal fit and are now detected outright:
 // `PanelDataSummary` carries `hasPreferredVisualisationType` (Grafana's canonical
@@ -26,8 +26,12 @@ export const hierarchySuggestionsSupplier: VisualizationSuggestionsSupplier<Pane
 
   // No labels on a card, as on the part-to-whole cards: long series names do not fit at card size.
   const cardOptions = previewCardOptions({ options: { [pieLabelsPath]: [] } });
-  return [
+  const suggestions: Array<VisualizationSuggestion<PanelOptions, EChartsFieldConfig>> = [
     { name: 'Treemap', score, options: { [seriesTypePath]: 'treemap' }, cardOptions },
     { name: 'Sunburst', score, options: { [seriesTypePath]: 'sunburst' }, cardOptions },
   ];
+  if (hasFlameGraphFrame(dataSummary)) {
+    suggestions.unshift({ name: 'Flame graph', score, options: { [seriesTypePath]: 'flamegraph' }, cardOptions });
+  }
+  return suggestions;
 };

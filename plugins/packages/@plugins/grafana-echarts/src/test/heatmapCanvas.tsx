@@ -1,4 +1,4 @@
-import { type DataFrame, DataFrameType, FieldType, toDataFrame } from '@grafana/data';
+import { type DataFrame, DataFrameType, DataTopic, FieldType, toDataFrame } from '@grafana/data';
 import { render } from '@testing-library/react';
 import { AXIS_ZLEVEL, SERIES_ZLEVEL } from 'test/canvas';
 import { getAxisCanvasEvents, getComponent } from 'test/panel';
@@ -44,6 +44,27 @@ export const leRowsFrame = toDataFrame({
     { name: 'b2', type: FieldType.number, values: [5, 0, 7], labels: { le: '4' } },
     { name: 'b3', type: FieldType.number, values: [8, 9, 0], labels: { le: '16' } },
     { name: 'b4', type: FieldType.number, values: [1, 2, 3], labels: { le: '+Inf' } },
+  ],
+});
+
+const MINUTE = 60_000;
+
+/**
+ * The exemplars of `leRowsFrame`, as Prometheus gives them: the time, the value, and the `le` label of the bucket
+ * of each exemplar, with a trace id. No bucket has the label `5`.
+ */
+export const leExemplarFrame = toDataFrame({
+  name: 'exemplar',
+  meta: { dataTopic: DataTopic.Annotations, custom: { resultType: 'exemplar' } },
+  fields: [
+    {
+      name: 'Time',
+      type: FieldType.time,
+      values: [times[0] + 30 * MINUTE, times[1] + 20 * MINUTE, times[1] + 45 * MINUTE, times[2] + 10 * MINUTE],
+    },
+    { name: 'Value', type: FieldType.number, values: [0.5, 9, 40, 3] },
+    { name: 'le', type: FieldType.string, values: ['1', '16', '+Inf', '5'] },
+    { name: 'traceID', type: FieldType.string, values: ['a1', 'b2', 'c3', 'd4'] },
   ],
 });
 

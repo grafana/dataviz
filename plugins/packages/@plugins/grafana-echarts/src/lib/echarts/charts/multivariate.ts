@@ -71,7 +71,9 @@ function buildRadarOption(
       theme,
       isGrafanaLegend ? undefined : options.legend,
       plotWidth,
-      plotHeight
+      plotHeight,
+      // Advanced tick labels: the maximum of each axis formats with its own field (unit, decimals).
+      options.radarTickLabels ? getFieldValueFormatters(radar.fields, theme, ctx.timeZone) : undefined
     ),
     series: [
       {
@@ -126,7 +128,15 @@ function buildParallelOption(ctx: ChartContext, isGrafanaLegend: boolean): EChar
       isGrafanaLegend ? undefined : options.legend,
       parallel.axes.map((axis) => axis.name)
     ),
-    parallelAxis: parallel.axes.map((axis, dim) => ({ ...axis, dim, type: 'value' })),
+    // ECharts draws the name at the end of the axis. A reversed axis ends at the other side, so its name
+    // goes to the start, in the row that the layout box keeps for the names.
+    // https://echarts.apache.org/en/option.html#parallelAxis.nameLocation
+    parallelAxis: parallel.axes.map((axis, dim) => ({
+      ...axis,
+      dim,
+      type: 'value',
+      ...(axis.inverse && { nameLocation: 'start' as const }),
+    })),
     series: [
       {
         type: 'parallel',

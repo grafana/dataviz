@@ -68,6 +68,9 @@ export const hierarchyChartModule: ChartModule = {
     return getHierarchyIssue(ctx.frames, ctx.options.reduceOptions);
   },
 
+  // The sunburst labels depend on the size of the arcs in pixels.
+  rebuildOnResize: (ctx) => ctx.seriesType === 'sunburst',
+
   // The flame graph is one row for each level, so it can be higher than the panel.
   getViewport(ctx, viewRoot) {
     const data = ctx.seriesType === 'flamegraph' ? getHierarchyData(ctx) : null;
@@ -97,7 +100,8 @@ export const hierarchyChartModule: ChartModule = {
       return { ...hierarchyDefaultOptions, series: [getFlameGraphSeries(data, seriesCtx, plot)] };
     }
     if (ctx.seriesType === 'sunburst') {
-      return { ...hierarchyDefaultOptions, series: [getSunburstSeries(data, seriesCtx)] };
+      const plot = { width: plotWidth, height: plotHeight ?? 0 };
+      return { ...hierarchyDefaultOptions, series: [getSunburstSeries(data, seriesCtx, plot)] };
     }
     return { ...hierarchyDefaultOptions, series: [getTreemapSeries(data, seriesCtx)] };
   },

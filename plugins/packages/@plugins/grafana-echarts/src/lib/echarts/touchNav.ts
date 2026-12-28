@@ -1,7 +1,7 @@
 import { type AbsoluteTimeRange } from '@grafana/data';
 import { graphic } from 'echarts/core';
 import { type EChartsType } from 'lib/echarts/echarts';
-import { getPlotRect, type Rect } from 'lib/echarts/plotArea';
+import { getPlotRect, type Rect, toWholePixels } from 'lib/echarts/plotArea';
 import { nearestIndex, type SeriesPoints } from 'lib/echarts/tooltip/proximity';
 
 // Touch navigation of a pinned tooltip (spike). A drag along the axis that the data index follows
@@ -96,12 +96,7 @@ export type { Rect };
 /** The plot area of the first grid (`getPlotRect`) in whole pixels, or `null` for a chart with no grid. */
 export function readGridRect(chart: EChartsType): Rect | null {
   const rect = getPlotRect(chart);
-  if (!rect) {
-    return null;
-  }
-  const x = Math.round(rect.x);
-  const y = Math.round(rect.y);
-  return { x, y, width: Math.round(rect.x + rect.width) - x, height: Math.round(rect.y + rect.height) - y };
+  return rect ? toWholePixels(rect) : null;
 }
 
 /** One line of the crosshair during a drag. */
