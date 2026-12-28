@@ -2,7 +2,7 @@
   "name": "@grafana/table",
   "description": "The Grafana table. For now, it is the TableNG of @grafana/ui/unstable.",
   "license": "Apache-2.0",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "type": "module",
   "repository": {
     "type": "git",
