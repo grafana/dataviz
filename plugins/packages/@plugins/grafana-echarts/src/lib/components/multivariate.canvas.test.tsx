@@ -1,5 +1,6 @@
 import { type FieldConfigSource, FieldType, toDataFrame } from '@grafana/data';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
+import { getInstanceByDom } from 'lib/echarts/echarts';
 import { normalizeCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
 import { getComponent, getSeriesCanvasEvents, height, width } from 'test/panel';
 import { type PanelOptions } from 'types';
@@ -239,6 +240,64 @@ describe('multivariate (parallel) canvas renders', () => {
       const { defaultEvents, seriesEvents } = await renderParallel([gapFrame]);
 
       expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+        width,
+        height,
+      });
+    });
+  });
+
+  describe('axis range selection', () => {
+    // Axis selections and their themed brush box survive a data refresh on the
+    // default layer (without zLevel split, so axes, lines, and cover render together).
+    it('draws the themed selection box and faded lines after a data refresh', async () => {
+      const { container, rerender } = render(
+        getComponent(
+          [teamsFrame],
+          'parallel',
+          canvasOptions({ zLevel: undefined }),
+          undefined,
+          undefined,
+          'multivariate',
+          undefined
+        )
+      );
+      await getSeriesCanvasEvents(container);
+      const canvas = container.querySelector('canvas');
+      const host = canvas?.parentElement?.parentElement;
+      const chart = host ? getInstanceByDom(host) : undefined;
+      expect(chart).toBeDefined();
+
+      act(() => {
+        chart?.dispatchAction({
+          type: 'axisAreaSelect',
+          parallelAxisId: '\u0000Speed\u00000',
+          intervals: [[72, 90]],
+        });
+      });
+
+      const refreshedFrame = toDataFrame({
+        fields: [
+          { name: 'team', type: FieldType.string, values: ['Team A', 'Team B', 'Team C'] },
+          { name: 'Speed', type: FieldType.number, values: [82, 58, 70] },
+          { name: 'Power', type: FieldType.number, values: [72, 88, 52] },
+          { name: 'Range', type: FieldType.number, values: [62, 52, 84] },
+          { name: 'Durability', type: FieldType.number, values: [88, 72, 62] },
+        ],
+      });
+      rerender(
+        getComponent(
+          [refreshedFrame],
+          'parallel',
+          canvasOptions({ zLevel: undefined }),
+          undefined,
+          undefined,
+          'multivariate',
+          undefined
+        )
+      );
+      const { defaultEvents } = await getSeriesCanvasEvents(container);
+
+      expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], {
         width,
         height,
       });

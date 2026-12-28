@@ -151,6 +151,13 @@ function getParallelAxisStyle(theme: GrafanaTheme2): NonNullable<ParallelCompone
     axisLabel: textStyle,
     // Truncate a long name to the width that `getNameSides` reserves.
     nameTextStyle: { ...textStyle, width: AXIS_NAME_MAX_WIDTH, overflow: 'truncate' },
+    areaSelectStyle: {
+      color: theme.colors.action.selected,
+      borderColor: theme.colors.border.strong,
+      borderWidth: 1,
+      // Theme tokens already carry alpha; ECharts defaults opacity to 0.3 for its opaque blue.
+      opacity: 1,
+    },
   };
 }
 

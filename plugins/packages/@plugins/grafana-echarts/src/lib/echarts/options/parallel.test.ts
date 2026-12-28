@@ -100,6 +100,18 @@ describe('getParallelComponent', () => {
     expect(axisDefault?.axisLine).toMatchObject({ show: true });
     expect(axisDefault?.splitLine).toBeUndefined();
   });
+
+  it.each(['dark', 'light'] as const)('styles the axis selection box from the %s theme', (mode) => {
+    const modeTheme = createTheme({ colors: { mode } });
+    const axisDefault = getParallelComponent('horizontal', modeTheme).parallelAxisDefault;
+
+    expect(axisDefault?.areaSelectStyle).toEqual({
+      color: modeTheme.colors.action.selected,
+      borderColor: modeTheme.colors.border.strong,
+      borderWidth: 1,
+      opacity: 1,
+    });
+  });
 });
 
 describe('getParallelLineStyle', () => {
