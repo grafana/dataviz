@@ -173,6 +173,50 @@ it('does not convert a target with a format that is not heatmap', () => {
   ]);
 });
 
+// contract-rule: renderer.119
+it('converts a target with no format next to a result with no target, which does not change', () => {
+  const input = parse(fixtureSpec('prometheus-heatmap-buckets-no-format'));
+  input.data.results.X = { frames: [frame(undefined, 'extra')] };
+  const series = preparePanel(input, heatmap).props.data.series;
+  expect(series.map((f) => [f.refId, f.meta?.type])).toEqual([
+    ['A', DataFrameType.HeatmapRows],
+    ['X', undefined],
+  ]);
+  expect(series[1].fields.map((field) => field.values)).toEqual([[1]]);
+});
+
+// contract-rule: renderer.119
+it('finds the target of a frame by the key of its result, not by the refId of the frame', () => {
+  const input = fixtureSpec('prometheus-heatmap-buckets-no-format');
+  input.panel = { ...(input.panel as object), targets: [{ refId: 'A' }, { refId: 'B' }] };
+  const parsed = parse(input);
+  // The result of the target `B` is not a classic histogram, so `A` keeps its frames.
+  parsed.data.results.B = { frames: [frame('other', 'b')] };
+  const types = () => preparePanel(parsed, heatmap).props.data.series.map((f) => f.meta?.type);
+  expect(types()).toEqual([...Array(3).fill(DataFrameType.TimeSeriesMulti), undefined]);
+  // A target with no frames, or with only annotation frames, does not count.
+  parsed.data.results.B = { frames: [frame('B', 'n', DataTopic.Annotations)] };
+  expect(types()).toEqual([DataFrameType.HeatmapRows]);
+});
+
+// contract-rule: renderer.118
+it.each([
+  ['a_seconds_bucket + b_seconds_bucket', 's'],
+  ['rate(a_bytes_bucket{s3_bucket="x"}[1m])', 'bytes'],
+  ['a_seconds_bucket + b_bytes_bucket', undefined],
+  ['a_seconds_bucket + b_bucket', undefined],
+])('infers the y-axis unit from all bucket metrics of the query %s: %s', (expr, unit) => {
+  const input = parse(fixtureSpec('prometheus-heatmap-buckets-no-format'));
+  for (const { schema } of input.data.results.A.frames) {
+    schema!.meta = { ...schema!.meta, executedQueryString: `Expr: ${expr}\nStep: 15s` };
+    delete schema!.fields[1].labels?.__name__;
+  }
+  const yAxisUnit = () => preparePanel(input, heatmap).props.options.yAxis?.unit;
+  expect(yAxisUnit() || undefined).toBe(unit);
+  input.panel.options = { ...input.panel.options, yAxis: { unit: 'ms' } };
+  expect(yAxisUnit()).toBe('ms');
+});
+
 // contract-rule: renderer.116
 // contract-rule: renderer.117
 // contract-rule: renderer.118
