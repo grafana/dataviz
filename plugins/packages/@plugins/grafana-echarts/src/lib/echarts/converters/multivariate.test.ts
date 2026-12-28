@@ -8,6 +8,7 @@ import {
   toDataFrame,
 } from '@grafana/data';
 import { frameToMultivariate, seriesToWideFrame } from 'lib/echarts/converters/multivariate';
+import { applyTestFieldConfig } from 'test/fieldConfig';
 
 const theme = createTheme();
 
@@ -131,8 +132,54 @@ describe('frameToMultivariate color by value', () => {
   });
 
   it('uses the first number field when Color by is not set', () => {
-    // `cpu` has no by-value scheme, so the rows keep the palette colors.
-    expect(colors({ mode: FieldColorModeId.Thresholds })).toEqual(palette);
+    // The scheme is on `cpu`, the first axis: 10 is green, 55 and 100 are red.
+    const first = toDataFrame({
+      fields: [
+        { name: 'host', type: FieldType.string, values: ['a', 'b', 'c'] },
+        {
+          name: 'cpu',
+          type: FieldType.number,
+          values: [10, 55, 100],
+          config: { color: { mode: FieldColorModeId.Thresholds }, thresholds },
+        },
+        { name: 'load', type: FieldType.number, values: [1, 2, 3] },
+      ],
+    });
+    expect(frameToMultivariate([first], theme, undefined)!.items.map((item) => item.color)).toEqual([
+      named('green'),
+      named('red'),
+      named('red'),
+    ]);
+  });
+
+  it('keeps the palette colors when Color by names no axis', () => {
+    // `cpu`, the first axis, has no by-value scheme in `frame`, so give it one: the fallback must not read it.
+    const source = frame({ mode: FieldColorModeId.Thresholds });
+    source.fields[1].config = { color: { mode: FieldColorModeId.Thresholds }, thresholds };
+    expect(frameToMultivariate([source], theme, undefined, 'renamed')!.items.map((item) => item.color)).toEqual(
+      palette
+    );
+  });
+
+  // Grafana gives each field the range of all the number fields when Min and Max are not set. On that range,
+  // the three `load` values of a continuous scheme are one color.
+  it('takes the range of a continuous scheme from the Color by field alone', () => {
+    const [source] = applyTestFieldConfig([
+      toDataFrame({
+        fields: [
+          { name: 'host', type: FieldType.string, values: ['a', 'b', 'c'] },
+          {
+            name: 'load',
+            type: FieldType.number,
+            values: [50, 70, 90],
+            config: { color: { mode: FieldColorModeId.ContinuousGrYlRd } },
+          },
+          { name: 'price', type: FieldType.number, values: [1000, 50000, 100000] },
+        ],
+      }),
+    ]);
+    const colorsOfLoad = frameToMultivariate([source], theme, undefined, 'load')!.items.map((item) => item.color);
+    expect(new Set(colorsOfLoad).size).toBe(3);
   });
 });
 

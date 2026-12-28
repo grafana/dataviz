@@ -1,4 +1,12 @@
-import { createTheme, type DataFrame, type FieldConfigSource, FieldType, toDataFrame } from '@grafana/data';
+import {
+  createTheme,
+  type DataFrame,
+  FieldColorModeId,
+  type FieldConfigSource,
+  FieldType,
+  ThresholdsMode,
+  toDataFrame,
+} from '@grafana/data';
 import { multivariateChartModule, radarChartModule } from 'lib/echarts/charts/multivariate';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { type PanelOptions } from 'types';
@@ -207,5 +215,26 @@ describe('multivariateChartModule legend', () => {
       ['Admin', false],
     ]);
     expect(items[0].getDisplayValues?.()).toEqual([]);
+  });
+
+  it('gives each item the threshold color of its value on the Color by field', () => {
+    const frame = tableFrame();
+    // Actual is 50 for Sales and 14 for Admin.
+    frame.fields[2].config = {
+      color: { mode: FieldColorModeId.Thresholds },
+      thresholds: {
+        mode: ThresholdsMode.Absolute,
+        steps: [
+          { value: -Infinity, color: 'green' },
+          { value: 20, color: 'red' },
+        ],
+      },
+    };
+    const ctx = { ...makeContext(), frames: [frame], options: { colorByField: 'Actual' } } as ChartContext;
+
+    expect(multivariateChartModule.buildLegendItems!(ctx, []).map((item) => item.color)).toEqual([
+      theme.visualization.getColorByName('red'),
+      theme.visualization.getColorByName('green'),
+    ]);
   });
 });

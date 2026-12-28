@@ -55,8 +55,8 @@ export interface MultivariateModel {
  * The color of a row is the first of these that applies:
  * - A `byName` fixed color override on the name of the row.
  * - The color that the Color scheme gives to the value of the Color by axis in the row, when that scheme
- *   colors by value (thresholds, or a continuous scheme). The Color by axis is the axis named `colorByField`,
- *   else the first axis.
+ *   colors by value (thresholds, or a continuous scheme). The Color by axis is the axis named `colorByField`.
+ *   When `colorByField` is not set, it is the first axis.
  * - The classic palette color of the row index.
  *
  * Returns `null` when no frame has a number field, or when the series shape is too large (the data issue
@@ -78,12 +78,18 @@ export function frameToMultivariate(
   const names = Array.from({ length: frame.length }, (_, rowIndex) => rowName(stringFields, rowIndex));
   const hidden = fieldConfig ? getHiddenSeriesNames(fieldConfig, names) : new Set<string>();
 
-  const colorField = (axes.find(({ name, field }) => name === colorByField || field.name === colorByField) ?? axes[0])
-    ?.field;
+  // A name that matches no axis, for example after a rename of the field, colors no row (as `findColorByField`).
+  const colorField = (
+    colorByField ? axes.find(({ name, field }) => name === colorByField || field.name === colorByField) : axes[0]
+  )?.field;
   // A field with no color mode reads as thresholds in `getFieldColorModeForField`, so it does not color by value.
+  // The processor is new, with no range in the state: Grafana puts the range of all the number fields there, and
+  // one axis with large values then gives each row the same color. Without it, the range is the Min and Max of
+  // the field, else the range of its values, as each axis (`getMinMaxAndDelta`):
+  // https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/field/scale.ts
   const colorByValue =
     colorField?.config.color?.mode != null && getFieldColorModeForField(colorField).isByValue
-      ? (colorField.display ?? getDisplayProcessor({ field: colorField, theme }))
+      ? getDisplayProcessor({ field: { ...colorField, state: { ...colorField.state, range: undefined } }, theme })
       : undefined;
 
   const items: MultivariateItem[] = names.map((name, rowIndex) => {

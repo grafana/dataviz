@@ -215,9 +215,12 @@ export const multivariateChartModule: ChartModule = {
   },
 };
 
-/** The multivariate model of the panel data, which the tooltip resolvers index into. */
+/**
+ * The multivariate model of the panel data, which the tooltip resolvers index into. They read the axes and the
+ * values, not the row colors, so the model needs no Color by option.
+ */
 function multivariateModel(ctx: ChartContext): MultivariateModel | null {
-  return frameToMultivariate(ctx.frames, ctx.theme, ctx.fieldConfig, ctx.options.colorByField);
+  return frameToMultivariate(ctx.frames, ctx.theme, ctx.fieldConfig);
 }
 
 /**

@@ -122,13 +122,16 @@ The color of a row is the first of these that applies:
 1. A `byName` fixed-color override on the name of the row.
 2. The color that the Color scheme gives to the value of the Color by field in the row. This applies
    only when the scheme colors by value: From thresholds, or a continuous scheme. Value mappings with
-   a color apply too. When Color by is not set, the first number field colors the rows. A row with no
+   a color apply too. When Color by is not set, the first number field colors the rows. When Color by
+   names no axis, for example after a rename of the field, this rule does not apply. A row with no
    value on that field keeps its palette color.
 3. The classic palette color of the row index.
 
 Thus a panel with the classic palette draws the same with and without Color by. The legend shows the
-color of each row. A continuous scheme uses the Min and Max of the field. When they are not set,
-Grafana uses the range of all the number fields, as in the core panels.
+color of each row. A continuous scheme uses the Min and Max of the Color by field. When they are not
+set, it uses the range of the values of that field, as each parallel axis does. This is different from
+the core panels, which use the range of all the number fields unless Field min/max is on. With that
+range, one axis with large values gives each row the same color.
 
 A "Hide in area" (`custom.hideFrom.viz`) override on a number field has
 no effect, because that field is an axis, not a polygon. Hide a row from the legend
