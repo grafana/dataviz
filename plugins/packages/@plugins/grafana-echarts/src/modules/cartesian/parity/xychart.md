@@ -48,8 +48,21 @@ so the number x axis draws none.
 ## Standard (field-config) options
 
 Both keep the full standard field-config set; this module customizes only Color.
-Core XY additionally provides scatter-specific custom field config (point shape,
-line style) that this module does not expose.
+
+The series on the number x axis read these field settings, with the core paths,
+values and defaults. A scatter on a time axis or a category axis ignores them.
+
+- `show`: Points (default), Lines or Both. A line connects the points in row
+  order. ECharts draws Lines and Both as one `line` series, so an `effectScatter`
+  has no ripple there. The line joins the points on each side
+  of a null value, as core.
+- `pointShape`: Circle (default) or Square.
+- `pointStrokeWidth`: 0 to 10, default 1.
+- `fillOpacity`: 0 to 100, default 50. It is in the Histogram category.
+- `lineWidth`: default 2. It is in the Histogram category.
+- `lineStyle`: solid, dash or dots. It is in the Graph styles category.
+
+The panel options Line width and Fill opacity do not change these series.
 
 ## Notes / gaps
 

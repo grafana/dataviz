@@ -37,6 +37,7 @@ const MIN_MAX = [AXIS[0], `${AXIS[1]} value axis honors explicit Min/Max bounds`
 const UNIT = [CATEGORY[0], `${CATEGORY[1]} labels stacked bar segments with the field unit`];
 const THRESHOLD_COLOR = [BARS[0], `${BARS[1]} fills each bar from its threshold step`];
 const BAR_OPTION = [BARS[0], `${BARS[1]} draws %s`];
+const XY_OPTION = ['scatter-number-x.canvas.test.tsx', 'scatter on a number x axis draws %s'];
 
 /**
  * The canvas test that draws each option at a value that is not the default: the file in `src/lib/components` and
@@ -151,6 +152,9 @@ const BASELINES: Record<string, string[]> = {
   'custom.fillOpacity': EACH_STYLE,
   'custom.pointSize': EACH_STYLE,
   'custom.showPoints': EACH_STYLE,
+  'custom.show': XY_OPTION,
+  'custom.pointShape': XY_OPTION,
+  'custom.pointStrokeWidth': XY_OPTION,
   'custom.hideFrom': [STYLE[0], `${STYLE[1]} draws no line for a field with Hide in area: Viz`],
   'custom.showValues': [STYLE[0], `${STYLE[1]} draws the value at each point of a line with Show values on`],
   'field.min': MIN_MAX,

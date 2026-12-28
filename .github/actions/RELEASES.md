@@ -361,8 +361,9 @@ and publishes it. It creates no tag or GitHub release.
 - **`cd.yml` builds from a plugin directory** by running `lint`, `typecheck`, `test:ci` and `build` there and
   reading `dist/`. For relations that directory is `src/modules/relations`, whose `package.json` scripts pass
   the work to the echarts package, and whose `build` writes the standalone build directly into `dist/` there. It also
-  carries the `packageManager` and `.nvmrc` that `cd.yml` reads, synced to the workspace root. The app build
-  leaves that `dist/` and `package.json` out.
+  carries the `packageManager` and `.nvmrc` that `cd.yml` reads, synced to the workspace root. Its
+  `src/plugin.json` is a symlink to `../plugin.json`, because `cd.yml`'s catalog docs step reads that path and
+  fails when it is missing. The app build leaves that `dist/`, `src/` and `package.json` out.
 - **`cd.yml`'s plugin validator is off.** It compares the zip with the plugin directory's source, and that
   directory has only the delegating scripts, so it fails. Releases validate the same build against the echarts
   source instead.

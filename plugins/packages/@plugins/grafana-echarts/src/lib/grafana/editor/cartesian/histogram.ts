@@ -76,6 +76,9 @@ export const PATHS_HIDDEN_IN_HISTOGRAM = [
   'showPoints',
   'barWidthFactor',
   'showValues',
+  'show',
+  'pointShape',
+  'pointStrokeWidth',
 ];
 
 /** True for the panel options of the histogram mode. The editor context gives the options as `unknown`. */
@@ -115,21 +118,21 @@ export function hideUnreadFieldConfigInHistogram(builder: FieldConfigEditorBuild
  */
 export function addCartesianHistogramFieldConfig(builder: FieldConfigEditorBuilder<EChartsGraphFieldConfig>) {
   const category = [histogramCategoryName];
-  const description = 'Empty uses the panel option.';
   commonOptionsBuilder.addStackingConfig(builder, undefined, category);
   builder
     .addSliderInput({
       path: 'lineWidth',
       name: 'Line width',
       category,
-      description: 'Empty uses the panel option. For a histogram, empty is 1.',
+      description:
+        'Empty uses the panel option. For a histogram, empty is 1. For a scatter on a number x axis, empty is 2.',
       settings: { min: 0, max: 10, step: 1 },
     })
     .addSliderInput({
       path: 'fillOpacity',
       name: 'Fill opacity',
       category,
-      description,
+      description: 'Empty uses the panel option. For a scatter on a number x axis, empty is 50.',
       settings: { min: 0, max: 100, step: 1 },
     });
 }

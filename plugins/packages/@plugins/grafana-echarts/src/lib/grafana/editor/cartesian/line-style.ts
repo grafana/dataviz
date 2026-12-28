@@ -15,13 +15,15 @@ export function addCartesianLineStyleFieldConfig(builder: FieldConfigEditorBuild
     id: 'lineStyle',
     path: 'lineStyle',
     name: 'Line style',
-    description: 'Draw the line solid, dashed or dotted. Applies to line series.',
+    description: 'Draw the line solid, dashed or dotted. Applies to line series, and to a scatter that shows lines.',
     category: ['Graph styles'],
     editor: LineStyleEditor,
     override: LineStyleEditor,
     shouldApply: (field) => field.type === FieldType.number,
     // Only line series read it, as "Connect null values" (`addCartesianSpanNullsFieldConfig`).
-    showIf: showIfLineFieldConfig,
+    // A scatter on a number x axis reads it too, when "Show" draws a line.
+    showIf: (config: { seriesType?: string; show?: string }, ...rest) =>
+      config.show === 'lines' || config.show === 'points+lines' || showIfLineFieldConfig(config, ...rest),
     process: identityOverrideProcessor,
   });
 }

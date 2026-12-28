@@ -449,7 +449,7 @@
       },
       {
         "path": "custom.lineStyle",
-        "description": "Draw the line solid, dashed or dotted. Applies to line series.",
+        "description": "Draw the line solid, dashed or dotted. Applies to line series, and to a scatter that shows lines.",
         "tier": "default",
         "schema": {
           "type": "object",
@@ -512,14 +512,14 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option. For a histogram, empty is 1.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1. For a scatter on a number x axis, empty is 2.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 },
         "core": { "root": "fieldConfig", "path": "custom.lineWidth" }
       },
       {
         "path": "custom.fillOpacity",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a scatter on a number x axis, empty is 50.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 100 },
         "core": { "root": "fieldConfig", "path": "custom.fillOpacity" }
@@ -1239,7 +1239,7 @@
       },
       {
         "path": "custom.lineStyle",
-        "description": "Draw the line solid, dashed or dotted. Applies to line series.",
+        "description": "Draw the line solid, dashed or dotted. Applies to line series, and to a scatter that shows lines.",
         "tier": "default",
         "schema": {
           "type": "object",
@@ -1296,13 +1296,13 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option. For a histogram, empty is 1.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1. For a scatter on a number x axis, empty is 2.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
       },
       {
         "path": "custom.fillOpacity",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a scatter on a number x axis, empty is 50.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
       },
@@ -1875,14 +1875,14 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option. For a histogram, empty is 1.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1. For a scatter on a number x axis, empty is 2.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 },
         "core": { "root": "fieldConfig", "path": "custom.lineWidth" }
       },
       {
         "path": "custom.fillOpacity",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a scatter on a number x axis, empty is 50.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 100 },
         "core": { "root": "fieldConfig", "path": "custom.fillOpacity" }
@@ -2560,7 +2560,7 @@
       },
       {
         "path": "custom.lineStyle",
-        "description": "Draw the line solid, dashed or dotted. Applies to line series.",
+        "description": "Draw the line solid, dashed or dotted. Applies to line series, and to a scatter that shows lines.",
         "tier": "default",
         "schema": {
           "type": "object",
@@ -2617,13 +2617,13 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option. For a histogram, empty is 1.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1. For a scatter on a number x axis, empty is 2.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
       },
       {
         "path": "custom.fillOpacity",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a scatter on a number x axis, empty is 50.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
       },
@@ -3316,7 +3316,7 @@
       },
       {
         "path": "custom.lineStyle",
-        "description": "Draw the line solid, dashed or dotted. Applies to line series.",
+        "description": "Draw the line solid, dashed or dotted. Applies to line series, and to a scatter that shows lines.",
         "tier": "default",
         "schema": {
           "type": "object",
@@ -3373,13 +3373,13 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option. For a histogram, empty is 1.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1. For a scatter on a number x axis, empty is 2.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
       },
       {
         "path": "custom.fillOpacity",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a scatter on a number x axis, empty is 50.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
       },
