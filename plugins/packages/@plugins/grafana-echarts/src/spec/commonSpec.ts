@@ -1,0 +1,113 @@
+// The definitions that the panel specs share. Each one comes from an enum or a type of `@grafana/data`, so a Grafana
+// upgrade that adds a value or a key fails `panelSpec.test.ts` or the type check.
+// https://json-schema.org/understanding-json-schema/structuring#dollarref
+import {
+  type FieldColor,
+  type FieldColorAssignment,
+  FieldColorModeId,
+  type FieldColorSeriesByMode,
+  MappingType,
+  type RangeMapOptions,
+  ReducerID,
+  type RegexMapOptions,
+  SpecialValueMatch,
+  type SpecialValueOptions,
+  type Threshold,
+  type ThresholdsConfig,
+  ThresholdsMode,
+  type ValueMappingResult,
+} from '@grafana/data';
+import { object, type ValueSchema } from 'renderer/chartOptions';
+
+/** The schema of an object with each key of `T`, a type of Grafana. */
+const objectOf = <T>(properties: Record<keyof T, ValueSchema>, required: Array<keyof T & string> = []) =>
+  object(properties, required);
+
+/** The schema of a string union of Grafana. A union has no values at run time, so the type check compares the keys. */
+const oneOf = <T extends string>(values: Record<T, true>): ValueSchema => ({ enum: Object.keys(values) });
+
+const string: ValueSchema = { type: 'string' };
+/** JSON has no `-Infinity`, so an open end is `null`. */
+const numberOrNull: ValueSchema = { type: ['number', 'null'] };
+const mappingResult: ValueSchema = { $ref: '#/$defs/mappingResult' };
+
+/** The `options` of each type of value mapping. */
+const MAPPING_OPTIONS: Record<MappingType, ValueSchema> = {
+  [MappingType.ValueToText]: { type: 'object', additionalProperties: mappingResult },
+  [MappingType.RangeToText]: objectOf<RangeMapOptions>(
+    { from: numberOrNull, to: numberOrNull, result: mappingResult },
+    ['from', 'to', 'result']
+  ),
+  [MappingType.RegexToText]: objectOf<RegexMapOptions>({ pattern: string, result: mappingResult }, [
+    'pattern',
+    'result',
+  ]),
+  [MappingType.SpecialValue]: objectOf<SpecialValueOptions>(
+    { match: { enum: Object.values(SpecialValueMatch) }, result: mappingResult },
+    ['match', 'result']
+  ),
+};
+
+const DEFS = {
+  reducer: { enum: Object.values(ReducerID) },
+  color: objectOf<FieldColor>(
+    {
+      mode: { enum: Object.values(FieldColorModeId) },
+      fixedColor: string,
+      gradientColorTo: string,
+      seriesBy: oneOf<FieldColorSeriesByMode>({ last: true, min: true, max: true }),
+      reverse: { type: 'boolean' },
+      assignment: oneOf<FieldColorAssignment>({ seriesIndex: true, seriesName: true, value: true }),
+    },
+    ['mode']
+  ),
+  thresholds: objectOf<ThresholdsConfig>(
+    {
+      mode: { enum: Object.values(ThresholdsMode) },
+      steps: {
+        type: 'array',
+        items: objectOf<Threshold>({ value: numberOrNull, color: string, valueExpr: string, state: string }, [
+          'value',
+          'color',
+        ]),
+      },
+    },
+    ['mode', 'steps']
+  ),
+  mappingResult: objectOf<ValueMappingResult>({
+    text: string,
+    color: string,
+    icon: string,
+    index: { type: 'integer' },
+  }),
+  mappings: {
+    type: 'array',
+    items: {
+      anyOf: Object.entries(MAPPING_OPTIONS).map(([type, options]) =>
+        object({ type: { const: type }, options }, ['type', 'options'])
+      ),
+    },
+  },
+  // The spec does not check the values of an override.
+  override: {
+    type: 'object',
+    required: ['matcher', 'properties'],
+    properties: {
+      matcher: { type: 'object', required: ['id'], properties: { id: string } },
+      properties: { type: 'array', items: { type: 'object', required: ['id'], properties: { id: string } } },
+    },
+  },
+};
+
+/** The checked-in file of the definitions. It is next to the panel specs, so a relative `$ref` finds it. */
+export const COMMON_FILE = 'grafana-common.json';
+
+/** A reference from a panel spec to a definition. */
+export const common = (name: keyof typeof DEFS): ValueSchema => ({ $ref: `${COMMON_FILE}#/$defs/${name}` });
+
+export const COMMON_SPEC = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  $id: COMMON_FILE,
+  title: 'Definitions of Grafana that the panel specs share',
+  $defs: DEFS,
+};

@@ -7,35 +7,38 @@ import { PanelPlugin } from '@grafana/data';
 // https://ajv.js.org/json-schema.html#draft-2020-12
 import Ajv2020 from 'ajv/dist/2020';
 import { plugin as stat } from 'modules/stat/module';
+import { COMMON_FILE, COMMON_SPEC } from './commonSpec';
 import { PANELS, panelSpec } from './panelSpec';
 
 const STAT = 'grafana-echartsstat-panel';
-const fileOf = (id: string) => join(__dirname, `${id}.json`);
-const readJson = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
+const readJson = (file: string) => JSON.parse(readFileSync(join(__dirname, file), 'utf8'));
+
+const SPECS = [
+  { file: COMMON_FILE, spec: COMMON_SPEC },
+  ...PANELS.map((panel) => ({ file: `${panel.manifest.id}.json`, spec: panelSpec(panel) })),
+];
 
 if (process.env.UPDATE_PANEL_SPECS) {
-  const files = PANELS.map((panel) => {
-    const file = fileOf(panel.manifest.id);
-    writeFileSync(file, JSON.stringify(panelSpec(panel)));
-    return file;
-  });
+  SPECS.forEach(({ file, spec }) => writeFileSync(join(__dirname, file), JSON.stringify(spec)));
   // `pnpm run format` checks the files.
-  execFileSync('pnpm', ['exec', 'prettier', '--write', ...files]);
+  execFileSync('pnpm', ['exec', 'prettier', '--write', ...SPECS.map(({ file }) => join(__dirname, file))]);
 }
 
 /** The errors of a panel object against the checked-in spec of the stat panel, as `<path> <keyword>`. */
 function statErrors(panel: object) {
   const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true });
   ajv.addKeyword('x-panel');
-  const validate = ajv.compile(readJson(fileOf(STAT)));
+  // https://ajv.js.org/guide/combining-schemas.html
+  ajv.addSchema(readJson(COMMON_FILE));
+  const validate = ajv.compile(readJson(`${STAT}.json`));
   validate(panel);
   return (validate.errors ?? []).map((error) => `${error.instancePath} ${error.keyword}`);
 }
 
 describe('panelSpec', () => {
-  it.each(PANELS)('gives the checked-in spec of $manifest.id', (panel) => {
+  it.each(SPECS)('gives the checked-in $file', ({ file, spec }) => {
     // As JSON: the default of the first step of `thresholds` is `-Infinity`, which is `null` in the file.
-    expect(readJson(fileOf(panel.manifest.id))).toEqual(JSON.parse(JSON.stringify(panelSpec(panel))));
+    expect(readJson(file)).toEqual(JSON.parse(JSON.stringify(spec)));
   });
 
   it('names a registered option that has no schema', () => {
@@ -49,7 +52,7 @@ describe('panelSpec', () => {
 
 describe('the spec of the stat panel', () => {
   it('accepts each stat panel of the provisioned dashboard', () => {
-    const { panels } = readJson(join(__dirname, '../../provisioning/dashboards/stat/stat-basics.json'));
+    const { panels } = readJson('../../provisioning/dashboards/stat/stat-basics.json');
     const stats = panels.filter((panel: { type: string }) => panel.type === STAT);
     expect(stats).toHaveLength(40);
     expect(stats.flatMap(statErrors)).toEqual([]);
@@ -97,6 +100,12 @@ describe('the spec of the stat panel', () => {
     ['a wrong option name', { options: { colourMode: 'value' } }, '/options additionalProperties'],
     ['a wrong nested name', { options: { text: { size: 12 } } }, '/options/text additionalProperties'],
     ['a value that is not permitted', { options: { colorMode: 'red' } }, '/options/colorMode enum'],
+    ['a wrong reducer', { options: { reduceOptions: { calcs: ['avg'] } } }, '/options/reduceOptions/calcs/0 enum'],
+    [
+      'a wrong color mode',
+      { fieldConfig: { defaults: { color: { mode: 'palete-classic' } } } },
+      '/fieldConfig/defaults/color/mode enum',
+    ],
     ['a number above the limit', { options: { text: { titleSize: 201 } } }, '/options/text/titleSize maximum'],
     [
       'a wrong field option',
