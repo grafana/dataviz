@@ -84,6 +84,12 @@ const parallel = (rows: number) =>
       : {}),
   });
 
+/**
+ * Each preset, with the values for few rows. `chart-options.json` of the Renderer lists them, because its build
+ * has no data (`delivery.39`).
+ */
+export const MULTIVARIATE_PRESETS = [radar(0), parallel(0)];
+
 export const multivariatePresetsSupplier: VisualizationPresetsSupplier<PanelOptions, EChartsFieldConfig> = ({
   dataSummary,
 }) => {

@@ -119,6 +119,64 @@ describe('buildHistogramOption', () => {
     expect(option.xAxis).toMatchObject({ type: 'value', min: 0, max: 20, interval: 10 });
   });
 
+  it('puts the x ticks on multiples of the bucket size with a bucket offset, as core xSplits', () => {
+    // The buckets are -5 to 5 and 5 to 15. Core starts the ticks at -10, which is out of the range.
+    const model = buildHistogramModel(twoSeries, { bucketSize: 10, bucketOffset: 5 }, theme)!;
+    const option = buildHistogramOption({
+      model,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 400,
+    });
+    expect(option.xAxis).toMatchObject({
+      min: -5,
+      max: 15,
+      axisTick: { customValues: [0, 10] },
+      axisLabel: { customValues: [0, 10] },
+    });
+    expect(option.xAxis).not.toHaveProperty('interval');
+  });
+
+  it.each([
+    ['epoch millisecond values', 3600000, [1783145520000, 1783150200000, 1783153800000, 1783158120000]],
+    ['values near 1e10', 10, [10000000012, 10000000025, 10000000035, 10000000047]],
+  ])('keeps the interval for %s with no bucket offset', (_name, bucketSize, values) => {
+    const model = buildHistogramModel([frame({ A: values })], { bucketSize }, theme)!;
+    const option = buildHistogramOption({
+      model,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 400,
+    });
+    expect(option.xAxis).toMatchObject({ interval: bucketSize });
+    expect(option.xAxis).not.toHaveProperty('axisTick.customValues');
+  });
+
+  it('gives each tick in the range for large values with a bucket offset', () => {
+    const model = buildHistogramModel(
+      [frame({ A: [10000000012, 10000000025, 10000000035, 10000000047] })],
+      { bucketSize: 10, bucketOffset: 5 },
+      theme
+    )!;
+    const option = buildHistogramOption({
+      model,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 400,
+    });
+    expect(option.xAxis).toMatchObject({
+      min: 10000000005,
+      max: 10000000055,
+      axisTick: { customValues: [10000000010, 10000000020, 10000000030, 10000000040, 10000000050] },
+    });
+  });
+
   it('rotates the x labels with "X tick rotation", and sets no rotation for 0', () => {
     const xAxisFor = (xTickRotate: number) =>
       buildHistogramOption({

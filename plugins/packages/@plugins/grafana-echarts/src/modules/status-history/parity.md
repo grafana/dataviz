@@ -28,6 +28,7 @@ option paths and defaults are core's.
 | Page size (enable pagination)   | `perPage`, no default. Page buttons below the chart. The legend lists the states of the page        | Supported     | [integration: shows the lanes of the selected page after a change of page][integration]                                                                                                           | [parity dashboard][db-parity] · [#114][live-114] |
 | Legend                          | Read-only `VizLegend`: threshold steps, or state colours                                            | Supported     | [unit: lists threshold steps in threshold colour mode][prepare]                                                                                                                                   | [parity dashboard][db-parity] · [#101][live-101] |
 | Tooltip mode                    | Single, All and Hidden. The sample time and value, no duration. Sort and hide zeros are not applied | Partial       | [unit: shows the sample time and the lane value only in samples mode][tooltip] · [integration: lists the cell of each lane at the hovered time in the All tooltip][tooltip-int]                   | [parity dashboard][db-parity] · [#100][live-100] |
+| Dashboard Graph tooltip         | Crosshair, and the nearest sample in the shared tooltip. See "Differences from core"                | Partial       | [integration: lists the nearest sample of a Status history for a time between two cells][sync]                                                                                                    | [shared crosshair dashboard][db-sync]            |
 | Annotations                     | —                                                                                                   | Not supported | —                                                                                                                                                                                                 | —                                                |
 
 ## Field options
@@ -59,6 +60,11 @@ option paths and defaults are core's.
 - **X axis ticks.** Core puts the ticks on the sample times. ECharts puts them on round times, so
   a tick can sit between two cells. Issue #101.
 - **Last X axis label.** A tick at the right edge can have its label cut ("16:0"). Issue #120.
+- **Shared crosshair and shared tooltip.** Core draws no line. It lightens the cells at the time of the
+  other panel. This panel draws the line and does not lighten the cells. Core hides the shared tooltip in
+  the space between two cells. This panel keeps the tooltip of the nearest sample there, so the tooltip
+  does not flicker when the pointer moves. A time more than half of a column from each sample shows no
+  tooltip, as core.
 - The state timeline differences also apply: hover, data outside the time range and density. See
   [its parity doc](../state-timeline/parity.md#differences-from-core).
 
@@ -68,7 +74,9 @@ option paths and defaults are core's.
 [options]: ../../lib/echarts/options/timeline.test.ts
 [tooltip]: ../../lib/echarts/tooltip/timeline.test.ts
 [tooltip-int]: ../../lib/components/timeline-tooltip.integration.test.tsx
+[sync]: ../../lib/components/cursor-sync.integration.test.tsx
 [db-parity]: ../../../provisioning/dashboards/timeline/status-history-core-parity.json
+[db-sync]: ../../../provisioning/dashboards/cursor-sync.json
 [live-100]: http://localhost:3001/d/echarts-status-history-parity?viewPanel=100
 [live-101]: http://localhost:3001/d/echarts-status-history-parity?viewPanel=101
 [live-103]: http://localhost:3001/d/echarts-status-history-parity?viewPanel=103

@@ -42,6 +42,7 @@ export function buildPanelChartOption(
     plotTop,
     viewRoot,
     tooltipSink,
+    tooltipPointerTime,
   }: BaseOptionParts & { tooltipSink?: TooltipSink }
 ): ECBasicOption | null {
   const chartModule = resolveChartModule(rawCtx.seriesType);
@@ -70,6 +71,7 @@ export function buildPanelChartOption(
     gridWidth,
     plotTop,
     viewRoot,
+    tooltipPointerTime,
   });
   if (!echartOption) {
     debug('No chart option resolved', LOG_LEVELS.debug, ctx);

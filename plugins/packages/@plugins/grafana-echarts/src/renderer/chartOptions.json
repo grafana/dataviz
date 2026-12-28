@@ -6904,6 +6904,52 @@
           "additionalProperties": false
         }
       }
+    ],
+    "presets": [
+      {
+        "name": "service-topology",
+        "description": "Show service dependencies and their direction.",
+        "options": {
+          "relationsShowNodeLabels": true,
+          "relationsShowNodeValues": false,
+          "relationsHideOverlappingLabels": true,
+          "relationsLabelOverflow": "truncate",
+          "relationsLabelWidth": 120,
+          "relationsLayout": "force",
+          "relationsNodeSize": 20,
+          "relationsLayoutAnimation": false,
+          "relationsZoom": true,
+          "relationsPan": true,
+          "relationsFocusAdjacency": true,
+          "relationsLinkColor": "gradient",
+          "relationsEdgeArrows": true,
+          "relationsShowEdgeValues": false,
+          "legend.showLegend": true,
+          "legend.placement": "bottom"
+        }
+      },
+      {
+        "name": "circular-network",
+        "description": "Arrange network relationships in a stable circle.",
+        "options": {
+          "relationsShowNodeLabels": true,
+          "relationsShowNodeValues": false,
+          "relationsHideOverlappingLabels": true,
+          "relationsLabelOverflow": "truncate",
+          "relationsLabelWidth": 120,
+          "relationsLayout": "circular",
+          "relationsNodeSize": 20,
+          "relationsLayoutAnimation": false,
+          "relationsZoom": true,
+          "relationsPan": true,
+          "relationsFocusAdjacency": true,
+          "relationsLinkColor": "gradient",
+          "relationsEdgeArrows": true,
+          "relationsShowEdgeValues": false,
+          "legend.showLegend": true,
+          "legend.placement": "bottom"
+        }
+      }
     ]
   },
   "sankey": {
@@ -7467,6 +7513,35 @@
           "additionalProperties": false
         }
       }
+    ],
+    "presets": [
+      {
+        "name": "weighted-flow",
+        "description": "Show how weighted flow moves through a process.",
+        "options": {
+          "relationsShowNodeLabels": true,
+          "relationsShowNodeValues": false,
+          "relationsHideOverlappingLabels": true,
+          "relationsLabelOverflow": "truncate",
+          "relationsLabelWidth": 120,
+          "animation.enabled": false,
+          "relationsZoom": false,
+          "relationsPan": false,
+          "relationsDraggable": false,
+          "relationsFocusAdjacency": true,
+          "relationsLinkColor": "gradient",
+          "relationsShowEdgeValues": false,
+          "relationsSankeyNodeAlign": "left",
+          "relationsSankeyOrient": "horizontal",
+          "relationsSankeyNodeWidth": 20,
+          "relationsSankeyNodeGap": 8,
+          "relationsSankeyCurveness": 0.5,
+          "relationsSankeyLinkOpacity": 0.2,
+          "relationsSankeyLayoutIterations": 32,
+          "legend.showLegend": true,
+          "legend.placement": "bottom"
+        }
+      }
     ]
   },
   "chord": {
@@ -7989,6 +8064,29 @@
           },
           "required": ["mode", "steps"],
           "additionalProperties": false
+        }
+      }
+    ],
+    "presets": [
+      {
+        "name": "mutual-relations",
+        "description": "Show dense or cyclic traffic between pairs.",
+        "options": {
+          "relationsShowNodeLabels": true,
+          "relationsShowNodeValues": false,
+          "relationsHideOverlappingLabels": true,
+          "relationsLabelOverflow": "truncate",
+          "relationsLabelWidth": 120,
+          "animation.enabled": false,
+          "relationsFocusAdjacency": true,
+          "relationsLinkColor": "gradient",
+          "relationsChordStartAngle": 90,
+          "relationsChordClockwise": true,
+          "relationsChordPadAngle": 3,
+          "relationsChordMinAngle": 0,
+          "relationsChordLinkOpacity": 0.2,
+          "legend.showLegend": true,
+          "legend.placement": "bottom"
         }
       }
     ]
@@ -9445,6 +9543,13 @@
           "additionalProperties": false
         }
       }
+    ],
+    "presets": [
+      {
+        "name": "radar",
+        "description": "One polygon for each row",
+        "options": { "radarFillArea": true, "radarShape": "polygon" }
+      }
     ]
   },
   "parallel": {
@@ -9738,6 +9843,13 @@
           "required": ["mode", "steps"],
           "additionalProperties": false
         }
+      }
+    ],
+    "presets": [
+      {
+        "name": "parallel",
+        "description": "One smooth line for each row",
+        "options": { "parallelSmooth": true, "parallelLayout": "horizontal", "parallelLineOpacity": 100 }
       }
     ]
   },
@@ -11421,6 +11533,99 @@
           "required": ["mode", "steps"],
           "additionalProperties": false
         }
+      }
+    ],
+    "presets": [
+      {
+        "name": "threshold-value",
+        "description": "Value color from thresholds, no sparkline",
+        "options": {
+          "orientation": "auto",
+          "textMode": "auto",
+          "colorMode": "value",
+          "graphMode": "none",
+          "justifyMode": "auto",
+          "showPercentChange": false
+        },
+        "fieldConfig": { "color": { "mode": "thresholds", "fixedColor": "#ad46ff" } }
+      },
+      {
+        "name": "threshold-value-with-sparkline",
+        "description": "Value color from thresholds, area sparkline",
+        "options": {
+          "orientation": "auto",
+          "textMode": "auto",
+          "colorMode": "value",
+          "graphMode": "area",
+          "justifyMode": "auto",
+          "showPercentChange": false
+        },
+        "fieldConfig": { "color": { "mode": "thresholds", "fixedColor": "#ad46ff" } }
+      },
+      {
+        "name": "threshold-background",
+        "description": "Background color from thresholds, no sparkline",
+        "options": {
+          "orientation": "auto",
+          "textMode": "auto",
+          "colorMode": "background",
+          "graphMode": "none",
+          "justifyMode": "auto",
+          "showPercentChange": false
+        },
+        "fieldConfig": { "color": { "mode": "thresholds", "fixedColor": "#ad46ff" } }
+      },
+      {
+        "name": "threshold-background-with-sparkline",
+        "description": "Background color from thresholds, area sparkline",
+        "options": {
+          "orientation": "auto",
+          "textMode": "auto",
+          "colorMode": "background",
+          "graphMode": "area",
+          "justifyMode": "auto",
+          "showPercentChange": false
+        },
+        "fieldConfig": { "color": { "mode": "thresholds", "fixedColor": "#ad46ff" } }
+      },
+      {
+        "name": "wide-list",
+        "description": "Horizontal, name and value, area sparkline, single color",
+        "options": {
+          "orientation": "horizontal",
+          "textMode": "value_and_name",
+          "colorMode": "none",
+          "graphMode": "area",
+          "justifyMode": "auto",
+          "showPercentChange": false
+        },
+        "fieldConfig": { "color": { "mode": "fixed", "fixedColor": "blue" } }
+      },
+      {
+        "name": "horizontal-threshold-value",
+        "description": "Horizontal, value color from thresholds, no sparkline",
+        "options": {
+          "orientation": "horizontal",
+          "textMode": "auto",
+          "colorMode": "value",
+          "graphMode": "none",
+          "justifyMode": "auto",
+          "showPercentChange": false
+        },
+        "fieldConfig": { "color": { "mode": "thresholds", "fixedColor": "#ad46ff" } }
+      },
+      {
+        "name": "horizontal-threshold-value-with-sparkline",
+        "description": "Horizontal, value color from thresholds, area sparkline",
+        "options": {
+          "orientation": "horizontal",
+          "textMode": "auto",
+          "colorMode": "value",
+          "graphMode": "area",
+          "justifyMode": "auto",
+          "showPercentChange": false
+        },
+        "fieldConfig": { "color": { "mode": "thresholds", "fixedColor": "#ad46ff" } }
       }
     ]
   }

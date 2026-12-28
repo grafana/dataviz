@@ -21,6 +21,7 @@ import {
   HEATMAP_VISUALMAP_HEIGHT,
   HEATMAP_VISUALMAP_WIDTH,
 } from 'lib/echarts/options/constants';
+import { EXEMPLAR_SERIES_ID } from 'lib/echarts/options/exemplarMarkers';
 import { type HeatmapColorScheme } from 'lib/echarts/options/types';
 import { type HeatmapColorScalePlacement, type PanelOptions } from 'types';
 import { heatmapChartModule } from './heatmap';
@@ -422,6 +423,69 @@ describe('heatmapChartModule.buildOption series composition', () => {
   it('draws no annotations on a value x axis', () => {
     const numericX = { ...makeContext([numericXHeatmapFrame()]), annotations };
     expect(seriesOf(buildHeatmapOption(numericX, { isGrafanaLegend: true }))).toHaveLength(1);
+  });
+
+  // An exemplar in each bucket of `heatmapFrame`, as Prometheus gives them.
+  const exemplars = toDataFrame({
+    name: 'exemplar',
+    fields: [
+      { name: 'Time', type: FieldType.time, values: [1783138000000, 1783141000000] },
+      { name: 'Value', type: FieldType.number, values: [7, 15] },
+      { name: 'le', type: FieldType.string, values: ['10', '20'] },
+    ],
+  });
+
+  // The exemplars draw over the cells and the overlays, and the annotation lines draw over the exemplars, as core.
+  it('appends the exemplar markers after the overlays and before the annotations', () => {
+    const series = seriesOf(
+      buildHeatmapOption(
+        { ...makeContext([heatmapFrame(), overlayFrame()]), annotations: [...annotations, exemplars] },
+        { isGrafanaLegend: true }
+      )
+    );
+    expect(series.map((entry) => entry.id ?? entry.type)).toEqual([
+      'custom',
+      'line',
+      EXEMPLAR_SERIES_ID,
+      ANNOTATION_SERIES_ID,
+      ANNOTATION_MARKER_SERIES_ID,
+    ]);
+    // The `le` buckets 10 and 20 are the rows 0 and 1.
+    expect(series[2]).toMatchObject({
+      data: [
+        [1783138000000, NaN, 0.5],
+        [1783141000000, NaN, 1.5],
+      ],
+    });
+  });
+
+  // A hover of a marker draws its layer again. In large mode, the cells are on the layer under the default layer.
+  it('keeps the exemplar markers off the layer of the cells in large mode', () => {
+    const times = Array.from({ length: 100 }, (_, i) => 1783137094497 + i * 60000);
+    const large = toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [
+        { name: 'time', type: FieldType.time, values: times },
+        ...Array.from({ length: 30 }, (_, row) => ({
+          name: `b${row}`,
+          type: FieldType.number,
+          values: times.map(() => row + 1),
+          labels: { le: String((row + 1) * 10) },
+        })),
+      ],
+    });
+    const series = seriesOf(
+      buildHeatmapOption({ ...makeContext([large]), annotations: [exemplars] }, { isGrafanaLegend: true })
+    );
+    expect(series[0]).toMatchObject({ zlevel: -1 });
+    expect(series.find((entry) => entry.id === EXEMPLAR_SERIES_ID)).toMatchObject({ zlevel: undefined });
+  });
+
+  it('draws no exemplars on a value x axis, or without an exemplar frame', () => {
+    const numericX = { ...makeContext([numericXHeatmapFrame()]), annotations: [exemplars] };
+    expect(seriesOf(buildHeatmapOption(numericX, { isGrafanaLegend: true }))).toHaveLength(1);
+    const withoutExemplars = { ...makeContext([heatmapFrame()]), annotations: [] };
+    expect(seriesOf(buildHeatmapOption(withoutExemplars, { isGrafanaLegend: true }))).toHaveLength(1);
   });
 });
 

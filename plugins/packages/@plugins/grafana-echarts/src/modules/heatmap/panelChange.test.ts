@@ -25,6 +25,7 @@ describe('heatmapPanelChangeHandler', () => {
       cellGap: 0,
       yAxis: { unit: 's' },
       color: { mode: 'scheme', steps: 64 },
+      exemplars: { color: 'rgba(255,0,255,0.7)' },
       heatmapColorScheme: 'Turbo',
       heatmapColorScale: { placement: 'right' },
     });
@@ -82,7 +83,8 @@ const KEY_CASES: Record<string, [core: Options, echarts: Options | typeof SAME]>
   'tooltip.showColorScale': [{ tooltip: { showColorScale: true } }, {}],
   annotations: [{ annotations: { multiLane: true, lines: { width: 0 }, regions: { opacity: 0 } } }, SAME],
   'annotations.clustering': [{ annotations: { clustering: 5 } }, {}],
-  'exemplars.color': [{ exemplars: { color: 'red' } }, {}],
+  exemplars: [{ exemplars: { color: 'red' } }, SAME],
+  'exemplars.color': [{ exemplars: { color: 'dark-blue' } }, SAME],
 };
 
 describe('heatmapPanelChangeHandler, for each key of capabilities/heatmap.json', () => {

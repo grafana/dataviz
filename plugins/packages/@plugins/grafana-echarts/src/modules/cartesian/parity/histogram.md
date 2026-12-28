@@ -121,8 +121,9 @@ The field Min and Max are the x range, not the range of the count axis (see Fiel
   of core.
 - When each count is 0, the count axis is the axis that ECharts fits (0 to 1). Core draws no count labels.
 - Before the panel knows the plot height, the count axis ends at the highest bar, with no pad.
-- With a bucket offset, core puts the x ticks on multiples of the bucket size. ECharts starts the ticks at the
-  lower bound of the first bucket.
+- With a bucket offset, core starts the x axis at the first multiple of the bucket size above the first lower
+  bound, so core cuts the first bucket. ECharts starts the x axis at the first lower bound. The tick labels are
+  the same.
 - A bucket option that is not valid does not show an error, as core. A negative size, or a size that is not a
   finite number, uses the automatic size, as core. A negative count, or a count that is not a finite number, uses
   the default count. For a negative count, core uses the smallest bucket size that is not less than the smallest
