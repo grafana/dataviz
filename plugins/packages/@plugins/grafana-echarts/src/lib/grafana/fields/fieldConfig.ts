@@ -1,14 +1,8 @@
-import {
-  type DataFrame,
-  type Field,
-  type FieldConfig,
-  type FieldConfigSource,
-  getFieldDisplayName,
-} from '@grafana/data';
+import { type DataFrame, type Field, type FieldConfig, type FieldConfigSource } from '@grafana/data';
 import { AxisPlacement } from '@grafana/schema';
 import type { EChartsFieldConfig } from 'editor/types';
 import { sampleByStride } from 'lib/grafana/sampling';
-import { getHiddenSeriesNames, isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
+import { getHiddenFieldMatcher } from 'lib/grafana/fields/seriesConfig';
 import { isNumberField } from 'lib/grafana/narrowing';
 import { type ConfigTypedField } from 'lib/grafana/types';
 
@@ -53,40 +47,16 @@ export function isFieldHiddenFromViz(field: Field): boolean {
  *
  * The hidden set is read from `fieldConfig` (the source of truth) rather than
  * from Grafana-applied `hideFrom.viz` on the fields, so un-toggling a series
- * restores it immediately (see `getHiddenSeriesNames`).
+ * restores it immediately (see `getHiddenFieldMatcher`).
  */
 export function stripHiddenValueFields(frames: DataFrame[], fieldConfig: FieldConfigSource): DataFrame[] {
-  // Display names of every numeric value field, matching the legend universe the
-  // overrides target.
-  const seriesNames: string[] = [];
-  for (const frame of frames) {
-    for (const field of frame.fields) {
-      if (isNumberField(field)) {
-        seriesNames.push(getFieldDisplayName(field, frame, frames));
-      }
-    }
-  }
-
-  const hidden = getHiddenSeriesNames(fieldConfig, seriesNames);
-  if (hidden.size === 0) {
-    return frames;
-  }
-
-  // The Grafana matcher of the `hideSeriesFrom` override matches the field name or the display name. Thus a
-  // renamed series stays drawn when the kept names hold its field name, unless a `byName` rule hides it.
-  const hiddenByFieldName = getHiddenSeriesNames(
-    fieldConfig,
-    frames.flatMap((frame) => frame.fields.map((field) => field.name))
-  );
-  const isHidden = (field: Field, displayName: string) =>
-    hidden.has(displayName) && (hiddenByFieldName.has(field.name) || isSeriesHiddenByName(fieldConfig, displayName));
-
-  return frames.map((frame) => ({
+  const isHidden = getHiddenFieldMatcher(fieldConfig);
+  const stripped = frames.map((frame) => ({
     ...frame,
-    fields: frame.fields.filter(
-      (field) => !(isNumberField(field) && isHidden(field, getFieldDisplayName(field, frame, frames)))
-    ),
+    fields: frame.fields.filter((field) => !(isNumberField(field) && isHidden(field, frame, frames))),
   }));
+  // Keep the identity of the frames when nothing is hidden.
+  return stripped.some((frame, i) => frame.fields.length < frames[i].fields.length) ? stripped : frames;
 }
 
 /**
