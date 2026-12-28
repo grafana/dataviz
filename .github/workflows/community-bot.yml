@@ -1,0 +1,62 @@
+name: Community Bot
+
+on:
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+    - cron: '12 13 * * 1'
+  workflow_dispatch:
+    inputs:
+      number:
+        description: Issue or PR number to reconcile
+        required: true
+        type: number
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.repository == 'grafana/dataviz' && github.ref == 'refs/heads/main'
+    permissions:
+      actions: read
+      contents: read
+      issues: write # Create issue comments on issues and PRs.
+      pull-requests: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: community-bot
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: triage
+        uses: grafana/shared-workflows/actions/create-github-app-token@5bbb526b1728ca57fbe1750c4c27ab6ab06171c2 # v1.0.0
+        with:
+          github_app: grafana-community-triage
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: grafana/community-triage
+          ref: 731d2165cbef41d1d0b82f3c704a42fa0786ee49
+          path: community-triage
+          token: ${{ steps.triage.outputs.token }}
+          persist-credentials: false
+          sparse-checkout: .github/workflows/scripts
+      - id: vault
+        uses: grafana/shared-workflows/actions/get-vault-secrets@9db747257befb42b5a69e806d2eb3f722110e0e0 # v2.2.1
+        with:
+          repo_secrets: |
+            SLACK_BOT_TOKEN=community-slack-bot:token
+      - run: node .github/scripts/community-bot.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLACK_BOT_TOKEN: ${{ fromJSON(steps.vault.outputs.secrets).SLACK_BOT_TOKEN }}
+          COMMUNITY_SLACK_CHANNEL: ${{ vars.COMMUNITY_SLACK_CHANNEL }}
+          ITEM: ${{ inputs.number }}
+          SCHEDULE: ${{ github.event.schedule }}
+          ORG_MEMBERS_TOKEN: ${{ steps.triage.outputs.token }}
