@@ -44,7 +44,11 @@ describe('panelTypeToAxis', () => {
   it('maps the cartesian family to a category axis when no time field is present', () => {
     expect(panelTypeToAxis(makeContext('line'), false)).toBe('category');
     expect(panelTypeToAxis(makeContext('bar'), false)).toBe('category');
-    expect(panelTypeToAxis(makeContext('scatter'), false)).toBe('category');
+  });
+
+  it('maps a scatter panel to a value axis when no time field is present', () => {
+    expect(panelTypeToAxis(makeContext('scatter'), false)).toBe('value');
+    expect(panelTypeToAxis(makeContext('effectScatter'), false)).toBe('value');
   });
 
   it('keeps the binned heatmap layout on a time axis regardless of the time field', () => {

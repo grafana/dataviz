@@ -119,6 +119,38 @@ test.describe('dense cells', () => {
   });
 });
 
+test.describe('tooltip options', () => {
+  test('the switches of the panel editor add the histogram and the color scale to the tooltip', async ({
+    gotoPanelEditPage,
+    readProvisionedDashboard,
+    selectors,
+    page,
+  }) => {
+    const dashboard = await readProvisionedDashboard({ fileName: DENSE_CELLS });
+    const panelEditPage = await gotoPanelEditPage({ dashboard, id: DENSE_CELLS_PANEL });
+    const panel = panelEditPage.panel.locator;
+    const tooltip = panelEditPage.getByGrafanaSelector(selectors.components.Panels.Visualization.Tooltip.Wrapper);
+    const histogram = tooltip.getByTestId('tooltip-histogram');
+    const colorScale = tooltip.getByTestId('tooltip-color-scale');
+    const hover = async () => {
+      await expect.poll(() => huePixels(panel)).toBeGreaterThan(MIN_CELL_PIXELS);
+      const box = (await panel.locator('canvas').first().boundingBox())!;
+      await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5, { steps: 3 });
+      await expect(tooltip).toContainText('00:10:00');
+    };
+    await hover();
+    await expect(histogram).toBeHidden();
+    await expect(colorScale).toBeHidden();
+
+    const options = panelEditPage.getCustomOptions('Tooltip');
+    await options.getSwitch('Show histogram (Y axis)').check();
+    await options.getSwitch('Show color scale').check();
+    await hover();
+    await expect(histogram).toBeVisible();
+    await expect(colorScale).toBeVisible();
+  });
+});
+
 test.describe('exemplars', () => {
   test('a hover on a marker shows the exemplar, and a click pins the tooltip with its trace link', async ({
     gotoPanelEditPage,
@@ -144,4 +176,29 @@ test.describe('exemplars', () => {
     await page.mouse.move(0, 0);
     await expect(tooltipDataLink(tooltip, 'Open trace')).toHaveAttribute('href', /traceId=a4b5c6$/);
   });
+});
+
+test('a drag over a Y range keeps the time range of the dashboard, and a drag over a rectangle sets it', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'heatmap-core-parity-selection-mode.json' });
+  const dashboardPage = await gotoDashboardPage(dashboard);
+  const drag = async (title: string, width: number) => {
+    const panel = dashboardPage.getPanelByTitle(title).locator;
+    await panel.scrollIntoViewIfNeeded();
+    await expect.poll(() => huePixels(panel)).toBeGreaterThan(MIN_CELL_PIXELS);
+    const box = (await panel.locator('canvas').first().boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * (0.3 + width), box.y + box.height * 0.6, { steps: 5 });
+    await page.mouse.up();
+  };
+
+  await drag('echarts: selection mode y', 0.1);
+  await drag('echarts: selection mode xy', 0.4);
+
+  await expect.poll(() => urlRangeMs(page.url())).toBeLessThan(DASHBOARD_RANGE_MS);
+  expect(urlRangeMs(page.url())).toBeGreaterThan(DASHBOARD_RANGE_MS * 0.4);
 });

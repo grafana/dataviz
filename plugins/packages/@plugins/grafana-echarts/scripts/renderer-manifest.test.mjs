@@ -1,10 +1,12 @@
 // Tests of the checked-in `src/renderer/renderer.package.json`. Run: node --test 'scripts/*.test.mjs'
 // (`pnpm run test:ci` runs it after Jest). https://nodejs.org/api/test.html
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { describe, test } from 'node:test';
 import {
   RELEASE_FILES,
   expectedValues,
+  rangeAccepts,
   readTemplate,
   readVersion,
   releaseFileProblems,
@@ -77,15 +79,22 @@ describe('renderer.package.json', () => {
     assert.deepEqual(withPeers({ react: '19.x', '@emotion/css': '11.13.5' }), []);
   });
 
-  test('accepts the workspace version and rejects the next minor for the bounded Grafana peers', () => {
-    // The workspace installs @grafana/ui and @grafana/data 13.3.2, and 13.4 does not build with the panel.
-    const bounded = { '@grafana/ui': '>=13.3.0 <13.4.0', '@grafana/data': '>=13.3.0 <13.4.0' };
-    const at = (ui, data) => ({ ...expectedValues(), installedPeers: { '@grafana/ui': ui, '@grafana/data': data } });
-    assert.deepEqual(templateProblems({ ...readTemplate(), peerDependencies: bounded }, at('13.3.2', '13.3.2')), []);
-    const fields = templateProblems({ ...readTemplate(), peerDependencies: bounded }, at('13.4.0', '13.3.2')).map(
-      (problem) => problem.split(':')[0]
-    );
-    assert.deepEqual(fields, ['peerDependencies.@grafana/ui']);
+  test('Grafana peers exclude the broken TableNG release and accept later 13.4 patches', () => {
+    const require = createRequire(import.meta.url);
+    const table = require('../../../@grafana/table/package.json');
+    const renderer = readTemplate();
+    for (const peer of ['@grafana/ui', '@grafana/data']) {
+      const range = renderer.peerDependencies[peer];
+      const { version } = require(`${peer}/package.json`);
+      assert.equal(table.devDependencies[peer], version, `Table build ${peer}`);
+      assert.ok(rangeAccepts(range, version), `${peer} must accept the sandbox build`);
+      // TableNG in 13.4.0 imports an unavailable @grafana/data/internal entry (dataviz#830).
+      assert.ok(!rangeAccepts(range, '13.4.0'), peer);
+      assert.ok(rangeAccepts(range, '13.4.1'), peer);
+      assert.ok(rangeAccepts(range, '13.4.2'), peer);
+      assert.ok(!rangeAccepts(range, '13.5.0'), peer);
+    }
+    assert.equal(table.peerDependencies['@grafana/ui'], renderer.peerDependencies['@grafana/ui']);
   });
 
   test('rejects a missing peer and a range that does not accept the version', () => {

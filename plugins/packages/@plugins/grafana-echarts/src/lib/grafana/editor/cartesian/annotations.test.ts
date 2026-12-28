@@ -34,8 +34,21 @@ describe('addCartesianAnnotationOptions', () => {
   it('registers the core paths in the Annotations category', () => {
     expect(items().map(({ path, name, category }) => ({ path, name, category }))).toEqual([
       { path: 'annotations.multiLane', name: 'Enable multi-row annotations', category: ['Annotations'] },
+      { path: 'annotations.clustering', name: 'Enable annotation clustering', category: ['Annotations'] },
       { path: 'annotations', name: 'Hide lines and areas', category: ['Annotations'] },
     ]);
+  });
+
+  it('registers no clustering switch for a chart that does not join its markers (heatmap)', () => {
+    const builder = new PanelOptionsEditorBuilder<PanelOptions>();
+    addCartesianAnnotationOptions(builder, () => true, false);
+    expect(builder.getItems().map(({ path }) => path)).toEqual(['annotations.multiLane', 'annotations']);
+  });
+
+  it('shows "Enable annotation clustering" only when the panel has an annotation frame, as core', () => {
+    expect(shown('annotations.clustering', undefined)).toBe(false);
+    expect(shown('annotations.clustering', [toDataFrame({ fields: [] })])).toBe(false);
+    expect(shown('annotations.clustering', [annotationFrame(0)])).toBe(true);
   });
 
   it('shows "Enable multi-row annotations" only for two or more annotation frames with events, as core', () => {
@@ -51,7 +64,7 @@ describe('addCartesianAnnotationOptions', () => {
     expect(shown('annotations', [annotationFrame(0)])).toBe(true);
   });
 
-  it('hides both options for boxplot and in histogram mode', () => {
+  it('hides each option for boxplot and in histogram mode', () => {
     const frames = [annotationFrame(1), annotationFrame(2)];
     const showIf = (path: string, options: object) =>
       // Grafana 13.3 adds the context argument (grafana/grafana#132398). The 13.2 types do not have it.
@@ -63,7 +76,7 @@ describe('addCartesianAnnotationOptions', () => {
           fieldConfig: { defaults: {}, overrides: [] },
         }
       );
-    for (const path of ['annotations.multiLane', 'annotations']) {
+    for (const path of ['annotations.multiLane', 'annotations.clustering', 'annotations']) {
       for (const seriesType of ['Auto', 'line', 'bar', 'scatter', 'effectScatter', 'candlestick']) {
         expect(showIf(path, { seriesType })).toBe(true);
       }

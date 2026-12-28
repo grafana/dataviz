@@ -68,7 +68,10 @@ export function buildPanelTooltip(
   // Multi-value families (candlestick/boxplot, radar/parallel) pack several values
   // per item, so the tooltip lists each dimension instead of just the last.
   const multiValueDimensions = chartModule.getTooltipDimensions?.(ctx);
-  const formatHeader = axisType === 'time' ? makeHeaderValueFormatter(ctx.timeZone, multiValueDimensions) : undefined;
+  const formatHeader =
+    axisType === 'time'
+      ? makeHeaderValueFormatter(ctx.timeZone, multiValueDimensions)
+      : chartModule.getTooltipHeaderFormatter?.(ctx);
 
   const sharedCategoryAxis = axisType === 'category' && chartModule.sharedCategoryAxis === true;
   const option = getSilentTooltipOption(

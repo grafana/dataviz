@@ -19,6 +19,7 @@ import { toSymlog } from 'lib/echarts/axes/symlog';
 import { cartesianChartModule } from 'lib/echarts/charts/cartesian';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { getTimeBandCount } from 'lib/echarts/converters/timeSeries';
+import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
 import { OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
 import { applyGrafanaFieldDefaults } from 'test/panel';
 import { type PanelOptions } from 'types';
@@ -59,6 +60,43 @@ const categoryFrame = () =>
       { name: 'A', type: FieldType.number, values: [1, 2, 3] },
     ],
   });
+
+describe('cartesian: annotation clustering', () => {
+  // The clusters come from the plot width, so a panel resize must build the option again.
+  it('builds the option again on a resize only with clustering on and an annotation frame', () => {
+    const rebuild = cartesianChartModule.rebuildOnResize as (ctx: ChartContext) => boolean;
+    const frame = toDataFrame({ fields: [{ name: 'time', type: FieldType.time, values: [1] }] });
+    const ctx = (clustering: number, annotations: DataFrame[]) => ({
+      ...context([], { annotations: { clustering } }),
+      annotations,
+    });
+    expect(rebuild(ctx(24, [frame]))).toBe(true);
+    expect(rebuild(ctx(-1, [frame]))).toBe(false);
+    expect(rebuild(ctx(24, []))).toBe(false);
+  });
+
+  // Core joins the markers by their distance in the plot. The chart is wider than the grid by its value axes.
+  it('joins the markers by the grid width when the chart gives it, else by the chart width', () => {
+    const timeRange = getDefaultTimeRange();
+    const start = timeRange.from.valueOf();
+    // Two points at 20 px of a 300 px grid from each other: 26.7 px of the 400 px chart.
+    const gap = (20 / 300) * (timeRange.to.valueOf() - start);
+    const time = { name: 'time', type: FieldType.time, values: [start, start + gap] };
+    const series = toDataFrame({ fields: [time, { name: 'A', type: FieldType.number, values: [1, 2] }] });
+    const ctx = {
+      ...context([series], { annotations: { clustering: 24 } }, 'line'),
+      timeRange,
+      annotations: [toDataFrame({ fields: [time] })],
+    };
+    const markers = (gridWidth?: number) => {
+      const option = cartesianChartModule.buildOption(ctx, { isGrafanaLegend: true, plotWidth: 400, gridWidth });
+      const series = (option?.series ?? []) as Array<{ id?: string; data: unknown[] }>;
+      return series.find((entry) => entry.id === ANNOTATION_MARKER_SERIES_ID)?.data.length;
+    };
+    expect(markers()).toBe(2);
+    expect(markers(300)).toBe(1);
+  });
+});
 
 describe('cartesian bars: orientation', () => {
   it('puts the categories on y in a tall panel, as core Auto orientation', () => {
@@ -404,5 +442,192 @@ describe('cartesian: symlog axis', () => {
     }>;
     expect(series.markLine.data.map((line) => line.yAxis)).toEqual([toSymlog(100, 2)]);
     expect(series.markArea.data[0][1].yAxis).toBe(toSymlog(100, 2));
+  });
+});
+
+describe('cartesian scatter: number x axis (#1065)', () => {
+  const xyFrame = () =>
+    toDataFrame({
+      fields: [
+        { name: 'host', type: FieldType.string, values: ['a', 'b', 'c'] },
+        { name: 'duration', type: FieldType.number, values: [10, 1, 5], config: { unit: 'ms', decimals: 1 } },
+        { name: 'size', type: FieldType.number, values: [3, 4, 5] },
+        { name: 'count', type: FieldType.number, values: [6, 7, 8] },
+      ],
+    });
+
+  it('draws each other number field against the first number field, also with a string field', () => {
+    const option = build(context([xyFrame()], {}, 'scatter'));
+    expect(option.xAxis).toMatchObject({ type: 'value', scale: true });
+    expect(option.series).toEqual([
+      expect.objectContaining({
+        name: 'size',
+        type: 'scatter',
+        data: [
+          [10, 3],
+          [1, 4],
+          [5, 5],
+        ],
+      }),
+      expect.objectContaining({
+        name: 'count',
+        type: 'scatter',
+        data: [
+          [10, 6],
+          [1, 7],
+          [5, 8],
+        ],
+      }),
+    ]);
+  });
+
+  it('gives the x tick labels and the tooltip header the unit and the decimals of the X field', () => {
+    const ctx = context([xyFrame()], {}, 'scatter');
+    const { xAxis } = build(ctx) as { xAxis: { axisLabel: { formatter: (value: number) => string } } };
+    expect(xAxis.axisLabel.formatter(5)).toBe('5.0 ms');
+    const header = cartesianChartModule.getTooltipHeaderFormatter?.(ctx);
+    expect(header?.({ value: [5, 4], seriesIndex: 1 })).toEqual({
+      label: 'duration',
+      value: '5.0 ms',
+      coordinate: { type: 'number', value: 5 },
+    });
+  });
+
+  it('keeps the X field out of the legend', () => {
+    const items = cartesianChartModule.buildLegendItems(context([xyFrame()], {}, 'scatter'), []);
+    expect(items.map((item) => item.label)).toEqual(['size', 'count']);
+  });
+
+  it('shows the name of the X field below the axis, as core XY chart', () => {
+    expect(build(context([xyFrame()], {}, 'scatter')).xAxis).toMatchObject({
+      name: 'duration',
+      nameLocation: 'middle',
+    });
+  });
+
+  it('gives the first series the first palette color, as core XY chart: the X field takes no color', () => {
+    const ctx = context([xyFrame()], {}, 'scatter');
+    const palette = theme.visualization.palette.map((name) => theme.visualization.getColorByName(name));
+    const items = cartesianChartModule.buildLegendItems(ctx, []);
+    expect(items.map((item) => item.color)).toEqual([palette[0], palette[1]]);
+    expect(build(ctx).series).toEqual([
+      expect.objectContaining({ itemStyle: expect.objectContaining({ color: palette[0] }) }),
+      expect.objectContaining({ itemStyle: expect.objectContaining({ color: palette[1] }) }),
+    ]);
+  });
+
+  it('keeps the category axis for a scatter override on a bar panel', () => {
+    const frame = xyFrame();
+    frame.fields[2].config = { custom: { seriesType: 'scatter' } };
+    expect(build(context([frame])).xAxis).toMatchObject({ type: 'category' });
+  });
+});
+
+describe('cartesian scatter: number x axis, data issue and line override (#1065)', () => {
+  const frame = (fields: Array<{ name: string; values: Array<number | null>; custom?: Record<string, unknown> }>) =>
+    toDataFrame({
+      fields: fields.map(({ name, values, custom }) => ({
+        name,
+        type: FieldType.number,
+        values,
+        config: custom ? { custom } : {},
+      })),
+    });
+
+  it('gives a data issue when no frame has a second number field, as "No data" of core XY chart', () => {
+    const one = context([frame([{ name: 'x', values: [1, 2] }])], {}, 'scatter');
+    expect(cartesianChartModule.getDataIssue?.(one)).toMatchObject({ reason: 'scatter-y-field-missing' });
+    // Two frames with one number field each have an X field and no series.
+    const twoFrames = context(
+      [frame([{ name: 'x', values: [1, 2] }]), frame([{ name: 'y', values: [3, 4] }])],
+      {},
+      'scatter'
+    );
+    expect(cartesianChartModule.getDataIssue?.(twoFrames)).toMatchObject({ reason: 'scatter-y-field-missing' });
+  });
+
+  it('gives no data issue with two number fields, or on a bar panel with one', () => {
+    const two = context(
+      [
+        frame([
+          { name: 'x', values: [1, 2] },
+          { name: 'y', values: [3, 4] },
+        ]),
+      ],
+      {},
+      'scatter'
+    );
+    expect(cartesianChartModule.getDataIssue?.(two)).toBeUndefined();
+    expect(cartesianChartModule.getDataIssue?.(context([frame([{ name: 'x', values: [1, 2] }])]))).toBeUndefined();
+  });
+
+  // A line override with a "Connect null values" threshold: the number x axis has an x distance, so the line
+  // connects, and the series has no point for the null row.
+  const lineFrame = () =>
+    frame([
+      { name: 'x', values: [1, 2, 3] },
+      { name: 'y', values: [5, null, 7], custom: { seriesType: 'line', spanNulls: 10 } },
+    ]);
+
+  it('gives no "Connect null values" notice for a line override', () => {
+    expect(cartesianChartModule.getNotices?.(context([lineFrame()], {}, 'scatter'))).toEqual([]);
+  });
+
+  it('maps the data index of a point back to its frame row', () => {
+    const resolve = cartesianChartModule.getTooltipFieldResolver?.(context([lineFrame()], {}, 'scatter'));
+    expect(resolve?.({ seriesIndex: 0, dataIndex: 1 })).toMatchObject({ rowIndex: 2 });
+  });
+});
+
+describe('cartesian scatter: number x axis, fields with one name (#1065)', () => {
+  // Two number fields with the same raw name and different labels, as a Prometheus instant query gives.
+  // Only the X field itself is left out of the series, as core XY chart (`field === x`).
+  it('draws a Y field that has the name of the X field', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'Value', type: FieldType.number, values: [1, 2], labels: { axis: 'x' } },
+        { name: 'Value', type: FieldType.number, values: [3, 4], labels: { axis: 'y' } },
+      ],
+    });
+    const ctx = context([frame], {}, 'scatter');
+
+    expect(cartesianChartModule.getDataIssue?.(ctx)).toBeUndefined();
+    expect(build(ctx).series).toEqual([
+      expect.objectContaining({
+        type: 'scatter',
+        data: [
+          [1, 3],
+          [2, 4],
+        ],
+      }),
+    ]);
+  });
+});
+
+describe('cartesian scatter: number x axis, X field of the axis (#1065)', () => {
+  // Query A has one number field, so it draws no series. Query B draws Speed against Distance.
+  // The axis is that of the first series, as core XY chart (`xySeries[0].x.field`).
+  it('takes the name and the unit from the X field of the first series, not from a frame with one number field', () => {
+    const temperature = toDataFrame({
+      refId: 'A',
+      fields: [{ name: 'Temperature', type: FieldType.number, values: [20, 21], config: { unit: 'celsius' } }],
+    });
+    const trip = toDataFrame({
+      refId: 'B',
+      fields: [
+        { name: 'Distance', type: FieldType.number, values: [1, 2], config: { unit: 'lengthkm' } },
+        { name: 'Speed', type: FieldType.number, values: [50, 60], config: { unit: 'velocitykmh' } },
+      ],
+    });
+    const ctx = context([temperature, trip], {}, 'scatter');
+    const { xAxis } = build(ctx) as {
+      xAxis: { name: string; axisLabel: { formatter: (value: number) => string } };
+    };
+
+    expect(xAxis.name).toBe('Distance');
+    expect(xAxis.axisLabel.formatter(2)).toBe('2 km');
+    // The tooltip header has the same field.
+    const header = cartesianChartModule.getTooltipHeaderFormatter?.(ctx);
+    expect(header?.({ value: [2, 60], seriesIndex: 0 })).toMatchObject({ label: 'Distance', value: '2 km' });
   });
 });

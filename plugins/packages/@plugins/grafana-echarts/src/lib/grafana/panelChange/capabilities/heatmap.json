@@ -70,18 +70,10 @@
       "status": "supported"
     },
     "tooltip.yHistogram": {
-      "status": "cosmetic",
-      "values": {
-        "false": "supported"
-      },
-      "note": "The tooltip has no histogram."
+      "status": "supported"
     },
     "tooltip.showColorScale": {
-      "status": "cosmetic",
-      "values": {
-        "false": "supported"
-      },
-      "note": "The tooltip has no color scale."
+      "status": "supported"
     },
     "annotations": {
       "status": "supported"
@@ -98,6 +90,9 @@
       "status": "supported"
     },
     "exemplars.color": {
+      "status": "supported"
+    },
+    "selectionMode": {
       "status": "supported"
     }
   },

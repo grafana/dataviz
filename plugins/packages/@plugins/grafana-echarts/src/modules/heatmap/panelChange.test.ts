@@ -79,12 +79,13 @@ const KEY_CASES: Record<string, [core: Options, echarts: Options | typeof SAME]>
   cellValues: [{ cellValues: { unit: 'short', decimals: 1 } }, SAME],
   legend: [{ legend: { show: true, placement: 'right' } }, { heatmapColorScale: { placement: 'right' } }],
   tooltip: [{ tooltip: { mode: 'multi', maxWidth: 300, maxHeight: 200 } }, SAME],
-  'tooltip.yHistogram': [{ tooltip: { yHistogram: true } }, {}],
-  'tooltip.showColorScale': [{ tooltip: { showColorScale: true } }, {}],
+  'tooltip.yHistogram': [{ tooltip: { yHistogram: true } }, SAME],
+  'tooltip.showColorScale': [{ tooltip: { showColorScale: true } }, SAME],
   annotations: [{ annotations: { multiLane: true, lines: { width: 0 }, regions: { opacity: 0 } } }, SAME],
   'annotations.clustering': [{ annotations: { clustering: 5 } }, {}],
   exemplars: [{ exemplars: { color: 'red' } }, SAME],
   'exemplars.color': [{ exemplars: { color: 'dark-blue' } }, SAME],
+  selectionMode: [{ selectionMode: 'xy' }, SAME],
 };
 
 describe('heatmapPanelChangeHandler, for each key of capabilities/heatmap.json', () => {

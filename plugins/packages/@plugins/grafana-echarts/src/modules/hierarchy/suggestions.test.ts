@@ -58,12 +58,17 @@ describe('hierarchySuggestionsSupplier', () => {
 
   // Previously unreachable: the flame-graph signal was documented as invisible to
   // `PanelDataSummary`, so this family only ever covered the flat categorical path.
-  it('scores Best for a flame-graph nested-set frame', () => {
-    const result = hierarchySuggestionsSupplier(getPanelDataSummary([flameGraphFrame()]));
+  it.each([
+    ['is the only frame', () => [flameGraphFrame()]],
+    ['comes after another frame', () => [categoryFrame(1, 4), flameGraphFrame()]],
+  ])('puts the flame graph first, at one score, when a nested-set frame %s', (_, frames) => {
+    const result = hierarchySuggestionsSupplier(getPanelDataSummary(frames()));
 
-    expect(result).toHaveLength(2);
-    expect(result!.map((suggestion) => suggestion.name)).toEqual(['Treemap', 'Sunburst']);
-    expect(result!.every((suggestion) => suggestion.score === VisualizationSuggestionScore.Best)).toBe(true);
+    expect(result!.map(({ name, score, options }) => [name, score, options?.seriesType])).toEqual([
+      ['Flame graph', VisualizationSuggestionScore.Best, 'flamegraph'],
+      ['Treemap', VisualizationSuggestionScore.Best, 'treemap'],
+      ['Sunburst', VisualizationSuggestionScore.Best, 'sunburst'],
+    ]);
   });
 
   it('scores Best for the flamegraph preferred visualisation hint', () => {
@@ -79,7 +84,7 @@ describe('hierarchySuggestionsSupplier', () => {
       ])
     );
 
-    expect(result).toHaveLength(2);
+    expect(result!.map((suggestion) => suggestion.name)).toEqual(['Flame graph', 'Treemap', 'Sunburst']);
     expect(result!.every((suggestion) => suggestion.score === VisualizationSuggestionScore.Best)).toBe(true);
   });
 
@@ -101,10 +106,10 @@ describe('hierarchySuggestionsSupplier', () => {
     expect(result!.map((suggestion) => suggestion.options?.seriesType)).toEqual(['treemap', 'sunburst']);
   });
 
-  it('suggests both variants for a flat category table with no time field', () => {
+  it('suggests no flame graph for a flat category table, which has the score of a flame graph frame', () => {
     const result = hierarchySuggestionsSupplier(getPanelDataSummary([categoryFrame(1, 4)]));
 
-    expect(result).toHaveLength(2);
+    expect(result!.map((suggestion) => suggestion.name)).toEqual(['Treemap', 'Sunburst']);
     expect(result!.every((suggestion) => suggestion.score === VisualizationSuggestionScore.Best)).toBe(true);
   });
 

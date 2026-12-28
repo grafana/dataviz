@@ -6,6 +6,7 @@ import {
   isHeatmapSeriesType,
   isHierarchySeriesType,
   isMultivariateSeriesType,
+  isNumberXScatter,
   isRelationsSeriesType,
   isStatSeriesType,
   isStreamSeriesType,
@@ -27,7 +28,8 @@ export type EChartsAxisType = 'value' | 'category' | 'time' | 'log';
  *
  * The cartesian family's axis follows the data, not the series type: time frames
  * use a `time` axis (axis tooltips + crosshair), while Numeric frames with no
- * time field use a `category` axis (per-item hover, no axis pointer). Callers
+ * time field use a `category` axis (per-item hover, no axis pointer), or a
+ * `value` axis on a scatter panel (see `isNumberXScatter`). Callers
  * pass `hasTimeField` from the frames; it defaults to `true` to preserve the
  * time-grid behavior for callers that only know the type.
  *
@@ -125,6 +127,11 @@ export const panelTypeToAxis = (
   // Then if we have a time axis, we use it
   if (isTimeAxisSupportedForSeriesType(seriesType) && hasTimeField) {
     return 'time';
+  }
+
+  // A scatter panel with no time field draws the first number field of each frame as X (see `isNumberXScatter`).
+  if (isNumberXScatter(seriesType, hasTimeField)) {
+    return 'value';
   }
 
   if (isCategoricalAxisSeriesType(seriesType)) {

@@ -202,6 +202,24 @@ describe('multivariate (parallel) canvas renders', () => {
     });
   });
 
+  describe('field Reverse', () => {
+    // Speed has its largest value at the bottom, so its lines cross that axis in the opposite order.
+    it('reverses one axis', async () => {
+      const frame = toDataFrame({
+        fields: teamsFrame.fields.map((field) =>
+          field.name === 'Speed' ? { ...field, config: { custom: { axisReverse: true } } } : field
+        ),
+      });
+
+      const { defaultEvents, seriesEvents } = await renderParallel([frame]);
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+        width,
+        height,
+      });
+    });
+  });
+
   describe('edge cases', () => {
     // One row → a single polyline across the axes.
     it('single line (one row)', async () => {
@@ -347,6 +365,25 @@ describe('multivariate (radar) canvas renders', () => {
 
     it('rings', async () => {
       const { defaultEvents } = await renderRadar([teamsFrame], { ...fullChart, radarSplitNumber: 3 });
+
+      expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width, height });
+    });
+
+    // Eight axes, each with the unit of its own field: the densest radar that must stay readable.
+    it('tick labels', async () => {
+      const units = ['percent', 'ms', 'bytes', 'short', 'percent', 'ms', 'bytes', 'short'];
+      const frame = toDataFrame({
+        fields: [
+          { name: 'team', type: FieldType.string, values: ['Team A', 'Team B'] },
+          ...units.map((unit, index) => ({
+            name: `Axis ${index + 1}`,
+            type: FieldType.number,
+            values: [40 + index * 5, 80 - index * 5],
+            config: { unit, min: 0, max: 100 },
+          })),
+        ],
+      });
+      const { defaultEvents } = await renderRadar([frame], { ...fullChart, radarTickLabels: true });
 
       expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width, height });
     });
