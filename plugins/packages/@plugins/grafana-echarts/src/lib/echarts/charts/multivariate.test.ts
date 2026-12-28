@@ -217,4 +217,17 @@ describe('multivariateChartModule legend', () => {
     expect(targets('Admin')).toEqual([{ dataIndex: [0] }]);
     expect(targets('Sales')).toEqual([]);
   });
+
+  // The legend hover gives only the name, so it cannot select one of two rows with the same name.
+  it('gives the legend highlight each row that has the name', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'team', type: FieldType.string, values: ['Sales', 'Admin', 'Sales'] },
+        { name: 'Budget', type: FieldType.number, values: [43, 10, 20] },
+      ],
+    });
+    const ctx = { ...makeContext(), frames: [frame] };
+
+    expect(multivariateChartModule.getLegendHighlightTargets!(ctx, 'Sales')).toEqual([{ dataIndex: [0, 2] }]);
+  });
 });

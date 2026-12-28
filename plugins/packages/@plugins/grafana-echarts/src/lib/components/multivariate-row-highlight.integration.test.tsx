@@ -6,10 +6,10 @@ import { getComponent, waitForFinished } from 'test/panel';
 import { clickAt, dispatch, tooltipEl } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
 
-const frame = () =>
+const frame = (teams = ['Team A', 'Team B', 'Team C']) =>
   toDataFrame({
     fields: [
-      { name: 'team', type: FieldType.string, values: ['Team A', 'Team B', 'Team C'] },
+      { name: 'team', type: FieldType.string, values: teams },
       { name: 'Speed', type: FieldType.number, values: [80, 60, 70] },
       { name: 'Power', type: FieldType.number, values: [70, 90, 50] },
       { name: 'Range', type: FieldType.number, values: [60, 50, 85] },
@@ -47,10 +47,12 @@ const rowStates = (chart: EChartsType) =>
     return state;
   });
 
-const renderPanel = async (seriesType: 'radar' | 'parallel') => {
+const renderPanel = async (seriesType: 'radar' | 'parallel', teams?: string[]) => {
   const eventBus = new EventBusSrv();
   const options: Partial<PanelOptions> = { animation: { enabled: false } };
-  const { container } = render(getComponent([frame()], seriesType, options, undefined, { eventBus }, 'multivariate'));
+  const { container } = render(
+    getComponent([frame(teams)], seriesType, options, undefined, { eventBus }, 'multivariate')
+  );
   const { chart } = getChart(container);
   await waitForFinished(chart);
   return { chart: chart!, eventBus };
@@ -67,6 +69,24 @@ describe('multivariate row highlight', () => {
         eventBus.publish(new DataHoverEvent({ point: {}, dataId: 'Team B' }));
       });
       expect(rowStates(chart)).toEqual([1, 2, 1]);
+
+      await act(async () => {
+        eventBus.publish(new DataHoverClearEvent());
+      });
+      expect(rowStates(chart)).toEqual([0, 0, 0]);
+    }
+  );
+
+  // The legend hover gives only the name, so each row with the name is highlighted.
+  it.each(['radar', 'parallel'] as const)(
+    'highlights each %s row that has the name of the legend row',
+    async (seriesType) => {
+      const { chart, eventBus } = await renderPanel(seriesType, ['Team A', 'Team B', 'Team A']);
+
+      await act(async () => {
+        eventBus.publish(new DataHoverEvent({ point: {}, dataId: 'Team A' }));
+      });
+      expect(rowStates(chart)).toEqual([2, 1, 2]);
 
       await act(async () => {
         eventBus.publish(new DataHoverClearEvent());

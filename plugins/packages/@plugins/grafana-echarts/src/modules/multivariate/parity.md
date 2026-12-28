@@ -156,7 +156,8 @@ options are not in the editor, each for the reason given.
   no per-line `itemStyle` for parallel), resolved from the row's palette color.
 - **A hover highlights one row.** A hover on a polygon or a polyline dims the other
   rows (`series.emphasis.focus: 'self'`). A hover on a legend row does the same for
-  the visible row with that name (`getLegendHighlightTargets`). A pinned tooltip
+  each visible row with that name (`getLegendHighlightTargets`). Rows can have the
+  same name, and the legend hover gives only the name. A pinned tooltip
   keeps its row highlighted while the cursor moves to other rows. There is no
   editor option.
 - **A legend hover on a row outside a parallel axis selection shows no row.** A drag

@@ -218,11 +218,14 @@ export const multivariateChartModule: ChartModule = {
     return buildRadarOption(ctx, isGrafanaLegend, plotWidth, plotHeight);
   },
 
-  /** The visible row with the name of the legend row. The series focus (`ROW_FOCUS`) dims the other rows. */
+  /**
+   * Each visible row with the name of the legend row. The series focus (`ROW_FOCUS`) dims the other rows.
+   * Rows can have the same name, and the legend hover gives only the name.
+   */
   getLegendHighlightTargets(ctx, label) {
     const visible = multivariateModel(ctx)?.items.filter((item) => !item.hidden) ?? [];
-    const dataIndex = visible.findIndex((item) => item.name === label);
-    return dataIndex < 0 ? [] : [{ dataIndex: [dataIndex] }];
+    const dataIndex = visible.flatMap((item, index) => (item.name === label ? [index] : []));
+    return dataIndex.length === 0 ? [] : [{ dataIndex }];
   },
 
   buildLegendItems(ctx) {
