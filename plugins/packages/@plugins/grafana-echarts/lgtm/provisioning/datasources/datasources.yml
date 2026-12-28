@@ -28,7 +28,7 @@ datasources:
       # Tempo's metrics-generator remote-writes exemplars; this turns the
       # exemplar dots on a graph into links into the trace.
       exemplarTraceIdDestinations:
-        - name: trace_id
+        - name: traceID
           datasourceUid: lgtm-tempo
 
   - name: Loki

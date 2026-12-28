@@ -21,7 +21,8 @@ export interface ParallelAxis {
  * A single parallel-coordinates polyline (one line crossing every axis).
  *
  * `value` is positional: `value[i]` corresponds to `axes[i]` (dimension `i`). A
- * `null` entry leaves a gap on that axis rather than plotting a zero.
+ * `null` entry skips that axis: the line goes straight from the axis before to
+ * the axis after.
  *
  * Parallel colors the line through its data item's `lineStyle` (where radar
  * colors the polygon through `itemStyle`).

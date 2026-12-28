@@ -3164,6 +3164,69 @@
           }
         }
       ]
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "title": "X Axis: city",
+      "description": "X Axis is the field city. Without the option, the x-axis shows the first string field, region.",
+      "type": "grafana-echartscartesian-panel",
+      "id": 53,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 140
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "seriesType": "bar",
+        "xField": "city"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "region,city,Sales\nNorth,Oslo,40\nSouth,Rome,25\nEast,Riga,33\nWest,Cork,50"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              {
+                "targetField": "Sales",
+                "destinationType": "number"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "refresh": "",

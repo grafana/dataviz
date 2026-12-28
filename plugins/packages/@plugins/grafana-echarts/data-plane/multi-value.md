@@ -49,7 +49,12 @@ Fields are resolved by a case-insensitive name convention:
 - If no number field has one of the five boxplot names, the data is **raw
   values**. Each number field of all frames (a **`TimeSeriesMulti`** or
   **`TimeSeriesWide`** response, or the Numeric kind) becomes one item of one
-  series: `[min, Q1, median, Q3, max]` of its values (`fiveNumberSummary`). The
+  series: `[lower whisker, Q1, median, Q3, upper whisker]` of its values
+  (`rawBoxplotStats`). Each whisker ends at the last value that is not more
+  than 1.5 times the interquartile range from the box. The values after the
+  whiskers are outliers, and they draw as points of a scatter series. The "Show
+  mean" option draws the mean of each field as a marker of a second scatter
+  series. The
   category is the display name of the field, and the series name is the refId
   when all frames have the same one, then `"Boxplot"`. The series has the color
   of the first raw field. Rows outside the dashboard `timeRange`,

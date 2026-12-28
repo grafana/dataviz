@@ -13,9 +13,9 @@ import { getCanvasEvents, getComponent } from 'test/panel';
 // `arc` calls ECharts spends per symbol. The mixed-geometry pictures this is the
 // counterpart to are in `categorical-cartesian.canvas.test.tsx`.
 //
-// `editorMode: 'advanced'` is required — in Default mode
-// `applyCartesianEditorModeDefaults` resets `animation.enabled` back on and the draw
-// calls stop being deterministic.
+// `editorMode: 'advanced'` lets the suites pass their advanced options as-is.
+// In Default mode `applyEditorModeDefaults` resets those options to their defaults;
+// `ANIMATION_ENABLED_DEFAULT` is `false`, so the animation stays off.
 
 /** A value frame carrying its own category (label) column, as a separate query returns. */
 const valueFrame = (

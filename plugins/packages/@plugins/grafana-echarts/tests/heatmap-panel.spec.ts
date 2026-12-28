@@ -1,5 +1,6 @@
 import { expect, test } from '@grafana/plugin-e2e';
-import { huePixels } from './canvasPixels';
+import { huePixels, topmostExemplarMarker } from './canvasPixels';
+import { tooltipDataLink } from './relationsFixtures';
 
 // The Heatmap panel in a Grafana instance: only the claims that need the host. The built plugin loads, the frames
 // of real data sources draw cells, a real pointer opens the Grafana tooltip, a drag changes the dashboard time
@@ -115,5 +116,32 @@ test.describe('dense cells', () => {
     await panelEditPage.getCustomOptions('Heatmap legend').getRadioGroup('Placement').check('None');
     // Without the color scale, the cells use its space, so more pixels have a hue.
     await expect.poll(() => huePixels(panel)).toBeGreaterThan(withColorScale);
+  });
+});
+
+test.describe('exemplars', () => {
+  test('a hover on a marker shows the exemplar, and a click pins the tooltip with its trace link', async ({
+    gotoPanelEditPage,
+    readProvisionedDashboard,
+    selectors,
+    page,
+  }) => {
+    const dashboard = await readProvisionedDashboard({ fileName: 'heatmap-exemplars.json' });
+    // The first ECharts panel: an exemplar in the bucket of its le label. Its frames are in the dashboard JSON.
+    const panelEditPage = await gotoPanelEditPage({ dashboard, id: '2' });
+    const tooltip = panelEditPage.getByGrafanaSelector(selectors.components.Panels.Visualization.Tooltip.Wrapper);
+    // The top marker is the exemplar of the +Inf bucket, at 00:06:45 with the trace id a4b5c6.
+    let marker: { x: number; y: number } | undefined;
+    await expect.poll(async () => (marker = await topmostExemplarMarker(panelEditPage.panel.locator))).toBeDefined();
+    await page.mouse.move(marker!.x, marker!.y, { steps: 3 });
+    await expect(tooltip).toContainText('Exemplar');
+    await expect(tooltip).toContainText('2024-01-01 00:06:45');
+    await expect(tooltip).toContainText('a4b5c6');
+    // As core, the footer has the data link also before a click.
+    await expect(tooltip.getByText('Open trace')).toBeVisible();
+
+    await page.mouse.click(marker!.x, marker!.y);
+    await page.mouse.move(0, 0);
+    await expect(tooltipDataLink(tooltip, 'Open trace')).toHaveAttribute('href', /traceId=a4b5c6$/);
   });
 });

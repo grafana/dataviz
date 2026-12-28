@@ -175,6 +175,12 @@ function expandMultiValueRows(
 }
 
 /**
+ * Whether an item of a multi-value chart is a single-value marker: an outlier or a mean of a boxplot, which is
+ * an item of a scatter series with the value `[category index, value]`.
+ */
+const isMarkerItem = (item: TooltipParam) => item.seriesType === 'scatter';
+
+/**
  * ECharts' placeholder name for a series the option left unnamed: an internal
  * `series\0<index>` marker, deliberately containing a NUL so it cannot collide
  * with a user-supplied name. It is not meant to be displayed. Radar draws every
@@ -232,23 +238,41 @@ export function buildTooltipModel(
     const hiddenByName = (name: string) => fieldConfig != null && isSeriesHiddenByName(fieldConfig, name, 'tooltip');
     const rows = items
       .filter((item) => !hiddenByName(getLabel(item, '')))
-      .flatMap((item) =>
-        expandMultiValueRows(
-          item,
-          multiValueDimensions,
-          multiValueOffset,
-          resolveValueFormatter,
-          tooltipColor(item.color),
-          resolveField,
-          hiddenByName
-        )
-      );
+      .flatMap((item): TooltipRow[] => {
+        if (!isMarkerItem(item)) {
+          return expandMultiValueRows(
+            item,
+            multiValueDimensions,
+            multiValueOffset,
+            resolveValueFormatter,
+            tooltipColor(item.color),
+            resolveField,
+            hiddenByName
+          );
+        }
+        // An item with no value (the mean of an empty box) has no row.
+        if (tooltipNumeric(item.value) == null) {
+          return [];
+        }
+        // The category index of a marker is the data index of its box, so the marker has the formatter of the box.
+        const boxIndex: unknown = Array.isArray(item.value) ? item.value[0] : undefined;
+        const dataIndex = typeof boxIndex === 'number' ? boxIndex : item.dataIndex;
+        return [
+          {
+            color: tooltipColor(item.color),
+            label: getLabel(item, ''),
+            value: formatEChartsValue(item.value, resolveValueFormatter({ seriesIndex: item.seriesIndex, dataIndex })),
+            seriesIndex: item.seriesIndex,
+          },
+        ];
+      });
     // Each row is hidden: an empty model, so no tooltip shows.
     if (rows.length === 0) {
       return { header: { label: '', value: '' }, rows };
     }
-    // The rows have the dimension names, so the header names the series of the one hovered item.
-    const label = items.length === 1 ? getLabel(items[0], header.value) : '';
+    // The rows have the dimension names, so the header names the series of the one hovered item. The row of a
+    // marker has the name of its series.
+    const label = items.length === 1 && !isMarkerItem(items[0]) ? getLabel(items[0], header.value) : '';
     return { header: label ? { ...header, label } : header, rows };
   }
 

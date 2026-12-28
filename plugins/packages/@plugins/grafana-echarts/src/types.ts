@@ -136,6 +136,8 @@ export interface CoreHeatmapOptions {
   cellGap?: number;
   /** Hide cells with values `<= le` or `>= ge`. */
   filterValues?: { le?: number; ge?: number };
+  /** The color of the exemplar markers: a color name of the theme or a CSS color. */
+  exemplars?: { color?: string };
 }
 
 /**
@@ -155,6 +157,8 @@ export interface CoreTimelineOptions {
   alignValue?: TimelineValueAlignment;
   /** Status history: cell width as a part of the time between samples, 0 to 1. */
   colWidth?: number;
+  /** Lanes for each page, 1 or more. Unset shows all the lanes with no page buttons. */
+  perPage?: number;
 }
 
 /**
@@ -229,6 +233,7 @@ export interface PanelOptions
   cellValues?: CoreHeatmapOptions['cellValues'];
   cellGap?: CoreHeatmapOptions['cellGap'];
   filterValues?: CoreHeatmapOptions['filterValues'];
+  exemplars?: CoreHeatmapOptions['exemplars'];
 
   /** Timeline: core's state timeline options (`CoreTimelineOptions`). */
   showValue?: CoreTimelineOptions['showValue'];
@@ -236,6 +241,7 @@ export interface PanelOptions
   mergeValues?: CoreTimelineOptions['mergeValues'];
   alignValue?: CoreTimelineOptions['alignValue'];
   colWidth?: CoreTimelineOptions['colWidth'];
+  perPage?: CoreTimelineOptions['perPage'];
 
   /**
    * Legacy bar stacking switch. `true` reads as `stacking: 'normal'` when
@@ -260,6 +266,9 @@ export interface PanelOptions
 
   /** Cartesian bar fill opacity, 0 to 100 (core Bar chart `fillOpacity`, default 80). */
   barFillOpacity?: number;
+
+  /** Name of the field that gives the categories of the x-axis (core Bar chart `xField`). See `applyXField`. */
+  xField?: string;
 
   /** Name of the field whose display color colors each bar (core Bar chart `colorByField`). */
   colorByField?: string;
@@ -605,6 +614,12 @@ export interface PanelOptions
    * `getXTickRotate`.
    */
   xTickRotate?: number;
+
+  /**
+   * Boxplot: draw the mean of each calculated box as a marker (a scatter series). Off/unset draws none. A
+   * five-number frame has no raw values, so it has no mean. See `buildBoxplots`.
+   */
+  boxplotShowMean?: boolean;
 
   /**
    * Radar (multivariate) fill area (Default tier; ECharts `series.areaStyle`):

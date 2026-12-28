@@ -165,6 +165,12 @@ export interface BaseOptionParts {
   plotTop?: number;
   /** The frame that the user zoomed into, in a chart with `ChartModule.getViewport` (`useFlameGraphZoom`). */
   viewRoot?: string;
+  /**
+   * The time under the pointer, for a family whose tooltip has to find the
+   * hovered point itself. The theme river draws one graphic for a whole layer, so
+   * its item params carry the layer index but not the point within it.
+   */
+  tooltipPointerTime?: () => number | null;
 }
 
 /**
@@ -282,9 +288,10 @@ export type EChartBoxPlotSeriesOption = ComposeOption<BoxplotSeriesOption>;
 export type EChartEffectScatterSeriesOption = ComposeOption<EffectScatterSeriesOption>;
 
 // The line series is the annotation overlay (lib/echarts/options/annotations.ts), and the custom
-// series is the annotation markers (lib/echarts/options/annotationMarkers.ts).
+// series is the annotation markers (lib/echarts/options/annotationMarkers.ts). The scatter series is the
+// outliers and the means of a calculated boxplot (lib/echarts/converters/multiValueCartesian.ts).
 export type EChartMultiValueCartesianSeriesOption = ComposeOption<
-  CandlestickSeriesOption | BoxplotSeriesOption | LineSeriesOption | CustomSeriesOption
+  CandlestickSeriesOption | BoxplotSeriesOption | LineSeriesOption | CustomSeriesOption | ScatterSeriesOption
 >;
 export type EChartCartesianSeriesOption = ComposeOption<
   // The custom series is the annotation markers (lib/echarts/options/annotationMarkers.ts).
@@ -573,8 +580,8 @@ export interface ChartModule {
 
   /**
    * The tooltip at the time of another panel, for the shared crosshair and shared tooltip of the dashboard (see
-   * `useCursorSync`). It has the All rows, also when the panel tooltip is Single, as core. With `undefined`, the
-   * panel does not take part: it publishes no time and draws no line.
+   * `useCursorSync`). It has the All rows, also when the panel tooltip is Single, as core. With `undefined`, a panel
+   * with a time axis shows only the crosshair.
    */
   getSyncedTooltip?(ctx: ChartContext): SyncedTooltip | undefined;
 

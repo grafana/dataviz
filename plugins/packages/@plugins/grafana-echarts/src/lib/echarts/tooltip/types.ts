@@ -89,6 +89,16 @@ export interface TooltipModel {
    * `AnnotationTooltip`) under the header, in place of the rows. The header has the time.
    */
   annotation?: AnnotationTooltipContent;
+  /**
+   * The hovered exemplar marker. When set, the overlay shows the rows as core `ExemplarTooltip`: the footer has
+   * the data links of the exemplar, also when the tooltip is not pinned, and no filters or other buttons.
+   */
+  exemplar?: ExemplarTooltipContent;
+}
+
+/** The data links of an exemplar tooltip: the fields of the exemplar frame, at the row of the exemplar. */
+export interface ExemplarTooltipContent {
+  sources: TooltipSource[];
 }
 
 /**
@@ -331,6 +341,12 @@ export interface StreamTooltipContext {
   theme: GrafanaTheme2;
   timeZone: string;
   formatValue: ValueFormatter;
+  /**
+   * The time under the cursor. The river emits one graphic per layer, so ECharts'
+   * item params give the layer index but not the point within the layer; the
+   * hovered point is the one nearest this time.
+   */
+  tooltipPointerTime?: () => number | null;
 }
 
 /** Theme + formatting context the binned heatmap tooltip needs to match Grafana. */

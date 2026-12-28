@@ -168,6 +168,21 @@ To add an option to the file:
 3. Run `UPDATE_CHART_OPTIONS=1 pnpm exec jest src/renderer/chartOptions.test.ts`. It writes `chartOptions.json`.
 4. Read the changes of `chartOptions.json`, then run `pnpm run check:renderer`.
 
+#### Presets
+
+An entry of `charts` can have `presets` (`delivery.39`). A preset is a named group of option values that the model sets with the `preset` argument. `PRESETS` in `src/renderer/chartOptions.ts` gives the presets of each panel that has a presets supplier (`setPresetsSupplier`): the stat panel, the relations panel and the multivariate panel.
+
+- The build has no data, so the file has each preset of the panel, with the values for unknown data. In Grafana, the presets supplier shows only the presets that fit the data.
+- A chart gets the presets of its panel that do not set a different chart. For example, the `sankey` chart gets only the relations preset with `seriesType: "sankey"`.
+- The `name` is the display name of the preset in lower case, with `-` between the words, for example `threshold-value`. Do not change the display name of a preset: the model sends the `name`.
+- A preset keeps only the values of the options that the lists of the chart have. So a preset has no option of the chart row, of `LEFT_OUT`, or of a different chart of the panel.
+- A chart does not get a preset that changes an option that the builder hides for the chart row, because the model cannot set that option. For example, the stat preset `list` sets `wideLayout: false`, and the builder shows `wideLayout` only for some text modes. The relations preset `time-network` sets `relationsTimeSlider: true`, and the builder shows that option only for data with a time range. A hidden option that the preset sets to its default changes nothing, so the preset stays.
+- `chartOptions.ts` fails for a preset value that is not a registered option of the panel, and for a preset with a field override. The file cannot give such a value.
+
+`check:renderer` fails for a preset name that is not unique in the chart, for a key that is not a `path` of the list, and for a value that does not validate against the `schema` of its entry.
+
+To add a preset, add it to the list of presets of its panel, for example `STAT_PRESETS`, then write `chartOptions.json` again (step 3 above).
+
 #### The place of an option in the core panel
 
 A saved chart becomes a core Grafana panel (`save.1`). An entry can have `core`: the `root` (`options` or `fieldConfig`) and the `path` of the same option in the core panel of the chart, in Grafana of the constant `coreVersion` (`delivery.25`). An entry with no `core` is a dropped option: the core panel does not get it. The entry of a standard field option, for example `unit`, needs no `core`, because the core panel gets it at the same path (`save.10`).
@@ -198,7 +213,7 @@ The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candl
 - `custom.thresholdsStyle.mode`: the core option is `custom.thresholdsStyle`, an object.
 - `custom.pointSize`: with no value, the Renderer and core Time series draw points of different sizes. The other core panels do not have it.
 - `custom.barWidthFactor`: with no value, the Renderer draws the bar width of the panel, and core Time series draws 0.6. The other core panels do not have it.
-- The bar options in a `timeseries` and a `candlestick`: `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.
+- The bar options in a `timeseries` and a `candlestick`: `xField`, `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.
 - `barWidth` and `xTickRotate` in a `barchart`: core Bar chart has another unit or another name, and nobody compared them.
 - `barRadius` in a `barchart`: it is in px, and core Bar chart sets a share of the bar width. See the [Bar chart parity doc](../src/modules/cartesian/parity/barchart.md).
 - `xTickRotate` in a `histogram`: core Histogram does not have it.
@@ -298,13 +313,14 @@ The Renderer does not obey all of the contract yet.
 These are the rules of the `pending` list of `contractRules.json`:
 
 - The log (`renderer.96` to `renderer.101`, `delivery.35`): the Renderer reads no `onLog` and no `logLevel`, and it makes no log entry. The App gets no entry of the Renderer.
-- Presets (`delivery.39`): `chart-options.json` gives no `presets`, so no chart has a preset.
 
 These differences are not rules of the `pending` list:
 
 - The Add annotation form (`renderer.61`): the form opens at the cursor, as the tooltip does, and not at its time on the plot area. After an `update`, it stays at that position. It does not move to the nearest edge of the plot area when its point or range is not in the new time range.
 
 - Add annotation on a streamgraph (`renderer.49`): the stream panel has a time axis, but it has no Add annotation UI. The Ctrl and Cmd gestures use the time brush of the chart, and the stream chart has none (`disableTimeBrush` in `src/lib/echarts/charts/stream.ts`). `annotate.integration.test.tsx` has the test.
+
+- `xField` in a `barchart` (`delivery.25`): the entry has a `core`, but with no value the two panels can draw different x-axes. If a frame has a time field and a string field, the Renderer draws the time axis and core Bar chart draws the string field. With a value, the two draw the same categories.
 
 - The check of the core panels (`delivery.27`) reads the types of `@grafana/schema` of `coreVersion`. The types do not give the standard field options that a core panel registers, so the check does not compare them with the `fieldOptions` of a row of `core-panels.json` ([grafana/viz-contract#139](https://github.com/grafana/viz-contract/issues/139)). The `FieldConfig` type also has no `fieldMinMax`: the check reads that option as a boolean. The check does not read the parts of an object schema that lists no parts, for example the `options` of a value map in `mappings`. The check also does not fail when an object schema has a key that the core type does not have, because TypeScript accepts an object with more keys. No schema has such a key now.
 

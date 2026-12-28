@@ -10,13 +10,24 @@ import { getCanvasEvents, getComponent, height, width } from 'test/panel';
 const STEP = 20 * 60_000;
 
 /** A series with an `offset` (ms) is in a frame of its own, with times that much later, as a second query. */
-type Series = { name: string; values: Array<number | null>; custom?: Record<string, unknown>; offset?: number };
+type Series = {
+  name: string;
+  values: Array<number | null>;
+  custom?: Record<string, unknown>;
+  offset?: number;
+  displayName?: string;
+};
 
 const toFrame = (series: Series[], offset = 0) =>
   toDataFrame({
     fields: [
       { name: 'time', type: FieldType.time, values: series[0].values.map((_, i) => 1783137094497 + offset + i * STEP) },
-      ...series.map(({ name, values, custom }) => ({ name, type: FieldType.number, values, config: { custom } })),
+      ...series.map(({ name, values, custom, displayName }) => ({
+        name,
+        type: FieldType.number,
+        values,
+        config: { custom, ...(displayName && { displayName }) },
+      })),
     ],
   });
 
@@ -37,6 +48,16 @@ describe('cartesian Fill below to', () => {
       { name: 'max', values: [40, 46, 52, 48, 55, 61, 58, 50, 47, 53], custom: { fillBelowTo: 'min' } },
       { name: 'avg', values: [30, 34, 39, 36, 41, 45, 43, 38, 35, 40] },
       { name: 'min', values: [20, 23, 27, 25, 28, 31, 29, 26, 24, 27] },
+    ]);
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
+  // The standard "Display name" option (`displayName`). This case is not a panel of the dashboard.
+  it('fills to the field that has the target name as its display name', async () => {
+    const { defaultEvents, seriesEvents } = await renderEvents([
+      { name: 'max', values: [40, 46, 52, 48, 55, 61, 58, 50, 47, 53], custom: { fillBelowTo: 'Lower limit' } },
+      { name: 'avg', values: [30, 34, 39, 36, 41, 45, 43, 38, 35, 40] },
+      { name: 'min', values: [20, 23, 27, 25, 28, 31, 29, 26, 24, 27], displayName: 'Lower limit' },
     ]);
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });

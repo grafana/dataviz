@@ -103,9 +103,11 @@
       },
       "note": "The chart draws each annotation marker."
     },
+    "exemplars": {
+      "status": "supported"
+    },
     "exemplars.color": {
-      "status": "cosmetic",
-      "note": "The chart does not read the exemplar color."
+      "status": "supported"
     }
   },
   "fieldConfig": {}

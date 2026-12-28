@@ -1,5 +1,36 @@
+import { readdirSync } from 'node:fs';
 import { defineConfig } from 'eslint/config';
 import baseConfig from './.config/eslint.config.mjs';
+
+const chartModules = readdirSync(new URL('./src/modules', import.meta.url), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
+
+const restrictedImports = [
+  'moment',
+  { name: '@grafana/ui/unstable', importNames: ['TableNG'], message: 'Import TableNG from @grafana/table.' },
+];
+
+const crossModuleImportRule = chartModules.map((moduleName) => ({
+  files: [`src/modules/${moduleName}/**/*.{ts,tsx}`],
+  rules: {
+    // Keep the shared restrictions in this block: a later matching config replaces
+    // the whole rule options of the base block. Dynamic import() and paths like
+    // `./../stat/module` are not checked.
+    'no-restricted-imports': [
+      'error',
+      {
+        paths: restrictedImports,
+        patterns: chartModules
+          .filter((other) => other !== moduleName)
+          .map((other) => ({
+            regex: `^(?:modules/${other}(?:/|$)|(?:\\.\\./)+(?:modules/)?${other}(?:/|$))`,
+            message: `Chart modules may not import from another chart module (${other}). Put shared code in src/lib.`,
+          })),
+      },
+    ],
+  },
+}));
 
 export default defineConfig([
   {
@@ -49,19 +80,17 @@ export default defineConfig([
       // https://typescript-eslint.io/rules/consistent-type-imports/
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
       // The table comes from `@grafana/table`, so that its source can change in one place (grafana/dataviz#805).
-      // This entry replaces the one of the base config, so `moment` is here again.
+      // This entry replaces the one of the base config, so the shared `restrictedImports` list is here again.
       // https://eslint.org/docs/latest/rules/no-restricted-imports
       'no-restricted-imports': [
         'error',
         {
-          paths: [
-            'moment',
-            { name: '@grafana/ui/unstable', importNames: ['TableNG'], message: 'Import TableNG from @grafana/table.' },
-          ],
+          paths: restrictedImports,
         },
       ],
     },
   },
+  ...crossModuleImportRule,
   {
     // Strict type-safety rules for production source only. Tests and test
     // helpers are excluded so fixtures can use loose types and casts.

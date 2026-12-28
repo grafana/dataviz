@@ -25,6 +25,7 @@ const SAME_PATH_OPTIONS: Record<string, string[]> = {
   cellValues: ['unit', 'decimals'],
   tooltip: ['mode', 'maxWidth', 'maxHeight'],
   annotations: ['multiLane', 'lines', 'regions'],
+  exemplars: ['color'],
 };
 
 /** The scheme that core draws for a `color.scheme` that it does not know (`DEFAULT_SCHEME` in core `palettes.ts`). */

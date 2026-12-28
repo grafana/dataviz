@@ -16,10 +16,10 @@ import { type PanelOptions } from 'types';
  *
  * Rendered in Advanced editor mode so the advanced options these suites exercise
  * (boundary gap, ribbon style, emphasis, label placement) are respected as-is. In
- * Default mode `applyStreamEditorModeDefaults` resets every advanced option — including
- * forcing `animation.enabled` back on, which would clobber the `animation: { enabled:
- * false }` the snapshots rely on for determinism. The Default-mode reset itself is
- * covered by the `applyStreamEditorModeDefaults` unit tests in `options/stream.test.ts`.
+ * Default mode `applyEditorModeDefaults` resets every advanced option to its default;
+ * `ANIMATION_ENABLED_DEFAULT` is `false`, so the animation stays off. The Default-mode
+ * reset itself is covered by the `applyEditorModeDefaults` unit tests in
+ * `options/editorMode.test.ts`.
  */
 export const streamCanvasOptions = (extra: Partial<PanelOptions> = {}): Partial<PanelOptions> => ({
   zLevel: { series: SERIES_ZLEVEL },

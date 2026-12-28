@@ -42,3 +42,27 @@ export function timeAtPixel(chart: EChartsType, x: number, y: number): number | 
   const time: unknown = chart.convertFromPixel({ xAxisIndex: 0 }, x);
   return typeof time === 'number' && Number.isFinite(time) ? time : null;
 }
+
+/**
+ * The time (epoch ms) at a canvas pixel on the first `singleAxis`, or `null` when
+ * the pixel is out of its rect or the axis is not a time axis. The stream
+ * family's theme river lays out on one `singleAxis` rather than a cartesian grid,
+ * so its pointer-to-time conversion needs a separate finder.
+ */
+export function timeAtSingleAxisPixel(chart: EChartsType, x: number, y: number): number | null {
+  if (chart.isDisposed() || !chart.containPixel('singleAxis', [x, y])) {
+    return null;
+  }
+  return firstFiniteNumber(chart.convertFromPixel('singleAxis', [x, y]));
+}
+
+/** The first finite number of a conversion result, or `null` for anything else. */
+function firstFiniteNumber(value: unknown): number | null {
+  if (!Array.isArray(value)) {
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  }
+  // `Array.isArray` narrows to `any[]`; re-type it so the element stays `unknown`.
+  const values: unknown[] = value;
+  const first = values[0];
+  return typeof first === 'number' && Number.isFinite(first) ? first : null;
+}

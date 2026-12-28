@@ -1,4 +1,8 @@
+import { type DataFrame, FieldType } from '@grafana/data';
 import { VisibilityMode } from '@grafana/schema';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { TIMELINE_ISSUE_MESSAGES } from 'lib/grafana/timeline/prepareTimeline';
+import { getAxisCanvasEvents, getComponent, renderWithGrafana } from 'test/panel';
 import {
   barRects,
   barTexts,
@@ -8,7 +12,9 @@ import {
   shortStateFrame,
   singleLaneFrame,
   startEndFrame,
+  statusGridFrame,
   stringsFrame,
+  timelineCanvasOptions,
 } from 'test/timelineCanvas';
 
 // State timeline core-parity claims, stated as counts and as differences between two
@@ -128,5 +134,81 @@ describe('state timeline value text', () => {
     const texts = barTexts((await renderTimeline([stringsFrame()])).seriesEvents);
     expect(texts).toContain('ERR');
     expect(texts.some((text) => text.includes('…') || text.includes('...'))).toBe(false);
+  });
+});
+
+describe('state timeline pages', () => {
+  it('shows the lanes of the selected page after a change of page', async () => {
+    const { container } = render(
+      getComponent(
+        [statusGridFrame()],
+        'custom',
+        timelineCanvasOptions({ perPage: 2 }),
+        undefined,
+        undefined,
+        'timeline'
+      )
+    );
+    const laneNames = async () =>
+      barTexts((await getAxisCanvasEvents(container)).axisEvents).filter((text) =>
+        ['api', 'db', 'cache'].includes(text)
+      );
+    expect(await laneNames()).toEqual(expect.arrayContaining(['api', 'db']));
+    expect(await laneNames()).not.toContain('cache');
+    fireEvent.click(screen.getByRole('button', { name: '2' }));
+    expect(await laneNames()).toEqual(['cache']);
+  });
+
+  const pagedPanel = (frames: DataFrame[], perPage: number) =>
+    getComponent(frames, 'custom', timelineCanvasOptions({ perPage }), undefined, undefined, 'timeline');
+  const axisTexts = async (container: HTMLElement) => barTexts((await getAxisCanvasEvents(container)).axisEvents);
+
+  it('shows the last page when the data changes and the selected page no longer exists', async () => {
+    const { container, rerender } = render(pagedPanel([statusGridFrame()], 2));
+    fireEvent.click(screen.getByRole('button', { name: '2' }));
+    expect(await axisTexts(container)).toContain('cache');
+    rerender(pagedPanel([singleLaneFrame()], 2));
+    expect(await axisTexts(container)).toContain('server A');
+  });
+
+  it('makes no page for a field that the panel cannot draw', async () => {
+    const frame = stringsFrame();
+    // Between the two lanes. Objects, because Grafana gives a type to an `other` field of numbers or strings.
+    const values = frame.fields[0].values.map(() => ({}));
+    frame.fields.splice(2, 0, { name: 'meta', type: FieldType.other, values, config: {} });
+    const { container } = render(pagedPanel([frame], 1));
+    fireEvent.click(screen.getByRole('button', { name: '2' }));
+    expect(await axisTexts(container)).toContain('server B');
+    expect(screen.queryByRole('button', { name: '3' })).toBeNull();
+  });
+
+  it('keeps the page buttons on a page with a data issue, to go to a page with data', async () => {
+    const frame = stringsFrame();
+    frame.fields[1].values = frame.fields[1].values.map(() => null);
+    const { container } = renderWithGrafana(pagedPanel([frame], 1));
+    expect(
+      await screen.findByText(TIMELINE_ISSUE_MESSAGES['empty-state-fields'], { exact: false })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '2' }));
+    expect(await axisTexts(container)).toContain('server B');
+  });
+
+  it.each([
+    ['no time field', (frame: DataFrame) => frame.fields.shift(), TIMELINE_ISSUE_MESSAGES['no-time-field']],
+    [
+      'no graphable field',
+      (frame: DataFrame) => frame.fields.splice(1),
+      TIMELINE_ISSUE_MESSAGES['no-graphable-fields'],
+    ],
+  ])('shows the same data issue with a page size for %s', async (_name, change, message) => {
+    const frame = stringsFrame();
+    change(frame);
+    renderWithGrafana(pagedPanel([frame], 1));
+    expect(await screen.findByText(message, { exact: false })).toBeInTheDocument();
+  });
+
+  it('shows no page buttons with no page size', async () => {
+    await renderTimeline([statusGridFrame()]);
+    expect(screen.queryByRole('navigation')).toBeNull();
   });
 });

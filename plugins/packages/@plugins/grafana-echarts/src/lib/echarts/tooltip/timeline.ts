@@ -2,7 +2,7 @@ import { timeHeader } from './timeHeader';
 import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { fmtDuration } from 'lib/grafana/timeline/duration';
 import { type TimelineLane, type TimelineModel, type TimelineSegment } from 'lib/grafana/timeline/types';
-import { type TimelineTooltipContext, type TooltipModel } from 'lib/echarts/tooltip/types';
+import { type TimelineTooltipContext, type TooltipModel, type TooltipRow } from 'lib/echarts/tooltip/types';
 
 /** One drawn bar and the lane it belongs to, in series data order. */
 export interface TimelineItem {
@@ -49,16 +49,51 @@ export function buildTimelineTooltipModel(
   };
 }
 
+/** The number of segments that start at or before `time`. A binary search, because each move searches each lane. */
+function countStartedSegments(segments: TimelineSegment[], time: number): number {
+  let low = 0;
+  let high = segments.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (segments[middle].start <= time) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return low;
+}
+
 /**
  * The segment of a lane at `time`. Changes mode: the bar from `start` to `end`. Samples
  * mode: the cell of `cellWidth` milliseconds centred on its sample time.
  */
 export function findTimelineSegment(lane: TimelineLane, time: number, cellWidth?: number): TimelineSegment | undefined {
+  const { segments } = lane;
+  const startedCount = countStartedSegments(segments, time);
+  const started: TimelineSegment | undefined = segments[startedCount - 1];
+  const upcoming: TimelineSegment | undefined = segments[startedCount];
   if (cellWidth == null) {
-    return lane.segments.find((segment) => segment.start <= time && time < segment.end);
+    return started && time < started.end ? started : undefined;
   }
-  const half = cellWidth / 2;
-  return lane.segments.find((segment) => Math.abs(time - segment.start) <= half);
+  const isUpcomingNearer = upcoming && (!started || upcoming.start - time < time - started.start);
+  const nearest = isUpcomingNearer ? upcoming : started;
+  return nearest && Math.abs(time - nearest.start) <= cellWidth / 2 ? nearest : undefined;
+}
+
+/** One row for each lane with a segment. */
+function buildLaneRows(
+  model: TimelineModel,
+  findSegment: (lane: TimelineLane) => TimelineSegment | undefined
+): TooltipRow[] {
+  return model.lanes.flatMap((lane) => {
+    const segment = findSegment(lane);
+    if (!segment) {
+      return [];
+    }
+    const source = { field: lane.field, rowIndex: segment.rowIndex };
+    return [{ color: segment.color, label: lane.name, value: segment.text, source }];
+  });
 }
 
 /**
@@ -79,14 +114,53 @@ export function buildTimelineMultiTooltipModel(
     if (Number.isNaN(time)) {
       return { header: { label: '', value: '' }, rows: [] };
     }
-    const rows = model.lanes.flatMap((lane) => {
-      const segment = findTimelineSegment(lane, time, cellWidth);
-      if (!segment) {
-        return [];
-      }
-      const source = { field: lane.field, rowIndex: segment.rowIndex };
-      return [{ color: segment.color, label: lane.name, value: segment.text, source }];
-    });
+    const rows = buildLaneRows(model, (lane) => findTimelineSegment(lane, time, cellWidth));
     return { header: timeHeader(time, ctx.timeZone), rows };
   };
+}
+
+/**
+ * The state of a lane at `time`. The end of a state is not part of the state, so no lane has one at the right edge of
+ * the plot (`rangeEnd`). The last state stays there.
+ */
+function findStateInRange({ segments }: TimelineLane, time: number, rangeEnd: number): TimelineSegment | undefined {
+  const started: TimelineSegment | undefined = segments[countStartedSegments(segments, time) - 1];
+  return started && (time < started.end || started.end >= rangeEnd) ? started : undefined;
+}
+
+/** The sample time nearest to `time` in all the lanes, at most half a `sampleInterval` away. */
+function findNearestSampleTime({ lanes, sampleInterval }: TimelineModel, time: number): number | undefined {
+  let nearest: number | undefined;
+  for (const lane of lanes) {
+    const start = findTimelineSegment(lane, time, sampleInterval)?.start;
+    if (start != null && (nearest == null || Math.abs(start - time) < Math.abs(nearest - time))) {
+      nearest = start;
+    }
+  }
+  return nearest;
+}
+
+/** A cell width of 0 finds only a sample at exactly that time, so all the rows are of the sample in the header. */
+const SAMPLE_TIME_ONLY = 0;
+
+/**
+ * The tooltip at the time of another panel. The rows come from the lanes and not from the tooltip of ECharts, because
+ * its `axis` trigger gives the start of the nearest bar and not `time`, so a long bar would show the wrong state.
+ * https://echarts.apache.org/en/option.html#tooltip.trigger
+ */
+export function buildTimelineSyncedTooltipModel(
+  model: TimelineModel,
+  time: number,
+  { timeZone, rangeEnd }: { timeZone: string; rangeEnd: number }
+): TooltipModel | null {
+  if (model.sampleInterval == null) {
+    const rows = buildLaneRows(model, (lane) => findStateInRange(lane, time, rangeEnd));
+    return rows.length > 0 ? { header: timeHeader(time, timeZone), rows } : null;
+  }
+  const sampleTime = findNearestSampleTime(model, time);
+  if (sampleTime == null) {
+    return null;
+  }
+  const rows = buildLaneRows(model, (lane) => findTimelineSegment(lane, sampleTime, SAMPLE_TIME_ONLY));
+  return { header: timeHeader(sampleTime, timeZone), rows };
 }

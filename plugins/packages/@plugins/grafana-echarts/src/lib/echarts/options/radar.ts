@@ -123,8 +123,10 @@ const RADAR_DEFAULT_START_ANGLE = Math.PI / 2;
 const remRadian = (radian: number) => ((radian % TWO_PI) + TWO_PI) % TWO_PI;
 const isAroundZero = (value: number) => Math.abs(value) < RADIAN_EPSILON;
 const getRadarLabelFont = (theme: GrafanaTheme2) => `${AXIS_FONT_SIZE}px ${theme.typography.fontFamily}`;
+const getDefaultRadiusPercent = (hasNativeLegend: boolean) =>
+  parseFloat(hasNativeLegend ? RADAR_OUTER_RADIUS_WITH_LEGEND : RADAR_OUTER_RADIUS);
 const getDefaultRadiusPixels = (hasNativeLegend: boolean, plotWidth: number, plotHeight: number) =>
-  ((Math.min(plotWidth, plotHeight) / 2) * (hasNativeLegend ? 62 : 75)) / 100;
+  ((Math.min(plotWidth, plotHeight) / 2) * getDefaultRadiusPercent(hasNativeLegend)) / 100;
 const getIndicatorAngle = (index: number, count: number) => {
   const rawAngle = RADAR_DEFAULT_START_ANGLE + (index * TWO_PI) / count;
   return Math.atan2(Math.sin(rawAngle), Math.cos(rawAngle));

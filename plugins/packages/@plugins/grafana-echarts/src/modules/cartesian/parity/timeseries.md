@@ -196,20 +196,25 @@ byValue + bySeries).
   - The tooltip time uses the zone of the option. In core, the tooltip time stays in the dashboard zone.
   - A field with a date unit (for example `dateTimeAsIso`) does not use the option. Grafana formats the values of
     the Y axis and the legend with the dashboard zone before the panel reads them. Core shows the browser zone there.
-- **Dashboard Graph tooltip** (Shared crosshair, Shared tooltip). A hover publishes its time on the panel event bus.
-  The time of another panel draws a dashed line, and in Shared tooltip mode the tooltip with the All rows, also when
-  the panel tooltip is Single, as core. After new data, the line draws again at the last time, and a hovered panel
-  publishes the time under the pointer again, as core. Differences from core:
+- **Dashboard Graph tooltip** (Shared crosshair, Shared tooltip). A hover publishes its time on the panel event bus,
+  and the height of the pointer on the plot in `point.panelRelY`, as core. The time of another panel draws a dashed
+  vertical line, and a dashed horizontal line at the height of the pointer on that panel, as core. In Shared tooltip
+  mode, the tooltip with the All rows shows at the crossing of the two lines, also when the panel tooltip is Single,
+  as core. After new data, the lines draw again, and a hovered panel publishes the time under the pointer again, as
+  core. A panel that sends no height, for example Logs or Table, puts the horizontal line at half of the plot height,
+  as core does for a time from the bus. Core publishes a hover only when the pointer gets to another point, also for
+  a move up or down. Thus, for a core panel, the horizontal line follows the pointer on its plot (`u-over`). While a
+  click pins the core tooltip, core locks its cursor, and the line stays at the height of the click. A click that pins
+  no tooltip, for example when the tooltip is off, does not stop the line. Differences from core:
   - Series with different time steps: core shows each series at its own nearest point. The panel shows only the
     series that have a point at the nearest time, as its All tooltip. For example, with one series every 10 minutes
     and one every hour, at 04:30 core shows `dense 21` and `sparse 30`, and the panel shows `dense 21`.
-  - The panel draws no horizontal line for the time of another panel. Core draws it at the height of the pointer
-    for another core panel, and at half of the plot height for a time from the bus (`EventBusPlugin`). The hover
-    event of core gives the height in `point.panelRelY`.
+  - Core panels draw the horizontal line of a hover of this panel at half of the plot height, because
+    `EventBusPlugin` does not read `point.panelRelY`.
   - A drag does not sync. Core shows the selected band on the other core panels through the cursor sync of uPlot,
     not through the event bus. The zoom after the drag changes all panels.
-  - The line follows a core panel at most 10 times in each second, from point to point: core publishes through
-    `throttle(..., 100)`, with the time of the nearest point.
+  - The vertical line follows a core panel at most 10 times in each second, from point to point: core publishes
+    through `throttle(..., 100)`, with the time of the nearest point.
   - uPlot keeps the last pointer event of a core panel (`cursor.event`), and core does not reset it for a time from
     the bus. Thus, after a hover of its own, a core panel shows its tooltip box in Shared crosshair mode for the time
     of an ECharts panel. Core to core does not. Also, the first time of an ECharts panel after such a hover hides the
