@@ -30,10 +30,10 @@ on:
 
 permissions: {}
 
-# One run per package at a time, never cancelled: a cancelled run could stop in the middle
-# of the upload.
+# GitHub replaces the pending run in a concurrency group. Keep previews in a
+# separate group so they cannot displace a queued release of the same package.
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.package }}
+  group: ${{ github.workflow }}-${{ inputs.package }}-${{ inputs.dry_run }}
   cancel-in-progress: false
 
 jobs:

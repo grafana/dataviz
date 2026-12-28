@@ -32,9 +32,10 @@ test('Table publication checks out the release even after main advances', (t) =>
 	assert.equal(git(cwd, 'rev-parse', 'HEAD'), sha);
 });
 
-test('Table publication rejects other refs, missing tags and version mismatches', (t) => {
+test('Table publication rejects other refs, unrelated package tags, missing tags and version mismatches', (t) => {
 	const { cwd, commit, checkout } = setup(t);
 	commit('0.1.1');
+	git(cwd, 'tag', 'grafana-viz-ui/v0.1.1');
 	git(cwd, 'tag', 'grafana-table/v0.1.2');
 	for (const tag of ['main', 'grafana-viz-ui/v0.1.1', 'grafana-table/v0.1.1', 'grafana-table/v0.1.2']) {
 		assert.notEqual(checkout(tag).status, 0, tag);
@@ -50,6 +51,12 @@ test('Table publication rejects tags outside main', (t) => {
 	git(cwd, 'switch', 'main');
 	assert.notEqual(checkout('grafana-table/v0.1.2').status, 0);
 	assert.equal(git(cwd, 'rev-parse', 'HEAD'), main);
+});
+
+test('manual publication rejects a prerelease version on main', (t) => {
+	const { commit, checkout } = setup(t);
+	commit('0.2.0-beta.1');
+	assert.notEqual(checkout('').status, 0);
 });
 
 test('manual publication selects the workspace and version on main only for an allowed package', (t) => {

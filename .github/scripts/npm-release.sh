@@ -42,6 +42,8 @@ case "$1" in
     printf 'workspace=%s\nversion=%s\n' "$workspace" "$version" >> "$GITHUB_OUTPUT"
     ;;
   pack)
+    # Use build:npm because Turbo runs a dependency's build before each plugin
+    # build. Plugins read src/ directly and do not need the dist/ files.
     pnpm --filter "$workspace" run test:ci
     pnpm --filter "$workspace" run type-check
     pnpm --filter "$workspace" run build:npm
