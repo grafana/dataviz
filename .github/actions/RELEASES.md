@@ -257,6 +257,10 @@ download it after the `attach` job publishes it.
 
 ## The npm package
 
+Before enabling automation, manually publish `@grafana/table@0.1.0` and verify that `bootstrap-sha` in
+`release-please-config.table.json` matches the successful npm publish run’s commit. If it differs, update
+it before merging so the first release PR excludes changes already shipped in 0.1.0.
+
 The `table` job in `release-please.yml` handles `@grafana/table` separately from the plugin and Renderer
 build matrix. Its Node strategy reads `release-please-config.table.json` and `.release-please-manifest.table.json`.
 A releasable change under `plugins/packages/@grafana/table` (for example, a `fix(table)` or `feat(table)`
@@ -269,6 +273,9 @@ accepted the request.
 
 The npm workflow checks that the tag belongs to the history of main and the package version matches it.
 It tests, type-checks, builds and packs that commit, checks both entry points, then publishes with provenance.
+npm provenance records `GITHUB_SHA` (the tip of `main` at dispatch), which can differ from the tagged
+commit used to build the package if `main` has advanced.
+
 If dispatch or publication fails, check npm first. If the version is still unpublished, retry with the same tag:
 
 ```bash
