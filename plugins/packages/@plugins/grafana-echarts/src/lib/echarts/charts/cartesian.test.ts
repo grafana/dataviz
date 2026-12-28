@@ -606,6 +606,20 @@ describe('cartesian scatter: number x axis (#1065)', () => {
     expect(both).not.toHaveProperty('showSymbol', false);
   });
 
+  it.each(['lines', 'points+lines'])('joins the line over a null value for Show: %s, as core (#1066)', (show) => {
+    const frame = xyFrame();
+    frame.fields[2] = { ...frame.fields[2], values: [3, null, 5], config: { custom: { show } } };
+    const data = [
+      [10, 3],
+      [1, null],
+      [5, 5],
+    ];
+    expect(build(context([frame], {}, 'scatter')).series).toMatchObject([
+      { type: 'line', data, connectNulls: true },
+      { type: 'scatter' },
+    ]);
+  });
+
   it('ignores the XY chart settings on a time axis (#1066)', () => {
     const frame = toDataFrame({
       fields: [

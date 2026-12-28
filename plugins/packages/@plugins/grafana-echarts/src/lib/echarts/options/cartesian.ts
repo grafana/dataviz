@@ -500,6 +500,8 @@ export function buildCartesianSeries(
       symbolSize: SCATTER_SYMBOL_SIZE,
       ...symbol,
       ...(xyStyle.show === 'lines' ? { showSymbol: false } : {}),
+      // Core joins the line over a null value.
+      connectNulls: true,
       lineStyle: { ...getCartesianLineStyle(color, undefined, lineDash, lineRoundCap), width: xyStyle.lineWidth },
       ...emphasis,
     };

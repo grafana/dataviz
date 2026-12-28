@@ -54,7 +54,8 @@ values and defaults. A scatter on a time axis or a category axis ignores them.
 
 - `show`: Points (default), Lines or Both. A line connects the points in row
   order. ECharts draws Lines and Both as one `line` series, so an `effectScatter`
-  has no ripple there. A null value breaks the line.
+  has no ripple there. The line joins the points on each side
+  of a null value, as core.
 - `pointShape`: Circle (default) or Square.
 - `pointStrokeWidth`: 0 to 10, default 1.
 - `fillOpacity`: 0 to 100, default 50. It is in the Histogram category.
