@@ -208,4 +208,13 @@ describe('multivariateChartModule legend', () => {
     ]);
     expect(items[0].getDisplayValues?.()).toEqual([]);
   });
+
+  // The series holds only the visible rows, so the index counts only those rows.
+  it('gives the legend highlight the index of the row among the visible rows', () => {
+    const targets = (label: string) =>
+      multivariateChartModule.getLegendHighlightTargets!(makeContext(hideSales), label);
+
+    expect(targets('Admin')).toEqual([{ dataIndex: [0] }]);
+    expect(targets('Sales')).toEqual([]);
+  });
 });

@@ -159,6 +159,11 @@ options are not in the editor, each for the reason given.
   the visible row with that name (`getLegendHighlightTargets`). A pinned tooltip
   keeps its row highlighted while the cursor moves to other rows. There is no
   editor option.
+- **A legend hover on a row outside a parallel axis selection shows no row.** A drag
+  on a parallel axis selects a value range, and ECharts does not draw the rows
+  outside the range. A hover on the legend row of such a row dims the drawn rows,
+  and the row itself stays not drawn. The rows come back when the pointer leaves
+  the legend. The chart module cannot read the axis selection.
 - **No proximity hover** for either render type — hovering _near_ a polygon or
   polyline does nothing; you must be on it. This is by design, not a gap. The
   proximity gate (`tooltip/proximity.ts`) admits only `line` / `scatter` /

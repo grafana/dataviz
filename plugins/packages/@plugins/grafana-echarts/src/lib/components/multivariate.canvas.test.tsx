@@ -250,6 +250,29 @@ describe('multivariate (parallel) canvas renders', () => {
 // percentage of the canvas rather than a layout box (see `getRadarComponent`),
 // so the polygon vertices in this snapshot are what pins the radius down —
 // there is no axis-layer geometry to assert against.
+// The `highlight` action is what a hover and a legend hover dispatch. The other rows draw dimmed.
+describe('multivariate row highlight canvas renders', () => {
+  const teamsFrame = toDataFrame({
+    fields: [
+      { name: 'team', type: FieldType.string, values: ['Team A', 'Team B', 'Team C'] },
+      { name: 'Speed', type: FieldType.number, values: [80, 60, 70] },
+      { name: 'Power', type: FieldType.number, values: [70, 90, 50] },
+      { name: 'Range', type: FieldType.number, values: [60, 50, 85] },
+    ],
+  });
+
+  it.each(['radar', 'parallel'] as const)('a highlighted %s row, the other rows dimmed', async (seriesType) => {
+    const { container } = render(
+      getComponent([teamsFrame], seriesType, canvasOptions(), undefined, undefined, 'multivariate')
+    );
+    const { defaultEvents, seriesEvents } = await getSeriesCanvasEvents(container, (chart) =>
+      chart.dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex: 1 })
+    );
+
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+});
+
 describe('multivariate (radar) canvas renders', () => {
   const teamsFrame = toDataFrame({
     fields: [
