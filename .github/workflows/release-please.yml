@@ -406,8 +406,8 @@ jobs:
       id-token: write # Vault (signing and publish tokens), GCS and IAP logins
       attestations: write # provenance attestation for the zip
     # Tag-pinned, not hash-pinned: see plugin-publish.yml.
-    # ci-cd-workflows/v11.3.0 is commit ef2d5f15ea47259e126ed6ea0b63ee3e4c0a73a5.
-    uses: grafana/plugin-ci-workflows/.github/workflows/cd.yml@ci-cd-workflows/v11.3.0 # zizmor: ignore[unpinned-uses]
+    # ci-cd-workflows/v13.0.2 is commit 856e9fa0f5e7ce8400b1b8ad1e7f64135131bfc1.
+    uses: grafana/plugin-ci-workflows/.github/workflows/cd.yml@ci-cd-workflows/v13.0.2 # zizmor: ignore[unpinned-uses]
     with:
       branch: ${{ needs.release-please.outputs.relations-tag }}
       release-reference-regex: ^grafana-relations-panel/v\d+\.\d+\.\d+$

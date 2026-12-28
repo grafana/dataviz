@@ -203,8 +203,10 @@ describe('webpack configuration', () => {
     expect(jsonPattern.globOptions.ignore).toEqual([
       'modules/relations/package.json',
       'modules/relations/dist/**',
+      'modules/relations/src/**',
       'modules/part-to-whole/package.json',
       'modules/part-to-whole/dist/**',
+      'modules/part-to-whole/src/**',
     ]);
   });
 
