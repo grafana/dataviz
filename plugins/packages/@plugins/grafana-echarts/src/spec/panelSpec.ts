@@ -22,6 +22,10 @@ export const PANELS: PanelSource[] = [{ plugin: stat, manifest: statManifest }];
  */
 const PANEL_SCHEMAS: Record<string, ValueSchema> = {
   'reduceOptions.calcs': { type: 'array', items: common('reducer') },
+  // In a saved dashboard, `null` is the same as no value.
+  min: { type: ['number', 'null'] },
+  max: { type: ['number', 'null'] },
+  decimals: { ...SCHEMAS.decimals, type: ['integer', 'null'] },
   color: common('color'),
   thresholds: common('thresholds'),
   mappings: common('mappings'),
@@ -93,6 +97,13 @@ export function panelSpec({ plugin, manifest: { id, name, dependencies } }: Pane
         },
       },
     },
-    $defs: { fieldOptions: nest({ custom: { type: 'object' }, ...fieldOptions }) },
+    $defs: {
+      fieldOptions: nest({
+        custom: { type: 'object' },
+        // The dashboard variable of a field option, by option id. No panel registers it.
+        varMappings: { type: 'object', additionalProperties: { type: 'string' } },
+        ...fieldOptions,
+      }),
+    },
   };
 }

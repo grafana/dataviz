@@ -32,7 +32,12 @@ function statErrors(panel: object) {
   ajv.addSchema(readJson(COMMON_FILE));
   const validate = ajv.compile(readJson(`${STAT}.json`));
   validate(panel);
-  return (validate.errors ?? []).map((error) => `${error.instancePath} ${error.keyword}`);
+  return (
+    (validate.errors ?? [])
+      // An `if` error says only that a `then` failed. The error of the `then` has the cause.
+      .filter((error) => error.keyword !== 'if')
+      .map((error) => `${error.instancePath} ${error.keyword}`)
+  );
 }
 
 describe('panelSpec', () => {
@@ -82,6 +87,19 @@ describe('the spec of the stat panel', () => {
         },
       },
     ],
+    [
+      'a base threshold that the dashboard API returns with no value',
+      {
+        fieldConfig: {
+          defaults: { thresholds: { mode: 'absolute', steps: [{ color: 'green' }, { value: 80, color: 'red' }] } },
+        },
+      },
+    ],
+    [
+      'a field option from a dashboard variable',
+      { fieldConfig: { defaults: { min: 0, varMappings: { min: '$min' } } } },
+    ],
+    ['a field option with no value', { fieldConfig: { defaults: { min: null, max: null, decimals: null } } }],
     ['the other keys of a panel', { title: 'CPU', gridPos: { x: 0, y: 0, w: 12, h: 8 }, targets: [{ refId: 'A' }] }],
     [
       'an override',
@@ -111,6 +129,16 @@ describe('the spec of the stat panel', () => {
       'a wrong field option',
       { fieldConfig: { defaults: { units: 'short' } } },
       '/fieldConfig/defaults additionalProperties',
+    ],
+    [
+      'a wrong name in a value mapping',
+      { fieldConfig: { defaults: { mappings: [{ type: 'value', options: { '9': { txt: 'Critical' } } }] } } },
+      '/fieldConfig/defaults/mappings/0/options/9 additionalProperties',
+    ],
+    [
+      'a wrong type of value mapping',
+      { fieldConfig: { defaults: { mappings: [{ type: 'valu', options: {} }] } } },
+      '/fieldConfig/defaults/mappings/0/type enum',
     ],
     [
       'an override with no matcher',

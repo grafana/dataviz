@@ -186,7 +186,7 @@
               "valueExpr": { "type": "string" },
               "state": { "type": "string" }
             },
-            "required": ["value", "color"],
+            "required": ["color"],
             "additionalProperties": false
           }
         }
@@ -207,64 +207,64 @@
     "mappings": {
       "type": "array",
       "items": {
-        "anyOf": [
+        "type": "object",
+        "properties": { "type": { "enum": ["value", "range", "regex", "special"] }, "options": { "type": "object" } },
+        "required": ["type", "options"],
+        "additionalProperties": false,
+        "allOf": [
           {
-            "type": "object",
-            "properties": {
-              "type": { "const": "value" },
-              "options": { "type": "object", "additionalProperties": { "$ref": "#/$defs/mappingResult" } }
-            },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            "if": { "properties": { "type": { "const": "value" } }, "required": ["type"] },
+            "then": {
+              "properties": {
+                "options": { "type": "object", "additionalProperties": { "$ref": "#/$defs/mappingResult" } }
+              }
+            }
           },
           {
-            "type": "object",
-            "properties": {
-              "type": { "const": "range" },
-              "options": {
-                "type": "object",
-                "properties": {
-                  "from": { "type": ["number", "null"] },
-                  "to": { "type": ["number", "null"] },
-                  "result": { "$ref": "#/$defs/mappingResult" }
-                },
-                "required": ["from", "to", "result"],
-                "additionalProperties": false
+            "if": { "properties": { "type": { "const": "range" } }, "required": ["type"] },
+            "then": {
+              "properties": {
+                "options": {
+                  "type": "object",
+                  "properties": {
+                    "from": { "type": ["number", "null"] },
+                    "to": { "type": ["number", "null"] },
+                    "result": { "$ref": "#/$defs/mappingResult" }
+                  },
+                  "required": ["from", "to", "result"],
+                  "additionalProperties": false
+                }
               }
-            },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            }
           },
           {
-            "type": "object",
-            "properties": {
-              "type": { "const": "regex" },
-              "options": {
-                "type": "object",
-                "properties": { "pattern": { "type": "string" }, "result": { "$ref": "#/$defs/mappingResult" } },
-                "required": ["pattern", "result"],
-                "additionalProperties": false
+            "if": { "properties": { "type": { "const": "regex" } }, "required": ["type"] },
+            "then": {
+              "properties": {
+                "options": {
+                  "type": "object",
+                  "properties": { "pattern": { "type": "string" }, "result": { "$ref": "#/$defs/mappingResult" } },
+                  "required": ["pattern", "result"],
+                  "additionalProperties": false
+                }
               }
-            },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            }
           },
           {
-            "type": "object",
-            "properties": {
-              "type": { "const": "special" },
-              "options": {
-                "type": "object",
-                "properties": {
-                  "match": { "enum": ["true", "false", "null", "nan", "null+nan", "empty"] },
-                  "result": { "$ref": "#/$defs/mappingResult" }
-                },
-                "required": ["match", "result"],
-                "additionalProperties": false
+            "if": { "properties": { "type": { "const": "special" } }, "required": ["type"] },
+            "then": {
+              "properties": {
+                "options": {
+                  "type": "object",
+                  "properties": {
+                    "match": { "enum": ["true", "false", "null", "nan", "null+nan", "empty"] },
+                    "result": { "$ref": "#/$defs/mappingResult" }
+                  },
+                  "required": ["match", "result"],
+                  "additionalProperties": false
+                }
               }
-            },
-            "required": ["type", "options"],
-            "additionalProperties": false
+            }
           }
         ]
       }

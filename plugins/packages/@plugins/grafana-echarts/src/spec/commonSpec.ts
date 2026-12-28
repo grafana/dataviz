@@ -67,10 +67,8 @@ const DEFS = {
       mode: { enum: Object.values(ThresholdsMode) },
       steps: {
         type: 'array',
-        items: objectOf<Threshold>({ value: numberOrNull, color: string, valueExpr: string, state: string }, [
-          'value',
-          'color',
-        ]),
+        // `value` is not required: the dashboard API leaves out the `null` of the base step.
+        items: objectOf<Threshold>({ value: numberOrNull, color: string, valueExpr: string, state: string }, ['color']),
       },
     },
     ['mode', 'steps']
@@ -84,9 +82,12 @@ const DEFS = {
   mappings: {
     type: 'array',
     items: {
-      anyOf: Object.entries(MAPPING_OPTIONS).map(([type, options]) =>
-        object({ type: { const: type }, options }, ['type', 'options'])
-      ),
+      ...object({ type: { enum: Object.values(MappingType) }, options: { type: 'object' } }, ['type', 'options']),
+      // `if` and not `anyOf`: `anyOf` also gives the errors of the types that the mapping does not have.
+      allOf: Object.entries(MAPPING_OPTIONS).map(([type, options]) => ({
+        if: { properties: { type: { const: type } }, required: ['type'] },
+        then: { properties: { options } },
+      })),
     },
   },
   // The spec does not check the values of an override.

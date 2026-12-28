@@ -166,7 +166,8 @@ To add an option to the file:
 1. Register the option in the options builder of the panel.
 2. If the option has a custom editor, or a select with no fixed values, add its schema to `SCHEMAS` in `src/renderer/chartOptions.ts`. The schema must accept only the values that the Renderer applies (`delivery.18`). If the Renderer does not apply the option, or only the panel editor reads it, add it to `LEFT_OUT` with the reason.
 3. Run `UPDATE_CHART_OPTIONS=1 pnpm exec jest src/renderer/chartOptions.test.ts`. It writes `chartOptions.json`.
-4. Read the changes of `chartOptions.json`, then run `pnpm run check:renderer`.
+4. If the panel has a spec in `src/spec/`, run `UPDATE_PANEL_SPECS=1 pnpm exec jest src/spec/panelSpec.test.ts`. It writes the spec of each panel.
+5. Read the changes of the JSON files, then run `pnpm run check:renderer`.
 
 #### Presets
 
