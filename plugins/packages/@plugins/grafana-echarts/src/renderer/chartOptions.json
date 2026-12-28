@@ -9571,7 +9571,7 @@
       {
         "name": "radar",
         "description": "One polygon for each row",
-        "options": { "radarFillArea": true, "radarShape": "polygon" }
+        "options": { "radarFillArea": true, "radarShape": "polygon", "radarTickLabels": false }
       }
     ]
   },
