@@ -178,6 +178,11 @@ export function buildCartesianYAxes(params: {
    */
   initialLeftCount?: number;
   initialRightCount?: number;
+  /**
+   * Space (px) that an initial axis takes. The next axis on its side starts after it.
+   * Defaults to one `AXIS_OFFSET_STEP`. The heatmap passes the size of its bucket axis.
+   */
+  initialAxisSize?: number;
   /** Fields drawn as bars. Their axis includes zero unless a min or max is set, as core Bar chart. */
   barFields?: Set<Field>;
   /**
@@ -208,6 +213,7 @@ export function buildCartesianYAxes(params: {
     autoSide,
     initialLeftCount = 0,
     initialRightCount = 0,
+    initialAxisSize = AXIS_OFFSET_STEP,
     barFields,
     percentFields,
     symlog,
@@ -244,10 +250,10 @@ export function buildCartesianYAxes(params: {
     let offset = 0;
     if (!hidden) {
       if (side === 'left') {
-        offset = leftAxisCount * AXIS_OFFSET_STEP;
+        offset = initialLeftCount * initialAxisSize + (leftAxisCount - initialLeftCount) * AXIS_OFFSET_STEP;
         leftAxisCount++;
       } else {
-        offset = rightAxisCount * AXIS_OFFSET_STEP;
+        offset = initialRightCount * initialAxisSize + (rightAxisCount - initialRightCount) * AXIS_OFFSET_STEP;
         rightAxisCount++;
       }
     }

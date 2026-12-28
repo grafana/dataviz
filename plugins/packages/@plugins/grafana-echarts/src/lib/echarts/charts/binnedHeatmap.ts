@@ -156,7 +156,8 @@ export function buildBinnedHeatmapOption(
   // Overlay value axes: one per distinct unit, honoring per-field Left/Right/Hidden
   // placement (see `buildCartesianYAxes`). They default to the side across from
   // the bucket axis (`autoSide`), so they don't collide with it. A visible bucket
-  // axis owns the first slot on its side. No overlay: keep the single bucket axis object.
+  // axis owns the first slot on its side, sized for its set width and its label.
+  // No overlay: keep the single bucket axis object.
   const overlayAxes =
     cartSeries.length > 0
       ? buildCartesianYAxes({
@@ -170,6 +171,7 @@ export function buildBinnedHeatmapOption(
           autoSide: yAxisLayout.side === 'right' ? 'left' : 'right',
           initialLeftCount: yAxisLayout.side === 'left' ? 1 : 0,
           initialRightCount: yAxisLayout.side === 'right' ? 1 : 0,
+          initialAxisSize: yAxisLayout.size,
         })
       : undefined;
 

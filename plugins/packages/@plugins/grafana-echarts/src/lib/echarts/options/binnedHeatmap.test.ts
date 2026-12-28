@@ -200,7 +200,7 @@ describe('getBinnedHeatmapYAxisLayout', () => {
     getBinnedHeatmapYAxisLayout(yAxis, theme);
 
   it('keeps the axis on the left with no option, and with Left', () => {
-    expect(layout(undefined)).toEqual({ side: 'left', axis: {}, space: { left: 20, right: 0 } });
+    expect(layout(undefined)).toEqual({ side: 'left', axis: {}, space: { left: 20, right: 0 }, size: 50 });
     expect(layout({ axisPlacement: AxisPlacement.Left })).toEqual(layout(undefined));
   });
 
@@ -209,6 +209,7 @@ describe('getBinnedHeatmapYAxisLayout', () => {
       side: 'right',
       axis: { position: 'right' },
       space: { left: 8, right: 0 },
+      size: 50,
     });
   });
 
@@ -217,6 +218,7 @@ describe('getBinnedHeatmapYAxisLayout', () => {
       side: 'hidden',
       axis: { axisLabel: { show: false }, axisTick: { show: false }, splitLine: { show: false } },
       space: { left: 8, right: 0 },
+      size: 0,
     });
   });
 
@@ -267,6 +269,15 @@ describe('getBinnedHeatmapYAxisLayout', () => {
     const { axis, space } = layout({ axisPlacement: AxisPlacement.Right, axisLabel: 'Requests' });
     expect(axis).toMatchObject({ position: 'right', nameRotate: -90 });
     expect(space).toEqual({ left: 8, right: 28 });
+  });
+
+  it.each([
+    [{ axisWidth: 100 }, 100],
+    [{ axisWidth: 100, axisLabel: 'Requests' }, 100 + 20],
+    [{ axisLabel: 'Requests' }, 50 + 28],
+  ])('gives an overlay axis the space of the width and the label for %j', (yAxis, size) => {
+    expect(layout(yAxis).size).toBe(size);
+    expect(layout({ ...yAxis, axisPlacement: AxisPlacement.Right }).size).toBe(size);
   });
 
   it('shows no label for an empty text', () => {

@@ -5,7 +5,7 @@ import { type VisualMapComponentOption } from 'echarts/types/dist/shared';
 import type { TimeAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
 import type { CartesianAxisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { type ZRRectLike } from 'echarts/types/src/util/types';
-import { AXIS_NAME_SPACE } from 'lib/echarts/axes/yAxes';
+import { AXIS_NAME_SPACE, AXIS_OFFSET_STEP } from 'lib/echarts/axes/yAxes';
 import {
   type BinnedHeatmapCell,
   type BinnedHeatmapData,
@@ -212,6 +212,8 @@ export interface BinnedHeatmapYAxisLayout {
   side: 'left' | 'right' | 'hidden';
   axis: CartesianAxisOption;
   space: { left: number; right: number };
+  /** Space (px) of the axis and its label. An overlay axis on the same side starts after it. */
+  size: number;
 }
 
 export function getBinnedHeatmapYAxisLayout(
@@ -223,14 +225,14 @@ export function getBinnedHeatmapYAxisLayout(
       side: 'hidden',
       axis: { axisLabel: { show: false }, axisTick: { show: false }, splitLine: { show: false } },
       space: { left: DEFAULT_GRID_PADDING, right: 0 },
+      size: 0,
     };
   }
   const side = yAxis?.axisPlacement === AxisPlacement.Right ? 'right' : 'left';
   const width = yAxis?.axisWidth != null && yAxis.axisWidth > 0 ? yAxis.axisWidth : undefined;
   const name = yAxis?.axisLabel || undefined;
-  const space =
-    (width != null || side === 'right' ? 0 : LEFT_GRID_PADDING) +
-    (name ? AXIS_NAME_SPACE + (width != null ? 0 : AXIS_NAME_GAP) : 0);
+  const nameSpace = name ? AXIS_NAME_SPACE + (width != null ? 0 : AXIS_NAME_GAP) : 0;
+  const space = (width != null || side === 'right' ? 0 : LEFT_GRID_PADDING) + nameSpace;
   const axis: CartesianAxisOption = {
     ...(side === 'right' ? { position: 'right' } : {}),
     ...(width != null
@@ -263,6 +265,8 @@ export function getBinnedHeatmapYAxisLayout(
     side,
     axis,
     space: side === 'left' ? { left: space, right: 0 } : { left: DEFAULT_GRID_PADDING, right: space },
+    // The size of an Auto width is not known here, so the axis takes one slot.
+    size: (width ?? AXIS_OFFSET_STEP) + nameSpace,
   };
 }
 

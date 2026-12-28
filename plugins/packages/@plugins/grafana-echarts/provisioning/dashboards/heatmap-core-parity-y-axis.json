@@ -1017,6 +1017,44 @@
       ],
       "title": "echarts: Right, label, color scale on the right",
       "type": "grafana-echartsheatmap-panel"
+    },
+    {
+      "id": 17,
+      "type": "grafana-echartsheatmap-panel",
+      "title": "echarts: Width 100, label, overlay axis on the left",
+      "description": "The frame gives the overlay field its axis side, because the panel has no option for it.",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 64 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": {
+        "yAxis": { "axisPlacement": "left", "axisWidth": 100, "axisLabel": "Service" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"schema\":{\"meta\":{\"type\":\"heatmap-rows\"},\"fields\":[{\"name\":\"time\",\"type\":\"time\"},{\"name\":\"checkout-api-gateway\",\"type\":\"number\"},{\"name\":\"inventory-api-worker\",\"type\":\"number\"},{\"name\":\"payments-api-worker\",\"type\":\"number\"}]},\"data\":{\"values\":[[1704067200000,1704067500000,1704067800000,1704068100000],[14,5,19,11],[3,12,8,20],[9,17,2,6]]}},{\"schema\":{\"fields\":[{\"name\":\"time\",\"type\":\"time\"},{\"name\":\"cpu\",\"type\":\"number\",\"config\":{\"unit\":\"percent\",\"custom\":{\"seriesType\":\"line\",\"axisPlacement\":\"left\"}}}]},\"data\":{\"values\":[[1704067200000,1704067500000,1704067800000,1704068100000,1704068400000],[12,55,30,62,41]]}}]"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "grafana-echartsheatmap-panel",
+      "title": "echarts: Width 100, label, overlay axis on the right",
+      "description": "The frame gives the overlay field its axis side, because the panel has no option for it.",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 64 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": {
+        "yAxis": { "axisPlacement": "right", "axisWidth": 100, "axisLabel": "Service" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "raw_frame",
+          "rawFrameContent": "[{\"schema\":{\"meta\":{\"type\":\"heatmap-rows\"},\"fields\":[{\"name\":\"time\",\"type\":\"time\"},{\"name\":\"checkout-api-gateway\",\"type\":\"number\"},{\"name\":\"inventory-api-worker\",\"type\":\"number\"},{\"name\":\"payments-api-worker\",\"type\":\"number\"}]},\"data\":{\"values\":[[1704067200000,1704067500000,1704067800000,1704068100000],[14,5,19,11],[3,12,8,20],[9,17,2,6]]}},{\"schema\":{\"fields\":[{\"name\":\"time\",\"type\":\"time\"},{\"name\":\"cpu\",\"type\":\"number\",\"config\":{\"unit\":\"percent\",\"custom\":{\"seriesType\":\"line\",\"axisPlacement\":\"right\"}}}]},\"data\":{\"values\":[[1704067200000,1704067500000,1704067800000,1704068100000,1704068400000],[12,55,30,62,41]]}}]"
+        }
+      ]
     }
   ],
   "schemaVersion": 41,

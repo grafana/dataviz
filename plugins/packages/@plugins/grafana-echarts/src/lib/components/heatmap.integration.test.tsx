@@ -322,6 +322,61 @@ describe('heatmap Y axis placement, width and label', () => {
     expect(labelled.left - auto.left).toBeCloseTo(28);
     expect(labelled.labels.filter((label) => label.text === 'Requests' && label.turned)).toHaveLength(1);
   });
+
+  // The unit makes the bucket labels longer than the axis width, so each label is cut and fills the width.
+  it.each([
+    [AxisPlacement.Left, undefined],
+    [AxisPlacement.Left, 'Requests'],
+    [AxisPlacement.Right, undefined],
+    [AxisPlacement.Right, 'Requests'],
+  ])('keeps an overlay axis clear of a bucket axis, both on the %s, with the label %s', async (side, axisLabel) => {
+    const overlay = toDataFrame({
+      fields: [
+        leRowsFrame.fields[0],
+        {
+          name: 'cpu',
+          type: FieldType.number,
+          values: [10, 55, 30],
+          config: { unit: 'percent', custom: { seriesType: 'line', axisPlacement: side } },
+        },
+      ],
+    });
+    const chart = await renderTooltipPanel({
+      frames: [leRowsFrame, overlay],
+      seriesType: 'heatmap',
+      family: 'heatmap',
+      options: heatmapCanvasOptions({
+        yAxis: { axisPlacement: side, axisWidth: 100, axisLabel, unit: 'suffix: requests per second' },
+      }),
+    });
+    const drawnTexts = (pattern: RegExp) => {
+      const boxes = chart
+        .getZr()
+        .storage.getDisplayList(true)
+        .filter((element) => 'text' in element.style && pattern.test(String(element.style.text)))
+        .map((element) => {
+          const box = element.getBoundingRect().clone();
+          box.applyTransform(element.getComputedTransform());
+          return box;
+        });
+      return {
+        count: boxes.length,
+        left: Math.min(...boxes.map((box) => box.x)),
+        right: Math.max(...boxes.map((box) => box.x + box.width)),
+      };
+    };
+    const bucketTexts = drawnTexts(/\.\.\.$|^Requests$/);
+    const overlayTexts = drawnTexts(/%$/);
+    expect(bucketTexts.count).toBe(axisLabel ? 5 : 4);
+    expect(overlayTexts.count).toBeGreaterThan(1);
+
+    const gap =
+      side === AxisPlacement.Left ? bucketTexts.left - overlayTexts.right : overlayTexts.left - bucketTexts.right;
+    // The ticks of the overlay axis, 5 px long, are in the gap.
+    expect(gap).toBeGreaterThan(5);
+    expect(overlayTexts.left).toBeGreaterThanOrEqual(0);
+    expect(overlayTexts.right).toBeLessThanOrEqual(width - HEATMAP_VISUALMAP_WIDTH);
+  });
 });
 
 // The path from the panel options to the tooltip, with a real pointer. The second column of `leRowsFrame`
