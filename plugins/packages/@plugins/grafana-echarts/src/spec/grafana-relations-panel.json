@@ -14,7 +14,7 @@
         "relationsShowNodeLabels": { "type": "boolean", "default": true },
         "relationsShowNodeValues": { "type": "boolean", "default": false },
         "relationsHideOverlappingLabels": { "type": "boolean", "default": true },
-        "relationsLabelOverflow": { "enum": ["none", "truncate", "break"], "default": "truncate" },
+        "relationsLabelOverflow": { "enum": ["none", "truncate", "break", "breakAll"], "default": "truncate" },
         "relationsLabelWidth": { "type": "integer", "minimum": 10, "maximum": 400, "default": 120 },
         "relationsLayout": { "enum": ["force", "circular", "none"], "default": "force" },
         "relationsNodeSize": { "type": "integer", "minimum": 4, "maximum": 80, "default": 20 },

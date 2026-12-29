@@ -13,6 +13,7 @@ import {
   TooltipDisplayMode,
   VizOrientation,
 } from '@grafana/schema';
+import { type RelationsLabelOverflow } from 'editor/relations/types';
 import { type EditorMode } from 'editor/types';
 import { editorSchema, object, SCHEMAS, type ValueSchema } from 'renderer/chartOptions';
 import { type PanelOptions } from 'types';
@@ -39,6 +40,9 @@ const heatmapBound: ValueSchema = { type: ['number', 'string', 'null'] };
 const PANEL_SCHEMAS: Record<string, ValueSchema> = {
   'reduceOptions.calcs': reducers,
   'legend.calcs': reducers,
+  centerValueReducer: common('reducer'),
+  // The migration of the panel changes `break` and `breakAll` of an old dashboard to `truncate`.
+  relationsLabelOverflow: oneOf<RelationsLabelOverflow>({ none: true, truncate: true, break: true, breakAll: true }),
   // Pixels, or a text with a unit, for example `35%`.
   'legend.width': { type: ['number', 'string'] },
   // The switch saves 24 for on and -1 for off.

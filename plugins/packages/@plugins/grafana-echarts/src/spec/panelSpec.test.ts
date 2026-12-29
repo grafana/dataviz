@@ -134,9 +134,20 @@ describe('saved options', () => {
     ['gauge', 'the orientation of the previous panel', { orientation: 'horizontal' }],
     ['geo', 'a layer with no type', { layers: [{ config: { showLegend: true } }] }],
     ['heatmap', 'a text as an axis bound', { yAxis: { min: '20', max: 50 } }],
-    ['heatmap', 'the bucket modes of core', { calculation: { xBuckets: { mode: 'count', value: '10' } } }],
-    ['heatmap', 'the selection mode of core', { selectionMode: 'xy', rowsFrame: { layout: 'le' } }],
-    ['hierarchy', 'the All tooltip of an old dashboard', { tooltip: { mode: 'multi' } }],
+    [
+      'heatmap',
+      'the calculation of core',
+      {
+        calculation: {
+          xBuckets: { mode: 'count', value: '10', scale: { type: 'symlog', log: 2, linearThreshold: 1 } },
+          yBuckets: { mode: 'size', scale: { type: 'symlog', log: 2, linearThreshold: 1 } },
+        },
+      },
+    ],
+    ['heatmap', 'the rows of core', { rowsFrame: { layout: 'le', yBucketScale: { type: 'symlog', log: 2 } } }],
+    ['heatmap', 'the selection mode of core', { selectionMode: 'xy' }],
+    ['heatmap', 'hidden annotation lines', { annotations: { lines: { width: 0 }, regions: { opacity: 0 } } }],
+    ['multivariate', 'the legend options of core', { legend: { calcs: ['max'], sortBy: 'Max', sortDesc: true } }],
     ['parttowhole', 'a label position of a horizontal funnel', { funnelLabelPosition: 'top' }],
     ['parttowhole', 'a label position of a vertical funnel', { funnelLabelPosition: 'left' }],
     ['stat', 'the line graph mode of core', { graphMode: 'line' }],
@@ -145,12 +156,42 @@ describe('saved options', () => {
     expect(specErrors(id, { type: id, options })).toEqual([]);
   });
 
+  it.each([
+    ['grafana-echartsgauge-panel', 'gauge'],
+    ['grafana-echartsgeo-panel', 'map'],
+    ['grafana-echartsheatmap-panel', 'heatmap'],
+    ['grafana-echartsstat-panel', 'stat'],
+    ['grafana-echartsstatetimeline-panel', 'custom'],
+    ['grafana-echartsstatushistory-panel', 'custom'],
+    ['grafana-echartsstream-panel', 'themeRiver'],
+  ])('the spec of %s accepts only the series type %s of its suggestions', (id, seriesType) => {
+    expect(specErrors(id, { type: id, options: { seriesType } })).toEqual([]);
+    expect(specErrors(id, { type: id, options: { seriesType: 'line' } })).toEqual(['/options/seriesType const']);
+  });
+
+  it.each([
+    'grafana-echartshierarchy-panel',
+    'grafana-echartsmultivariate-panel',
+    'grafana-echartsstream-panel',
+    'grafana-relations-panel',
+  ])('the spec of %s accepts the All tooltip of an old dashboard', (id) => {
+    expect(specErrors(id, { type: id, options: { tooltip: { mode: 'multi' } } })).toEqual([]);
+  });
+
   it('the relations spec accepts the view that the panel saves', () => {
     const id = 'grafana-relations-panel';
     const errors = (options: object) => specErrors(id, { type: id, options });
     expect(errors({ relationsViewZoom: 1.5, relationsViewCenter: [10, -20.5] })).toEqual([]);
     expect(errors({ relationsViewCenter: [10] })).toEqual(['/options/relationsViewCenter minItems']);
   });
+
+  it.each(['break', 'breakAll'])(
+    'the relations spec accepts the label overflow %s, which the panel migrates',
+    (value) => {
+      const id = 'grafana-relations-panel';
+      expect(specErrors(id, { type: id, options: { relationsLabelOverflow: value } })).toEqual([]);
+    }
+  );
 
   it('the cartesian spec accepts a symlog scale, and rejects a wrong custom field option', () => {
     const id = 'grafana-echartscartesian-panel';
