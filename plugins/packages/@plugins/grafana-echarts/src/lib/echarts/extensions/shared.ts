@@ -1,5 +1,4 @@
 import { AxisPointerComponent, LegendComponent, TooltipComponent } from 'echarts/components';
-// Without LabelLayout, ECharts accepts series.labelLayout but ignores it.
 import { LabelLayout } from 'echarts/features';
 import { CanvasRenderer } from 'echarts/renderers';
 import type { EChartsExtension, EChartsModules } from './initializeECharts';

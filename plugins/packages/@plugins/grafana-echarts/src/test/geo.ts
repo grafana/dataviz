@@ -49,8 +49,8 @@ type MapSource = Parameters<typeof registerMap>[1];
  * test map keeps it small. `basemap.integration.test.ts` tests the real basemap.
  */
 export function registerTestBasemap(): void {
-  // The heatmap and GeoJSON layers need the modules that `lib/echarts/echarts.ts` registers for the panel. The route
-  // layer needs the `lines` series of `registerBasemap`.
+  // The heatmap and GeoJSON layers need the modules from `lib/echarts/families/geo.ts`.
+  // The route layer needs the `lines` series from `registerBasemap`.
   register();
   registerEChartsModules([GeoComponent, LinesChart]);
   const square = [
