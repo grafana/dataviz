@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ECharts Stat",
+  "x-panel": { "id": "grafana-echartsstat-panel", "grafanaDependency": ">=13.1.0-0" },
+  "type": "object",
+  "required": ["type"],
+  "properties": {
+    "type": { "const": "grafana-echartsstat-panel" },
+    "options": {
+      "type": "object",
+      "properties": {
+        "orientation": { "enum": ["auto", "horizontal", "vertical"], "default": "auto" },
+        "textMode": { "enum": ["auto", "value", "value_and_name", "name", "none"], "default": "auto" },
+        "wideLayout": { "enum": [true, false], "default": true },
+        "colorMode": { "enum": ["none", "value", "background", "background_solid"], "default": "value" },
+        "graphMode": { "enum": ["none", "area", "line"], "default": "area" },
+        "justifyMode": { "enum": ["auto", "center"], "default": "auto" },
+        "showPercentChange": { "type": "boolean", "default": false },
+        "percentChangeColorMode": { "enum": ["standard", "inverted", "same_as_value"], "default": "standard" },
+        "seriesType": { "const": "stat" },
+        "reduceOptions": {
+          "type": "object",
+          "properties": {
+            "values": { "enum": [false, true], "default": false },
+            "limit": { "type": "integer", "minimum": 1, "maximum": 5000 },
+            "calcs": {
+              "type": "array",
+              "items": { "$ref": "grafana-common.json#/$defs/reducer" },
+              "default": ["lastNotNull"]
+            },
+            "fields": { "type": "string", "default": "" }
+          },
+          "additionalProperties": false
+        },
+        "text": {
+          "type": "object",
+          "properties": {
+            "titleSize": { "type": "number", "minimum": 1, "maximum": 200 },
+            "valueSize": { "type": "number", "minimum": 1, "maximum": 200 },
+            "percentSize": { "type": "number", "minimum": 1, "maximum": 200 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "fieldConfig": {
+      "type": "object",
+      "properties": {
+        "defaults": { "$ref": "#/$defs/fieldOptions" },
+        "overrides": { "type": "array", "items": { "$ref": "grafana-common.json#/$defs/override" } }
+      }
+    }
+  },
+  "$defs": {
+    "fieldOptions": {
+      "type": "object",
+      "properties": {
+        "custom": { "type": "object" },
+        "varMappings": { "type": "object", "additionalProperties": { "type": "string" } },
+        "unit": { "type": "string" },
+        "min": { "type": ["number", "null"] },
+        "max": { "type": ["number", "null"] },
+        "fieldMinMax": { "type": "boolean" },
+        "decimals": { "type": ["integer", "null"], "minimum": 0, "maximum": 15 },
+        "displayName": { "type": "string" },
+        "color": { "$ref": "grafana-common.json#/$defs/color", "default": { "mode": "thresholds" } },
+        "noValue": { "type": "string" },
+        "links": { "type": "array", "items": { "type": "object" } },
+        "mappings": { "$ref": "grafana-common.json#/$defs/mappings", "default": [] },
+        "thresholds": {
+          "$ref": "grafana-common.json#/$defs/thresholds",
+          "default": {
+            "mode": "absolute",
+            "steps": [
+              { "value": null, "color": "green" },
+              { "value": 80, "color": "red" }
+            ]
+          }
+        },
+        "filterable": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    }
+  }
+}
