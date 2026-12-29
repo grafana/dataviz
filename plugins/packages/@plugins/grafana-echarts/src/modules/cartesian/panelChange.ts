@@ -3,6 +3,7 @@
 // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/migration-handler-for-panels
 // The mapping is the Time series adapter in lib/grafana/panelChange.
 import { type FieldConfigSource, type PanelModel } from '@grafana/data';
+import { VizOrientation } from '@grafana/schema';
 import {
   CARTESIAN_BAR_BORDER_WIDTH_DEFAULT,
   CARTESIAN_BAR_FILL_OPACITY_DEFAULT,
@@ -88,12 +89,14 @@ const BAR_CHART_SAME_OPTIONS = [
 function barChartOptions(options: Record<string, unknown>, fieldConfig: FieldConfigSource): Record<string, unknown> {
   const custom = isObject(fieldConfig.defaults.custom) ? fieldConfig.defaults.custom : {};
   return {
-    ...pick(options, BAR_CHART_SAME_OPTIONS),
+    // An unset option stays in the result as `undefined`, so it clears the value that Grafana cached.
+    ...Object.fromEntries(BAR_CHART_SAME_OPTIONS.map((key) => [key, structuredClone(options[key])])),
     [seriesTypePath]: 'bar',
     showValues: options.showValue ?? CARTESIAN_SHOW_VALUES_DEFAULT,
-    // Core turns a positive angle clockwise, and ECharts turns it counterclockwise.
+    // Core turns a positive angle clockwise, and ECharts turns it counterclockwise. On horizontal bars, core rotates
+    // the labels of the value axis, and `xTickRotate` rotates the category names.
     // https://echarts.apache.org/en/option.html#xAxis.axisLabel.rotate
-    xTickRotate: 0 - Number(options.xTickLabelRotation ?? 0),
+    xTickRotate: options.orientation === VizOrientation.Horizontal ? 0 : 0 - Number(options.xTickLabelRotation ?? 0),
     lineWidth: custom.lineWidth ?? CARTESIAN_BAR_BORDER_WIDTH_DEFAULT,
     barFillOpacity: custom.fillOpacity ?? CARTESIAN_BAR_FILL_OPACITY_DEFAULT,
     // A change from core Time series sets `false`, and Grafana can keep that value for this panel type.

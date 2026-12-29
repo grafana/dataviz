@@ -123,7 +123,7 @@ describe('cartesianPanelChangeHandler', () => {
     const target = panel();
     const same = {
       xField: 'Region',
-      orientation: 'horizontal',
+      orientation: 'vertical',
       xTickLabelMaxLength: 10,
       xTickLabelSpacing: 200,
       stacking: 'percent',
@@ -188,9 +188,26 @@ describe('cartesianPanelChangeHandler', () => {
     });
   });
 
-  it('gives the core Bar chart default to each missing setting, over the value that Grafana cached', () => {
+  it('does not rotate the category names of horizontal bars: core rotates the labels of the value axis', () => {
+    const core = { orientation: 'horizontal', xTickLabelRotation: -45 };
+    const options = cartesianPanelChangeHandler(panel(), 'barchart', core, { defaults: {}, overrides: [] });
+    expect(options).toMatchObject({ orientation: 'horizontal', xTickRotate: 0 });
+  });
+
+  it('clears each unset core Bar chart option, or gives its default, over the value that Grafana cached', () => {
     const target = panel();
-    target.options = { barsIncludeZero: false, barFillOpacity: 0, lineWidth: 6, showValues: 'never', xTickRotate: 30 };
+    target.options = {
+      xField: 'Region',
+      colorByField: 'Score',
+      text: { valueSize: 20 },
+      xTickLabelMaxLength: 10,
+      barsIncludeZero: false,
+      barFillOpacity: 0,
+      lineWidth: 6,
+      showValues: 'never',
+      xTickRotate: 30,
+    };
+    // `toEqual` reads an option with the value `undefined` as not set.
     expect(cartesianPanelChangeHandler(target, 'barchart', {}, { defaults: {}, overrides: [] })).toEqual({
       seriesType: 'bar',
       barsIncludeZero: true,

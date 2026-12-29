@@ -94,7 +94,12 @@ settings and the overrides. Test: [panelChange.test.ts](../panelChange.test.ts).
 
 - `showValue` goes to `showValues`.
 - `xTickLabelRotation` goes to `xTickRotate` with the opposite sign: core turns a positive angle clockwise, and
-  ECharts turns it counterclockwise.
+  ECharts turns it counterclockwise. With the orientation Horizontal, `xTickRotate` is 0: core rotates the labels of the
+  value axis, and this panel rotates the category names. The names then have no max length, because this panel cuts
+  only rotated labels. With the orientation Auto, the handler does not know the direction of the bars, so it keeps the
+  angle. In a panel taller than wide, the category names are then rotated.
+- With a time field on the x-axis, core draws the bars of the series side by side. This panel draws them on top of each
+  other, as core Time series.
 - `barWidth` and `barRadius` are not copied, because the units are different (see "Panel options").
 
 To core Bar chart, no panel option and no custom field setting goes to core: Grafana clears them, and the handler of
