@@ -43,7 +43,7 @@ import {
 // renders on) is declared in ECharts' shared types but not re-exported from the
 // `echarts` barrel, so it is imported from there directly (as `ECBasicOption` and
 // `TooltipOption` are elsewhere in this codebase).
-import { type SingleAxisOption, type TooltipOption } from 'echarts/types/dist/shared';
+import { type CallbackDataParams, type SingleAxisOption, type TooltipOption } from 'echarts/types/dist/shared';
 import { type LineSeriesOption } from 'echarts/types/src/chart/line/LineSeries';
 import {
   type CartesianSingleValueSeriesType,
@@ -58,7 +58,7 @@ import {
   type PointerTooltip,
   type SyncedTooltip,
   type TooltipFieldResolver,
-  type TooltipModelOptions,
+  type TooltipModel,
   type TooltipSink,
   type TooltipValueFormatterResolver,
 } from 'lib/echarts/tooltip/types';
@@ -74,6 +74,11 @@ import { type PanelOptions } from 'types';
 /** Shared chart render context passed to chart modules. */
 export interface ChartContext<T = SeriesType, C = EChartsFieldConfig, V = EChartsValueType> {
   frames: Array<FieldTypedDataFrame<V, C>>;
+  /**
+   * The frames before `stripHiddenValueFields` removes the fields that are hidden from the chart. The tooltip of a
+   * point on a number x axis can show such a field. The field objects are the same as in `frames`.
+   */
+  sourceFrames?: DataFrame[];
   theme: GrafanaTheme2;
   timeZone: TimeZone;
   timeRange: TimeRange;
@@ -572,10 +577,11 @@ export interface ChartModule {
   getTooltipFieldResolver?(ctx: ChartContext): TooltipFieldResolver;
 
   /**
-   * The tooltip header of a hovered item on an x axis that is not a time axis, or nothing when the header
-   * is the label of the axis. The cartesian family gives the X value of a scatter point on a number x axis.
+   * The full tooltip of one hovered item, or nothing when the item has the tooltip of `buildTooltipModel`. The
+   * cartesian family gives the tooltip of a point on a number x axis, as core XY chart.
+   * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/XYChartTooltip.tsx
    */
-  getTooltipHeaderFormatter?(ctx: ChartContext): TooltipModelOptions['formatHeader'];
+  getTooltipItemModel?(ctx: ChartContext): ((item: CallbackDataParams) => TooltipModel | undefined) | undefined;
 
   /**
    * Labels for the dimensions a multi-value series packs into one item, so the
