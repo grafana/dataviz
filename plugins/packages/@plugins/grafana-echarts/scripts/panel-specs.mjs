@@ -9,14 +9,20 @@ import { panelVersions } from './renderer-chart-options.mjs';
 const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 
 /**
- * The spec of the panel `sourceId` as one complete file: with the version of the panel, the ID of the released
- * plugin, and the shared definitions. The `$ref` values do not change, because a schema in `$defs` keeps its `$id`:
+ * The spec of the panel `sourceId` as one complete file: with the version of the panel, the version of Grafana that
+ * the options come from, the ID of the released plugin, and the shared definitions. The `$ref` values do not change,
+ * because a schema in `$defs` keeps its `$id`:
  * https://json-schema.org/understanding-json-schema/structuring#bundling
  */
 export function completeSpec(sourceId, releasedId = sourceId) {
   const spec = readJson(`../src/spec/${sourceId}.json`);
   const common = readJson('../src/spec/grafana-common.json');
-  spec['x-panel'] = { ...spec['x-panel'], id: releasedId, version: panelVersions()[sourceId] };
+  spec['x-panel'] = {
+    ...spec['x-panel'],
+    id: releasedId,
+    version: panelVersions()[sourceId],
+    grafanaVersion: readJson('../package.json').dependencies['@grafana/data'],
+  };
   spec.properties.type.const = releasedId;
   spec.$defs = { ...spec.$defs, [common.$id]: common };
   return spec;

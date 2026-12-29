@@ -139,6 +139,17 @@ describe('scripts/release-matrix.sh', () => {
 		assert.deepEqual(matrix.artifacts, []);
 	});
 
+	test('a release of the ECharts app has no panel spec, because the app is not a panel', (t) => {
+		const appPath = 'plugins/packages/@plugins/grafana-echarts';
+		const matrix = runReleaseMatrix(
+			t,
+			releaseOutputs({ [appPath]: { tag: 'grafana-echarts-app/v0.1.0', sha: 'abc123', version: '0.1.0' } }),
+			{ releaseConfig: { packages: { [appPath]: { component: 'grafana-echarts-app' } } } }
+		);
+		assert.equal(matrix.status, 0, matrix.stderr);
+		assert.equal(matrix.releases[0].files, pluginFields.files);
+	});
+
 	test('is empty when nothing was released', (t) => {
 		const matrix = runReleaseMatrix(t, releaseOutputs({}));
 		assert.equal(matrix.status, 0, matrix.stderr);

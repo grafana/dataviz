@@ -11,8 +11,9 @@ import { fileURLToPath } from 'node:url';
 import { completeSpec } from './panel-specs.mjs';
 import { panelVersions } from './renderer-chart-options.mjs';
 
+const require = createRequire(import.meta.url);
 // https://ajv.js.org/json-schema.html#draft-2020-12
-const Ajv2020 = createRequire(import.meta.url)('ajv/dist/2020');
+const Ajv2020 = require('ajv/dist/2020');
 
 const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const PIE = 'grafana-echartsparttowhole-panel';
@@ -29,11 +30,12 @@ function specErrors(spec, panel, shared = []) {
 
 describe('a complete spec', () => {
   for (const [id, version] of Object.entries(panelVersions())) {
-    test(`of ${id} has the version, and gives the same errors as the two files`, () => {
+    test(`of ${id} has the versions, and gives the same errors as the two files`, () => {
       const source = readJson(`../src/spec/${id}.json`);
       const common = readJson('../src/spec/grafana-common.json');
       const spec = completeSpec(id);
-      assert.deepEqual(spec['x-panel'], { ...source['x-panel'], version });
+      const grafanaVersion = require('@grafana/data/package.json').version;
+      assert.deepEqual(spec['x-panel'], { ...source['x-panel'], version, grafanaVersion });
 
       const correct = { type: id, fieldConfig: { defaults: { color: { mode: 'fixed', fixedColor: 'red' } } } };
       assert.deepEqual(specErrors(spec, correct), []);

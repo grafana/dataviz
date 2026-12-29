@@ -114,7 +114,7 @@ for file in $CONFIG; do
 			. + [$entry + $release + (
 				if $entry.kind == "plugin"
 				then {files: ("release-assets/*.zip\nrelease-assets/*.zip.sha1"
-					+ (if $entry.pkg == "@plugins/grafana-echarts" then "\nrelease-assets/*.spec.json" else "" end)), notes: ""}
+					+ (if $entry.pkg == "@plugins/grafana-echarts" and $entry.id != "grafana-echarts-app" then "\nrelease-assets/*.spec.json" else "" end)), notes: ""}
 				else {files: "release-assets/files/*", notes: "release-assets/notes/release-notes.md"}
 				end)]' <<<"$releases")"
 	done
