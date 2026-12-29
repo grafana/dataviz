@@ -61,7 +61,7 @@ import {
 } from './types';
 
 const SELECTION_BRUSHES = { x: 'lineX', y: 'lineY', xy: 'rect' } as const;
-const CORE_ROW_OFFSETS: Record<string, number> = { le: 1, ge: 0, unknown: 0.5 };
+const CORE_ROW_OFFSETS = { bound: 1, lowerBound: 0, center: 0.5 };
 
 /** The canvas layer of the cells and the axes in large mode. It is below the default layer. */
 const LARGE_MODE_ZLEVEL = -1;
@@ -211,12 +211,7 @@ export function getBinnedHeatmapSyncedTooltip(ctx: ChartContext<HeatmapSeriesTyp
 
 function getCoreRowOffset(ctx: ChartContext): number {
   const { heatmap } = splitFrames(ctx);
-  if (!heatmap?.ordinalRows) {
-    return 0;
-  }
-  const { le, ge } = heatmap.valueField.labels ?? {};
-  const layout = le != null ? 'le' : ge != null ? 'ge' : 'unknown';
-  return CORE_ROW_OFFSETS[ctx.options.rowsFrame?.layout ?? layout] ?? CORE_ROW_OFFSETS[layout];
+  return heatmap?.ordinalRows ? CORE_ROW_OFFSETS[heatmap.yLabelPlacement] : 0;
 }
 
 export function getBinnedHeatmapSelection(ctx: ChartContext): BrushSelection {
