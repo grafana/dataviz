@@ -133,10 +133,10 @@ for each config:
   `.github/scripts/pr-title.sh` rejects a `feat` or `fix` title with an uppercase scope. `deps` is the
   scope that Renovate gives to an update of a runtime dependency (`fix(deps): ...`). An update of a dev
   dependency uses `chore(deps): ...`, which the panel changelogs hide. Four limits:
-  - Renovate gives a security update the title `fix(security/<severity>/<path>): ...`. That scope is not
-    in the list, and `.github/scripts/pr-title.sh` rejects a `feat` or `fix` title whose scope starts with
-    `security/` with a message to use `fix(deps)` for a runtime dependency or `chore(deps)` for a dev
-    dependency. Change the scope of the PR title before the merge.
+  - The org Renovate config forces the title `fix(security/<severity>/<path>): ...` on a security update.
+    That scope is not in the list. Two rules in `renovate.json` replace it with `fix(deps)` for a package in
+    `dependencies` and `chore(deps)` for all others, including a pnpm override. If a title still has a
+    `security/` scope, `.github/scripts/pr-title.sh` rejects it: change the PR title before the merge.
   - A breaking change (`!` or a `BREAKING CHANGE` footer) is in the changelog with any scope.
   - The version bump still counts every commit that passes the path filter. A `feat(gauge)` and a
     `fix(relations)` together give a minor version, with only the fix in the changelog.
