@@ -193,11 +193,14 @@ describe('saved options', () => {
     }
   );
 
-  it('the cartesian spec accepts a symlog scale, and rejects a wrong custom field option', () => {
+  it.each([
+    ['accepts a symlog scale', { scaleDistribution: { type: 'symlog', log: 10, linearThreshold: 1 } }, []],
+    ['accepts the accessible line style of core', { lineStyle: { fill: 'accessible' } }, []],
+    ['accepts the thresholds style of core for the series', { thresholdsStyle: { mode: 'series' } }, []],
+    ['rejects a wrong name', { lineWidht: 2 }, ['/fieldConfig/defaults/custom additionalProperties']],
+  ])('the custom field options of the cartesian spec: %s', (_, custom, errors) => {
     const id = 'grafana-echartscartesian-panel';
-    const errors = (custom: object) => specErrors(id, { type: id, fieldConfig: { defaults: { custom } } });
-    expect(errors({ scaleDistribution: { type: 'symlog', log: 10, linearThreshold: 1 } })).toEqual([]);
-    expect(errors({ lineWidht: 2 })).toEqual(['/fieldConfig/defaults/custom additionalProperties']);
+    expect(specErrors(id, { type: id, fieldConfig: { defaults: { custom } } })).toEqual(errors);
   });
 });
 

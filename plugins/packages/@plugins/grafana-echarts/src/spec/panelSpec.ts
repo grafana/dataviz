@@ -5,8 +5,10 @@
 import { PanelOptionsEditorBuilder, type PanelPlugin } from '@grafana/data';
 import {
   BigValueGraphMode,
+  GraphThresholdsStyleMode,
   HeatmapCalculationMode,
   HeatmapCellLayout,
+  type LineStyle,
   type MapLayerOptions,
   ScaleDistribution,
   type ScaleDistributionConfig,
@@ -54,6 +56,12 @@ const PANEL_SCHEMAS: Record<string, ValueSchema> = {
   // The picker does not have `api`, which is for dashboard JSON only.
   editorMode: oneOf<EditorMode>({ default: true, advanced: true, api: true }),
   'custom.scaleDistribution': scale,
+  // A switch from core Time series keeps each line style and each thresholds style of core (`timeseriesAdapter`).
+  'custom.lineStyle': objectOf<LineStyle>({
+    fill: oneOf<NonNullable<LineStyle['fill']>>({ solid: true, dash: true, dot: true, square: true, accessible: true }),
+    dash: { type: 'array', items: number },
+  }),
+  'custom.thresholdsStyle.mode': { enum: Object.values(GraphThresholdsStyleMode) },
   'calculation.yBuckets.scale': scale,
   'rowsFrame.yBucketScale': scale,
   'yAxis.min': heatmapBound,

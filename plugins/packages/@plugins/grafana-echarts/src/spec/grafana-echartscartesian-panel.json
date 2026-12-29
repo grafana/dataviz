@@ -147,7 +147,7 @@
             "lineStyle": {
               "type": "object",
               "properties": {
-                "fill": { "enum": ["solid", "dash", "dot"] },
+                "fill": { "enum": ["solid", "dash", "dot", "square", "accessible"] },
                 "dash": { "type": "array", "items": { "type": "number" } }
               },
               "additionalProperties": false
@@ -186,7 +186,10 @@
             "thresholdsStyle": {
               "type": "object",
               "properties": {
-                "mode": { "enum": ["off", "line", "dashed", "area", "line+area", "dashed+area"], "default": "off" }
+                "mode": {
+                  "enum": ["area", "dashed", "dashed+area", "line", "line+area", "off", "series"],
+                  "default": "off"
+                }
               },
               "additionalProperties": false
             }
