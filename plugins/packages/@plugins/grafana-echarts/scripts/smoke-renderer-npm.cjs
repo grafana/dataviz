@@ -40,7 +40,7 @@ async function smoke(dir) {
   );
   execFileSync(
     process.execPath,
-    [require.resolve('typescript/bin/tsc'), '--strict', '--noEmit', '--skipLibCheck', '--module', 'nodenext', consumer],
+    [require.resolve('typescript/bin/tsc'), '--strict', '--noEmit', '--module', 'nodenext', consumer],
     { stdio: 'inherit' }
   );
   const example = readFileSync(join(pkg, 'README.md'), 'utf8')

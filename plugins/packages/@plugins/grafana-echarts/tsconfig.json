@@ -1,9 +1,6 @@
 {
   "extends": "./.config/tsconfig.json",
   "compilerOptions": {
-    // Allow explicit .ts imports when type-checking the renderer extensions without emitting files.
-    // tsconfig.renderer-extensions.json rewrites them to .js so Node can resolve the published ESM imports.
-    "allowImportingTsExtensions": true,
     // `paths` replaces the `paths` of `.config/tsconfig.json`, so `*` is here again.
     // The `.d.ts` files of `@grafana/ui` and `@grafana/data` import `react` but do not declare `@types/react`.
     // Without these entries, tsc gives them the hoisted `@types/react` of another workspace package (React 18),

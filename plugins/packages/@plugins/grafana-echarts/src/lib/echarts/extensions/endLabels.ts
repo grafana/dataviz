@@ -1,7 +1,7 @@
 import type { registerUpdateLifecycle } from 'echarts/core';
 import type { CartesianAxisModel } from 'echarts/types/src/coord/cartesian/AxisModel';
 import type { Text } from 'echarts/types/src/util/graphic';
-import type { EChartsExtension } from './initializeECharts.ts';
+import type { EChartsExtension } from './initializeECharts';
 
 type AxisPart = Pick<Text, 'anid' | 'ignore' | 'y' | 'getBoundingRect'>;
 

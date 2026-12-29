@@ -1,6 +1,6 @@
 import type { LinearGradientObject } from 'echarts';
 import type * as core from 'echarts/core';
-import type { EChartsExtension } from './initializeECharts.ts';
+import type { EChartsExtension } from './initializeECharts';
 export interface SchemeGradient {
   /** The y value and the color of each stop, from the lowest value. With `range`, the value is a fraction of the range. */
   stops: Array<[number, string]>;

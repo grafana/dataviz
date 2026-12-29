@@ -1,5 +1,5 @@
 import type * as core from 'echarts/core';
-import type { EChartsExtension } from './initializeECharts.ts';
+import type { EChartsExtension } from './initializeECharts';
 export interface HeatmapCellRects {
   /** `x, y, width, height` of each cell. A cell that is out of the grid has no width. */
   rects: Float32Array;

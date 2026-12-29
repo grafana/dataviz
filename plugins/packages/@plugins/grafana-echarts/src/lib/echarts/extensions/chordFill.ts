@@ -1,6 +1,6 @@
 import type { ChordSeriesOption } from 'echarts/charts';
 import type * as core from 'echarts/core';
-import type { EChartsExtension } from './initializeECharts.ts';
+import type { EChartsExtension } from './initializeECharts';
 
 type ChordEdgeItemOption = NonNullable<ChordSeriesOption['edges']>[number];
 type ChordEdgeLineStyleOption = NonNullable<ChordEdgeItemOption['lineStyle']>;

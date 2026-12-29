@@ -1,4 +1,4 @@
-import type { LabelText } from './geometry.ts';
+import type { LabelText } from './geometry';
 
 /** Show the hidden edge values that belong to `focus`, the hovered or pinned mark of the chart. */
 export function revealEdgeLabelsFor(zr: object & Chart, focus: FocusedMark | null): void {

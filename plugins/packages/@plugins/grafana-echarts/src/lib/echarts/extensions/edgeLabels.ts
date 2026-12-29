@@ -1,7 +1,7 @@
 import type * as core from 'echarts/core';
-import { hideLabel, isLabelHost, type LabelBox, type LabelHost, labelBox, overlaps, readGraph } from './geometry.ts';
-import type { EChartsExtension } from './initializeECharts.ts';
-import { markKey, type RevealIndex, setRevealIndex } from './reveal.ts';
+import { hideLabel, isLabelHost, type LabelBox, type LabelHost, labelBox, overlaps, readGraph } from './geometry';
+import type { EChartsExtension } from './initializeECharts';
+import { markKey, type RevealIndex, setRevealIndex } from './reveal';
 
 /**
  * Repair edge labels after the shared ECharts label-layout stage.
