@@ -65,11 +65,17 @@ interface TestPanel {
 
 const linePanel: TestPanel = { frames: [apiAndDb], seriesType: 'line' };
 const barPanel: TestPanel = { frames: [apiAndDb], seriesType: 'bar' };
-const graphPanel: TestPanel = {
-  frames: asPipelineWould([overlappingNodesFrame, overlappingEdgesFrame]),
-  seriesType: 'graph',
-  family: 'relations',
-};
+const graphFrames = () => asPipelineWould([overlappingNodesFrame, overlappingEdgesFrame]);
+const graphPanel: TestPanel = { frames: graphFrames(), seriesType: 'graph', family: 'relations' };
+const rows = (...names: string[]) => [
+  toDataFrame({
+    fields: [
+      { name: 'service', type: FieldType.string, values: names },
+      ...['p50', 'p95', 'p99'].map((name) => ({ name, type: FieldType.number, values: names.map((_, i) => i + 1) })),
+    ],
+  }),
+];
+const radarPanel: TestPanel = { frames: rows('a', 'b', 'c'), seriesType: 'radar', family: 'multivariate' };
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, DISPATCH_SETTLE_MS));
 
@@ -131,6 +137,7 @@ const modelOf = (chart: EChartsType) =>
     }
   ).getModel();
 
+const DIMMED = 1;
 const EMPHASIS = 2;
 
 const hoverStateOf = (mark: StateEl) => {
@@ -147,6 +154,12 @@ const markStatesOf = (series: SeriesModel) => {
   return states;
 };
 const markStates = (chart: EChartsType, name: string) => markStatesOf(modelOf(chart).getSeriesByName(name)[0]);
+
+const allMarkStates = (chart: EChartsType) => {
+  const states: number[] = [];
+  modelOf(chart).eachSeries((series) => states.push(...markStatesOf(series)));
+  return states;
+};
 
 const emphasisedSeries = (chart: EChartsType) => {
   const names: string[] = [];
@@ -328,6 +341,25 @@ describe('series hover between panels', () => {
 
     await dispatch(line.chart, 'mouseout', 1, 1);
     expect(emphasisedSeries(bars.chart)).toEqual([]);
+  });
+
+  it.each<[string, TestPanel, DataFrame[], number[]]>([
+    ['graph', graphPanel, graphFrames(), [DIMMED, EMPHASIS]],
+    ['radar', radarPanel, rows('a', 'b', 'c'), [DIMMED, EMPHASIS]],
+    ['radar that loses the hovered row', radarPanel, rows('b', 'c'), []],
+  ])('leaves no dimmed mark after a hover with new data in a %s', async (_, receiver, newData, states) => {
+    const { panels } = await renderDashboard(DashboardCursorSync.Crosshair, [
+      { frames: [timeFrame({ a: [80, 70, 80], b: [20, 30, 20] })], seriesType: 'line' },
+      receiver,
+    ]);
+    const [line, other] = panels;
+    await dispatch(line.chart, 'mousemove', ...pointOf(line.chart, 'a', 1));
+    expect(allMarkStates(other.chart)).toEqual(expect.arrayContaining([DIMMED, EMPHASIS]));
+    await other.refresh(newData);
+    expect(allMarkStates(other.chart)).toEqual(expect.arrayContaining(states));
+
+    await dispatch(line.chart, 'mouseout', 1, 1);
+    expect(allMarkStates(other.chart).filter(Boolean)).toEqual([]);
   });
 
   it('ends the emphasis of its own line when the pointer leaves after new data', async () => {

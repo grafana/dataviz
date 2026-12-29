@@ -49,19 +49,25 @@ export function useLegendHighlight(
     syncRef.current = sync;
   });
 
-  const clear = useCallback(() => {
+  const downplay = useCallback(() => {
     const chart = chartRef.current;
-    const targets = activeRef.current?.targets ?? [];
+    const active = activeRef.current;
+    if (active == null || active.targets.length === 0) {
+      return;
+    }
     if (chart != null && !chart.isDisposed()) {
-      for (const target of targets) {
+      for (const target of active.targets) {
         chart.dispatchAction({ type: 'downplay', ...toQuery(target) });
       }
-      if (targets.length > 0) {
-        revealEdgeLabelsForLegend(chart.getZr(), null);
-      }
+      revealEdgeLabelsForLegend(chart.getZr(), null);
     }
-    activeRef.current = null;
+    active.targets = [];
   }, [chartRef]);
+
+  const clear = useCallback(() => {
+    downplay();
+    activeRef.current = null;
+  }, [downplay]);
 
   const resolve = useCallback(
     (label: string) => {
@@ -70,7 +76,7 @@ export function useLegendHighlight(
         return;
       }
       // A hover that moves straight from one row to the next may not emit a clear.
-      clear();
+      downplay();
       const targets = chartModule.getLegendHighlightTargets?.(chartContext, label) ?? [];
       for (const target of targets) {
         chart.dispatchAction({ type: 'highlight', ...toQuery(target) });
@@ -86,7 +92,7 @@ export function useLegendHighlight(
       }
       activeRef.current = { label, targets };
     },
-    [chartRef, chartModule, chartContext, clear]
+    [chartRef, chartModule, chartContext, downplay]
   );
 
   // `chartContext` changes identity on every data/option change, so the handler is
@@ -94,11 +100,14 @@ export function useLegendHighlight(
   const resolveRef = useRef(resolve);
   useEffect(() => {
     resolveRef.current = resolve;
-    const active = activeRef.current;
-    if (active?.targets.some((target) => 'seriesName' in target)) {
-      resolve(active.label);
+    if (activeRef.current) {
+      resolve(activeRef.current.label);
     }
-  }, [resolve]);
+    // `useChartOption` replaces the series models (`notMerge`), and ECharts keeps on the model that a series is dimmed.
+    // This cleanup runs before that, so the emphasis ends on the old model. If not, the other marks stay dimmed.
+    // https://github.com/apache/echarts/blob/master/src/util/states.ts
+    return downplay;
+  }, [resolve, downplay]);
 
   const supported = enabled && chartModule.getLegendHighlightTargets != null;
 
