@@ -210,6 +210,11 @@ function resolveActiveSources(
   return model.rows.flatMap((row) => (row.seriesIndex === seriesIndex && row.source != null ? [row.source] : []));
 }
 
+/**
+ * The one-click link of the hovered item, as core `TooltipPlugin2`. An "All" tooltip has the link of the focused
+ * series, as core takes the closest series. Annotations and exemplars have none: their footer has their links on hover.
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/TooltipPlugin2.tsx
+ */
 export function getOneClickLink(state: EChartsTooltipState): LinkModel<Field> | undefined {
   if (state.model == null || state.model.annotation != null) {
     return undefined;
@@ -376,6 +381,7 @@ export const EChartsTooltip: React.FC<Props> = ({
     // The data links of the exemplar, also on hover, as core `ExemplarTooltip`.
     footer = annotationLinks(model.exemplar);
   } else if (!pinned) {
+    // "Click to open": the only part of the footer that core shows on hover.
     const oneClickLink = getOneClickLink(state);
     if (oneClickLink) {
       footer = <VizTooltipFooter dataLinks={[oneClickLink]} />;
@@ -488,6 +494,7 @@ export const EChartsTooltip: React.FC<Props> = ({
               {pinned && <span className={styles.closeButtonSpace} />}
             </AnnotationTooltipHeader>
           ) : (
+            // The marker of core `XYChartTooltip`. A header with no color has none.
             <VizTooltipHeader
               item={{ ...model.header, colorIndicator: VizTooltipColorIndicator.marker_md }}
               isPinned={pinned}

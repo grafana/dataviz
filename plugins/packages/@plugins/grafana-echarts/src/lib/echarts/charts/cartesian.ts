@@ -735,7 +735,9 @@ function getDrawnLegendLabels(ctx: ChartContext): Set<string> {
 export const cartesianChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
   sharedCategoryAxis: true,
-  // A histogram bar has its own tooltip with the counts of its bucket (see `buildHistogramOption`).
+  // A histogram bar has its own tooltip with the counts of its bucket (see `buildHistogramOption`). Core XY chart
+  // offers only Single and Hidden, and draws a saved All as Single.
+  // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/module.tsx
   singleTooltipOnly: (ctx) =>
     isHistogramPanel(ctx) || isNumberXScatter(ctx.seriesType, framesHaveTimeField(ctx.frames)),
   rebuildOnResize: rebuildAnnotationsOnResize,
@@ -787,6 +789,7 @@ export const cartesianChartModule: ChartModule = {
     return (item) => {
       const xy = item.componentType === 'series' && item.seriesIndex != null ? series[item.seriesIndex] : undefined;
       const source = xy && resolveField?.(item);
+      // A threshold line is not a point: it keeps the tooltip of `buildTooltipModel`.
       if (!xy || source?.field !== xy.y) {
         return undefined;
       }

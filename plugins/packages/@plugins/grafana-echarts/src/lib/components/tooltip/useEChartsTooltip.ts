@@ -305,6 +305,7 @@ export function useEChartsTooltip(
   // while pinned. Re-pinning onto an item that `showTip` cannot address — an edge
   // of a graph-like series — restores content from here instead. See `pinWith`.
   const liveModelRef = useRef<TooltipModel | null>(null);
+  // The native event of the last click that opened a one-click link. See `openOneClickLink`.
   const oneClickEventRef = useRef<object | null>(null);
 
   // New data invalidates the cached indices — the same `dataIndex` now points at
@@ -828,6 +829,12 @@ export function useEChartsTooltip(
       }
     };
 
+    /**
+     * Opens the one-click link of the hovered item and returns true, so the click does not pin, as core
+     * `TooltipPlugin2`. The chart `click` and the ZRender `click` both fire for one click of the user, with the same
+     * native event, so the link opens one time for each native event.
+     * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/TooltipPlugin2.tsx
+     */
     const openOneClickLink = (event: Pick<MouseEvent, 'ctrlKey' | 'metaKey'> | undefined): boolean => {
       const cur = latestRef.current;
       const link = !cur.pinned && cur.visible ? getOneClickLink(cur) : undefined;

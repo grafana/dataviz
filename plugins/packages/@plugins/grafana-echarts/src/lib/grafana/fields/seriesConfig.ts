@@ -458,6 +458,13 @@ export function isSeriesHiddenByName(
   return hidden;
 }
 
+/**
+ * The "Hide in area" value that the user configured for a field: the defaults, then each override that matches. The
+ * override of a legend click is left out. It sets `tooltip: true`, and its matcher also matches the X field and the
+ * string fields, so one legend click would remove their rows from the tooltip. Core `decoupleHideFromState` leaves
+ * it out too, but that function changes the frames.
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/field/decoupleHideFromState.ts
+ */
 export function getConfiguredHideFrom(
   fieldConfig: FieldConfigSource
 ): (field: Field, frame: DataFrame, frames: DataFrame[]) => HideSeriesConfig {

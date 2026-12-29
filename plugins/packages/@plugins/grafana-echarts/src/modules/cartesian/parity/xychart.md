@@ -44,7 +44,8 @@ As core `XYChartTooltip`
   that Hide in area hides from the chart only is a row. A label has no series
   name in it (`stripSeriesName` of core).
 - Each value is the display value of the field: unit, decimals, value mappings.
-  An empty cell shows no text.
+  An empty cell shows the No value text of the field, or nothing when it has
+  none.
 - Hide in area: Tooltip removes the row of the field. The value comes from the
   defaults and the overrides, not from the legend (`decoupleHideFromState` of
   core). Thus a legend click does not remove the X row. When the Y field is

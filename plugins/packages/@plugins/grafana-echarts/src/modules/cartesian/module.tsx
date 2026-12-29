@@ -72,7 +72,9 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
   // Standard field config options (Color scheme, Unit, Decimals, Min, Max,
   // Display name, No value, Thresholds, Value mappings, Data links). Grafana
   // includes the full set by default and applies them to every field in
-  // `data.series` before the panel renders; here we only customize Color.
+  // `data.series` before the panel renders; here we customize Color, and data links have the One click switch, as
+  // core Time series and XY chart.
+  // https://grafana.com/docs/grafana/latest/panels-visualizations/configure-data-links/
   .useFieldConfig({
     standardOptions: { ...STANDARD_FIELD_OPTIONS, [FieldConfigProperty.Links]: { settings: { showOneClick: true } } },
     // Per-field series type override. Combined with Grafana field overrides

@@ -179,8 +179,12 @@ export interface TooltipFilters {
 export interface TooltipHeaderItem {
   label: string;
   value: string;
+  /** CSS color of the round marker before the label. A header with no color has no marker. */
   color?: string;
-  /** Numeric coordinate behind the displayed x value. Category headers have none. */
+  /**
+   * Numeric coordinate behind the displayed x value. Category headers have none. `text` is the display value, for a
+   * header that does not show it.
+   */
   coordinate?: { type: 'time' | 'number'; value: number; text?: string };
 }
 

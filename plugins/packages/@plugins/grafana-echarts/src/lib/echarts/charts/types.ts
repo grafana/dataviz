@@ -74,6 +74,10 @@ import { type PanelOptions } from 'types';
 /** Shared chart render context passed to chart modules. */
 export interface ChartContext<T = SeriesType, C = EChartsFieldConfig, V = EChartsValueType> {
   frames: Array<FieldTypedDataFrame<V, C>>;
+  /**
+   * The frames before `stripHiddenValueFields` removes the fields that are hidden from the chart. The tooltip of a
+   * point on a number x axis can show such a field. The field objects are the same as in `frames`.
+   */
   sourceFrames?: DataFrame[];
   theme: GrafanaTheme2;
   timeZone: TimeZone;
@@ -572,6 +576,11 @@ export interface ChartModule {
    */
   getTooltipFieldResolver?(ctx: ChartContext): TooltipFieldResolver;
 
+  /**
+   * The full tooltip of one hovered item, or nothing when the item has the tooltip of `buildTooltipModel`. The
+   * cartesian family gives the tooltip of a point on a number x axis, as core XY chart.
+   * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/XYChartTooltip.tsx
+   */
   getTooltipItemModel?(ctx: ChartContext): ((item: CallbackDataParams) => TooltipModel | undefined) | undefined;
 
   /**
