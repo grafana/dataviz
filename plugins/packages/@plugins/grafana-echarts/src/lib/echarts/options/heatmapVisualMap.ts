@@ -15,6 +15,10 @@ const VISUALMAP_ITEM_THICKNESS = 12;
 const VISUALMAP_ITEM_LENGTH = 120;
 const VISUALMAP_RIGHT_INSET = 0;
 const VISUALMAP_BOTTOM_INSET = 0;
+/**
+ * The least count of color stops for the bar of a core scheme. ECharts blends two adjacent stops, so each step
+ * color is repeated. With 1,024 stops, the blend between two steps is about 0.1 px of the 120 px bar.
+ */
 const MIN_STEPPED_BAR_STOPS = 1024;
 
 /** Inputs for the shared heatmap color scale, decoupled from the binned/matrix data shapes. */
@@ -238,6 +242,12 @@ export function getHeatmapVisualMap({
       ...(i < colors.length - 1 && { lt: min + (i + 1) * width }),
       color: pieceColor,
     }));
+    // ECharts blends the steps when one continuous visualMap colors the cells. Thus a hidden piecewise visualMap
+    // colors the cells, and the continuous one has the bar with the handles (`controller`) and hides the cells
+    // out of the range (`target`). The continuous one must be last: ECharts applies the visualMaps in sequence,
+    // and the color of a step must not replace the transparent color.
+    // https://echarts.apache.org/en/option.html#visualMap-continuous.controller
+    // `target` is in this section: https://echarts.apache.org/en/option.html#visualMap-continuous.inRange
     return [
       { type: 'piecewise', show: false, dimension, seriesIndex, pieces },
       {
