@@ -48,6 +48,7 @@ const BASE_OPTIONS = {
   barWidth: CARTESIAN_BAR_WIDTH_DEFAULT,
   groupWidth: CARTESIAN_GROUP_WIDTH,
   barRadius: CARTESIAN_BAR_RADIUS_DEFAULT,
+  xTickLabelSpacing: 0,
 } satisfies Partial<PanelOptions>;
 
 /** `undefined` clears a field value: a field value wins over the panel option of the preset. */
@@ -75,7 +76,13 @@ const preset = (
   description,
   options: { ...BASE_OPTIONS, ...options },
   fieldConfig: { defaults: { ...defaults, custom: { ...BASE_CUSTOM, ...custom } }, overrides: [] },
-  cardOptions: previewCardOptions({ maxRows }),
+  // The shared card options hide the points. `auto` shows them, but not for many points in total, so a card stays cheap.
+  cardOptions: previewCardOptions({
+    maxRows,
+    options: {
+      performance: { showPoints: options.performance?.showPoints === 'never' ? 'never' : 'auto', downsampling: true },
+    },
+  }),
 });
 
 const line = (name: string, description: string, options: Partial<PanelOptions>, defaults: FieldDefaults) =>

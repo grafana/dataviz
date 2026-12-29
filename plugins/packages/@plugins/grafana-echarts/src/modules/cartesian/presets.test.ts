@@ -33,6 +33,7 @@ const base = {
   barWidth: undefined,
   groupWidth: 0.7,
   barRadius: 0,
+  xTickLabelSpacing: 0,
 };
 const baseCustom = {
   gradientMode: 'none',
@@ -159,5 +160,18 @@ describe('cartesianPresetsSupplier', () => {
       defaults: { ...defaults, custom: { ...baseCustom, ...custom } },
       overrides: [],
     });
+  });
+
+  // `auto` hides the points of a card with many points in total, so the card stays cheap.
+  it.each([
+    ['Single fill', 'auto'],
+    ['Smooth scheme', 'never'],
+    ['Lines with points', 'auto'],
+  ])('the preview card of "%s" has the points mode "%s"', (name, showPoints) => {
+    const preset = CARTESIAN_PRESETS.find((candidate) => candidate.name === name);
+    const card = { options: { ...preset?.options } };
+    preset?.cardOptions?.previewModifier?.(card);
+
+    expect(card.options.performance).toEqual({ showPoints, downsampling: true });
   });
 });

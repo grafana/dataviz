@@ -167,7 +167,8 @@ the values and the data rules of the core Time series presets. Data with a time 
 
 The core presets Bars and Bars scheme are left out: they set a gradient, and a bar series draws none. A preset sets
 the series type, the style options and the color scheme. It clears the line, fill, point, bar width and stacking
-values of the field defaults, because a field value wins over the panel option. It keeps the field overrides. A
+values of the field defaults, because a field value wins over the panel option. It keeps the field overrides.
+Grafana replaces the full `performance` object, so a preset sets the Advanced option Downsampling to on again. A
 candlestick or box plot frame gets no preset. Tests: `presets.test.ts`. Dashboard:
 [cartesian-presets.json](../../../../provisioning/dashboards/cartesian/cartesian-presets.json).
 

@@ -792,6 +792,7 @@
           "lineWidth": 1,
           "fillOpacity": 27,
           "pointSize": 4,
+          "xTickLabelSpacing": 0,
           "performance.showPoints": "auto"
         },
         "fieldConfig": {
@@ -812,6 +813,7 @@
           "lineWidth": 2,
           "fillOpacity": 19,
           "pointSize": 5,
+          "xTickLabelSpacing": 0,
           "performance.showPoints": "never"
         },
         "fieldConfig": {
@@ -832,6 +834,7 @@
           "lineWidth": 1,
           "fillOpacity": 39,
           "pointSize": 5,
+          "xTickLabelSpacing": 0,
           "performance.showPoints": "never"
         },
         "fieldConfig": {
@@ -852,6 +855,7 @@
           "lineWidth": 2,
           "fillOpacity": 25,
           "pointSize": 5,
+          "xTickLabelSpacing": 0,
           "performance.showPoints": "never"
         },
         "fieldConfig": {
@@ -872,6 +876,7 @@
           "lineWidth": 1,
           "fillOpacity": 27,
           "pointSize": 5,
+          "xTickLabelSpacing": 0,
           "performance.showPoints": "auto"
         },
         "fieldConfig": {
@@ -892,6 +897,7 @@
           "lineWidth": 1,
           "fillOpacity": 57,
           "pointSize": 5,
+          "xTickLabelSpacing": 0,
           "performance.showPoints": "auto"
         },
         "fieldConfig": {
@@ -912,6 +918,7 @@
           "lineWidth": 2,
           "fillOpacity": 17,
           "pointSize": 3,
+          "xTickLabelSpacing": 0,
           "performance.showPoints": "auto"
         },
         "fieldConfig": {
@@ -932,6 +939,7 @@
           "lineWidth": 1,
           "fillOpacity": 27,
           "pointSize": 3,
+          "xTickLabelSpacing": 0,
           "performance.showPoints": "auto"
         },
         "fieldConfig": {
@@ -960,6 +968,7 @@
           "lineWidth": 1,
           "fillOpacity": 0,
           "pointSize": 1,
+          "xTickLabelSpacing": 0,
           "performance.showPoints": "always"
         },
         "fieldConfig": {
@@ -980,6 +989,7 @@
           "lineWidth": 2,
           "fillOpacity": 50,
           "pointSize": 1,
+          "xTickLabelSpacing": 0,
           "performance.showPoints": "always"
         },
         "fieldConfig": {
@@ -1000,6 +1010,7 @@
           "lineWidth": 2,
           "fillOpacity": 50,
           "pointSize": 1,
+          "xTickLabelSpacing": 0,
           "performance.showPoints": "always"
         },
         "fieldConfig": {
@@ -1801,6 +1812,7 @@
           "barFillOpacity": 68,
           "lineWidth": 1,
           "fillOpacity": 0,
+          "xTickLabelSpacing": 0,
           "performance.showPoints": "auto"
         },
         "fieldConfig": {
