@@ -23,10 +23,13 @@ import {
 import { seriesTypePath } from 'editor/constants';
 import { cartesianChartModule } from 'lib/echarts/charts/cartesian';
 import { type ChartContext } from 'lib/echarts/charts/types';
-import { type EChartsType, init } from 'test/echarts';
+import { type EChartsType, init } from 'lib/echarts/echarts';
+import { registerTestFamily } from 'test/registerTestFamily';
 import { buildPanelChartOption } from 'lib/echarts/options/panelOption';
 import { type PanelOptions } from 'types';
 import { FOCUS_PROXIMITY_PX, findHoveredPoint, nearestIndex, type SeriesPoints } from './proximity';
+
+registerTestFamily('cartesian');
 
 const FROM = 1783137094497;
 const TO = 1783147894497;

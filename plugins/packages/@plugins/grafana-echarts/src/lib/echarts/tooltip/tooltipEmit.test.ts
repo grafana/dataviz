@@ -19,12 +19,18 @@ import { seriesTypePath } from 'editor/constants';
 import { type SeriesType } from 'editor/types';
 import { type ChartContext } from 'lib/echarts/charts/types';
 
-import { type EChartsType, init } from 'test/echarts';
+import { type EChartsType, init } from 'lib/echarts/echarts';
+import { registerTestFamily } from 'test/registerTestFamily';
 import { type TooltipModel } from 'lib/echarts/tooltip/types';
 import { type PanelOptions } from 'types';
 import { buildPanelChartOption } from 'lib/echarts/options/panelOption';
 
 import { GRAPH_EDGES_WIDE, GRAPH_NODES_WIDE } from 'lib/echarts/relations/converters/contract';
+
+registerTestFamily('cartesian');
+registerTestFamily('multivariate');
+registerTestFamily('part-to-whole');
+registerTestFamily('relations');
 const timeRange: TimeRange = {
   from: dateTime(1783137094497),
   to: dateTime(1783147894497),
