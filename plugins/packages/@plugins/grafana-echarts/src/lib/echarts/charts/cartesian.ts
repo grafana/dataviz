@@ -111,6 +111,9 @@ import {
 } from './types';
 import { buildHistogramChartOption, buildHistogramLegendItems, getHistogramDataIssue } from './histogram';
 
+// The default emphasis only makes the color a little lighter, which you cannot see on a line with no points. `bolder`
+// adds 1 px. ECharts has one emphasis state, so the line of the tooltip point gets it too.
+// https://echarts.apache.org/en/option.html#series-line.emphasis.lineStyle.width
 const BOLDER_LINE: LineSeriesOption['emphasis'] = { lineStyle: { width: 'bolder' } };
 
 function withLineEmphasis<T extends { type?: string }>(series: T, emphasis: LineSeriesOption['emphasis']): T {
@@ -712,6 +715,7 @@ function attachThresholdMarks<T extends object>(
   return result;
 }
 
+// `useSeriesHover` asks for the target of a label at each move on a mark, so each context makes its labels one time.
 const drawnLegendLabels = new WeakMap<ChartContext, Set<string>>();
 
 function getDrawnLegendLabels(ctx: ChartContext): Set<string> {
@@ -907,6 +911,7 @@ export const cartesianChartModule: ChartModule = {
     throw new Error(`Invalid series type: ${ctx.seriesType}`);
   },
 
+  /** The series with the name of the legend row. A series that the legend hides gives none. */
   getLegendHighlightTargets(ctx, label) {
     return getDrawnLegendLabels(ctx).has(label) ? [{ seriesName: label }] : [];
   },

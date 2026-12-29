@@ -12,6 +12,12 @@ interface Options {
   pinned: boolean;
 }
 
+/**
+ * Publishes the series of the mark under the pointer, so the other panels can emphasise it (see
+ * `createSeriesHoverPublisher`). It uses the mouse events of ECharts and not `highlight`, because the tooltip and the
+ * hover of another panel dispatch `highlight` too.
+ * https://echarts.apache.org/en/api.html#events.Mouse%20events
+ */
 export function useSeriesHover(
   chart: EChartsType | null,
   containerRef: RefObject<HTMLElement | null>,
@@ -23,6 +29,8 @@ export function useSeriesHover(
     latest.current = { chartModule, chartContext, pinned, sync };
   });
 
+  // A pinned tooltip publishes nothing, so the other panels keep its series, as they keep its time (`useCursorSync`).
+  // The dismiss publishes the series that is under the pointer then.
   const settleRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     settleRef.current?.();
@@ -45,6 +53,8 @@ export function useSeriesHover(
         publish(hovered);
       }
     };
+    // One pointer event can call this more than one time. The microtask runs after all handlers of the event, so only
+    // the last label is published.
     const hover = (label: string | null) => {
       if (touching) {
         return;
@@ -56,6 +66,7 @@ export function useSeriesHover(
       }
     };
 
+    // An annotation marker or an outlier has no legend row, so it names no series.
     const onMark = ({ componentType, seriesName }: ECElementEvent) => {
       const { chartModule, chartContext } = latest.current;
       const isLegendSeries =
@@ -65,6 +76,8 @@ export function useSeriesHover(
       hover(isLegendSeries ? seriesName : null);
     };
     const onLeave = () => hover(null);
+    // A touch names no series, because it has no leave that ends it. `useTouchGestures` dispatches a mousemove in its
+    // own `touchend` listener, so the flag ends in a timer, after all listeners.
     const onTouchStart = () => {
       touching = true;
     };
@@ -75,6 +88,10 @@ export function useSeriesHover(
     };
 
     settleRef.current = settle;
+    // Each move starts at "no series": ZRender calls this handler first, and then ECharts sends the event of the mark.
+    // If ECharts removes the mark under the pointer, there is no `mouseout`, and the series would stay hovered.
+    // https://echarts.apache.org/en/api.html#echartsInstance.getZr
+    // https://github.com/ecomfe/zrender/blob/master/src/Handler.ts
     zr.on('mousemove', onLeave);
     zr.on('globalout', onLeave);
     chart.on('mouseout', onLeave);

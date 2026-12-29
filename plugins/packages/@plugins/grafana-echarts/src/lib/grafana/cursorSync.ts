@@ -45,6 +45,10 @@ function plotUnderPointer(): Element | undefined {
   return [...document.getElementsByClassName('u-over')].find((plot) => plot.matches(':hover'));
 }
 
+/**
+ * A clear with a `dataId` ends the hover of a series (see `seriesHover.ts`). The time stays, because the pointer can
+ * still be on the plot.
+ */
 export function isSeriesClear(event: BusEvent): boolean {
   const payload: unknown = event.payload;
   return payload != null && typeof payload === 'object' && 'dataId' in payload && payload.dataId != null;

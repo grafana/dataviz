@@ -7,6 +7,8 @@ import { revealEdgeLabelsForLegend } from 'lib/echarts/relations/edgeLabels/reve
 import { subscribeToSeriesHover } from 'lib/grafana/seriesHover';
 import { type RefObject, useCallback, useEffect, useRef } from 'react';
 
+// A target with a series name gets no index, because ECharts uses the index first.
+// https://echarts.apache.org/en/api.html#action.highlight
 const toQuery = (target: LegendHighlightTarget) => ('seriesName' in target ? target : { seriesIndex: 0, ...target });
 
 /**

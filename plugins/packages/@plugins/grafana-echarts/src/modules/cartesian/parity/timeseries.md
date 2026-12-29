@@ -223,12 +223,13 @@ byValue + bySeries).
     its tooltip opens (`TooltipPlugin2`). See [grafana/grafana#140776](https://github.com/grafana/grafana/issues/140776).
 - ECharts-only: **the hovered series in the other panels**. With Shared crosshair or Shared tooltip, a hover on a mark
   publishes a `DataHoverEvent` with `dataId` set to the legend label of its series, and a `DataHoverClearEvent` with the
-  same `dataId` when the pointer leaves the mark. A cartesian panel emphasises its series with that name, and a
-  relations panel its node. The hover has no time, so core panels ignore it. The clear has the tag `uplot`: without the
-  tag, core Time series removes the shared crosshair while the pointer is still on the plot. While a click pins the
-  tooltip, the other panels keep its series. A hover on a legend row of the panel emphasises its series with each
-  setting. A legend row of another panel does it only with a shared setting. Core Time series emphasises nothing on a
-  legend hover. Tests: [integration](../../../lib/components/series-hover.integration.test.tsx). Dashboard:
+  same `dataId` when the pointer leaves the mark. A cartesian panel emphasises its series with that name, a relations
+  panel its node, and a radar or parallel panel its rows. The hover has no time, so core panels ignore it. The clear has
+  the tag `uplot`: without the tag, core Time series removes the shared crosshair while the pointer is still on the
+  plot. While a click pins the tooltip, the other panels keep its series. A hover on a legend row of the panel
+  emphasises its series with each setting. A legend row of another panel does it only with a shared setting. Core Time
+  series emphasises nothing on a legend hover. Tests:
+  [integration](../../../lib/components/series-hover.integration.test.tsx). Dashboard:
   `provisioning/dashboards/series-hover.json`. Notes:
   - The match is by display name. A touch publishes no series, because it has no leave.
   - A line has 1 px more width in the emphasis state, also for a hover on the panel itself: the wide line is the line of

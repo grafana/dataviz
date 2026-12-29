@@ -306,6 +306,7 @@ export function useEChartsTooltip(
 
   // New data invalidates the cached indices — the same `dataIndex` now points at
   // a different point, so the dedupe above must not suppress the next dispatch.
+  // The last hit stays, so the next dispatch also ends the emphasis of its line.
   const isStaleHitRef = useRef(false);
   useEffect(() => {
     isStaleHitRef.current = true;
@@ -590,6 +591,8 @@ export function useEChartsTooltip(
       revealEdgeLabelsFor(zr, latestRef.current.pinned ? latestRef.current.pinnedItem : hoveredRef.current);
       const { pinned, pinnedItem } = latestRef.current;
       const hovered = hoveredRef.current;
+      // ECharts ends the emphasis of a line when the cursor leaves the stroke, but the tooltip still shows the nearest
+      // point of the line. A point under the cursor wins over it.
       const isOnOtherPoint = hovered?.dataIndex != null && !isSameTarget(hovered, lastHitRef.current);
       const focused = isOnOtherPoint ? null : lastHitRef.current;
       if (!pinned && focused == null) {
@@ -952,6 +955,11 @@ export function useEChartsTooltip(
       pinWith(null);
     };
 
+    /**
+     * A series hover of another panel or of a legend row ended (`useLegendHighlight`). That also ends the emphasis of
+     * the pinned point in the series, so give it back.
+     * https://echarts.apache.org/en/api.html#events.downplay
+     */
     const onSeriesDownplay = (event: unknown) => {
       if (latestRef.current.pinned && event != null && typeof event === 'object' && 'seriesName' in event) {
         scheduleSettle();

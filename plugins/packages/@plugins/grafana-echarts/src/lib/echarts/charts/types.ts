@@ -372,6 +372,7 @@ export type LegendHighlightTarget =
       /** Rows within that table. Batched, since ECharts accepts an array. */
       dataIndex: number[];
     }
+  /** All marks of the series, for a chart with one series for each legend row. */
   | { seriesName: string };
 
 /**
@@ -503,7 +504,8 @@ export interface ChartModule {
   /**
    * Chart items to emphasise while the legend row labelled `label` is hovered —
    * see {@link LegendHighlightTarget}. Optional; families that omit it get no
-   * legend hover emphasis. Relations and multivariate implement it.
+   * legend hover emphasis. Relations, multivariate and cartesian implement it.
+   * A cartesian mark publishes its series only when this gives a target (`useSeriesHover`).
    */
   getLegendHighlightTargets?(ctx: ChartContext, label: string): LegendHighlightTarget[];
 

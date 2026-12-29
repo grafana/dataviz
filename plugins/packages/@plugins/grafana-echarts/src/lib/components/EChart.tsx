@@ -326,6 +326,7 @@ export const EChart: React.FC<Props> = ({
     width: plotWidth,
     height: plotHeight,
   });
+  // Only a cartesian chart publishes the hovered series. Relations and multivariate only react (`useLegendHighlight`).
   useSeriesHover(!isPreview && chartContext.family === 'cartesian' ? chart : null, panelDOMRef, {
     chartModule,
     chartContext,
