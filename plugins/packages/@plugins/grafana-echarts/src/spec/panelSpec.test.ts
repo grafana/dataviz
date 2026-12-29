@@ -6,6 +6,7 @@ import { basename, join } from 'path';
 import { PanelPlugin } from '@grafana/data';
 // https://ajv.js.org/json-schema.html#draft-2020-12
 import Ajv2020 from 'ajv/dist/2020';
+import { CARTESIAN_PRESETS } from 'modules/cartesian/presets';
 import { MULTIVARIATE_PRESETS } from 'modules/multivariate/presets';
 import { RELATIONS_PRESETS } from 'modules/relations/presets';
 import { STAT_PRESETS } from 'modules/stat/presets';
@@ -114,6 +115,7 @@ describe.each(PANELS)('the spec of $manifest.id', ({ plugin, manifest: { id } })
 });
 
 it.each([
+  ...CARTESIAN_PRESETS.map((preset) => ({ id: 'grafana-echartscartesian-panel', preset })),
   ...STAT_PRESETS.map((preset) => ({ id: STAT, preset })),
   ...RELATIONS_PRESETS.map((preset) => ({ id: 'grafana-relations-panel', preset })),
   ...MULTIVARIATE_PRESETS.map((preset) => ({ id: 'grafana-echartsmultivariate-panel', preset })),

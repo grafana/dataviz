@@ -15,6 +15,7 @@ import {
 import { FieldColorModeId, SpecialValueMatch } from '@grafana/schema-core';
 import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
 import { PATHS_HIDDEN_IN_HISTOGRAM } from 'lib/grafana/editor/cartesian/histogram';
+import { CARTESIAN_PRESETS } from 'modules/cartesian/presets';
 import { MULTIVARIATE_PRESETS } from 'modules/multivariate/presets';
 import { RELATIONS_PRESETS } from 'modules/relations/presets';
 import { STAT_PRESETS } from 'modules/stat/presets';
@@ -55,6 +56,7 @@ export interface ChartOptionLists {
  * preset of the panel.
  */
 const PRESETS: Record<string, Array<VisualizationSuggestion<Record<string, unknown>>>> = {
+  'grafana-echartscartesian-panel': CARTESIAN_PRESETS,
   'grafana-echartsstat-panel': STAT_PRESETS,
   'grafana-relations-panel': RELATIONS_PRESETS,
   'grafana-echartsmultivariate-panel': MULTIVARIATE_PRESETS,
@@ -505,7 +507,10 @@ function chartPresets(row: (typeof chartTypes.charts)[number], lists: ChartOptio
       .map(({ name = '', description = '', options = {}, fieldConfig }): ChartPreset => {
         // shortcut: the name comes from the display name, so a new display name is a new preset name. Give each
         // preset a fixed id when Grafana translates the display names.
-        const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const id = name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
         const at = `PRESETS.${row.panel} ${name}`;
         if (id === '' || names.has(id) || description === '') {
           problems.push(`${at}: a preset needs a description and a name that no other preset of the chart has`);

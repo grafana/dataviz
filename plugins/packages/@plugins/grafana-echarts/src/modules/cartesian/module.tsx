@@ -50,6 +50,7 @@ import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
 import { addPerformanceOptions } from 'lib/grafana/editor/common/performance-options';
 import { type PanelOptions } from 'types';
+import { cartesianPresetsSupplier } from './presets';
 import { cartesianSuggestionsSupplier } from './suggestions';
 import { cartesianPanelChangeHandler } from './panelChange';
 
@@ -309,6 +310,8 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
   // Advertise fitness for the current data shape (opts in via
   // `"suggestions": true` in plugin.json).
   .setSuggestionsSupplier(cartesianSuggestionsSupplier)
+  // The presets of core Time series and core Bar chart, in the panel editor (`presets.ts`).
+  .setPresetsSupplier(cartesianPresetsSupplier)
   // Receive the dashboard annotations in `data.annotations`. Without this, a Scenes dashboard
   // removes them before the panel renders (`VizPanel` reads `plugin.dataSupport`).
   // https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/panel/PanelPlugin.ts

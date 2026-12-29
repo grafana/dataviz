@@ -58,6 +58,17 @@ The rendered tests of each option are in
 | Axis: scale, centered zero, soft limits | log axis, symlog positions on a value axis, symmetric range, `min`/`max` functions    | Supported     |
 | Hide in area                            | `custom.hideFrom`: `viz`, `legend` and `tooltip` each hide the series from that area  | Supported     |
 
+## Presets
+
+Data with a string field and no time field gets the core Bar chart preset Palette classic, and with two or more number
+fields also Palette classic stacked ([presets.ts](../presets.ts)). Data with a time field gets the
+[Time series presets](./timeseries.md#presets). The differences from core are:
+
+- Fixed purple hue and Viridis hue are left out: they set a gradient, and a bar series draws none.
+- `barRadius` is 2 px. Core sets 0.05 of the bar width.
+- The presets do not set the bar width, because `barWidth` is a percent of the category and not of the slot in the group.
+- The presets do not set the X axis field. Core sets a field named `time`.
+
 ## Standard (field-config) options
 
 Both keep the full standard field-config set. Thresholds and colored value
