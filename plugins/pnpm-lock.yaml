@@ -446,7 +446,7 @@ importers:
         version: 0.2.7(@swc/core@1.16.32(@swc/helpers@0.5.24))(webpack-cli@7.3.4)(webpack@5.109.2)
       terser-webpack-plugin:
         specifier: 5.6.1
-        version: 5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)(webpack@5.109.2)
+        version: 5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(esbuild@0.27.7)(postcss@8.5.26)(webpack-cli@7.3.4)(webpack@5.109.2)
       ts-node:
         specifier: 10.9.2
         version: 10.9.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(@types/node@24.19.4)(typescript@5.9.3)
@@ -455,7 +455,7 @@ importers:
         version: 5.9.3
       webpack:
         specifier: 5.109.2
-        version: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
+        version: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(esbuild@0.27.7)(postcss@8.5.26)(webpack-cli@7.3.4)
       webpack-cli:
         specifier: 7.3.4
         version: 7.3.4(js-yaml@4.3.1)(json5@2.2.3)(webpack-bundle-analyzer@5.4.3)(webpack@5.109.2)
@@ -596,8 +596,8 @@ importers:
         specifier: 8.77.0
         version: 8.77.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
       ajv:
-        specifier: 8.20.0
-        version: 8.20.0
+        specifier: 8.21.0
+        version: 8.21.0
       copy-webpack-plugin:
         specifier: 14.0.0
         version: 14.0.0(webpack@5.108.4)
@@ -786,7 +786,7 @@ importers:
         version: 5.9.3
       webpack:
         specifier: 5.109.2
-        version: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@5.1.4)
+        version: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(esbuild@0.27.7)(postcss@8.5.26)(webpack-cli@5.1.4)
       webpack-cli:
         specifier: 5.1.4
         version: 5.1.4(webpack-bundle-analyzer@5.4.3)(webpack@5.109.2)
@@ -3848,8 +3848,8 @@ packages:
   ajv@6.15.0:
     resolution: {integrity: sha512-fgFx7Hfoq60ytK2c7DhnF8jIvzYgOMxfugjLOSMHjLIPgenqa7S7oaagATUq99mV6IYvN2tRmC0wnTYX6iPbMw==}
 
-  ajv@8.20.0:
-    resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
+  ajv@8.21.0:
+    resolution: {integrity: sha512-Eyl0v5TPG03C86vR1zCZ0FWzVkgnLBKhjRcw9UgatB4nKgQtjdyJkfz2ZZtELcr8Mi/8hYgaHs8dDN5vRkwgTA==}
 
   ansi-escapes@4.3.2:
     resolution: {integrity: sha512-gKXj5ALrKWQLsYG9jlTRmR/xKluxHV+Z9QEwNIgCfM1/uwPMCuzVVnh5mwTd+OuBZcwSIMbqssNWRm1lE51QaQ==}
@@ -4897,6 +4897,9 @@ packages:
 
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
+
+  fast-deep-equal@3.1.5:
+    resolution: {integrity: sha512-FtbypQDYF6ec2oKHa0VSv9i/6OLyorn5YhL0q72e4VVu8Inec6UaCbRBhvEVluXXr6JO3Y/612ajh9VnS1N2wQ==}
 
   fast-equals@5.4.8:
     resolution: {integrity: sha512-aQ2OHUgvlAydFy2mKLcUMWZNcFo4zUTBv2s+76hzCGfcYH0s+ZKEDUWTe21eEYBLlxbJBm8QOP77LV0YqZdNsg==}
@@ -11156,7 +11159,7 @@ snapshots:
   '@stylistic/eslint-plugin@5.10.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))':
     dependencies:
       '@eslint-community/eslint-utils': 4.10.1(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))
-      '@typescript-eslint/types': 8.75.0
+      '@typescript-eslint/types': 8.77.0
       eslint: 9.39.5(jiti@2.7.0)(supports-color@8.1.1)
       eslint-visitor-keys: 4.2.1
       espree: 10.4.0
@@ -12040,15 +12043,15 @@ snapshots:
 
   ajv-formats@2.1.1:
     dependencies:
-      ajv: 8.20.0
+      ajv: 8.21.0
 
   ajv-formats@3.0.1:
     dependencies:
-      ajv: 8.20.0
+      ajv: 8.21.0
 
-  ajv-keywords@5.1.0(ajv@8.20.0):
+  ajv-keywords@5.1.0(ajv@8.21.0):
     dependencies:
-      ajv: 8.20.0
+      ajv: 8.21.0
       fast-deep-equal: 3.1.3
 
   ajv@6.15.0:
@@ -12058,9 +12061,9 @@ snapshots:
       json-schema-traverse: 0.4.1
       uri-js: 4.4.1
 
-  ajv@8.20.0:
+  ajv@8.21.0:
     dependencies:
-      fast-deep-equal: 3.1.3
+      fast-deep-equal: 3.1.5
       fast-uri: 3.1.5
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
@@ -13414,6 +13417,8 @@ snapshots:
       jest-util: 30.5.1
 
   fast-deep-equal@3.1.3: {}
+
+  fast-deep-equal@3.1.5: {}
 
   fast-equals@5.4.8: {}
 
@@ -14856,32 +14861,6 @@ snapshots:
       esbuild: 0.27.7
       postcss: 8.5.26
 
-  minimizer-webpack-plugin@5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@5.1.4)(webpack@5.109.2):
-    dependencies:
-      '@jridgewell/trace-mapping': 0.3.31
-      jest-worker: 27.5.1
-      schema-utils: 4.3.3
-      terser: 5.50.0
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@5.1.4)
-    optionalDependencies:
-      '@swc/core': 1.16.32(@swc/helpers@0.5.24)
-      postcss: 8.5.26
-    transitivePeerDependencies:
-      - webpack-cli
-
-  minimizer-webpack-plugin@5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)(webpack@5.109.2):
-    dependencies:
-      '@jridgewell/trace-mapping': 0.3.31
-      jest-worker: 27.5.1
-      schema-utils: 4.3.3
-      terser: 5.50.0
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
-    optionalDependencies:
-      '@swc/core': 1.16.32(@swc/helpers@0.5.24)
-      postcss: 8.5.26
-    transitivePeerDependencies:
-      - webpack-cli
-
   minipass@7.1.3: {}
 
   minizlib@3.1.0:
@@ -16212,16 +16191,16 @@ snapshots:
   schema-utils@4.3.3:
     dependencies:
       '@types/json-schema': 7.0.15
-      ajv: 8.20.0
+      ajv: 8.21.0
       ajv-formats: 2.1.1
-      ajv-keywords: 5.1.0(ajv@8.20.0)
+      ajv-keywords: 5.1.0(ajv@8.21.0)
 
   schema-utils@4.8.5(webpack-cli@7.3.4)(webpack@5.109.2):
     dependencies:
       '@types/json-schema': 7.0.15
-      ajv: 8.20.0
+      ajv: 8.21.0
       ajv-formats: 3.0.1
-      ajv-keywords: 5.1.0(ajv@8.20.0)
+      ajv-keywords: 5.1.0(ajv@8.21.0)
     optionalDependencies:
       webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(esbuild@0.27.7)(postcss@8.5.26)(webpack-cli@7.3.4)
     transitivePeerDependencies:
@@ -16230,9 +16209,9 @@ snapshots:
   schema-utils@4.8.5(webpack@5.108.4):
     dependencies:
       '@types/json-schema': 7.0.15
-      ajv: 8.20.0
+      ajv: 8.21.0
       ajv-formats: 3.0.1
-      ajv-keywords: 5.1.0(ajv@8.20.0)
+      ajv-keywords: 5.1.0(ajv@8.21.0)
     optionalDependencies:
       webpack: 5.108.4(@swc/core@1.16.32(@swc/helpers@0.5.24))(esbuild@0.27.7)(postcss@8.5.26)(webpack-cli@6.0.1)
 
@@ -16758,6 +16737,20 @@ snapshots:
       minizlib: 3.1.0
       yallist: 5.0.0
 
+  terser-webpack-plugin@5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(esbuild@0.27.7)(postcss@8.5.26)(webpack-cli@7.3.4)(webpack@5.109.2):
+    dependencies:
+      '@jridgewell/trace-mapping': 0.3.31
+      jest-worker: 27.5.1
+      schema-utils: 4.3.3
+      terser: 5.50.0
+      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(esbuild@0.27.7)(postcss@8.5.26)(webpack-cli@7.3.4)
+    optionalDependencies:
+      '@swc/core': 1.16.32(@swc/helpers@0.5.24)
+      esbuild: 0.27.7
+      postcss: 8.5.26
+    transitivePeerDependencies:
+      - webpack-cli
+
   terser-webpack-plugin@5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(esbuild@0.27.7)(postcss@8.5.26)(webpack@5.104.1):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
@@ -16781,19 +16774,6 @@ snapshots:
       '@swc/core': 1.16.32(@swc/helpers@0.5.24)
       esbuild: 0.27.7
       postcss: 8.5.26
-
-  terser-webpack-plugin@5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)(webpack@5.109.2):
-    dependencies:
-      '@jridgewell/trace-mapping': 0.3.31
-      jest-worker: 27.5.1
-      schema-utils: 4.3.3
-      terser: 5.50.0
-      webpack: 5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)
-    optionalDependencies:
-      '@swc/core': 1.16.32(@swc/helpers@0.5.24)
-      postcss: 8.5.26
-    transitivePeerDependencies:
-      - webpack-cli
 
   terser@5.50.0:
     dependencies:
@@ -17396,82 +17376,6 @@ snapshots:
       graceful-fs: 4.2.11
       mime-db: 1.54.0
       minimizer-webpack-plugin: 5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(esbuild@0.27.7)(postcss@8.5.26)(webpack-cli@7.3.4)(webpack@5.109.2)
-      neo-async: 2.6.2
-      schema-utils: 4.3.3
-      tapable: 2.3.3
-      watchpack: 2.5.2
-      webpack-sources: 3.5.1
-    optionalDependencies:
-      webpack-cli: 7.3.4(js-yaml@4.3.1)(json5@2.2.3)(webpack-bundle-analyzer@5.4.3)(webpack@5.109.2)
-    transitivePeerDependencies:
-      - '@minify-html/node'
-      - '@swc/core'
-      - '@swc/css'
-      - '@swc/html'
-      - clean-css
-      - cssnano
-      - csso
-      - esbuild
-      - html-minifier-terser
-      - lightningcss
-      - postcss
-      - uglify-js
-
-  webpack@5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@5.1.4):
-    dependencies:
-      '@types/estree': 1.0.9
-      '@types/json-schema': 7.0.15
-      '@webassemblyjs/ast': 1.14.1
-      '@webassemblyjs/wasm-edit': 1.14.1
-      '@webassemblyjs/wasm-parser': 1.14.1
-      acorn: 8.18.0
-      browserslist: 4.28.8
-      chrome-trace-event: 1.0.4
-      enhanced-resolve: 5.24.5
-      es-module-lexer: 2.3.1
-      eslint-scope: 5.1.1
-      events: 3.3.0
-      graceful-fs: 4.2.11
-      mime-db: 1.54.0
-      minimizer-webpack-plugin: 5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@5.1.4)(webpack@5.109.2)
-      neo-async: 2.6.2
-      schema-utils: 4.3.3
-      tapable: 2.3.3
-      watchpack: 2.5.2
-      webpack-sources: 3.5.1
-    optionalDependencies:
-      webpack-cli: 5.1.4(webpack-bundle-analyzer@5.4.3)(webpack@5.109.2)
-    transitivePeerDependencies:
-      - '@minify-html/node'
-      - '@swc/core'
-      - '@swc/css'
-      - '@swc/html'
-      - clean-css
-      - cssnano
-      - csso
-      - esbuild
-      - html-minifier-terser
-      - lightningcss
-      - postcss
-      - uglify-js
-
-  webpack@5.109.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4):
-    dependencies:
-      '@types/estree': 1.0.9
-      '@types/json-schema': 7.0.15
-      '@webassemblyjs/ast': 1.14.1
-      '@webassemblyjs/wasm-edit': 1.14.1
-      '@webassemblyjs/wasm-parser': 1.14.1
-      acorn: 8.18.0
-      browserslist: 4.28.8
-      chrome-trace-event: 1.0.4
-      enhanced-resolve: 5.24.5
-      es-module-lexer: 2.3.1
-      eslint-scope: 5.1.1
-      events: 3.3.0
-      graceful-fs: 4.2.11
-      mime-db: 1.54.0
-      minimizer-webpack-plugin: 5.6.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(postcss@8.5.26)(webpack-cli@7.3.4)(webpack@5.109.2)
       neo-async: 2.6.2
       schema-utils: 4.3.3
       tapable: 2.3.3
