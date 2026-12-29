@@ -66,10 +66,10 @@ export function timeSeriesToEChartsOption(
     return null;
   }
   const cartesian = sources.filter((_, i) => refs[i].type !== 'heatmap');
-  const bandCount = getTimeBandCount(
-    cartesian.filter((source) => source.isBar).map((source) => source.xs),
-    timeRange.to.valueOf() - timeRange.from.valueOf()
-  );
+  const hasTimeField = framesHaveTimeField(frames);
+  const barXs = cartesian.filter((source) => source.isBar).map((source) => source.xs);
+  const axisXs = cartesian.map((source) => source.xs);
+  const bandCount = getBarBandCount(barXs, axisXs, timeRange.to.valueOf() - timeRange.from.valueOf(), hasTimeField);
   const resolved = resolveSeriesValues(
     cartesian,
     { horizontal: false, bandCount, plotLength: layout.plotLength, overlapBars: true },
@@ -77,7 +77,6 @@ export function timeSeriesToEChartsOption(
     theme
   );
 
-  const hasTimeField = framesHaveTimeField(frames);
   let cartesianIndex = 0;
   return refs.map(({ frame, field, timeField, type }, i) => {
     const { color } = sources[i];
@@ -333,10 +332,85 @@ export function getDrawnSeries(
 }
 
 /**
- * Bar bands on a time axis: ECharts sizes a time-axis bar from the smallest gap
- * between two points, so the axis span holds `span / gap` bands.
- * https://echarts.apache.org/en/option.html#series-bar.barWidth
+ * The bands on the x axis of a chart: the distance the axis shows divided by the smallest gap between two bars,
+ * plus one, because the axis adds about half a bar at each end. A time axis shows the dashboard range. A number
+ * x axis shows the X values of every series, and the bars are counted from the X values of every bar series at
+ * once, sorted, because the axis puts them all on one scale and a number X field arrives in any row order
+ * (issue #1175).
  */
+export function getBarBandCount(
+  barXs: Array<ArrayLike<unknown>>,
+  axisXs: Array<ArrayLike<unknown>>,
+  timeSpan: number,
+  hasTimeField: boolean
+): number {
+  if (hasTimeField) {
+    return getTimeBandCount(barXs, timeSpan);
+  }
+  const span = getNumberSpan(axisXs);
+  const { gap, count } = getBarGaps(barXs);
+  if (count === 0) {
+    return 0;
+  }
+  if (!(span > 0)) {
+    // One X value: the axis holds the bar and the room of a bar at each end.
+    return 1;
+  }
+  if (!Number.isFinite(gap) || gap <= 0) {
+    return 0;
+  }
+  return Math.round(span / gap) + 1;
+}
+
+/**
+ * The span of the X values of a number x axis: the largest value less the smallest, over every series, because
+ * the axis spans all of them. A null cell is skipped rather than read as zero.
+ */
+export function getNumberSpan(seriesXs: Array<ArrayLike<unknown>>): number {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const values of seriesXs) {
+    for (const value of Array.from(values)) {
+      if (value == null) {
+        continue;
+      }
+      const number = Number(value);
+      if (Number.isFinite(number)) {
+        min = Math.min(min, number);
+        max = Math.max(max, number);
+      }
+    }
+  }
+  return Number.isFinite(min) ? max - min : 0;
+}
+
+/** The smallest gap between two bars of a number x axis, over every bar series at once, and how many bar X
+ * values there are. ECharts puts the X values of all the bar series on one axis, so the gap between a bar of one
+ * series and a bar of another counts too. The X values arrive in any row order, so they are sorted first. */
+function getBarGaps(seriesXs: Array<ArrayLike<unknown>>): { gap: number; count: number } {
+  const values: number[] = [];
+  for (const series of seriesXs) {
+    for (const value of Array.from(series)) {
+      if (value == null) {
+        continue;
+      }
+      const number = Number(value);
+      if (Number.isFinite(number)) {
+        values.push(number);
+      }
+    }
+  }
+  values.sort((a, b) => a - b);
+  let gap = Infinity;
+  for (let i = 1; i < values.length; i++) {
+    const step = values[i] - values[i - 1];
+    if (step > 0 && step < gap) {
+      gap = step;
+    }
+  }
+  return { gap, count: values.length };
+}
+
 export function getTimeBandCount(times: Array<ArrayLike<unknown>>, span: number): number {
   let gap = Infinity;
   for (const values of times) {

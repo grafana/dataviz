@@ -12,6 +12,7 @@
         "seriesType": { "enum": ["treemap", "sunburst", "flamegraph"], "default": "treemap" },
         "hierarchyLevels": { "type": "array", "items": { "type": "string" }, "default": [] },
         "hierarchyLeafDepth": { "type": "integer", "minimum": 1, "maximum": 10, "default": 5 },
+        "flameGraphDirection": { "enum": ["rootAtTop", "rootAtBottom"], "default": "rootAtTop" },
         "sort": { "enum": ["desc", "asc", "none"], "default": "desc" },
         "displayLabels": {
           "anyOf": [

@@ -208,7 +208,7 @@ function buildTimeOption(
   // `calcBarWidthAndOffset` in echarts/lib/layout/barGrid.js.
   // https://echarts.apache.org/en/option.html#series-bar.barGap
   // shortcut: a bar override on a number x axis ignores "Bar alignment" and "Bar width factor", because the
-  // hidden axes have the time range. Give them the range of the X field when a user needs these bars.
+  // hidden axes have the time range. Only its value labels are sized from the X values (issue #1175).
   const alignmentAxes = numberX ? [] : getBarAlignmentAxes(timeCtx);
   const alignmentBar = (axis: number) => ({
     xAxisIndex: axis + 1,

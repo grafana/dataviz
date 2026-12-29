@@ -49,6 +49,7 @@ import {
   type CartesianShowValues,
   type CartesianValueLabelPosition,
   type EditorMode,
+  type FlameGraphDirection,
   type FlameGraphSymbolLabel,
   type FlameGraphTextAlign,
   type FunnelAlign,
@@ -765,6 +766,8 @@ export interface PanelOptions
    * and `sort` (see `getTreemapSeries`).
    */
   hierarchyLeafDepth?: number;
+
+  flameGraphDirection?: FlameGraphDirection;
 
   flameGraphSymbolLabel?: FlameGraphSymbolLabel;
 

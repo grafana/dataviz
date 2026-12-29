@@ -7,7 +7,7 @@ Covers the ECharts **Hierarchy** module ([module.tsx](./module.tsx)), which draw
 | --------------- | -------------- | --------------------------------------------------------------------------- |
 | **Treemap**     | `treemap`      | Nested rectangles. The area of a rectangle is the value of the node.        |
 | **Sunburst**    | `sunburst`     | Rings. The top level is the centre ring, and the angle of an arc its value. |
-| **Flame graph** | `custom`       | Rows, with the root at the top. The width of a frame is its value.          |
+| **Flame graph** | `custom`       | Rows, with the root at one edge. The width of a frame is its value.         |
 
 The variants read the same `HierarchyData`, so the "Chart type" option draws one data set in three ways.
 
@@ -20,6 +20,7 @@ Core has a **Flame graph** panel. The Flame graph chart type draws the same fram
 
 | Part               | Core Flame graph                                            | Flame graph chart type                                  |
 | ------------------ | ----------------------------------------------------------- | ------------------------------------------------------- |
+| Direction          | The root is at the top.                                     | The Direction option: root at top (default) or bottom.  |
 | Row height         | 22 px. The panel scrolls.                                   | The same. After a zoom, only the rows of its branch.    |
 | Frame under 0.5 px | Not drawn, with the frames below it.                        | The same.                                               |
 | Frame up to 10 px  | One muted color, no label.                                  | The same.                                               |
@@ -62,6 +63,7 @@ with a missing field or a level jump gives a data issue with the steps to correc
 | Chart type (`seriesType`)              | Yes      | Yes      | Yes         | `treemap` (default), `sunburst` or `flamegraph`.                                                                                                                                                                                                                |
 | Levels (`hierarchyLevels`)             | Yes      | Yes      | Yes         | Names of text fields or labels, top level first. Empty (default): each text field is a level. Does nothing for a flame graph frame.                                                                                                                             |
 | Levels shown (`hierarchyLeafDepth`)    | Yes      | **None** | **None**    | ECharts `leafDepth`, default 5. The treemap shows this number of levels. A click on a parent shows the levels below it. The editor hides it for the sunburst and the flame graph.                                                                               |
+| Direction (`flameGraphDirection`)      | **None** | **None** | Yes         | `rootAtTop` (default) as core, or `rootAtBottom` as the classic flame graph. A chart that is higher than the panel opens at the root. The editor shows it for the flame graph only.                                                                             |
 | Sort (`sort`)                          | Yes      | Yes      | **None**    | ECharts `sort`. Descending (default), Ascending, or None: the nodes keep the order of the data. The same path and values as the pie option.                                                                                                                     |
 | Labels (`displayLabels`)               | Yes      | Yes      | Yes         | ECharts `label.formatter`. Name (default), Value, Percent. The value has the unit of the field. The percent is the share of the total. No selection hides the labels. A treemap header always shows the name first. The same path and values as the pie option. |
 | Symbol label (`flameGraphSymbolLabel`) | **None** | **None** | Yes         | `full` (default) or `name`, as core. `name` removes the import path: `net/http.(*conn).serve` shows `http.(*conn).serve`. The tooltip, the color and the overrides use the full name. The editor shows it for the flame graph only.                             |
@@ -103,10 +105,10 @@ The other series options are not panel options. The Grafana color scheme owns th
   the data has the drilled-down node; when a refresh removes it, the chart shows the top level without a breadcrumb.
   The view root is view state only and is not saved.
 - **Sunburst.** No drill down (grafana/dataviz#727).
-- **Flame graph.** A click on a frame makes it as wide as the chart. The frames above it stay, and a click on one of them
-  zooms out to it. The chart then has only the rows of this branch, so a deeper branch next to it adds no empty rows.
-  Core Flame graph keeps the height of the full profile. The Reset zoom button shows all frames again. A click on the
-  focused frame pins its tooltip.
+- **Flame graph.** A click on a frame makes it as wide as the chart. The frames between it and the root stay, and a click
+  on one of them zooms out to it. The chart then has only the rows of this branch, so a deeper branch next to it adds no
+  empty rows. Core Flame graph keeps the height of the full profile. The Reset zoom button shows all frames again. A
+  click on the focused frame pins its tooltip.
 
 ## Standard (field-config) options
 
@@ -134,6 +136,7 @@ the treemap. A diff profile shows the change of each frame with each color schem
 - **Levels** for a flame graph frame.
 - **Display name** for a node that a text field or a label names.
 - **Levels shown** for the sunburst and the flame graph. They show all levels.
+- **Direction** for the treemap and the sunburst.
 - **Sort** for the flame graph. The frames keep the order of the data, which is the order of the call stack.
 - **Symbol label** and **Text align** when the Labels option has no Name.
 - **Color scheme** and a fixed color override by name for the flame graph of a diff profile. It shows the change of

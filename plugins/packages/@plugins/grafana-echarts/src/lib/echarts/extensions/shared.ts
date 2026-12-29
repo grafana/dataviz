@@ -10,6 +10,7 @@ export const defaultModules: EChartsModules = [
   TooltipComponent,
   LegendComponent,
   AxisPointerComponent,
+  // Without this feature, ECharts accepts series.labelLayout but ignores it.
   LabelLayout,
 ];
 export const defaultExtensions: readonly EChartsExtension[] = [registerEdgeLabels];

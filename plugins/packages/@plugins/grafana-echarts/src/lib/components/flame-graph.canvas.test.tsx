@@ -30,19 +30,30 @@ const profile = (rows: Array<[level: number, value: number, label: string]>, con
     ],
   });
 
+const smallProfile = profile([
+  [0, 100, 'total'],
+  [1, 60, 'render'],
+  [2, 40, 'draw'],
+  [1, 30, 'io'],
+]);
+const levels = 14;
+const deepProfile = profile(
+  Array.from({ length: levels }, (_, level) => [level, 1e6 * 0.3 ** level, `pkg/stack.(*Frame).call${level}`])
+);
+
 interface FlameGraphState {
   theme?: GrafanaTheme2;
   fieldConfig?: FieldConfigSource;
   beforeCapture?: (chart: EChartsType) => Promise<void>;
-  labelOptions?: Partial<PanelOptions>;
+  options?: Partial<PanelOptions>;
 }
 
 const renderFlameGraph = (
   frame: DataFrame,
-  { theme = darkTheme, fieldConfig, beforeCapture, labelOptions }: FlameGraphState = {}
+  { theme = darkTheme, fieldConfig, beforeCapture, options }: FlameGraphState = {}
 ) => {
-  const options = { zLevel: { series: SERIES_ZLEVEL }, animation: { enabled: false }, ...labelOptions };
-  const panel = getComponent([frame], 'flamegraph', options, undefined, undefined, 'hierarchy', fieldConfig);
+  const panelOptions = { zLevel: { series: SERIES_ZLEVEL }, animation: { enabled: false }, ...options };
+  const panel = getComponent([frame], 'flamegraph', panelOptions, undefined, undefined, 'hierarchy', fieldConfig);
   const { container } = render(<ThemeContext.Provider value={theme}>{panel}</ThemeContext.Provider>);
   return getSeriesCanvasEvents(container, beforeCapture);
 };
@@ -57,28 +68,27 @@ const nestedProfile = profile([
   [3, 1, 'flush'],
   [2, 20, 'write'],
 ]);
+const rootAtBottom: FlameGraphState = { options: { flameGraphDirection: 'rootAtBottom' } };
 const zoomIntoRender = (chart: EChartsType) => clickAt(chart, width / 2, 2.5 * 22);
 
 describe('flame graph canvas renders', () => {
   it('a small profile', async () => {
-    const { defaultEvents, seriesEvents } = await renderFlameGraph(
-      profile([
-        [0, 100, 'total'],
-        [1, 60, 'render'],
-        [2, 40, 'draw'],
-        [1, 30, 'io'],
-      ])
-    );
+    const { defaultEvents, seriesEvents } = await renderFlameGraph(smallProfile);
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
 
   it('a profile that is deeper than the panel', async () => {
-    const levels = 14;
-    const { defaultEvents, seriesEvents } = await renderFlameGraph(
-      profile(
-        Array.from({ length: levels }, (_, level) => [level, 1e6 * 0.3 ** level, `pkg/stack.(*Frame).call${level}`])
-      )
-    );
+    const { defaultEvents, seriesEvents } = await renderFlameGraph(deepProfile);
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height: levels * 22 });
+  });
+
+  it('a small profile with the root at the bottom', async () => {
+    const { defaultEvents, seriesEvents } = await renderFlameGraph(smallProfile, rootAtBottom);
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
+  it('a profile that is deeper than the panel with the root at the bottom', async () => {
+    const { defaultEvents, seriesEvents } = await renderFlameGraph(deepProfile, rootAtBottom);
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height: levels * 22 });
   });
 
@@ -164,7 +174,7 @@ describe('flame graph canvas renders', () => {
     ['Full', 'Right', { flameGraphSymbolLabel: 'full', flameGraphTextAlign: 'right' }],
     ['Name', 'Left', { flameGraphSymbolLabel: 'name', flameGraphTextAlign: 'left' }],
     ['Name', 'Right', { flameGraphSymbolLabel: 'name', flameGraphTextAlign: 'right' }],
-  ] as const)('long Go and Java symbols: Symbol label %s, Text align %s', async (_label, _align, labelOptions) => {
+  ] as const)('long Go and Java symbols: Symbol label %s, Text align %s', async (_label, _align, options) => {
     const { defaultEvents, seriesEvents } = await renderFlameGraph(
       profile([
         [0, 100, 'total'],
@@ -175,7 +185,7 @@ describe('flame graph canvas renders', () => {
         [2, 38, 'org/springframework/web/servlet/DispatcherServlet.doDispatch'],
         [3, 12, 'java/util/concurrent/locks/LockSupport.park'],
       ]),
-      { labelOptions }
+      { options }
     );
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });

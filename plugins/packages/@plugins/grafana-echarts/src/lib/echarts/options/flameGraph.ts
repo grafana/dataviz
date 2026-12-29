@@ -16,6 +16,7 @@ import { resolveContrastLabelColor } from 'lib/echarts/options/labels';
 import { type HierarchyTreeItem } from 'lib/echarts/tooltip/types';
 import { getSeriesColorOverride } from 'lib/grafana/fields/seriesConfig';
 import { getMeasureContext } from 'lib/grafana/fitFontSize';
+import { type PanelOptions } from 'types';
 
 const FLAME_GRAPH_SERIES_ID = 'flamegraph';
 // The sizes of core Flame graph in CSS px.
@@ -26,7 +27,7 @@ const MIN_FRAME_WIDTH = 0.5;
 const MUTED_FRAME_WIDTH = 10;
 const MIN_LABEL_WIDTH = 20;
 const LABEL_PADDING = 4;
-// The opacity of the frames above the frame that the user zoomed into.
+// The opacity of the ancestors of the frame that the user zoomed into.
 const ANCESTOR_OPACITY = 0.6;
 
 const TRUNCATE_RESERVE = 1;
@@ -56,6 +57,8 @@ interface Bar {
 type FrameColor = (node: HierarchyNode, index: number, depth: number) => string | undefined;
 
 const positive = (value: number | null | undefined) => (value != null && value > 0 ? value : 0);
+
+export const isRootAtBottom = (options: PanelOptions) => options.flameGraphDirection === 'rootAtBottom';
 
 /** The frames of `nodes` side by side from `start`, in the order of the data. A root in `hidden` is left out. */
 function placeFrames(nodes: HierarchyNode[] = [], start = 0, parentId = '', hidden?: Set<string>): FlameFrame[] {
@@ -216,7 +219,12 @@ function makeFrameLabel(label: ReturnType<typeof hierarchyLabel>, ctx: Hierarchy
 export function getFlameGraphSeries(
   data: HierarchyData,
   ctx: HierarchySeriesContext,
-  { width, height = Infinity, top = 0, viewRoot }: { width: number; height?: number; top?: number; viewRoot?: string }
+  {
+    width,
+    viewRoot,
+    height = getFlameGraphViewport(data, ctx.hiddenRoots, viewRoot).minHeight,
+    top = 0,
+  }: { width: number; height?: number; top?: number; viewRoot?: string }
 ): CustomSeriesOption {
   const { theme } = ctx;
   const view = resolveView(data, ctx.hiddenRoots, viewRoot);
@@ -228,6 +236,8 @@ export function getFlameGraphSeries(
   const frameLabel = makeFrameLabel(label, ctx, font);
   const firstDepth = Math.floor(top / ROW_HEIGHT);
   const maxDepth = Math.ceil((top + height) / ROW_HEIGHT);
+  const barHeight = ROW_HEIGHT - FRAME_GAP;
+  const rootAtBottom = isRootAtBottom(ctx.options);
   const items: HierarchyTreeItem[] = [];
   const bars: Bar[] = [];
 
@@ -252,7 +262,7 @@ export function getFlameGraphSeries(
         stack.push({ frame: children[child], depth: depth + 1, parentColor: color, parentValue: value });
       }
     }
-    // A frame above the plot is not an item, but its children can be.
+    // A frame between the root and the plot is not an item, but its children can be.
     if (depth < firstDepth) {
       continue;
     }
@@ -261,8 +271,10 @@ export function getFlameGraphSeries(
     const fill = muted ? mutedColor : color;
     const isViewRoot = id === view.focused?.id;
     const hasLabel = label?.show !== false && visibleWidth - gap >= MIN_LABEL_WIDTH;
+    const fromRoot = depth * ROW_HEIGHT - top;
+    const y = rootAtBottom ? height - fromRoot - barHeight : fromRoot;
     bars.push({
-      shape: { x: x + gap / 2, y: depth * ROW_HEIGHT - top, width: visibleWidth - gap, height: ROW_HEIGHT - FRAME_GAP },
+      shape: { x: x + gap / 2, y, width: visibleWidth - gap, height: barHeight },
       fill,
       opacity: !isViewRoot && view.focused?.id.startsWith(id) ? ANCESTOR_OPACITY : 1,
       ...(hasLabel && frameLabel(name, value, visibleWidth - gap)),

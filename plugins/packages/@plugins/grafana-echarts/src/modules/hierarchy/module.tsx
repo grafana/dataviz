@@ -2,8 +2,10 @@ import { PanelPlugin, type SelectFieldConfigSettings } from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 import { commonOptionsBuilder } from '@grafana/ui';
 import {
+  FLAME_GRAPH_DIRECTION_DEFAULT,
   FLAME_GRAPH_SYMBOL_LABEL_DEFAULT,
   FLAME_GRAPH_TEXT_ALIGN_DEFAULT,
+  flameGraphDirectionOptions,
   flameGraphSymbolLabelOptions,
   flameGraphTextAlignOptions,
   HIERARCHY_LEAF_DEPTH_DEFAULT,
@@ -86,6 +88,16 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
       defaultValue: HIERARCHY_LEAF_DEPTH_DEFAULT,
       settings: { integer: true, min: 1, max: 10 },
       showIf: (options) => options.seriesType !== 'sunburst' && options.seriesType !== 'flamegraph',
+    });
+
+    builder.addRadio({
+      path: 'flameGraphDirection',
+      name: 'Direction',
+      description: 'Root at top: as core Flame graph. Root at bottom: the classic flame graph.',
+      category: ['Hierarchy'],
+      defaultValue: FLAME_GRAPH_DIRECTION_DEFAULT,
+      settings: { options: flameGraphDirectionOptions },
+      showIf: (options) => options.seriesType === 'flamegraph',
     });
 
     // The same paths, values and defaults as the pie options: one option shape for Sort and Labels in the plugin.
