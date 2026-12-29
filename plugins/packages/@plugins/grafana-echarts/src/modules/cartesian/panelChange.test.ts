@@ -118,9 +118,92 @@ describe('cartesianPanelChangeHandler', () => {
     });
   });
 
+  // Each core Bar chart option at a value that is not the core default.
+  it('maps each core Bar chart option and field setting to the cartesian bar series', () => {
+    const target = panel();
+    const same = {
+      xField: 'Region',
+      orientation: 'horizontal',
+      xTickLabelMaxLength: 10,
+      xTickLabelSpacing: 200,
+      stacking: 'percent',
+      groupWidth: 0.5,
+      fullHighlight: true,
+      colorByField: 'Score',
+      tooltip: { mode: 'multi', sort: 'desc', hideZeros: true },
+      legend: { displayMode: 'table', placement: 'right', showLegend: true, calcs: ['max'] },
+      text: { valueSize: 20 },
+    };
+    const custom = {
+      axisPlacement: 'right',
+      axisLabel: 'Sales',
+      axisSoftMax: 100,
+      scaleDistribution: { type: 'log', log: 10 },
+      hideFrom: { viz: false, legend: true, tooltip: false },
+      thresholdsStyle: { mode: 'line' },
+    };
+    const matcher = { id: 'byName', options: 'b' };
+    const options = cartesianPanelChangeHandler(
+      target,
+      'barchart',
+      { ...same, showValue: 'always', xTickLabelRotation: -45, barWidth: 0.5, barRadius: 0.25 },
+      {
+        defaults: { unit: 'short', custom: { ...custom, lineWidth: 3, fillOpacity: 40 } },
+        overrides: [
+          {
+            matcher,
+            properties: [
+              { id: 'custom.fillOpacity', value: 10 },
+              { id: 'custom.transform', value: 'negative-Y' },
+              { id: 'custom.thresholdsStyle', value: { mode: 'area' } },
+            ],
+          },
+        ],
+      }
+    );
+    // `barWidth` and `barRadius` have another unit in core, so they are not here.
+    expect(options).toEqual({
+      keep: true,
+      ...same,
+      seriesType: 'bar',
+      showValues: 'always',
+      xTickRotate: 45,
+      lineWidth: 3,
+      barFillOpacity: 40,
+      barsIncludeZero: true,
+    });
+    expect(takeChangedFieldConfig(target.fieldConfig)).toBe(true);
+    expect(target.fieldConfig).toEqual({
+      defaults: { unit: 'short', custom },
+      overrides: [
+        {
+          matcher,
+          properties: [
+            { id: 'custom.fillOpacity', value: 10 },
+            { id: 'custom.transform', value: 'negative-Y' },
+            { id: 'custom.thresholdsStyle.mode', value: 'area' },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('gives the core Bar chart default to each missing setting, over the value that Grafana cached', () => {
+    const target = panel();
+    target.options = { barsIncludeZero: false, barFillOpacity: 0, lineWidth: 6, showValues: 'never', xTickRotate: 30 };
+    expect(cartesianPanelChangeHandler(target, 'barchart', {}, { defaults: {}, overrides: [] })).toEqual({
+      seriesType: 'bar',
+      barsIncludeZero: true,
+      barFillOpacity: 80,
+      lineWidth: 1,
+      showValues: 'auto',
+      xTickRotate: 0,
+    });
+  });
+
   it('changes nothing for another panel type', () => {
     const target = panel();
-    expect(cartesianPanelChangeHandler(target, 'barchart', {}, { defaults: {}, overrides: [] })).toEqual({});
+    expect(cartesianPanelChangeHandler(target, 'xychart', {}, { defaults: {}, overrides: [] })).toEqual({});
     expect(target.fieldConfig).toEqual({ defaults: {}, overrides: [] });
   });
 });

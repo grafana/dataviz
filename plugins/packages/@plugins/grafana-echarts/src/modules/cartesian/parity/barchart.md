@@ -87,6 +87,19 @@ Right fields of its unit, because a stack is on one axis.
 The status stays Partial because of the three accepted differences. The Auto rule is deliberate: this panel is
 also the Time series panel, and a second unit on the right keeps the tick labels of the two units apart.
 
+## Change of the panel type
+
+From core Bar chart, the panel change handler ([panelChange.ts](../panelChange.ts)) keeps the options, the field
+settings and the overrides. Test: [panelChange.test.ts](../panelChange.test.ts). These options are different:
+
+- `showValue` goes to `showValues`.
+- `xTickLabelRotation` goes to `xTickRotate` with the opposite sign: core turns a positive angle clockwise, and
+  ECharts turns it counterclockwise.
+- `barWidth` and `barRadius` are not copied, because the units are different (see "Panel options").
+
+To core Bar chart, no panel option and no custom field setting goes to core: Grafana clears them, and the handler of
+core Bar chart reads only the old Graph panel. The standard field options stay.
+
 ## Notes / gaps
 
 - A bar axis includes zero unless Min or Max is set, as core. A line-only axis

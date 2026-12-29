@@ -312,5 +312,5 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
   // removes them before the panel renders (`VizPanel` reads `plugin.dataSupport`).
   // https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/panel/PanelPlugin.ts
   .setDataSupport({ annotations: true })
-  // A switch from core Time series keeps its options and field overrides (`panelChange.ts`).
+  // A switch from core Time series, Bar chart or Histogram keeps its options and field overrides (`panelChange.ts`).
   .setPanelChangeHandler(cartesianPanelChangeHandler);
