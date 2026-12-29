@@ -29,6 +29,27 @@ describe('initializeECharts', () => {
     }
   });
 
+  it('disables edge label animation before LabelLayout runs', () => {
+    const host = new core.graphic.Rect();
+    const graph = {
+      edgeData: { count: () => 1, getItemGraphicEl: () => host },
+      getEdgeByIndex: () => undefined,
+    };
+    const model = { eachSeries: (visit: (series: unknown) => void) => visit({ getGraph: () => graph }) };
+    const api = { getViewOfSeriesModel: () => undefined, getZr: () => ({}) };
+    const registerUpdateLifecycle = jest.fn();
+    const { runtime } = makeRuntime();
+    runtime.use.mockImplementation(() => {
+      // Run only the callbacks that ECharts would call before LabelLayout.
+      for (const [, hook] of registerUpdateLifecycle.mock.calls) {
+        hook(model, api);
+      }
+    });
+
+    initializeECharts({ ...runtime, registerUpdateLifecycle }, defaultModules, defaultExtensions);
+    expect(host).toHaveProperty('disableLabelAnimation', true);
+  });
+
   it('reveals labels indexed by another module instance', () => {
     const chart = {};
     const label = { ignore: true, markRedraw: jest.fn(), getBoundingRect: jest.fn(), getComputedTransform: jest.fn() };

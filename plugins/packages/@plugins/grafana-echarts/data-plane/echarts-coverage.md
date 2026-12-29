@@ -132,7 +132,7 @@ All three are **hand-built only** — `getInitialData` reads `option.data`/`node
 literally and never goes through `getSource()`, so an ECharts `dataset` is invisible to
 them and a converter must emit arrays.
 
-`custom` is shared: `CustomChart` is registered in `src/lib/echarts/echarts.ts`.
+The heatmap and timeline families both register `CustomChart`.
 The binned heatmap renders through it (`src/lib/echarts/options/binnedHeatmap.ts`),
 and `resolveChartModule('custom')` routes to the timeline family, whose state
 timeline and status history draw their bars with it.
@@ -360,8 +360,8 @@ See [geo parity](../src/modules/geo/parity.md).
 
 ## Registration gap
 
-`src/lib/echarts/echarts.ts` imports from `echarts/core` and registers a
-deliberately narrow set rather than the full barrel, so webpack can tree-shake.
+Each module in `src/lib/echarts/families/` registers the charts and components
+its family needs so webpack can tree-shake unused code.
 Currently registered:
 
 - **Series** — `LineChart`, `BarChart`, `ScatterChart`, `EffectScatterChart`,
@@ -397,7 +397,7 @@ What each roadmap type would additionally need to import from `echarts/charts`
 | `lines`        | `LinesChart`        | **registered** with the geo panel's basemap for its route layers; a cartesian `lines` series would need `GridComponent` (already registered)           |
 | `graph`        | `GraphChart`        | **registered** — ships its own `View` coordinate system, so nothing extra was needed                                                                   |
 | `sankey`       | `SankeyChart`       | **registered** — self-contained (box layout, no coordinate component)                                                                                  |
-| `gauge`        | `GaugeChart`        | **registered** — `GaugeChart` is in `src/lib/echarts/echarts.ts`                                                                                       |
+| `gauge`        | `GaugeChart`        | **registered** — `GaugeChart` is in `src/lib/echarts/families/gauge.ts`                                                                                |
 | `pictorialBar` | `PictorialBarChart` | none — shares the bar grid layout, which `GridComponent` already covers                                                                                |
 | `themeRiver`   | `ThemeRiverChart`   | **registered** — needs **`SingleAxisComponent`**, since `ThemeRiverSeriesModel.dependencies = ['singleAxis']` and its `install` does _not_ register it |
 | `chord`        | `ChordChart`        | **registered** — self-contained (pins `coordinateSystem: 'none'`)                                                                                      |

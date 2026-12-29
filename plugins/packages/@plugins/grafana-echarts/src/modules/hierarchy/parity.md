@@ -169,7 +169,7 @@ the treemap. A diff profile shows the change of each frame with each color schem
 ## ECharts API support
 
 High-level [ECharts option](https://echarts.apache.org/en/option.html) components that this module uses. See
-[echarts.ts](../../lib/echarts/echarts.ts) for the registered runtime surface.
+[hierarchy.ts](../../lib/echarts/families/hierarchy.ts) for the registered runtime surface.
 
 | ECharts API                             | Status          | Notes                                                                                                                        |
 | --------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |

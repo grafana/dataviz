@@ -224,7 +224,7 @@ All standard options in this module are only meaningful for a cartesian
 ## ECharts API support
 
 High-level [ECharts option](https://echarts.apache.org/en/option.html) components
-used by this module. See [echarts.ts](../../lib/echarts/echarts.ts) for the
+used by this module. See [heatmap.ts](../../lib/echarts/families/heatmap.ts) for the
 registered runtime surface.
 
 | ECharts API                                                                                          | Status                                                                                     | Notes                                                                                                                                                                                                                                                                                           |

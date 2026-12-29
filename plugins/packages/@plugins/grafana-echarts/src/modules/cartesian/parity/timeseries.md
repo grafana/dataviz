@@ -366,7 +366,7 @@ byValue + bySeries).
 ## ECharts API support
 
 High-level [ECharts option](https://echarts.apache.org/en/option.html) components
-used by this render path. See [echarts.ts](../../../lib/echarts/echarts.ts) for
+used by this render path. See [cartesian.ts](../../../lib/echarts/families/cartesian.ts) for
 the registered runtime surface.
 
 | ECharts API                                                                                    | Status          | Notes                                                                                                                                                                                                                                        |
