@@ -14,10 +14,10 @@ function setup(t: TestContext) {
 		git(cwd, 'commit', '-qm', version);
 		return git(cwd, 'rev-parse', 'HEAD');
 	};
-	const checkout = (tag: string, name = '@grafana/table') =>
+	const checkout = (tag: string, name = '@grafana/table', dryRun = false) =>
 		bash(join(SCRIPTS, 'npm-release.sh'), ['prepare'], {
 			cwd,
-			env: { TAG: tag, PACKAGE: name, GITHUB_OUTPUT: join(cwd, 'output') },
+			env: { TAG: tag, PACKAGE: name, DRY_RUN: String(dryRun), GITHUB_OUTPUT: join(cwd, 'output') },
 		});
 	return { cwd, commit, checkout };
 }
@@ -113,6 +113,14 @@ test('renderer publication uses the private release version and requires a match
 	assert.notEqual(checkout('grafana-echarts-renderer/v0.29.0', name).status, 0);
 	assert.equal(checkout('grafana-echarts-renderer/v0.30.0', name).status, 0);
 	assert.equal(readFileSync(join(cwd, 'output'), 'utf8'), 'workspace=@plugins/grafana-echarts\nversion=0.30.0\n');
+});
+
+test('a renderer dry run accepts an empty tag on main', (t) => {
+	const { cwd, commit, checkout } = setup(t);
+	writeText(join(cwd, 'plugins/packages/@plugins/grafana-echarts/src/renderer/version.txt'), '0.30.0\n');
+	commit('0.1.0');
+	const result = checkout('', '@grafana/viz-renderer', true);
+	assert.equal(result.status, 0, result.stderr);
 });
 
 test('renderer publication packs the complete staged directory and checks export targets', (t) => {

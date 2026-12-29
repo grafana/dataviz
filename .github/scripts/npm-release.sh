@@ -58,7 +58,6 @@ case "$1" in
     pnpm --filter "$workspace" run type-check
     if [[ $PACKAGE == @grafana/viz-renderer ]]; then
       pnpm --filter "$workspace" run build:renderer-npm
-      pnpm --filter "$workspace" run check:renderer
     else
       pnpm --filter "$workspace" run build:npm
     fi

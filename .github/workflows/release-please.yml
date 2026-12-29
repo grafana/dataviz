@@ -68,7 +68,7 @@ jobs:
   publish-viz-renderer:
     name: Start renderer npm publication
     needs: [release-please, attach]
-    if: needs.release-please.outputs.renderer-tag != ''
+    if: ${{ !cancelled() && needs.attach.result == 'success' && needs.release-please.outputs.renderer-tag != '' }}
     runs-on: ubuntu-latest
     permissions:
       actions: write # Dispatch the workflow trusted by npm.
