@@ -4,7 +4,10 @@
 prerequisites at the end of this file before its first real run. `grafana-relations-panel` and the Renderer
 (`grafana-echarts-renderer`, see [The Renderer](#the-renderer)) are configured so far.
 
-A release is a **GitHub release** with the signed plugin zip attached. A `grafana-relations-panel` release is
+A release is a **GitHub release** with the signed plugin zip attached. A release of a `grafana-echarts` panel
+also has the panel spec, `<plugin id>-<version>.spec.json`: a JSON Schema of the panel JSON for that version (see
+[Panel specs](../../plugins/packages/@plugins/grafana-echarts/docs/renderer.md#panel-specs)).
+A `grafana-relations-panel` release is
 also **published to the dev and ops catalogs and deployed** to every dev and ops stack, by the `publish` job of
 the same run (see [Publishing to dev or ops](#publishing-to-dev-or-ops)). Merging the release PR is the only
 approval. Prod is never published automatically. The first plugin to release this way is `grafana-relations-panel`.
@@ -23,7 +26,8 @@ command to re-render it is at the top of that file.
 3. Approving and merging the release PR creates the tag `grafana-relations-panel/v0.2.0` and a **draft**
    GitHub release, with that CHANGELOG section as its notes.
 4. The same workflow builds the plugin from the tag, signs it, packages
-   `grafana-relations-panel-0.2.0.zip` with checksums, validates it, attests its provenance, and attaches the
+   `grafana-relations-panel-0.2.0.zip` with checksums, validates it, writes
+   `grafana-relations-panel-0.2.0.spec.json`, attests the provenance of the zip and the spec, and attaches the
    files to the draft.
 5. After the build passes, the `publish` job calls `cd.yml` with the release tag: it publishes the version to the
    dev and ops catalogs and starts the Grafana Cloud rollout to dev and ops (see below).
@@ -188,7 +192,7 @@ It also reuses this repo's `discover-plugins`, `setup-workspace` and `scripts/bu
 that the built `plugin.json` carries the tagged version. `scripts/release-matrix.sh` matches each released
 package to its build target: a package's `component` in its release-please config is its plugin id (or
 the id of a `plugin-ci.json` release, for the Renderer). The
-draft release and its notes come from release-please. Attaching the zip uses `softprops/action-gh-release`,
+draft release and its notes come from release-please. Attaching the files uses `softprops/action-gh-release`,
 as `cd.yml`'s GitHub release job does; it keeps release-please's notes and the draft state. The next step
 publishes the release with `gh release edit --draft=false`, and refuses if the release has no files.
 

@@ -114,6 +114,8 @@ describe('scripts/release-matrix.sh', () => {
 		assert.deepEqual(matrix.releases, [
 			{
 				...pluginFields,
+				// Only a panel of this package has a spec: the upload fails for a glob that matches no file.
+				files: `${pluginFields.files}\nrelease-assets/*.spec.json`,
 				id: 'grafana-relations-panel',
 				tag: 'grafana-relations-panel/v0.1.0',
 				sha: 'abc123',

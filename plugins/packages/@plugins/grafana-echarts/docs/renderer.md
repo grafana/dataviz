@@ -236,6 +236,24 @@ The other charts:
 
 The version of a panel is the `info.version` that the plugin build writes to its `plugin.json`: the version of the package `package.json`, or the version of `src/modules/<panel>/package.json` for a panel that is released on its own. The Renderer build reads these two sources. `scripts/check-panel-versions.mjs` compares them with the built `plugin.json` files in `dist/` (`delivery.24`). The `Plugin CI` workflow runs it after each plugin build: the app build, and the standalone build of the relations panel.
 
+## Panel specs
+
+`src/spec/` has one spec for each panel: a JSON Schema of the panel JSON in a dashboard. The specs share the definitions of `grafana-common.json`, and they have no version, so a release does not change them.
+
+`scripts/panel-specs.mjs` makes one complete file from them. It adds the version of the panel as `x-panel.version`, and it puts `grafana-common.json` in `$defs`. It also sets the ID of the released plugin in `x-panel.id` and in the `type`: the pie panel is released as `piechart`.
+
+Each release of the relations panel and of the pie panel has its spec as `<plugin id>-<version>.spec.json`. The other panels have no release of their own, so no release has their specs. A release that is older than the script has no spec. To download the spec of a version:
+
+```bash
+gh release download <plugin id>/v<version> --repo grafana/dataViz --pattern '*.spec.json'
+```
+
+To make the same file from the sources, run this command in the package directory:
+
+```bash
+node scripts/panel-specs.mjs piechart <output directory>
+```
+
 ## Releases
 
 The `Release Please` workflow of the repository releases the Renderer as `grafana-echarts-renderer`. A release PR changes `src/renderer/version.txt` and `src/renderer/CHANGELOG.md`. When a maintainer merges it, the workflow makes the tag `grafana-echarts-renderer/v<version>` and a draft GitHub release. Then it runs `check:renderer` at the tag, and attaches the eight files of `dist-renderer/` to the release. `.github/actions/RELEASES.md` gives the design, and tells which commits open a release.
