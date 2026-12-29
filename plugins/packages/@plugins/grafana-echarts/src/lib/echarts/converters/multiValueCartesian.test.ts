@@ -243,6 +243,60 @@ describe('multiValueCartesianToEChartsOption', () => {
         ]);
       });
 
+      describe('with the newest row first', () => {
+        const newestFirst = (fields: Record<string, number[]>): DataFrame =>
+          toDataFrame({
+            fields: [
+              { name: 'time', type: FieldType.time, values: [60_000, 30_000, 0] },
+              ...Object.entries(fields).map(([field, values]) => ({ name: field, type: FieldType.number, values })),
+            ],
+          });
+
+        it.each<{ name: string; fields: Record<string, number[]>; expected: number[][] }>([
+          {
+            name: 'the next open',
+            fields: { open: [18, 19, 16] },
+            expected: [
+              [16, 19, 16, 16],
+              [19, 18, 19, 19],
+              [18, 18, 18, 18],
+            ],
+          },
+          {
+            name: 'the previous close',
+            fields: { close: [18, 19, 16] },
+            expected: [
+              [16, 16, 16, 16],
+              [16, 19, 16, 16],
+              [19, 18, 19, 19],
+            ],
+          },
+        ])('draws the candles in time order and fills $name', ({ fields, expected }) => {
+          const option = multiValueCartesianToEChartsOption(contextOf([newestFirst(fields)]));
+          expect(option?.categories).toEqual([0, 30_000, 60_000].map((time) => new Date(time).toISOString()));
+          expect([option?.series ?? []].flat()[0]?.data).toEqual(expected);
+        });
+
+        it('gives the link supplier the source row of the candle, also for a filled value', () => {
+          const frame = newestFirst({ open: [18, 19, 16] });
+          const getLinks = jest.fn().mockReturnValue([]);
+          frame.fields[1].getLinks = getLinks;
+          const [{ fields, rows }] = resolveMultiValueSources(contextOf([frame]));
+
+          for (const field of fields) {
+            field.getLinks!({ valueRowIndex: rows[0] });
+            expect(getLinks).toHaveBeenLastCalledWith({ valueRowIndex: 2 });
+          }
+        });
+
+        it('names the source row with high below low', () => {
+          const frame = newestFirst({ open: [1, 1, 1], high: [0, 2, 2], low: [1, 0, 0], close: [1, 1, 1] });
+          expect(getCandlestickDataIssue(contextOf([frame]))?.message).toBe(
+            CANDLESTICK_ISSUE_MESSAGES['high-below-low'](1)
+          );
+        });
+      });
+
       it.each(['high', 'low', 'close'] as const)(
         'gives an issue and does not fill %s when its selected field is not in the data',
         (key) => {

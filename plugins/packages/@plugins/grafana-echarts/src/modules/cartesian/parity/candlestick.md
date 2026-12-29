@@ -32,6 +32,9 @@ converter find the fields as core
    next open. With only close, open is the previous close. With no high or no low, the open
    field is used.
 
+The rows are sorted by time first, as in core, so the next open and the previous close are
+correct for data with the newest row first.
+
 If a selected field is not in the data and no default name matches, step 3 does not fill high,
 low or close, as in core. The panel then shows a data issue that names the value.
 

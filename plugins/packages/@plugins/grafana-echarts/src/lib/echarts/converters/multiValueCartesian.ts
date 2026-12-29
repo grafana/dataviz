@@ -487,6 +487,33 @@ function resolveBoxplotSeries(
 const NULL_RETAIN = 1;
 
 /**
+ * The frame in time order, as core `maybeSortFrame`, because a filled open or close reads the row before or after.
+ * `sourceRows` gives the source row of each row. It is not set when the rows are in time order already.
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/transformations/transformers/joinDataFrames.ts
+ */
+function sortByTime(frame: DataFrame): { frame: DataFrame; sourceRows?: number[] } {
+  const times = frame.fields.find(isTimeField)?.values;
+  if (!times || times.every((time, row) => row === 0 || time >= times[row - 1])) {
+    return { frame };
+  }
+  const sourceRows = times.map((_, row) => row).sort((a, b) => times[a] - times[b]);
+  return {
+    frame: {
+      ...frame,
+      fields: frame.fields.map((field) => ({
+        ...field,
+        values: sourceRows.map((row): unknown => field.values[row]),
+        // A data link reads the row of the source frame, as core `regenerateLinksSupplier`.
+        getLinks:
+          field.getLinks &&
+          ((config) => field.getLinks!({ ...config, valueRowIndex: sourceRows[config.valueRowIndex!] })),
+      })),
+    },
+    sourceRows,
+  };
+}
+
+/**
  * The frame a candlestick reads, and its field for each candle value. Several frames with a time field are joined
  * on time, as the core candlestick does, so one candle can use fields from several queries. A time that a frame does
  * not have gives a gap in the fields of that frame. If two frames have a field with the same name, the field of the
@@ -499,14 +526,18 @@ const NULL_RETAIN = 1;
 function resolveCandlestick(
   frames: DataFrame[],
   options: CandlestickOptions
-): { frame?: DataFrame; fields: CandlestickFields } {
+): { frame?: DataFrame; fields: CandlestickFields; sourceRows?: number[] } {
   const timed = frames.filter((frame) => frame.fields.some(isTimeField));
-  // One frame with a time field is read as it is. A frame without a time field is not used, as in the join.
+  // One frame with a time field needs no join. A frame without a time field is not used, as in the join.
   if (timed.length < 2) {
-    const frame = timed[0] ?? findCategoricalFrame(frames);
+    const source = timed[0] ?? findCategoricalFrame(frames);
+    if (!source) {
+      return { fields: {} };
+    }
+    const sorted = sortByTime(source);
     return {
-      frame,
-      fields: frame ? fillCandlestickFields(findCandlestickFields([frame], frames, options), options) : {},
+      ...sorted,
+      fields: fillCandlestickFields(findCandlestickFields([sorted.frame], frames, options), options),
     };
   }
   // The fields are found before the join, because the join changes the field names and the display names.
@@ -591,7 +622,7 @@ export function getCandlestickDataIssue(ctx: ChartContext): ChartDataIssue | und
   if (!framesHaveTimeField(ctx.frames)) {
     return { reason: 'candlestick-time-missing', message: CANDLESTICK_ISSUE_MESSAGES['candlestick-time-missing'] };
   }
-  const { fields } = resolveCandlestick(filterUnsupportedFields(ctx.frames), ctx.options);
+  const { fields, sourceRows } = resolveCandlestick(filterUnsupportedFields(ctx.frames), ctx.options);
   const { high, low } = fields;
   const missing = CANDLESTICK_FIELDS.find((name) => !fields[name]);
   if (!high || !low || missing) {
@@ -602,7 +633,8 @@ export function getCandlestickDataIssue(ctx: ChartContext): ChartDataIssue | und
   }
   const row = high.values.findIndex((value, i) => value != null && low.values[i] != null && value < low.values[i]);
   if (row !== -1) {
-    return { reason: 'high-below-low', message: CANDLESTICK_ISSUE_MESSAGES['high-below-low'](row + 1) };
+    const sourceRow = sourceRows?.[row] ?? row;
+    return { reason: 'high-below-low', message: CANDLESTICK_ISSUE_MESSAGES['high-below-low'](sourceRow + 1) };
   }
   return undefined;
 }
