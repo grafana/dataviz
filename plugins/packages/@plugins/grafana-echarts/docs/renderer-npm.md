@@ -73,7 +73,7 @@ Configure the bundler for Grafana UI CSS and extensionless imports.
 For offline use, preload `@grafana/viz-renderer/icons.json` into the same
 `react-inlinesvg` cache as Grafana UI before rendering.
 
-Resolve the five ECharts subpaths to one runtime. The renderer installs shared components and the edge-label hooks on import. Each chart family registers its own series and extensions before its first draw. Concurrent draws share the same load. The shared entry loads chart families with dynamic imports. Keep these imports when bundling the host. Standalone and MCP include all families in one file.
+Resolve the five ECharts subpaths to one runtime. The renderer installs shared components and the edge-label hooks on import. Each chart family registers its own series and extensions before its first draw. Concurrent draws share the same load. The shared entry loads chart families with dynamic imports. If a chart family fails to download, the renderer reports `render-error` and the next `chart.update(nextSpec)` retries the download. Keep these imports when bundling the host. Standalone and MCP include all families in one file.
 
 Webpack can split a single family into several requests for shared ECharts modules.
 If request overhead slows first draw, try `optimization.splitChunks.minSize: 50000` in

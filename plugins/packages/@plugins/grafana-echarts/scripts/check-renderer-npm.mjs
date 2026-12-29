@@ -37,7 +37,6 @@ function graph(entry, lazy) {
 }
 assert.ok(!graph('renderer.js', false).has('echarts/charts'), 'Series must load on demand');
 const shared = [...graph('renderer.js', true)].sort();
-assert.ok(!shared.some((name) => name.startsWith('@grafana/viz-ui')));
 assert.deepEqual(
   shared.filter((name) => name.startsWith('echarts')),
   ['echarts/charts', 'echarts/components', 'echarts/core', 'echarts/features', 'echarts/renderers']

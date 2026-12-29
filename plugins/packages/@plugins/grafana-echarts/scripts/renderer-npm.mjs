@@ -3,14 +3,14 @@ import { build } from 'esbuild';
 import { mkdirSync, rmSync, copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 
-import { DIST_DIR, LICENSE_FILE, ICONS_FILE, TYPES_FILE } from './renderer-manifest.mjs';
+import { BUNDLE_FILE, DIST_DIR, LICENSE_FILE, ICONS_FILE, TYPES_FILE } from './renderer-manifest.mjs';
 
 const out = 'dist-renderer-npm';
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
 const { version, license, peerDependencies } = JSON.parse(readFileSync(join(DIST_DIR, 'package.json'), 'utf8'));
 peerDependencies.echarts = '~6.1.0';
-for (const file of [LICENSE_FILE, ICONS_FILE, TYPES_FILE]) {
+for (const file of [LICENSE_FILE, `${BUNDLE_FILE}.LICENSE.txt`, ICONS_FILE, TYPES_FILE]) {
   copyFileSync(join(DIST_DIR, file), join(out, file));
 }
 copyFileSync('docs/renderer-npm.md', join(out, 'README.md'));

@@ -21,6 +21,8 @@ async function smoke(dir) {
   const pkg = join(dir, 'node_modules/@grafana/viz-renderer');
   mkdirSync(pkg, { recursive: true });
   execFileSync('tar', ['-xzf', join(dir, archive.filename), '--strip-components=1', '-C', pkg]);
+  const notice = 'renderer.js.LICENSE.txt';
+  assert.deepEqual(readFileSync(join(pkg, notice)), readFileSync(join('dist-renderer', notice)));
   const consumer = join(dir, 'consumer.mts');
   writeFileSync(
     consumer,
@@ -85,7 +87,8 @@ async function smoke(dir) {
       );
       const page = await browser.newPage();
       const scripts = [];
-      page.on('pageerror', (error) => console.error(error));
+      const pageErrors = [];
+      page.on('pageerror', (error) => pageErrors.push(error));
       await page.route('**/*', (route) => {
         const path = new URL(route.request().url()).pathname;
         if (path === '/') {
@@ -123,6 +126,7 @@ async function smoke(dir) {
       await page.evaluate(() => window.destroyChart());
       assert.equal(await page.locator('canvas').count(), 0);
       await page.close();
+      assert.deepEqual(pageErrors, []);
     }
   } finally {
     await browser.close();
