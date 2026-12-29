@@ -1,6 +1,7 @@
 import {
   type AbsoluteTimeRange,
   type DataFrame,
+  type Field,
   type FieldConfigSource,
   type GrafanaTheme2,
   type InterpolateFunction,
@@ -79,6 +80,11 @@ export interface ChartContext<T = SeriesType, C = EChartsFieldConfig, V = EChart
    * point on a number x axis can show such a field. The field objects are the same as in `frames`.
    */
   sourceFrames?: DataFrame[];
+  /**
+   * The name to show for each Y field of a scatter (`applySeriesMapping`). The overrides and the legend visibility
+   * match the display name of the field, not this name.
+   */
+  seriesNames?: Map<Field, string>;
   theme: GrafanaTheme2;
   timeZone: TimeZone;
   timeRange: TimeRange;

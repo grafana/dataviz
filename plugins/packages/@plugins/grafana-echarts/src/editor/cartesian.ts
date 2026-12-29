@@ -239,6 +239,11 @@ export const CARTESIAN_X_TICK_ROTATE_DEFAULT = 0;
 /* --- Core XY chart parity: the style of a scatter on a number x axis --------- */
 
 export const cartesianXYChartCategoryName = 'XY Chart';
+/** "Series mapping" options, with the core `SeriesMapping` values. */
+export const seriesMappingOptions: Array<SelectableValue<'auto' | 'manual'>> = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'manual', label: 'Manual' },
+];
 /** "Show" options, with the core `XYShowMode` values. */
 export const xyShowOptions: Array<SelectableValue<XYShowMode>> = [
   { value: 'points', label: 'Points' },

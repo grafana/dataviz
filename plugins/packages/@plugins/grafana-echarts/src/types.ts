@@ -23,6 +23,8 @@ import {
 import { type Options as CoreHistogramOptions } from '@grafana/schema/dist/esm/raw/composable/histogram/panelcfg/x/HistogramPanelCfg_types.gen';
 // The core Geomap panel options. https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/geomap/
 import { type Options as GeomapOptions } from '@grafana/schema/dist/esm/raw/composable/geomap/panelcfg/x/GeomapPanelCfg_types.gen';
+// The core XY chart panel options. https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/xy-chart/
+import { type Options as CoreXYChartOptions } from '@grafana/schema/dist/esm/raw/composable/xychart/panelcfg/x/XYChartPanelCfg_types.gen';
 import { type HeatmapTooltip } from '@grafana/schema/dist/esm/raw/composable/heatmap/panelcfg/x/HeatmapPanelCfg_types.gen';
 import { type editorModePath, type seriesTypePath } from 'editor/constants';
 import {
@@ -300,6 +302,10 @@ export interface PanelOptions
   bucketSize?: CoreHistogramOptions['bucketSize'];
   bucketOffset?: CoreHistogramOptions['bucketOffset'];
   combine?: CoreHistogramOptions['combine'];
+
+  /** Cartesian, scatter: the series mapping, with the paths of core XY chart `Options`. See `applySeriesMapping`. */
+  mapping?: `${CoreXYChartOptions['mapping']}`;
+  series?: CoreXYChartOptions['series'];
 
   /** Maximum length of an x tick label, in characters (core Bar chart `xTickLabelMaxLength`). */
   xTickLabelMaxLength?: number;

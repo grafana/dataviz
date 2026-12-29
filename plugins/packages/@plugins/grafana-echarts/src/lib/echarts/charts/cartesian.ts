@@ -144,6 +144,15 @@ function seriesXFields(frames: DataFrame[]): Field[] {
   return xFields;
 }
 
+/** The data issue of a scatter with the Manual "Series mapping" and no series to draw, with the text of core. */
+function getManualMappingIssue({ frames, seriesType, options }: ChartContext): ChartDataIssue | undefined {
+  return options.mapping === 'manual' &&
+    isNumberXScatter(seriesType, false) &&
+    collectTimeSeriesFields(frames).length === 0
+    ? { reason: 'series-mapping-empty', message: 'No data' }
+    : undefined;
+}
+
 /**
  * The data issue of a scatter on a number x axis with no series: no frame has a second number field to draw
  * against the first. Core XY chart shows "No data" for the same frames. `ctx.frames` are the frames before the
@@ -747,6 +756,7 @@ export const cartesianChartModule: ChartModule = {
       return getHistogramDataIssue(ctx);
     }
     return (
+      getManualMappingIssue(ctx) ??
       getCandlestickDataIssue(ctx) ??
       getBoxplotDataIssue(ctx) ??
       getDuplicateFieldIssue(ctx.frames) ??
@@ -784,7 +794,7 @@ export const cartesianChartModule: ChartModule = {
     }
     const pairs: Array<{ x: Field; y: Field }> = [];
     forEachTimeSeriesField(cartesianTimeFrames(ctx), ({ field, timeField }) => pairs.push({ x: timeField, y: field }));
-    const series = getXYTooltipSeries(ctx.sourceFrames ?? ctx.frames, pairs, ctx.fieldConfig);
+    const series = getXYTooltipSeries(ctx.sourceFrames ?? ctx.frames, pairs, ctx.fieldConfig, ctx.seriesNames);
     const resolveField = cartesianChartModule.getTooltipFieldResolver?.(ctx);
     return (item) => {
       const xy = item.componentType === 'series' && item.seriesIndex != null ? series[item.seriesIndex] : undefined;
@@ -962,6 +972,14 @@ export const cartesianChartModule: ChartModule = {
     // One set of frames for the legend and the percent fields: the set holds the fields by identity.
     const frames = cartesianTimeFrames(ctx);
     const { percentFields } = getBarFieldSets(collectTimeSeriesFields(frames), ctx, true);
-    return buildTimeSeriesLegendItems(frames, ctx.theme, calcs, ctx.fieldConfig, ctx.timeZone, percentFields);
+    return buildTimeSeriesLegendItems(
+      frames,
+      ctx.theme,
+      calcs,
+      ctx.fieldConfig,
+      ctx.timeZone,
+      percentFields,
+      ctx.seriesNames
+    );
   },
 };

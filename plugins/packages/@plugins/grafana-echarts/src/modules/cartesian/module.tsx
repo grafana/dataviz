@@ -42,7 +42,7 @@ import { addCartesianValueLabelOptions } from 'lib/grafana/editor/cartesian/valu
 import { addCartesianXTickLabelOptions } from 'lib/grafana/editor/cartesian/x-tick-labels';
 import { addCartesianBoxplotOptions } from 'lib/grafana/editor/cartesian/boxplot';
 import { addCartesianXTickRotateOptions } from 'lib/grafana/editor/cartesian/x-tick-rotate';
-import { addCartesianXYChartFieldConfig } from 'lib/grafana/editor/cartesian/xy-chart';
+import { addCartesianSeriesMappingOption, addCartesianXYChartFieldConfig } from 'lib/grafana/editor/cartesian/xy-chart';
 import { describeCommonOptions } from 'lib/grafana/editor/common/describe-common-options';
 import { addEditorModeOption } from 'lib/grafana/editor/common/editor-mode';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
@@ -244,6 +244,9 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
         allowCustomValue: false,
       },
     });
+
+    // Core XY chart option: Series mapping of a scatter.
+    addCartesianSeriesMappingOption(builder);
 
     // Core Bar chart options: Stacking, Orientation, full-area hover highlight
     // and "Color by field".

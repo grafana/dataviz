@@ -59,6 +59,10 @@ const BASELINES: Record<string, string[]> = {
   valueLabelPosition: BAR_OPTION,
   'text.valueSize': BAR_OPTION,
   colorByField: BAR_OPTION,
+  mapping: [
+    XY_OPTION[0],
+    'scatter on a number x axis draws the X and Y fields of each series of the Manual mapping, not the time field',
+  ],
   barWidth: [PANEL[0], `${PANEL[1]} advanced options narrows the bars (bar width)`],
   groupWidth: [BARS[0], `${BARS[1]} fills the Group width of each category with a group of two bars`],
   barRadius: [PANEL[0], `${PANEL[1]} advanced options rounds the bar corners (bar radius)`],

@@ -698,6 +698,141 @@
       "title": "ECharts: bars with one empty X cell",
       "type": "grafana-echartscartesian-panel",
       "transformations": []
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Manual series mapping (#525). The frame has a time field. X is load. The series are mem and cpu: the common word server is not in the names.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 45
+      },
+      "id": 12,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "mapping": "manual",
+        "series": [
+          {
+            "frame": { "matcher": { "id": "byIndex", "options": 0 } },
+            "x": { "matcher": { "id": "byName", "options": "load" } },
+            "y": { "matcher": { "id": "byName", "options": "server mem" } }
+          },
+          {
+            "frame": { "matcher": { "id": "byIndex", "options": 0 } },
+            "x": { "matcher": { "id": "byName", "options": "load" } },
+            "y": { "matcher": { "id": "byName", "options": "server cpu" } }
+          }
+        ]
+      },
+      "targets": [
+        {
+          "scenarioId": "csv_content",
+          "csvContent": "time,load,server cpu,server mem\n1783140694497,1,5,12\n1783140754497,2,8,9\n1783140814497,10,30,22\n1783140874497,20,20,4",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A"
+        }
+      ],
+      "title": "Core: Manual series mapping",
+      "type": "xychart",
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": { "conversions": [{ "targetField": "time", "destinationType": "time" }], "fields": {} }
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "Manual series mapping (#525), with the options of the core panel on the left.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 45
+      },
+      "id": 13,
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "seriesType": "scatter",
+        "mapping": "manual",
+        "series": [
+          {
+            "frame": { "matcher": { "id": "byIndex", "options": 0 } },
+            "x": { "matcher": { "id": "byName", "options": "load" } },
+            "y": { "matcher": { "id": "byName", "options": "server mem" } }
+          },
+          {
+            "frame": { "matcher": { "id": "byIndex", "options": 0 } },
+            "x": { "matcher": { "id": "byName", "options": "load" } },
+            "y": { "matcher": { "id": "byName", "options": "server cpu" } }
+          }
+        ]
+      },
+      "targets": [
+        {
+          "scenarioId": "csv_content",
+          "csvContent": "time,load,server cpu,server mem\n1783140694497,1,5,12\n1783140754497,2,8,9\n1783140814497,10,30,22\n1783140874497,20,20,4",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "trlxrdZVk"
+          },
+          "refId": "A"
+        }
+      ],
+      "title": "ECharts: Manual series mapping",
+      "type": "grafana-echartscartesian-panel",
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": { "conversions": [{ "targetField": "time", "destinationType": "time" }], "fields": {} }
+        }
+      ]
     }
   ]
 }

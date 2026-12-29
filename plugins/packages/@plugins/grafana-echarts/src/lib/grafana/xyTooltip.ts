@@ -46,7 +46,8 @@ function stripSeriesName(name: string, seriesName: string): string {
 export function getXYTooltipSeries(
   frames: DataFrame[],
   pairs: Array<{ x: Field; y: Field }>,
-  fieldConfig: FieldConfigSource
+  fieldConfig: FieldConfigSource,
+  seriesNames?: Map<Field, string>
 ): Array<XYTooltipSeries | undefined> {
   const hideFrom = getConfiguredHideFrom(fieldConfig);
   const drawn = new Set(pairs.map(({ y }) => y));
@@ -59,7 +60,7 @@ export function getXYTooltipSeries(
       (field) =>
         field !== x && !drawn.has(field) && (field.type !== FieldType.number || hideFrom(field, frame, frames).viz)
     );
-    const name = getFieldDisplayName(y, frame, frames);
+    const name = seriesNames?.get(y) ?? getFieldDisplayName(y, frame, frames);
     const fields = [x, y, ...rest].filter((field) => !hideFrom(field, frame, frames).tooltip);
     const labels = fields.map((field) => stripSeriesName(getFieldDisplayName(field, frame, frames), name));
     return { name, x, y, fields, labels };

@@ -21,6 +21,8 @@ import { editorSchema, object, SCHEMAS, type ValueSchema } from 'renderer/chartO
 import { type PanelOptions } from 'types';
 import { common, objectOf, oneOf } from './commonSpec';
 
+type XYSeriesConfig = NonNullable<PanelOptions['series']>[number];
+
 interface PanelSource {
   plugin: PanelPlugin;
   manifest: { id: string; name: string; dependencies: { grafanaDependency: string } };
@@ -34,6 +36,8 @@ const scale = objectOf<ScaleDistributionConfig>(
 );
 /** An axis bound of core Heatmap, which a dashboard has as a number or a text (`parseBound`). */
 const heatmapBound: ValueSchema = { type: ['number', 'string', 'null'] };
+/** A field or a frame of an XY series. The `options` of a matcher can have each type. */
+const xyMatcher = object({ matcher: object({ id: { type: 'string' }, options: {} }, ['id']) }, ['matcher']);
 
 /**
  * The schemas that are not in `SCHEMAS`, or that accept more. `SCHEMAS` has only the values that the Renderer
@@ -112,8 +116,23 @@ const SINGLE_TOOLTIP = { 'tooltip.mode': { enum: [TooltipDisplayMode.Multi] } };
  * The values of a registered path are added to the values of its editor.
  */
 const SAVED_OPTIONS: Record<string, Record<string, ValueSchema>> = {
-  // `stackSeries` is from before `stacking` (`resolvePanelStacking`).
-  'grafana-echartscartesian-panel': { ...ANNOTATION_STYLE, stackSeries: { type: 'boolean' } },
+  'grafana-echartscartesian-panel': {
+    ...ANNOTATION_STYLE,
+    // `stackSeries` is from before `stacking` (`resolvePanelStacking`).
+    stackSeries: { type: 'boolean' },
+    // The series configs of core XY chart (`applySeriesMapping`).
+    series: {
+      type: 'array',
+      items: objectOf<XYSeriesConfig>({
+        name: object({ fixed: { type: 'string' } }),
+        frame: xyMatcher,
+        x: xyMatcher,
+        y: xyMatcher,
+        size: xyMatcher,
+        color: xyMatcher,
+      }),
+    },
+  },
   // The options of core Heatmap that a switch from core Heatmap copies (`heatmapAdapter`).
   'grafana-echartsheatmap-panel': {
     ...ANNOTATION_STYLE,

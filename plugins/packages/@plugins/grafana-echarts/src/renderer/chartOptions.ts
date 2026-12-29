@@ -77,6 +77,7 @@ export const LEFT_OUT: Record<string, string> = {
     'The panel saves the pan and the zoom in its options, and the Renderer does not change the viz spec.',
   relationsMaxMarks:
     'It replaces the automatic node and mark limits, and a large value on a large graph can freeze the browser tab.',
+  mapping: 'Only a scatter panel reads it, and no chart of the Renderer is one.',
   'custom.show': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
   'custom.pointShape': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
   'custom.pointStrokeWidth': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
