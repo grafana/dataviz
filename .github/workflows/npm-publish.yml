@@ -43,7 +43,7 @@ jobs:
     # The environment also accepts only main.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     environment: npm-publish
     permissions:
       contents: read # checkout
