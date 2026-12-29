@@ -10,6 +10,7 @@ import {
   buildBinnedHeatmapLegendItems,
   buildBinnedHeatmapOption,
   getBinnedHeatmapResizeOption,
+  getBinnedHeatmapSelection,
   getBinnedHeatmapSyncedTooltip,
   getOverlayFrames,
 } from './binnedHeatmap';
@@ -57,6 +58,8 @@ export const heatmapChartModule: ChartModule = {
   // as core Heatmap), which needs the item trigger. With an overlay, the axis trigger stays: it lists each
   // overlay series at the hovered time.
   singleTooltipOnly: (ctx) => getOverlayFrames(ctx).length === 0,
+
+  getBrushSelection: getBinnedHeatmapSelection,
 
   getSyncedTooltip(ctx: ChartContext<HeatmapSeriesType>) {
     if ((ctx.options.heatmapLayout ?? heatmapLayoutDefault) === 'matrix') {

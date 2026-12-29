@@ -294,7 +294,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -449,7 +449,7 @@
       },
       {
         "path": "custom.lineStyle",
-        "description": "Draw the line solid, dashed or dotted. Applies to line series.",
+        "description": "Draw the line solid, dashed or dotted. Applies to line series, and to a scatter that shows lines.",
         "tier": "default",
         "schema": {
           "type": "object",
@@ -512,14 +512,14 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option. For a histogram, empty is 1.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1. For a scatter on a number x axis, empty is 2.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 },
         "core": { "root": "fieldConfig", "path": "custom.lineWidth" }
       },
       {
         "path": "custom.fillOpacity",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a scatter on a number x axis, empty is 50.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 100 },
         "core": { "root": "fieldConfig", "path": "custom.fillOpacity" }
@@ -1084,7 +1084,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -1239,7 +1239,7 @@
       },
       {
         "path": "custom.lineStyle",
-        "description": "Draw the line solid, dashed or dotted. Applies to line series.",
+        "description": "Draw the line solid, dashed or dotted. Applies to line series, and to a scatter that shows lines.",
         "tier": "default",
         "schema": {
           "type": "object",
@@ -1296,13 +1296,13 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option. For a histogram, empty is 1.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1. For a scatter on a number x axis, empty is 2.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
       },
       {
         "path": "custom.fillOpacity",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a scatter on a number x axis, empty is 50.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
       },
@@ -1789,7 +1789,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -1917,7 +1917,7 @@
       },
       {
         "path": "custom.lineStyle",
-        "description": "Draw the line solid, dashed or dotted. Applies to line series.",
+        "description": "Draw the line solid, dashed or dotted. Applies to line series, and to a scatter that shows lines.",
         "tier": "default",
         "schema": {
           "type": "object",
@@ -1975,14 +1975,14 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option. For a histogram, empty is 1.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1. For a scatter on a number x axis, empty is 2.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 },
         "core": { "root": "fieldConfig", "path": "custom.lineWidth" }
       },
       {
         "path": "custom.fillOpacity",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a scatter on a number x axis, empty is 50.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 100 },
         "core": { "root": "fieldConfig", "path": "custom.fillOpacity" }
@@ -2537,7 +2537,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -2691,7 +2691,7 @@
       },
       {
         "path": "custom.lineStyle",
-        "description": "Draw the line solid, dashed or dotted. Applies to line series.",
+        "description": "Draw the line solid, dashed or dotted. Applies to line series, and to a scatter that shows lines.",
         "tier": "default",
         "schema": {
           "type": "object",
@@ -2748,13 +2748,13 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option. For a histogram, empty is 1.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1. For a scatter on a number x axis, empty is 2.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
       },
       {
         "path": "custom.fillOpacity",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a scatter on a number x axis, empty is 50.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
       },
@@ -3309,7 +3309,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       },
@@ -3447,7 +3447,7 @@
       },
       {
         "path": "custom.lineStyle",
-        "description": "Draw the line solid, dashed or dotted. Applies to line series.",
+        "description": "Draw the line solid, dashed or dotted. Applies to line series, and to a scatter that shows lines.",
         "tier": "default",
         "schema": {
           "type": "object",
@@ -3504,13 +3504,13 @@
       },
       {
         "path": "custom.lineWidth",
-        "description": "Empty uses the panel option. For a histogram, empty is 1.",
+        "description": "Empty uses the panel option. For a histogram, empty is 1. For a scatter on a number x axis, empty is 2.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 10 }
       },
       {
         "path": "custom.fillOpacity",
-        "description": "Empty uses the panel option.",
+        "description": "Empty uses the panel option. For a scatter on a number x axis, empty is 50.",
         "tier": "default",
         "schema": { "type": "integer", "minimum": 0, "maximum": 100 }
       },
@@ -4158,7 +4158,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -4644,7 +4644,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       },
@@ -4934,6 +4934,14 @@
         }
       },
       {
+        "path": "yAxis.axisPlacement",
+        "description": "The side of the Y axis. Hidden shows no labels, ticks or grid lines.",
+        "tier": "default",
+        "default": "left",
+        "schema": { "enum": ["left", "right", "hidden"] },
+        "core": { "root": "options", "path": "yAxis.axisPlacement" }
+      },
+      {
         "path": "rowsFrame.yBucketScale",
         "description": "For bucketed data. Auto draws every bucket at the same height. For sparse cells, Auto is a log 2 scale.",
         "tier": "default",
@@ -4971,6 +4979,20 @@
         "tier": "default",
         "schema": { "type": "number" },
         "core": { "root": "options", "path": "yAxis.max" }
+      },
+      {
+        "path": "yAxis.axisWidth",
+        "description": "The width of the Y axis, in pixels. A longer label is cut. Empty fits the labels.",
+        "tier": "default",
+        "schema": { "type": "number", "minimum": 5 },
+        "core": { "root": "options", "path": "yAxis.axisWidth" }
+      },
+      {
+        "path": "yAxis.axisLabel",
+        "description": "The text next to the Y axis.",
+        "tier": "default",
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "yAxis.axisLabel" }
       },
       {
         "path": "yAxis.reverse",
@@ -5247,10 +5269,26 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
+      },
+      {
+        "path": "tooltip.yHistogram",
+        "description": "Show a histogram of the Y buckets of the hovered column in the tooltip.",
+        "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "tooltip.yHistogram" }
+      },
+      {
+        "path": "tooltip.showColorScale",
+        "description": "Show the color scale in the tooltip, with a marker at the hovered value.",
+        "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" },
+        "core": { "root": "options", "path": "tooltip.showColorScale" }
       }
     ],
     "fieldConfig": [
@@ -5826,7 +5864,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -6136,7 +6174,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" },
         "core": { "root": "options", "path": "tooltip.maxWidth" }
@@ -8456,7 +8494,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }
@@ -9030,7 +9068,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }
@@ -9255,6 +9293,12 @@
   "radar": {
     "options": [
       {
+        "path": "colorByField",
+        "description": "The number field whose value colors each row. The Color scheme must color by value, for example From thresholds. When not set, the first number field colors the rows.",
+        "tier": "default",
+        "schema": { "type": "string" }
+      },
+      {
         "path": "radarFillArea",
         "description": "Fill each polygon with a translucent tint",
         "tier": "default",
@@ -9285,6 +9329,13 @@
         "description": "Advanced. Number of concentric grid rings. Empty uses the default.",
         "tier": "advanced",
         "schema": { "type": "integer", "minimum": 1, "maximum": 20 }
+      },
+      {
+        "path": "radarTickLabels",
+        "description": "Advanced. Show the maximum of each axis, with the unit of its field.",
+        "tier": "advanced",
+        "default": false,
+        "schema": { "type": "boolean" }
       },
       {
         "path": "animation.enabled",
@@ -9329,7 +9380,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }
@@ -9350,6 +9401,13 @@
           "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
+      },
+      {
+        "path": "custom.axisReverse",
+        "description": "Reverse the direction of the parallel axis of this field. No effect on a radar.",
+        "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" }
       },
       { "path": "unit", "description": "Standard options: Unit", "tier": "default", "schema": { "type": "string" } },
       {
@@ -9554,12 +9612,18 @@
       {
         "name": "radar",
         "description": "One polygon for each row",
-        "options": { "radarFillArea": true, "radarShape": "polygon" }
+        "options": { "radarFillArea": true, "radarShape": "polygon", "radarTickLabels": false }
       }
     ]
   },
   "parallel": {
     "options": [
+      {
+        "path": "colorByField",
+        "description": "The number field whose value colors each row. The Color scheme must color by value, for example From thresholds. When not set, the first number field colors the rows.",
+        "tier": "default",
+        "schema": { "type": "string" }
+      },
       {
         "path": "parallelSmooth",
         "description": "Curve each polyline through its axis crossings",
@@ -9630,7 +9694,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }
@@ -9651,6 +9715,13 @@
           "required": ["tooltip", "viz", "legend"],
           "additionalProperties": false
         }
+      },
+      {
+        "path": "custom.axisReverse",
+        "description": "Reverse the direction of the parallel axis of this field. No effect on a radar.",
+        "tier": "default",
+        "default": false,
+        "schema": { "type": "boolean" }
       },
       { "path": "unit", "description": "Standard options: Unit", "tier": "default", "schema": { "type": "string" } },
       {
@@ -10082,7 +10153,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }
@@ -10507,7 +10578,7 @@
       },
       {
         "path": "tooltip.maxWidth",
-        "description": "The maximum width of the tooltip, in pixels.",
+        "description": "Maximum width of the tooltip, in pixels",
         "tier": "default",
         "schema": { "type": "integer" }
       }

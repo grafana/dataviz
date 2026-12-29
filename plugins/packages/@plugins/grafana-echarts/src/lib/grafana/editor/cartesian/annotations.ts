@@ -1,4 +1,5 @@
 import { type DataFrame, DataTopic, type PanelOptionsEditorBuilder } from '@grafana/data';
+import { AnnotationClusteringSwitchEditor } from 'lib/grafana/editor/cartesian/AnnotationClusteringSwitchEditor';
 import { AnnotationLinesSwitchEditor } from 'lib/grafana/editor/cartesian/AnnotationLinesSwitchEditor';
 import { TimeZoneEditor } from 'lib/grafana/editor/cartesian/TimeZoneEditor';
 import { type PanelOptions } from 'types';
@@ -6,8 +7,6 @@ import { type ShowIfContext, showIfAnnotationOption } from './series-types';
 
 // The core "Annotations" options of Time series and Candlestick, with the same paths, names and `showIf`.
 // Core reference: `addAnnotationOptions` in public/app/features/panel/options/builder/annotations.ts.
-// The core "Enable annotation clustering" switch (`annotations.clustering`) is not here: the chart does not
-// cluster markers yet. The fallback map keeps its value (`compat/timeseries.json`).
 // https://grafana.com/developers/plugin-tools/how-to-guides/panel-plugins/custom-panel-option-editors
 
 const category = ['Annotations'];
@@ -32,11 +31,16 @@ export function addCartesianTimeZoneOption(builder: PanelOptionsEditorBuilder<Pa
 /**
  * Register the core annotation options. Rendered by `readAnnotationDisplay`. `showIfChart` is false for a
  * chart that draws no annotations: by default boxplot and histogram, which have no time axis.
+ * `clustering` is false for a chart that does not join its markers (heatmap).
  */
 export function addCartesianAnnotationOptions(
   builder: PanelOptionsEditorBuilder<PanelOptions>,
-  showIfChart: typeof showIfAnnotationOption = showIfAnnotationOption
+  showIfChart: typeof showIfAnnotationOption = showIfAnnotationOption,
+  clustering = true
 ) {
+  const showIfFrames: typeof showIfAnnotationOption = (options, data, annotations, context) =>
+    showIfChart(options, data, annotations, context) && annotationFrames(annotations).length > 0;
+
   builder.addBooleanSwitch({
     path: 'annotations.multiLane',
     category,
@@ -47,6 +51,18 @@ export function addCartesianAnnotationOptions(
       annotationFrames(annotations).filter((frame) => frame.length > 0).length > 1,
   });
 
+  if (clustering) {
+    builder.addCustomEditor({
+      id: 'clusteringSwitchEditor',
+      path: 'annotations.clustering',
+      category,
+      name: 'Enable annotation clustering',
+      description: 'Combines high density point annotations into region annotations',
+      editor: AnnotationClusteringSwitchEditor,
+      showIf: showIfFrames,
+    });
+  }
+
   builder.addCustomEditor({
     id: 'canvasSwitchEditor',
     path: 'annotations',
@@ -55,7 +71,6 @@ export function addCartesianAnnotationOptions(
     description: 'Hides annotation indicator lines and shaded regions',
     editor: AnnotationLinesSwitchEditor,
     defaultValue: undefined,
-    showIf: (options, data, annotations, context?: ShowIfContext) =>
-      showIfChart(options, data, annotations, context) && annotationFrames(annotations).length > 0,
+    showIf: showIfFrames,
   });
 }

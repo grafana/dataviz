@@ -1,10 +1,12 @@
 import { PanelPlugin } from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 import { commonOptionsBuilder } from '@grafana/ui';
+import { colorByFieldPath } from 'editor/cartesian';
 import { seriesTypePath } from 'editor/constants';
 import { MULTIVARIATE_SERIES_TYPE_OPTIONS } from 'editor/radar';
 import { type EChartsFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { getMultivariateAxisNames } from 'lib/echarts/converters/multivariate';
 import { addAnimationOption } from 'lib/grafana/editor/common/animation';
 import { addEditorModeOption } from 'lib/grafana/editor/common/editor-mode';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
@@ -17,6 +19,7 @@ import { addRadarFillAreaOptions } from 'lib/grafana/editor/radar/fill-area';
 import { addRadarLineWidthOptions } from 'lib/grafana/editor/radar/line-width';
 import { addRadarShapeOptions } from 'lib/grafana/editor/radar/shape-select';
 import { addRadarSplitNumberOptions } from 'lib/grafana/editor/radar/split-number';
+import { addRadarTickLabelsOptions } from 'lib/grafana/editor/radar/tick-labels';
 import { addRadarSymbolSizeOptions } from 'lib/grafana/editor/radar/symbol-size';
 import { type PanelOptions } from 'types';
 import { multivariatePresetsSupplier } from './presets';
@@ -42,6 +45,15 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
     // hidden row names from that override (see `lib/grafana/fields/seriesConfig.ts`).
     useCustomConfig: (builder) => {
       commonOptionsBuilder.addHideFrom(builder);
+      // Hidden from the defaults: the option is for an override on one field.
+      // A radar axis has no `inverse` in ECharts, so the description states the limit.
+      builder.addBooleanSwitch({
+        path: 'axisReverse',
+        name: 'Reverse',
+        description: 'Reverse the direction of the parallel axis of this field. No effect on a radar.',
+        defaultValue: false,
+        hideFromDefaults: true,
+      });
     },
   })
   .setPanelOptions((builder) => {
@@ -66,14 +78,31 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
       });
     }
 
+    // "Color by": the axis whose value colors each row (see `frameToMultivariate`). The values are the axis
+    // names, because the series shape has axes that are not fields of the query result.
+    builder.addSelect({
+      path: colorByFieldPath,
+      name: 'Color by',
+      description:
+        'The number field whose value colors each row. The Color scheme must color by value, for example From thresholds. When not set, the first number field colors the rows.',
+      category: ['Multivariate'],
+      settings: {
+        options: [],
+        isClearable: true,
+        getOptions: async (context) =>
+          getMultivariateAxisNames(context.data).map((name) => ({ value: name, label: name })),
+      },
+    });
+
     // Radar options (Fill area = Default tier; shape / line width / symbol size /
-    // rings = Advanced), gated on `isRadarSelected`. Each render helper omits its
+    // rings / tick labels = Advanced), gated on `isRadarSelected`. Each render helper omits its
     // ECharts key at the default (see options/radar.ts).
     addRadarFillAreaOptions(builder);
     addRadarShapeOptions(builder);
     addRadarLineWidthOptions(builder);
     addRadarSymbolSizeOptions(builder);
     addRadarSplitNumberOptions(builder);
+    addRadarTickLabelsOptions(builder);
 
     // Parallel options (Smooth = Default tier; layout / line width / line opacity
     // = Advanced), gated on `isParallelSelected`. Each helper omits its ECharts key

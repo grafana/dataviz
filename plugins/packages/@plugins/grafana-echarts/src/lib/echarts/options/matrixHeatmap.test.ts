@@ -1,6 +1,6 @@
 import { createTheme, FieldType, getDisplayProcessor, type Field, type ValueFormatter } from '@grafana/data';
 import { type MatrixHeatmapData } from 'lib/echarts/converters/matrixHeatmap';
-import { getMatrixHeatmapColorScale, getMatrixHeatmapSeries } from 'lib/echarts/options/matrixHeatmap';
+import { getMatrixHeatmapColorScaleLegend, getMatrixHeatmapSeries } from 'lib/echarts/options/matrixHeatmap';
 import { COLOR_SCHEMES } from 'lib/echarts/options/constants';
 import { COLOR_SCALE_THICKNESS } from 'lib/echarts/options/heatmapColorScale';
 
@@ -42,9 +42,9 @@ describe('getMatrixHeatmapSeries', () => {
   });
 });
 
-describe('getMatrixHeatmapColorScale', () => {
+describe('getMatrixHeatmapColorScaleLegend', () => {
   it('scales to the value range on the value dimension', () => {
-    const { visualMap } = getMatrixHeatmapColorScale({
+    const { visualMap } = getMatrixHeatmapColorScaleLegend({
       data,
       theme,
       seriesIndex: 0,
@@ -59,7 +59,7 @@ describe('getMatrixHeatmapColorScale', () => {
   });
 
   it('places the scale on the right (vertical) by default', () => {
-    const { visualMap } = getMatrixHeatmapColorScale({
+    const { visualMap } = getMatrixHeatmapColorScaleLegend({
       data,
       theme,
       seriesIndex: 0,
@@ -71,7 +71,7 @@ describe('getMatrixHeatmapColorScale', () => {
   });
 
   it('places the scale on the bottom (horizontal) for bottom placement', () => {
-    const { visualMap } = getMatrixHeatmapColorScale({
+    const { visualMap } = getMatrixHeatmapColorScaleLegend({
       data,
       theme,
       seriesIndex: 0,
@@ -86,7 +86,7 @@ describe('getMatrixHeatmapColorScale', () => {
     // ECharts `itemHeight` is the bar length and `itemWidth` its thickness in
     // both orientations; a thick bar overflows the grid band and overlaps cells.
     const plot = { plotWidth: 762, plotHeight: 322 };
-    const vertical = getMatrixHeatmapColorScale({
+    const vertical = getMatrixHeatmapColorScaleLegend({
       data,
       theme,
       seriesIndex: 0,
@@ -94,7 +94,7 @@ describe('getMatrixHeatmapColorScale', () => {
       formatDisplayValue,
       ...plot,
     }).visualMap;
-    const horizontal = getMatrixHeatmapColorScale({
+    const horizontal = getMatrixHeatmapColorScaleLegend({
       data,
       theme,
       seriesIndex: 0,
@@ -109,7 +109,7 @@ describe('getMatrixHeatmapColorScale', () => {
   });
 
   it('hides the color scale but keeps color mapping when placement is none', () => {
-    const { visualMap } = getMatrixHeatmapColorScale({
+    const { visualMap } = getMatrixHeatmapColorScaleLegend({
       data,
       theme,
       seriesIndex: 0,
@@ -124,7 +124,7 @@ describe('getMatrixHeatmapColorScale', () => {
   });
 
   it('applies the selected color scheme', () => {
-    const { visualMap } = getMatrixHeatmapColorScale({
+    const { visualMap } = getMatrixHeatmapColorScaleLegend({
       data,
       theme,
       seriesIndex: 0,
@@ -137,7 +137,7 @@ describe('getMatrixHeatmapColorScale', () => {
 
   it('widens a degenerate single-value range so the scale still renders', () => {
     const flat = { ...data, valueMin: 5, valueMax: 5 };
-    const { visualMap } = getMatrixHeatmapColorScale({
+    const { visualMap } = getMatrixHeatmapColorScaleLegend({
       data: flat,
       theme,
       seriesIndex: 0,

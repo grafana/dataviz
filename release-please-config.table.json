@@ -1,0 +1,33 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "1b43e52413d0c1c34824a34396ee63f41d53c2df",
+  "separate-pull-requests": true,
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
+  "tag-separator": "/",
+  "draft": true,
+  "force-tag-creation": true,
+  "changelog-sections": [
+    { "section": "🎉 Features", "type": "feat" },
+    { "section": "🐛 Bug Fixes", "type": "fix" },
+    { "section": "📝 Documentation", "type": "docs", "hidden": true },
+    { "section": "💄 Styles", "type": "style", "hidden": true },
+    { "section": "♻️ Code Refactoring", "type": "refactor", "hidden": true },
+    { "section": "⚡ Performance Improvements", "type": "perf", "hidden": true },
+    { "section": "✅ Tests", "type": "test", "hidden": true },
+    { "section": "🏗️ Builds", "type": "build", "hidden": true },
+    { "section": "🤖 Continuous Integrations", "type": "ci", "hidden": true },
+    { "section": "🔧 Chores", "type": "chore", "hidden": true },
+    { "section": "⏪ Reverts", "type": "revert", "hidden": true }
+  ],
+  "label": "autorelease: pending table",
+  "release-label": "autorelease: tagged table",
+  "packages": {
+    "plugins/packages/@grafana/table": {
+      "release-type": "node",
+      "component": "grafana-table",
+      "package-name": "@grafana/table",
+      "bump-minor-pre-major": true
+    }
+  }
+}

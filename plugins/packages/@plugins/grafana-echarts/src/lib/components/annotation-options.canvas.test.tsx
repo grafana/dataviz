@@ -35,13 +35,22 @@ const regionFrame = toDataFrame({
   ],
 });
 
-const renderEvents = async (annotations: VizAnnotations) => {
+// Three points of one annotation query. The first two are 5 min (about 10 px) from each other.
+const nearPointsFrame = toDataFrame({
+  meta: { dataTopic: DataTopic.Annotations },
+  fields: [
+    { name: 'time', type: FieldType.time, values: [1783139000000, 1783139300000, 1783147000000] },
+    { name: 'color', type: FieldType.string, values: ['red', 'blue', 'green'] },
+  ],
+});
+
+const renderEvents = async (annotations: VizAnnotations, frames = [pointFrame, regionFrame]) => {
   const { container } = render(
     getComponent(
       [seriesFrame],
       'line',
       { zLevel: { series: SERIES_ZLEVEL }, animation: { enabled: false }, editorMode: 'advanced', annotations },
-      { annotations: [pointFrame, regionFrame] }
+      { annotations: frames }
     )
   );
   return getCanvasEvents(container);
@@ -55,6 +64,11 @@ describe('cartesian annotation options', () => {
 
   it('draws the markers of each frame in its own row, with no lines and no band', async () => {
     const { defaultEvents, seriesEvents } = await renderEvents({ multiLane: true });
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
+  it('joins the two points that are near each other into one region marker', async () => {
+    const { defaultEvents, seriesEvents } = await renderEvents({ clustering: 24 }, [nearPointsFrame]);
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
 });

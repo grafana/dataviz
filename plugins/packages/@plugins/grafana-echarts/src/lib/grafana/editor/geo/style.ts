@@ -14,7 +14,7 @@ const MARKER_FOLDER = 'img/icons/marker';
 
 /**
  * The core marker files that the panel draws (`lib/echarts/geo/symbols.ts`). Core also lists the other files of
- * the marker folder and custom URLs; the panel draws those as a circle (#451).
+ * the marker folder and custom URLs; the panel draws those as a circle (#938).
  */
 export const MARKER_SYMBOLS = ['circle', 'square', 'triangle', 'star', 'cross', 'x-mark', 'plane'].map((name) => ({
   value: `${MARKER_FOLDER}/${name}.svg`,

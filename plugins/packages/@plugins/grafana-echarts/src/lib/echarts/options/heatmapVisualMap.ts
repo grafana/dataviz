@@ -39,7 +39,7 @@ export interface HeatmapVisualMapParams {
   plotHeight?: number;
 }
 
-export interface HeatmapColorScale {
+export interface HeatmapColorScaleLegend {
   visualMap: VisualMapComponentOption;
   labels?: GraphicComponentOption;
   right: number;
@@ -130,6 +130,38 @@ export function getHeatmapColorGroup(visualMap: VisualMapComponentOption, value:
   return Math.min(Math.floor(position * CONTINUOUS_COLOR_GROUPS), CONTINUOUS_COLOR_GROUPS - 1);
 }
 
+export interface HeatmapColorScale {
+  gradient: string;
+  min: number;
+  max: number;
+}
+
+function getColorGradient(visualMap: VisualMapComponentOption): string {
+  if (!('pieces' in visualMap)) {
+    const stops: unknown = visualMap.inRange?.color;
+    return `linear-gradient(90deg, ${Array.isArray(stops) ? stops.join(', ') : ''})`;
+  }
+  const pieces = [...(visualMap.pieces ?? [])].sort((a, b) => (a.gte ?? -Infinity) - (b.gte ?? -Infinity));
+  const width = 100 / pieces.length;
+  const stops = pieces.map(({ color }, i) => `${String(color)} ${i * width}% ${(i + 1) * width}%`);
+  return `linear-gradient(90deg, ${stops.join(', ')})`;
+}
+
+export function getHeatmapColorScale(
+  visualMap: VisualMapComponentOption,
+  range: Pick<HeatmapVisualMapParams, 'valueMin' | 'valueMax' | 'color'>
+): HeatmapColorScale {
+  return { gradient: getColorGradient(visualMap), ...getColorRange(range) };
+}
+
+function getColorRange({ valueMin, valueMax, color }: Pick<HeatmapVisualMapParams, 'valueMin' | 'valueMax' | 'color'>) {
+  // A fixed color range (core's "Start/End color from value") overrides the data range.
+  const min = color?.min ?? valueMin;
+  const max = color?.max ?? valueMax;
+  // Widen a degenerate single-value range so the scale still renders.
+  return { min, max: max === min ? min + 1 : max };
+}
+
 /**
  * Continuous visualMap (the heatmap color scale) shared by the binned and matrix
  * layouts. Placed on the right (vertical) or bottom (horizontal) per `placement`,
@@ -141,7 +173,7 @@ export function getHeatmapColorGroup(visualMap: VisualMapComponentOption, value:
  * orientations, so the same sizes apply to horizontal and vertical.
  * See https://echarts.apache.org/en/option.html#visualMap-continuous
  */
-export function getHeatmapColorScale({
+export function getHeatmapColorScaleLegend({
   valueMin,
   valueMax,
   dimension,
@@ -154,16 +186,13 @@ export function getHeatmapColorScale({
   width,
   plotWidth,
   plotHeight,
-}: HeatmapVisualMapParams): HeatmapColorScale {
-  // A fixed color range (core's "Start/End color from value") overrides the data range.
-  const min = color?.min ?? valueMin;
+}: HeatmapVisualMapParams): HeatmapColorScaleLegend {
+  const { min, max: top } = getColorRange({ valueMin, valueMax, color });
   const max = color?.max ?? valueMax;
   const format = (value: number) => formattedValueToString(formatDisplayValue(value));
   const layout = getHeatmapColorScaleLayout({ placement, width, min, max, format, plotWidth, plotHeight });
   const horizontal = layout?.orient === 'horizontal';
 
-  // Widen a degenerate single-value range so the scale still renders.
-  const top = max === min ? min + 1 : max;
   // `none` hides the color scale legend but still maps cell values to colors,
   // so the heatmap stays colored without the scale taking up panel space.
   // https://echarts.apache.org/en/option.html#visualMap-continuous.show
@@ -236,10 +265,10 @@ export function getHeatmapColorScale({
 }
 
 export function getHeatmapVisualMap(params: HeatmapVisualMapParams): VisualMapComponentOption {
-  return getHeatmapColorScale(params).visualMap;
+  return getHeatmapColorScaleLegend(params).visualMap;
 }
 
-export function getHeatmapColorScaleOption({ visualMap, labels }: HeatmapColorScale): {
+export function getHeatmapColorScaleOption({ visualMap, labels }: HeatmapColorScaleLegend): {
   visualMap: VisualMapComponentOption;
   graphic?: GraphicComponentOption;
 } {

@@ -5,7 +5,7 @@ import { frameToMatrixHeatmap, type MatrixHeatmapData } from 'lib/echarts/conver
 import { getHeatmapGrid } from 'lib/echarts/grid/grid';
 import { cartesianCategoryDefaultOptions, getCartesianAxisStyle, mergeAxisStyle } from 'lib/echarts/options/cartesian';
 import { getHeatmapColorScaleOption } from 'lib/echarts/options/heatmapVisualMap';
-import { getMatrixHeatmapColorScale, getMatrixHeatmapSeries } from 'lib/echarts/options/matrixHeatmap';
+import { getMatrixHeatmapColorScaleLegend, getMatrixHeatmapSeries } from 'lib/echarts/options/matrixHeatmap';
 import { getDefaultShortValueFieldConfig } from 'lib/grafana/fields/fieldConfig';
 import { type BaseOptionParts, type ChartContext, type EChartMatrixHeatmapOption, type ResizeOption } from './types';
 
@@ -74,7 +74,7 @@ function buildMatrixColorScaleOption(
     theme,
     field: getDefaultShortValueFieldConfig(data.xField),
   });
-  const colorScale = getMatrixHeatmapColorScale({
+  const colorScaleLegend = getMatrixHeatmapColorScaleLegend({
     data,
     theme,
     seriesIndex: 0,
@@ -86,7 +86,7 @@ function buildMatrixColorScaleOption(
     formatDisplayValue,
   });
   return {
-    grid: getHeatmapGrid(colorScale, isGrafanaLegend ? undefined : options.legend),
-    ...getHeatmapColorScaleOption(colorScale),
+    grid: getHeatmapGrid(colorScaleLegend, isGrafanaLegend ? undefined : options.legend),
+    ...getHeatmapColorScaleOption(colorScaleLegend),
   };
 }

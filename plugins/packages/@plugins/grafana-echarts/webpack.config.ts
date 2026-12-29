@@ -62,6 +62,8 @@ const standaloneFiles = () =>
   standaloneTargets().flatMap((target) => [
     `${standaloneModule(target)}/package.json`,
     `${standaloneModule(target)}/dist/**`,
+    // The manifest link for cd.yml. In the app, it would be a second plugin with the same ID.
+    `${standaloneModule(target)}/src/**`,
   ]);
 
 const appPlugins = (

@@ -117,7 +117,8 @@ export function forEachTimeSeriesField<T>(
 
     // @todo convert to for loop
     frame.fields.forEach((field, fieldIndex) => {
-      if (!isNumberField(field) || field.name === timeField.name) {
+      // Only the X field itself is left out, as core XY chart: a value field can have the name of the X field.
+      if (!isNumberField(field) || field === timeField) {
         return;
       }
       callback({ frame, frameIndex, field, fieldIndex, timeField });

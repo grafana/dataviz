@@ -2,8 +2,8 @@ import { type HeatmapSeriesOption } from 'echarts';
 import { type MatrixHeatmapData } from 'lib/echarts/converters/matrixHeatmap';
 import { MATRIX_VALUE_DIM } from 'lib/echarts/options/constants';
 import {
-  getHeatmapColorScale,
-  type HeatmapColorScale,
+  getHeatmapColorScaleLegend,
+  type HeatmapColorScaleLegend,
   type HeatmapVisualMapParams,
 } from 'lib/echarts/options/heatmapVisualMap';
 import { buildMatrixHeatmapTooltipModel } from 'lib/echarts/tooltip/matrixHeatmap';
@@ -43,16 +43,16 @@ export function getMatrixHeatmapSeries(
 /**
  * Continuous visualMap that colors the matrix heatmap series by its value dim
  * ({@link MATRIX_VALUE_DIM}). Shares its placement/sizing with the binned layout
- * via {@link getHeatmapColorScale} so the color scale reads consistently across
+ * via {@link getHeatmapColorScaleLegend} so the color scale reads consistently across
  * layouts.
  */
-export function getMatrixHeatmapColorScale({
+export function getMatrixHeatmapColorScaleLegend({
   data,
   ...params
 }: Omit<HeatmapVisualMapParams, 'valueMin' | 'valueMax' | 'dimension' | 'color'> & {
   data: MatrixHeatmapData;
-}): HeatmapColorScale {
-  return getHeatmapColorScale({
+}): HeatmapColorScaleLegend {
+  return getHeatmapColorScaleLegend({
     ...params,
     valueMin: data.valueMin,
     valueMax: data.valueMax,

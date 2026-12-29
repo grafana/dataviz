@@ -30,6 +30,7 @@ import { type ChartContext, type EChartBinnedHeatmapOption, type EChartMatrixHea
 const single = <T>(value: T | T[] | undefined): T | undefined => (Array.isArray(value) ? value[0] : value);
 
 const ONE_CHAR_LABEL_COLUMN = 41;
+const NO_LABEL_COLUMN = 33;
 const BOTTOM_SCALE_HEIGHT = 45;
 
 const labelTexts = (option: EChartBinnedHeatmapOption | EChartMatrixHeatmapOption | null | undefined) => {
@@ -307,6 +308,65 @@ describe('heatmapChartModule.buildOption', () => {
     expect(Number(grid?.right)).toBe(ONE_CHAR_LABEL_COLUMN);
   });
 
+  it('moves the overlay axis to the left when the bucket axis is on the right', () => {
+    const ctx = makeContext([heatmapFrame(), overlayFrame()]);
+    const option = buildHeatmapOption(
+      { ...ctx, options: { ...ctx.options, yAxis: { axisPlacement: AxisPlacement.Right } } },
+      { isGrafanaLegend: true }
+    );
+    const yAxes = (Array.isArray(option?.yAxis) ? option?.yAxis : []) as YAXisOption[];
+    expect(yAxes[0]?.position).toBe('right');
+    expect(yAxes[1]?.position).toBe('left');
+    expect(yAxes[1]?.offset).toBe(0);
+    expect(yAxes[1]?.splitLine?.show).toBe(false);
+  });
+
+  it('stacks an overlay axis on the right outboard of a bucket axis on the right', () => {
+    const ctx = makeContext([heatmapFrame(), twoUnitOverlayFrame(AxisPlacement.Right)]);
+    const option = buildHeatmapOption(
+      { ...ctx, options: { ...ctx.options, yAxis: { axisPlacement: AxisPlacement.Right } } },
+      { isGrafanaLegend: true }
+    );
+    const yAxes = (Array.isArray(option?.yAxis) ? option?.yAxis : []) as YAXisOption[];
+    expect(yAxes[2]?.position).toBe('right');
+    expect(yAxes[2]?.offset).toBe(AXIS_OFFSET_STEP);
+    expect(Number(single(option?.grid)?.right)).toBe(ONE_CHAR_LABEL_COLUMN + AXIS_OFFSET_STEP);
+  });
+
+  it('gives a hidden bucket axis no slot for the overlay axes', () => {
+    const ctx = makeContext([heatmapFrame(), twoUnitOverlayFrame(AxisPlacement.Left)]);
+    const option = buildHeatmapOption(
+      { ...ctx, options: { ...ctx.options, yAxis: { axisPlacement: AxisPlacement.Hidden } } },
+      { isGrafanaLegend: true }
+    );
+    const yAxes = (Array.isArray(option?.yAxis) ? option?.yAxis : []) as YAXisOption[];
+    expect(yAxes[0]?.axisLabel?.show).toBe(false);
+    expect(yAxes[1]?.position).toBe('right');
+    expect(yAxes[2]?.position).toBe('left');
+    expect(yAxes[2]?.offset).toBe(0);
+    expect(Number(single(option?.grid)?.left)).toBe(8);
+  });
+
+  it('keeps the axis width, the label and the placement on the empty plot, when a legend click hides each series', () => {
+    const hidden = toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [{ name: 'time', type: FieldType.time, values: [1783137094497, 1783140694497] }],
+    });
+    const ctx = makeContext([hidden]);
+    const option = buildHeatmapOption(
+      {
+        ...ctx,
+        options: {
+          ...ctx.options,
+          yAxis: { axisPlacement: AxisPlacement.Right, axisWidth: 80, axisLabel: 'Requests' },
+        },
+      },
+      { isGrafanaLegend: true }
+    );
+    expect(option?.yAxis).toMatchObject({ position: 'right', name: 'Requests', axisLabel: { width: 72 } });
+    expect(single(option?.grid)).toMatchObject({ left: 8, right: NO_LABEL_COLUMN + 20 });
+  });
+
   it('uses a time x-axis when the heatmap X field is time', () => {
     const option = buildHeatmapOption(makeContext([heatmapFrame()]), { isGrafanaLegend: true });
     const xAxis = single(option?.xAxis);
@@ -546,6 +606,10 @@ describe('heatmapChartModule.getResizeOption', () => {
     );
     return { ...ctx, options: { ...ctx.options, heatmapLayout: 'matrix' } };
   };
+  const withYAxis = (ctx: ChartContext, yAxis: PanelOptions['yAxis']): ChartContext => ({
+    ...ctx,
+    options: { ...ctx.options, yAxis },
+  });
   const colorScaleOf = (ctx: ChartContext) => {
     const option = heatmapChartModule.buildOption(ctx, plot) as EChartBinnedHeatmapOption | null;
     return { grid: option?.grid, visualMap: option?.visualMap, graphic: option?.graphic };
@@ -555,6 +619,15 @@ describe('heatmapChartModule.getResizeOption', () => {
     ['right', makeContext([heatmapFrame()])],
     ['bottom', makeContext([heatmapFrame()], 'bottom')],
     ['right with stacked overlay axes', makeContext([heatmapFrame(), twoUnitOverlayFrame()])],
+    ['a Y axis with a label', withYAxis(makeContext([heatmapFrame()]), { axisLabel: 'Requests' })],
+    [
+      'the Y axis on the right and stacked overlay axes on the left',
+      withYAxis(makeContext([heatmapFrame(), twoUnitOverlayFrame()]), {
+        axisPlacement: AxisPlacement.Right,
+        axisWidth: 80,
+        axisLabel: 'Requests',
+      }),
+    ],
     ['matrix right', matrixContext()],
     ['matrix bottom', matrixContext('bottom')],
   ])('gives the color scale of a full build at the new size (%s)', (_name, ctx) => {
@@ -584,7 +657,11 @@ describe('heatmapChartModule.getResizeOption', () => {
     const base = makeContext([hidden]);
     const ctx = {
       ...base,
-      options: { ...base.options, heatmapColorScale: { placement: 'right' as const, width: '35%' } },
+      options: {
+        ...base.options,
+        heatmapColorScale: { placement: 'right' as const, width: '35%' },
+        yAxis: { axisWidth: 80 },
+      },
     };
     const resized = heatmapChartModule.getResizeOption?.(ctx)?.(plot) as EChartBinnedHeatmapOption | undefined;
     expect(resized).toEqual({ grid: colorScaleOf(ctx).grid });

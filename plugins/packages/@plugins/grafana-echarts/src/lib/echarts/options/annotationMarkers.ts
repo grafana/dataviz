@@ -16,6 +16,8 @@ export const ANNOTATION_MARKER_SERIES_ID = '__annotation_markers';
 // Core marker size: a 10 px wide, 5 px high triangle, and a 5 px high region bar.
 const MARKER_HALF_WIDTH = 5;
 const MARKER_HEIGHT = 5;
+/** Core `ANNOTATION_REGION_MIN_WIDTH`: the minimum width of a region bar, so the user can see and hover it. */
+const REGION_MIN_WIDTH = 5;
 /** Core `ANNOTATION_LANE_SIZE`: the px between two lanes of markers (`plugins/utils.ts`). */
 export const ANNOTATION_LANE_SIZE = 7;
 
@@ -84,7 +86,11 @@ export function buildAnnotationMarkerSeries(
       };
     }
     const right = api.coord([api.value(1), 0])[0];
-    return { type: 'rect', shape: { x, y: bottom, width: right - x, height: MARKER_HEIGHT }, style };
+    // Core `getAnnoRegionBoxStyle`: a bar narrower than 5 px draws at 5 px with the same center, and
+    // not left of the plot. A cluster of annotations at one time has no width of its own.
+    const width = Math.max(right - x, REGION_MIN_WIDTH);
+    const left = Math.max(params.coordSys.x, (x + right - width) / 2);
+    return { type: 'rect', shape: { x: left, y: bottom, width, height: MARKER_HEIGHT }, style };
   };
 
   return {

@@ -1,4 +1,12 @@
-import { type FieldConfigSource, FieldType, toDataFrame } from '@grafana/data';
+import {
+  type DataFrame,
+  FieldColorModeId,
+  type FieldConfig,
+  type FieldConfigSource,
+  FieldType,
+  ThresholdsMode,
+  toDataFrame,
+} from '@grafana/data';
 import { render } from '@testing-library/react';
 import { normalizeCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
 import { getComponent, getSeriesCanvasEvents, height, width } from 'test/panel';
@@ -7,7 +15,7 @@ import { type PanelOptions } from 'types';
 // Multivariate canvas snapshots, mirroring `part-to-whole.canvas.test.tsx`.
 // Both render types share the multivariate model — each number field is one
 // `parallelAxis` / radar indicator, each row one polyline / polygon (colored by
-// the row's palette color) — so they share the render options below and
+// the row's palette color, or by the value of the Color by field) — so they share the render options below and
 // differ only in the seriesType the panel resolves. Most cases exercise
 // parallel, whose options are the richer set; the radar block at the bottom
 // covers the other branch. Series are placed on SERIES_ZLEVEL, so only that
@@ -50,6 +58,23 @@ const renderChart =
 const renderParallel = renderChart('parallel');
 const renderRadar = renderChart('radar');
 
+// The frame with a From thresholds scheme on its Power field: below 60 is green, from 60 is orange, from 80 is red.
+// The scheme and the thresholds are on the field: `testFieldConfigRegistry` does not register thresholds.
+const withPowerThresholds = (frame: DataFrame): DataFrame => {
+  const config: FieldConfig = {
+    color: { mode: FieldColorModeId.Thresholds },
+    thresholds: {
+      mode: ThresholdsMode.Absolute,
+      steps: [
+        { value: -Infinity, color: 'green' },
+        { value: 60, color: 'orange' },
+        { value: 80, color: 'red' },
+      ],
+    },
+  };
+  return { ...frame, fields: frame.fields.map((field) => (field.name === 'Power' ? { ...field, config } : field)) };
+};
+
 describe('multivariate (parallel) canvas renders', () => {
   // Each number field is one axis; each row is one polyline crossing them.
   const teamsFrame = toDataFrame({
@@ -67,6 +92,20 @@ describe('multivariate (parallel) canvas renders', () => {
     // other cases build on.
     it('one axis per number field, one polyline per row', async () => {
       const { defaultEvents, seriesEvents } = await renderParallel([teamsFrame]);
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+        width,
+        height,
+      });
+    });
+  });
+
+  describe('color by', () => {
+    // Each polyline takes the threshold color of its Power value: 70 is orange, 90 is red, 50 is green.
+    it('the threshold color of the Color by field on each polyline', async () => {
+      const { defaultEvents, seriesEvents } = await renderParallel([withPowerThresholds(teamsFrame)], {
+        colorByField: 'Power',
+      });
 
       expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
         width,
@@ -202,6 +241,24 @@ describe('multivariate (parallel) canvas renders', () => {
     });
   });
 
+  describe('field Reverse', () => {
+    // Speed has its largest value at the bottom, so its lines cross that axis in the opposite order.
+    it('reverses one axis', async () => {
+      const frame = toDataFrame({
+        fields: teamsFrame.fields.map((field) =>
+          field.name === 'Speed' ? { ...field, config: { custom: { axisReverse: true } } } : field
+        ),
+      });
+
+      const { defaultEvents, seriesEvents } = await renderParallel([frame]);
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+        width,
+        height,
+      });
+    });
+  });
+
   describe('edge cases', () => {
     // One row → a single polyline across the axes.
     it('single line (one row)', async () => {
@@ -250,6 +307,29 @@ describe('multivariate (parallel) canvas renders', () => {
 // percentage of the canvas rather than a layout box (see `getRadarComponent`),
 // so the polygon vertices in this snapshot are what pins the radius down —
 // there is no axis-layer geometry to assert against.
+// The `highlight` action is what a hover and a legend hover dispatch. The other rows draw dimmed.
+describe('multivariate row highlight canvas renders', () => {
+  const teamsFrame = toDataFrame({
+    fields: [
+      { name: 'team', type: FieldType.string, values: ['Team A', 'Team B', 'Team C'] },
+      { name: 'Speed', type: FieldType.number, values: [80, 60, 70] },
+      { name: 'Power', type: FieldType.number, values: [70, 90, 50] },
+      { name: 'Range', type: FieldType.number, values: [60, 50, 85] },
+    ],
+  });
+
+  it.each(['radar', 'parallel'] as const)('a highlighted %s row, the other rows dimmed', async (seriesType) => {
+    const { container } = render(
+      getComponent([teamsFrame], seriesType, canvasOptions(), undefined, undefined, 'multivariate')
+    );
+    const { defaultEvents, seriesEvents } = await getSeriesCanvasEvents(container, (chart) =>
+      chart.dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex: 1 })
+    );
+
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+});
+
 describe('multivariate (radar) canvas renders', () => {
   const teamsFrame = toDataFrame({
     fields: [
@@ -266,6 +346,18 @@ describe('multivariate (radar) canvas renders', () => {
       getComponent([teamsFrame], 'radar', canvasOptions(), undefined, undefined, 'multivariate', undefined)
     );
     const { defaultEvents, seriesEvents } = await getSeriesCanvasEvents(container);
+
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
+  // Each polygon takes the threshold color of its Power value: 70 is orange, 90 is red.
+  it('the threshold color of the Color by field on each polygon', async () => {
+    const { defaultEvents, seriesEvents } = await renderRadar([withPowerThresholds(teamsFrame)], {
+      colorByField: 'Power',
+    });
 
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
       width,
@@ -347,6 +439,25 @@ describe('multivariate (radar) canvas renders', () => {
 
     it('rings', async () => {
       const { defaultEvents } = await renderRadar([teamsFrame], { ...fullChart, radarSplitNumber: 3 });
+
+      expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width, height });
+    });
+
+    // Eight axes, each with the unit of its own field: the densest radar that must stay readable.
+    it('tick labels', async () => {
+      const units = ['percent', 'ms', 'bytes', 'short', 'percent', 'ms', 'bytes', 'short'];
+      const frame = toDataFrame({
+        fields: [
+          { name: 'team', type: FieldType.string, values: ['Team A', 'Team B'] },
+          ...units.map((unit, index) => ({
+            name: `Axis ${index + 1}`,
+            type: FieldType.number,
+            values: [40 + index * 5, 80 - index * 5],
+            config: { unit, min: 0, max: 100 },
+          })),
+        ],
+      });
+      const { defaultEvents } = await renderRadar([frame], { ...fullChart, radarTickLabels: true });
 
       expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width, height });
     });

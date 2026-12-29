@@ -24,6 +24,7 @@ describe('resolveFieldStyleOptions', () => {
     ).toEqual({
       lineWidth: 4,
       fillOpacity: 30,
+      barFillOpacity: 30,
       pointSize: 12,
       performance: { showPoints: 'never', downsampling: true },
     });

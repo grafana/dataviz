@@ -5,6 +5,7 @@ import {
   getHeatmapColorAt,
   getHeatmapColorGroup,
   getHeatmapColorScale,
+  getHeatmapColorScaleLegend,
   getHeatmapVisualMap,
   type HeatmapVisualMapParams,
 } from './heatmapVisualMap';
@@ -103,10 +104,10 @@ describe('getHeatmapVisualMap', () => {
   });
 });
 
-describe('getHeatmapColorScale', () => {
+describe('getHeatmapColorScaleLegend', () => {
   const plot = { plotWidth: 762, plotHeight: 322 };
   const scale = (params: Partial<HeatmapVisualMapParams>) =>
-    getHeatmapColorScale({
+    getHeatmapColorScaleLegend({
       valueMin: 0,
       valueMax: 8,
       dimension: 2,
@@ -172,13 +173,20 @@ describe('getHeatmapColorScale', () => {
     expect(hidden.visualMap).not.toHaveProperty('itemHeight');
   });
 
-  it('labels the fixed color range', () => {
-    const { labels } = scale({ scheme: 'Oranges', color: { min: 10, max: 20 } });
+  const labelTexts = ({ labels }: ReturnType<typeof scale>) => {
     const children = (labels && 'children' in labels && labels.children) || [];
-    const texts = children.map((child) =>
-      'style' in child && child.style && 'text' in child.style ? child.style.text : ''
-    );
+    return children.map((child) => ('style' in child && child.style && 'text' in child.style ? child.style.text : ''));
+  };
+
+  it('labels the fixed color range', () => {
+    const texts = labelTexts(scale({ scheme: 'Oranges', color: { min: 10, max: 20 } }));
     expect([texts[0], texts[texts.length - 1]]).toEqual(['10', '20']);
+  });
+
+  it('labels a range of one value with that value, as core, and gives its colors a wider range', () => {
+    const one = scale({ scheme: 'blues', valueMin: 7, valueMax: 7 });
+    expect(labelTexts(one)).toEqual(['7', '7']);
+    expect(one.visualMap).toMatchObject({ min: 7, max: 8 });
   });
 });
 
@@ -217,6 +225,36 @@ describe('getHeatmapColorAt', () => {
   it('gives no color when the scale has no stops or the value is not a number', () => {
     expect(getHeatmapColorAt({ type: 'continuous', min: 0, max: 10 }, 5)).toBeUndefined();
     expect(getHeatmapColorAt(continuous, NaN)).toBeUndefined();
+  });
+});
+
+describe('getHeatmapColorScale', () => {
+  const colorScale = (params: Partial<HeatmapVisualMapParams>) =>
+    getHeatmapColorScale(visualMap(params), { valueMin: 0, valueMax: 8, ...params });
+
+  it.each(['right', 'bottom', 'none'] as const)(
+    'gives one band for each step of a core scheme, lowest value first, with the placement %s',
+    (placement) => {
+      const [low, high] = getCoreHeatmapColors('Oranges', true, 2);
+      expect(colorScale({ scheme: 'Oranges', color: { steps: 2 }, placement })).toEqual({
+        gradient: `linear-gradient(90deg, ${low} 0% 50%, ${high} 50% 100%)`,
+        min: 0,
+        max: 8,
+      });
+    }
+  );
+
+  it('gives the color stops of a gradient, in the sequence of the cells', () => {
+    const stops = COLOR_SCHEMES.blues;
+    expect(colorScale({ scheme: 'blues' }).gradient).toBe(`linear-gradient(90deg, ${stops.join(', ')})`);
+    expect(colorScale({ scheme: 'blues', color: { reverse: true } }).gradient).toBe(
+      `linear-gradient(90deg, ${[...stops].reverse().join(', ')})`
+    );
+  });
+
+  it('has the range of the color scale of the chart', () => {
+    expect(colorScale({ color: { min: 2, max: 5 } })).toMatchObject({ min: 2, max: 5 });
+    expect(colorScale({ valueMin: 3, valueMax: 3 })).toMatchObject({ min: 3, max: 4 });
   });
 });
 
