@@ -250,6 +250,8 @@ export const EChart: React.FC<Props> = ({
   // A classic scrollbar takes space in the box, so the plot is narrower by its width and the bars stay visible.
   const plotWidth = Math.max(0, width - scrollbarWidth - gutter.left - gutter.right);
   const startsAtBottom = viewport?.startsAtBottom === true;
+  // With a fractional height, Chromium can scroll a `column-reverse` box 1 px past the root. The first step of the
+  // mouse wheel then moves the chart and not the page.
   const boxHeight = startsAtBottom ? Math.floor(height) : height;
   const chartHeight = isPreview ? boxHeight : Math.max(boxHeight, viewport?.minHeight ?? 0);
   const scrolls = chartHeight > boxHeight;
@@ -500,6 +502,7 @@ export const EChart: React.FC<Props> = ({
           style={{
             width: plotWidth,
             height: plotHeight,
+            // Without this, a resize near the deepest level can move the rows in view in WebKit.
             flexShrink: 0,
             // The window is at its place in the chart, and the margins make the box as high as the chart.
             marginTop: startsAtBottom ? plotRest : plotTop,
