@@ -1414,6 +1414,28 @@
       "title": "Flame graph: diff profile",
       "type": "grafana-echartshierarchy-panel",
       "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] }
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Symbol label Name removes the import path of each symbol. Text align Right shows the end of a name that does not fit in its frame. The tooltip shows the full symbol.",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 104 },
+      "id": 35,
+      "options": {
+        "seriesType": "flamegraph",
+        "flameGraphSymbolLabel": "name",
+        "flameGraphTextAlign": "right",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "flame_graph"
+        }
+      ],
+      "title": "Flame graph: Symbol label Name, Text align Right",
+      "type": "grafana-echartshierarchy-panel"
     }
   ],
   "refresh": "",

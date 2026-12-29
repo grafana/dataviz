@@ -1,4 +1,5 @@
 import {
+  type AbsoluteTimeRange,
   type DataFrame,
   type FieldConfigSource,
   type GrafanaTheme2,
@@ -42,7 +43,7 @@ import {
 // renders on) is declared in ECharts' shared types but not re-exported from the
 // `echarts` barrel, so it is imported from there directly (as `ECBasicOption` and
 // `TooltipOption` are elsewhere in this codebase).
-import { type SingleAxisOption, type TooltipOption } from 'echarts/types/dist/shared';
+import { type CallbackDataParams, type SingleAxisOption, type TooltipOption } from 'echarts/types/dist/shared';
 import { type LineSeriesOption } from 'echarts/types/src/chart/line/LineSeries';
 import {
   type CartesianSingleValueSeriesType,
@@ -57,7 +58,7 @@ import {
   type PointerTooltip,
   type SyncedTooltip,
   type TooltipFieldResolver,
-  type TooltipModelOptions,
+  type TooltipModel,
   type TooltipSink,
   type TooltipValueFormatterResolver,
 } from 'lib/echarts/tooltip/types';
@@ -73,6 +74,11 @@ import { type PanelOptions } from 'types';
 /** Shared chart render context passed to chart modules. */
 export interface ChartContext<T = SeriesType, C = EChartsFieldConfig, V = EChartsValueType> {
   frames: Array<FieldTypedDataFrame<V, C>>;
+  /**
+   * The frames before `stripHiddenValueFields` removes the fields that are hidden from the chart. The tooltip of a
+   * point on a number x axis can show such a field. The field objects are the same as in `frames`.
+   */
+  sourceFrames?: DataFrame[];
   theme: GrafanaTheme2;
   timeZone: TimeZone;
   timeRange: TimeRange;
@@ -365,12 +371,15 @@ export interface ChartNotice {
  * entry when the series focus already reaches the other marks.
  * https://echarts.apache.org/en/api.html#action.highlight
  */
-export interface LegendHighlightTarget {
-  /** `'node'` / `'edge'` for graph-like series; omit for single-table series. */
-  dataType?: 'node' | 'edge';
-  /** Rows within that table. Batched, since ECharts accepts an array. */
-  dataIndex: number[];
-}
+export type LegendHighlightTarget =
+  | {
+      /** `'node'` / `'edge'` for graph-like series; omit for single-table series. */
+      dataType?: 'node' | 'edge';
+      /** Rows within that table. Batched, since ECharts accepts an array. */
+      dataIndex: number[];
+    }
+  /** All marks of the series, for a chart with one series for each legend row. */
+  | { seriesName: string };
 
 /**
  * How the panel's own zoom buttons reach a family's view — see `ChartZoomControls`.
@@ -443,6 +452,8 @@ export interface ChartModule {
   /** Return a known data problem before the chart mounts, or nothing when the chart can render. */
   getDataIssue?(ctx: ChartContext): ChartDataIssue | undefined;
 
+  getOutsideDataRange?(ctx: ChartContext): AbsoluteTimeRange | undefined;
+
   /**
    * The data links of each data item of the first series, by `dataIndex`. A click on an item opens its link, or
    * a menu when it has more than one (`useDataLinkClicks`). The gauge family sets it: its panel has no tooltip,
@@ -501,7 +512,8 @@ export interface ChartModule {
   /**
    * Chart items to emphasise while the legend row labelled `label` is hovered —
    * see {@link LegendHighlightTarget}. Optional; families that omit it get no
-   * legend hover emphasis. Relations and multivariate implement it.
+   * legend hover emphasis. Relations, multivariate and cartesian implement it.
+   * A cartesian mark publishes its series only when this gives a target (`useSeriesHover`).
    */
   getLegendHighlightTargets?(ctx: ChartContext, label: string): LegendHighlightTarget[];
 
@@ -565,10 +577,11 @@ export interface ChartModule {
   getTooltipFieldResolver?(ctx: ChartContext): TooltipFieldResolver;
 
   /**
-   * The tooltip header of a hovered item on an x axis that is not a time axis, or nothing when the header
-   * is the label of the axis. The cartesian family gives the X value of a scatter point on a number x axis.
+   * The full tooltip of one hovered item, or nothing when the item has the tooltip of `buildTooltipModel`. The
+   * cartesian family gives the tooltip of a point on a number x axis, as core XY chart.
+   * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/XYChartTooltip.tsx
    */
-  getTooltipHeaderFormatter?(ctx: ChartContext): TooltipModelOptions['formatHeader'];
+  getTooltipItemModel?(ctx: ChartContext): ((item: CallbackDataParams) => TooltipModel | undefined) | undefined;
 
   /**
    * Labels for the dimensions a multi-value series packs into one item, so the
