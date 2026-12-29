@@ -16,8 +16,14 @@ import {
 } from 'lib/echarts/options/types';
 import { type CoreHeatmapOptions } from 'types';
 
+// ECharts positions the bar and its two handles as one box. This is how far a handle goes out of the 9 px bar.
+// `handleSize` is 120%, the border is 1 px and `handleIcon` is 29 by 7. A side is 10.8 / 2 + 1 - 9 / 2 = 1.9 px, and an
+// end is 10.8 * (7 / 29) / 2 + 1 = 2.3 px.
+// https://echarts.apache.org/en/option.html#visualMap-continuous.handleSize
 const HANDLE_OVERHANG = { side: 1.9, end: 2.3 };
 const NO_OVERHANG = { side: 0, end: 0 };
+// The items of a stepped bar have a fractional length. Without 1 px of overlap, the background shows between them as
+// thin lines.
 const PIECE_OVERLAP = 1;
 const NO_LABEL = () => '';
 

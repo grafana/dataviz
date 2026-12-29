@@ -213,6 +213,8 @@ All standard options in this module are only meaningful for a cartesian
   - When the width is smaller than the bar and the labels, core makes the bar narrower, and the labels go out of the
     column. This module keeps the bar at 9 px, and the edge of the panel cuts the labels.
   - The bar has square corners.
+  - The scale of a gradient and of opacity mode has a handle at each end, and core has none. A drag of a handle hides
+    the cells out of the range, but no label shows the value at the handle.
   - The cells are 8 px nearer to the color scale than in core, because core keeps a padding of 8 px around the plot.
 - **Large mode.** From 3,000 cells, the Binned layout draws the cells of one color as one path, and not one
   element for each cell. A heatmap with a cartesian overlay does not use the large mode. In the large mode:

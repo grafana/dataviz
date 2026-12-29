@@ -50,6 +50,10 @@ export function useChartResize(
 
     const resizeOption = getResizeOption?.(width, height);
     if (resizeOption) {
+      // A normal merge keeps the old labels of a `graphic` group. `$action: 'replace'` on the group has an ECharts bug:
+      // it removes only every second child, then updates the others in the old group, and so the labels get lost.
+      // `replaceMerge` removes all the old elements.
+      // https://echarts.apache.org/en/api.html#echartsInstance.setOption
       const replaceMerge = 'graphic' in resizeOption ? ['graphic'] : [];
       chart.setOption(resizeOption, { lazyUpdate: true, replaceMerge });
     }

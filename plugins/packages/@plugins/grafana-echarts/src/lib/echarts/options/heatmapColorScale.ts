@@ -2,6 +2,11 @@ import { type GrafanaTheme2 } from '@grafana/data';
 import { type GraphicComponentOption } from 'echarts';
 import { type HeatmapColorScalePlacement, type HeatmapColorScaleWidth } from 'lib/echarts/options/types';
 
+// The sizes and the tick rules are copied from core:
+// https://github.com/grafana/grafana/blob/main/public/app/core/components/ColorScale/ColorScale.tsx
+// The maximum length, the padding and the indent are from the panel, and the maximum column width from `VizLayout`:
+// https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/heatmap/HeatmapPanel.tsx
+// https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/VizLayout/VizLayout.tsx
 export const COLOR_SCALE_THICKNESS = 9;
 const MAX_LENGTH = 300;
 const PADDING = 10;
