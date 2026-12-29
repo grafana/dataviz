@@ -50,6 +50,7 @@ import { type ReplacedChartState, readReplacedChartState, useChartOption } from 
 import { useChartResize } from './hooks/useChartResize';
 import { CURSOR_SYNC_LINE_STYLE, CURSOR_SYNC_LINE_Y_STYLE, useCursorSync } from './hooks/useCursorSync';
 import { useGutterSync } from './hooks/useGutterSync';
+import { useSeriesHover } from './hooks/useSeriesHover';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useRelationsPersistence } from './hooks/useRelationsPersistence';
 import { ResetZoomButton } from './ResetZoomButton';
@@ -332,6 +333,12 @@ export const EChart: React.FC<Props> = ({
     width: plotWidth,
     height: plotHeight,
   });
+  // Only a cartesian chart publishes the hovered series. Relations and multivariate only react (`useLegendHighlight`).
+  useSeriesHover(!isPreview && chartContext.family === 'cartesian' ? chart : null, panelDOMRef, {
+    chartModule,
+    chartContext,
+    pinned: tooltipState.pinned,
+  });
   const [annotationDraft, setAnnotationDraft] = useState<PlacedAnnotationDraft | null>(null);
   // A chart that cannot add an annotation closes the form, for example a new chart with no time axis.
   // https://react.dev/reference/react/useState#storing-information-from-previous-renders
@@ -498,6 +505,7 @@ export const EChart: React.FC<Props> = ({
             marginTop: plotTop,
             marginBottom: chartHeight - plotTop - plotHeight,
             touchAction: touch ? (tooltipState.pinned && touchNav ? 'none' : 'pan-y') : undefined,
+            letterSpacing: viewport && 'normal',
           }}
           role={accessibleText === undefined ? undefined : 'img'}
           aria-label={accessibleText}

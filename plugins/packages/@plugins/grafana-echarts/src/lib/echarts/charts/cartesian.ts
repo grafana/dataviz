@@ -1,7 +1,7 @@
 import { getDuplicateFieldIssue, getFieldShapeIssue, getTextNumberIssue } from './dataShape';
-import { type DataFrame, type Field, formattedValueToString, getFieldDisplayName } from '@grafana/data';
+import { type DataFrame, type Field, getFieldDisplayName } from '@grafana/data';
 import { BarAlignment, StackingMode } from '@grafana/schema';
-import { type BarSeriesOption, type MarkLineComponentOption } from 'echarts';
+import { type BarSeriesOption, type LineSeriesOption, type MarkLineComponentOption } from 'echarts';
 import {
   type CartesianAxisOption,
   type XAXisOption,
@@ -40,6 +40,7 @@ import {
   getBoxplotDataIssue,
   getCandlestickDataIssue,
   multiValueCartesianToEChartsOption,
+  multiValueSpans,
   resolveMultiValueSources,
 } from 'lib/echarts/converters/multiValueCartesian';
 import { applyFillBelowTo, resolveFillBelowTo } from 'lib/echarts/converters/fillBelowTo';
@@ -48,6 +49,7 @@ import {
   getDrawnSeries,
   isTimeSeriesStacked,
   timeSeriesHoverPoints,
+  timeSeriesSpans,
   timeSeriesSyncedSeries,
   timeSeriesToEChartsOption,
 } from 'lib/echarts/converters/timeSeries';
@@ -67,6 +69,7 @@ import {
   getCartesianAxisStyle,
   getTimeAxisBounds,
   getXTickRotate,
+  HOVER_POINT_EMPHASIS,
   mergeAxisStyle,
 } from 'lib/echarts/options/cartesian';
 import { DEFAULT_CHART_LEGEND, resolveEChartsLegend } from 'lib/echarts/options/legend';
@@ -78,9 +81,10 @@ import {
 import { buildThresholdMarks } from 'lib/echarts/options/thresholds';
 import { getCartesianSeriesColor, getFieldValueFormatters, getValueFormatter } from 'lib/echarts/style';
 import { buildAnnotationTooltipModel } from 'lib/echarts/tooltip/annotation';
-import { indexedFormatterResolver } from 'lib/echarts/tooltip/model';
+import { indexedFormatterResolver, tooltipItemColor } from 'lib/echarts/tooltip/model';
 import { buildSyncedSeriesTooltip } from 'lib/echarts/tooltip/synced';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
+import { formatFieldValue, getXYTooltipRows, getXYTooltipSeries } from 'lib/grafana/xyTooltip';
 import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
 import {
   findThresholdField,
@@ -96,8 +100,9 @@ import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { getTimeAxisLabelFormatter, isUtcTimeZone } from 'lib/grafana/timeAxisFormat';
 import { readAnnotationDisplay, readAnnotations, type ResolvedAnnotation } from 'lib/grafana/annotations';
 import { type FieldTypedDataFrame } from 'lib/grafana/types';
+import { findOutsideDataRange } from 'lib/grafana/time/outsideRange';
 import { type PanelOptions } from 'types';
-import { buildTimeAnnotationSeries, getAnnotationLaneMargin } from './annotations';
+import { buildTimeAnnotationSeries, getAnnotationLaneMargin, rebuildAnnotationsOnResize } from './annotations';
 import {
   type BaseOptionParts,
   type CartesianContext,
@@ -109,6 +114,15 @@ import {
   type EChartMultiValueCartesianSeriesOption,
 } from './types';
 import { buildHistogramChartOption, buildHistogramLegendItems, getHistogramDataIssue } from './histogram';
+
+// The default emphasis only makes the color a little lighter, which you cannot see on a line with no points. `bolder`
+// adds 1 px. ECharts has one emphasis state, so the line of the tooltip point gets it too.
+// https://echarts.apache.org/en/option.html#series-line.emphasis.lineStyle.width
+const BOLDER_LINE: LineSeriesOption['emphasis'] = { lineStyle: { width: 'bolder' } };
+
+function withLineEmphasis<T extends { type?: string }>(series: T, emphasis: LineSeriesOption['emphasis']): T {
+  return series.type === 'line' ? { ...series, emphasis } : series;
+}
 
 // Cartesian family (Groups 1-2). The x-axis mode follows the data: time frames
 // render on a `time` axis, while Numeric frames with no time field render on a
@@ -208,7 +222,7 @@ function buildTimeOption(
   const indexedSeries = cartSeries.map((cartesian, i) => {
     const axis = alignmentAxes.findIndex(({ seriesIndexes }) => seriesIndexes.includes(i));
     return {
-      ...cartesian,
+      ...withLineEmphasis(cartesian, { ...HOVER_POINT_EMPHASIS, ...BOLDER_LINE }),
       yAxisIndex: axes.seriesYAxisIndex[i] ?? 0,
       ...(axis < 0 ? {} : isCenter(axis) ? { xAxisIndex: axis + 1 } : alignmentBar(axis)),
     };
@@ -344,7 +358,7 @@ function buildCategoryOption(
   const baseSeries = categoryData.series;
   const seriesArray = Array.isArray(baseSeries) ? baseSeries : baseSeries ? [baseSeries] : [];
   const indexedSeries = seriesArray.map((cartesian, i) => ({
-    ...cartesian,
+    ...withLineEmphasis(cartesian, BOLDER_LINE),
     ...(horizontal
       ? { xAxisIndex: axes.seriesYAxisIndex[i] ?? 0, yAxisIndex: 0 }
       : { yAxisIndex: axes.seriesYAxisIndex[i] ?? 0 }),
@@ -705,14 +719,28 @@ function attachThresholdMarks<T extends object>(
   return result;
 }
 
+// `useSeriesHover` asks for the target of a label at each move on a mark, so each context makes its labels one time.
+const drawnLegendLabels = new WeakMap<ChartContext, Set<string>>();
+
+function getDrawnLegendLabels(ctx: ChartContext): Set<string> {
+  let labels = drawnLegendLabels.get(ctx);
+  if (!labels) {
+    const items = cartesianChartModule.buildLegendItems(ctx, []);
+    labels = new Set(items.filter(({ disabled }) => !disabled).map(({ label }) => label));
+    drawnLegendLabels.set(ctx, labels);
+  }
+  return labels;
+}
+
 export const cartesianChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
   sharedCategoryAxis: true,
-  // A histogram bar has its own tooltip with the counts of its bucket (see `buildHistogramOption`).
-  singleTooltipOnly: (ctx) => isHistogramPanel(ctx),
-  // Annotation clustering joins the marks by their distance in pixels (`clusterAnnotationMarks`).
-  rebuildOnResize: (ctx) =>
-    readAnnotationDisplay(ctx.options.annotations).clustering && (ctx.annotations?.length ?? 0) > 0,
+  // A histogram bar has its own tooltip with the counts of its bucket (see `buildHistogramOption`). Core XY chart
+  // offers only Single and Hidden, and draws a saved All as Single.
+  // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/module.tsx
+  singleTooltipOnly: (ctx) =>
+    isHistogramPanel(ctx) || isNumberXScatter(ctx.seriesType, framesHaveTimeField(ctx.frames)),
+  rebuildOnResize: rebuildAnnotationsOnResize,
 
   getDataIssue(ctx) {
     if (isHistogramPanel(ctx)) {
@@ -750,23 +778,41 @@ export const cartesianChartModule: ChartModule = {
     return indexedFormatterResolver(formatters, ctx.formatValue, 'seriesIndex');
   },
 
-  getTooltipHeaderFormatter(ctx: CartesianContext) {
+  getTooltipItemModel(ctx: CartesianContext) {
     if (!isNumberXScatter(ctx.seriesType, framesHaveTimeField(ctx.frames))) {
       return undefined;
     }
-    // The X field of each series, in series order. The header has its name, unit and decimals.
-    const xFields = seriesXFields(cartesianTimeFrames(ctx));
-    const formatters = getFieldValueFormatters(xFields, ctx.theme, ctx.timeZone);
+    const pairs: Array<{ x: Field; y: Field }> = [];
+    forEachTimeSeriesField(cartesianTimeFrames(ctx), ({ field, timeField }) => pairs.push({ x: timeField, y: field }));
+    const series = getXYTooltipSeries(ctx.sourceFrames ?? ctx.frames, pairs, ctx.fieldConfig);
+    const resolveField = cartesianChartModule.getTooltipFieldResolver?.(ctx);
     return (item) => {
-      const x: unknown = Array.isArray(item.value) ? item.value[0] : undefined;
-      const index = item.seriesIndex ?? 0;
-      if (typeof x !== 'number' || !xFields[index]) {
+      const xy = item.componentType === 'series' && item.seriesIndex != null ? series[item.seriesIndex] : undefined;
+      const source = xy && resolveField?.(item);
+      // A threshold line is not a point: it keeps the tooltip of `buildTooltipModel`.
+      if (!xy || source?.field !== xy.y) {
         return undefined;
       }
+      const { rowIndex } = source;
+      const x: unknown = xy.x.values[rowIndex];
       return {
-        label: getFieldDisplayName(xFields[index]),
-        value: formattedValueToString(formatters[index](x)),
-        coordinate: { type: 'number', value: x },
+        header: {
+          label: xy.name,
+          value: '',
+          color: tooltipItemColor(item),
+          ...(typeof x === 'number' &&
+            Number.isFinite(x) && {
+              coordinate: {
+                type: 'number' as const,
+                value: x,
+                text: formatFieldValue(xy.x, rowIndex, ctx.theme, ctx.timeZone),
+              },
+            }),
+        },
+        rows: getXYTooltipRows(xy, rowIndex, ctx.theme, ctx.timeZone).map(({ field, label, value }) =>
+          field === xy.y ? { label, value, source } : { label, value }
+        ),
+        source,
       };
     };
   },
@@ -832,6 +878,15 @@ export const cartesianChartModule: ChartModule = {
     }));
   },
 
+  getOutsideDataRange(ctx: CartesianContext) {
+    const seriesType = ctx.seriesType;
+    if (isHistogramPanel(ctx)) {
+      return undefined;
+    }
+    const spans = isMultiValueSeriesType(seriesType) ? multiValueSpans({ ...ctx, seriesType }) : timeSeriesSpans(ctx);
+    return findOutsideDataRange(spans, ctx.timeRange);
+  },
+
   getNavPoints(ctx: CartesianContext, plot) {
     const seriesType = ctx.seriesType;
     // The same paths as `buildOption`. A histogram draws custom shapes, so it has no navigation.
@@ -886,6 +941,11 @@ export const cartesianChartModule: ChartModule = {
     }
 
     throw new Error(`Invalid series type: ${ctx.seriesType}`);
+  },
+
+  /** The series with the name of the legend row. A series that the legend hides gives none. */
+  getLegendHighlightTargets(ctx, label) {
+    return getDrawnLegendLabels(ctx).has(label) ? [{ seriesName: label }] : [];
   },
 
   buildLegendItems(ctx, calcs) {

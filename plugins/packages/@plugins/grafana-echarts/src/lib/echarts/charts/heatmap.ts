@@ -6,12 +6,14 @@ import { DEFAULT_CHART_LEGEND } from 'lib/echarts/options/legend';
 import { getFieldValueFormatters } from 'lib/echarts/style';
 import { indexedFormatterResolver } from 'lib/echarts/tooltip/model';
 import { type SyncedTooltip } from 'lib/echarts/tooltip/types';
+import { rebuildAnnotationsOnResize } from './annotations';
 import {
   buildBinnedHeatmapLegendItems,
   buildBinnedHeatmapOption,
   getBinnedHeatmapResizeOption,
   getBinnedHeatmapSelection,
   getBinnedHeatmapSyncedTooltip,
+  getOutsideHeatmapRange,
   getOverlayFrames,
 } from './binnedHeatmap';
 import { buildMatrixHeatmapOption, getMatrixHeatmapResizeOption } from './matrixHeatmap';
@@ -34,10 +36,17 @@ import {
  */
 export const heatmapChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
+  rebuildOnResize: rebuildAnnotationsOnResize,
 
   getDataIssue(ctx) {
     return getHeatmapIssue(ctx.frames, ctx.options.heatmapLayout ?? heatmapLayoutDefault);
   },
+
+  getOutsideDataRange(ctx: ChartContext<HeatmapSeriesType>) {
+    const layout = ctx.options.heatmapLayout ?? heatmapLayoutDefault;
+    return layout === 'matrix' ? undefined : getOutsideHeatmapRange(ctx);
+  },
+
   buildLegendItems(ctx, calcs) {
     return buildBinnedHeatmapLegendItems(ctx, calcs);
   },
