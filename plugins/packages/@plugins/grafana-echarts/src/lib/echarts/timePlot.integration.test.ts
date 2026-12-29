@@ -1,10 +1,15 @@
 import { createTheme, dateTime, type TimeRange } from '@grafana/data';
 import { type StreamLayer } from 'lib/echarts/converters/stream';
-import { init } from 'lib/echarts/echarts';
+import { type EChartsType, init } from 'lib/echarts/echarts';
+import { registerTestFamily } from 'test/registerTestFamily';
 import { getStreamSingleAxis } from 'lib/echarts/options/stream';
 import { getStreamBubbleAxes } from 'lib/echarts/options/streamBubble';
 import { getSingleAxisRects } from 'lib/echarts/plotArea';
 import { readTimePlot } from 'lib/echarts/timePlot';
+
+registerTestFamily('cartesian');
+registerTestFamily('part-to-whole');
+registerTestFamily('stream');
 
 const from = 1_700_000_000_000;
 const to = from + 3_600_000;
@@ -12,9 +17,24 @@ const middle = (from + to) / 2;
 const timeRange: TimeRange = { from: dateTime(from), to: dateTime(to), raw: { from: 'now-1h', to: 'now' } };
 const theme = createTheme();
 
+// A mounted chart keeps ECharts' timers and animation frames alive until it is
+// disposed, and this file mounts one per case. Track them and dispose each one
+// after the test so the suite leaves no work running when it ends. #181
+const mounted: EChartsType[] = [];
+
+afterEach(() => {
+  for (const chart of mounted) {
+    if (!chart.isDisposed()) {
+      chart.dispose();
+    }
+  }
+  mounted.length = 0;
+});
+
 const mount = (option: object) => {
   const chart = init(document.createElement('div'), null, { width: 400, height: 300 });
   chart.setOption({ animation: false, ...option });
+  mounted.push(chart);
   return chart;
 };
 

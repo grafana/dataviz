@@ -2,6 +2,7 @@ import { type DataFrame, FieldType, LoadingState, toDataFrame } from '@grafana/d
 import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import { screen } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
+import { type SeriesType } from 'editor/types';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { applyTestFieldConfig } from 'test/fieldConfig';
 import { heatmapCanvasOptions, leRowsFrame, matrixFrame } from 'test/heatmapCanvas';
@@ -12,6 +13,7 @@ import { type PanelOptions } from 'types';
 
 const { Single, Multi } = TooltipDisplayMode;
 const MINUTE = 60_000;
+const SERIES_TYPES: Partial<Record<ChartFamily, SeriesType>> = { cartesian: 'line', heatmap: 'heatmap' };
 
 const addLinks = (frame: DataFrame, ordinaryLinks: string[]) => {
   for (const field of frame.fields.filter(({ type }) => type === FieldType.string || type === FieldType.number)) {
@@ -41,7 +43,7 @@ const renderPanel = async ({ family, mode, frames, options, ordinaryLinks = [] }
   series.forEach((frame) => addLinks(frame, ordinaryLinks));
   const chart = await renderTooltipPanel({
     frames: [],
-    seriesType: family === 'heatmap' ? 'heatmap' : 'custom',
+    seriesType: SERIES_TYPES[family] ?? 'custom',
     family,
     options: heatmapCanvasOptions({ tooltip: { mode, sort: SortOrder.None }, ...options }),
     panelProps: { data: { state: LoadingState.Done, series, timeRange: defaultTimeRange } },
@@ -58,6 +60,13 @@ const laneAt = (chart: EChartsType, lane: number, lanes: number) =>
   pointAt(chart, thirdRow + 5 * MINUTE, (lane + 0.5) / lanes);
 const bucketAt = (chart: EChartsType) => pointAt(chart, leRowsFrame.fields[0].values[1] + 30 * MINUTE, 2.5);
 
+const linesFrame = toDataFrame({
+  fields: [
+    leRowsFrame.fields[0],
+    { name: 'low', type: FieldType.number, values: [1, 2, 3] },
+    { name: 'high', type: FieldType.number, values: [7, 8, 9] },
+  ],
+});
 const rateLine = toDataFrame({
   fields: [
     leRowsFrame.fields[0],
@@ -95,6 +104,13 @@ describe('one-click links', () => {
     ['Heatmap, Single', { ...heatmap, mode: Single }, bucketAt, 'b3', '9'],
     ['Heatmap, All', { ...heatmap, mode: Multi }, bucketAt, 'b3', '9'],
     ['Heatmap with a line, All', { ...heatmap, mode: Multi, frames: [leRowsFrame, rateLine] }, bucketAt, 'b3', '9'],
+    [
+      'Time series, All',
+      { family: 'cartesian', mode: Multi, frames: [linesFrame] },
+      (chart) => pointAt(chart, linesFrame.fields[0].values[1], 8),
+      'high',
+      '8',
+    ],
     [
       'Heatmap, Matrix layout',
       { ...heatmap, mode: Single, frames: [matrixFrame], options: { heatmapLayout: 'matrix' } },
@@ -144,7 +160,7 @@ describe('one-click links', () => {
     await clickAt(chart, x, y);
     expect(opened).toEqual([]);
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'server B OK' })).toHaveAttribute('href', '/server%20B/OK');
+    expect(screen.getByRole('menuitem', { name: 'server B OK' })).toHaveAttribute('href', '/server%20B/OK');
   });
 
   it('closes a pin with the first click on a one-click item, and opens the link with the next', async () => {

@@ -71,10 +71,14 @@ meta signal and enum `label` included).
 
 ### Suggestions
 
-`isFlameGraphFrame` has a second caller: `scoreHierarchy`
+`isFlameGraphFrame` has a second caller: `hasFlameGraphFrame`
 (`src/lib/echarts/charts/fitness.ts`) applies it to `summary.rawFrames`, so the family
 is suggested at `Best` for flame-graph data rather than only when the panel is picked
 by hand. Render and suggestion therefore agree by construction.
+
+For flame-graph data, the cards are Flame graph, Treemap and Sunburst, in that order and
+at one score. The Flame graph card shows the rows that fit on it, and does not scroll. For
+other data, there is no Flame graph card.
 
 Anything else falls back to the flat categorical path, whose gate shares
 part-to-whole's slice bounds. The panel has the standard Value options, so the
@@ -289,7 +293,12 @@ the cost of a draw follows the bars that the user sees and not the rows of the
 profile. A new width or a new zoom calculates the bars again.
 
 The items have the order of the data, so the Sort option does not apply. Each item
-has the path of its names as its `id`, which is also the zoom state.
+has the path of its names as its `id`, which is also the zoom state. The Direction
+option changes only the vertical place of the rows: they start at the upper edge
+of the plot (default) or at the lower edge.
+
+The Symbol label and Text align options change only the text in a bar. The data
+item keeps the full name, which the tooltip, the color and the zoom state use.
 
 A chart that is higher than three panels draws only a window of three panels
 around the rows in view (`EChart`), so the size of the canvas and the number of

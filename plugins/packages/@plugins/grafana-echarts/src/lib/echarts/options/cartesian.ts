@@ -26,7 +26,7 @@ import { getBarItemStyle } from 'lib/echarts/options/bars';
 import { getThemedLabelStyle } from 'lib/echarts/options/labels';
 import { type CartesianSeriesInput, type CartesianValueLabelInput } from 'lib/echarts/options/types';
 import { type PerfSeriesOptions } from 'lib/echarts/performance/types';
-import { getPlotGradient, getScaleGradient } from 'lib/echarts/plotGradient';
+import { getPlotGradient, getScaleGradient } from 'lib/echarts/extensions/plotGradient';
 import { formatEChartsValue } from 'lib/echarts/style';
 import {
   type GradientStop,
@@ -388,6 +388,9 @@ export function getLineInterpolation(
   }
 }
 
+/** The ECharts default `symbolSize` of a scatter. https://echarts.apache.org/en/option.html#series-scatter.symbolSize */
+const SCATTER_SYMBOL_SIZE = 10;
+
 /**
  * Build one cartesian series with its value-label / geometry / style
  * options, dispatching on the resolved render type. Each branch returns a
@@ -422,6 +425,7 @@ export function buildCartesianSeries(
     lineRoundCap,
     gradientMode,
     schemeGradient,
+    xyStyle,
   } = input;
   const label = getCartesianValueLabel(
     {
@@ -456,6 +460,8 @@ export function buildCartesianSeries(
             animation: false,
             // A mark line has its own layer option. The default is layer 0, not the layer of the series.
             zlevel,
+            // The threshold lines of the same mark line are below the series, and this line is a series.
+            z: 5,
             data: [
               {
                 ...constantLine,
@@ -471,6 +477,35 @@ export function buildCartesianSeries(
   // drives; bars have no symbol to scale.
   const emphasis = hover && isSymbolSeriesType(resolvedType) ? { emphasis: HOVER_POINT_EMPHASIS } : {};
   const barWidth = getBarWidth(options.barWidth);
+  // The points of core XY chart: the fill has the opacity, and the stroke is the solid color, as a bar.
+  // https://echarts.apache.org/en/option.html#series-scatter.symbol
+  const points = xyStyle
+    ? {
+        symbol: xyStyle.pointShape === 'square' ? 'rect' : 'circle',
+        itemStyle: {
+          ...getBarItemStyle(color, { barFillOpacity: xyStyle.fillOpacity, lineWidth: xyStyle.pointStrokeWidth }),
+          // The ECharts default of a scatter is 0.8, and it applies to the stroke too.
+          opacity: 1,
+        },
+      }
+    : { itemStyle: { color } };
+
+  // Show "Lines" or "Both": one line series draws the line, in row order, and its symbols are the points.
+  if (xyStyle && xyStyle.show !== 'points') {
+    return {
+      ...common,
+      type: 'line',
+      ...points,
+      // The default point size of a scatter. The default of a line is smaller.
+      symbolSize: SCATTER_SYMBOL_SIZE,
+      ...symbol,
+      ...(xyStyle.show === 'lines' ? { showSymbol: false } : {}),
+      // Core joins the line over a null value.
+      connectNulls: true,
+      lineStyle: { ...getCartesianLineStyle(color, undefined, lineDash, lineRoundCap), width: xyStyle.lineWidth },
+      ...emphasis,
+    };
+  }
 
   switch (resolvedType) {
     case 'bar':
@@ -510,12 +545,12 @@ export function buildCartesianSeries(
       };
     }
     case 'scatter':
-      return { ...common, type: 'scatter', itemStyle: { color }, ...symbol, ...emphasis };
+      return { ...common, type: 'scatter', ...points, ...symbol, ...emphasis };
     case 'effectScatter':
       return {
         ...common,
         type: 'effectScatter',
-        itemStyle: { color },
+        ...points,
         showEffectOn: 'emphasis',
         ...symbol,
         ...emphasis,

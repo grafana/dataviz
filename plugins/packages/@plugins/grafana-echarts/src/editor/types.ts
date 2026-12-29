@@ -60,6 +60,9 @@ export type HeatmapSeriesType = Extract<SeriesType, 'heatmap'>;
 // Hierarchy charts (treemap, sunburst and flame graph) render a value-weighted tree rather than a
 // cartesian axis. See echarts/converters/hierarchy.ts.
 export type HierarchySeriesType = Extract<SeriesType, 'treemap' | 'sunburst' | 'flamegraph'>;
+export type FlameGraphDirection = 'rootAtTop' | 'rootAtBottom';
+export type FlameGraphSymbolLabel = 'full' | 'name';
+export type FlameGraphTextAlign = 'left' | 'right';
 /** Funnel render type of the part-to-whole family. Reuses the pie slice model. */
 export type FunnelSeriesType = Extract<SeriesType, 'funnel'>;
 /** The routing token of the geo family. */
@@ -332,8 +335,19 @@ export interface EChartsFieldConfig extends HideableFieldConfig {
   // Core "Fill below to" of line series: the name of the series where the fill stops. See
   // `lib/echarts/converters/fillBelowTo.ts`.
   fillBelowTo?: string;
+  // "Reverse" of the multivariate family: the parallel axis of the field runs in the opposite direction.
+  // No effect on a radar. See `parallelToEChartsOption`.
+  axisReverse?: boolean;
 }
-export interface EChartsGraphFieldConfig extends GraphFieldConfig, EChartsFieldConfig {}
+/** The core XY chart `XYShowMode` and `PointShape` values. */
+export type XYShowMode = 'points' | 'lines' | 'points+lines';
+export type PointShape = 'circle' | 'square';
+export interface EChartsGraphFieldConfig extends GraphFieldConfig, EChartsFieldConfig {
+  // Core XY chart settings of a scatter on a number x axis. See `resolveFieldXYStyle`.
+  show?: XYShowMode;
+  pointShape?: PointShape;
+  pointStrokeWidth?: number;
+}
 /** Field config of the timeline family: core's state timeline `custom.*` keys. */
 export interface EChartsTimelineFieldConfig extends EChartsFieldConfig {
   /** Bar border width, in pixels. */

@@ -5,7 +5,11 @@ for (const theme of ['dark', 'light']) {
   for (const width of [375, 1280]) {
     test(`standalone time selector at ${width}px in ${theme}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
-      await draw(page, { ...fixtureSpec('prometheus-line'), theme }, { size: { width, height: 600 } });
+      await draw(
+        page,
+        { ...fixtureSpec('prometheus-line'), theme },
+        { size: { width, height: 600 }, storageShim: false }
+      );
       const app = page.frameLocator('#app');
       const trigger = app.getByTestId('data-testid TimePicker Open Button');
       await expect(trigger).toBeVisible();
@@ -23,6 +27,9 @@ for (const theme of ['dark', 'light']) {
       await expect(app.getByText('5 minutes', { exact: true })).toHaveCSS('color', base.color);
       await expect(app.getByText('5 minutes', { exact: true })).toHaveCSS('font-family', base.font);
       const search = app.getByRole('textbox', { name: 'Search quick ranges' });
+      await search.press('Enter');
+      await expect(search).toBeVisible();
+      expect((await readMessages(page)).filter((m) => m.type === 'refresh')).toHaveLength(0);
       await search.fill('3h');
       await search.press('Enter');
       await expect.poll(async () => (await readMessages(page)).filter((m) => m.type === 'refresh').length).toBe(1);
@@ -107,8 +114,8 @@ test.describe('absolute calendar selection', () => {
     const app = page.frameLocator('#app');
     await app.getByTestId('data-testid TimePicker Open Button').click();
     await app.getByRole('tab', { name: 'Absolute', exact: true }).click();
-    await expect(app.getByTestId('data-testid TimePicker copy button')).toHaveCount(0);
-    await expect(app.getByTestId('data-testid TimePicker paste button')).toHaveCount(0);
+    await expect(app.getByTestId('data-testid TimePicker copy button')).toBeHidden();
+    await expect(app.getByTestId('data-testid TimePicker paste button')).toBeHidden();
     const from = app.getByTestId('data-testid Time Range from field');
     const to = app.getByTestId('data-testid Time Range to field');
     await from.fill('2026-11-01 10:00:00');

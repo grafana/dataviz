@@ -1,6 +1,8 @@
 import { type Field, type FieldConfigSource, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
 import { type VizTooltipOptions } from '@grafana/schema';
 import { type TooltipOption } from 'echarts/types/dist/shared';
+import { type HeatmapColumn } from 'lib/echarts/converters/heatmapColumn';
+import { type HeatmapColorScale } from 'lib/echarts/options/heatmapVisualMap';
 import { type TimelineMode } from 'lib/grafana/timeline/types';
 
 /**
@@ -94,6 +96,15 @@ export interface TooltipModel {
    * the data links of the exemplar, also when the tooltip is not pinned, and no filters or other buttons.
    */
   exemplar?: ExemplarTooltipContent;
+  histogram?: HeatmapColumn;
+  colorScale?: TooltipColorScaleContent;
+}
+
+export interface TooltipColorScaleContent {
+  gradient: string;
+  min: string;
+  max: string;
+  position?: number;
 }
 
 /** The data links of an exemplar tooltip: the fields of the exemplar frame, at the row of the exemplar. */
@@ -114,6 +125,10 @@ export interface AnnotationTooltipContent {
   sources?: TooltipSource[];
   /** Set only for an annotation that Grafana saved: the overlay can then show the edit and delete buttons. */
   saved?: { id: string; dashboardUID: string; from: number; to: number };
+  /** Set only for a cluster: the annotations that it joins. The overlay shows each with its own header, in place of the title, text and tags. */
+  cluster?: AnnotationTooltipContent[];
+  /** Set only for an annotation of a cluster: the time of its own header. The header of the tooltip has the time range of the cluster. */
+  time?: string;
 }
 
 /**
@@ -164,8 +179,13 @@ export interface TooltipFilters {
 export interface TooltipHeaderItem {
   label: string;
   value: string;
-  /** Numeric coordinate behind the displayed x value. Category headers have none. */
-  coordinate?: { type: 'time' | 'number'; value: number };
+  /** CSS color of the round marker before the label. A header with no color has no marker. */
+  color?: string;
+  /**
+   * Numeric coordinate behind the displayed x value. Category headers have none. `text` is the display value, for a
+   * header that does not show it.
+   */
+  coordinate?: { type: 'time' | 'number'; value: number; text?: string };
 }
 
 /** The hovered item's source field and its row index within that field's values. */
@@ -238,6 +258,8 @@ export type TooltipSink = (model: TooltipModel) => void;
 /** The tooltip of the panel at the time of another panel, or `null` when it has no row at that time. */
 export type SyncedTooltip = (time: number) => TooltipModel | null;
 
+export type PointerTooltip = (x: number, y: number) => TooltipModel | null;
+
 /**
  * The "All"-mode tooltip options shared with Grafana's common tooltip: hide rows
  * whose value is exactly zero, and order rows by value. Both only apply in Multi
@@ -303,8 +325,8 @@ export interface HierarchyTreeItem {
   /** The part of `value` of the comparison profile, in a diff profile (`HierarchyNode.valueRight`). */
   valueRight?: number;
   itemStyle?: { color: string };
-  /** Sunburst only: contrast text for the node color (see `getSunburstSeries`). */
-  label?: { color: string };
+  /** Contrast text for the node color. A sunburst also has the lines that fit the arc (see `fitSunburstLabels`). */
+  label?: { color?: string; show?: boolean; formatter?: () => string };
   children?: HierarchyTreeItem[];
   /** The value of the parent node, for the share of the parent in the tooltip. */
   parentValue?: number;
@@ -360,6 +382,8 @@ export interface BinnedHeatmapTooltipContext {
   formatY?: (bound: number | string) => string;
   /** The color of a cell value on the color scale, for the rows of the cells that are not hovered. */
   colorOf?: (value: number) => string | undefined;
+  showHistogram?: boolean;
+  colorScale?: HeatmapColorScale;
   /** Receives the hovered cell's content model; rendered by the React overlay. */
   tooltipSink?: TooltipSink;
 }

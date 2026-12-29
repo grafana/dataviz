@@ -2,24 +2,28 @@ import {
   axisLabelYs,
   cellHeights,
   cellRects,
+  colorScaleHandles,
   denseCellsFrame,
+  dragLowHandle,
   heatmapCanvasOptions,
   largestCell,
   leRowsFrame,
   manyLeRowsFrame,
+  matrixFrame,
   oneFieldFrames,
   renderHeatmap,
   sparseCellsFrame,
   wideSparseCellsFrame,
 } from 'test/heatmapCanvas';
 import { DataFrameType, FieldType, toDataFrame } from '@grafana/data';
-import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
+import { AxisPlacement, SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { TooltipActionContext } from 'lib/components/tooltip/tooltipActionContext';
 import React from 'react';
+import { getCoreHeatmapColors, HEATMAP_VISUALMAP_WIDTH } from 'lib/echarts/options/constants';
 import { getChart, readCanvasLayer, SERIES_LAYER_SELECTOR } from 'test/canvas';
-import { getComponent, waitForFinished } from 'test/panel';
-import { clickAt, dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
+import { getComponent, waitForFinished, width } from 'test/panel';
+import { clickAt, dispatch, renderTooltipPanel, tooltipEl, tooltipText } from 'test/tooltipPointer';
 import { askInChat } from '../../renderer/pointMessage';
 import { type PanelOptions } from 'types';
 
@@ -183,6 +187,66 @@ describe('heatmap colors', () => {
   });
 });
 
+describe('heatmap color scale handles', () => {
+  const CLEAR = 'rgba(0, 0, 0, 0)';
+  const layouts = { binned: leRowsFrame, matrix: matrixFrame };
+  const cases: Array<[keyof typeof layouts, string, Partial<PanelOptions>]> = [
+    ['binned', 'a gradient', {}],
+    ['binned', 'a core scheme', { heatmapColorScheme: 'Oranges', color: { steps: 4 } }],
+    [
+      'binned',
+      'a core scheme at the bottom',
+      { heatmapColorScheme: 'Turbo', heatmapColorScale: { placement: 'bottom' } },
+    ],
+    ['binned', 'opacity mode', { heatmapColorScheme: 'Oranges', color: { mode: 'opacity' } }],
+    ['matrix', 'a gradient', {}],
+    ['matrix', 'a core scheme', { heatmapColorScheme: 'Oranges' }],
+  ];
+
+  it.each(cases)('a drag hides the cells out of the range in the %s layout: %s', async (heatmapLayout, _, options) => {
+    const chart = await renderTooltipPanel({
+      frames: [layouts[heatmapLayout]],
+      seriesType: 'heatmap',
+      family: 'heatmap',
+      options: heatmapCanvasOptions({ heatmapLayout, ...options }),
+    });
+    const [{ data }] = chart.getOption().series as Array<{ data: number[][] }>;
+    const values = data.map((cell) => cell[cell.length - 1]);
+    const fills = () =>
+      cellRects(readCanvasLayer(chart.getDom(), SERIES_LAYER_SELECTOR))
+        .map((cell) => cell.fillStyle)
+        .filter((fill) => fill !== CLEAR);
+    const before = fills();
+    const middle = (Math.min(...values) + Math.max(...values)) / 2;
+    expect(colorScaleHandles(chart)).toHaveLength(2);
+    expect(before).toHaveLength(values.length);
+
+    await dragLowHandle(chart, 0.5);
+    expect(fills()).toEqual(before.filter((_fill, index) => values[index] >= middle));
+    expect(fills().length).toBeLessThan(before.length);
+  });
+
+  it('draws the bar and the cells of a core scheme in the colors of its steps only', async () => {
+    const chart = await renderTooltipPanel({
+      frames: [leRowsFrame],
+      seriesType: 'heatmap',
+      family: 'heatmap',
+      options: heatmapCanvasOptions({ heatmapColorScheme: 'Turbo', color: { steps: 4 } }),
+    });
+    const opaque = (color: string) => color.replace(/\s/g, '').replace(/^rgb\((.*)\)$/, 'rgba($1,1)');
+    const steps = getCoreHeatmapColors('Turbo', true, 4).map(opaque);
+    const bar = chart
+      .getZr()
+      .storage.getDisplayList(true)
+      .find((el) => el.draggable && el.type === 'polygon');
+    const { colorStops } = bar?.style.fill as { colorStops: Array<{ offset: number; color: string }> };
+    expect(colorStops.length).toBeGreaterThan(50);
+    colorStops.forEach(({ offset, color }) => expect(opaque(color)).toBe(steps[Math.min(3, Math.floor(offset * 4))]));
+    const cells = cellRects(readCanvasLayer(chart.getDom(), SERIES_LAYER_SELECTOR)).map((cell) => cell.fillStyle);
+    expect(new Set(cells).size).toBe(4);
+  });
+});
+
 describe('heatmap log Y axis ticks', () => {
   // The largest difference between two label gaps, in pixels. Equal steps on a log axis give 0 or 1.
   const gapSpread = (drawn: ReturnType<typeof axisLabelYs>) => {
@@ -221,17 +285,18 @@ describe('heatmap log Y axis ticks', () => {
 describe('heatmap Y labels with more buckets than the labels that fit', () => {
   // 60 buckets have 61 bounds. The plot is too short for 61 lines of 12 px text.
   const FONT_SIZE = 12;
-  const labels = async (options?: Parameters<typeof renderHeatmap>[1]) =>
-    axisLabelYs((await renderHeatmap([manyLeRowsFrame()], options)).axisEvents);
+  const labels = async (buckets: number, options?: Parameters<typeof renderHeatmap>[1]) =>
+    axisLabelYs((await renderHeatmap([manyLeRowsFrame(buckets)], options)).axisEvents);
   const gaps = (drawn: Awaited<ReturnType<typeof labels>>) => drawn.slice(1).map((label, i) => label.y - drawn[i].y);
 
   it.each([
-    ['Auto', undefined],
-    ['Linear', { rowsFrame: { yBucketScale: { type: 'linear' as const } } }],
-  ])('does not draw labels that overlap on the %s scale', async (_name, options) => {
-    const drawn = await labels(options);
+    ['Auto', 59, undefined],
+    ['Auto', 60, undefined],
+    ['Linear', 60, { rowsFrame: { yBucketScale: { type: 'linear' as const } } }],
+  ])('does not draw labels that overlap on the %s scale with %i buckets', async (_name, buckets, options) => {
+    const drawn = await labels(buckets, options);
     expect(drawn.length).toBeGreaterThan(2);
-    expect(drawn.length).toBeLessThan(61);
+    expect(drawn.length).toBeLessThan(buckets);
     expect(Math.min(...gaps(drawn))).toBeGreaterThanOrEqual(FONT_SIZE);
     // The axis keeps its two bounds.
     expect(drawn[0].text).toBe('+Inf');
@@ -249,6 +314,130 @@ describe('heatmap Y label width', () => {
       );
     // "16.0 kW" is wider than "16.0"; `grid.containLabel` must reserve that room.
     expect(await left('kwatt')).toBeGreaterThan(await left());
+  });
+});
+
+describe('heatmap Y axis placement, width and label', () => {
+  const drawAxis = async (yAxis: PanelOptions['yAxis']) => {
+    const { seriesEvents, axisEvents } = await renderHeatmap([leRowsFrame], { yAxis });
+    const cells = cellRects(seriesEvents);
+    return {
+      left: Math.min(...cells.map((cell) => cell.x)),
+      right: Math.max(...cells.map((cell) => cell.x + cell.width)),
+      axisEvents,
+      labels: axisEvents
+        .filter((event) => event.type === 'fillText')
+        .map((event) => ({
+          text: String(event.props?.text),
+          x: event.transform?.[4] ?? 0,
+          turned: (event.transform?.[1] ?? 0) !== 0,
+        })),
+    };
+  };
+
+  it('keeps the plot of the default axis with Left', async () => {
+    expect((await drawAxis({ axisPlacement: AxisPlacement.Left })).left).toBe((await drawAxis({})).left);
+  });
+
+  it.each([80, 5])('starts the plot at an axis width of %i px, as core', async (axisWidth) => {
+    expect((await drawAxis({ axisWidth })).left).toBe(axisWidth);
+  });
+
+  it('ends the plot at the axis width on the right, next to the color scale', async () => {
+    const { right } = await drawAxis({ axisPlacement: AxisPlacement.Right, axisWidth: 80 });
+    expect(right).toBe(width - HEATMAP_VISUALMAP_WIDTH - 80);
+  });
+
+  it('draws the labels on the right of the cells, and starts the plot 8 px from the left, as core', async () => {
+    const { left, right, labels } = await drawAxis({ axisPlacement: AxisPlacement.Right });
+    expect(labels.map((label) => label.text).sort()).toEqual(['+Inf', '0', '1', '16', '4']);
+    expect(Math.min(...labels.map((label) => label.x))).toBeGreaterThan(right);
+    expect(left).toBe(8);
+  });
+
+  it('draws no labels, ticks or grid lines of the Y axis when hidden, and gives its space to the cells', async () => {
+    const { left, axisEvents } = await drawAxis({ axisPlacement: AxisPlacement.Hidden, axisLabel: 'Requests' });
+    expect(axisEvents.filter((event) => event.type === 'fillText' || event.type === 'stroke')).toEqual([]);
+    expect(left).toBe(8);
+  });
+
+  it('cuts a label that is longer than the axis width', async () => {
+    const { labels } = await drawAxis({ unit: 'kwatt', decimals: 1, axisWidth: 40 });
+    const texts = labels.map((label) => label.text);
+    expect(texts).not.toContain('16.0 kW');
+    expect(texts.filter((text) => text.endsWith('...'))).toHaveLength(4);
+    expect(texts).toContain('+Inf');
+  });
+
+  it('adds 20 px for the label to a fixed width, and draws the label turned 8 px out of the width, as core', async () => {
+    const { left, labels } = await drawAxis({ axisWidth: 80, axisLabel: 'Requests' });
+    expect(left).toBe(80 + 20);
+    const names = labels.filter((label) => label.text === 'Requests');
+    expect(names).toHaveLength(1);
+    expect(names[0].turned).toBe(true);
+    expect(names[0].x).toBeCloseTo(100 - 80 - 8);
+  });
+
+  it('adds 28 px for the label to an Auto width, as core', async () => {
+    const auto = await drawAxis({});
+    const labelled = await drawAxis({ axisLabel: 'Requests' });
+    expect(labelled.left - auto.left).toBeCloseTo(28);
+    expect(labelled.labels.filter((label) => label.text === 'Requests' && label.turned)).toHaveLength(1);
+  });
+
+  // The unit makes the bucket labels longer than the axis width, so each label is cut and fills the width.
+  it.each([
+    [AxisPlacement.Left, undefined, 'line'],
+    [AxisPlacement.Left, 'Requests', 'bar'],
+    [AxisPlacement.Right, undefined, 'scatter'],
+    [AxisPlacement.Right, 'Requests', 'effectScatter'],
+  ])('separates %s axes with label %s and %s overlay', async (side, axisLabel, seriesType) => {
+    const overlay = toDataFrame({
+      fields: [
+        leRowsFrame.fields[0],
+        {
+          name: 'cpu',
+          type: FieldType.number,
+          values: [10, 55, 30],
+          config: { unit: 'percent', custom: { seriesType, axisPlacement: side } },
+        },
+      ],
+    });
+    const chart = await renderTooltipPanel({
+      frames: [leRowsFrame, overlay],
+      seriesType: 'heatmap',
+      family: 'heatmap',
+      options: heatmapCanvasOptions({
+        yAxis: { axisPlacement: side, axisWidth: 100, axisLabel, unit: 'suffix: requests per second' },
+      }),
+    });
+    const drawnTexts = (pattern: RegExp) => {
+      const boxes = chart
+        .getZr()
+        .storage.getDisplayList(true)
+        .filter((element) => 'text' in element.style && pattern.test(String(element.style.text)))
+        .map((element) => {
+          const box = element.getBoundingRect().clone();
+          box.applyTransform(element.getComputedTransform());
+          return box;
+        });
+      return {
+        count: boxes.length,
+        left: Math.min(...boxes.map((box) => box.x)),
+        right: Math.max(...boxes.map((box) => box.x + box.width)),
+      };
+    };
+    const bucketTexts = drawnTexts(/\.\.\.$|^Requests$/);
+    const overlayTexts = drawnTexts(/%$/);
+    expect(bucketTexts.count).toBe(axisLabel ? 5 : 4);
+    expect(overlayTexts.count).toBeGreaterThan(1);
+
+    const gap =
+      side === AxisPlacement.Left ? bucketTexts.left - overlayTexts.right : overlayTexts.left - bucketTexts.right;
+    // The ticks of the overlay axis, 5 px long, are in the gap.
+    expect(gap).toBeGreaterThan(5);
+    expect(overlayTexts.left).toBeGreaterThanOrEqual(0);
+    expect(overlayTexts.right).toBeLessThanOrEqual(width - HEATMAP_VISUALMAP_WIDTH);
   });
 });
 
@@ -278,6 +467,105 @@ describe('heatmap tooltip with the rows of core Heatmap', () => {
     await clickAt(chart, x, y);
     expect(tooltipText()).toContain('Value9Bucket4-16');
     expect(tooltipText()).not.toContain('Bucket 0.0-1');
+  });
+
+  describe('histogram and color scale', () => {
+    const both = (mode: TooltipDisplayMode) => ({
+      mode,
+      sort: SortOrder.None,
+      yHistogram: true,
+      showColorScale: true,
+    });
+    const single = both(TooltipDisplayMode.Single);
+    const barHeights = () =>
+      Array.from(tooltipEl()!.querySelectorAll('[data-testid="tooltip-histogram"] path'), (path) =>
+        Array.from(path.getAttribute('d')!.matchAll(/v-(\d+)/g), ([, height]) => Number(height))
+      );
+    const markerAt = () =>
+      tooltipEl()!.querySelector<HTMLElement>('[data-testid="tooltip-color-scale"] [style*="left"]')?.style.left;
+
+    it('shows the column and the marker of the hovered cell, also when pinned', async () => {
+      const { chart, x, y } = await hoverCell({ tooltip: single });
+      expect(barHeights()).toEqual([[28, 14], [64]]);
+      expect(markerAt()).toBe('100%');
+
+      await clickAt(chart, x, y);
+      expect(barHeights()).toEqual([[28, 14], [64]]);
+      expect(markerAt()).toBe('100%');
+    });
+
+    it('keeps the buckets that the cell filter hides in the histogram', async () => {
+      await hoverCell({ tooltip: single, filterValues: { le: 4 } });
+      expect(barHeights()).toEqual([[28, 14], [64]]);
+    });
+
+    it('puts the marker on the fixed color range', async () => {
+      await hoverCell({ tooltip: single, color: { min: 5, max: 21 }, cellValues: { unit: 'ms' } });
+      expect(markerAt()).toBe('25%');
+      expect(tooltipText()).toContain('5 ms21 ms');
+    });
+
+    it('draws the color scale of a core scheme with one band for each step', async () => {
+      await hoverCell({ tooltip: single, heatmapColorScheme: 'Oranges', color: { steps: 2 } });
+      const [low, high] = getCoreHeatmapColors('Oranges', true, 2);
+      const bar = screen.getByTestId('tooltip-color-scale').firstElementChild;
+      expect(bar).toHaveStyle({ background: `linear-gradient(90deg, ${low} 0% 50%, ${high} 50% 100%)` });
+      expect(markerAt()).toBe('100%');
+    });
+
+    it('shows both for panel JSON with no tooltip mode, which draws the Single tooltip', async () => {
+      const { mode, ...noMode } = single;
+      await hoverCell({ tooltip: noMode as PanelOptions['tooltip'] });
+      expect(barHeights()).toEqual([[28, 14], [64]]);
+      expect(markerAt()).toBe('100%');
+    });
+
+    it('shows none of them by default', async () => {
+      await hoverCell({});
+      expect(screen.queryByTestId('tooltip-histogram')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('tooltip-color-scale')).not.toBeInTheDocument();
+    });
+
+    it('shows none of them in the All mode, also when pinned, as core', async () => {
+      const { chart, x, y } = await hoverCell({ tooltip: both(TooltipDisplayMode.Multi) });
+      expect(tooltipText()).toContain('Bucket 4-169');
+      expect(screen.queryByTestId('tooltip-histogram')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('tooltip-color-scale')).not.toBeInTheDocument();
+
+      await clickAt(chart, x, y);
+      expect(tooltipText()).toContain('Value9Bucket4-16');
+      expect(screen.queryByTestId('tooltip-histogram')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('tooltip-color-scale')).not.toBeInTheDocument();
+    });
+
+    it('shows only the color scale for sparse cells, as core', async () => {
+      const frame = sparseCellsFrame();
+      const chart = await renderTooltipPanel({
+        frames: [frame],
+        seriesType: 'heatmap',
+        family: 'heatmap',
+        options: { tooltip: single },
+      });
+      const times: number[] = frame.fields[0].values;
+      const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [(times[0] + times[4]) / 2, 1.5]);
+      await dispatch(chart, 'mousemove', x, y);
+      expect(screen.getByTestId('tooltip-color-scale')).toBeInTheDocument();
+      expect(screen.queryByTestId('tooltip-histogram')).not.toBeInTheDocument();
+    });
+
+    it('shows none of them in the Matrix layout', async () => {
+      const chart = await renderTooltipPanel({
+        frames: [matrixFrame],
+        seriesType: 'heatmap',
+        family: 'heatmap',
+        options: { heatmapLayout: 'matrix', tooltip: single },
+      });
+      const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [1, 1]);
+      await dispatch(chart, 'mousemove', x, y);
+      expect(tooltipText()).toContain('Value7');
+      expect(screen.queryByTestId('tooltip-histogram')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('tooltip-color-scale')).not.toBeInTheDocument();
+    });
   });
 
   it('formats the name of a row with the unit of the Y axis', async () => {

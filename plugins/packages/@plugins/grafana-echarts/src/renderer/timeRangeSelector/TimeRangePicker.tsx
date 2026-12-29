@@ -4,6 +4,7 @@ import { type GrafanaTheme2, type TimeOption, type TimeRange } from '@grafana/da
 import { t } from '@grafana/i18n';
 import { type TimeZone } from '@grafana/schema';
 import { ButtonGroup, Portal, ToolbarButton, Tooltip, useStyles2, useTheme2, type WeekStart } from '@grafana/ui';
+import { TimeRangeSelector } from '@grafana/ui/unstable';
 import { useDialog } from '@react-aria/dialog';
 import { FocusScope } from '@react-aria/focus';
 import { useOverlay } from '@react-aria/overlays';
@@ -11,14 +12,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useMedia } from 'react-use';
 import { rootClassName } from '../rootStyles';
 import { flipWhenShort, MAX_HEIGHT_VAR } from './floating';
-import { getModalStyles } from './getModalStyles';
-import { selectors } from './selectors';
-import { getQuickOptions } from './options';
 import { formattedRange } from './pickerLabelHelpers';
 import { TimePickerButtonLabel } from './TimePickerButtonLabel';
 import { TimePickerTooltip } from './TimePickerTooltip';
-import { TimeRangeSelector } from './TimeRangeSelector';
 
+// The picker shell and timezone helpers derive from Grafana UI (Apache-2.0).
+// https://github.com/grafana/grafana/tree/b231896a5c7d9de5a5569e09650ea38b9962e66e/packages/grafana-ui/src
 export function TimeRangePicker(props: TimeRangePickerProps) {
   const [isOpen, setOpen] = useState(false);
 
@@ -107,7 +106,6 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
   );
 
   const styles = useStyles2(getStyles);
-  const { modalBackdrop } = useStyles2(getModalStyles);
 
   const variant = isOnCanvas ? 'canvas' : 'default';
 
@@ -126,11 +124,11 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
         interactive
       >
         <ToolbarButton
-          data-testid={selectors.components.TimePicker.openButton}
+          data-testid="data-testid TimePicker Open Button"
           aria-label={t('time-picker.range-picker.current-time-selected', 'Time range selected: {{currentTimeRange}}', {
             currentTimeRange,
           })}
-          aria-controls="TimeRangeSelector"
+          aria-controls="TimePickerContent"
           onClick={onToolbarButtonSwitch}
           icon={timePickerIcon}
           isOpen={isOpen}
@@ -142,13 +140,8 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
       </Tooltip>
       {isOpen && (
         <Portal zIndex={theme.zIndex.modal}>
-          <div data-testid={selectors.components.TimePicker.overlayContent}>
-            <div
-              ref={backdropRef}
-              role="presentation"
-              className={cx(modalBackdrop, styles.backdrop)}
-              {...underlayProps}
-            />
+          <div data-testid="data-testid TimePicker Overlay Content">
+            <div ref={backdropRef} role="presentation" className={styles.backdrop} {...underlayProps} />
             <FocusScope contain autoFocus restoreFocus>
               <section
                 className={cx(rootClassName(theme), styles.content)}
@@ -158,11 +151,18 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
                 {...dialogProps}
               >
                 <TimeRangeSelector
+                  className={styles.selector}
+                  // Use the popover width so wide screens keep the compact tabs.
+                  widthOverride={300}
+                  compactDesign="tabs"
+                  hideTimeZone
+                  hideFiscalYear
+                  onChangeTimeZone={() => {}}
                   timeZone={timeZone}
                   fiscalYearStartMonth={fiscalYearStartMonth}
                   value={value}
                   onChange={onChange}
-                  quickOptions={quickRanges || getQuickOptions()}
+                  quickOptions={quickRanges}
                   history={history}
                   showHistory={!props.hideHistory}
                   hideQuickRanges={hideQuickRanges}
@@ -184,7 +184,23 @@ export const getStyles = (theme: GrafanaTheme2) => {
       display: 'flex',
       verticalAlign: 'middle',
     }),
+    selector: css({
+      // Sandboxed hosts can deny clipboard access.
+      '& [data-testid="data-testid TimePicker copy button"], & [data-testid="data-testid TimePicker paste button"]': {
+        display: 'none',
+      },
+    }),
     backdrop: css({
+      position: 'fixed',
+      zIndex: theme.zIndex.modalBackdrop,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      backgroundColor: theme.components.overlay.background,
+      [theme.transitions.handleMotion('no-preference')]: {
+        transition: theme.transitions.create('opacity', { duration: theme.transitions.duration.standard }),
+      },
       display: 'none',
       [theme.breakpoints.down('sm')]: {
         display: 'block',

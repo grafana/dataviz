@@ -5,10 +5,15 @@ import { cartesianOverrideOptions } from 'editor/cartesian';
 import { heatmapLegendCategoryName, seriesCategoryName } from 'editor/constants';
 import { type EChartsFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { loadHeatmap } from 'lib/echarts/families/loadHeatmap';
 import { addCartesianAnnotationOptions } from 'lib/grafana/editor/cartesian/annotations';
 import { ONE_CLICK_LINKS_OPTION, STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
-import { addCoreHeatmapExemplarOptions, addCoreHeatmapOptions } from 'lib/grafana/editor/heatmap/core-options';
+import {
+  addCoreHeatmapExemplarOptions,
+  addCoreHeatmapOptions,
+  addCoreHeatmapTooltipOptions,
+} from 'lib/grafana/editor/heatmap/core-options';
 import { preloadHeatmapCalculator } from 'lib/grafana/heatmap/calculate';
 import { frameXIsTime } from 'lib/grafana/heatmap/xField';
 import { heatmapColorSchemeDefault, heatmapLayoutDefault } from 'lib/echarts/options/constants';
@@ -35,7 +40,7 @@ initPluginTranslations(__PLUGIN_ID__);
 // overlay on top of the heatmap cells (see `frameHasCartesianOverride`).
 export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(
   // Load core's heatmap transformer with the panel chunk, for "Calculate from data".
-  makeLazyPanel('heatmap', preloadHeatmapCalculator)
+  makeLazyPanel('heatmap', loadHeatmap, preloadHeatmapCalculator)
 )
   .useFieldConfig({
     standardOptions: { ...STANDARD_FIELD_OPTIONS, [FieldConfigProperty.Links]: ONE_CLICK_LINKS_OPTION },
@@ -114,6 +119,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(
     // legend in the editor UI because the field config is applied to the data frame after the panel options are already
     // built. So we don't have the field config override that we want to know if a field has been selected to render as a cartesian series.
     addCommonLegendAndTooltip(builder);
+    addCoreHeatmapTooltipOptions(builder);
 
     addCoreHeatmapExemplarOptions(builder);
 

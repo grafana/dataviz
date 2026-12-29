@@ -291,7 +291,7 @@ describe('one release-please config for each plugin', () => {
 	test('the configs of this repo have the same changelog sections and their own labels', () => {
 		const workflow = readFileSync(join(REPO, '.github/workflows/release-please.yml'), 'utf8');
 		const files = [...new Set(workflow.match(/release-please-config[\w.-]*\.json/g))];
-		assert.equal(files.length, 3, files.join(' '));
+		assert.equal(files.length, 4, files.join(' '));
 		const configs = files.map((file) => JSON.parse(readFileSync(join(REPO, file), 'utf8')));
 		type Section = { section: string; type: string; scope?: string };
 		const unscoped = (config: Record<string, Section[]>) =>
@@ -357,4 +357,12 @@ test('preserves positional arguments for artifact releases', (t) => {
   }), { releaseConfig: rendererConfig, releaseArtifacts: [{ ...artifacts[0], args: ['--profile'] }] });
   assert.equal(matrix.status, 0, matrix.stderr);
   assert.deepEqual(matrix.artifacts[0].args, ['--profile']);
+});
+
+// Unregistered packages must not reach signing, attachment, or catalog publishing.
+test('rejects outputs from a release-disabled package', (t) => {
+	const matrix = runReleaseMatrix(t, { paths_released: JSON.stringify(['disabled/pie']) });
+	assert.notEqual(matrix.status, 0);
+	assert.ok(matrix.stdout.includes("release-please reported unregistered package 'disabled/pie'"), matrix.stdout);
+	assert.equal(matrix.releases, undefined);
 });

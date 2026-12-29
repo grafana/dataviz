@@ -314,7 +314,11 @@ export function resolveSeriesValues(
   );
   const labelGroupWidth = fixedWidths ? undefined : options.groupWidth;
   const thickness = estimateBarThickness(layout.plotLength ?? 0, layout.bandCount, slots, labelGroupWidth);
-  const barTexts = labelTexts.flatMap((texts) => texts ?? []).filter((text) => text !== '');
+  // Only a bar that draws a label may set the label size. A NaN bar draws nothing, so its
+  // "No value" text must not shrink the labels of the other bars.
+  const barTexts = labelTexts.flatMap((texts, i) =>
+    (texts ?? []).filter((text, point) => text !== '' && isDrawnValue(drawn[i][point]))
+  );
   const labelFontSize =
     layout.plotLength == null && options.text?.valueSize == null
       ? undefined
@@ -329,7 +333,7 @@ export function resolveSeriesValues(
       horizontal: layout.horizontal,
       colors: getPerBarColors(source, source.colorField, source.rows, theme),
       radius: source.isBar && (!source.stacked || topStacked.has(i)) ? radius : 0,
-      barFillOpacity: options.barFillOpacity,
+      barFillOpacity: resolveFieldStyleOptions(source.field, options).barFillOpacity,
       connected: source.connected,
     });
     if (!source.isBar) {
@@ -341,4 +345,9 @@ export function resolveSeriesValues(
     }
     return { data, labelTexts: labelTexts[i], labelFontSize, barGaps };
   });
+}
+
+/** A value that a bar can draw: not missing and not NaN. */
+function isDrawnValue(value: number | null | undefined): value is number {
+  return value != null && !Number.isNaN(value);
 }

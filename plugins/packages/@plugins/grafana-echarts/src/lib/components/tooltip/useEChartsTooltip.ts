@@ -6,6 +6,7 @@ import { type EChartsType } from 'lib/echarts/echarts';
 import { isAnnotationGesture } from 'lib/echarts/annotationGestures';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
 import { flameGraphFrameId } from 'lib/echarts/options/flameGraph';
+import { plotValueAtPixel } from 'lib/echarts/plotArea';
 import { isEmptyTooltipModel } from 'lib/echarts/tooltip/model';
 import { findHoveredPoint } from 'lib/echarts/tooltip/proximity';
 import { treemapDrillDownNodeId } from 'lib/echarts/treemapDrillDown';
@@ -15,8 +16,8 @@ import {
   type TooltipSink,
   type TooltipSource,
 } from 'lib/echarts/tooltip/types';
-import { openDataLink } from 'lib/grafana/dataLinks';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { openDataLink } from 'lib/grafana/dataLinks';
 import { TOOLTIP_MARKER_ATTR } from './constants';
 import { resolveOneClickLink } from './EChartsTooltip';
 import {
@@ -26,7 +27,7 @@ import {
   type TooltipAnchor,
 } from './types';
 
-import { revealEdgeLabelsFor } from 'lib/echarts/relations/edgeLabels/reveal';
+import { revealEdgeLabelsFor } from 'lib/echarts/extensions/reveal';
 /**
  * A chart item addressed for highlight/pin: the series, the row within it, and —
  * for graph-like series (graph / sankey / chord) — which of the series' two data
@@ -266,6 +267,8 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
  *   on `globalout`. Skipped entirely in proximity mode, where `mousemove` owns
  *   show *and* hide.
  * - ZRender `globalout` (cursor leaves the canvas) → hide immediately.
+ * - The tooltip of an annotation marker hides after {@link HIDE_DELAY_MS} in each case, and `hold`
+ *   keeps it open while the pointer is on it, so the user can use it without a pin, as core.
  * A pinned tooltip ignores all hover updates until dismissed.
  *
  * Proximity mode: when {@link EChartsTooltipOptions.series} is supplied, hover
@@ -279,7 +282,7 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
 export function useEChartsTooltip(
   chart: EChartsType | null,
   containerRef: RefObject<HTMLElement | null>,
-  { series, hoverProximity, noPinAt }: EChartsTooltipOptions = {}
+  { series, hoverProximity, noPinAt, pointerTooltip }: EChartsTooltipOptions = {}
 ): EChartsTooltipController {
   const { state, latestRef, update: patchState } = useRafState<EChartsTooltipState>(HIDDEN);
 
@@ -294,6 +297,11 @@ export function useEChartsTooltip(
     proximityRef.current = { series, hoverProximity, noPinAt };
   }, [series, hoverProximity, noPinAt]);
 
+  const pointerTooltipRef = useRef(pointerTooltip);
+  useEffect(() => {
+    pointerTooltipRef.current = pointerTooltip;
+  }, [pointerTooltip]);
+
   // The point last replayed into ECharts, so an unchanged hover doesn't
   // re-dispatch. `showTip` re-runs the formatter every time it is called, which
   // would otherwise push an identical model on every mouse move.
@@ -306,8 +314,10 @@ export function useEChartsTooltip(
 
   // New data invalidates the cached indices — the same `dataIndex` now points at
   // a different point, so the dedupe above must not suppress the next dispatch.
+  // The last hit stays, so the next dispatch also ends the emphasis of its line.
+  const isStaleHitRef = useRef(false);
   useEffect(() => {
-    lastHitRef.current = null;
+    isStaleHitRef.current = true;
   }, [series]);
 
   // The live cursor and proximity hit, tracked on every move *including while
@@ -319,6 +329,9 @@ export function useEChartsTooltip(
   // conversions take. Kept beside the window position because the overlay needs
   // one and a tooltip formatter needs the other.
   const liveOffsetRef = useRef<{ x: number; y: number } | null>(null);
+  // Whether a new option shows the pointer tooltip again at `liveOffsetRef`. Each pointer move sets it. A dismiss and a
+  // touch pin clear it, and keep the offset: a click on a pinned chart dismisses on `mousedown`, then pins at the offset.
+  const hoverActiveRef = useRef(false);
   // The box of the hovered annotation marker, also while pinned, so a click can re-pin onto it.
   const liveAnchorRef = useRef<TooltipAnchor | null>(null);
   const liveHitRef = useRef<TooltipTarget | null>(null);
@@ -336,6 +349,7 @@ export function useEChartsTooltip(
 
   // The pin function of the bound listeners, for `pinAt`.
   const pinWithRef = useRef<((item: EChartsTooltipState['pinnedItem']) => void) | null>(null);
+  const showPointerTooltipRef = useRef<(() => void) | null>(null);
 
   // The mark the cursor is on right now (`null` for none), written by the hover handlers
   // and read once the whole event has been dispatched — see `settleFocus`.
@@ -347,6 +361,36 @@ export function useEChartsTooltip(
       hideTimerRef.current = null;
     }
   }, []);
+
+  const scheduleHide = useCallback(() => {
+    // A pending hide keeps its time: a move across data elements does not delay the hide of a marker tooltip.
+    if (hideTimerRef.current != null) {
+      return;
+    }
+    hideTimerRef.current = setTimeout(() => {
+      hideTimerRef.current = null;
+      update({ visible: false });
+    }, HIDE_DELAY_MS);
+  }, [update]);
+
+  /** True while the tooltip shows an annotation: the pointer can go onto that tooltip (`hold`), as core. */
+  const showsAnnotation = useCallback(
+    () => latestRef.current.visible && latestRef.current.model?.annotation != null,
+    [latestRef]
+  );
+
+  // The pointer is on the tooltip (`held`), or left it. The tooltip of an annotation is under its marker and
+  // stays open while the pointer is on it, as the tooltip of core `AnnotationMarker`. A pinned tooltip stays.
+  const hold = useCallback<EChartsTooltipController['hold']>(
+    (held) => {
+      if (held) {
+        cancelHide();
+      } else if (!latestRef.current.pinned) {
+        scheduleHide();
+      }
+    },
+    [cancelHide, latestRef, scheduleHide]
+  );
 
   const getHoveredLink = useCallback(
     () => (hideTimerRef.current == null ? latestRef.current.oneClick?.link : undefined),
@@ -372,13 +416,10 @@ export function useEChartsTooltip(
       const previous = lastHitRef.current;
       const next =
         hit == null ? null : { seriesIndex: hit.seriesIndex, dataIndex: hit.dataIndex, dataType: hit.dataType };
-      if (
-        previous?.seriesIndex === next?.seriesIndex &&
-        previous?.dataIndex === next?.dataIndex &&
-        previous?.dataType === next?.dataType
-      ) {
+      if (isSameTarget(previous, next) && (next == null || !isStaleHitRef.current)) {
         return false;
       }
+      isStaleHitRef.current = false;
       lastHitRef.current = next;
 
       if (chart != null && !chart.isDisposed()) {
@@ -440,10 +481,14 @@ export function useEChartsTooltip(
    */
   const reportTrigger = useCallback((trigger: EChartsTooltipTrigger) => {
     triggerRef.current = trigger;
+    if (hoverActiveRef.current) {
+      showPointerTooltipRef.current?.();
+    }
   }, []);
 
   const dismiss = useCallback(() => {
     cancelHide();
+    hoverActiveRef.current = false;
     // Read before `focusPoint` clears it, so the pin's own downplay below can tell whether
     // this already covered it.
     const focused = lastHitRef.current;
@@ -574,14 +619,36 @@ export function useEChartsTooltip(
       // no-op for every chart with no hidden edge values, which is most of them. A hovered
       // legend row replaces these values until its hover ends (`revealEdgeLabelsForLegend`).
       revealEdgeLabelsFor(zr, latestRef.current.pinned ? latestRef.current.pinnedItem : hoveredRef.current);
-      if (!latestRef.current.pinned) {
+      const { pinned, pinnedItem } = latestRef.current;
+      const hovered = hoveredRef.current;
+      // ECharts ends the emphasis of a line when the cursor leaves the stroke, but the tooltip still shows the nearest
+      // point of the line. A point under the cursor wins over it.
+      const isOnOtherPoint = hovered?.dataIndex != null && !isSameTarget(hovered, lastHitRef.current);
+      const focused = isOnOtherPoint ? null : lastHitRef.current;
+      if (!pinned && focused == null) {
         // Nobody is competing with the cursor, so ECharts' own hover emphasis is the
         // behaviour — and the only behaviour, since nothing was dispatched to contradict it.
         return;
       }
       // The pin owns the emphasis for as long as it lasts, so whatever the cursor just took
-      // goes straight back.
-      applyFocus(latestRef.current.pinnedItem, hoveredRef.current);
+      // goes straight back. So does the proximity-focused point, when the cursor is on no other point.
+      applyFocus(pinned ? pinnedItem : focused, hovered);
+    };
+
+    const showPointerTooltip = () => {
+      const resolve = pointerTooltipRef.current;
+      const offset = liveOffsetRef.current;
+      if (resolve == null || offset == null || latestRef.current.pinned) {
+        return;
+      }
+      const value = plotValueAtPixel(chart, offset.x, offset.y);
+      const model = value ? resolve(value[0], value[1]) : null;
+      cancelHide();
+      if (model == null || isEmptyTooltipModel(model)) {
+        update({ visible: false });
+        return;
+      }
+      update({ model, visible: true, synced: false });
     };
 
     /**
@@ -598,6 +665,7 @@ export function useEChartsTooltip(
       const position = { x: rect.left + event.offsetX, y: rect.top + event.offsetY };
       livePositionRef.current = position;
       liveOffsetRef.current = { x: event.offsetX, y: event.offsetY };
+      hoverActiveRef.current = true;
 
       const { series: seriesPoints, hoverProximity: proximity } = proximityRef.current;
       // ZRender offsets are already relative to the canvas, which is the
@@ -620,6 +688,11 @@ export function useEChartsTooltip(
 
       update({ position });
 
+      if (pointerTooltipRef.current != null) {
+        showPointerTooltip();
+        return;
+      }
+
       if (seriesPoints == null || seriesPoints.length === 0) {
         // Not a proximity-capable chart; ECharts' own hit-testing drives `sink`.
         return;
@@ -637,6 +710,12 @@ export function useEChartsTooltip(
         // still shows: ECharts runs it after this handler (this hook binds before the first
         // `setOption`), so its `sink` comes after the hide below.
         if (axisTriggered) {
+          return;
+        }
+        // The pointer can be on its way from a marker to the tooltip of its annotation, so that
+        // tooltip hides after the delay.
+        if (showsAnnotation()) {
+          scheduleHide();
           return;
         }
         // Nothing within the focus band. Core shows no Single tooltip here, and
@@ -673,6 +752,12 @@ export function useEChartsTooltip(
         return;
       }
       focusPoint(null);
+      // The tooltip of an annotation is over the canvas, so a move onto it also leaves the canvas.
+      // It hides after the delay, and `hold` cancels the hide when the pointer is on the tooltip.
+      if (showsAnnotation()) {
+        scheduleHide();
+        return;
+      }
       cancelHide();
       update({ visible: false });
     };
@@ -731,17 +816,6 @@ export function useEChartsTooltip(
         return;
       }
       scheduleHide();
-    };
-
-    const scheduleHide = () => {
-      // A pending hide keeps its time: a move across data elements does not delay the hide of a marker tooltip.
-      if (hideTimerRef.current != null) {
-        return;
-      }
-      hideTimerRef.current = setTimeout(() => {
-        hideTimerRef.current = null;
-        update({ visible: false });
-      }, HIDE_DELAY_MS);
     };
 
     /**
@@ -821,7 +895,9 @@ export function useEChartsTooltip(
         update({ position: livePositionRef.current, anchor: liveAnchorRef.current });
       }
 
-      if (target?.seriesIndex != null && !chart.isDisposed()) {
+      if (pointerTooltipRef.current != null) {
+        showPointerTooltip();
+      } else if (target?.seriesIndex != null && !chart.isDisposed()) {
         // Re-asserting the highlight makes the marker owned by the (persistent)
         // action rather than ZRender's element hover, which clears as soon as
         // the cursor leaves the symbol.
@@ -863,6 +939,9 @@ export function useEChartsTooltip(
       scheduleSettle();
     };
 
+    // The one-click link at the press. The click opens it and does not pin, as core `TooltipPlugin2`. The chart `click`
+    // and the ZRender `click` both fire for one click of the user, so only the ZRender `click` opens it.
+    // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/TooltipPlugin2.tsx
     let pressedLink: LinkModel | undefined;
     const onZrMouseDown = () => {
       pressedLink = getHoveredLink();
@@ -926,7 +1005,19 @@ export function useEChartsTooltip(
       pinWith(null, true);
     };
 
+    /**
+     * A series hover of another panel or of a legend row ended (`useLegendHighlight`). That also ends the emphasis of
+     * the pinned point in the series, so give it back.
+     * https://echarts.apache.org/en/api.html#events.downplay
+     */
+    const onSeriesDownplay = (event: unknown) => {
+      if (latestRef.current.pinned && event != null && typeof event === 'object' && 'seriesName' in event) {
+        scheduleSettle();
+      }
+    };
+
     pinWithRef.current = pinWith;
+    showPointerTooltipRef.current = showPointerTooltip;
     zr.on('mousemove', onMove);
     zr.on('globalout', onGlobalOut);
     zr.on('mousedown', onZrMouseDown);
@@ -936,9 +1027,11 @@ export function useEChartsTooltip(
     chart.on('mousemove', onItemPointer);
     chart.on('mousedown', onItemPointer);
     chart.on('click', onChartClick);
+    chart.on('downplay', onSeriesDownplay);
 
     return () => {
       pinWithRef.current = null;
+      showPointerTooltipRef.current = null;
       // On unmount EChart disposes the instance in its layout-effect cleanup,
       // which drops zr/instance listeners; guard against a disposed instance.
       // https://echarts.apache.org/en/api.html#echartsInstance.isDisposed
@@ -952,10 +1045,11 @@ export function useEChartsTooltip(
         chart.off('mousemove', onItemPointer);
         chart.off('mousedown', onItemPointer);
         chart.off('click', onChartClick);
+        chart.off('downplay', onSeriesDownplay);
       }
       cancelHide();
     };
-  }, [chart, containerRef, cancelHide, focusPoint, getHoveredLink, latestRef, update]);
+  }, [chart, containerRef, cancelHide, focusPoint, getHoveredLink, latestRef, scheduleHide, showsAnnotation, update]);
 
   usePinnedDismiss(state.pinned, dismiss, containerRef);
 
@@ -968,6 +1062,7 @@ export function useEChartsTooltip(
       }
       livePositionRef.current = { x: rect.left + x, y: rect.top + y };
       liveOffsetRef.current = { x, y };
+      hoverActiveRef.current = false;
       if (target != null) {
         liveAnchorRef.current = null;
         liveHitRef.current = target;
@@ -987,5 +1082,16 @@ export function useEChartsTooltip(
 
   const getPointerOffset = useCallback(() => liveOffsetRef.current, []);
 
-  return { state, sink, reportTrigger, dismiss, getPointerOffset, pinAt, openOneClickLink, showSynced, hideSynced };
+  return {
+    state,
+    sink,
+    reportTrigger,
+    dismiss,
+    hold,
+    getPointerOffset,
+    pinAt,
+    openOneClickLink,
+    showSynced,
+    hideSynced,
+  };
 }

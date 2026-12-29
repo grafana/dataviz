@@ -19,13 +19,14 @@ const SAME_PATH_OPTIONS: Record<string, string[]> = {
   calculation: [],
   cellGap: [],
   filterValues: ['le', 'ge'],
-  yAxis: ['unit', 'decimals', 'min', 'max', 'reverse'],
+  yAxis: ['axisPlacement', 'unit', 'decimals', 'min', 'max', 'axisWidth', 'axisLabel', 'reverse'],
   color: ['mode', 'fill', 'scale', 'exponent', 'steps', 'reverse', 'min', 'max'],
   rowsFrame: ['yBucketScale', 'value'],
   cellValues: ['unit', 'decimals'],
-  tooltip: ['mode', 'maxWidth', 'maxHeight'],
-  annotations: ['multiLane', 'lines', 'regions'],
+  tooltip: ['mode', 'maxWidth', 'maxHeight', 'yHistogram', 'showColorScale'],
+  annotations: ['multiLane', 'clustering', 'lines', 'regions'],
   exemplars: ['color'],
+  selectionMode: [],
 };
 
 /** The scheme that core draws for a `color.scheme` that it does not know (`DEFAULT_SCHEME` in core `palettes.ts`). */
