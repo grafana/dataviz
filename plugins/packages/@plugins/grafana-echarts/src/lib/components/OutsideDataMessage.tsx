@@ -1,6 +1,6 @@
 import { css } from '@emotion/css';
 import { type AbsoluteTimeRange } from '@grafana/data';
-import { Trans } from '@grafana/i18n';
+import { t } from '@grafana/i18n';
 import { Button, useStyles2 } from '@grafana/ui';
 import React, { useContext } from 'react';
 import { TimeDragContext } from './TimeDragContext';
@@ -19,9 +19,7 @@ export const OutsideDataMessage: React.FC<Props> = ({ dataRange, onChangeTimeRan
   return (
     <div className={styles.wrapper}>
       <div>
-        <Trans ns="grafana" i18nKey="timeseries.outside-range-plugin.data-outside-time-range">
-          Data outside time range
-        </Trans>
+        {t('timeseries.outside-range-plugin.data-outside-time-range', 'Data outside time range', { ns: 'grafana' })}
       </div>
       {canZoom && (
         <Button
@@ -30,9 +28,7 @@ export const OutsideDataMessage: React.FC<Props> = ({ dataRange, onChangeTimeRan
           disabled={host === null}
           onClick={() => onChangeTimeRange(dataRange)}
         >
-          <Trans ns="grafana" i18nKey="timeseries.outside-range-plugin.zoom-to-data">
-            Zoom to data
-          </Trans>
+          {t('timeseries.outside-range-plugin.zoom-to-data', 'Zoom to data', { ns: 'grafana' })}
         </Button>
       )}
     </div>

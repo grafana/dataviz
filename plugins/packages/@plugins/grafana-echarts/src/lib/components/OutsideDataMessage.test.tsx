@@ -9,8 +9,7 @@ const mockCoreTexts: Record<string, string> = {
 
 jest.mock('@grafana/i18n', () => ({
   ...jest.requireActual('@grafana/i18n'),
-  Trans: ({ ns, i18nKey, children }: { ns?: string; i18nKey: string; children: React.ReactNode }) =>
-    ns === 'grafana' ? mockCoreTexts[i18nKey] : children,
+  t: (key: string, text: string, { ns }: { ns?: string } = {}) => (ns === 'grafana' ? mockCoreTexts[key] : text),
 }));
 
 describe('OutsideDataMessage', () => {
