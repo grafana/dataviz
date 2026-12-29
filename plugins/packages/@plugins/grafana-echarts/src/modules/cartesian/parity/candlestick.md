@@ -54,6 +54,7 @@ name, the field of the first frame is used. The panel draws one candle series.
 | Annotations: Hide lines and areas         | `options.annotations` lines and bands                              | Supported     |
 | Annotations: Enable multi-row annotations | `options.annotations.multiLane` hides the lines and bands, as core | Partial       |
 | Annotations: Enable annotation clustering | `options.annotations.clustering`, by the distance between candles  | Partial       |
+| Exemplars                                 | `data.annotations` frames named `exemplar`, at the nearest candle  | Partial       |
 | —                                         | `editorMode` radio (Default / Advanced tiers)                      | ECharts-only  |
 | —                                         | Advanced: `animation.enabled` (off by default)                     | Advanced      |
 
@@ -87,6 +88,11 @@ Color), matching core Candlestick which uses the timeseries graph field config.
   [integration](../../../lib/components/annotations.integration.test.tsx),
   [options integration](../../../lib/components/annotation-options.integration.test.tsx). Dashboard:
   `provisioning/dashboards/cartesian/cartesian-annotations.json`.
+- **Exemplars** use the markers and the tooltip of the time axis ([timeseries.md](./timeseries.md)), all in the
+  color of the first number field, as core. As an annotation, each marker is at the candle nearest to its time, and
+  an exemplar before the first candle or after the last candle does not draw. The tooltip shows the time of the
+  exemplar. Boxplot draws none. Tests:
+  [integration](../../../lib/components/cartesian-exemplars.integration.test.tsx).
 
 ## ECharts API support
 

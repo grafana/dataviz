@@ -37,6 +37,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Annotations: Hide lines and areas                  | Custom switch on `options.annotations`: `lines.width` and `regions.opacity`                            | Supported    |
 | Annotations: Enable multi-row annotations          | `options.annotations.multiLane`: a row of markers for each annotation frame                            | Supported    |
 | Annotations: Enable annotation clustering          | `options.annotations.clustering`: the markers of a frame at 24 px or less join into one region         | Partial      |
+| Exemplars                                          | `data.annotations` frames named `exemplar`: a `custom` series draws the markers, with an item tooltip  | Supported    |
 | —                                                  | `editorMode` radio (Default / Advanced editor tiers)                                                   | ECharts-only |
 | —                                                  | Advanced: `performance.downsampling` (LTTB), `animation.enabled` (off by default)                      | Advanced     |
 
@@ -279,6 +280,21 @@ byValue + bySeries).
   13.1.0). Tests:
   [canvas baseline](../../../lib/components/annotation-markers.canvas.test.tsx),
   [integration](../../../lib/components/annotation-markers.integration.test.tsx).
+- **Exemplars** draw on the time axis (line, bar and scatter) and on the candlestick axis
+  ([candlestick.md](./candlestick.md)), as core `ExemplarsPlugin`: a diamond at the time and the value of each
+  exemplar of each query, on the first y-axis. A marker has the color of the first series with its labels, else of
+  the first series. When the legend hides a series, only the exemplars with the labels of a drawn series show. A
+  value out of the y range is at the edge of the plot, and the y-axis does not change. A hover on a marker shows
+  the fields of the exemplar and its data links in each tooltip mode, also Hidden, and a click pins the tooltip.
+  A number x-axis and a category x-axis draw none. Differences from core:
+  - The center of the diamond is at the value. In core, the top of the diamond is at the value.
+  - Core reads each annotation frame with the fields `Time` and `Value`. This panel reads the frames named `exemplar`.
+  - The markers are on the canvas, so the keyboard does not reach them. In core, a marker has a tab stop.
+  - On a touch screen, ECharts takes the nearest mark in 22 px of the pointer, so a marker has a larger hover area.
+
+  Tests: [integration](../../../lib/components/cartesian-exemplars.integration.test.tsx). Dashboard:
+  `provisioning/dashboards/cartesian/cartesian-exemplars.json`.
+
 - **Pan** the time range with a drag of the x-axis labels, as core `XAxisInteractionAreaPlugin`
   (viz contract 26). The x axis moves during the drag. On release, a drag of 5 px or more
   calls `onChangeTimeRange` with the range moved by the drag. The brush zoom stays in the
@@ -381,7 +397,7 @@ the registered runtime surface.
 | `axisPointer`                                                                                  | Partial         | Crosshair via `tooltip.axisPointer`; shared on the time axis, per-item on category axes.                                                                                                                                                     |
 | `brush`                                                                                        | Partial         | `lineX` drag maps to the dashboard time range; time axis only.                                                                                                                                                                               |
 | `markLine` / `markArea`                                                                        | Supported       | Threshold lines / regions on the shared value axis. Annotation lines / bands on the time axis, in one series with no data.                                                                                                                   |
-| `series` (custom)                                                                              | Partial         | Annotation markers under the plot, with an item tooltip. `clip: false`, and a `NaN` y value so the markers do not change the y-axis extent.                                                                                                  |
+| `series` (custom)                                                                              | Partial         | Annotation markers under the plot, with an item tooltip. `clip: false`, and a `NaN` y value so the markers do not change the y-axis extent. The exemplar markers in the plot are a second series of this type.                               |
 | `legend`                                                                                       | Supported       | Grafana DOM legend (`addLegendOptions`); native legend hidden. Interactive show/hide + color persist as field-config overrides.                                                                                                              |
 | `animation`                                                                                    | Supported       | Off by default for every family; opt in via the Advanced `animation.enabled` switch.                                                                                                                                                         |
 | `color` / `textStyle`                                                                          | Supported       | Derived from the Grafana theme.                                                                                                                                                                                                              |

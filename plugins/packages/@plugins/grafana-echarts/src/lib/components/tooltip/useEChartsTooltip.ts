@@ -4,6 +4,7 @@ import { type EChartsType } from 'lib/echarts/echarts';
 
 import { isAnnotationGesture } from 'lib/echarts/annotationGestures';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
+import { isExemplarDiamond } from 'lib/echarts/options/exemplarMarkers';
 import { flameGraphFrameId } from 'lib/echarts/options/flameGraph';
 import { plotValueAtPixel } from 'lib/echarts/plotArea';
 import { isEmptyTooltipModel } from 'lib/echarts/tooltip/model';
@@ -631,7 +632,7 @@ export function useEChartsTooltip(
      * replays it into ECharts — making this handler the owner of show, hide and
      * emphasis for proximity charts.
      */
-    const onMove = (event: { offsetX: number; offsetY: number }) => {
+    const onMove = (event: { offsetX: number; offsetY: number; target?: { name?: string } }) => {
       const rect = containerRef.current?.getBoundingClientRect();
       if (!rect) {
         return;
@@ -643,9 +644,10 @@ export function useEChartsTooltip(
 
       const { series: seriesPoints, hoverProximity: proximity } = proximityRef.current;
       // ZRender offsets are already relative to the canvas, which is the
-      // coordinate space the chart's pixel conversions use.
+      // coordinate space the chart's pixel conversions use. An exemplar marker comes before
+      // the point of a line near it, as in core, where the marker is an element over the plot.
       const hit =
-        seriesPoints != null && seriesPoints.length > 0
+        seriesPoints != null && seriesPoints.length > 0 && !isExemplarDiamond(event.target)
           ? findHoveredPoint(chart, { x: event.offsetX, y: event.offsetY }, seriesPoints, {
               hoverProximity: proximity,
             })
@@ -680,8 +682,8 @@ export function useEChartsTooltip(
 
       if (hit == null) {
         focusPoint(null);
-        // An annotation marker is under the plot, so no point is hit there. Its item tooltip
-        // still shows: ECharts runs it after this handler (this hook binds before the first
+        // No point is hit on an exemplar marker, or on an annotation marker (it is under the
+        // plot). Its item tooltip still shows: ECharts runs it after this handler (this hook binds before the first
         // `setOption`), so its `sink` comes after the hide below.
         if (axisTriggered) {
           return;

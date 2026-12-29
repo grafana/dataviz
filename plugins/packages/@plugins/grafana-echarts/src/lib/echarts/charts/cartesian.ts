@@ -113,6 +113,7 @@ import {
   type EChartCartesianSeriesOption,
   type EChartMultiValueCartesianSeriesOption,
 } from './types';
+import { buildCandlestickExemplarSeries, buildTimeExemplarSeries } from './exemplars';
 import { buildHistogramChartOption, buildHistogramLegendItems, getHistogramDataIssue } from './histogram';
 
 // The default emphasis only makes the color a little lighter, which you cannot see on a line with no points. `bolder`
@@ -241,6 +242,8 @@ function buildTimeOption(
   const series = [
     ...applyFillBelowTo(thresholdSeries, resolveFillBelowTo(timeCtx.frames)),
     ...annotationSeries,
+    // Core XY chart shows no exemplars.
+    ...(numberX ? [] : buildTimeExemplarSeries(ctx)),
     ...alignmentSeries,
   ];
 
@@ -549,7 +552,11 @@ function buildMultiValueOption(
   const annotationSeries = candlestickAnnotationSeries(ctx, multiValueData?.categories, gridWidth ?? plotWidth);
   // The outliers and the means of a calculated boxplot draw only with their box series.
   const markers = visibleSeries.length > 0 ? (multiValueData?.markers ?? []) : [];
-  const series = [...thresholdSeries, ...markers, ...annotationSeries];
+  const exemplarSeries =
+    ctx.seriesType === 'candlestick' && framesHaveTimeField(ctx.frames)
+      ? buildCandlestickExemplarSeries(ctx, categoryTimes(multiValueData?.categories))
+      : [];
+  const series = [...thresholdSeries, ...markers, ...annotationSeries, ...exemplarSeries];
 
   return {
     ...cartesianCategoryDefaultOptions,
@@ -561,11 +568,13 @@ function buildMultiValueOption(
   };
 }
 
+/** The time of each candle. A category label is the ISO time of its row (see `multiValueCartesian`). */
+const categoryTimes = (categories: unknown[] = []) => categories.map((label) => Date.parse(String(label)));
+
 /**
  * The annotation series of a candlestick with a time field, as core Candlestick (it is built on
  * the Time series panel): the lines and bands, then the markers under the plot (a triangle for a
- * point, a bar for a region). Each category label is the ISO time of its row (see
- * `multiValueCartesian`). Boxplot has no core panel with annotations, so it draws none.
+ * point, a bar for a region). Boxplot has no core panel with annotations, so it draws none.
  * "Enable annotation clustering" joins the marks by their distance on the category axis.
  * A hover on a marker shows the annotation tooltip, with the time of the event and not the time of its candle.
  */
@@ -578,10 +587,7 @@ function candlestickAnnotationSeries(
     return [];
   }
   const events = readAnnotations(ctx.annotations, ctx.theme);
-  const indexed = toCategoryAnnotationMarks(
-    events,
-    categories.map((label) => Date.parse(String(label)))
-  );
+  const indexed = toCategoryAnnotationMarks(events, categoryTimes(categories));
   if (!indexed) {
     return [];
   }

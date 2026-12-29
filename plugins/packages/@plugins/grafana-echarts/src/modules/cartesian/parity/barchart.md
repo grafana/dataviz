@@ -37,7 +37,7 @@ The rendered tests of each option are in
 | Color by field                         | `colorByField`: each bar takes the display color of that field in the same row                                                  | Supported    |
 | Tooltip: mode                          | `tooltip.mode`; All uses the `axis` trigger on the category axis too                                                            | Supported    |
 | Legend                                 | Grafana legend via `addLegendOptions`                                                                                           | Supported    |
-| —                                      | Annotations on the time x-axis (core Bar chart has none)                                                                        | ECharts-only |
+| —                                      | Annotations and exemplars on the time x-axis (core Bar chart has none), see [timeseries.md](./timeseries.md)                    | ECharts-only |
 | Animation                              | `animation.enabled` (Advanced, **off by default** for every family)                                                             | Supported    |
 | Text size: value                       | `text.valueSize`; unset fits the label in 65% of the bar thickness, 8 px to 14 px                                               | Supported    |
 | —                                      | `editorMode` radio (Default / Advanced editor tiers)                                                                            | ECharts-only |
