@@ -19,7 +19,7 @@ import { plugin as stateTimeline } from 'modules/state-timeline/module';
 import { plugin as statusHistory } from 'modules/status-history/module';
 import { plugin as stream } from 'modules/stream/module';
 import React from 'react';
-import { type Adapter } from '../../adapter';
+import { type Adapter, type AdapterProps } from '../../adapter';
 import { EChartsPanel } from './EChartsPanel';
 import { prepareECharts } from './prepareECharts';
 import { chartReport } from './toReport';
@@ -43,22 +43,48 @@ const canvasImage = (canvas: HTMLCanvasElement, scale: number) => {
  * parts. `family` is the `family` that the module gives to `makeLazyPanel`.
  */
 const echarts = (plugin: PanelPlugin, family: ChartFamily): Adapter => {
-  const ReadyPanel = React.lazy(async () => {
-    await loadFamily(family);
-    if (family === 'geo') {
-      const { registerGeoChart } = await import('lib/echarts/geo/chart');
-      registerGeoChart();
+  let ready = false;
+  let loading: Promise<void> | undefined;
+  const prepareFamily = async () => {
+    const [, geo] = await Promise.all([
+      loadFamily(family),
+      family === 'geo' ? import('lib/echarts/geo/chart') : undefined,
+    ]);
+    geo?.registerGeoChart();
+    ready = true;
+  };
+
+  // Suspense can hold its fallback for 300 ms even when all modules are bundled locally.
+  const ReadyPanel = (props: AdapterProps) => {
+    const [loaded, setLoaded] = React.useState(ready);
+    const [failure, setFailure] = React.useState<{ error: unknown }>();
+    React.useEffect(() => {
+      if (loaded) {
+        return;
+      }
+      let active = true;
+      loading ??= prepareFamily().catch((error) => {
+        loading = undefined;
+        throw error;
+      });
+      loading.then(
+        () => active && setLoaded(true),
+        (error) => active && setFailure({ error })
+      );
+      return () => {
+        active = false;
+      };
+    }, [loaded]);
+    if (failure) {
+      throw failure.error;
     }
-    return { default: EChartsPanel };
-  });
+    return loaded ? <EChartsPanel {...props} family={family} /> : null;
+  };
+
   return {
     plugin,
     prepare: (input) => prepareECharts(input, family),
-    render: (props) => (
-      <React.Suspense fallback={null}>
-        <ReadyPanel {...props} family={family} />
-      </React.Suspense>
-    ),
+    render: (props) => <ReadyPanel {...props} />,
     canvasImage,
     report: chartReport,
   };
