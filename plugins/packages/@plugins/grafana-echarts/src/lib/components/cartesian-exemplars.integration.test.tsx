@@ -1,4 +1,4 @@
-import { DataTopic, type Field, FieldMatcherID, FieldType, toDataFrame } from '@grafana/data';
+import { DataTopic, type Field, type FieldConfigSource, FieldMatcherID, FieldType, toDataFrame } from '@grafana/data';
 import { ScaleDistribution, SortOrder, StackingMode, TooltipDisplayMode } from '@grafana/schema';
 import { screen } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
@@ -162,24 +162,62 @@ describe('cartesian exemplar markers', () => {
     expect(chart.containPixel({ gridIndex: 0 }, [negative.x, negative.y - 1])).toBe(true);
   });
 
+  /** The field config of a legend click that hides the series with this display name. */
+  const hide = (name: string): FieldConfigSource => ({
+    defaults: {},
+    overrides: [
+      {
+        matcher: { id: FieldMatcherID.byName, options: name },
+        properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } }],
+      },
+    ],
+  });
+
   it.each([StackingMode.None, StackingMode.Normal])(
     'shows only the exemplars of the drawn series when the legend hides one, with stacking %s',
     async (stacking) => {
-      const chart = await renderPanel({
-        options: { stacking },
-        fieldConfig: {
-          defaults: {},
-          overrides: [
-            {
-              matcher: { id: FieldMatcherID.byName, options: 'api api' },
-              properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } }],
-            },
-          ],
-        },
-      });
+      const chart = await renderPanel({ options: { stacking }, fieldConfig: hide('api api') });
       expect(diamonds(chart)).toEqual([expect.objectContaining({ fill: '#00ff00' })]);
     }
   );
+
+  describe('two queries with the same labels', () => {
+    const color = (fixedColor: string) => ({ color: { mode: 'fixed', fixedColor } });
+    const labels = { job: 'api' };
+    const time = { name: 'Time', type: FieldType.time, values: times };
+    const p50 = { name: 'p50', type: FieldType.number, values: [10, 20, 30, 40], labels, config: color('#0000ff') };
+    const p95 = { name: 'p95', type: FieldType.number, values: [40, 30, 20, 10], labels, config: color('#00ff00') };
+    const queries = {
+      frames: [toDataFrame({ refId: 'A', fields: [time, p50] }), toDataFrame({ refId: 'B', fields: [time, p95] })],
+      annotations: [
+        { ...exemplarFrame([onLine]), refId: 'A' },
+        { ...exemplarFrame([{ ...onLine, minutes: 25, value: 33 }]), refId: 'B' },
+      ],
+    };
+
+    it('gives each exemplar the color of the series of its query', async () => {
+      const chart = await renderPanel(queries);
+      expect(diamonds(chart)).toEqual([
+        { ...pixel(chart, 10, 20), fill: '#0000ff' },
+        { ...pixel(chart, 25, 33), fill: '#00ff00' },
+      ]);
+    });
+
+    it.each([StackingMode.None, StackingMode.Normal])(
+      'hides the exemplars of a query when the legend hides its series, with stacking %s',
+      async (stacking) => {
+        const chart = await renderPanel({ ...queries, options: { stacking }, fieldConfig: hide('p50 api') });
+        expect(diamonds(chart)).toEqual([{ ...pixel(chart, 25, 33), fill: '#00ff00' }]);
+      }
+    );
+
+    // A transformation, for example Merge, gives its frame a new refId, so no series has the refId of an exemplar.
+    it('compares only the labels when no series has the refId of the query', async () => {
+      const frames = [toDataFrame({ refId: 'merge-A-B', fields: [time, p50, p95] })];
+      const chart = await renderPanel({ ...queries, frames, fieldConfig: hide('p50 api') });
+      expect(diamonds(chart).map(({ fill }) => fill)).toEqual(['#00ff00', '#00ff00']);
+    });
+  });
 
   it('draws an exemplar of a candlestick at the nearest candle, and none before the first candle', async () => {
     const ohlc = toDataFrame({

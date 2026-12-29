@@ -282,13 +282,16 @@ byValue + bySeries).
   [integration](../../../lib/components/annotation-markers.integration.test.tsx).
 - **Exemplars** draw on the time axis (line, bar and scatter) and on the candlestick axis
   ([candlestick.md](./candlestick.md)), as core `ExemplarsPlugin`: a diamond at the time and the value of each
-  exemplar of each query, on the first y-axis. A marker has the color of the first series with its labels, else of
-  the first series. When the legend hides a series, only the exemplars with the labels of a drawn series show. A
-  value out of the y range is at the edge of the plot, and the y-axis does not change. A hover on a marker shows
+  exemplar of each query, on the first y-axis. A marker has the color of the first series of its query with its
+  labels, else of the first series of its query. When the legend hides a series of the query, only the exemplars
+  with the labels of a drawn series show. A value out of the y range is at the edge of the plot, and the y-axis does not change. A hover on a marker shows
   the fields of the exemplar and its data links in each tooltip mode, also Hidden, and a click pins the tooltip.
   A number x-axis and a category x-axis draw none. Differences from core:
   - The center of the diamond is at the value. In core, the top of the diamond is at the value.
   - Core reads each annotation frame with the fields `Time` and `Value`. This panel reads the frames named `exemplar`.
+  - An exemplar belongs to the series with its `refId`. Core compares only the labels, so two queries with the same
+    labels share the color, and the exemplars of a hidden query show in the color of the other query. If no series
+    has the `refId`, for example after a Merge transformation, this panel compares only the labels too.
   - Series with no labels show the exemplars. In core, they show none.
   - The markers are on the canvas, so the keyboard does not reach them. In core, a marker has a tab stop.
   - On a touch screen, ECharts takes the nearest mark in 22 px of the pointer, so a marker has a larger hover area.

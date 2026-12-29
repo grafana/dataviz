@@ -1,7 +1,7 @@
 import { type DataFrame } from '@grafana/data';
 import { toSymlog } from 'lib/echarts/axes/symlog';
 import { getSymlogThresholds } from 'lib/echarts/axes/yAxes';
-import { collectTimeSeriesFields } from 'lib/echarts/converters/frames';
+import { collectTimeSeriesFields, forEachTimeSeriesField } from 'lib/echarts/converters/frames';
 import { nearestCategoryIndex } from 'lib/echarts/options/annotations';
 import { resolvePanelStacking } from 'lib/echarts/options/bars';
 import { buildExemplarDiamondSeries } from 'lib/echarts/options/exemplarMarkers';
@@ -25,9 +25,14 @@ interface Marker {
 /** The value of the exemplar in the field `name`, or `undefined` when its frame has no such field. */
 type ReadLabel = (name: string) => unknown;
 
+/** Gives the marker of an exemplar, or `undefined` when the exemplar has none. */
+type PlaceExemplar = (time: number, value: number, label: ReadLabel) => Marker | undefined;
+
 /**
- * The markers of a time axis. The color is the color of the first series that has the labels of the exemplar, else of
- * the first series. When the legend hides a series, only the exemplars with all the labels of a drawn series show.
+ * The markers of a time axis. An exemplar belongs to the series of its query (`refId`). The color is the color of the
+ * first of these series that has the labels of the exemplar, else of the first one. When the legend hides one of
+ * them, only the exemplars with all the labels of a drawn one show. Core compares the labels with the series of all
+ * the queries, so it mixes two queries that have the same labels.
  */
 export function buildTimeExemplarSeries(ctx: CartesianContext) {
   // Not the joined frames of stacked series: the join adds a `name` label to each field.
@@ -36,23 +41,32 @@ export function buildTimeExemplarSeries(ctx: CartesianContext) {
   if (fields.length === 0 || exemplars.length === 0) {
     return [];
   }
-  const series = fields.map((field) => ({
-    labels: Object.entries(field.labels ?? {}),
-    color: getCartesianSeriesColor(field, ctx.frames, ctx.theme),
-  }));
-  const allDrawn = collectTimeSeriesFields(ctx.sourceFrames ?? ctx.frames).length === fields.length;
+  const drawnSeries: Array<{ refId?: string; labels: Array<[string, string]>; color: string }> = [];
+  forEachTimeSeriesField(ctx.frames, ({ frame: { refId }, field }) => {
+    const color = getCartesianSeriesColor(field, ctx.frames, ctx.theme);
+    drawnSeries.push({ refId, labels: Object.entries(field.labels ?? {}), color });
+  });
+  const sourceRefIds: Array<string | undefined> = [];
+  forEachTimeSeriesField(ctx.sourceFrames ?? ctx.frames, ({ frame }) => sourceRefIds.push(frame.refId));
   const symlog = getSymlogThresholds(fields, resolvePanelStacking(ctx.options))[0];
 
-  return buildExemplarSeries(ctx, exemplars, (x, y, label) => {
-    if (!allDrawn && !series.some(({ labels }) => labels.every(([name, value]) => label(name) === value))) {
-      return undefined;
-    }
-    // An exemplar does not always have each label of its series, so the color compares the labels that it has.
-    const match = series.find(({ labels }) => {
-      const shared = labels.filter(([name]) => label(name) !== undefined);
-      return shared.length > 0 && shared.every(([name, value]) => label(name) === value);
-    });
-    return { x, y: symlog == null ? y : toSymlog(y, symlog), color: (match ?? series[0]).color };
+  return buildExemplarSeries(ctx, exemplars, ({ refId }) => {
+    // A transformation can give the series a new refId. Then an exemplar can belong to each series.
+    const isOwn = (other?: string) => !refId || !sourceRefIds.includes(refId) || other === refId;
+    const series = drawnSeries.filter((drawn) => isOwn(drawn.refId));
+    const allDrawn = sourceRefIds.filter(isOwn).length === series.length;
+
+    return (x, y, label) => {
+      if (!allDrawn && !series.some(({ labels }) => labels.every(([name, value]) => label(name) === value))) {
+        return undefined;
+      }
+      // An exemplar does not always have each label of its series, so the color compares the labels that it has.
+      const match = series.find(({ labels }) => {
+        const shared = labels.filter(([name]) => label(name) !== undefined);
+        return shared.length > 0 && shared.every(([name, value]) => label(name) === value);
+      });
+      return { x, y: symlog == null ? y : toSymlog(y, symlog), color: (match ?? series[0]).color };
+    };
   });
 }
 
@@ -67,20 +81,21 @@ export function buildCandlestickExemplarSeries(ctx: CartesianContext, categoryTi
     return [];
   }
   const color = getCartesianSeriesColor(field, ctx.frames, ctx.theme);
-  return buildExemplarSeries(ctx, exemplars, (time, y) => {
+  return buildExemplarSeries(ctx, exemplars, () => (time, y) => {
     const x = nearestCategoryIndex(time, categoryTimes);
     return x >= 0 && x < categoryTimes.length ? { x, y, color } : undefined;
   });
 }
 
-/** The series with the marker that `place` gives for each exemplar. No series when there is no marker. */
+/** The series with the markers of the exemplars. No series when there is no marker. */
 function buildExemplarSeries(
   ctx: CartesianContext,
   exemplars: DataFrame[],
-  place: (time: number, value: number, label: ReadLabel) => Marker | undefined
+  placeIn: (frame: DataFrame) => PlaceExemplar
 ) {
   const markers: Array<Marker & { tooltip: () => TooltipModel }> = [];
   for (const frame of exemplars) {
+    const place = placeIn(frame);
     const columns = new Map(frame.fields.map((field): [string, unknown[]] => [field.name, field.values]));
     const times: unknown[] = frame.fields[0].values;
     for (let rowIndex = 0; rowIndex < frame.length; rowIndex++) {
