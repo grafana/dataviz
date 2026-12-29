@@ -4,6 +4,8 @@ import {
   type CategoricalAxisSeriesType,
   type CategoricalOnlySeriesType,
   type EditorMode,
+  type FlameGraphSymbolLabel,
+  type FlameGraphTextAlign,
   type HeatmapSeriesType,
   type HierarchySeriesType,
   type PerformanceMode,
@@ -113,6 +115,16 @@ export const hierarchySeriesTypeOptions: Array<SelectableValue<HierarchySeriesTy
   { value: 'treemap', label: 'Treemap' },
   { value: 'sunburst', label: 'Sunburst' },
   { value: 'flamegraph', label: 'Flame graph' },
+];
+export const FLAME_GRAPH_SYMBOL_LABEL_DEFAULT: FlameGraphSymbolLabel = 'full';
+export const flameGraphSymbolLabelOptions: Array<SelectableValue<FlameGraphSymbolLabel>> = [
+  { value: 'full', label: 'Full' },
+  { value: 'name', label: 'Name' },
+];
+export const FLAME_GRAPH_TEXT_ALIGN_DEFAULT: FlameGraphTextAlign = 'left';
+export const flameGraphTextAlignOptions: Array<SelectableValue<FlameGraphTextAlign>> = [
+  { value: 'left', label: 'Left' },
+  { value: 'right', label: 'Right' },
 ];
 /**
  * Grafana dataplane frame types that carry a heatmap. A frame tagged with one

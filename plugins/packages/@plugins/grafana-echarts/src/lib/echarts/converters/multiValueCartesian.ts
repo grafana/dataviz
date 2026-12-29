@@ -18,6 +18,7 @@ import { getSeriesColor } from 'lib/echarts/style';
 import { getHiddenSeriesNames, getSeriesColorOverride } from 'lib/grafana/fields/seriesConfig';
 import { filterUnsupportedFields } from 'lib/grafana/filtering';
 import { isNumberField, isStringField, isTimeField } from 'lib/grafana/narrowing';
+import { type TimeSpan } from 'lib/grafana/time/outsideRange';
 import { type FieldTypedDataFrame } from 'lib/grafana/types';
 
 // Multi-value cartesian series carry several aligned dimensions per x position
@@ -269,6 +270,34 @@ export function resolveMultiValueSources(ctx: ChartContext<MultiValueSeriesType>
   const frame = resolveCandlestickFrame(frames);
   const fields = frame && resolveMultiValueFields(frame, ctx.seriesType);
   return frame && fields ? [{ fields, rows: resolveRowIndices(frame, ctx.timeRange) }] : [];
+}
+
+export function multiValueSpans(ctx: ChartContext<MultiValueSeriesType>): TimeSpan[] {
+  const frames = filterUnsupportedFields(ctx.frames);
+  const drawn = ctx.seriesType === 'boxplot' ? resolveBoxplotFrames(frames) : [resolveCandlestickFrame(frames)];
+  if (drawn.length === 0) {
+    return resolveRawBoxplotFields(frames).flatMap(({ frame, field }) => itemSpans(frame, [field]));
+  }
+  return drawn.flatMap((frame) => {
+    const fields = frame && resolveMultiValueFields(frame, ctx.seriesType);
+    return frame && fields ? itemSpans(frame, fields) : [];
+  });
+}
+
+function itemSpans(frame: DataFrame, fields: Array<Field<number>>): TimeSpan[] {
+  const times = frame.fields.find(isTimeField)?.values;
+  if (!times) {
+    return [[-Infinity, Infinity]];
+  }
+  let first = Infinity;
+  let last = -Infinity;
+  times.forEach((time, row) => {
+    if (Number.isFinite(time) && fields.every(({ values }) => Number.isFinite(values[row]))) {
+      first = Math.min(first, time);
+      last = Math.max(last, time);
+    }
+  });
+  return first <= last ? [first, last].map((time): TimeSpan => [time, time]) : [];
 }
 
 /** The time or category field of a frame: the x value of each row. */
