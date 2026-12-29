@@ -2761,8 +2761,7 @@
           },
           "custom": {
             "fillOpacity": 80,
-            "lineWidth": 1,
-            "spanNulls": false
+            "lineWidth": 1
           },
           "links": [
             {
@@ -2795,20 +2794,8 @@
       },
       "options": {
         "alignValue": "center",
-        "colWidth": 0.9,
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "mergeValues": true,
         "rowHeight": 0.98,
-        "showValue": "always",
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        }
+        "showValue": "always"
       }
     },
     {
@@ -2844,8 +2831,7 @@
           },
           "custom": {
             "fillOpacity": 80,
-            "lineWidth": 1,
-            "spanNulls": false
+            "lineWidth": 1
           },
           "links": [
             {
@@ -2878,20 +2864,8 @@
       },
       "options": {
         "alignValue": "center",
-        "colWidth": 0.9,
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "mergeValues": true,
         "rowHeight": 0.98,
-        "showValue": "always",
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        }
+        "showValue": "always"
       }
     }
   ]

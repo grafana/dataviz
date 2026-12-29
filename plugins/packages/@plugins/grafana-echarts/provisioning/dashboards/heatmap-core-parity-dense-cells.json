@@ -407,11 +407,6 @@
         "overrides": []
       },
       "options": {
-        "calculate": false,
-        "yAxis": {
-          "axisPlacement": "left",
-          "reverse": false
-        },
         "rowsFrame": {
           "layout": "auto",
           "yBucketScale": {
@@ -421,20 +416,7 @@
         },
         "color": {
           "mode": "scheme",
-          "scheme": "Spectral",
-          "steps": 64,
-          "reverse": false,
-          "scale": "exponential",
-          "exponent": 0.5
-        },
-        "cellGap": 1,
-        "tooltip": {
-          "mode": "single",
-          "yHistogram": false,
-          "showColorScale": false
-        },
-        "legend": {
-          "show": true
+          "scheme": "Spectral"
         }
       }
     },
@@ -478,11 +460,6 @@
         "overrides": []
       },
       "options": {
-        "calculate": false,
-        "yAxis": {
-          "axisPlacement": "left",
-          "reverse": false
-        },
         "rowsFrame": {
           "layout": "auto",
           "yBucketScale": {
@@ -492,20 +469,7 @@
         },
         "color": {
           "mode": "scheme",
-          "scheme": "Spectral",
-          "steps": 64,
-          "reverse": false,
-          "scale": "exponential",
-          "exponent": 0.5
-        },
-        "cellGap": 1,
-        "tooltip": {
-          "mode": "single",
-          "yHistogram": false,
-          "showColorScale": false
-        },
-        "legend": {
-          "show": true
+          "scheme": "Spectral"
         }
       }
     }
