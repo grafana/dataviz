@@ -11,6 +11,7 @@ const CORE_HEATMAP = 'core: Heatmap (Single)';
 const ECHARTS = 'echarts: line (Single)';
 const HISTOGRAM = 'core: Histogram (no time axis)';
 const CORE_NO_TOOLTIP = 'core: Time series (tooltip off)';
+const CORE_STATUS_HISTORY = 'core: Status history (Single)';
 const BUBBLE = 'echarts: Stream (bubble)';
 const TIME_PANELS = [
   'echarts: State timeline (Single)',
@@ -18,6 +19,7 @@ const TIME_PANELS = [
   'echarts: Stream (river)',
   BUBBLE,
 ];
+const HEATMAP_COLUMNS = 18;
 const ALL_PANELS_VIEWPORT = { width: 1280, height: 2600 };
 // Longer than the throttle of core (100 ms), which publishes the last hover of a panel after its clear.
 const AFTER_THROTTLE_MS = 300;
@@ -226,6 +228,159 @@ test('a move from a core panel to a Histogram removes the crosshair of the EChar
   await sweepOut(page, core.locator('.u-over'), histogram);
   await page.waitForTimeout(AFTER_THROTTLE_MS);
   await expect(syncLine(echarts)).toBeHidden();
+});
+
+const statusHistoryLanes = async (plot: Locator) => {
+  const box = (await plot.boundingBox())!;
+  return { first: box.y + box.height / 6, gap: box.y + box.height / 3, second: box.y + box.height / 2 };
+};
+
+const pinCoreTooltip = async (page: Page, plot: Locator) => {
+  await hover(page, plot);
+  await click(page);
+  const close = page.locator('#grafana-portal-container').getByRole('button', { name: 'Close' });
+  await expect(close).toBeVisible();
+  return close;
+};
+
+const expectCrosshair = async (panel: Locator, options?: { visible: boolean }) => {
+  for (const line of [syncLine(panel), syncLineY(panel)]) {
+    await expect(line).toBeVisible(options);
+  }
+};
+
+test('the crosshair of the ECharts panel stays while the pointer is in a gap of a core panel, and a leave removes it', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  await page.setViewportSize(ALL_PANELS_VIEWPORT);
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { echarts } = await panelsOf(dashboardPage);
+  const plot = dashboardPage.getPanelByTitle(CORE_STATUS_HISTORY).locator.locator('.u-over');
+  await expect(plot).toBeVisible();
+
+  const x = await hover(page, plot);
+  await expectCrosshair(echarts);
+  await page.mouse.move(x, (await statusHistoryLanes(plot)).gap);
+  await page.waitForTimeout(AFTER_THROTTLE_MS);
+  await expectCrosshair(echarts);
+
+  await leave(page);
+  await expectCrosshair(echarts, { visible: false });
+});
+
+test('the crosshair of the ECharts panel stays when a quick move over the gaps of a core panel stops on a cell', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  await page.setViewportSize(ALL_PANELS_VIEWPORT);
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { echarts } = await panelsOf(dashboardPage);
+  const plot = dashboardPage.getPanelByTitle(CORE_STATUS_HISTORY).locator.locator('.u-over');
+  await expect(plot).toBeVisible();
+
+  const x = await hover(page, plot);
+  await expectCrosshair(echarts);
+  const { first, gap, second } = await statusHistoryLanes(plot);
+  for (const y of [first, gap, second, gap, first]) {
+    await page.mouse.move(x, y);
+  }
+  await page.waitForTimeout(AFTER_THROTTLE_MS);
+  await expectCrosshair(echarts);
+});
+
+test('the crosshair of the ECharts panel stays after Escape closes a pinned tooltip of a core panel, and a leave removes it', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 1500 });
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { coreHeatmap, echarts } = await panelsOf(dashboardPage);
+
+  const close = await pinCoreTooltip(page, coreHeatmap.locator('.u-over'));
+  await expectCrosshair(echarts);
+  await page.keyboard.press('Escape');
+  await expect(close).toBeHidden();
+  await page.waitForTimeout(AFTER_THROTTLE_MS);
+  await expectCrosshair(echarts);
+
+  await leave(page);
+  await expectCrosshair(echarts, { visible: false });
+});
+
+test('a leave right after Escape closes a pinned tooltip of a core panel removes the crosshair of the ECharts panel', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 1500 });
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { coreHeatmap, echarts } = await panelsOf(dashboardPage);
+
+  await pinCoreTooltip(page, coreHeatmap.locator('.u-over'));
+  await expectCrosshair(echarts);
+  await page.keyboard.press('Escape');
+  await leave(page);
+  await page.waitForTimeout(AFTER_THROTTLE_MS);
+  await expectCrosshair(echarts, { visible: false });
+});
+
+// Core publishes the second hover from its throttle (100 ms), so here it comes after the clear of Escape and before the
+// leave. Core keeps its cursor locked for 100 ms after Escape, so the leave has no clear.
+test('a leave right after Escape removes the crosshair of the ECharts panel when core publishes a hover between the two', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 1500 });
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { coreHeatmap, echarts } = await panelsOf(dashboardPage);
+  const box = (await coreHeatmap.locator('.u-over').boundingBox())!;
+  const cell = { width: box.width / HEATMAP_COLUMNS, y: box.y + box.height / 2 };
+  const lineX = () => syncLine(echarts).evaluate((line) => line.getBoundingClientRect().x);
+
+  await page.mouse.move(box.x + 6.5 * cell.width, cell.y);
+  const first = await lineX();
+  await page.mouse.move(box.x + 8.5 * cell.width, cell.y);
+  await click(page);
+  await page.locator('#grafana-portal-container').getByRole('button', { name: 'Close' }).waitFor();
+  await page.keyboard.press('Escape');
+  await expect.poll(lineX, { intervals: [5] }).toBeGreaterThan(first);
+  await leave(page);
+  await page.waitForTimeout(AFTER_THROTTLE_MS);
+  await expectCrosshair(echarts, { visible: false });
+});
+
+test('a pinned tooltip of a core panel keeps the crosshair of the ECharts panel after a quick move over a gap and a leave', async ({
+  gotoDashboardPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  await page.setViewportSize(ALL_PANELS_VIEWPORT);
+  const dashboardPage = await gotoDashboardPage(await readProvisionedDashboard({ fileName: 'cursor-sync.json' }));
+  const { core, echarts } = await panelsOf(dashboardPage);
+  const plot = dashboardPage.getPanelByTitle(CORE_STATUS_HISTORY).locator.locator('.u-over');
+  await expect(plot).toBeVisible();
+
+  const x = await hover(page, plot);
+  const { first, gap, second } = await statusHistoryLanes(plot);
+  for (const y of [first, gap, second]) {
+    await page.mouse.move(x, y);
+  }
+  await page.waitForTimeout(AFTER_THROTTLE_MS);
+  await click(page);
+  const close = page.locator('#grafana-portal-container').getByRole('button', { name: 'Close' });
+  await expect(close).toBeVisible();
+  await leave(page);
+  await page.waitForTimeout(AFTER_THROTTLE_MS);
+  await expect(coreCursor(core)).not.toHaveClass(/u-off/);
+  await expectCrosshair(echarts);
+
+  await page.keyboard.press('Escape');
+  await expectCrosshair(echarts, { visible: false });
 });
 
 test('a hover of the ECharts panel draws the cursor of the core panels, and a leave removes it', async ({

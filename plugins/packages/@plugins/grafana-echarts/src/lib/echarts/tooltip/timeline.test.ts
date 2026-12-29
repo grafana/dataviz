@@ -68,8 +68,6 @@ const multiModel: TimelineModel = {
   lanes: [lane('A', [seg(0, 10, 'OK', 0), seg(10, 20, 'ERR', 1)]), lane('B', [seg(15, 20, 'OK', 0)])],
   legendItems: [],
 };
-const at = (time: number) => [{ axisValue: time }] as unknown as TopLevelFormatterParams;
-
 describe('findTimelineSegment', () => {
   it('finds the bar that contains the time, with the end excluded', () => {
     expect(findTimelineSegment(multiModel.lanes[0], 10)?.text).toBe('ERR');
@@ -102,18 +100,49 @@ describe('findTimelineSegment', () => {
 });
 
 describe('buildTimelineMultiTooltipModel', () => {
-  it('lists the state of each lane at the hovered time', () => {
-    const model = buildTimelineMultiTooltipModel(multiModel, { timeZone: 'utc' })(at(16));
-    expect(model.header).toEqual({ label: '', value: '1970-01-01 00:00:00', coordinate: { type: 'time', value: 16 } });
-    expect(model.rows).toEqual([
+  const NO_LANE = -1;
+  const produce = buildTimelineMultiTooltipModel(multiModel, { timeZone: 'utc' });
+
+  it('lists the state of each lane at the time under the pointer', () => {
+    expect(produce(16, NO_LANE)?.rows).toEqual([
       { color: 'red', label: 'A', value: 'ERR', source: { field, rowIndex: 1 } },
       { color: 'green', label: 'B', value: 'OK', source: { field, rowIndex: 0 } },
     ]);
   });
 
+  it('shows the start of the state of the hovered lane in the header', () => {
+    expect(produce(16, 1)?.header).toEqual({
+      label: '',
+      value: '1970-01-01 00:00:00',
+      coordinate: { type: 'time', value: 15 },
+    });
+    expect(produce(16, 0)?.header.coordinate).toEqual({ type: 'time', value: 10 });
+  });
+
+  it('shows the start of the state of the first lane with a state when no lane with a state is hovered', () => {
+    expect(produce(16, NO_LANE)?.header.coordinate).toEqual({ type: 'time', value: 10 });
+    expect(produce(5, 1)?.header.coordinate).toEqual({ type: 'time', value: 0 });
+  });
+
   it('has no row for a lane with no state at that time', () => {
-    const model = buildTimelineMultiTooltipModel(multiModel, { timeZone: 'utc' })(at(5));
-    expect(model.rows.map((row) => row.label)).toEqual(['A']);
+    expect(produce(5, 0)?.rows.map((row) => row.label)).toEqual(['A']);
+  });
+
+  it('has no tooltip when no lane has a state at that time', () => {
+    expect(produce(20, 0)).toBeNull();
+    expect(produce(-1, NO_LANE)).toBeNull();
+  });
+
+  it('shows the sample time of the cell under the pointer in samples mode', () => {
+    const samples: TimelineModel = {
+      lanes: [lane('S', [seg(10, 10, 'OK', 0), seg(20, 20, 'ERR', 1)])],
+      legendItems: [],
+    };
+    const produceSamples = buildTimelineMultiTooltipModel(samples, { timeZone: 'utc' }, 8);
+    expect(produceSamples(13, 0)?.header.coordinate).toEqual({ type: 'time', value: 10 });
+    expect(produceSamples(23, 0)?.header.coordinate).toEqual({ type: 'time', value: 20 });
+    expect(produceSamples(23, 0)?.rows.map((row) => row.value)).toEqual(['ERR']);
+    expect(produceSamples(15, 0)).toBeNull();
   });
 });
 

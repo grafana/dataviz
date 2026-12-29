@@ -1,4 +1,4 @@
-import { type GrafanaTheme2 } from '@grafana/data';
+import { formattedValueToString, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
 import { type VizLegendOptions } from '@grafana/schema';
 import { type RadarComponentOption, type RadarSeriesOption } from 'echarts';
 import { format } from 'echarts/core';
@@ -10,6 +10,7 @@ import {
   RADAR_SHAPE_DEFAULT,
   RADAR_SPLIT_NUMBER_DEFAULT,
   RADAR_SYMBOL_SIZE_DEFAULT,
+  RADAR_TICK_LABELS_DEFAULT,
 } from 'editor/radar';
 import { type RadarShape } from 'editor/types';
 import { type RadarIndicator } from 'lib/echarts/converters/radar';
@@ -248,9 +249,20 @@ export function getRadarComponent(
   theme: GrafanaTheme2,
   legend?: VizLegendOptions,
   plotWidth?: number,
-  plotHeight?: number
+  plotHeight?: number,
+  tickFormatters?: ValueFormatter[]
 ): RadarComponentOption {
   const hasNativeLegend = legend?.placement === 'bottom' || legend?.placement === 'right';
+  // Tick labels: the maximum of each axis is the second line of its name. The radius and the width
+  // limits below make room for the names, so the value does not draw over the web or another name.
+  // A label on each tick is not readable: the labels of all axes overlap at the center.
+  if (tickFormatters) {
+    indicator = indicator.map((axis, index) =>
+      axis.max == null
+        ? axis
+        : { ...axis, name: `${axis.name}\n${formattedValueToString(tickFormatters[index](axis.max))}` }
+    );
+  }
   const indicatorNames = indicator.map((axis) => axis.name);
   const radius = getRadarRadius(indicatorNames, theme, hasNativeLegend, plotWidth, plotHeight);
   const widthLimits =
@@ -307,6 +319,7 @@ export const ADVANCED_RADAR_DEFAULTS: Partial<PanelOptions> = {
   radarLineWidth: RADAR_LINE_WIDTH_DEFAULT,
   radarSymbolSize: RADAR_SYMBOL_SIZE_DEFAULT,
   radarSplitNumber: RADAR_SPLIT_NUMBER_DEFAULT,
+  radarTickLabels: RADAR_TICK_LABELS_DEFAULT,
   animation: { enabled: RADAR_ANIMATION_ENABLED_DEFAULT },
 };
 

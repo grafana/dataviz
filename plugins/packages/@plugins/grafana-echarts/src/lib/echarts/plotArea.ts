@@ -69,3 +69,14 @@ export function isInPlotArea(chart: EChartsType, x: number, y: number): boolean 
   }
   return chart.containPixel({ gridIndex: 0 }, [x, y]) || chart.containPixel('singleAxis', [x, y]);
 }
+
+export function plotValueAtPixel(chart: EChartsType, x: number, y: number): [number, number] | undefined {
+  if (chart.isDisposed() || !chart.containPixel({ gridIndex: 0 }, [x, y])) {
+    return undefined;
+  }
+  const value = chart.convertFromPixel({ gridIndex: 0 }, [x, y]);
+  if (!Array.isArray(value) || !Number.isFinite(value[0]) || !Number.isFinite(value[1])) {
+    return undefined;
+  }
+  return [value[0], value[1]];
+}

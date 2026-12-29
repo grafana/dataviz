@@ -7,7 +7,7 @@ const ABOVE: Partial<Record<Placement, Placement>> = {
 };
 
 /** The CSS variable with the height that the time range picker has on its side of the button. */
-export const MAX_HEIGHT_VAR = '--time-range-picker-max-height';
+export const MAX_HEIGHT_VAR = '--time-picker-available-height';
 
 /** Below this height the picker opens above its button, if there is more space there. */
 export const MIN_HEIGHT_BELOW = 240;

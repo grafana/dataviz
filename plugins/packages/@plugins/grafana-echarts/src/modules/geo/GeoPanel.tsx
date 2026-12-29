@@ -5,7 +5,7 @@ import { type PanelOptions } from 'types';
 
 /**
  * The geo panel of Grafana: `Panel` with the GeoJSON files of the layers. The standalone renderer does not use this
- * component, so it fetches no GeoJSON file (#567).
+ * component, so it fetches no GeoJSON file.
  */
 export const makeGeoPanel = (Panel: ComponentType<PanelProps<PanelOptions>>) => {
   const GeoPanel = (props: PanelProps<PanelOptions>) => {

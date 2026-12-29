@@ -73,21 +73,23 @@ the wrong chart with no error.
 
 ## Editor options
 
-| Area                                                                              | ECharts Multivariate                                                                                  | Notes                                                                                                                                                                                                                        |
-| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chart type                                                                        | "Chart type" picker (Radar / Parallel)                                                                | Panel-level `seriesType`; the radar and parallel option groups gate on the selection (`isRadarSelected` / `isParallelSelected`)                                                                                              |
-| Legend                                                                            | Grafana legend via `addLegendOptions` (no Values)                                                     | One item for each row (polygon / polyline); interactive show/hide (`hideSeriesFrom`) + color (`byName`) persist as field-config overrides on the row name. No calc values: a calc over the axes of one row mixes their units |
-| Tooltip: mode                                                                     | `tooltip.mode` (Single/Hidden)                                                                        | Maps to the ECharts tooltip trigger. A hover lists every axis of one row, each with the unit of its own field. **All is withdrawn**: it would add nothing to that                                                            |
-| Axes                                                                              | derived from the multivariate model                                                                   | Number fields become radar indicators / parallel axes; rows become polygons / polylines                                                                                                                                      |
-| Radar shape (Default: Fill area; Advanced: Shape, Line width, Symbol size, Rings) | `series.areaStyle`, `radar.shape`, `series.lineStyle.width`, `series.symbolSize`, `radar.splitNumber` | Each omitted at its default; shown only when Radar is selected                                                                                                                                                               |
-| Parallel style (Default: Smooth; Advanced: Layout, Line width, Line opacity)      | `series.smooth`, `parallel.layout`, `series.lineStyle.width`, `series.lineStyle.opacity`              | Shown only when Parallel is selected. Omitted at their defaults except Line opacity, which defaults to fully opaque rather than ECharts' faint 0.45                                                                          |
-| Animation                                                                         | `animation.enabled` (Advanced)                                                                        | **Off by default** for every family; opt in via the Advanced switch or panel JSON                                                                                                                                            |
+| Area                                                                              | ECharts Multivariate                                                                                  | Notes                                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chart type                                                                        | "Chart type" picker (Radar / Parallel)                                                                | Panel-level `seriesType`; the radar and parallel option groups gate on the selection (`isRadarSelected` / `isParallelSelected`)                                                                                                                                                                    |
+| Color by                                                                          | "Color by" select (`colorByField`), Default tier                                                      | The number field whose value colors each row, for radar and parallel. The values are the axis names. See [Standard options](#standard-field-config-options). Plotly does the same with `line.color` and `colorscale`                                                                               |
+| Legend                                                                            | Grafana legend via `addLegendOptions` (no Values)                                                     | One item for each row (polygon / polyline); interactive show/hide (`hideSeriesFrom`) + color (`byName`) persist as field-config overrides on the row name. No calc values: a calc over the axes of one row mixes their units                                                                       |
+| Tooltip: mode                                                                     | `tooltip.mode` (Single/Hidden)                                                                        | Maps to the ECharts tooltip trigger. A hover lists every axis of one row, each with the unit of its own field. **All is withdrawn**: it would add nothing to that                                                                                                                                  |
+| Axes                                                                              | derived from the multivariate model                                                                   | Number fields become radar indicators / parallel axes; rows become polygons / polylines                                                                                                                                                                                                            |
+| Radar shape (Default: Fill area; Advanced: Shape, Line width, Symbol size, Rings) | `series.areaStyle`, `radar.shape`, `series.lineStyle.width`, `series.symbolSize`, `radar.splitNumber` | Each omitted at its default; shown only when Radar is selected                                                                                                                                                                                                                                     |
+| Radar tick labels (Advanced: Tick labels)                                         | [`radar.indicator.name`](https://echarts.apache.org/en/option.html#radar.indicator.name)              | Off by default. The name of each axis shows the maximum of that axis on a second line, with the unit and the decimals of its field. The panel makes room for it as for the name. The rings have no labels, because the labels of all axes overlap at the center. Shown only when Radar is selected |
+| Parallel style (Default: Smooth; Advanced: Layout, Line width, Line opacity)      | `series.smooth`, `parallel.layout`, `series.lineStyle.width`, `series.lineStyle.opacity`              | Shown only when Parallel is selected. Omitted at their defaults except Line opacity, which defaults to fully opaque rather than ECharts' faint 0.45                                                                                                                                                |
+| Animation                                                                         | `animation.enabled` (Advanced)                                                                        | **Off by default** for every family; opt in via the Advanced switch or panel JSON                                                                                                                                                                                                                  |
 
 ## Presets
 
 Open Presets in the panel editor to select a starting point ([presets.ts](./presets.ts)). Each preset sets
 `seriesType` and all the style options: `radarFillArea`, `radarShape`, `radarLineWidth`, `radarSymbolSize`,
-`radarSplitNumber`, `parallelSmooth`, `parallelLayout`, `parallelLineWidth`, `parallelLineOpacity`. A preset
+`radarSplitNumber`, `radarTickLabels`, `parallelSmooth`, `parallelLayout`, `parallelLineWidth`, `parallelLineOpacity`. A preset
 does not change the field config or the animation option.
 
 | Preset   | Options             | Data rule                                                                       |
@@ -114,15 +116,40 @@ because each axis is one field. Min and Max set the range of each axis: a `byNam
 override on one field sets the bounds of that axis only. On radar, Min is the center
 and Max is the outer ring. A value outside the range draws at the nearest end of the axis, and the tooltip shows the value of the field. When Max
 is not set, radar uses the largest visible value, and parallel auto-scales. When that
-largest value is not above Min, each polygon draws at the center of that radar axis. Each row
-takes the classic palette color of its row index, or a `byName` fixed-color override
-on its name. A "Hide in area" (`custom.hideFrom.viz`) override on a number field has
+largest value is not above Min, each polygon draws at the center of that radar axis.
+
+The color of a row is the first of these that applies:
+
+1. A `byName` fixed-color override on the name of the row.
+2. The color that the Color scheme gives to the value of the Color by field in the row. This applies
+   only when the scheme colors by value: From thresholds, or a continuous scheme. Value mappings with
+   a color apply too. When Color by is not set, the first number field colors the rows. When Color by
+   names no axis, for example after a rename of the field, this rule does not apply. A row with no
+   value on that field keeps its palette color.
+3. The classic palette color of the row index.
+
+Thus a panel with the classic palette draws the same with and without Color by. The legend shows the
+color of each row. A continuous scheme uses the Min and Max of the Color by field. When they are not
+set, it uses the range of the values of that field, as each parallel axis does. This is different from
+the core panels, which use the range of all the number fields unless Field min/max is on. With that
+range, one axis with large values gives each row the same color.
+
+A "Hide in area" (`custom.hideFrom.viz`) override on a number field has
 no effect, because that field is an axis, not a polygon. Hide a row from the legend
 instead. The Legend and Tooltip toggles apply only in an override with the "Fields with
 name" matcher. `custom.hideFrom.legend` on the name of a row removes the legend item of
 that row. `custom.hideFrom.tooltip` on the name of a row removes the tooltip of that row.
 `custom.hideFrom.tooltip` on the name of a number field removes the tooltip row of that
 axis.
+
+Reverse (`custom.axisReverse`) is an option of this panel, not a standard option. It shows
+only in an override. On a parallel chart, it sets
+[`parallelAxis.inverse`](https://echarts.apache.org/en/option.html#parallelAxis.inverse) on
+the axis of the field: the direction of the axis is reversed. Use it when a small value is good
+(latency), so that the good end of each axis points the same way. A radar axis has no
+`inverse` in ECharts, so the option has no effect on a radar. The dashboard
+[parallel-basic.json](../../../provisioning/dashboards/multivariate/parallel-basic.json) has a
+panel with one reversed axis.
 
 ## Options reviewed and not added
 
@@ -139,7 +166,7 @@ options are not in the editor, each for the reason given.
 | Symbol shape (radar)                      | [`series-radar.symbol`](https://echarts.apache.org/en/option.html#series-radar.symbol)                   | Symbol size sets or hides the points, and color separates the rows.                                                                                                                                                                             |
 | Value labels (radar)                      | [`series-radar.label`](https://echarts.apache.org/en/option.html#series-radar.label)                     | Too many labels with more than two polygons. The tooltip shows the values.                                                                                                                                                                      |
 | Start angle and direction (radar)         | [`radar.startAngle`](https://echarts.apache.org/en/option.html#radar.startAngle), `radar.clockwise`      | No effect on how the data reads.                                                                                                                                                                                                                |
-| Sort the rows                             | None                                                                                                     | The order sets the draw order, the legend order, and the palette color of each row, because a row takes the color of its row index. A `byName` color override keeps a color on its row. Use the Sort by transformation.                         |
+| Sort the rows                             | None                                                                                                     | The order sets the draw order, the legend order, and the palette color of each row, because a row takes the color of its row index. A `byName` color override or the Color by option keeps a color on its row. Use the Sort by transformation.  |
 | Row limit                                 | None                                                                                                     | Use the Limit transformation. The panel stops at 10,000 cells (`MULTIVARIATE_MAX_CELLS`).                                                                                                                                                       |
 | String fields as category axes (parallel) | [`parallelAxis.type`](https://echarts.apache.org/en/option.html#parallelAxis.type) `category`            | The string fields name the rows, so this changes the data model.                                                                                                                                                                                |
 | Log axes (parallel)                       | `parallelAxis.type` `log`                                                                                | No use case yet.                                                                                                                                                                                                                                |
@@ -153,7 +180,18 @@ options are not in the editor, each for the reason given.
   editor mode (`applyRadarEditorModeDefaults` / `applyParallelEditorModeDefaults`),
   so an untouched panel renders unchanged.
 - Parallel per-line color rides on each data item's `lineStyle.color` (ECharts has
-  no per-line `itemStyle` for parallel), resolved from the row's palette color.
+  no per-line `itemStyle` for parallel), resolved from the color of the row.
+- **A hover highlights one row.** A hover on a polygon or a polyline dims the other
+  rows (`series.emphasis.focus: 'self'`). A hover on a legend row does the same for
+  each visible row with that name (`getLegendHighlightTargets`). Rows can have the
+  same name, and the legend hover gives only the name. A pinned tooltip
+  keeps its row highlighted while the cursor moves to other rows. There is no
+  editor option.
+- **A legend hover on a row outside a parallel axis selection shows no row.** A drag
+  on a parallel axis selects a value range, and ECharts does not draw the rows
+  outside the range. A hover on the legend row of such a row dims the drawn rows,
+  and the row itself stays not drawn. The rows come back when the pointer leaves
+  the legend. The chart module cannot read the axis selection.
 - **No proximity hover** for either render type — hovering _near_ a polygon or
   polyline does nothing; you must be on it. This is by design, not a gap. The
   proximity gate (`tooltip/proximity.ts`) admits only `line` / `scatter` /
@@ -232,7 +270,7 @@ registered runtime surface.
 | `color` / `textStyle`                                                             | Supported       | Derived from the Grafana theme.                                                                                                                                                                                                               |
 | `grid` / `xAxis` / `yAxis`                                                        | Not implemented | Radar and parallel use their own coordinate systems, not cartesian.                                                                                                                                                                           |
 | `parallelAxis.areaSelectStyle` (axis range selection)                             | Supported       | On by default in ECharts. A drag on an axis selects a range, and the lines out of the range fade. The panel sets no style for it, and a refresh removes the selection ([grafana/dataviz#881](https://github.com/grafana/dataviz/issues/881)). |
-| `visualMap`                                                                       | Not implemented | ECharts can color the lines of a parallel chart by one axis with it. The panel does not use it.                                                                                                                                               |
+| `visualMap`                                                                       | Not implemented | The Color by option colors the rows with the Grafana Color scheme, so the panel does not use it.                                                                                                                                              |
 | `markLine` / `markArea` / `axisPointer` / `brush` / `dataZoom`                    | Not implemented | Components for cartesian coordinates (`brush` also for geo). Not applicable here.                                                                                                                                                             |
 | `toolbox` / `dataset` / `title` / `graphic` / `timeline` / `aria`                 | Not implemented | Not registered.                                                                                                                                                                                                                               |
 | Other coordinate systems (`polar` / `singleAxis` / `geo` / `calendar` / `matrix`) | Not implemented | —                                                                                                                                                                                                                                             |

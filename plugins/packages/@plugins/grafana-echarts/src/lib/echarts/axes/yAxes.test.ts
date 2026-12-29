@@ -228,6 +228,23 @@ describe('buildCartesianYAxes', () => {
     expect(getAxisGridSpacing({ leftAxisCount, rightAxisCount: 0 }).left).toBe(AXIS_OFFSET_STEP);
   });
 
+  it.each([
+    { near: AxisPlacement.Left, far: AxisPlacement.Right, initialLeftCount: 1 },
+    { near: AxisPlacement.Right, far: AxisPlacement.Left, initialRightCount: 1 },
+  ])('starts the axes on the $near after the size of its initial axis', ({ near, far, ...initial }) => {
+    const { yAxis } = buildCartesianYAxes({
+      fields: [field('a', 'bytes', near), field('b', 'percent', near), field('c', 'watt', far)],
+      baseYAxis,
+      axisStyle,
+      theme,
+      fallbackFormatter: fallback,
+      ...initial,
+      initialAxisSize: 120,
+    });
+
+    expect(yAxis.map((axis) => axis.offset)).toEqual([120, 120 + AXIS_OFFSET_STEP, 0]);
+  });
+
   it('does not draw split lines when a side is pre-occupied by an initial axis', () => {
     // The reserved (bucket) axis owns the grid split lines, so overlay axes stay
     // clear to avoid a doubled grid.

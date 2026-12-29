@@ -50,11 +50,14 @@ export const HEATMAP_OPTION_BASELINES: Record<string, Record<Layout, Entry>> = {
   'calculation.yBuckets.scale': binnedOnly(hostCalculation),
   'calculation.yBuckets.value': binnedOnly(hostCalculation),
   'rowsFrame.yBucketScale': binnedOnly(parity('le rows Y bucket scale linear')),
+  'yAxis.axisPlacement': binnedOnly(parity('bucket axis tick labels on the right, with an axis label')),
   'yAxis.unit': binnedOnly(parity('long unit labels on the Y axis')),
   'yAxis.decimals': binnedOnly(parity('long unit labels on the Y axis')),
   // The frame has a numeric Y axis, where the bounds are values. On `le` bucket rows, the bounds are row numbers.
   'yAxis.min': binnedOnly({ baseline: { frame: denseCellsFrame(), options: { yAxis: { min: 2 } } } }),
   'yAxis.max': binnedOnly({ baseline: { frame: denseCellsFrame(), options: { yAxis: { max: 6 } } } }),
+  'yAxis.axisWidth': binnedOnly(parity('bucket axis tick labels cut at a fixed width')),
+  'yAxis.axisLabel': binnedOnly(parity('bucket axis an axis label at the outer edge of a fixed width')),
   'yAxis.reverse': binnedOnly(parity('bucket axis labels at the bucket bounds, reversed')),
   'color.mode': binnedOnly(parity('opacity mode, exponential scale, fixed color range')),
   'color.fill': binnedOnly(parity('opacity mode, exponential scale, fixed color range')),
@@ -106,6 +109,8 @@ export const HEATMAP_OPTION_BASELINES: Record<string, Record<Layout, Entry>> = {
       { binned: noDrawing, matrix: noDrawing },
     ])
   ),
+  'tooltip.yHistogram': binnedOnly(noDrawing),
+  'tooltip.showColorScale': binnedOnly(noDrawing),
   'annotations.multiLane': binnedOnly(parity('annotations: a point and a region in two rows, with lines and no band')),
   annotations: binnedOnly(parity('annotations: a point and a region in two rows, with lines and no band')),
   'exemplars.color': binnedOnly(parity('exemplars: markers at the bucket centers, in the exemplar color')),
