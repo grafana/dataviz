@@ -52,6 +52,22 @@ describe('applySeriesMapping', () => {
     expect(fieldTypes(frames)).toEqual([['b:number', 'time:other', 'a:number', 'host:string']]);
   });
 
+  it.each<[string, SeriesConfig, string[][]]>([
+    ['frame and Y field', { frame: frameAt(0), y: byName('a') }, [['time:time', 'a:number', 'b:other', 'host:string']]],
+    ['frame', { frame: frameAt(0) }, [['time:time', 'a:number', 'b:number', 'host:string']]],
+    [
+      'Y field',
+      { y: byName('a') },
+      [
+        ['time:time', 'a:number', 'b:other', 'host:string'],
+        ['time:time', 'a:number', 'b:other', 'host:string'],
+      ],
+    ],
+  ])('keeps the time field as X in Auto mode with a saved %s', (_part, config, expected) => {
+    const { frames } = applySeriesMapping([timeFrame(), timeFrame()], 'scatter', { mapping: 'auto', series: [config] });
+    expect(fieldTypes(frames)).toEqual(expected);
+  });
+
   it('makes one frame for each Manual series: X first, and only X and Y are number or time fields', () => {
     const { frames, seriesNames } = applySeriesMapping([timeFrame()], 'scatter', {
       mapping: 'manual',

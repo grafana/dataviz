@@ -76,12 +76,27 @@ describe('scatter: Series mapping (#525)', () => {
     expect(drawn(chart)).toEqual([['server mem', [10, 22]]]);
   });
 
-  it.each([
-    ['no series', undefined],
-    ['a series with no Y field', [{ ...series('server mem'), y: undefined }]],
-    ['a series with a Y field that is not in the data', [series('disk')]],
-  ])('shows No data for the Manual mapping with %s', async (_name, configs) => {
-    renderWithGrafana(getComponent([frame()], 'scatter', { ...manual, series: configs }));
+  it('draws only the saved Y field of the saved frame on the time axis in Auto mode', async () => {
+    const chart = await renderTooltipPanel({
+      frames: [frame(), frame()],
+      seriesType: 'scatter',
+      family: 'cartesian',
+      options: { ...manual, mapping: 'auto', series: [{ ...series('server cpu'), x: undefined }] },
+    });
+    expect(chart.getOption().xAxis).toMatchObject([{ type: 'time' }]);
+    expect(drawn(chart)).toEqual([['server cpu', [1783140814497, 30]]]);
+  });
+
+  it.each<[string, Partial<PanelOptions>]>([
+    ['the Manual mapping with no series', { series: undefined }],
+    ['a Manual series with no Y field', { series: [{ ...series('server mem'), y: undefined }] }],
+    ['a Manual series with a Y field that is not in the data', { series: [series('disk')] }],
+    [
+      'the Auto mapping with a Y field that is not in the data',
+      { mapping: 'auto', series: [{ ...series('disk'), x: undefined }] },
+    ],
+  ])('shows No data for %s', async (_name, options) => {
+    renderWithGrafana(getComponent([frame()], 'scatter', { ...manual, ...options }));
     expect(await screen.findByText(/No data/)).toBeInTheDocument();
   });
 });

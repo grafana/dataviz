@@ -11,7 +11,7 @@ import {
 } from '@grafana/data';
 import { type SeriesType } from 'editor/types';
 import { isNumberXScatter } from 'lib/echarts/charts/narrowing';
-import { framesHaveTimeField } from 'lib/echarts/converters/frames';
+import { framesHaveTimeField, resolveTimeField } from 'lib/echarts/converters/frames';
 import { isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 import { isNumberField, isTimeField } from 'lib/grafana/narrowing';
 import { type PanelOptions } from 'types';
@@ -20,14 +20,19 @@ const NUMBER_FIELD: MatcherConfig = { id: FieldMatcherID.byType, options: FieldT
 
 const isAxisField = (field: Field) => isNumberField(field) || isTimeField(field);
 
+/** True for the Manual mapping, and for an Auto mapping with a saved frame, X field or Y field. */
+export const hasSavedMapping = ({ mapping, series }: Pick<PanelOptions, 'mapping' | 'series'>): boolean =>
+  mapping === 'manual' || (series ?? []).some(({ frame, x, y }) => frame?.matcher || x?.matcher || y?.matcher);
+
 /**
  * Apply the "Series mapping" option of a scatter panel, as core XY chart `prepSeries`. The result has one frame for
  * each series config and each data frame that it matches. X is the first field, and the only number or time fields
  * are X and the Y fields, so the converters read the frame with no knowledge of the mapping. The other number and
  * time fields get the type `other`: they draw no series, and the tooltip shows them.
- * `seriesNames` has the name to show for each Y field that no override of `fieldConfig` hides. A Y field keeps the display name of the data as its display
- * name, because the overrides and the legend visibility match that name.
- * In Auto mode with a time field and no X config, the frames do not change, and the chart keeps the time axis.
+ * `seriesNames` has the name to show for each Y field that no override of `fieldConfig` hides. A Y field keeps the
+ * display name of the data as its display name, because the overrides and the legend visibility match that name.
+ * In Auto mode with a time field and no saved X field, the chart keeps the time axis: X is the time field. With no
+ * saved frame and no saved Y field too, the frames do not change.
  * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/utils.ts
  */
 export function applySeriesMapping(
@@ -39,7 +44,7 @@ export function applySeriesMapping(
   const manual = mapping === 'manual';
   const configs = series?.length ? series : [{}];
   const keepsTimeAxis = !manual && framesHaveTimeField(frames) && !configs.some(({ x }) => x?.matcher);
-  if (!isNumberXScatter(seriesType, keepsTimeAxis)) {
+  if (!isNumberXScatter(seriesType, keepsTimeAxis && !hasSavedMapping({ mapping, series }))) {
     return { frames };
   }
 
@@ -58,7 +63,9 @@ export function applySeriesMapping(
       if (frameMatcher && !(frameMatcher.id === FrameMatcherID.byIndex && frameMatcher.options === frameIndex)) {
         return;
       }
-      const x = frame.fields.find((field) => isAxisField(field) && matchesX(field, frame, frames));
+      const x = keepsTimeAxis
+        ? resolveTimeField(frame)
+        : frame.fields.find((field) => isAxisField(field) && matchesX(field, frame, frames));
       const ys = frame.fields
         .filter((field) => x && field !== x && isNumberField(field) && matchesY(field, frame, frames))
         // A Manual config is one series.

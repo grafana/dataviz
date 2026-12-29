@@ -86,6 +86,7 @@ import { buildSyncedSeriesTooltip } from 'lib/echarts/tooltip/synced';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 import { formatFieldValue, getXYTooltipRows, getXYTooltipSeries } from 'lib/grafana/xyTooltip';
 import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
+import { hasSavedMapping } from 'lib/grafana/fields/seriesMapping';
 import {
   findThresholdField,
   getThresholdPercentRange,
@@ -144,11 +145,9 @@ function seriesXFields(frames: DataFrame[]): Field[] {
   return xFields;
 }
 
-/** The data issue of a scatter with the Manual "Series mapping" and no series to draw, with the text of core. */
-function getManualMappingIssue({ frames, seriesType, options }: ChartContext): ChartDataIssue | undefined {
-  return options.mapping === 'manual' &&
-    isNumberXScatter(seriesType, false) &&
-    collectTimeSeriesFields(frames).length === 0
+/** The data issue of a scatter whose saved "Series mapping" gives no series to draw, with the text of core. */
+function getSavedMappingIssue({ frames, seriesType, options }: ChartContext): ChartDataIssue | undefined {
+  return hasSavedMapping(options) && isNumberXScatter(seriesType, false) && collectTimeSeriesFields(frames).length === 0
     ? { reason: 'series-mapping-empty', message: 'No data' }
     : undefined;
 }
@@ -756,7 +755,7 @@ export const cartesianChartModule: ChartModule = {
       return getHistogramDataIssue(ctx);
     }
     return (
-      getManualMappingIssue(ctx) ??
+      getSavedMappingIssue(ctx) ??
       getCandlestickDataIssue(ctx) ??
       getBoxplotDataIssue(ctx) ??
       getDuplicateFieldIssue(ctx.frames) ??

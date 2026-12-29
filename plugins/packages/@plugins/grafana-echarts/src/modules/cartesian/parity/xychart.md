@@ -18,8 +18,9 @@ no editor for `series` (#526). A `series` value comes only from the dashboard
 JSON. A change from a core XY chart panel does not keep `mapping` and `series`
 (#530).
 
-In Auto mode, a saved frame, X field or Y field of a series applies, as core.
-With no saved X field:
+In Auto mode, a saved frame, X field or Y field of a series applies, as core, also
+on the time axis. When they match no series, the panel shows No data. With no
+saved X field:
 
 - The frames have no time field: the first number field of each frame is X, on a
   number x axis. Each other number field is one series. A string field does not
@@ -41,7 +42,7 @@ The legend, the tooltip and the chart show the series names without the words
 that all names start with and end with, as core `autoNameSeries`. The overrides
 and a legend click use the full name of the field. When a name has only common
 words, all names stay full. Core then shows an empty name. A scatter on a time
-axis in Auto mode keeps the full names. A field that a Hide in area: Viz override
+axis in Auto mode with no saved frame or field keeps the full names. A field that a Hide in area: Viz override
 hides does not count for the short names and takes no palette color, as core. A
 legend click does not change the names or the colors.
 
