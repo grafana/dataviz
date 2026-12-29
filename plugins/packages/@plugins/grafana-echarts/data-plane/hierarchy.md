@@ -71,10 +71,14 @@ meta signal and enum `label` included).
 
 ### Suggestions
 
-`isFlameGraphFrame` has a second caller: `scoreHierarchy`
+`isFlameGraphFrame` has a second caller: `hasFlameGraphFrame`
 (`src/lib/echarts/charts/fitness.ts`) applies it to `summary.rawFrames`, so the family
 is suggested at `Best` for flame-graph data rather than only when the panel is picked
 by hand. Render and suggestion therefore agree by construction.
+
+For flame-graph data, the cards are Flame graph, Treemap and Sunburst, in that order and
+at one score. The Flame graph card shows the rows that fit on it, and does not scroll. For
+other data, there is no Flame graph card.
 
 Anything else falls back to the flat categorical path, whose gate shares
 part-to-whole's slice bounds. The panel has the standard Value options, so the

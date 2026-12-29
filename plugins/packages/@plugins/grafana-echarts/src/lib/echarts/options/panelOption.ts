@@ -4,7 +4,12 @@ import { debug, LOG_LEVELS } from 'development';
 import { type ECBasicOption } from 'echarts/types/dist/shared';
 import { partToWholeSeriesTypes } from 'editor/pie';
 import { panelTypeToAxis } from 'lib/echarts/axes/converters';
-import { isHierarchySeriesType, isMultivariateSeriesType, isRelationsSeriesType } from 'lib/echarts/charts/narrowing';
+import {
+  isHierarchySeriesType,
+  isMultivariateSeriesType,
+  isNumberXScatter,
+  isRelationsSeriesType,
+} from 'lib/echarts/charts/narrowing';
 import { resolveChartModule } from 'lib/echarts/charts/registry';
 import { type BaseOptionParts, type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { framesHaveTimeField } from 'lib/echarts/converters/frames';
@@ -13,7 +18,7 @@ import { applyEditorModeDefaults } from 'lib/echarts/options/editorMode';
 import { resolveAnimation } from 'lib/echarts/performance/resolvers';
 import { getTimeBrushOption } from 'lib/echarts/timeBrush';
 import { NOOP_TOOLTIP_SINK } from 'lib/echarts/tooltip/model';
-import { type SyncedTooltip, type TooltipSink } from 'lib/echarts/tooltip/types';
+import { type PointerTooltip, type SyncedTooltip, type TooltipSink } from 'lib/echarts/tooltip/types';
 import { getCrosshairAxisPointer, getNoTooltipOption } from 'lib/echarts/tooltip/option';
 import { buildPanelTooltip } from 'lib/echarts/tooltip/panelTooltip';
 import { stripHiddenValueFields } from 'lib/grafana/fields/fieldConfig';
@@ -39,6 +44,7 @@ export function buildPanelChartOption(
     isGrafanaLegend,
     plotWidth,
     plotHeight,
+    gridWidth,
     plotTop,
     viewRoot,
     tooltipSink,
@@ -68,6 +74,7 @@ export function buildPanelChartOption(
     isGrafanaLegend,
     plotWidth,
     plotHeight,
+    gridWidth,
     plotTop,
     viewRoot,
     tooltipPointerTime,
@@ -123,6 +130,14 @@ export function buildPanelSyncedTooltip(rawCtx: ChartContext): SyncedTooltip | u
   return chartModule.getSyncedTooltip(resolvePanelContext(rawCtx, NOOP_TOOLTIP_SINK));
 }
 
+export function buildPanelPointerTooltip(rawCtx: ChartContext): PointerTooltip | undefined {
+  const chartModule = resolveChartModule(rawCtx.seriesType);
+  if (!chartModule?.getPointerTooltip) {
+    return undefined;
+  }
+  return chartModule.getPointerTooltip(resolvePanelContext(rawCtx, NOOP_TOOLTIP_SINK));
+}
+
 function resolvePanelContext(rawCtx: ChartContext, sink: TooltipSink): ChartContext {
   // Normalize options by editor mode for every family (before both the series
   // build and the `animation` read of `buildPanelChartOption`) so Default mode renders the plain
@@ -171,7 +186,16 @@ function resolvePanelContext(rawCtx: ChartContext, sink: TooltipSink): ChartCont
     isHistogramPanel(rawCtx);
   return hidesItsOwnMarks
     ? { ...rawCtx, tooltipSink: sink, options }
-    : { ...rawCtx, tooltipSink: sink, options, frames: stripHiddenValueFields(rawCtx.frames, rawCtx.fieldConfig) };
+    : {
+        ...rawCtx,
+        tooltipSink: sink,
+        options,
+        frames: stripHiddenValueFields(
+          rawCtx.frames,
+          rawCtx.fieldConfig,
+          isNumberXScatter(rawCtx.seriesType, framesHaveTimeField(rawCtx.frames))
+        ),
+      };
 }
 
 /**

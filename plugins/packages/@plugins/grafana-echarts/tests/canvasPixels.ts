@@ -52,3 +52,17 @@ export function topmostExemplarMarker(panel: Locator): Promise<{ x: number; y: n
     return top;
   });
 }
+
+export function inkInRow(canvas: Locator, row: number, rowHeight: number): Promise<number> {
+  return canvas.evaluate(
+    (layer: HTMLCanvasElement, { row, rowHeight }) => {
+      const box = layer.getBoundingClientRect();
+      const y = (row + 0.5) * rowHeight + (row < 0 ? box.height : 0);
+      const { data } = layer
+        .getContext('2d')!
+        .getImageData(0, Math.floor((y * layer.width) / box.width), layer.width, 1);
+      return data.filter((value, i) => i % 4 === 3 && value > 0).length;
+    },
+    { row, rowHeight }
+  );
+}

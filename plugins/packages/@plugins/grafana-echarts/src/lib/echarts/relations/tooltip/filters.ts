@@ -9,7 +9,7 @@ import {
 } from 'lib/echarts/relations/tooltip/types';
 import { type TooltipAdHocFilter, type TooltipFilters } from 'lib/echarts/tooltip/types';
 
-/** Check whether a mark can create ad hoc filters. A mark with no field uses `derived`, the gate of its edges. */
+/** Check whether a mark can create ad hoc filters. A mark with no field uses `derived`, from its name or edges. */
 export function markFilterable(mark: RelationsMark | undefined, derived?: boolean): boolean {
   return mark != null ? mark.source.field.config.filterable === true : derived === true;
 }

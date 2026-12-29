@@ -8,7 +8,11 @@ import { makeLazyPanel } from 'lib/components/LazyPanel';
 import { addCartesianAnnotationOptions } from 'lib/grafana/editor/cartesian/annotations';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
-import { addCoreHeatmapExemplarOptions, addCoreHeatmapOptions } from 'lib/grafana/editor/heatmap/core-options';
+import {
+  addCoreHeatmapExemplarOptions,
+  addCoreHeatmapOptions,
+  addCoreHeatmapTooltipOptions,
+} from 'lib/grafana/editor/heatmap/core-options';
 import { preloadHeatmapCalculator } from 'lib/grafana/heatmap/calculate';
 import { frameXIsTime } from 'lib/grafana/heatmap/xField';
 import { heatmapColorSchemeDefault, heatmapLayoutDefault } from 'lib/echarts/options/constants';
@@ -114,6 +118,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(
     // legend in the editor UI because the field config is applied to the data frame after the panel options are already
     // built. So we don't have the field config override that we want to know if a field has been selected to render as a cartesian series.
     addCommonLegendAndTooltip(builder);
+    addCoreHeatmapTooltipOptions(builder);
 
     addCoreHeatmapExemplarOptions(builder);
 
@@ -121,9 +126,11 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(
     // frame has a time x field, as `frameToBinnedHeatmap` reads it.
     // shortcut: an overlay frame is read as a cell frame, so one with a first field that is not time hides
     // the options; filter with `frameHasCartesianOverride` if that occurs (it adds 4 KB to this entry file).
+    // The heatmap does not join the markers, so it has no "Enable annotation clustering" switch.
     addCartesianAnnotationOptions(
       builder,
-      (options, data) => options.heatmapLayout !== 'matrix' && (data ?? []).every(frameXIsTime)
+      (options, data) => options.heatmapLayout !== 'matrix' && (data ?? []).every(frameXIsTime),
+      false
     );
 
     return builder;

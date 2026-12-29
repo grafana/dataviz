@@ -1,0 +1,41 @@
+#!/bin/sh
+# Enable once per clone: git config core.hooksPath .githooks
+#
+# Paths that this hook owns: plugins/packages/@<scope>/<name>/. For each such directory that has
+# staged files and an executable .githooks/pre-commit file, it runs that file in the directory, with
+# the staged files of the directory as arguments.
+# Not matched: a package without a scope, a file outside a package (plugins/biome.json), and a hook
+# file deeper in a package. The files of a nested package (grafana-echarts/src/modules/relations) go
+# to the hook of the outer package.
+set -e
+
+cd "$(git rev-parse --show-toplevel)"
+
+# The type check runs one time, for each changed package and the packages that depend on it.
+# --no-renames lists a deleted file and the old name of a renamed file.
+# Turbo gets no Git variables: a hook has GIT_DIR set, so Git in plugins/ finds the wrong work tree.
+if git diff --cached --name-only --no-renames -- plugins | grep -Eq '\.tsx?$|/tsconfig[^/]*\.json$'; then
+  (cd plugins && unset $(git rev-parse --local-env-vars) && pnpm run type-check --filter='...[HEAD]')
+fi
+
+git diff --cached --name-only --diff-filter=ACMR |
+  sed -n 's|^\(plugins/packages/@[^/]*/[^/]*\)/.*|\1|p' |
+  sort -u |
+  while read -r pkg; do
+    [ -x "$pkg/.githooks/pre-commit" ] || continue
+    echo "pre-commit: $pkg"
+    # The checks read the files on disk. They are the staged versions only when no staged file has
+    # more changes that are not staged.
+    partly=$(git diff --cached --name-only --diff-filter=ACMR -z -- "$pkg" | xargs -0 git diff --name-only --)
+    if [ -n "$partly" ]; then
+      echo "pre-commit: these staged files also have changes that are not staged." >&2
+      echo "Stage the changes, or put them away with: git stash push --keep-index" >&2
+      echo "$partly" >&2
+      exit 1
+    fi
+    # Git runs here, at the root: a hook has GIT_DIR set, so Git in the package directory finds no prefix.
+    # The package hook gets no Git variables: a test that runs Git in a temporary directory would
+    # write to this clone.
+    git diff --cached --name-only --diff-filter=ACMR --relative="$pkg/" -z |
+      (cd "$pkg" && unset $(git rev-parse --local-env-vars) && xargs -0 ./.githooks/pre-commit)
+  done

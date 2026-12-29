@@ -93,6 +93,7 @@ scripts/*
 !scripts/canvas-shots-git.mjs
 !scripts/canvas-shots-git.test.mjs
 !scripts/pr-images.mjs
+!scripts/pre-commit-hook.test.mjs
 !scripts/renderer-harness/
 !scripts/bench/
 scripts/bench/*

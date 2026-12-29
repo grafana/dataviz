@@ -19,7 +19,7 @@
       "id": 1,
       "options": {
         "mode": "markdown",
-        "content": "Each panel gets data that is hard to draw.\n\nCheck that no panel crashes. The no data panel shows the panel \"No data\" view. The invalid and null panels draw only the valid rows. The many points panel draws 2000 markers without a delay.\n\nThe three invalid frame panels show the error view with a message that names the problem and the fix (#925)."
+        "content": "Each panel gets data that is hard to draw.\n\nCheck that no panel crashes. The no data panel shows the panel \"No data\" view. The invalid and null panels draw only the valid rows. The many points panel draws 2000 markers without a delay.\n\nThe three invalid frame panels show the error view with a message that names the problem and the fix."
       }
     },
     {

@@ -1,0 +1,22 @@
+diff --git a/lib/core/LRU.js b/lib/core/LRU.js
+index b4e97895bf38c670064127fc75ec3fe7a10aab4b..3086fef3191f1940950df3b2b15867f3f95dcfdd 100644
+--- a/lib/core/LRU.js
++++ b/lib/core/LRU.js
+@@ -58,7 +58,7 @@ var LRU = (function () {
+     function LRU(maxSize) {
+         this._list = new LinkedList();
+         this._maxSize = 10;
+-        this._map = {};
++        this._map = Object.create(null);
+         this._maxSize = maxSize;
+     }
+     LRU.prototype.put = function (key, value) {
+@@ -100,7 +100,7 @@ var LRU = (function () {
+     };
+     LRU.prototype.clear = function () {
+         this._list.clear();
+-        this._map = {};
++        this._map = Object.create(null);
+     };
+     LRU.prototype.len = function () {
+         return this._list.len();
