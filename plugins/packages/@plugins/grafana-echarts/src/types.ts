@@ -193,6 +193,12 @@ export interface PanelOptions
   /** True only on Grafana's throwaway suggestion-card clone. */
   isPreview?: boolean;
 
+  /**
+   * The options of a clicked cartesian suggestion card. Only `cartesianPanelChangeHandler` reads it, and removes it:
+   * without it, the options of a card look the same as the options that Grafana cached for the panel.
+   */
+  suggestedOptions?: Partial<PanelOptions>;
+
   // Widen the inherited `legend` (`VizLegendOptions`) with the pie's `values`.
   legend: PieChartLegendOptions;
 

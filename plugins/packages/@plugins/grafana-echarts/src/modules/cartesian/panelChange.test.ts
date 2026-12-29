@@ -53,18 +53,34 @@ describe('cartesianPanelChangeHandler', () => {
     expect(options).toMatchObject({ keep: true, suggestion: 'kept', seriesType: 'bar', lineWidth: 2 });
   });
 
-  it('keeps the series type of a suggestion card over the mapped core Time series series type', () => {
+  // A click on a suggestion card: Grafana applies the options of the card before it calls the handler.
+  it.each(['timeseries', 'barchart'])('keeps the options of a suggestion card over the ones of core %s', (type) => {
+    const suggestedOptions = { seriesType: 'scatter', stacking: 'normal' };
     const target = panel();
-    target.options = { seriesType: 'bar' };
-    const options = cartesianPanelChangeHandler(target, 'timeseries', {}, { defaults: {}, overrides: [] });
-    expect(options).toMatchObject({ seriesType: 'bar' });
+    target.options = { ...suggestedOptions, suggestedOptions };
+    const options = cartesianPanelChangeHandler(target, type, { stacking: 'none' }, { defaults: {}, overrides: [] });
+    expect(options).toMatchObject(suggestedOptions);
+    expect(options).not.toHaveProperty('suggestedOptions');
   });
 
-  it('maps the core series type when the panel series type is the default Auto', () => {
+  it.each([
+    ['timeseries', 'Auto', 'line'],
+    ['timeseries', 'bar', 'line'],
+    ['barchart', 'Auto', 'bar'],
+    ['barchart', 'line', 'bar'],
+    ['barchart', 'histogram', 'bar'],
+  ])('from core %s, replaces the cached series type %s with %s', (type, cached, expected) => {
     const target = panel();
-    target.options = { seriesType: 'Auto' };
-    const options = cartesianPanelChangeHandler(target, 'timeseries', {}, { defaults: {}, overrides: [] });
-    expect(options).toMatchObject({ seriesType: 'line' });
+    target.options = { seriesType: cached };
+    const options = cartesianPanelChangeHandler(target, type, {}, { defaults: {}, overrides: [] });
+    expect(options).toMatchObject({ seriesType: expected });
+  });
+
+  it.each(['histogram', 'table'])('does not save the mark of a suggestion card on a change from %s', (type) => {
+    const target = panel();
+    target.options = { seriesType: 'histogram', suggestedOptions: { seriesType: 'histogram' } };
+    const options = cartesianPanelChangeHandler(target, type, {}, { defaults: {}, overrides: [] });
+    expect(options).toEqual({ seriesType: 'histogram' });
   });
 
   it('turns on Histogram mode and keeps the core Histogram options and field settings', () => {

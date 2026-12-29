@@ -29,21 +29,25 @@ export function cartesianPanelChangeHandler(
   prevOptions: Record<string, unknown>,
   prevFieldConfig: FieldConfigSource
 ): Record<string, unknown> {
+  // Scenes replaces the options with a result that is not empty. So each result starts from the options that the panel
+  // has: the ones that Grafana cached for this panel type, or the ones of a clicked suggestion card. Only a card has
+  // `suggestedOptions` (`suggestions.ts`), and each result leaves it out, so a dashboard does not save it.
+  // Grafana applies the options of a card before it calls the handler:
+  // https://github.com/grafana/grafana/blob/main/public/app/features/dashboard-scene/panel-edit/PanelOptionsPane.tsx
+  const { suggestedOptions, ...existing }: Record<string, unknown> = isObject(panel.options) ? panel.options : {};
   if (prevPluginId === 'histogram') {
     // The `histogram` series type reads the core option paths and the core field config paths (`getHistogramFieldStyles`),
     // so the handler copies them with no change. Grafana skips an override of a property that is not registered.
     writeFieldConfig(panel, structuredClone(prevFieldConfig));
     return {
-      // Scenes replaces the options with a result that is not empty. So the result starts from the options that
-      // Grafana cached for this panel type: a change to core Histogram and back keeps the cartesian options.
-      ...(isObject(panel.options) ? panel.options : {}),
+      ...existing,
       ...pick(prevOptions, ['bucketCount', 'bucketSize', 'bucketOffset', 'combine', 'legend', 'tooltip']),
       [seriesTypePath]: 'histogram',
     };
   }
   if (prevPluginId !== 'timeseries' && prevPluginId !== 'barchart') {
     // Scenes keeps the options for an empty result.
-    return {};
+    return suggestedOptions === undefined ? {} : existing;
   }
   // The custom field config of core Bar chart is a subset of the one of core Time series, so one adapter maps the two.
   const imported = timeseriesAdapter.translate({
@@ -52,17 +56,11 @@ export function cartesianPanelChangeHandler(
     fieldConfig: { defaults: { ...prevFieldConfig.defaults }, overrides: prevFieldConfig.overrides },
   });
   writeFieldConfig(panel, imported.fieldConfig);
-  // Scenes replaces the options with a result that is not empty, so keep the ones the panel already has,
-  // such as the options of a suggestion or the ones Grafana cached for the cartesian panel.
-  const existing = isObject(panel.options) ? panel.options : {};
-  const panelSeriesType = existing[seriesTypePath];
-  // The mapping always writes `seriesType`. Suggestion cards set only
-  // `seriesType`, so keep their non-default value over the mapped one; `Auto` and an unset value still map.
-  const keepPanelSeriesType = typeof panelSeriesType === 'string' && panelSeriesType !== 'Auto';
   return {
     ...existing,
     ...(prevPluginId === 'barchart' ? barChartOptions(prevOptions, prevFieldConfig) : imported.options),
-    ...(keepPanelSeriesType ? { [seriesTypePath]: panelSeriesType } : {}),
+    // The user clicked a card, so its options win over the core options.
+    ...(isObject(suggestedOptions) ? suggestedOptions : {}),
   };
 }
 
