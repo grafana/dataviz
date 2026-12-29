@@ -190,6 +190,7 @@ function resolvePanelContext(rawCtx: ChartContext, sink: TooltipSink): ChartCont
         ...rawCtx,
         tooltipSink: sink,
         options,
+        sourceFrames: rawCtx.frames,
         frames: stripHiddenValueFields(
           rawCtx.frames,
           rawCtx.fieldConfig,
