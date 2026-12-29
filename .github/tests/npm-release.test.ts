@@ -97,3 +97,16 @@ test('publication checks the packed identity, repository and build outputs', (t)
 		assert.notEqual(pack(override).status, 0);
 	}
 });
+
+test('renderer publication uses the private release version and requires a matching live tag', (t) => {
+	const { cwd, commit, checkout } = setup(t);
+	const name = '@grafana/viz-renderer';
+	writeText(join(cwd, 'plugins/packages/@plugins/grafana-echarts/src/renderer/version.txt'), '0.30.0\n');
+	commit('0.1.0');
+	git(cwd, 'tag', 'grafana-echarts-renderer/v0.30.0');
+	git(cwd, 'tag', 'grafana-echarts-renderer/v0.29.0');
+	assert.notEqual(checkout('', name).status, 0);
+	assert.notEqual(checkout('grafana-echarts-renderer/v0.29.0', name).status, 0);
+	assert.equal(checkout('grafana-echarts-renderer/v0.30.0', name).status, 0);
+	assert.equal(readFileSync(join(cwd, 'output'), 'utf8'), 'workspace=@plugins/grafana-echarts\nversion=0.30.0\n');
+});
