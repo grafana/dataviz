@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "rootDir": "./src/lib/echarts/extensions",
+    "outDir": "./dist-renderer-npm/echarts",
+    "declaration": true,
+    "noEmit": false,
+    "sourceMap": false,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["src/lib/echarts/extensions/*.ts"],
+  "exclude": ["**/*.test.ts"]
+}
