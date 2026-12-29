@@ -15,6 +15,7 @@ import {
 import { seriesTypePath } from 'editor/constants';
 import { type EChartsGraphFieldConfig, type SeriesTypeOption } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { loadCartesian } from 'lib/echarts/families/loadCartesian';
 import { framesLookMultiValue } from 'lib/echarts/converters/multiValueCartesian';
 import { addCartesianAnnotationOptions, addCartesianTimeZoneOption } from 'lib/grafana/editor/cartesian/annotations';
 import { addCartesianBarChartOptions } from 'lib/grafana/editor/cartesian/bar-chart';
@@ -68,7 +69,7 @@ initPluginTranslations(__PLUGIN_ID__);
 // per-field override below (e.g. one field as `bar`, others as `line`).
 // Cross-family mixing (e.g. heatmap + line) is reserved for the composite
 // heatmap panel, so heatmap frames never route here.
-export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(makeLazyPanel('cartesian'))
+export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(makeLazyPanel('cartesian', loadCartesian))
   // Standard field config options (Color scheme, Unit, Decimals, Min, Max,
   // Display name, No value, Thresholds, Value mappings, Data links). Grafana
   // includes the full set by default and applies them to every field in
