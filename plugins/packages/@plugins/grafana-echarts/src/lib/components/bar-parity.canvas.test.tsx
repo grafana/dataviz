@@ -57,6 +57,15 @@ describe('cartesian bars: core Bar chart parity', () => {
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
 
+  it('keeps the other bars in 100% stacking when a value is NaN (#1170)', async () => {
+    const frame = categoryFrame([
+      { name: 'Budget', values: [110, NaN, 130, 105] },
+      { name: 'Actual', values: [125, 98, 121, 112] },
+    ]);
+    const { defaultEvents, seriesEvents } = await renderBars([frame], { stacking: StackingMode.Percent });
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
   it('draws a field that does not stack on the percent axis of its unit (#504)', async () => {
     const frame = categoryFrame([
       { name: 'Budget', values: [110, 102, 130, 105] },
