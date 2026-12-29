@@ -100,6 +100,10 @@ async function smoke(dir) {
         scripts.push(path);
         return route.fulfill({ path: join(output.path, path) });
       });
+      // Freeze React's clock so a Suspense retry timer cannot hide a blank first paint.
+      // Chunk downloads and the browser's task queue still run in real time.
+      await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+      await page.clock.pauseAt(new Date('2026-01-01T00:00:10Z'));
       await page.goto('http://localhost/');
       await page.waitForSelector('[data-viz-state="ready"]', { timeout: 15000 });
       assert.deepEqual(await page.evaluate(() => window.contract), {

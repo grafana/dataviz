@@ -75,6 +75,12 @@ For offline use, preload `@grafana/viz-renderer/icons.json` into the same
 
 Resolve the five ECharts subpaths to one runtime. The renderer installs shared components and the edge-label hooks on import. Each chart family registers its own series and extensions before its first draw. Concurrent draws share the same load. The shared entry loads chart families with dynamic imports. Keep these imports when bundling the host. Standalone and MCP include all families in one file.
 
+Webpack can split a single family into several requests for shared ECharts modules.
+If request overhead slows first draw, try `optimization.splitChunks.minSize: 50000` in
+the host build. Compare first-draw requests and total bytes across family switches
+before adopting it. A higher threshold can duplicate modules across chunks and
+affects other packages in the same build.
+
 If the host initializes ECharts first, use the shared defaults before loading the renderer. The edge-label extension must install its first hook before ECharts installs `LabelLayout`. A late first registration of that extension or an incompatible revision throws.
 
 ```ts
