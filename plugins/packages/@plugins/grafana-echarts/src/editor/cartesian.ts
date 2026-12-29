@@ -6,8 +6,10 @@ import {
   type CartesianSingleValueSeriesType,
   type CartesianValueLabelPosition,
   type MultiValueSeriesType,
+  type PointShape,
   type SeriesType,
   type SeriesTypeOption,
+  type XYShowMode,
 } from 'editor/types';
 
 /**
@@ -233,6 +235,25 @@ export const CARTESIAN_POINT_SIZE_DEFAULT: number | undefined = undefined;
 export const xTickRotatePath = 'xTickRotate';
 /** Default x tick rotation: 0 (horizontal labels; omitted). */
 export const CARTESIAN_X_TICK_ROTATE_DEFAULT = 0;
+
+/* --- Core XY chart parity: the style of a scatter on a number x axis --------- */
+
+export const cartesianXYChartCategoryName = 'XY Chart';
+/** "Show" options, with the core `XYShowMode` values. */
+export const xyShowOptions: Array<SelectableValue<XYShowMode>> = [
+  { value: 'points', label: 'Points' },
+  { value: 'lines', label: 'Lines' },
+  { value: 'points+lines', label: 'Both' },
+];
+/** "Point shape" options, with the core `PointShape` values. */
+export const pointShapeOptions: Array<SelectableValue<PointShape>> = [
+  { value: 'circle', label: 'Circle' },
+  { value: 'square', label: 'Square' },
+];
+/** The core XY chart defaults: stroke width and line width in px, fill opacity from 0 to 100. */
+export const XY_POINT_STROKE_WIDTH_DEFAULT = 1;
+export const XY_FILL_OPACITY_DEFAULT = 50;
+export const XY_LINE_WIDTH_DEFAULT = 2;
 
 /* --- Core Bar chart parity: stacking, orientation, bar style and x ticks ----- */
 

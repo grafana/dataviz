@@ -329,7 +329,7 @@ export function resolveSeriesValues(
       horizontal: layout.horizontal,
       colors: getPerBarColors(source, source.colorField, source.rows, theme),
       radius: source.isBar && (!source.stacked || topStacked.has(i)) ? radius : 0,
-      barFillOpacity: options.barFillOpacity,
+      barFillOpacity: resolveFieldStyleOptions(source.field, options).barFillOpacity,
       connected: source.connected,
     });
     if (!source.isBar) {

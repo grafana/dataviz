@@ -163,6 +163,26 @@ describe('Panel canvas renders', () => {
           height,
         });
       });
+
+      // No series layer, as in a panel, so the snapshot records the order of the bars and the marks.
+      it('draws lines and filled regions below opaque bars', async () => {
+        const opaque = { ...frame.fields[1].config, custom: { ...frame.fields[1].config.custom, fillOpacity: 100 } };
+        const bars = toDataFrame({ fields: [frame.fields[0], { ...frame.fields[1], config: opaque }] });
+        const { container } = render(
+          getComponent([bars], 'bar', {
+            zLevel: { axis: AXIS_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getSeriesCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot(seriesEvents, {
+          width,
+          height,
+        });
+      });
     });
 
     describe('candlestick', () => {
@@ -181,6 +201,46 @@ describe('Panel canvas renders', () => {
       it('renders', async () => {
         const { container } = render(
           getComponent([frame], 'candlestick', {
+            zLevel: { series: SERIES_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+        expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, {
+          width,
+          height,
+        });
+      });
+    });
+
+    describe('candlestick from two frames', () => {
+      // The frames are joined on time (#481). Frame B has no row for the third time, so that candle has no
+      // low and no close.
+      const times = [1783137094497, 1783140694497, 1783144294497, 1783147894497];
+      const frames = [
+        toDataFrame({
+          name: 'BTC',
+          fields: [
+            { name: 'time', type: FieldType.time, values: times },
+            { name: 'open', type: FieldType.number, values: [10, 18, 22, 15] },
+            { name: 'high', type: FieldType.number, values: [20, 25, 28, 24] },
+          ],
+        }),
+        toDataFrame({
+          fields: [
+            { name: 'time', type: FieldType.time, values: [times[0], times[1], times[3]] },
+            { name: 'low', type: FieldType.number, values: [5, 12, 11] },
+            { name: 'close', type: FieldType.number, values: [18, 22, 21] },
+          ],
+        }),
+      ];
+
+      it('renders', async () => {
+        const { container } = render(
+          getComponent(frames, 'candlestick', {
             zLevel: { series: SERIES_ZLEVEL },
             animation: { enabled: false },
             editorMode: 'advanced',

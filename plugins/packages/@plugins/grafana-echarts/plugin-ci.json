@@ -4,6 +4,13 @@
       "id": "grafana-relations-panel",
       "script": "build:standalone",
       "pluginJson": "src/modules/relations/plugin.json",
+      "publish": {
+        "name": "Relations",
+        "directory": "src/modules/relations",
+        "environments": ["dev", "ops"],
+        "automatic": true,
+        "provisioned": true
+      },
       "standalone": {
         "key": "relations",
         "readme": "README.md",

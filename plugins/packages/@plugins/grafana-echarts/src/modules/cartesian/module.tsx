@@ -42,6 +42,7 @@ import { addCartesianValueLabelOptions } from 'lib/grafana/editor/cartesian/valu
 import { addCartesianXTickLabelOptions } from 'lib/grafana/editor/cartesian/x-tick-labels';
 import { addCartesianBoxplotOptions } from 'lib/grafana/editor/cartesian/boxplot';
 import { addCartesianXTickRotateOptions } from 'lib/grafana/editor/cartesian/x-tick-rotate';
+import { addCartesianXYChartFieldConfig } from 'lib/grafana/editor/cartesian/xy-chart';
 import { describeCommonOptions } from 'lib/grafana/editor/common/describe-common-options';
 import { addEditorModeOption } from 'lib/grafana/editor/common/editor-mode';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
@@ -192,6 +193,9 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
 
       // Core Time series Gradient mode, and Point size and Show points per field (overrides only).
       addCartesianSeriesStyleFieldConfig(builder);
+
+      // Core XY chart Show, Point shape and Point stroke width of a scatter on a number x axis.
+      addCartesianXYChartFieldConfig(builder);
 
       // Register the standard `custom.hideFrom` field config ("Hide in area"
       // switches). Required so the legend visibility toggle's `byName` override

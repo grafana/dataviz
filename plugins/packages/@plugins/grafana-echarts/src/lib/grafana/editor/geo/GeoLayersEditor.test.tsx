@@ -25,7 +25,7 @@ describe('GeoLayersEditor', () => {
     expect(names()).toEqual(['Layer 1']);
   });
 
-  // The option defaults of the layer editors can write a layer with no name (#864).
+  // The option defaults of the layer editors can write a layer with no name.
   it('shows a layer with no name and no type as the default layer', () => {
     const { names } = renderEditor([{ config: { showLegend: true } } as unknown as MapLayerOptions]);
     expect(names()).toEqual(['Layer 1']);

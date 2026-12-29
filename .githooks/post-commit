@@ -1,0 +1,8 @@
+#!/bin/sh
+# Warns when the new commit has no signature. Git signs after the pre-commit hook, so only this hook
+# sees the result: `git commit -S` signs with commit.gpgsign off, and --no-gpg-sign does not sign
+# with it on. A post-commit hook cannot stop the commit. GitHub rejects an unsigned commit.
+if ! git cat-file commit HEAD | sed '/^$/q' | grep -q '^gpgsig'; then
+  echo "post-commit: this commit has no signature. See CONTRIBUTING.md#signed-commits." >&2
+  echo "After you set up signing, sign it with: git commit --amend --no-edit -S" >&2
+fi

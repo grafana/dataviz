@@ -151,8 +151,8 @@ the treemap. A diff profile shows the change of each frame with each color schem
   correct it, when the data has a time series.
 - **The treemap shows 5 levels at one time** by default (the Levels shown option). Drill down to see the deeper
   levels.
-- **Label text can overlap on a small node** (grafana/dataviz#740). The text of a thin sunburst arc or of an inner
-  ring can go across the arcs. A small treemap tile cuts its label with `...`. Use one or two parts on a small panel.
+- **A small node shows a part of its label, or no label.** A sunburst arc drops the percent first, then the value,
+  and hides the label when the name does not fit. A treemap tile drops the last lines and cuts a long line with `...`.
 - **The color is the size.** The first number field gives the size and the by-value color. A second number field for
   the color is in grafana/dataviz#726.
 - **Tooltip percent.** "Of total" is the share of the visible top-level nodes. "Of parent" is the share of the parent

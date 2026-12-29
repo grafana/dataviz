@@ -24,7 +24,16 @@ const translate = (options: CorePanel['options']) => heatmapAdapter.translate({ 
 const fullOptions = () => ({
   calculate: true,
   calculation: { xBuckets: { mode: 'size', value: '1m' }, yBuckets: { scale: { type: 'log', log: 2 } } },
-  yAxis: { unit: 's', decimals: 2, min: 0, max: 10, reverse: true, axisPlacement: 'right', axisWidth: 40 },
+  yAxis: {
+    unit: 's',
+    decimals: 2,
+    min: 0,
+    max: 10,
+    reverse: true,
+    axisPlacement: 'right',
+    axisWidth: 40,
+    axisLabel: 'Latency',
+  },
   rowsFrame: { layout: 'auto', yBucketScale: { type: 'log', log: 10 }, value: 'Requests' },
   color: {
     mode: 'opacity',
@@ -45,6 +54,7 @@ const fullOptions = () => ({
   tooltip: { mode: 'multi', yHistogram: true, showColorScale: true, maxWidth: 300, maxHeight: 200 },
   exemplars: { color: 'red' },
   annotations: { multiLane: true, clustering: 5, lines: { width: 0 }, regions: { opacity: 0 } },
+  selectionMode: 'xy',
 });
 
 describe('heatmapAdapter.translate', () => {
@@ -60,7 +70,16 @@ describe('heatmapAdapter.translate', () => {
     expect(translate(fullOptions()).options).toEqual({
       calculate: true,
       calculation: { xBuckets: { mode: 'size', value: '1m' }, yBuckets: { scale: { type: 'log', log: 2 } } },
-      yAxis: { unit: 's', decimals: 2, min: 0, max: 10, reverse: true },
+      yAxis: {
+        axisPlacement: 'right',
+        unit: 's',
+        decimals: 2,
+        min: 0,
+        max: 10,
+        axisWidth: 40,
+        axisLabel: 'Latency',
+        reverse: true,
+      },
       rowsFrame: { yBucketScale: { type: 'log', log: 10 }, value: 'Requests' },
       color: {
         mode: 'opacity',
@@ -75,9 +94,10 @@ describe('heatmapAdapter.translate', () => {
       cellGap: 0,
       cellValues: { unit: 'short', decimals: 1 },
       filterValues: { le: 0.5, ge: 100 },
-      tooltip: { mode: 'multi', maxWidth: 300, maxHeight: 200 },
+      tooltip: { mode: 'multi', yHistogram: true, showColorScale: true, maxWidth: 300, maxHeight: 200 },
       annotations: { multiLane: true, lines: { width: 0 }, regions: { opacity: 0 } },
       exemplars: { color: 'red' },
+      selectionMode: 'xy',
       heatmapColorScheme: 'Turbo',
       heatmapColorScale: { placement: 'right' },
     });
@@ -122,16 +142,17 @@ describe('heatmapAdapter.translate', () => {
   });
 
   it('leaves out an option with no key that the heatmap panel reads', () => {
-    expect(translate({ rowsFrame: { layout: 'auto' }, yAxis: { axisPlacement: 'left' } }).options).toEqual({});
+    expect(translate({ rowsFrame: { layout: 'auto' } }).options).toEqual({});
   });
 
   // The heatmap panel ignores an option that it does not register.
-  it('writes only options that the heatmap panel registers', () => {
+  it('writes only options that the heatmap panel registers, and the selection mode, which core has only in JSON', () => {
     // https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/panel/PanelPlugin.ts
     const builder = new PanelOptionsEditorBuilder<PanelOptions>();
     heatmap.getPanelOptionsSupplier()(builder, { data: [] } as StandardEditorContext<PanelOptions>);
     const paths = builder.getItems().map((item) => item.path.split('.')[0]);
-    expect(paths).toEqual(expect.arrayContaining(Object.keys(translate(fullOptions()).options)));
+    const written = Object.keys(translate(fullOptions()).options);
+    expect([...paths, 'selectionMode']).toEqual(expect.arrayContaining(written));
   });
 });
 
@@ -155,6 +176,7 @@ describe('heatmapCapability', () => {
       'annotations',
       'exemplars',
       'exemplars.color',
+      'selectionMode',
     ];
     for (const key of [...read, 'legend']) {
       expect(heatmapCapability.options[key]).toMatchObject({ status: 'supported' });
@@ -164,7 +186,10 @@ describe('heatmapCapability', () => {
     expect(read).toEqual(expect.arrayContaining(written));
   });
 
-  it.each(['color.scheme', 'color.steps', 'color.reverse'])('gives the status supported to %s', (key) => {
-    expect(heatmapCapability.options[key]).toMatchObject({ status: 'supported' });
-  });
+  it.each(['color.scheme', 'color.steps', 'color.reverse', 'tooltip.yHistogram', 'tooltip.showColorScale'])(
+    'gives the status supported to %s',
+    (key) => {
+      expect(heatmapCapability.options[key]).toMatchObject({ status: 'supported' });
+    }
+  );
 });

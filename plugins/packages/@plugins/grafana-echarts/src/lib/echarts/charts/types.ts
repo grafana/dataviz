@@ -52,9 +52,12 @@ import {
   type MultiValueSeriesType,
   type SeriesType,
 } from 'editor/types';
+import { type BrushSelection } from 'lib/echarts/timeBrush';
 import {
+  type PointerTooltip,
   type SyncedTooltip,
   type TooltipFieldResolver,
+  type TooltipModelOptions,
   type TooltipSink,
   type TooltipValueFormatterResolver,
 } from 'lib/echarts/tooltip/types';
@@ -158,6 +161,11 @@ export interface BaseOptionParts {
   plotWidth?: number;
   /** Height in pixels that Grafana allocated to the ECharts plot. */
   plotHeight?: number;
+  /**
+   * The width in pixels of the grid that the chart drew last, without its axes. ECharts calculates it in its
+   * layout, so the first build has none. Only for a family with `ChartModule.rebuildOnResize` and a grid.
+   */
+  gridWidth?: number;
   /**
    * The first pixel of the chart that the plot shows. A chart that is higher than three panels draws only a window
    * of three panels around the rows in view (see `ChartModule.getViewport`). 0 for each other chart.
@@ -457,6 +465,7 @@ export interface ChartModule {
 
   /**
    * True when `buildOption` calculates its layout in pixels from the plot size. A panel resize then builds the option again.
+   * A chart with a grid also builds the option again when a draw changes the grid width (`BaseOptionParts.gridWidth`).
    * A function decides for each render, like `singleTooltipOnly`.
    */
   rebuildOnResize?: boolean | ((ctx: ChartContext) => boolean);
@@ -492,7 +501,7 @@ export interface ChartModule {
   /**
    * Chart items to emphasise while the legend row labelled `label` is hovered —
    * see {@link LegendHighlightTarget}. Optional; families that omit it get no
-   * legend hover emphasis, which is the existing behaviour everywhere else.
+   * legend hover emphasis. Relations and multivariate implement it.
    */
   getLegendHighlightTargets?(ctx: ChartContext, label: string): LegendHighlightTarget[];
 
@@ -556,6 +565,12 @@ export interface ChartModule {
   getTooltipFieldResolver?(ctx: ChartContext): TooltipFieldResolver;
 
   /**
+   * The tooltip header of a hovered item on an x axis that is not a time axis, or nothing when the header
+   * is the label of the axis. The cartesian family gives the X value of a scatter point on a number x axis.
+   */
+  getTooltipHeaderFormatter?(ctx: ChartContext): TooltipModelOptions['formatHeader'];
+
+  /**
    * Labels for the dimensions a multi-value series packs into one item, so the
    * tooltip lists them all instead of just the last. Only families that draw
    * several values per x (candlestick, boxplot) implement this; see
@@ -584,6 +599,8 @@ export interface ChartModule {
    * with a time axis shows only the crosshair.
    */
   getSyncedTooltip?(ctx: ChartContext): SyncedTooltip | undefined;
+
+  getPointerTooltip?(ctx: ChartContext): PointerTooltip | undefined;
 
   /**
    * The family has no meaningful "All" tooltip, so a persisted
@@ -615,6 +632,7 @@ export interface ChartModule {
    * never resolves to a time range.
    */
   disableTimeBrush?: boolean;
+  getBrushSelection?(ctx: ChartContext): BrushSelection;
   /**
    * The legend lists states, not series, so a click must not hide anything. The
    * panel renders `VizLegend` as `readonly`, as core's state timeline does.

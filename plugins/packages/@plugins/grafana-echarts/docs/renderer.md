@@ -166,7 +166,8 @@ To add an option to the file:
 1. Register the option in the options builder of the panel.
 2. If the option has a custom editor, or a select with no fixed values, add its schema to `SCHEMAS` in `src/renderer/chartOptions.ts`. The schema must accept only the values that the Renderer applies (`delivery.18`). If the Renderer does not apply the option, or only the panel editor reads it, add it to `LEFT_OUT` with the reason.
 3. Run `UPDATE_CHART_OPTIONS=1 pnpm exec jest src/renderer/chartOptions.test.ts`. It writes `chartOptions.json`.
-4. Read the changes of `chartOptions.json`, then run `pnpm run check:renderer`.
+4. If the panel has a spec in `src/spec/`, run `UPDATE_PANEL_SPECS=1 pnpm exec jest src/spec/panelSpec.test.ts`. It writes the spec of each panel.
+5. Read the changes of the JSON files, then run `pnpm run check:renderer`.
 
 #### Presets
 
@@ -219,7 +220,7 @@ The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candl
 - `xTickRotate` in a `histogram`: core Histogram does not have it.
 - The line options in a `barchart`, a `histogram` and a `candlestick`: `custom.transform`, `custom.lineStyle`, `custom.spanNulls`, `custom.fillBelowTo`, `custom.lineInterpolation`, `custom.showPoints` and `custom.showValues`. Core Bar chart and core Histogram do not have them, and nobody compared them with core Candlestick.
 - `custom.barAlignment` in a `barchart`, a `histogram` and a `candlestick`: the cartesian panel reads it only for bars on a time axis, and the three core panels do not have it.
-- `custom.lineWidth`, `custom.fillOpacity` and `custom.gradientMode` in a `barchart` and a `candlestick`: the cartesian panel applies them to lines, and core Bar chart applies them to bars.
+- `custom.lineWidth`, `custom.fillOpacity` and `custom.gradientMode` in a `barchart` and a `candlestick`: the cartesian panel applies `custom.lineWidth` and `custom.fillOpacity` to lines and bars, and `custom.gradientMode` only to lines. Core Bar chart applies them to bars.
 
 The other charts:
 
@@ -320,14 +321,14 @@ These differences are not rules of the `pending` list:
 
 - Add annotation on a streamgraph (`renderer.49`): the stream panel has a time axis, but it has no Add annotation UI. The Ctrl and Cmd gestures use the time brush of the chart, and the stream chart has none (`disableTimeBrush` in `src/lib/echarts/charts/stream.ts`). `annotate.integration.test.tsx` has the test.
 
+- `custom.axisReverse` on a radar (`delivery.17`): the `radar` row lists the option, but the Renderer does not apply it to a radar. `LEFT_OUT` leaves out a path for all charts, so it cannot leave the option out of one row.
+
 - `xField` in a `barchart` (`delivery.25`): the entry has a `core`, but with no value the two panels can draw different x-axes. If a frame has a time field and a string field, the Renderer draws the time axis and core Bar chart draws the string field. With a value, the two draw the same categories.
 
 - The check of the core panels (`delivery.27`) reads the types of `@grafana/schema` of `coreVersion`. The types do not give the standard field options that a core panel registers, so the check does not compare them with the `fieldOptions` of a row of `core-panels.json` ([grafana/viz-contract#139](https://github.com/grafana/viz-contract/issues/139)). The `FieldConfig` type also has no `fieldMinMax`: the check reads that option as a boolean. The check does not read the parts of an object schema that lists no parts, for example the `options` of a value map in `mappings`. The check also does not fail when an object schema has a key that the core type does not have, because TypeScript accepts an object with more keys. No schema has such a key now.
 
 - The version of a panel (`delivery.23`): the Renderer build reads the version from the sources of the plugin build, not from a built `plugin.json`, because it does not build the plugins. The check of `delivery.24` reads the built files. For a panel that is released on its own, the version is the version of its standalone build, not of its copy in the app build. `delivery.23` does not say which build to read.
-- The `error-unsupported-panel-type` set of contract 1.38.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
-
-- For heatmap panels (`spec.10`, `spec.11`), the Renderer converts each target with format `heatmap` separately. For one set of cumulative Prometheus buckets, it aligns samples by time and subtracts adjacent buckets to form heatmap rows. A missing sample gives a null cell. The bucket metric supplies a default axis unit of seconds or bytes when identifiable. An explicit axis unit takes precedence. [grafana/viz-contract#191](https://github.com/grafana/viz-contract/issues/191).
+- The `error-unsupported-panel-type` set of contract 1.40.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
 
 This difference has a test that fails when the difference is fixed:
 
