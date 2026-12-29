@@ -483,6 +483,12 @@ export interface ChartModule {
    */
   rebuildOnResize?: boolean | ((ctx: ChartContext) => boolean);
 
+  /**
+   * True when `buildOption` picks the axis ticks from the plot size, and the series do not depend on the axes. A
+   * panel resize then replaces only the axes, so ECharts keeps the data of the series.
+   */
+  updateAxesOnResize?: boolean | ((ctx: ChartContext) => boolean);
+
   /** A chart that can be higher than its panel, or nothing for a chart as high as its panel. Only the flame graph sets it. */
   getViewport?(ctx: ChartContext, viewRoot?: string): ChartViewport | undefined;
 

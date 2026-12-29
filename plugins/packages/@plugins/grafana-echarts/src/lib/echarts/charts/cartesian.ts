@@ -741,6 +741,8 @@ export const cartesianChartModule: ChartModule = {
   singleTooltipOnly: (ctx) =>
     isHistogramPanel(ctx) || isNumberXScatter(ctx.seriesType, framesHaveTimeField(ctx.frames)),
   rebuildOnResize: rebuildAnnotationsOnResize,
+  // Not for a category axis: a new size can turn its bars, and then the series change too.
+  updateAxesOnResize: (ctx) => isHistogramPanel(ctx) || (!isMultiValueSeriesType(ctx.seriesType) && hasXYSeries(ctx)),
 
   getDataIssue(ctx) {
     if (isHistogramPanel(ctx)) {

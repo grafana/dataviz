@@ -35,6 +35,7 @@ import {
 export const heatmapChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
   rebuildOnResize: rebuildAnnotationsOnResize,
+  updateAxesOnResize: (ctx) => (ctx.options.heatmapLayout ?? heatmapLayoutDefault) !== 'matrix',
 
   getDataIssue(ctx) {
     return getHeatmapIssue(ctx.frames, ctx.options.heatmapLayout ?? heatmapLayoutDefault);
