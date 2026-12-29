@@ -126,9 +126,12 @@ We changed a saved panel in the panel editor, saved it, and read the dashboard J
 | Bucket count, Bucket size, Bucket offset, Combine series, Legend, Tooltip                | Lost           | Kept                         |
 | Stacking, Fill opacity, Line width, Gradient mode, in the field defaults                 | Lost           | Lost                         |
 | Fill opacity in a field override (a standard property of the same override, Unit, stays) | Lost           | Lost                         |
+| The panel options Stacking (`stacking`) and Bar fill opacity (`barFillOpacity`)          | Lost           | Lost                         |
 
-The options need [grafana/grafana#141239](https://github.com/grafana/grafana/pull/141239). The field settings also need
+The options of the first row need [grafana/grafana#141239](https://github.com/grafana/grafana/pull/141239). The field settings also need
 [grafana/scenes#1736](https://github.com/grafana/scenes/pull/1736), which is in Scenes 9.5.0. Core uses Scenes 9.3.4.
+The two panel options stay lost with these changes, because core Histogram has only the field settings and its handler
+does not read the panel names.
 There is no e2e test yet: a nightly build has a lower version than 13.4.1, so a version range cannot select it.
 
 ## Known differences
