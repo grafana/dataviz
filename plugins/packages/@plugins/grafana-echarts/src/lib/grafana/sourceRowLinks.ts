@@ -1,5 +1,10 @@
 import { type DataFrame, type Field } from '@grafana/data';
 
+/**
+ * The row of `sourceX` that the joined row `row` comes from. Equal x values count from the end, because a join of
+ * frames with different x values keeps only the last of them. `-1`: the source has no such row, for example a row of
+ * another frame or a row that Disconnect values added.
+ */
 function findSourceRow(sourceX: unknown[], x: unknown[], row: number): number {
   let joinedRow = x.length;
   let sourceRow = sourceX.length;
