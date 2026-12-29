@@ -8,16 +8,12 @@ case "$PACKAGE" in
     component=grafana-table
     workspace=$PACKAGE
     directory=packages/@grafana/table
-    required=(dist/index.js dist/index.d.ts)
     ;;
   @grafana/viz-renderer)
     component=grafana-echarts-renderer
     workspace=@plugins/grafana-echarts
     directory=packages/@plugins/grafana-echarts/dist-renderer-npm
     version_file=plugins/packages/@plugins/grafana-echarts/src/renderer/version.txt
-    required=(renderer.js renderer.d.ts standalone.js icons.json
-              echarts/{index,initializeECharts,shared,chordFill,edgeLabels,endLabels,geometry,heatmapCellsShape,plotGradient,reveal}.{js,d.ts}
-              LICENSE README.md)
     ;;
   *) echo "::error::Unsupported npm package"; exit 1 ;;
 esac
@@ -81,11 +77,21 @@ case "$1" in
       .name == $name and .version == $version and .private != true and
       (.repository.url | sub("^git\\+"; "") == "https://github.com/grafana/dataviz.git")
     '
-    # pnpm pack succeeds even if dist/ is missing.
-    files=$(tar -tzf "$archive")
-    for file in "${required[@]}"; do
+    files=$(tar -tzf "$archive" | grep -v '/$')
+    if [[ $PACKAGE == @grafana/viz-renderer ]]; then
+      # The build stages a complete package, including chunks with generated names.
+      staged=$(cd "$directory" && find . -type f | sed 's|^\./|package/|' | sort)
+      diff -u <(printf '%s\n' "$staged") <(sort <<<"$files")
+
+      # A missing export target could be absent from both the directory and the archive.
+      required=$(jq -er '.exports | .. | strings | ltrimstr("./")' "$directory/package.json")
+    else
+      # Table packs its workspace. pnpm pack succeeds even if dist/ is missing.
+      required=$(printf '%s\n' dist/index.js dist/index.d.ts)
+    fi
+    while IFS= read -r file; do
       grep -qxF "package/$file" <<<"$files" || { echo "::error::Missing $file"; exit 1; }
-    done
+    done <<<"$required"
     ;;
   *) exit 1 ;;
 esac

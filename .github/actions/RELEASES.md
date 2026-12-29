@@ -301,7 +301,8 @@ After release assets are attached, the workflow dispatches npm publication. A fa
 can block dispatch even if another package failed. Check the renderer assets and registry before
 retrying with `-f package=@grafana/viz-renderer -f tag=grafana-echarts-renderer/vX.Y.Z`.
 Only a dry run can omit the renderer tag. The private contract files remain in `dist-renderer/`.
-The npm workflow packs only `dist-renderer-npm/`.
+The npm workflow packs only `dist-renderer-npm/`. It compares the tarball file list with that
+directory and checks each export target in the package manifest.
 
 To onboard a package, configure its trusted publisher as below. Add the package to the
 allowlist in `.github/scripts/npm-release.sh`. Define the release tag prefix,
