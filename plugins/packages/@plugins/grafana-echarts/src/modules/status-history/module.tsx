@@ -2,6 +2,7 @@ import { FieldColorModeId, FieldConfigProperty, PanelPlugin } from '@grafana/dat
 import { STATUS_HISTORY_LINE_WIDTH_DEFAULT } from 'editor/timeline';
 import { type EChartsTimelineFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { loadTimeline } from 'lib/echarts/families/loadTimeline';
 import { STANDARD_FILTERABLE_OPTION } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
 import {
@@ -22,7 +23,9 @@ const category = ['Status history'];
 // (`lib/echarts/charts/timeline.ts`). Options, paths and defaults are core's status
 // history ones; it has no merge and no text alignment:
 // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/status-history/module.tsx
-export const plugin = new PanelPlugin<PanelOptions, EChartsTimelineFieldConfig>(makeLazyPanel('status-history'))
+export const plugin = new PanelPlugin<PanelOptions, EChartsTimelineFieldConfig>(
+  makeLazyPanel('status-history', loadTimeline)
+)
   .useFieldConfig({
     standardOptions: {
       // Core's default: threshold colours.
