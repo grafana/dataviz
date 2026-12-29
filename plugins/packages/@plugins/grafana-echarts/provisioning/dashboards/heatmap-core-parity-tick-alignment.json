@@ -7,10 +7,6 @@
   "links": [],
   "panels": [
     {
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
       "options": {
         "calculate": false,
         "yAxis": {
@@ -64,10 +60,6 @@
       "type": "heatmap"
     },
     {
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
       "options": {
         "calculate": false,
         "yAxis": {
@@ -123,10 +115,6 @@
       "type": "grafana-echartsheatmap-panel"
     },
     {
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
       "options": {
         "calculate": false,
         "yAxis": {
@@ -179,10 +167,6 @@
       "type": "heatmap"
     },
     {
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
       "options": {
         "calculate": false,
         "yAxis": {
@@ -238,10 +222,6 @@
       "type": "grafana-echartsheatmap-panel"
     },
     {
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
       "options": {
         "calculate": false,
         "yAxis": {
@@ -294,10 +274,6 @@
       "type": "heatmap"
     },
     {
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
       "options": {
         "calculate": false,
         "yAxis": {
@@ -353,10 +329,6 @@
       "type": "grafana-echartsheatmap-panel"
     },
     {
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
       "options": {
         "calculate": false,
         "yAxis": {
@@ -410,10 +382,6 @@
       "type": "heatmap"
     },
     {
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
       "options": {
         "calculate": false,
         "yAxis": {
@@ -469,10 +437,6 @@
       "type": "grafana-echartsheatmap-panel"
     },
     {
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
       "options": {
         "calculate": false,
         "yAxis": {
@@ -525,10 +489,6 @@
       "type": "heatmap"
     },
     {
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
       "options": {
         "calculate": false,
         "yAxis": {
@@ -584,10 +544,6 @@
       "type": "grafana-echartsheatmap-panel"
     },
     {
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
       "options": {
         "calculate": false,
         "yAxis": {
@@ -641,10 +597,6 @@
       "type": "heatmap"
     },
     {
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
       "options": {
         "calculate": false,
         "yAxis": {
