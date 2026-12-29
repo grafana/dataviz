@@ -796,6 +796,13 @@ describe('resolveOneClickLink', () => {
     expect(getLinks).not.toHaveBeenCalled();
   });
 
+  it('gives the one-click link of a field that has an ordinary link before it', () => {
+    const source = oneClickSource();
+    const [link] = source.field.getLinks!({ valueRowIndex: 0 });
+    source.field.getLinks = () => [{ ...link, title: 'Ordinary', oneClick: false }, link];
+    expect(titleOf(state({ model: model({ source }) }))).toBe('MyLink');
+  });
+
   it('reads the row of the hovered series in an All tooltip, and no row when no series is hovered', () => {
     const rows = [
       { label: 'A', value: '1', seriesIndex: 0, source: { field: fieldWithLinks(), rowIndex: 0 } },

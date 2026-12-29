@@ -696,7 +696,7 @@ describe('useEChartsTooltip', () => {
       expect(result.current.state.oneClick).toBeUndefined();
     });
 
-    it('takes the item of the press on a pinned chart, not the item of the last move', () => {
+    it('keeps the item of a pin when the pointer moves on, and takes the item under the pointer after the pin', () => {
       const fake = createFakeChart();
       const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
       act(() => {
@@ -706,13 +706,13 @@ describe('useEChartsTooltip', () => {
         fake.emit('mousemove', { info: source });
       });
       expect(result.current.state.pinned).toBe(true);
-      const next = { field: oneClickField('b'), rowIndex: 0 };
+      expect(result.current.state.itemSource).toBeUndefined();
       act(() => {
         result.current.dismiss();
-        fake.emitZr('mousedown');
-        fake.emit('mousedown', { info: next });
         result.current.sink(model);
       });
+      expect(result.current.state.oneClick?.link.title).toBe('a');
+      act(() => fake.emit('mousedown', { info: { field: oneClickField('b'), rowIndex: 0 } }));
       expect(result.current.state.oneClick?.link.title).toBe('b');
     });
 
