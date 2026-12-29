@@ -4996,7 +4996,7 @@
       },
       {
         "path": "rowsFrame.layout",
-        "description": "Where the label is on each bucket. Auto reads the le or ge labels of the data.",
+        "description": "Where the label is on each bucket: at the top edge (le), in the middle (unknown) or at the bottom edge (ge). Auto reads the le or ge labels of the data.",
         "tier": "default",
         "default": "auto",
         "schema": { "enum": ["auto", "le", "unknown", "ge"] },

@@ -139,7 +139,8 @@ export function addCoreHeatmapOptions(builder: PanelOptionsEditorBuilder<PanelOp
     .addRadio({
       path: 'rowsFrame.layout',
       name: 'Tick alignment',
-      description: 'Where the label is on each bucket. Auto reads the le or ge labels of the data.',
+      description:
+        'Where the label is on each bucket: at the top edge (le), in the middle (unknown) or at the bottom edge (ge). Auto reads the le or ge labels of the data.',
       defaultValue: HeatmapCellLayout.auto,
       category: yAxisCategory,
       settings: {
