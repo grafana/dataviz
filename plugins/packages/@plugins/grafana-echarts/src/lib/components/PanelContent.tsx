@@ -80,12 +80,14 @@ export const PanelContent: React.FC<Props> = ({
   const { frames, seriesNames } = useMemo(
     () =>
       family === 'cartesian'
-        ? applySeriesMapping(insertNullRows(applyXField(data.series, xField, theme, timeZone)), seriesType, {
-            mapping,
-            series,
-          })
+        ? applySeriesMapping(
+            insertNullRows(applyXField(data.series, xField, theme, timeZone)),
+            seriesType,
+            { mapping, series },
+            fieldConfig
+          )
         : { frames: data.series },
-    [family, data.series, xField, theme, timeZone, seriesType, mapping, series]
+    [family, data.series, xField, theme, timeZone, seriesType, mapping, series, fieldConfig]
   );
 
   // "Page size" of the timeline panels: the frames of the selected page, and the page buttons.

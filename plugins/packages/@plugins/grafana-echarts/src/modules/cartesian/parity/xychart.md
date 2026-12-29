@@ -14,8 +14,9 @@ render type of the family-fixed Cartesian panel, selected per field via
 Core XY Chart is built around explicit **series mapping**: the user maps X and Y
 (and optional size/color) fields per series, either automatically or manually.
 This module has the same `mapping` and `series` options (`applySeriesMapping`), but
-no editor for `series` (#526). A `series` value comes from the dashboard JSON or
-from a core XY chart panel.
+no editor for `series` (#526). A `series` value comes only from the dashboard
+JSON. A change from a core XY chart panel does not keep `mapping` and `series`
+(#530).
 
 In Auto mode, a saved frame, X field or Y field of a series applies, as core.
 With no saved X field:
@@ -40,7 +41,9 @@ The legend, the tooltip and the chart show the series names without the words
 that all names start with and end with, as core `autoNameSeries`. The overrides
 and a legend click use the full name of the field. When a name has only common
 words, all names stay full. Core then shows an empty name. A scatter on a time
-axis in Auto mode keeps the full names.
+axis in Auto mode keeps the full names. A field that a Hide in area: Viz override
+hides does not count for the short names and takes no palette color, as core. A
+legend click does not change the names or the colors.
 
 The mapping applies when the panel series type is `scatter` or `effectScatter`. A
 `scatter` field override on a bar panel or a line panel stays on the category

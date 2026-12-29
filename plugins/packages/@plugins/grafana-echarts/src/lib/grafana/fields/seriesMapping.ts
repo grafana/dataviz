@@ -1,6 +1,7 @@
 import {
   type DataFrame,
   type Field,
+  type FieldConfigSource,
   FieldMatcherID,
   FieldType,
   FrameMatcherID,
@@ -11,6 +12,7 @@ import {
 import { type SeriesType } from 'editor/types';
 import { isNumberXScatter } from 'lib/echarts/charts/narrowing';
 import { framesHaveTimeField } from 'lib/echarts/converters/frames';
+import { isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 import { isNumberField, isTimeField } from 'lib/grafana/narrowing';
 import { type PanelOptions } from 'types';
 
@@ -23,7 +25,7 @@ const isAxisField = (field: Field) => isNumberField(field) || isTimeField(field)
  * each series config and each data frame that it matches. X is the first field, and the only number or time fields
  * are X and the Y fields, so the converters read the frame with no knowledge of the mapping. The other number and
  * time fields get the type `other`: they draw no series, and the tooltip shows them.
- * `seriesNames` has the name to show for each Y field. A Y field keeps the display name of the data as its display
+ * `seriesNames` has the name to show for each Y field that no override of `fieldConfig` hides. A Y field keeps the display name of the data as its display
  * name, because the overrides and the legend visibility match that name.
  * In Auto mode with a time field and no X config, the frames do not change, and the chart keeps the time axis.
  * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/utils.ts
@@ -31,7 +33,8 @@ const isAxisField = (field: Field) => isNumberField(field) || isTimeField(field)
 export function applySeriesMapping(
   frames: DataFrame[],
   seriesType: SeriesType,
-  { mapping, series }: Pick<PanelOptions, 'mapping' | 'series'>
+  { mapping, series }: Pick<PanelOptions, 'mapping' | 'series'>,
+  fieldConfig?: FieldConfigSource
 ): { frames: DataFrame[]; seriesNames?: Map<Field, string> } {
   const manual = mapping === 'manual';
   const configs = series?.length ? series : [{}];
@@ -71,9 +74,12 @@ export function applySeriesMapping(
             // The palette slot is the place of the series, as core.
             state: { ...field.state, seriesIndex: yFields.length },
           };
-          yFields.push(y);
-          // A saved name can be a number.
-          names.push(String(config.name?.fixed ?? displayName));
+          // A field that an override hides is not a series in core. A legend click does not change the names.
+          if (!fieldConfig || !isSeriesHiddenByName(fieldConfig, displayName)) {
+            yFields.push(y);
+            // A saved name can be a number.
+            names.push(String(config.name?.fixed ?? displayName));
+          }
           return y;
         }
         return {

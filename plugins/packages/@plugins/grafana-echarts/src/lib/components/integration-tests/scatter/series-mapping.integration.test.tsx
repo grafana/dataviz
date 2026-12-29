@@ -65,7 +65,15 @@ describe('scatter: Series mapping (#525)', () => {
     );
     expect(onFieldConfigChange).toHaveBeenCalledWith(onlyMem, true);
 
+    // A legend click does not change the names.
     expect(drawn(await renderPanel(manual, onlyMem))).toEqual([['mem', [10, 22]]]);
+  });
+
+  it('keeps the full name when an override hides the only other series', async () => {
+    const hideFrom = { id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } };
+    const hideCpu = { matcher: { id: 'byName', options: 'server cpu' }, properties: [hideFrom] };
+    const chart = await renderPanel(manual, { defaults: {}, overrides: [hideCpu] });
+    expect(drawn(chart)).toEqual([['server mem', [10, 22]]]);
   });
 
   it.each([

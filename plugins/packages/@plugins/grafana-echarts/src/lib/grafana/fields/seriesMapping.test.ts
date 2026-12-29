@@ -102,6 +102,20 @@ describe('applySeriesMapping', () => {
       expect(shownNames([numbers('x', ...fields)], 'scatter', {})).toEqual(expected);
     });
 
+    it('does not count a field that an override hides, for the names and for the palette, as core', () => {
+      const hideFrom = { id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } };
+      const { seriesNames } = applySeriesMapping(
+        [numbers('x', 'price', 'server cpu', 'server mem')],
+        'scatter',
+        {},
+        { defaults: {}, overrides: [{ ...byName('price'), properties: [hideFrom] }] }
+      );
+      expect([...seriesNames!].map(([field, name]) => [name, field.state?.seriesIndex])).toEqual([
+        ['cpu', 0],
+        ['mem', 1],
+      ]);
+    });
+
     it('accepts a saved name that is a number', () => {
       const series = [xy('x', 'a', 2024 as unknown as string), xy('x', 'b', 2025 as unknown as string)];
       expect(shownNames([numbers('x', 'a', 'b')], 'scatter', { mapping: 'manual', series })).toEqual(['2024', '2025']);
