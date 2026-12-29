@@ -505,6 +505,14 @@ describe('heatmap tooltip with the rows of core Heatmap', () => {
       expect(tooltipText()).toContain('5 ms21 ms');
     });
 
+    it('draws the color scale of a core scheme with one band for each step', async () => {
+      await hoverCell({ tooltip: single, heatmapColorScheme: 'Oranges', color: { steps: 2 } });
+      const [low, high] = getCoreHeatmapColors('Oranges', true, 2);
+      const bar = screen.getByTestId('tooltip-color-scale').firstElementChild;
+      expect(bar).toHaveStyle({ background: `linear-gradient(90deg, ${low} 0% 50%, ${high} 50% 100%)` });
+      expect(markerAt()).toBe('100%');
+    });
+
     it('shows both for panel JSON with no tooltip mode, which draws the Single tooltip', async () => {
       const { mode, ...noMode } = single;
       await hoverCell({ tooltip: noMode as PanelOptions['tooltip'] });
