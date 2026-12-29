@@ -1,7 +1,12 @@
 import { type Field, getFieldDisplayName } from '@grafana/data';
 import { BarAlignment, StackingMode } from '@grafana/schema';
 import { type CartesianSingleValueSeriesType, type HeatmapSeriesType, type SeriesType } from 'editor/types';
-import { type CartesianContextWithOverlay, type EChartSingleValueCartesianSeries } from 'lib/echarts/charts/types';
+import { isNumberXScatter } from 'lib/echarts/charts/narrowing';
+import {
+  type CartesianContextWithOverlay,
+  type ChartContext,
+  type EChartSingleValueCartesianSeries,
+} from 'lib/echarts/charts/types';
 import {
   getFieldStackId,
   resolveFieldBarAlignment,
@@ -12,6 +17,7 @@ import {
   resolveFieldSpanNulls,
   resolveFieldStack,
   resolveFieldStyleOptions,
+  resolveFieldXYStyle,
 } from 'lib/echarts/converters/fieldOverrides';
 import {
   findColorByField,
@@ -20,7 +26,7 @@ import {
   resolveDrawnPositions,
   resolveSeriesValues,
 } from 'lib/echarts/converters/cartesianValues';
-import { forEachTimeSeriesField, type TimeSeriesFieldRef } from 'lib/echarts/converters/frames';
+import { forEachTimeSeriesField, framesHaveTimeField, type TimeSeriesFieldRef } from 'lib/echarts/converters/frames';
 import { isSpanNullsThreshold, spannedRows } from 'lib/echarts/converters/spanNulls';
 import { type DrawnSeries, stackedLineSeries } from 'lib/echarts/converters/stackedLines';
 import { type CartesianLayout } from 'lib/echarts/converters/types';
@@ -31,6 +37,8 @@ import { getCartesianSeriesColor, getValueFormatter } from 'lib/echarts/style';
 import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
 import { type SyncedSeries } from 'lib/echarts/tooltip/synced';
 import { getSchemeGradient } from 'lib/grafana/fields/gradientColors';
+import { isTimeField } from 'lib/grafana/narrowing';
+import { type TimeSpan } from 'lib/grafana/time/outsideRange';
 
 /**
  * Convert Grafana time series DataFrames into ECharts series data.
@@ -69,6 +77,7 @@ export function timeSeriesToEChartsOption(
     theme
   );
 
+  const hasTimeField = framesHaveTimeField(frames);
   let cartesianIndex = 0;
   return refs.map(({ frame, field, timeField, type }, i) => {
     const { color } = sources[i];
@@ -100,6 +109,7 @@ export function timeSeriesToEChartsOption(
     const drawnValues = sources[i].drawnValues ?? sources[i].values;
     // The field style (line width, fill opacity, point size and show points) wins over the panel option.
     const seriesOptions = resolveFieldStyleOptions(field, options);
+    const xyStyle = isNumberXScatter(type, hasTimeField) ? resolveFieldXYStyle(field) : undefined;
     const perf = getSeriesPerfOptions({
       type,
       density,
@@ -119,7 +129,8 @@ export function timeSeriesToEChartsOption(
         ...(sources[i].stackId ? { stack: sources[i].stackId } : {}),
         ...(connectNulls ? { connectNulls } : {}),
         lineInterpolation: resolveFieldLineInterpolation(field),
-        ...(type === 'line' ? resolveFieldLineDash(field) : undefined),
+        ...(type === 'line' || xyStyle ? resolveFieldLineDash(field) : undefined),
+        xyStyle,
         gradientMode: resolveFieldGradientMode(field),
         schemeGradient: getSchemeGradient(field, theme),
       },
@@ -204,6 +215,28 @@ export function timeSeriesSyncedSeries(ctx: CartesianContextWithOverlay): Synced
   }));
 }
 
+export function timeSeriesSpans({ frames, seriesType }: Pick<ChartContext, 'frames' | 'seriesType'>): TimeSpan[] {
+  const spans: TimeSpan[] = [];
+  forEachTimeSeriesField(frames, ({ field, timeField }) => {
+    if (!isTimeField(timeField) || isConstant(field, resolveFieldSeriesType(field, seriesType) === 'bar')) {
+      return;
+    }
+    let first = Infinity;
+    let last = -Infinity;
+    for (let row = 0; row < field.values.length; row++) {
+      const time = timeField.values[row];
+      if (Number.isFinite(time) && Number.isFinite(field.values[row])) {
+        first = Math.min(first, time);
+        last = Math.max(last, time);
+      }
+    }
+    if (first <= last) {
+      spans.push([first, first], [last, last]);
+    }
+  });
+  return spans;
+}
+
 /** The fields of the time-axis series, in series order, and the value source of each of them. */
 function getTimeSeriesSources(ctx: CartesianContextWithOverlay) {
   const { frames, theme, options, seriesType, timeZone } = ctx;
@@ -227,7 +260,8 @@ function getTimeSeriesSources(ctx: CartesianContextWithOverlay) {
       drawnValues,
       connected,
       rows,
-      color: getCartesianSeriesColor(field, frames, theme),
+      // No time field: the frames are those of a scatter on a number x axis (see `isNumberXScatter`).
+      color: getCartesianSeriesColor(field, frames, theme, !framesHaveTimeField(frames)),
       xs: rows.map((row) => timeField.values[row]),
       isBar,
       stacked,

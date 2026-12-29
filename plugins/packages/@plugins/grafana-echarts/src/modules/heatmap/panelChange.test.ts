@@ -23,7 +23,7 @@ describe('heatmapPanelChangeHandler', () => {
     });
     expect(options).toEqual({
       cellGap: 0,
-      yAxis: { unit: 's' },
+      yAxis: { unit: 's', axisPlacement: 'left' },
       color: { mode: 'scheme', steps: 64 },
       exemplars: { color: 'rgba(255,0,255,0.7)' },
       heatmapColorScheme: 'Turbo',
@@ -66,9 +66,9 @@ const KEY_CASES: Record<string, [core: Options, echarts: Options | typeof SAME]>
   cellGap: [{ cellGap: 4 }, SAME],
   filterValues: [{ filterValues: { le: 0.5, ge: 100 } }, SAME],
   yAxis: [{ yAxis: { unit: 's', decimals: 2, min: 0, max: 10, reverse: true } }, SAME],
-  'yAxis.axisPlacement': [{ yAxis: { axisPlacement: 'right' } }, {}],
-  'yAxis.axisWidth': [{ yAxis: { axisWidth: 40 } }, {}],
-  'yAxis.axisLabel': [{ yAxis: { axisLabel: 'Latency' } }, {}],
+  'yAxis.axisPlacement': [{ yAxis: { axisPlacement: 'right' } }, SAME],
+  'yAxis.axisWidth': [{ yAxis: { axisWidth: 40 } }, SAME],
+  'yAxis.axisLabel': [{ yAxis: { axisLabel: 'Latency' } }, SAME],
   rowsFrame: [{ rowsFrame: { yBucketScale: { type: 'log', log: 10 } } }, SAME],
   'rowsFrame.layout': [{ rowsFrame: { layout: 'ge' } }, {}],
   'rowsFrame.value': [{ rowsFrame: { value: 'Requests' } }, SAME],
@@ -79,12 +79,13 @@ const KEY_CASES: Record<string, [core: Options, echarts: Options | typeof SAME]>
   cellValues: [{ cellValues: { unit: 'short', decimals: 1 } }, SAME],
   legend: [{ legend: { show: true, placement: 'right' } }, { heatmapColorScale: { placement: 'right' } }],
   tooltip: [{ tooltip: { mode: 'multi', maxWidth: 300, maxHeight: 200 } }, SAME],
-  'tooltip.yHistogram': [{ tooltip: { yHistogram: true } }, {}],
-  'tooltip.showColorScale': [{ tooltip: { showColorScale: true } }, {}],
+  'tooltip.yHistogram': [{ tooltip: { yHistogram: true } }, SAME],
+  'tooltip.showColorScale': [{ tooltip: { showColorScale: true } }, SAME],
   annotations: [{ annotations: { multiLane: true, lines: { width: 0 }, regions: { opacity: 0 } } }, SAME],
-  'annotations.clustering': [{ annotations: { clustering: 5 } }, {}],
+  'annotations.clustering': [{ annotations: { clustering: 5 } }, SAME],
   exemplars: [{ exemplars: { color: 'red' } }, SAME],
   'exemplars.color': [{ exemplars: { color: 'dark-blue' } }, SAME],
+  selectionMode: [{ selectionMode: 'xy' }, SAME],
 };
 
 describe('heatmapPanelChangeHandler, for each key of capabilities/heatmap.json', () => {

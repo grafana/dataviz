@@ -51,7 +51,7 @@ import {
 //
 // `use` is aliased to avoid the react-hooks lint rule mistaking ECharts' `use()`
 // for the React `use` hook.
-import { use as registerEChartsModules } from 'echarts/core';
+import { graphic, helper, registerUpdateLifecycle, use as registerEChartsModules } from 'echarts/core';
 // In ECharts 6 `grid.containLabel` is a no-op unless this legacy feature is
 // registered; without it axis labels overflow the grid. Registering it restores
 // label-aware grid layout for the cartesian charts.
@@ -68,13 +68,14 @@ import { use as registerEChartsModules } from 'echarts/core';
 import { LabelLayout, LegacyGridContainLabel } from 'echarts/features';
 import { CanvasRenderer } from 'echarts/renderers';
 
-import { registerHeatmapCellsShape } from 'lib/echarts/heatmapCellsShape';
-import { registerLinePlotGradients } from 'lib/echarts/plotGradient';
-import { registerChordFill } from 'lib/echarts/relations/chordFill/register';
-import { registerEdgeLabelFadeIn, registerEdgeLabelLayout } from 'lib/echarts/relations/edgeLabels/register';
+import { registerAxisEndLabels } from 'lib/echarts/extensions/endLabels';
+import { registerHeatmapCellsShape } from 'lib/echarts/extensions/heatmapCellsShape';
+import { registerLinePlotGradients } from 'lib/echarts/extensions/plotGradient';
+import { registerChordFill } from 'lib/echarts/extensions/chordFill';
+import { registerEdgeLabelFadeIn, registerEdgeLabelLayout } from 'lib/echarts/extensions/edgeLabels';
 // Before `use`, unlike `registerEdgeLabelLayout` below: this one has to set its flag before
 // `LabelLayout`'s stage reads it, and hooks run in registration order.
-registerEdgeLabelFadeIn();
+registerEdgeLabelFadeIn({ registerUpdateLifecycle });
 
 registerEChartsModules([
   // Series renderers
@@ -134,12 +135,13 @@ registerEChartsModules([
 
 // After `use`, because it repairs what `LabelLayout` does and lifecycle hooks run in
 // registration order. See `registerEdgeLabelLayout`.
-registerEdgeLabelLayout();
-registerChordFill();
+registerEdgeLabelLayout({ registerUpdateLifecycle });
+registerChordFill({ registerUpdateLifecycle, graphic });
 // The core gradient modes of line series: a gradient over the plot area, or at values of the axis. See `plotGradient.ts`.
-registerLinePlotGradients();
+registerLinePlotGradients({ helper, registerUpdateLifecycle });
 // The path of the cells of one color, for a binned heatmap in large mode.
-registerHeatmapCellsShape();
+registerHeatmapCellsShape(graphic);
+registerAxisEndLabels(registerUpdateLifecycle);
 
 // `init` creates a chart instance bound to a DOM node. This module is imported
 // statically by Panel.tsx, which is itself React.lazy-loaded (see

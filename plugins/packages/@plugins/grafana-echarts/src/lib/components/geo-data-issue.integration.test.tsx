@@ -5,7 +5,7 @@ import { GEO_ISSUE_MESSAGES } from 'lib/grafana/geo/dataIssue';
 import React from 'react';
 import { getComponent, renderWithGrafana } from 'test/panel';
 
-// The geo panel shows the Grafana error view, and no map, for a frame that it cannot put on the map (#864, #925).
+// The geo panel shows the Grafana error view, and no map, for a frame that it cannot put on the map.
 
 const mockPanelDataErrorView = jest.fn((props: { message?: string }) => (
   <div data-testid="panel-data-error-view">{props.message}</div>

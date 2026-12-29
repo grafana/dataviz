@@ -1,3 +1,4 @@
+import type { HeatmapCellRects } from 'lib/echarts/extensions/heatmapCellsShape';
 import { type CustomSeriesOption, type CustomSeriesRenderItemReturn } from 'echarts';
 import { getInstanceByDom } from 'echarts/core';
 import { type VisualMapComponentOption } from 'echarts/types/dist/shared';
@@ -11,14 +12,7 @@ import { seriesTooltip } from 'lib/echarts/tooltip/option';
 import { type BinnedHeatmapTooltipContext } from 'lib/echarts/tooltip/types';
 
 /** The pixel rects of the cells of one color. The `heatmapCells` shape draws them and finds the hovered cell. */
-export interface HeatmapCellRects {
-  /** `x, y, width, height` of each cell. A cell that is out of the grid has no width. */
-  rects: Float32Array;
-  /** The position in `rects` of the cell that the pointer was on last. The shape sets it. */
-  hit: number;
-  /** 1 for each cell that the shape does not draw. The pointer finds such a cell, as it finds a hidden item. */
-  hidden?: Uint8Array;
-}
+export type { HeatmapCellRects } from 'lib/echarts/extensions/heatmapCellsShape';
 
 /** Most groups that have one value each. A frame with more values has one group for each color. */
 const MAX_VALUE_GROUPS = 256;

@@ -120,3 +120,6 @@ jobs:
         run: pnpm run build
       - name: Check the build
         run: jq -e '.id == "grafana-relations-panel"' dist/plugin.json
+      # cd.yml's catalog docs step reads this path and fails when it is missing.
+      - name: Check the source manifest
+        run: jq -e '.id == "grafana-relations-panel"' src/plugin.json

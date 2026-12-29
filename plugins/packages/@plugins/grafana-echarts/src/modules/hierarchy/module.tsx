@@ -3,7 +3,11 @@ import { initPluginTranslations } from '@grafana/i18n';
 import { commonOptionsBuilder } from '@grafana/ui';
 import {
   FLAME_GRAPH_DIRECTION_DEFAULT,
+  FLAME_GRAPH_SYMBOL_LABEL_DEFAULT,
+  FLAME_GRAPH_TEXT_ALIGN_DEFAULT,
   flameGraphDirectionOptions,
+  flameGraphSymbolLabelOptions,
+  flameGraphTextAlignOptions,
   HIERARCHY_LEAF_DEPTH_DEFAULT,
   hierarchySeriesTypeOptions,
   seriesTypePath,
@@ -113,6 +117,28 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazy
       category: ['Hierarchy'],
       defaultValue: PIE_LABELS_DEFAULT,
       settings: { options: pieLabelOptions },
+    });
+
+    builder.addRadio({
+      path: 'flameGraphSymbolLabel',
+      name: 'Symbol label',
+      description:
+        'Full: the symbol with its import path. Name: the symbol without it. The tooltip always shows the full symbol.',
+      category: ['Hierarchy'],
+      defaultValue: FLAME_GRAPH_SYMBOL_LABEL_DEFAULT,
+      settings: { options: flameGraphSymbolLabelOptions },
+      showIf: (options) => options.seriesType === 'flamegraph',
+    });
+
+    builder.addRadio({
+      path: 'flameGraphTextAlign',
+      name: 'Text align',
+      description:
+        'The part of a long name that a narrow frame shows. Left: the start. Right: the end, without the value and percent.',
+      category: ['Hierarchy'],
+      defaultValue: FLAME_GRAPH_TEXT_ALIGN_DEFAULT,
+      settings: { options: flameGraphTextAlignOptions },
+      showIf: (options) => options.seriesType === 'flamegraph',
     });
 
     // The standard Value options (Show, Limit, Calculation, Fields), with the default calculation of core

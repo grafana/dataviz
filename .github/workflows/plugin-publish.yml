@@ -50,8 +50,8 @@ jobs:
     # hard-fails when its caller pins it to a hash, and the GCP workload
     # identity that uploads to GCS and reaches the catalog API trusts cd.yml
     # only at main or a semver tag (the internal deploy configuration).
-    # ci-cd-workflows/v11.3.0 is commit ef2d5f15ea47259e126ed6ea0b63ee3e4c0a73a5.
-    uses: grafana/plugin-ci-workflows/.github/workflows/cd.yml@ci-cd-workflows/v11.3.0 # zizmor: ignore[unpinned-uses]
+    # ci-cd-workflows/v13.0.2 is commit 856e9fa0f5e7ce8400b1b8ad1e7f64135131bfc1.
+    uses: grafana/plugin-ci-workflows/.github/workflows/cd.yml@ci-cd-workflows/v13.0.2 # zizmor: ignore[unpinned-uses]
     with:
       branch: ${{ inputs.branch }}
       plugin-directory: plugins/packages/@plugins/grafana-echarts/src/modules/relations

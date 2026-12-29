@@ -1,4 +1,4 @@
-import { type DataFrame, type FieldConfigSource, type GrafanaTheme2 } from '@grafana/data';
+import { type DataFrame, type Field, type FieldConfigSource, type GrafanaTheme2 } from '@grafana/data';
 import { clampToAxis, frameToMultivariate, type MultivariateItem } from 'lib/echarts/converters/multivariate';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 
@@ -42,6 +42,8 @@ export interface RadarData {
   indicator: RadarIndicator[];
   data: RadarPolygon[];
   items: MultivariateItem[];
+  /** The field of each indicator, in the same order. The tick labels format with it. */
+  fields: Field[];
 }
 
 /**
@@ -64,9 +66,10 @@ export interface RadarData {
 export function radarToEChartsOption(
   series: DataFrame[],
   theme: GrafanaTheme2,
-  fieldConfig?: FieldConfigSource
+  fieldConfig?: FieldConfigSource,
+  colorByField?: string
 ): RadarData | null {
-  const model = frameToMultivariate(series, theme, fieldConfig);
+  const model = frameToMultivariate(series, theme, fieldConfig, colorByField);
 
   if (!model) {
     return null;
@@ -99,5 +102,5 @@ export function radarToEChartsOption(
     itemStyle: { color: item.color },
   }));
 
-  return { indicator, data, items };
+  return { indicator, data, items, fields: model.axes.map(({ field }) => field) };
 }

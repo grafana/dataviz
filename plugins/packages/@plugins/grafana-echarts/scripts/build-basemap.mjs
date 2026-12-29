@@ -2,7 +2,6 @@
 // Writes the geo basemap as quantized TopoJSON: `src/lib/echarts/geo/data/countries.topo.json`.
 // The source is `src/lib/echarts/geo/data/countries.geojson` (see the README in that directory).
 // Usage: node scripts/build-basemap.mjs
-// The measured sizes of these settings are in issue #340.
 // https://github.com/topojson/topojson-server https://github.com/topojson/topojson-simplify
 // https://github.com/topojson/topojson-client#quantize
 import { readFileSync, writeFileSync } from 'node:fs';

@@ -25,14 +25,14 @@ export interface CursorSync {
   hover: (point: CursorPoint) => void;
   /** Publishes that the pointer left the plot. */
   clear: () => void;
-  /** Gives the last time of another panel to `hover` of the handlers again, if no clear ended it. */
+  /** Gives the last time of another panel to `hover` of the handlers again, if no clear or leave ended it. */
   replay: () => void;
   dispose: () => void;
 }
 
 // Core tags the events of its uPlot panels `uplot`. Its panels ignore these events, because uPlot syncs them.
 // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/EventBusPlugin.tsx
-const UPLOT_TAG = 'uplot';
+export const UPLOT_TAG = 'uplot';
 // `EventBusPlugin` receives a clear through `throttleTime(50)`, before it ignores the `uplot` events. So core drops a clear
 // that comes just after another one. A core panel that had a hover also answers the clear of this panel with a `uplot`
 // clear, which the next core panels get first. It answers once in 100 ms, so a repeat after 60 ms gets to all of them.
@@ -43,6 +43,15 @@ const CLEAR_REPEATS = 3;
 // https://github.com/leeoniya/uPlot/blob/1.6.32/src/uPlot.js
 function plotUnderPointer(): Element | undefined {
   return [...document.getElementsByClassName('u-over')].find((plot) => plot.matches(':hover'));
+}
+
+/**
+ * A clear with a `dataId` ends the hover of a series (see `seriesHover.ts`). The time stays, because the pointer can
+ * still be on the plot.
+ */
+export function isSeriesClear(event: BusEvent): boolean {
+  const payload: unknown = event.payload;
+  return payload != null && typeof payload === 'object' && 'dataId' in payload && payload.dataId != null;
 }
 
 function isUplotPlot(target: EventTarget | null): target is Element {
@@ -73,12 +82,13 @@ export function connectCursorSync(
   // The panel event bus sets `origin` (`ScopedEventBus`). The set also finds the events of the panel on a bus that
   // does not set it.
   const own = new WeakSet<BusEvent>();
-  // The last hover of another panel, until a clear ends it. Only a `uplot` hover has a plot.
+  // The last hover of another panel, until a clear or a leave ends it. Only a `uplot` hover has a plot.
   let source: { origin: BusEvent['origin']; plot: Element | undefined; point: CursorPoint } | null = null;
   // The plot of each core panel that had a hover.
   const plots = new Map<BusEvent['origin'], Element>();
   let corePointer: { plot: Element; panelRelY: number } | undefined;
   let clickedPlot: Element | undefined;
+  let leavePlot: Element | undefined;
   let frame = 0;
   let pending: CursorPoint | null = null;
   let published = false;
@@ -132,6 +142,18 @@ export function connectCursorSync(
     return plot != null && plot === (plots.get(origin) ?? plot);
   };
 
+  const endOnLeave = (plot?: Element) => {
+    leavePlot?.removeEventListener('mouseleave', end);
+    leavePlot = plot;
+    plot?.addEventListener('mouseleave', end);
+  };
+
+  const end = () => {
+    endOnLeave();
+    source = null;
+    handlers.clear();
+  };
+
   // The same rules as for a new hover: the dashboard setting can change, and the pointer can leave the uPlot plot.
   const replay = () => {
     if (source == null) {
@@ -139,8 +161,7 @@ export function connectCursorSync(
     }
     const sync = getSync();
     if (sync === DashboardCursorSync.Off || !isReal(source.plot != null, source.origin)) {
-      source = null;
-      handlers.clear();
+      end();
       return;
     }
     handlers.hover(source.point, sync);
@@ -162,6 +183,10 @@ export function connectCursorSync(
 
   const keepClickedPlot = ({ target }: MouseEvent) => {
     if (isUplotPlot(target)) {
+      // This click can pin the tooltip, and a leave does not end a pinned hover.
+      if (!isLocked(target)) {
+        endOnLeave();
+      }
       clickedPlot = target;
     }
   };
@@ -191,6 +216,11 @@ export function connectCursorSync(
         corePointer = { plot, panelRelY };
       }
       const hovered = uplot ? plotUnderPointer() : undefined;
+      // `EventBusPlugin` can publish a hover from its timer after a later clear, while the core cursor is still locked.
+      // Only a hover in a new move shows that core publishes a clear for the next leave.
+      if (plot || hovered !== leavePlot) {
+        endOnLeave();
+      }
       const followed = corePointer?.plot === hovered ? corePointer : undefined;
       const point = { time, panelRelY: followed?.panelRelY ?? panelRelY };
       source = { origin: event.origin, plot: hovered, point };
@@ -199,14 +229,19 @@ export function connectCursorSync(
   });
 
   // A clear ends only the hover of its panel, because `EventBusPlugin` throttles the clear: the clear of the last panel
-  // can come after the first hover of the next panel. Each clear also ends a `uplot` hover that is no longer real.
+  // can come after the first hover of the next panel. Each clear ends a `uplot` hover only when it is no longer real.
   const clears = eventBus.getStream(DataHoverClearEvent).subscribe((event) => {
     if (isOwn(event) || source == null) {
       return;
     }
-    if (event.origin === source.origin || !isReal(source.plot != null, source.origin)) {
-      source = null;
-      handlers.clear();
+    if (!isReal(source.plot != null, source.origin)) {
+      end();
+    } else if (event.origin === source.origin && !isSeriesClear(event)) {
+      if (source.plot) {
+        endOnLeave(plotUnderPointer());
+      } else {
+        end();
+      }
     }
   });
 
@@ -222,6 +257,7 @@ export function connectCursorSync(
     replay,
     dispose: () => {
       clear();
+      endOnLeave();
       window.removeEventListener('mousemove', followCorePointer, true);
       window.removeEventListener('click', keepClickedPlot, true);
       hovers.unsubscribe();

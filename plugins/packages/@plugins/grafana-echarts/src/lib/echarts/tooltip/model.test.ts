@@ -133,6 +133,14 @@ describe('buildTooltipModel', () => {
     expect(model.rows.map((row) => `${row.label}:${row.value}`)).toEqual(['A:10', 'B:30']);
   });
 
+  it('gives the swatch of an XY chart point its solid stroke color, and other series their fill color', () => {
+    const item = { seriesName: 'A', value: [1, 10], color: 'rgba(255, 0, 0, 0)', borderColor: '#f00' };
+    const color = (seriesType: string) =>
+      buildTooltipModel(asParams({ ...item, seriesType }), resolveValue).rows[0].color;
+    expect(color('scatter')).toBe('#f00');
+    expect(color('pie')).toBe(item.color);
+  });
+
   it('formats the header with the supplied time formatter, overriding axisValueLabel', () => {
     const formatHeader = (item: { value?: unknown }) =>
       Array.isArray(item.value) ? { label: '', value: `t${item.value[0]}` } : undefined;

@@ -1,6 +1,7 @@
 import { getFieldDisplayName, type ValueFormatter } from '@grafana/data';
 import { SortOrder } from '@grafana/schema';
 import { type CallbackDataParams, type TopLevelFormatterParams } from 'echarts/types/dist/shared';
+import { isSymbolSeriesType } from 'lib/echarts/options/cartesian';
 import { formatEChartsValue, unwrapEChartsValue } from 'lib/echarts/style';
 import { getFieldConfigFromField } from 'lib/grafana/fields/fieldConfig';
 import { isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
@@ -55,6 +56,14 @@ type TooltipParam = CallbackDataParams & {
  */
 function tooltipColor(color: CallbackDataParams['color']): string | undefined {
   return typeof color === 'string' ? color : undefined;
+}
+
+/**
+ * The color mark of an item. The fill of an XY chart point has the fill opacity, and its stroke is the solid series
+ * color.
+ */
+export function tooltipItemColor({ seriesType, color, borderColor }: CallbackDataParams): string | undefined {
+  return tooltipColor((isSymbolSeriesType(seriesType) && borderColor) || color);
 }
 
 /**
@@ -293,7 +302,7 @@ export function buildTooltipModel(
 
     return [
       {
-        color: tooltipColor(item.color),
+        color: tooltipItemColor(item),
         label: getLabel(item, header.value),
         rawValue: tooltipNumeric(item.value) ?? null,
         value,

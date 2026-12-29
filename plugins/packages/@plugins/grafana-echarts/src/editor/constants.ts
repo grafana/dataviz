@@ -5,6 +5,8 @@ import {
   type CategoricalOnlySeriesType,
   type EditorMode,
   type FlameGraphDirection,
+  type FlameGraphSymbolLabel,
+  type FlameGraphTextAlign,
   type HeatmapSeriesType,
   type HierarchySeriesType,
   type PerformanceMode,
@@ -119,6 +121,16 @@ export const FLAME_GRAPH_DIRECTION_DEFAULT: FlameGraphDirection = 'rootAtTop';
 export const flameGraphDirectionOptions: Array<SelectableValue<FlameGraphDirection>> = [
   { value: 'rootAtTop', label: 'Root at top' },
   { value: 'rootAtBottom', label: 'Root at bottom' },
+];
+export const FLAME_GRAPH_SYMBOL_LABEL_DEFAULT: FlameGraphSymbolLabel = 'full';
+export const flameGraphSymbolLabelOptions: Array<SelectableValue<FlameGraphSymbolLabel>> = [
+  { value: 'full', label: 'Full' },
+  { value: 'name', label: 'Name' },
+];
+export const FLAME_GRAPH_TEXT_ALIGN_DEFAULT: FlameGraphTextAlign = 'left';
+export const flameGraphTextAlignOptions: Array<SelectableValue<FlameGraphTextAlign>> = [
+  { value: 'left', label: 'Left' },
+  { value: 'right', label: 'Right' },
 ];
 /**
  * Grafana dataplane frame types that carry a heatmap. A frame tagged with one

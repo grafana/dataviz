@@ -1,4 +1,4 @@
-import { PanelPlugin, type SelectFieldConfigSettings } from '@grafana/data';
+import { FieldConfigProperty, PanelPlugin, type SelectFieldConfigSettings } from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 import { GraphThresholdsStyleMode, GraphTransform } from '@grafana/schema';
 import { commonOptionsBuilder, getGraphFieldOptions } from '@grafana/ui';
@@ -42,6 +42,7 @@ import { addCartesianValueLabelOptions } from 'lib/grafana/editor/cartesian/valu
 import { addCartesianXTickLabelOptions } from 'lib/grafana/editor/cartesian/x-tick-labels';
 import { addCartesianBoxplotOptions } from 'lib/grafana/editor/cartesian/boxplot';
 import { addCartesianXTickRotateOptions } from 'lib/grafana/editor/cartesian/x-tick-rotate';
+import { addCartesianXYChartFieldConfig } from 'lib/grafana/editor/cartesian/xy-chart';
 import { describeCommonOptions } from 'lib/grafana/editor/common/describe-common-options';
 import { addEditorModeOption } from 'lib/grafana/editor/common/editor-mode';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
@@ -71,9 +72,11 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
   // Standard field config options (Color scheme, Unit, Decimals, Min, Max,
   // Display name, No value, Thresholds, Value mappings, Data links). Grafana
   // includes the full set by default and applies them to every field in
-  // `data.series` before the panel renders; here we only customize Color.
+  // `data.series` before the panel renders; here we customize Color, and data links have the One click switch, as
+  // core Time series and XY chart.
+  // https://grafana.com/docs/grafana/latest/panels-visualizations/configure-data-links/
   .useFieldConfig({
-    standardOptions: STANDARD_FIELD_OPTIONS,
+    standardOptions: { ...STANDARD_FIELD_OPTIONS, [FieldConfigProperty.Links]: { settings: { showOneClick: true } } },
     // Per-field series type override. Combined with Grafana field overrides
     // (by name, regex, type, or query), this lets a single panel mix cartesian
     // types, e.g. drawing one field as `bar` and another as `line`. Unset
@@ -192,6 +195,9 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
 
       // Core Time series Gradient mode, and Point size and Show points per field (overrides only).
       addCartesianSeriesStyleFieldConfig(builder);
+
+      // Core XY chart Show, Point shape and Point stroke width of a scatter on a number x axis.
+      addCartesianXYChartFieldConfig(builder);
 
       // Register the standard `custom.hideFrom` field config ("Hide in area"
       // switches). Required so the legend visibility toggle's `byName` override

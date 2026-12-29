@@ -68,7 +68,7 @@ interface SeriesData {
 }
 interface DrawnElement {
   shape: { x: number; y: number; width: number };
-  style: { fill: string };
+  style: { fill: string; x?: number; align?: string };
   isGroup?: boolean;
   incremental?: number;
   childAt: (index: number) => DrawnElement;
@@ -81,12 +81,17 @@ const drawnRects = (chart: EChartsType) => {
   const data = internals.getModel().getSeriesByIndex(0).getData();
   return Array.from({ length: data.count() }, (_, index) => {
     const drawn = data.getItemGraphicEl(index);
-    return { name: data.getName(index), rect: drawn.isGroup ? drawn.childAt(0) : drawn };
+    const [rect, label] = drawn.isGroup ? [drawn.childAt(0), drawn.childAt(1)] : [drawn];
+    return { name: data.getName(index), rect, label };
   });
 };
 const drawnFrames = (chart: EChartsType) =>
   drawnRects(chart).map(({ name, rect: { shape } }) => ({ name, x: shape.x, y: shape.y, width: shape.width }));
 const frameOf = (chart: EChartsType, name: string) => drawnFrames(chart).find((frame) => frame.name === name)!;
+const labelOf = (chart: EChartsType, name: string) => {
+  const { x, align } = drawnRects(chart).find((frame) => frame.name === name)!.label!.style;
+  return [x, align];
+};
 
 const click = async (chart: EChartsType, name: string) => {
   const { x, y, width } = frameOf(chart, name);
@@ -165,6 +170,46 @@ describe('flame graph', () => {
     expect(resetButton()).toBeNull();
   });
 
+  it('writes the end of a cut name, the name after a zoom, and the full symbol after a change of the option', async () => {
+    const symbol = 'github.com/grafana/app/render.(*Panel).Draw';
+    const frame = frameWith([0, 1, 1], [1000, 150, 850], ['total', symbol, 'io']);
+    const options: Partial<PanelOptions> = { flameGraphSymbolLabel: 'name', flameGraphTextAlign: 'right' };
+    const { chart, paintedLabels, refresh } = await renderPanel(frame, options);
+    expect(await paintedLabels()).toEqual(['el).Draw', 'io', 'total']);
+    expect(labelOf(chart, symbol)).toEqual([55.5, 'right']);
+    await dispatch(chart, 'mousemove', 30, 32);
+    expect(tooltipText()).toContain(symbol);
+
+    await click(chart, symbol);
+    expect(await paintedLabels()).toEqual(['render.(*Panel).Draw', 'total']);
+    expect(labelOf(chart, symbol)).toEqual([4.5, undefined]);
+
+    await refresh(frame, { ...options, flameGraphSymbolLabel: 'full' });
+    expect(await paintedLabels()).toEqual([symbol, 'total']);
+  });
+
+  it.each([
+    ['toString', 53],
+    ['__proto__', 66],
+  ])('writes all of %s as the end of a cut name, also when the text cache of ECharts is full', async (end, width) => {
+    const method = frameWith([0, 1, 1], [400, width, 400 - width], ['total', `java/lang/Object.${end}`, 'io']);
+    // More names than the 500 texts that the cache holds.
+    const rows = [...Array(540).keys()];
+    const levels = rows.map((row) => row % 30);
+    const names = rows.map((row) => `main.functionWithALongName${row}`);
+    const { paintedLabels, refresh } = await renderPanel();
+    for (let draw = 0; draw < 2; draw++) {
+      await refresh(frameWith(levels, Array(540).fill(1), names));
+      await refresh(method, { flameGraphTextAlign: 'right' });
+      expect(await paintedLabels()).toContain(end);
+    }
+  });
+
+  it('draws the labels without the letter spacing of the page, because ECharts measures them without it', async () => {
+    const { chart } = await renderPanel();
+    expect(chart.getDom().style.letterSpacing).toBe('normal');
+  });
+
   it('shows the value, the self value and the shares, with the unit of the value field', async () => {
     const { chart } = await renderPanel();
     await dispatch(chart, 'mousemove', 5, 32);
@@ -191,6 +236,16 @@ describe('flame graph', () => {
 
     await refresh(profile());
     expect([chart.getHeight(), box.style.overflow]).toEqual([parseInt(box.style.height, 10), '']);
+  });
+
+  it('is only as high as its suggestion card and does not scroll, so the wheel scrolls the list of cards', async () => {
+    const card = getComponent([chain(60)], 'flamegraph', { isPreview: true }, {}, {}, 'hierarchy');
+    const { chart } = getChart(render(card).container);
+    await waitForFinished(chart!);
+
+    const box = chart!.getDom().parentElement!;
+    expect([chart!.getHeight(), box.style.overflow]).toEqual([parseInt(box.style.height, 10), '']);
+    expect(drawnFrames(chart!).map(({ y }) => y)).toEqual(Array.from({ length: 12 }, (_, row) => row * 22));
   });
 
   it('makes the plot narrower by a classic scrollbar, so the scrollbar covers no frame', async () => {

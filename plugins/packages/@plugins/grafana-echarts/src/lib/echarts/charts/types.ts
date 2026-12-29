@@ -1,4 +1,5 @@
 import {
+  type AbsoluteTimeRange,
   type DataFrame,
   type FieldConfigSource,
   type GrafanaTheme2,
@@ -42,7 +43,7 @@ import {
 // renders on) is declared in ECharts' shared types but not re-exported from the
 // `echarts` barrel, so it is imported from there directly (as `ECBasicOption` and
 // `TooltipOption` are elsewhere in this codebase).
-import { type SingleAxisOption, type TooltipOption } from 'echarts/types/dist/shared';
+import { type CallbackDataParams, type SingleAxisOption, type TooltipOption } from 'echarts/types/dist/shared';
 import { type LineSeriesOption } from 'echarts/types/src/chart/line/LineSeries';
 import {
   type CartesianSingleValueSeriesType,
@@ -52,9 +53,12 @@ import {
   type MultiValueSeriesType,
   type SeriesType,
 } from 'editor/types';
+import { type BrushSelection } from 'lib/echarts/timeBrush';
 import {
+  type PointerTooltip,
   type SyncedTooltip,
   type TooltipFieldResolver,
+  type TooltipModel,
   type TooltipSink,
   type TooltipValueFormatterResolver,
 } from 'lib/echarts/tooltip/types';
@@ -70,6 +74,11 @@ import { type PanelOptions } from 'types';
 /** Shared chart render context passed to chart modules. */
 export interface ChartContext<T = SeriesType, C = EChartsFieldConfig, V = EChartsValueType> {
   frames: Array<FieldTypedDataFrame<V, C>>;
+  /**
+   * The frames before `stripHiddenValueFields` removes the fields that are hidden from the chart. The tooltip of a
+   * point on a number x axis can show such a field. The field objects are the same as in `frames`.
+   */
+  sourceFrames?: DataFrame[];
   theme: GrafanaTheme2;
   timeZone: TimeZone;
   timeRange: TimeRange;
@@ -158,6 +167,11 @@ export interface BaseOptionParts {
   plotWidth?: number;
   /** Height in pixels that Grafana allocated to the ECharts plot. */
   plotHeight?: number;
+  /**
+   * The width in pixels of the grid that the chart drew last, without its axes. ECharts calculates it in its
+   * layout, so the first build has none. Only for a family with `ChartModule.rebuildOnResize` and a grid.
+   */
+  gridWidth?: number;
   /**
    * The first pixel of the chart that the plot shows. A chart that is higher than three panels draws only a window
    * of three panels around the rows in view (see `ChartModule.getViewport`). 0 for each other chart.
@@ -358,12 +372,15 @@ export interface ChartNotice {
  * entry when the series focus already reaches the other marks.
  * https://echarts.apache.org/en/api.html#action.highlight
  */
-export interface LegendHighlightTarget {
-  /** `'node'` / `'edge'` for graph-like series; omit for single-table series. */
-  dataType?: 'node' | 'edge';
-  /** Rows within that table. Batched, since ECharts accepts an array. */
-  dataIndex: number[];
-}
+export type LegendHighlightTarget =
+  | {
+      /** `'node'` / `'edge'` for graph-like series; omit for single-table series. */
+      dataType?: 'node' | 'edge';
+      /** Rows within that table. Batched, since ECharts accepts an array. */
+      dataIndex: number[];
+    }
+  /** All marks of the series, for a chart with one series for each legend row. */
+  | { seriesName: string };
 
 /**
  * How the panel's own zoom buttons reach a family's view — see `ChartZoomControls`.
@@ -437,6 +454,8 @@ export interface ChartModule {
   /** Return a known data problem before the chart mounts, or nothing when the chart can render. */
   getDataIssue?(ctx: ChartContext): ChartDataIssue | undefined;
 
+  getOutsideDataRange?(ctx: ChartContext): AbsoluteTimeRange | undefined;
+
   /**
    * The data links of each data item of the first series, by `dataIndex`. A click on an item opens its link, or
    * a menu when it has more than one (`useDataLinkClicks`). The gauge family sets it: its panel has no tooltip,
@@ -459,6 +478,7 @@ export interface ChartModule {
 
   /**
    * True when `buildOption` calculates its layout in pixels from the plot size. A panel resize then builds the option again.
+   * A chart with a grid also builds the option again when a draw changes the grid width (`BaseOptionParts.gridWidth`).
    * A function decides for each render, like `singleTooltipOnly`.
    */
   rebuildOnResize?: boolean | ((ctx: ChartContext) => boolean);
@@ -494,7 +514,8 @@ export interface ChartModule {
   /**
    * Chart items to emphasise while the legend row labelled `label` is hovered —
    * see {@link LegendHighlightTarget}. Optional; families that omit it get no
-   * legend hover emphasis, which is the existing behaviour everywhere else.
+   * legend hover emphasis. Relations, multivariate and cartesian implement it.
+   * A cartesian mark publishes its series only when this gives a target (`useSeriesHover`).
    */
   getLegendHighlightTargets?(ctx: ChartContext, label: string): LegendHighlightTarget[];
 
@@ -558,6 +579,13 @@ export interface ChartModule {
   getTooltipFieldResolver?(ctx: ChartContext): TooltipFieldResolver;
 
   /**
+   * The full tooltip of one hovered item, or nothing when the item has the tooltip of `buildTooltipModel`. The
+   * cartesian family gives the tooltip of a point on a number x axis, as core XY chart.
+   * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/XYChartTooltip.tsx
+   */
+  getTooltipItemModel?(ctx: ChartContext): ((item: CallbackDataParams) => TooltipModel | undefined) | undefined;
+
+  /**
    * Labels for the dimensions a multi-value series packs into one item, so the
    * tooltip lists them all instead of just the last. Only families that draw
    * several values per x (candlestick, boxplot) implement this; see
@@ -586,6 +614,8 @@ export interface ChartModule {
    * with a time axis shows only the crosshair.
    */
   getSyncedTooltip?(ctx: ChartContext): SyncedTooltip | undefined;
+
+  getPointerTooltip?(ctx: ChartContext): PointerTooltip | undefined;
 
   /**
    * The family has no meaningful "All" tooltip, so a persisted
@@ -617,6 +647,7 @@ export interface ChartModule {
    * never resolves to a time range.
    */
   disableTimeBrush?: boolean;
+  getBrushSelection?(ctx: ChartContext): BrushSelection;
   /**
    * The legend lists states, not series, so a click must not hide anything. The
    * panel renders `VizLegend` as `readonly`, as core's state timeline does.
