@@ -1,5 +1,6 @@
 import { type LinesSeriesOption, type ScatterSeriesOption } from 'echarts';
 import { type GeoRoute, type RoutePoint } from 'lib/grafana/geo/route';
+import { buildTextLabel } from './label';
 import { projectLonLat, unprojectLonLat } from './projection';
 
 /**
@@ -29,7 +30,6 @@ export function buildRouteTextSeries(route: GeoRoute, z: number): ScatterSeriesO
   if (!text || points.length < 2) {
     return [];
   }
-  const { fontSize, fontFamily, textAlign, textBaseline, offsetX, offsetY } = text.style;
   return [
     {
       type: 'scatter',
@@ -37,17 +37,7 @@ export function buildRouteTextSeries(route: GeoRoute, z: number): ScatterSeriesO
       silent: true,
       z,
       symbolSize: 0,
-      label: {
-        show: true,
-        formatter: '{b}',
-        position: [offsetX, offsetY],
-        align: textAlign,
-        verticalAlign: textBaseline,
-        fontSize,
-        fontFamily,
-        fontWeight: 'normal',
-        color: text.color,
-      },
+      label: { ...buildTextLabel(text.style), color: text.color },
       data: [{ name: text.label, value: getMidpoint(points) }],
     },
   ];

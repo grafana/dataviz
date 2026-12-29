@@ -18,6 +18,7 @@ import { type CoreMapView } from 'lib/grafana/geo/view';
 import { BASEMAP_NAME } from './basemap';
 import { buildGeoJsonSeries } from './geojson';
 import { buildHeatmapHoverSeries, buildHeatmapLayer } from './heatmap';
+import { buildTextLabel } from './label';
 import { buildRouteSeries, buildRouteTextSeries } from './route';
 import { WORLD_BOUNDING_COORDS, webMercator } from './projection';
 import { getMarkerSymbol } from './symbols';
@@ -123,7 +124,6 @@ function buildMarkerSeries(layer: GeoMarkers, textZ: number, tooltip: GeoTooltip
   const series: ScatterSeriesOption[] = [];
 
   if (style.text) {
-    const { fontSize, fontFamily, textAlign, textBaseline, offsetX, offsetY } = style.text;
     const withText = markers.filter((m) => m.text);
     series.push({
       ...markerSeries,
@@ -131,16 +131,7 @@ function buildMarkerSeries(layer: GeoMarkers, textZ: number, tooltip: GeoTooltip
       z: textZ,
       symbolSize: 0,
       // OpenLayers `Text` at the marker position and the px offset. Core hides the text that overlaps (`declutter`).
-      label: {
-        show: true,
-        formatter: '{b}',
-        position: [offsetX, offsetY],
-        align: textAlign,
-        verticalAlign: textBaseline,
-        fontSize,
-        fontFamily,
-        fontWeight: 'normal',
-      },
+      label: buildTextLabel(style.text),
       labelLayout: { hideOverlap: true },
       data: withText.map((m) => ({ name: m.text, value: m.lonLat, label: { color: m.color } })),
     });
