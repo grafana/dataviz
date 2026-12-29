@@ -258,18 +258,21 @@ describe('cartesian exemplar tooltip', () => {
     }
   );
 
-  it('pins the exemplar and not the point of the line, and pins the next exemplar on a click', async () => {
-    const chart = await renderPanel();
-    const [x, y] = await hoverFirst(chart);
-    await clickAt(chart, x, y);
-    await dispatch(chart, 'mousemove', x + 60, y + 60);
-    expect(tooltipEl()?.querySelector('[aria-label="Close"]')).not.toBeNull();
-    expect(tooltipText()).toContain('traceIDa1');
+  it.each([TooltipDisplayMode.Single, TooltipDisplayMode.Multi])(
+    'pins the exemplar and not the point of the line, and pins the next exemplar on a click, in the %s mode',
+    async (mode) => {
+      const chart = await renderPanel({ mode });
+      const [x, y] = await hoverFirst(chart);
+      await clickAt(chart, x, y);
+      await dispatch(chart, 'mousemove', x + 60, y + 60);
+      expect(tooltipEl()?.querySelector('[aria-label="Close"]')).not.toBeNull();
+      expect(tooltipText()).toContain('traceIDa1');
 
-    const next = diamonds(chart)[1];
-    await dispatch(chart, 'mousemove', next.x, next.y);
-    await clickAt(chart, next.x, next.y);
-    expect(tooltipEl()?.querySelector('[aria-label="Close"]')).not.toBeNull();
-    expect(tooltipText()).toContain('traceIDb2');
-  });
+      const next = diamonds(chart)[1];
+      await dispatch(chart, 'mousemove', next.x, next.y);
+      await clickAt(chart, next.x, next.y);
+      expect(tooltipEl()?.querySelector('[aria-label="Close"]')).not.toBeNull();
+      expect(tooltipText()).toContain('traceIDb2');
+    }
+  );
 });

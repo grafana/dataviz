@@ -289,6 +289,7 @@ byValue + bySeries).
   A number x-axis and a category x-axis draw none. Differences from core:
   - The center of the diamond is at the value. In core, the top of the diamond is at the value.
   - Core reads each annotation frame with the fields `Time` and `Value`. This panel reads the frames named `exemplar`.
+  - Series with no labels show the exemplars. In core, they show none.
   - The markers are on the canvas, so the keyboard does not reach them. In core, a marker has a tab stop.
   - On a touch screen, ECharts takes the nearest mark in 22 px of the pointer, so a marker has a larger hover area.
 
