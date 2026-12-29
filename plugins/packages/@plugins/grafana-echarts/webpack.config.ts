@@ -268,6 +268,9 @@ const pluginConfig = async (env: Env): Promise<Configuration> => {
   // chunks that Grafana never loads, leaving the panel factory waiting forever.
   base.optimization = {
     ...base.optimization,
+    // Nested panel entries share async chunks. Keep exports used by any entry when another runtime loads first.
+    // https://webpack.js.org/configuration/optimization/#optimizationusedexports
+    usedExports: 'global',
     splitChunks: {
       chunks: 'async',
       cacheGroups: {
