@@ -387,11 +387,11 @@ describe('heatmap Y axis placement, width and label', () => {
 
   // The unit makes the bucket labels longer than the axis width, so each label is cut and fills the width.
   it.each([
-    [AxisPlacement.Left, undefined],
-    [AxisPlacement.Left, 'Requests'],
-    [AxisPlacement.Right, undefined],
-    [AxisPlacement.Right, 'Requests'],
-  ])('keeps an overlay axis clear of a bucket axis, both on the %s, with the label %s', async (side, axisLabel) => {
+    [AxisPlacement.Left, undefined, 'line'],
+    [AxisPlacement.Left, 'Requests', 'bar'],
+    [AxisPlacement.Right, undefined, 'scatter'],
+    [AxisPlacement.Right, 'Requests', 'effectScatter'],
+  ])('separates %s axes with label %s and %s overlay', async (side, axisLabel, seriesType) => {
     const overlay = toDataFrame({
       fields: [
         leRowsFrame.fields[0],
@@ -399,7 +399,7 @@ describe('heatmap Y axis placement, width and label', () => {
           name: 'cpu',
           type: FieldType.number,
           values: [10, 55, 30],
-          config: { unit: 'percent', custom: { seriesType: 'line', axisPlacement: side } },
+          config: { unit: 'percent', custom: { seriesType, axisPlacement: side } },
         },
       ],
     });

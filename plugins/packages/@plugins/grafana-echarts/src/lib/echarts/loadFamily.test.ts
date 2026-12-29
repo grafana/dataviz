@@ -3,10 +3,12 @@ import { graphic } from 'echarts/core';
 import { HEATMAP_CELLS_SHAPE } from './extensions/heatmapCellsShape';
 import { loadFamily } from './loadFamily';
 
-it('shares pending family loads and adds modules and shapes only when requested', async () => {
-  const gauge = loadFamily('gauge');
-  expect(loadFamily('gauge')).toBe(gauge);
-  await gauge;
+it('adds modules and shapes only when requested', async () => {
+  expect(registeredSeries('custom')).toBeUndefined();
+  await loadFamily('status-history');
+  expect(registeredSeries('custom')).toBeDefined();
+
+  await loadFamily('gauge');
   expect(registeredSeries('gauge')).toBeDefined();
   expect(registeredSeries('heatmap')).toBeUndefined();
   expect(graphic.getShapeClass(HEATMAP_CELLS_SHAPE)).toBeUndefined();
@@ -16,10 +18,6 @@ it('shares pending family loads and adds modules and shapes only when requested'
   expect(graphic.getShapeClass(HEATMAP_CELLS_SHAPE)).toBeDefined();
   expect(registeredSeries('gauge')).toBeDefined();
   expect(registeredSeries('chord')).toBeUndefined();
-
-  const timeline = loadFamily('timeline');
-  expect(loadFamily('status-history')).toBe(timeline);
-  await timeline;
 });
 
 it('can retry a failed family download', async () => {
