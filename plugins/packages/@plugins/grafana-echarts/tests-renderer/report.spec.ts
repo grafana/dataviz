@@ -55,10 +55,7 @@ test('toReport follows a legend hide and a legend color', async ({ page }) => {
   await draw(page, fixtureSpec('report'), { onRefresh: false, size: SIZE });
   const app = page.frameLocator('#app');
   // A click with Ctrl or Cmd hides one item.
-  await app
-    .getByRole('button', { name: 'All series selected' })
-    .first()
-    .click({ modifiers: ['ControlOrMeta'] });
+  await app.getByRole('button', { name: 'plain', exact: true, pressed: true }).click({ modifiers: ['ControlOrMeta'] });
   await settle(page);
   await app
     .getByRole('button', { name: /^Edit color for / })

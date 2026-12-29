@@ -5,7 +5,7 @@
   "graphTooltip": 0,
   "links": [],
   "liveNow": false,
-  "description": "Proof for derived nodes (docs/relations-derived-nodes.md): a node no frame declares, inferred from an edge's source/target, is still an ordinary field-config target. Every panel here is fed by ONE edges-only query — there is no nodes frame anywhere, and the bar chart in the top row shows exactly that. converters/deriveNodes.ts declares the missing nodes as fields above the panel, before applyFieldOverrides, which is what lets the byName overrides on the second panel land. REQUIRES the panel-registered transformations API (grafana/grafana#129992) with grafana.panelPluginTransformations on. Without it the graphs still draw, identically, and every per-node override on this dashboard is silently inert — which is the before/after, not a broken dashboard.",
+  "description": "Proof for derived nodes (docs/relations-derived-nodes.md): a node no frame declares, inferred from an edge's source/target, is still an ordinary field-config target. Every panel here is fed by ONE edges-only query — there is no nodes frame anywhere, and the bar chart in the top row shows exactly that. converters/deriveNodes.ts declares the missing nodes as fields above the panel, before applyFieldOverrides, which is what lets the byName overrides on the second panel land. REQUIRES the panel-registered transformations API (grafana/grafana#129992) with grafana.panelPluginTransformations on. Without it the graphs still draw, identically, and every per-node override on this dashboard is silently inert, except Hide in area and Filterable, which the panel reads by name — which is the before/after, not a broken dashboard.",
   "refresh": "",
   "schemaVersion": 39,
   "tags": ["echarts", "relations", "node-graph", "data-plane", "graph-wide", "derived-nodes"],
@@ -300,6 +300,65 @@
           "datasource": { "type": "grafana-testdata-datasource" },
           "scenarioId": "csv_content",
           "csvContent": "gateway,api,db,cache,auth\n1,1,1,1,1"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "grafana-relations-panel",
+      "title": "Filters on the services only — one name override",
+      "description": "Filterable is on for the panel. One override with the regular expression `/^(SPAN_KIND|STATUS_CODE)_/` sets Filterable to off. It matches the span kind nodes, the status nodes, and the edges between them.\n\nClick a node to keep its tooltip open. Only the `checkout` and `payment` nodes offer filters. Without the override, the span kind nodes also offer filters, because the edges from the services are filterable. The result is the same with and without the panel-registered transformations API.",
+      "datasource": {
+        "type": "grafana-testdata-datasource"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 36
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "filterable": true
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^(SPAN_KIND|STATUS_CODE)_/"
+            },
+            "properties": [
+              {
+                "id": "filterable",
+                "value": false
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "seriesType": "sankey"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-testdata-datasource"
+          },
+          "scenarioId": "csv_content",
+          "csvContent": "checkout-->SPAN_KIND_SERVER,checkout-->SPAN_KIND_CLIENT,payment-->SPAN_KIND_SERVER,SPAN_KIND_SERVER-->STATUS_CODE_OK,SPAN_KIND_SERVER-->STATUS_CODE_ERROR,SPAN_KIND_CLIENT-->STATUS_CODE_OK\n60,25,40,85,15,25"
         }
       ]
     }

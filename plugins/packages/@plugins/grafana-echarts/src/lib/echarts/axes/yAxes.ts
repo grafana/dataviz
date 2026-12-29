@@ -167,17 +167,22 @@ export function buildCartesianYAxes(params: {
   zlevel?: number;
   /**
    * Side that `Auto`-placed unit groups resolve to. Defaults to the core Grafana
-   * rule (first unit left, the rest right). The heatmap overlay passes `right`
-   * so its axes don't collide with the bucket axis pinned to the left.
+   * rule (first unit left, the rest right). The heatmap overlay passes the side
+   * across from the bucket axis, so its axes don't collide with it.
    */
   autoSide?: Side;
   /**
    * Axes already occupying each side before these are laid out, so offsets and
-   * grid spacing account for them. The heatmap passes `initialLeftCount: 1` for
-   * its bucket axis, pushing any overlay left axis outboard of it.
+   * grid spacing account for them. The heatmap passes 1 for the side of its
+   * bucket axis, pushing any overlay axis on that side outboard of it.
    */
   initialLeftCount?: number;
   initialRightCount?: number;
+  /**
+   * Space (px) that an initial axis takes. The next axis on its side starts after it.
+   * Defaults to one `AXIS_OFFSET_STEP`. The heatmap passes the size of its bucket axis.
+   */
+  initialAxisSize?: number;
   /** Fields drawn as bars. Their axis includes zero unless a min or max is set, as core Bar chart. */
   barFields?: Set<Field>;
   /**
@@ -208,6 +213,7 @@ export function buildCartesianYAxes(params: {
     autoSide,
     initialLeftCount = 0,
     initialRightCount = 0,
+    initialAxisSize = AXIS_OFFSET_STEP,
     barFields,
     percentFields,
     symlog,
@@ -244,10 +250,10 @@ export function buildCartesianYAxes(params: {
     let offset = 0;
     if (!hidden) {
       if (side === 'left') {
-        offset = leftAxisCount * AXIS_OFFSET_STEP;
+        offset = initialLeftCount * initialAxisSize + (leftAxisCount - initialLeftCount) * AXIS_OFFSET_STEP;
         leftAxisCount++;
       } else {
-        offset = rightAxisCount * AXIS_OFFSET_STEP;
+        offset = initialRightCount * initialAxisSize + (rightAxisCount - initialRightCount) * AXIS_OFFSET_STEP;
         rightAxisCount++;
       }
     }

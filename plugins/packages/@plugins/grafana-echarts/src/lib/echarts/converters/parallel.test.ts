@@ -52,6 +52,17 @@ describe('parallelToEChartsOption', () => {
       ]);
     });
 
+    it('reverses one axis from the Reverse option of its field only', () => {
+      const frame = tableFrame();
+      frame.fields[2].config = { custom: { axisReverse: true } };
+
+      expect(parallelToEChartsOption([frame], theme)!.axes).toStrictEqual([
+        { name: 'Budget' },
+        { name: 'Actual', inverse: true },
+        { name: 'Forecast' },
+      ]);
+    });
+
     it('draws a value outside Min or Max at the nearest bound of its axis', () => {
       const frame = tableFrame();
       frame.fields[1].config = { min: 20 };

@@ -9,6 +9,11 @@ import {
 import { HeatmapCellLayout } from '@grafana/schema';
 import { heatmapFrameTypes } from 'editor/constants';
 import { type EChartsFieldConfig } from 'editor/types';
+import {
+  getDenseColumnReader,
+  getRowsColumnReaders,
+  type HeatmapColumnReaders,
+} from 'lib/echarts/converters/heatmapColumn';
 import { formatBucketBound } from 'lib/echarts/format';
 import { frameXIsTime } from 'lib/grafana/heatmap/xField';
 import { type FieldTypedDataFrame, type NumericFrame } from 'lib/grafana/types';
@@ -114,6 +119,7 @@ export interface BinnedHeatmapData {
   xHeaderAtEnd?: boolean;
   /** The labels of the ordinal rows. Unset when the Y axis is numeric. From the first contributing frame. */
   rowLabels?: HeatmapRowLabels;
+  columns?: HeatmapColumnReaders;
 }
 
 /**
@@ -175,6 +181,7 @@ interface FrameHeatmap {
   ordinalRows: boolean;
   /** The frame's value field, used to derive the cell value display (unit, decimals). */
   valueField?: Field<number>;
+  columns?: HeatmapColumnReaders;
 }
 
 const EMPTY_FRAME_HEATMAP: FrameHeatmap = { cells: [], buckets: [], labelPlacement: 'bound', ordinalRows: false };
@@ -376,6 +383,7 @@ function rowsToCells(
     // The default names are the names of core (`rowsToCellsHeatmap`).
     valueName: valueName || (rowsScale.type === 'auto' ? 'Value' : 'count'),
     xInterval: xField.config.interval,
+    columns: getRowsColumnReaders(rows.map(({ field }) => field)),
   };
 }
 
@@ -561,6 +569,8 @@ function cellsToCells(
   }
 
   const buckets = Array.from(bucketByKey.values());
+  const columnXs = (xMin ?? xMax ?? xCenter)?.values;
+  const columnYs = (yEdgeField ?? (yMin ? undefined : yCenter))?.values;
   let yScale: BinnedHeatmapYScale | undefined;
   if (denseY) {
     yScale = yLog ? { type: 'log', log: yLog } : { type: 'linear' };
@@ -580,6 +590,10 @@ function cellsToCells(
     valueName: getFieldDisplayName(valueField, frame),
     xInterval: (xMax ?? xMin ?? xCenter)?.config.interval,
     xHeaderAtEnd: true,
+    ...(columnXs &&
+      columnYs && {
+        columns: new Map([[valueField, getDenseColumnReader(columnXs, columnYs, valueField.values)]]),
+      }),
   };
 }
 
@@ -676,6 +690,7 @@ export function frameToBinnedHeatmap(
   const sparseLog = sparseLogScale(frames, rowsScale);
   const denseFits = denseLogFits(frames);
   const cells: BinnedHeatmapCell[] = [];
+  const columns: HeatmapColumnReaders = new Map();
   const bucketByKey = new Map<string, BinnedHeatmapBucket>();
   // X axis is time only when every frame that actually contributes cells uses a
   // time X field; a single numeric-X frame drops the whole layer to a value axis.
@@ -751,6 +766,7 @@ export function frameToBinnedHeatmap(
       ({ valueName, xInterval, xHeaderAtEnd, rowLabels } = frameHeatmap);
     }
     valueField ??= frameHeatmap.valueField;
+    frameHeatmap.columns?.forEach((reader, field) => columns.set(field, reader));
     xIsTime = xIsTime && frameXIsTime(frame);
     labelPlacements.add(frameHeatmap.labelPlacement);
     ordinalRows = ordinalRows && frameHeatmap.ordinalRows;
@@ -821,5 +837,6 @@ export function frameToBinnedHeatmap(
     xInterval,
     xHeaderAtEnd,
     rowLabels,
+    columns,
   };
 }

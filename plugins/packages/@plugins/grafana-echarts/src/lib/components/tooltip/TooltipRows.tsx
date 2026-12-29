@@ -4,10 +4,12 @@ import {
   VizTooltipContent,
   type VizTooltipItem,
 } from '@grafana/ui';
-import { type TooltipRow } from 'lib/echarts/tooltip/types';
+import { type TooltipModel, type TooltipRow } from 'lib/echarts/tooltip/types';
 import React from 'react';
+import { TooltipColorScale } from './TooltipColorScale';
+import { TooltipHistogram } from './TooltipHistogram';
 
-interface Props {
+interface Props extends Pick<TooltipModel, 'histogram' | 'colorScale'> {
   rows: TooltipRow[];
   activeSeriesIndex: number | null;
   isPinned: boolean;
@@ -34,8 +36,11 @@ function rowToItem(row: TooltipRow, activeSeriesIndex: number | null): VizToolti
   };
 }
 
-const TooltipRowsComponent: React.FC<Props> = ({ rows, activeSeriesIndex, ...content }) => (
-  <VizTooltipContent items={rows.map((row) => rowToItem(row, activeSeriesIndex))} {...content} />
+const TooltipRowsComponent: React.FC<Props> = ({ rows, activeSeriesIndex, histogram, colorScale, ...content }) => (
+  <VizTooltipContent items={rows.map((row) => rowToItem(row, activeSeriesIndex))} {...content}>
+    {histogram && <TooltipHistogram {...histogram} />}
+    {colorScale && <TooltipColorScale {...colorScale} />}
+  </VizTooltipContent>
 );
 
 export const TooltipRows = React.memo(TooltipRowsComponent);

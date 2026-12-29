@@ -70,6 +70,59 @@ describe('getRadarComponent', () => {
     expect(getRadarComponent(indicator, 'polygon', 8, theme).splitNumber).toBe(8);
   });
 
+  describe('tick labels', () => {
+    const formatters = [
+      (value: unknown) => ({ text: `${value}`, suffix: ' km/h' }),
+      (value: unknown) => ({ text: `${value}`, suffix: ' W' }),
+    ];
+
+    it('adds the maximum of each axis to its name, with the formatter of that axis', () => {
+      const radar = getRadarComponent(
+        indicator,
+        'polygon',
+        undefined,
+        theme,
+        undefined,
+        undefined,
+        undefined,
+        formatters
+      );
+      expect(radar.indicator).toEqual([
+        { name: 'Speed\n80 km/h', max: 80 },
+        { name: 'Power\n90 W', max: 90 },
+      ]);
+    });
+
+    it('keeps the name of an axis that has no maximum', () => {
+      const radar = getRadarComponent(
+        [{ name: 'Speed' }],
+        'polygon',
+        undefined,
+        theme,
+        undefined,
+        undefined,
+        undefined,
+        formatters
+      );
+      expect(radar.indicator).toEqual([{ name: 'Speed' }]);
+    });
+
+    // The radius makes room for the names, and thus for the value line.
+    it('shrinks the web for a value that is wider than its axis name', () => {
+      const wide = [() => ({ text: 'a value much wider than the name of the axis' }), ...formatters];
+      const axes: RadarIndicator[] = [
+        { name: 'Up', max: 1 },
+        { name: 'Left', max: 1 },
+        { name: 'Right', max: 1 },
+      ];
+      const radius = (tick?: typeof wide) =>
+        getRadarComponent(axes, 'polygon', undefined, theme, undefined, 300, 300, tick).radius;
+      // Axis 2 is on the left side, where a wide name needs room.
+      expect(radius([formatters[0], wide[0], formatters[1]])).toBeLessThan(112);
+      expect(radius()).toBe('75%');
+    });
+  });
+
   // ECharts' own 50% is a quarter of the panel's smaller dimension, which left
   // the web small in the middle of an otherwise empty canvas.
   it('grows the web well past the ECharts default', () => {

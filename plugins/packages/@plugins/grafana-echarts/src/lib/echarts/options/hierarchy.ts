@@ -15,6 +15,7 @@ import { type HierarchyData, type HierarchyNode } from 'lib/echarts/converters/h
 import { formatPieShare } from 'lib/echarts/converters/pie';
 import { createBaseOptions } from 'lib/echarts/options/base';
 import { resolveContrastLabelColor } from 'lib/echarts/options/labels';
+import { fitSunburstLabels } from 'lib/echarts/options/sunburstLabels';
 import { formatEChartsValue, getPaletteColorByIndex } from 'lib/echarts/style';
 import { buildHierarchyTooltipModel } from 'lib/echarts/tooltip/hierarchy';
 import { seriesTooltip } from 'lib/echarts/tooltip/option';
@@ -175,6 +176,8 @@ export function hierarchyTooltip(data: HierarchyData, ctx: HierarchySeriesContex
  */
 const HIERARCHY_LABEL_LINE_HEIGHT = 15;
 
+const SUNBURST_RADIUS_RATIO = 0.95;
+
 /**
  * The label of a node for the Labels option (Name, Value, Percent), with the parts in the order of the
  * pie labels (`buildPieLabelLines`). The value has the unit of the field, and the percent is the share of
@@ -290,14 +293,31 @@ export function getTreemapSeries(data: HierarchyData, ctx: HierarchySeriesContex
  * coordinates). `zlevel` places the series on its own canvas layer (see the
  * panel's `zLevel.series`), matching the other families.
  * https://echarts.apache.org/en/option.html#series-sunburst
+ *
+ * The labels fit their arcs only when `plot` gives the size of the chart in px.
  */
-export function getSunburstSeries(data: HierarchyData, ctx: HierarchySeriesContext): SunburstSeriesOption {
+export function getSunburstSeries(
+  data: HierarchyData,
+  ctx: HierarchySeriesContext,
+  plot = { width: 0, height: 0 }
+): SunburstSeriesOption {
   const label = hierarchyLabel(data, ctx);
+  const items = withContrastLabels(
+    toTreeData(
+      data.roots,
+      makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, ctx.valueFields?.[0]),
+      0,
+      [],
+      ctx.hiddenRoots
+    ),
+    ctx.theme
+  );
+  const radius = (SUNBURST_RADIUS_RATIO * Math.min(plot.width, plot.height)) / 2;
   const sort = ctx.options.sort ?? SortOrder.Descending;
   return {
     type: 'sunburst',
     name: HIERARCHY_ROOT_LABEL,
-    radius: [0, '95%'],
+    radius: [0, `${SUNBURST_RADIUS_RATIO * 100}%`],
     nodeClick: false,
     ...(label && { label }),
     // Descending is the ECharts default. The series has no value for the order of the data, so a
@@ -309,16 +329,7 @@ export function getSunburstSeries(data: HierarchyData, ctx: HierarchySeriesConte
     // https://echarts.apache.org/en/option.html#series-sunburst.itemStyle
     itemStyle: { borderColor: ctx.theme.colors.background.primary },
     zlevel: ctx.options.zLevel?.series,
-    data: withContrastLabels(
-      toTreeData(
-        data.roots,
-        makeHierarchyColorResolver(ctx.theme, ctx.fieldConfig, ctx.valueFields?.[0]),
-        0,
-        [],
-        ctx.hiddenRoots
-      ),
-      ctx.theme
-    ),
+    data: radius > 0 ? fitSunburstLabels(items, radius, label) : items,
     tooltip: hierarchyTooltip(data, ctx),
   };
 }

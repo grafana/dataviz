@@ -23,12 +23,17 @@ describe('getHeatmapLayers', () => {
   it('uses the core defaults: weight 1, radius 5, blur 15 and the core gradient', () => {
     const [layer] = getHeatmapLayers([coordsFrame([[1, 2]])], [heatmap()], geoTheme);
     expect(layer).toEqual({
-      points: [{ lonLat: [2, 1], weight: 1 }],
+      points: [{ lonLat: [2, 1], weight: 1, rowIndex: 0 }],
       radius: 5,
       blur: 15,
       colors: DEFAULT_HEATMAP_COLORS,
       layerIndex: 0,
+      // The tooltip is on when unset, as core.
+      name: 'H',
+      tooltip: true,
+      frame: expect.anything(),
     });
+    expect(getHeatmapLayers([], [heatmap({}, { tooltip: false })], geoTheme)[0].tooltip).toBe(false);
   });
 
   it('scales the weight field from min to max, and wraps the longitude as the markers', () => {
@@ -38,9 +43,9 @@ describe('getHeatmapLayers', () => {
       geoTheme
     );
     expect(layer.points).toEqual([
-      { lonLat: [1, 1], weight: 0 },
-      { lonLat: [2, 2], weight: 0.5 },
-      { lonLat: [40, 3], weight: 1 },
+      { lonLat: [1, 1], weight: 0, rowIndex: 0 },
+      { lonLat: [2, 2], weight: 0.5, rowIndex: 1 },
+      { lonLat: [40, 3], weight: 1, rowIndex: 2 },
     ]);
     expect([layer.radius, layer.blur]).toEqual([20, 3]);
   });

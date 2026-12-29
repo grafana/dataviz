@@ -35,6 +35,8 @@ export const DEFAULT_HEATMAP_COLORS = ['#00f', '#0ff', '#0f0', '#ff0', '#f00'];
 export interface HeatmapPoint {
   lonLat: LonLat;
   weight: number;
+  /** The row of the point in `GeoHeatmap.frame`. */
+  rowIndex: number;
 }
 
 /** The points of a heatmap layer and the options that all of them share. */
@@ -45,6 +47,12 @@ export interface GeoHeatmap {
   blur: number;
   /** The gradient from a weight of 0 to a weight of 1. */
   colors: string[];
+  /** The frame of the points. */
+  frame?: DataFrame;
+  /** The layer shows a tooltip: core layer option `tooltip`, true when unset. */
+  tooltip: boolean;
+  /** The layer name. */
+  name: string;
   /** The index of the layer in the core layer list. A later layer draws on top. */
   layerIndex: number;
 }
@@ -98,7 +106,8 @@ function getHeatmap(
   queryRefIds?: string[]
 ): GeoHeatmap {
   const config = { ...DEFAULT_HEATMAP_CONFIG, ...layer.config };
-  const base = { radius: config.radius, blur: config.blur, layerIndex };
+  const name = layer.name || `Layer ${layerIndex + 1}`;
+  const base = { radius: config.radius, blur: config.blur, layerIndex, name, tooltip: layer.tooltip !== false };
   const frame = getLayerFrames(frames, layer, queryRefIds)[0];
   if (!frame) {
     return { ...base, points: [], colors: DEFAULT_HEATMAP_COLORS };
@@ -109,10 +118,10 @@ function getHeatmap(
   positions.forEach((position, row) => {
     if (position) {
       // As the markers: core repeats the world, this panel draws it one time.
-      points.push({ lonLat: [wrapLongitude(position[0]), position[1]], weight: weight(row) });
+      points.push({ lonLat: [wrapLongitude(position[0]), position[1]], weight: weight(row), rowIndex: row });
     }
   });
-  return { ...base, points, colors: getColors(frame, config.weight, theme) };
+  return { ...base, points, frame, colors: getColors(frame, config.weight, theme) };
 }
 
 /** The points of each `heatmap` layer, in the layer order. */

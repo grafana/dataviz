@@ -140,7 +140,7 @@ describe('heatmap exemplar tooltip', () => {
     // A move off the marker keeps a pinned tooltip.
     await dispatch(chart, 'mousemove', x + 60, y + 60);
     expect(tooltipEl()?.querySelector('[aria-label="Close"]')).not.toBeNull();
-    expect(screen.getByRole('link', { name: /Open trace/ })).toHaveAttribute('href', 'https://traces.example/b2');
+    expect(screen.getByRole('menuitem', { name: /Open trace/ })).toHaveAttribute('href', 'https://traces.example/b2');
   });
 
   // A hover of a cell lifts the cell over the elements of its series level. The marker must stay over it.

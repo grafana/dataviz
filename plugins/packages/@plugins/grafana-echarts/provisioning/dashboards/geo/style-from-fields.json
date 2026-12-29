@@ -19,7 +19,7 @@
       "id": 1,
       "options": {
         "mode": "markdown",
-        "content": "Each panel reads a style property from a field (#566).\n\nCheck that the marker size grows with `value`, the color follows the thresholds (green, orange above 50, red above 80), the rotation follows `heading`, and the text shows `name`."
+        "content": "Each panel reads a style property from a field.\n\nCheck that the marker size grows with `value`, the color follows the thresholds (green, orange above 50, red above 80), the rotation follows `heading`, and the text shows `name`."
       }
     },
     {

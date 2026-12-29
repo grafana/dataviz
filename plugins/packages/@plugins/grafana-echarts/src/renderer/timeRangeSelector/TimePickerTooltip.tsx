@@ -5,8 +5,7 @@ import { Stack, useStyles2 } from '@grafana/ui';
 import React, { useState } from 'react';
 import { getLabelStyles } from './pickerLabelHelpers';
 import { TimeZoneDescription } from './TimeZoneDescription';
-import { getTimeZoneTitle } from './TimeZoneTitle';
-import { getTimeZoneDisplayInfo } from './timeZoneUtils';
+import { getTimeZoneDisplayInfo, getTimeZoneTitle } from './timeZoneUtils';
 
 export const TimePickerTooltip = ({ timeRange, timeZone }: { timeRange: TimeRange; timeZone?: TimeZone }) => {
   const styles = useStyles2(getLabelStyles);

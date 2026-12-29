@@ -2,7 +2,7 @@
   "name": "@grafana/table",
   "description": "The Grafana table. For now, it is the TableNG of @grafana/ui/unstable.",
   "license": "Apache-2.0",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "type": "module",
   "repository": {
     "type": "git",
@@ -39,13 +39,13 @@
     "test:ci": "jest --maxWorkers 4"
   },
   "devDependencies": {
-    "@grafana/data": "13.3.2",
-    "@grafana/ui": "13.3.2",
-    "@swc/core": "1.16.30",
+    "@grafana/data": "13.4.1",
+    "@grafana/ui": "13.4.1",
+    "@swc/core": "1.16.32",
     "@swc/jest": "0.2.39",
     "@testing-library/react": "16.3.3",
     "@types/jest": "30.0.0",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "identity-obj-proxy": "3.0.0",
     "jest": "30.5.2",
@@ -55,7 +55,7 @@
     "typescript": "5.9.3"
   },
   "peerDependencies": {
-    "@grafana/ui": ">=13.3.0 <13.4.0",
+    "@grafana/ui": ">=13.4.1 <13.5.0",
     "react": "^19.2"
   }
 }

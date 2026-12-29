@@ -1,5 +1,5 @@
 import { DataTopic, FieldType, toDataFrame } from '@grafana/data';
-import { HeatmapCellLayout } from '@grafana/schema';
+import { AxisPlacement, HeatmapCellLayout } from '@grafana/schema';
 import { normalizeCanvasEvents } from 'test/canvas';
 import {
   denseCellsFrame,
@@ -93,6 +93,11 @@ describe('heatmap core parity canvas', () => {
   // and Y max 100, as core does; on the Linear scale the rows sit at their bounds and the bounds apply.
   it('le rows on the Auto scale ignore Y min and Y max', async () => {
     const { cells, context } = await renderCells([leRowsFrame], { yAxis: { min: '15', max: '100' } });
+    expect(cells).toMatchCanvasSnapshot(context, { width, height });
+  });
+
+  it('cells in the space of a hidden Y axis', async () => {
+    const { cells, context } = await renderCells([leRowsFrame], { yAxis: { axisPlacement: AxisPlacement.Hidden } });
     expect(cells).toMatchCanvasSnapshot(context, { width, height });
   });
 
@@ -229,6 +234,25 @@ describe('heatmap core parity canvas', () => {
 
     it('labels at the upper bounds, with no label at the bottom edge (ge rows, Top)', async () => {
       const { axis, context } = await renderAxis([geRowsFrame], { rowsFrame: { layout: HeatmapCellLayout.le } });
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('tick labels on the right, with an axis label', async () => {
+      const { axis, context } = await renderAxis([leRowsFrame], {
+        yAxis: { axisPlacement: AxisPlacement.Right, axisLabel: 'Requests' },
+      });
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('an axis label at the outer edge of a fixed width', async () => {
+      const { axis, context } = await renderAxis([leRowsFrame], { yAxis: { axisWidth: 60, axisLabel: 'Requests' } });
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('tick labels cut at a fixed width', async () => {
+      const { axis, context } = await renderAxis([leRowsFrame], {
+        yAxis: { unit: 'kwatt', decimals: 1, axisWidth: 40 },
+      });
       expect(axis).toMatchCanvasSnapshot(context, { width, height });
     });
   });

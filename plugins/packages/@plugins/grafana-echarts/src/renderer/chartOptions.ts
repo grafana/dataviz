@@ -76,13 +76,16 @@ export const LEFT_OUT: Record<string, string> = {
     'The panel saves the pan and the zoom in its options, and the Renderer does not change the viz spec.',
   relationsMaxMarks:
     'It replaces the automatic node and mark limits, and a large value on a large graph can freeze the browser tab.',
+  'custom.show': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
+  'custom.pointShape': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
+  'custom.pointStrokeWidth': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
   calculate: 'The calculation uses the heatmap transformation of Grafana, and the Renderer has no Grafana.',
 };
 
 const string: ValueSchema = { type: 'string' };
 const number: ValueSchema = { type: 'number' };
 const boolean: ValueSchema = { type: 'boolean' };
-const object = (properties: Record<string, ValueSchema>, required: string[] = []): ValueSchema => ({
+export const object = (properties: Record<string, ValueSchema>, required: string[] = []): ValueSchema => ({
   type: 'object',
   properties,
   ...(required.length > 0 && { required }),
@@ -284,10 +287,13 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
   // The same options as the adapter of core Heatmap (`lib/grafana/panelChange/heatmap.ts`).
   heatmap: {
     options: [
+      'yAxis.axisPlacement',
       'yAxis.unit',
       'yAxis.decimals',
       'yAxis.min',
       'yAxis.max',
+      'yAxis.axisWidth',
+      'yAxis.axisLabel',
       'yAxis.reverse',
       'color.mode',
       'color.min',
@@ -300,6 +306,8 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
       'filterValues.le',
       'filterValues.ge',
       ...TOOLTIP,
+      'tooltip.yHistogram',
+      'tooltip.showColorScale',
     ],
     fieldConfig: [],
   },
@@ -345,7 +353,7 @@ type Item = Pick<PanelOptionsEditorItem, 'name' | 'description' | 'category'> & 
 };
 
 /** The schema that the standard editor of an option gives, or `undefined` for an editor with no known values. */
-function editorSchema({ editor, settings = {} }: Item): ValueSchema | undefined {
+export function editorSchema({ editor, settings = {} }: Item): ValueSchema | undefined {
   // `fillStandardRegistries` gives each standard editor its id as the `displayName`.
   const kind = typeof editor === 'function' && 'displayName' in editor ? editor.displayName : undefined;
   switch (kind) {
@@ -402,7 +410,7 @@ function toOption(
 export const isAtOrInside = (path: string, start: string) => path === start || path.startsWith(`${start}.`);
 
 /**
- * The options of a chart row, as the panel reads them. The `histogram` row of the contract 1.38.0 has the
+ * The options of a chart row, as the panel reads them. The `histogram` row of the contract 1.40.0 has the
  * `histogram` switch, and the Renderer draws it as the `histogram` series type (`prepareECharts`).
  */
 export const rowOptions = (row: (typeof chartTypes.charts)[number]): Record<string, unknown> =>

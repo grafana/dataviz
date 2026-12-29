@@ -50,7 +50,7 @@ release is deleted. A draft published before the `attach` job uploads its files 
 (`grafana-echarts-renderer/v0.2.1` and `grafana-relations-panel/v0.2.0` are such releases). `release-guard.yml` fails when someone publishes a release with no files.
 It cannot undo the publish; the fix is to release the next version (a `Release-As: x.y.z` footer, below).
 
-**A draft that stays after its run ended** means the build or the upload failed. What to do depends on the
+**A plugin or Renderer draft that stays after its run ended** means the build or the upload failed. What to do depends on the
 age of the run:
 
 - **Up to 30 days after the run started:** re-run the failed jobs of that run. The `attach` job uploads the
@@ -257,16 +257,50 @@ download it after the `attach` job publishes it.
 
 ## The npm package
 
-`@grafana/table` (`plugins/packages/@grafana/table`) goes to npm, not to a GitHub release. release-please does
-not release it yet: a person sets the version and starts `npm-publish.yml`.
+Before enabling automation, manually publish `@grafana/table@0.1.0` and verify that `bootstrap-sha` in
+`release-please-config.table.json` matches the successful npm publish run’s commit. If it differs, update
+it before merging so the first release PR excludes changes already shipped in 0.1.0.
 
-**How a version goes to npm:**
+The `table` job in `release-please.yml` handles `@grafana/table` separately from the plugin and Renderer
+build matrix. Its Node strategy reads `release-please-config.table.json` and `.release-please-manifest.table.json`.
+A releasable change under `plugins/packages/@grafana/table` (for example, a `fix(table)` or `feat(table)`
+commit) opens or updates a release PR with the package version, changelog and manifest.
 
-1. A PR changes `version` in the `package.json` of the package. npm rejects a version that it already has.
-2. After the merge, start the workflow on `main`: `gh workflow run npm-publish.yml --repo grafana/dataviz --ref main`.
-3. The job tests and builds the package, packs it with `pnpm pack`, fails if the tarball has no
-   `dist/index.js` or `dist/index.d.ts`, and then publishes the tarball with `npm publish`. The version is
-   then public, with a provenance statement.
+Merging the release PR creates a tag such as `grafana-table/v0.1.1`. Leave the GitHub release in draft.
+The public artifact is the npm package. The `publish-table` job starts `npm-publish.yml` on `main` with that
+tag. Check the separate **npm publish** run for the result. A successful dispatch only means GitHub
+accepted the request.
+
+The npm workflow checks that the tag belongs to the history of main and the package version matches it.
+It tests, type-checks, builds and packs that commit, checks both entry points, then publishes with provenance.
+npm provenance records `GITHUB_SHA` (the tip of `main` at dispatch), which can differ from the tagged
+commit used to build the package if `main` has advanced.
+
+If dispatch or publication fails, check npm first. If the version is still unpublished, retry with the same tag:
+
+```bash
+gh workflow run npm-publish.yml --repo grafana/dataviz --ref main -f package=@grafana/table -f tag=grafana-table/v0.1.1
+```
+
+An empty tag selects the version on main. Reserve live runs without a tag for manual version bumps.
+If npm already has the version, verify the registry artifact and provenance before taking any further action.
+A correction requires a new version.
+
+To preview the package on main, run:
+
+```bash
+gh workflow run npm-publish.yml --repo grafana/dataviz --ref main -f package=@grafana/table -f dry_run=true
+```
+
+Add the same tag input as above to preview a release. The dry run builds and validates the tarball,
+then invokes npm offline with an empty cache so it also works for published versions. It cannot verify
+OIDC permissions, version availability or provenance. Without `dry_run=true` the workflow publishes.
+
+To onboard a package, configure its trusted publisher as below. Add the package to the
+allowlist in `.github/scripts/npm-release.sh`. Define the release tag prefix,
+workspace, package directory and required files. Adapt the build and version lookup for generated
+packages. Test the packed artifact and run a preview before enabling release dispatch. Pass both
+`package` and `tag` from Release Please. Every dispatch must supply the exact package name.
 
 **There is no npm token.** The job logs in with its GitHub OIDC token
 ([npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers)). npm accepts the token because the
@@ -327,8 +361,9 @@ and publishes it. It creates no tag or GitHub release.
 - **`cd.yml` builds from a plugin directory** by running `lint`, `typecheck`, `test:ci` and `build` there and
   reading `dist/`. For relations that directory is `src/modules/relations`, whose `package.json` scripts pass
   the work to the echarts package, and whose `build` writes the standalone build directly into `dist/` there. It also
-  carries the `packageManager` and `.nvmrc` that `cd.yml` reads, synced to the workspace root. The app build
-  leaves that `dist/` and `package.json` out.
+  carries the `packageManager` and `.nvmrc` that `cd.yml` reads, synced to the workspace root. Its
+  `src/plugin.json` is a symlink to `../plugin.json`, because `cd.yml`'s catalog docs step reads that path and
+  fails when it is missing. The app build leaves that `dist/`, `src/` and `package.json` out.
 - **`cd.yml`'s plugin validator is off.** It compares the zip with the plugin directory's source, and that
   directory has only the delegating scripts, so it fails. Releases validate the same build against the echarts
   source instead.
@@ -373,6 +408,7 @@ the grant also requires `workflow_ref` (the workflow file on `main`) and `event_
 | Catalog publish token | `plugin-publish.yml`, inside `cd.yml`'s publish job | same as the signing token | same as the signing token |
 | Google credentials (GCS upload, dev and ops catalog APIs) | `plugin-publish.yml`, inside `cd.yml` | Google workload identity | `repository_owner` is `grafana`, and attributes such as `repository_id` and `job_workflow_ref`; not `sub` |
 | `GITHUB_TOKEN`, `contents: write` | `release-please.yml` attach job (upload to the draft release, then publish it) | GitHub | none |
+| `GITHUB_TOKEN`, `actions: write` | `release-please.yml`, publish-table job (dispatch `npm-publish.yml`) | GitHub | none |
 | npm login, to publish a version of `@grafana/table` | `npm-publish.yml` | npm Trusted Publishing, see [The npm package](#the-npm-package) | the repository, the workflow file name and the environment, as the trusted publisher on npmjs.com has them |
 
 Only the GitHub App token checks `sub` against a value set for this repo, so it is the only credential the

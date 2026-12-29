@@ -1,4 +1,12 @@
-import { createTheme, type DataFrame, type FieldConfigSource, FieldType, toDataFrame } from '@grafana/data';
+import {
+  createTheme,
+  type DataFrame,
+  FieldColorModeId,
+  type FieldConfigSource,
+  FieldType,
+  ThresholdsMode,
+  toDataFrame,
+} from '@grafana/data';
 import { multivariateChartModule, radarChartModule } from 'lib/echarts/charts/multivariate';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { type PanelOptions } from 'types';
@@ -153,9 +161,9 @@ describe('multivariateChartModule radar option', () => {
 });
 
 describe('multivariateChartModule parallel option', () => {
-  const buildParallel = (options: Partial<PanelOptions> = {}) => {
+  const buildParallel = (options: Partial<PanelOptions> = {}, frame = tableFrame()) => {
     const ctx = {
-      frames: [tableFrame()],
+      frames: [frame],
       theme,
       fieldConfig: noOverrides,
       timeZone: 'utc',
@@ -164,10 +172,21 @@ describe('multivariateChartModule parallel option', () => {
       options,
     } as unknown as ChartContext;
     return multivariateChartModule.buildOption(ctx, { isGrafanaLegend: true } as never) as {
-      parallelAxis: Array<{ name: string }>;
+      parallelAxis: Array<{ name: string; inverse?: boolean; nameLocation?: string }>;
       series: Array<{ data: Array<{ name?: string }>; lineStyle?: { opacity?: number } }>;
     };
   };
+
+  it('reverses the axis of a field with Reverse, and keeps its name at the top', () => {
+    const frame = tableFrame();
+    frame.fields[2].config = { custom: { axisReverse: true } };
+
+    const [first, reversed] = buildParallel({}, frame).parallelAxis;
+
+    expect(reversed).toMatchObject({ inverse: true, nameLocation: 'start' });
+    expect(first).not.toHaveProperty('inverse');
+    expect(first).not.toHaveProperty('nameLocation');
+  });
 
   // The family renders one series, so `series.name` cannot identify a line and
   // the tooltip header falls back to the data item's own `name`. Dropping it
@@ -207,5 +226,48 @@ describe('multivariateChartModule legend', () => {
       ['Admin', false],
     ]);
     expect(items[0].getDisplayValues?.()).toEqual([]);
+  });
+
+  it('gives each item the threshold color of its value on the Color by field', () => {
+    const frame = tableFrame();
+    // Actual is 50 for Sales and 14 for Admin.
+    frame.fields[2].config = {
+      color: { mode: FieldColorModeId.Thresholds },
+      thresholds: {
+        mode: ThresholdsMode.Absolute,
+        steps: [
+          { value: -Infinity, color: 'green' },
+          { value: 20, color: 'red' },
+        ],
+      },
+    };
+    const ctx = { ...makeContext(), frames: [frame], options: { colorByField: 'Actual' } } as ChartContext;
+
+    expect(multivariateChartModule.buildLegendItems!(ctx, []).map((item) => item.color)).toEqual([
+      theme.visualization.getColorByName('red'),
+      theme.visualization.getColorByName('green'),
+    ]);
+  });
+
+  // The series holds only the visible rows, so the index counts only those rows.
+  it('gives the legend highlight the index of the row among the visible rows', () => {
+    const targets = (label: string) =>
+      multivariateChartModule.getLegendHighlightTargets!(makeContext(hideSales), label);
+
+    expect(targets('Admin')).toEqual([{ dataIndex: [0] }]);
+    expect(targets('Sales')).toEqual([]);
+  });
+
+  // The legend hover gives only the name, so it cannot select one of two rows with the same name.
+  it('gives the legend highlight each row that has the name', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'team', type: FieldType.string, values: ['Sales', 'Admin', 'Sales'] },
+        { name: 'Budget', type: FieldType.number, values: [43, 10, 20] },
+      ],
+    });
+    const ctx = { ...makeContext(), frames: [frame] };
+
+    expect(multivariateChartModule.getLegendHighlightTargets!(ctx, 'Sales')).toEqual([{ dataIndex: [0, 2] }]);
   });
 });
