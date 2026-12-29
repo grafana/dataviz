@@ -51,6 +51,8 @@ const PANEL_SCHEMAS: Record<string, ValueSchema> = {
   'annotations.clustering': number,
   // The editor also saves 0, which is the same as no value.
   bucketCount: { type: 'integer', minimum: 0 },
+  // Saved for the volume of a candlestick, which the panel does not draw yet.
+  'fields.volume': { type: 'string' },
   // The picker has four values, and the panel reads each number of pixels.
   xTickLabelSpacing: number,
   // The picker does not have `api`, which is for dashboard JSON only.

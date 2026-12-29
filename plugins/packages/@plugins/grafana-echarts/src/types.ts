@@ -632,6 +632,12 @@ export interface PanelOptions
   xTickRotate?: number;
 
   /**
+   * Candlestick: the name of the field for each value, with the paths of core `CandlestickFieldMap`. An unset value
+   * uses the default names. The panel saves `volume` and does not draw it. See `findCandlestickFields`.
+   */
+  fields?: { open?: string; high?: string; low?: string; close?: string; volume?: string };
+
+  /**
    * Boxplot: draw the mean of each calculated box as a marker (a scatter series). Off/unset draws none. A
    * five-number frame has no raw values, so it has no mean. See `buildBoxplots`.
    */

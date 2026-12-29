@@ -296,6 +296,15 @@ export const xFieldPath = 'xField';
 /** Panel option path for "Color by field" (core Bar chart `colorByField`). */
 export const colorByFieldPath = 'colorByField';
 
+/** The names that find each candlestick field when its field picker is empty (core `getCandlestickFieldsInfo`). */
+export const candlestickDefaultNames = {
+  open: ['open', 'o'],
+  high: ['high', 'h', 'max'],
+  low: ['low', 'l', 'min'],
+  close: ['close', 'c'],
+  volume: ['volume', 'v'],
+};
+
 /** Panel option path for "Highlight full area on hover" (core Bar chart `fullHighlight`). */
 export const fullHighlightPath = 'fullHighlight';
 

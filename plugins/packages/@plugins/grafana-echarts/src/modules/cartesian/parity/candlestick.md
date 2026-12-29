@@ -14,15 +14,35 @@ fed by
 
 The panel-level Series type option selects it. When the frames have the OHLC shape,
 the option offers only candlestick and boxplot (`framesLookMultiValue`). The per-field
-`seriesType` override does not offer it. The candlestick-specific editor options of
-core (mode, candle style, colors, field pickers) have no equivalent.
+`seriesType` override does not offer it. The mode, candle style and color options of
+core have no equivalent.
 
-## Design difference
+## Field mapping
 
-Core Candlestick is built on the Time series visualization and applies OHLC
-semantics by field-name convention (open/high/low/close/volume) with a manual
-field-mapping fallback. This module infers the OHLC mapping in the converter and
-exposes no per-field mapping or candlestick-specific styling in the editor.
+The Candlestick options have a field picker for open, high, low, close and volume, with the
+paths of core (`fields.open` and so on). The pickers show when the Series type option is
+candlestick, and not for Auto. `findCandlestickFields` and `fillCandlestickFields` in the
+converter find the fields as core
+[`prepareCandlestickFields`](https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/candlestick/fields.ts):
+
+1. The selected field, by display name or field name.
+2. A default name, in upper or lower case: `open`/`o`, `high`/`h`/`max`, `low`/`l`/`min`,
+   `close`/`c`.
+3. With no open and no close, the first number field is open. With only open, close is the
+   next open. With only close, open is the previous close. With no high or no low, the open
+   field is used.
+
+If a selected field is not in the data and no default name matches, step 3 does not fill high,
+low or close, as in core. The panel then shows a data issue that names the value.
+
+Differences from core:
+
+- `high` is used before `h` and `max`, also when `max` is an earlier field. Core uses the
+  first field that has one of the names. The same applies to the other values.
+- Auto selects candlestick only for the full names `open`, `high`, `low` and `close`. For
+  other names, set the Series type option to candlestick.
+- The panel saves the volume field and does not draw it
+  ([#491](https://github.com/grafana/dataviz/issues/491)).
 
 ## Several queries
 
@@ -46,7 +66,8 @@ name, the field of the first frame is used. The panel draws one candle series.
 | Candle style (Candles / OHLC bars)        | none                                                               | Not supported |
 | Color strategy (since open / prior close) | none                                                               | Not supported |
 | Up color / down color                     | none                                                               | Not supported |
-| Open/High/Low/Close/Volume field pickers  | none (mapping inferred in converter)                               | Not supported |
+| Open/High/Low/Close field pickers         | `fields.open`, `fields.high`, `fields.low`, `fields.close`         | Supported     |
+| Volume field picker                       | `fields.volume` (saved, not drawn)                                 | Partial       |
 | Additional fields (ignore / include)      | none                                                               | Not supported |
 | Tooltip: mode                             | `tooltip.mode`                                                     | Supported     |
 | Legend                                    | Grafana legend via `addLegendOptions`                              | Supported     |
@@ -64,8 +85,7 @@ Color), matching core Candlestick which uses the timeseries graph field config.
 
 ## Notes / gaps
 
-- The defining Candlestick features (OHLC field mapping, candle mode/style,
-  up/down colors) are not exposed. The panel has no OHLC mapping options.
+- The candle mode and style, and the up and down colors, are not exposed.
 - Show points and Advanced **Downsampling** do not show for candlestick (they are
   line-only). `converters/multiValueCartesian.ts` never calls `getSeriesPerfOptions`.
   ECharts supports `large`/`largeThreshold` on candlestick, so wiring that converter

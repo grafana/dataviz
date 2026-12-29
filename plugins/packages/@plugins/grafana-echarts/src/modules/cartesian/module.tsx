@@ -41,6 +41,7 @@ import { addCartesianSpanNullsFieldConfig } from 'lib/grafana/editor/cartesian/s
 import { addCartesianValueLabelOptions } from 'lib/grafana/editor/cartesian/value-labels';
 import { addCartesianXTickLabelOptions } from 'lib/grafana/editor/cartesian/x-tick-labels';
 import { addCartesianBoxplotOptions } from 'lib/grafana/editor/cartesian/boxplot';
+import { addCartesianCandlestickOptions } from 'lib/grafana/editor/cartesian/candlestick';
 import { addCartesianXTickRotateOptions } from 'lib/grafana/editor/cartesian/x-tick-rotate';
 import { addCartesianXYChartFieldConfig } from 'lib/grafana/editor/cartesian/xy-chart';
 import { describeCommonOptions } from 'lib/grafana/editor/common/describe-common-options';
@@ -252,6 +253,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
     // Core Histogram options: the bucket options of the `histogram` series type.
     addCartesianHistogramOptions(builder);
     addCartesianBoxplotOptions(builder); // mean marker (boxplot)
+    addCartesianCandlestickOptions(builder); // field pickers (candlestick)
 
     // Value labels — Default-tier "Show values" (Bar-chart parity) + Advanced
     // placement. Rendered by `getCartesianValueLabel`.

@@ -17,6 +17,7 @@ jest.mock('@grafana/i18n', () => ({ initPluginTranslations: jest.fn(), t: (key: 
 const COMPONENTS = path.join(__dirname, '../lib/components');
 
 const PANEL = ['Panel.canvas.test.tsx', 'Panel canvas renders cartesian'];
+const CANDLE_FIELDS = [PANEL[0], `${PANEL[1]} candlestick draws the fields of the field pickers`];
 const AXIS = ['axis.canvas.test.tsx', 'Panel canvas axis renders'];
 const BARS = ['bar-parity.canvas.test.tsx', 'cartesian bars: core Bar chart parity'];
 const BAR_ALIGNMENT = ['bar-alignment.canvas.test.tsx', 'cartesian bar alignment'];
@@ -65,6 +66,10 @@ const BASELINES: Record<string, string[]> = {
   lineWidth: [PANEL[0], `${PANEL[1]} advanced options thickens the line (line width)`],
   fillOpacity: [PANEL[0], `${PANEL[1]} advanced options fills the area under the line (fill opacity)`],
   pointSize: [PANEL[0], `${PANEL[1]} advanced options enlarges the points (point size)`],
+  'fields.open': CANDLE_FIELDS,
+  'fields.high': CANDLE_FIELDS,
+  'fields.low': CANDLE_FIELDS,
+  'fields.close': CANDLE_FIELDS,
   boxplotShowMean: [
     PANEL[0],
     `${PANEL[1]} boxplot draws the outliers as points and the mean of each box as a marker (Show mean)`,
@@ -202,6 +207,7 @@ const TOOLTIP = 'The tooltip is DOM, not canvas.';
 
 /** Options that do not change the canvas, and the reason. */
 const NOT_ON_CANVAS: Record<string, string> = {
+  'fields.volume': 'The candlestick does not draw the volume yet (#491).',
   'animation.enabled': 'The animation changes only the frames before the last frame.',
   'legend.showLegend': LEGEND,
   'legend.displayMode': LEGEND,

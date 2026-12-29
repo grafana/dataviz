@@ -80,6 +80,7 @@ export const LEFT_OUT: Record<string, string> = {
   'custom.show': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
   'custom.pointShape': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
   'custom.pointStrokeWidth': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
+  'fields.volume': 'The candlestick does not draw the volume yet.',
   calculate: 'The calculation uses the heatmap transformation of Grafana, and the Renderer has no Grafana.',
 };
 
@@ -112,6 +113,10 @@ export const SCHEMAS: Record<string, ValueSchema> = {
   // Panel options.
   xField: string,
   colorByField: string,
+  'fields.open': string,
+  'fields.high': string,
+  'fields.low': string,
+  'fields.close': string,
   // The chart uses the first zone: an IANA name, `utc` or `browser` (`resolveTimeZone`).
   timezone: { type: 'array', items: string },
   hierarchyLevels: { type: 'array', items: string },
@@ -287,7 +292,10 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
       'custom.gradientMode',
     ],
   },
-  candlestick: { options: [...LEGEND, 'legend.calcs', ...TOOLTIP], fieldConfig: AXIS },
+  candlestick: {
+    options: ['fields.open', 'fields.high', 'fields.low', 'fields.close', ...LEGEND, 'legend.calcs', ...TOOLTIP],
+    fieldConfig: AXIS,
+  },
   // `reduceOptions.values` has no item: the preset of the core row sets it.
   piechart: {
     options: ['reduceOptions.calcs', 'reduceOptions.fields', 'pieType', 'sort', ...LEGEND, 'legend.values', ...TOOLTIP],

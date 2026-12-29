@@ -2147,6 +2147,34 @@
         "schema": { "type": "string" }
       },
       {
+        "path": "fields.open",
+        "description": "Value at the start of the period",
+        "tier": "default",
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "fields.open" }
+      },
+      {
+        "path": "fields.high",
+        "description": "Maximum value within the period",
+        "tier": "default",
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "fields.high" }
+      },
+      {
+        "path": "fields.low",
+        "description": "Minimum value within the period",
+        "tier": "default",
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "fields.low" }
+      },
+      {
+        "path": "fields.close",
+        "description": "Value at the end of the period",
+        "tier": "default",
+        "schema": { "type": "string" },
+        "core": { "root": "options", "path": "fields.close" }
+      },
+      {
         "path": "showValues",
         "description": "Show value labels. Auto labels the bars and hides the labels that overlap; Always labels every point.",
         "tier": "default",
