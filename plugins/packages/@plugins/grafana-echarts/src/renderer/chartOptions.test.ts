@@ -8,6 +8,7 @@ import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
 import Ajv2020 from 'ajv/dist/2020';
 import { type SeriesType } from 'editor/types';
 import { applyEditorModeDefaults } from 'lib/echarts/options/editorMode';
+import { PATHS_HIDDEN_IN_HISTOGRAM } from 'lib/grafana/editor/cartesian/histogram';
 import { heatmapAdapter } from 'lib/grafana/panelChange/heatmap';
 import { fixtureSpec } from 'test/rendererFixtures';
 import {
@@ -106,10 +107,12 @@ describe('chartOptions.json', () => {
     });
 
     // contract-rule: delivery.19. A path of the `fieldConfig` list is the id of a registered field option.
-    it('has each registered field option, by its id', () => {
-      const ids = registeredFieldOptions(row)
-        .map((item) => item.id)
-        .filter((id) => !(id in LEFT_OUT));
+    // contract-rule: delivery.17. Only the histogram leaves out the field options that its editor hides.
+    it('has each registered field option that the chart reads, by its id', () => {
+      const unread = row.name === 'histogram' ? PATHS_HIDDEN_IN_HISTOGRAM.map((path) => `custom.${path}`) : [];
+      const registeredIds = registeredFieldOptions(row).map((item) => item.id);
+      expect(registeredIds).toEqual(expect.arrayContaining(unread));
+      const ids = registeredIds.filter((id) => !(id in LEFT_OUT) && !unread.includes(id));
       expect(fieldConfig.map((option) => option.path)).toEqual(ids);
     });
 

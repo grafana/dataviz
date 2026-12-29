@@ -80,11 +80,11 @@ For the `histogram` Series type, the editor hides the options that the bars do n
 
 - The panel option Line width of Graph styles. The bars do not read it. The field setting Line width of the
   Histogram category sets the border, as in core Histogram.
-- The field settings Line style (with its dash pattern), Connect null values and Line interpolation. Core
+- The field settings Line style (with its dash pattern), Connect null values, Disconnect values and Line interpolation. Core
   Histogram does not have them. Grafana 13.2 and older do not give the panel options to a field setting, so
   they stay in view there.
 - The "Add override property" picker does not offer the field options that the bars do not read: Series type,
-  Stacking and Stack group of the other modes, Transform, Line style, Connect null values, Fill below to, Line
+  Stacking and Stack group of the other modes, Transform, Line style, Connect null values, Disconnect values, Fill below to, Line
   interpolation, Bar alignment, Show thresholds, Point size, Show points and Show values (`hideUnreadFieldConfigInHistogram`).
   Grafana 13.3 gives the panel options to `showIfOverride`. Before 13.3 the picker offers them, and the bars
   ignore them. An override that is already saved stays in the editor and keeps its value.

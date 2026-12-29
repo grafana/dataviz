@@ -47,6 +47,7 @@ describe('Cartesian plugin module', () => {
           'barAlignment',
           'barWidthFactor',
           'fillBelowTo',
+          'insertNulls',
           'lineInterpolation',
           'lineStyle',
           'pointShape',
