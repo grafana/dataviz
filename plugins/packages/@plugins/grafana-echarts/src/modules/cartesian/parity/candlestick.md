@@ -35,8 +35,11 @@ converter find the fields as core
 The rows are sorted by time first, as in core, so the next open and the previous close are
 correct for data with the newest row first.
 
-If a selected field is not in the data and no default name matches, step 3 does not fill high,
-low or close, as in core. The panel then shows a data issue that names the value.
+If a selected field is not in the data and no default name matches, step 3 does not fill that
+value, as in core. The panel then shows a data issue that names the value. Open has one
+exception, also as in core: if there is no close, the first number field is open, and the panel
+draws. For example, with `fields.open: "gone"` and only a `volume` field, the candles use
+`volume`.
 
 Differences from core:
 

@@ -139,8 +139,9 @@ type CandlestickOptions = Pick<PanelOptions, 'fields'>;
 
 /**
  * The source field of each candle value: the field that the option names, else the first field with a default name.
- * With no open and no close, the first number field is open. A name is the display name or the field name, as the
- * field picker saves them. `frames` are all frames of the panel, because the picker makes its display names from them.
+ * With no open and no close, the first number field is open, also when the option names an open, as core.
+ * A name is the display name or the field name, as the field picker saves them. `frames` are all frames of the panel,
+ * because the picker makes its display names from them.
  * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/candlestick/fields.ts
  */
 function findCandlestickFields(

@@ -297,15 +297,27 @@ describe('multiValueCartesianToEChartsOption', () => {
         });
       });
 
-      it.each(['high', 'low', 'close'] as const)(
-        'gives an issue and does not fill %s when its selected field is not in the data',
-        (key) => {
-          const ctx = contextOf([frameOf({ open: [1, 2, 3] })], { [key]: 'gone' });
-          expect(getCandlestickDataIssue(ctx)?.message).toBe(
-            CANDLESTICK_ISSUE_MESSAGES['candlestick-fields-missing'](key)
-          );
-        }
-      );
+      it.each([
+        { key: 'open', data: 'close' },
+        { key: 'high', data: 'open' },
+        { key: 'low', data: 'open' },
+        { key: 'close', data: 'open' },
+      ])('gives an issue when the selected field for $key is not in the data and $data is', ({ key, data }) => {
+        const ctx = contextOf([frameOf({ [data]: [1, 2, 3] })], { [key]: 'gone' });
+        expect(getCandlestickDataIssue(ctx)?.message).toBe(
+          CANDLESTICK_ISSUE_MESSAGES['candlestick-fields-missing'](key)
+        );
+      });
+
+      it('uses the first number field as open when the selected open is not in the data and there is no close, as core', () => {
+        const ctx = contextOf([frameOf({ volume: [1, 2, 3] })], { open: 'gone' });
+        expect(getCandlestickDataIssue(ctx)).toBeUndefined();
+        expect(candles(ctx.frames, ctx.options.fields)).toEqual([
+          [1, 2, 1, 1],
+          [2, 3, 2, 2],
+          [3, 3, 3, 3],
+        ]);
+      });
     });
 
     describe('several frames (#481)', () => {
