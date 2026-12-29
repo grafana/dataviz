@@ -20,6 +20,8 @@
           ],
           "default": "name"
         },
+        "flameGraphSymbolLabel": { "enum": ["full", "name"], "default": "full" },
+        "flameGraphTextAlign": { "enum": ["left", "right"], "default": "left" },
         "legend": {
           "type": "object",
           "properties": {

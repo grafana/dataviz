@@ -201,6 +201,7 @@
           "type": "object",
           "properties": {
             "multiLane": { "type": "boolean" },
+            "clustering": { "type": "number" },
             "lines": {
               "type": "object",
               "properties": { "width": { "type": "number" } },
