@@ -306,8 +306,10 @@ export function useEChartsTooltip(
 
   // New data invalidates the cached indices — the same `dataIndex` now points at
   // a different point, so the dedupe above must not suppress the next dispatch.
+  // The last hit stays, so the next dispatch also ends the emphasis of its line.
+  const isStaleHitRef = useRef(false);
   useEffect(() => {
-    lastHitRef.current = null;
+    isStaleHitRef.current = true;
   }, [series]);
 
   // The live cursor and proximity hit, tracked on every move *including while
@@ -391,13 +393,10 @@ export function useEChartsTooltip(
       const previous = lastHitRef.current;
       const next =
         hit == null ? null : { seriesIndex: hit.seriesIndex, dataIndex: hit.dataIndex, dataType: hit.dataType };
-      if (
-        previous?.seriesIndex === next?.seriesIndex &&
-        previous?.dataIndex === next?.dataIndex &&
-        previous?.dataType === next?.dataType
-      ) {
+      if (isSameTarget(previous, next) && (next == null || !isStaleHitRef.current)) {
         return false;
       }
+      isStaleHitRef.current = false;
       lastHitRef.current = next;
 
       if (chart != null && !chart.isDisposed()) {
@@ -590,14 +589,20 @@ export function useEChartsTooltip(
       // no-op for every chart with no hidden edge values, which is most of them. A hovered
       // legend row replaces these values until its hover ends (`revealEdgeLabelsForLegend`).
       revealEdgeLabelsFor(zr, latestRef.current.pinned ? latestRef.current.pinnedItem : hoveredRef.current);
-      if (!latestRef.current.pinned) {
+      const { pinned, pinnedItem } = latestRef.current;
+      const hovered = hoveredRef.current;
+      // ECharts ends the emphasis of a line when the cursor leaves the stroke, but the tooltip still shows the nearest
+      // point of the line. A point under the cursor wins over it.
+      const isOnOtherPoint = hovered?.dataIndex != null && !isSameTarget(hovered, lastHitRef.current);
+      const focused = isOnOtherPoint ? null : lastHitRef.current;
+      if (!pinned && focused == null) {
         // Nobody is competing with the cursor, so ECharts' own hover emphasis is the
         // behaviour — and the only behaviour, since nothing was dispatched to contradict it.
         return;
       }
       // The pin owns the emphasis for as long as it lasts, so whatever the cursor just took
-      // goes straight back.
-      applyFocus(latestRef.current.pinnedItem, hoveredRef.current);
+      // goes straight back. So does the proximity-focused point, when the cursor is on no other point.
+      applyFocus(pinned ? pinnedItem : focused, hovered);
     };
 
     const showPointerTooltip = () => {
@@ -950,6 +955,17 @@ export function useEChartsTooltip(
       pinWith(null);
     };
 
+    /**
+     * A series hover of another panel or of a legend row ended (`useLegendHighlight`). That also ends the emphasis of
+     * the pinned point in the series, so give it back.
+     * https://echarts.apache.org/en/api.html#events.downplay
+     */
+    const onSeriesDownplay = (event: unknown) => {
+      if (latestRef.current.pinned && event != null && typeof event === 'object' && 'seriesName' in event) {
+        scheduleSettle();
+      }
+    };
+
     pinWithRef.current = pinWith;
     showPointerTooltipRef.current = showPointerTooltip;
     zr.on('mousemove', onMove);
@@ -958,6 +974,7 @@ export function useEChartsTooltip(
     chart.on('mouseout', onMouseOut);
     chart.on('mouseover', onMouseOver);
     chart.on('click', onChartClick);
+    chart.on('downplay', onSeriesDownplay);
 
     return () => {
       pinWithRef.current = null;
@@ -972,6 +989,7 @@ export function useEChartsTooltip(
         chart.off('mouseout', onMouseOut);
         chart.off('mouseover', onMouseOver);
         chart.off('click', onChartClick);
+        chart.off('downplay', onSeriesDownplay);
       }
       cancelHide();
     };

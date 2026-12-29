@@ -39,6 +39,9 @@ On a cartesian chart, drag the labels of a y axis to pan that axis. The pan send
 The renderer omits Reset time range in both toolbar and chart-only views. Without `onRefresh`, zoom and pan
 stay within the supplied data; double-click zooms out within that data.
 
+When all the data is outside the visible time range, a chart with a time axis shows "Data outside time range" and a
+"Zoom to data" button. Without `onRefresh`, the button shows only when the supplied time range has data.
+
 Contract 1.17.0 permits these omissions. The renderer exports `optionalControls = []`.
 Reset-only rules (`renderer.76`, `renderer.77`) and the reset use of `spec.17` do not apply.
 The delivery checks verify that no optional control is shown, and exercise the required chart gestures.
@@ -153,7 +156,7 @@ To add an icon:
 The `charts` come from the checked-in `src/renderer/chartOptions.json`. `src/renderer/chartOptions.ts` makes that content from the options builder of each panel:
 
 - The `options` list has each panel option that the builder shows when the panel has its default options and the `options` of the chart row. An option that shows only in the Advanced editor mode has the `tier` `advanced`, and each other option has the `tier` `default`. The Renderer applies the options of each tier: it draws each panel in the Advanced editor mode, and ignores the `editorMode` of the viz spec (`renderer.68`). An option that shows only after a change of another option is not in the list.
-- The `fieldConfig` list has each registered field option, with its id as the `path`.
+- The `fieldConfig` list has each registered field option, with its id as the `path`. The `histogram` chart leaves out the field options that Histogram mode does not read (`PATHS_HIDDEN_IN_HISTOGRAM`, the list that also hides them in the panel editor).
 - The `schema` comes from the editor of the option: a switch is a `boolean`, a select or a radio is an `enum` of its values, and a number input or a slider is a number with its limits.
 - The `description` is the description of the option in the editor. An option with no description gets its category and its name.
 - `LEFT_OUT` lists each registered option that the file leaves out, with the reason (`delivery.17`). The file also leaves out the options that the chart row sets.

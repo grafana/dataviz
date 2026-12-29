@@ -14,6 +14,7 @@ import {
 // `@grafana/schema` of `coreVersion`: the values that the core panels accept.
 import { FieldColorModeId, SpecialValueMatch } from '@grafana/schema-core';
 import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
+import { PATHS_HIDDEN_IN_HISTOGRAM } from 'lib/grafana/editor/cartesian/histogram';
 import { MULTIVARIATE_PRESETS } from 'modules/multivariate/presets';
 import { RELATIONS_PRESETS } from 'modules/relations/presets';
 import { STAT_PRESETS } from 'modules/stat/presets';
@@ -227,6 +228,8 @@ const AXIS = [
   'custom.axisSoftMax',
   'custom.hideFrom',
 ];
+/** The ids of the field options that the `histogram` chart does not read (`delivery.17`). */
+const UNREAD_IN_HISTOGRAM = PATHS_HIDDEN_IN_HISTOGRAM.map((path) => `custom.${path}`);
 
 /**
  * The options of each chart that its core panel has too, in Grafana of `coreVersion` (`delivery.25`). An item is
@@ -276,7 +279,13 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
   // `lib/grafana/fields/histogramStyle.ts` reads the field options as core Histogram does.
   histogram: {
     options: ['bucketCount', 'bucketSize', 'bucketOffset', 'combine', ...LEGEND, 'legend.calcs', ...TOOLTIP],
-    fieldConfig: [...AXIS, 'custom.stacking', 'custom.lineWidth', 'custom.fillOpacity', 'custom.gradientMode'],
+    fieldConfig: [
+      ...AXIS.filter((id) => !UNREAD_IN_HISTOGRAM.includes(id)),
+      'custom.stacking',
+      'custom.lineWidth',
+      'custom.fillOpacity',
+      'custom.gradientMode',
+    ],
   },
   candlestick: { options: [...LEGEND, 'legend.calcs', ...TOOLTIP], fieldConfig: AXIS },
   // `reduceOptions.values` has no item: the preset of the core row sets it.
@@ -542,7 +551,7 @@ export function chartOptions(): Record<string, ChartOptionLists> {
           : [toOption(item.path, item, tier, problems, coreOf('options', item.path, row.name))]
       );
       const fieldConfig = registeredFieldOptions(row).flatMap((item) =>
-        item.id in LEFT_OUT
+        item.id in LEFT_OUT || (row.name === 'histogram' && UNREAD_IN_HISTOGRAM.includes(item.id))
           ? []
           : [toOption(item.id, item, 'default', problems, coreOf('fieldConfig', item.id, row.name))]
       );

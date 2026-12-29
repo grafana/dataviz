@@ -1,4 +1,5 @@
 import {
+  type AbsoluteTimeRange,
   type DataFrame,
   type FieldConfigSource,
   type GrafanaTheme2,
@@ -365,12 +366,15 @@ export interface ChartNotice {
  * entry when the series focus already reaches the other marks.
  * https://echarts.apache.org/en/api.html#action.highlight
  */
-export interface LegendHighlightTarget {
-  /** `'node'` / `'edge'` for graph-like series; omit for single-table series. */
-  dataType?: 'node' | 'edge';
-  /** Rows within that table. Batched, since ECharts accepts an array. */
-  dataIndex: number[];
-}
+export type LegendHighlightTarget =
+  | {
+      /** `'node'` / `'edge'` for graph-like series; omit for single-table series. */
+      dataType?: 'node' | 'edge';
+      /** Rows within that table. Batched, since ECharts accepts an array. */
+      dataIndex: number[];
+    }
+  /** All marks of the series, for a chart with one series for each legend row. */
+  | { seriesName: string };
 
 /**
  * How the panel's own zoom buttons reach a family's view — see `ChartZoomControls`.
@@ -443,6 +447,8 @@ export interface ChartModule {
   /** Return a known data problem before the chart mounts, or nothing when the chart can render. */
   getDataIssue?(ctx: ChartContext): ChartDataIssue | undefined;
 
+  getOutsideDataRange?(ctx: ChartContext): AbsoluteTimeRange | undefined;
+
   /**
    * The data links of each data item of the first series, by `dataIndex`. A click on an item opens its link, or
    * a menu when it has more than one (`useDataLinkClicks`). The gauge family sets it: its panel has no tooltip,
@@ -501,7 +507,8 @@ export interface ChartModule {
   /**
    * Chart items to emphasise while the legend row labelled `label` is hovered —
    * see {@link LegendHighlightTarget}. Optional; families that omit it get no
-   * legend hover emphasis. Relations and multivariate implement it.
+   * legend hover emphasis. Relations, multivariate and cartesian implement it.
+   * A cartesian mark publishes its series only when this gives a target (`useSeriesHover`).
    */
   getLegendHighlightTargets?(ctx: ChartContext, label: string): LegendHighlightTarget[];
 

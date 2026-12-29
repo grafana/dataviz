@@ -33,6 +33,8 @@ name, the field of the first frame is used. The panel draws one candle series.
 
 - A joined row without an OHLC value is not drawn, because the category axis has one slot
   for each row.
+- The message "Data outside time range" and its button use only the times of the candles. The values of another
+  query do not count, as in core.
 - Automatic selection of the series type reads only the first query. If the OHLC fields
   are in different queries, set the Series type option to candlestick.
 
