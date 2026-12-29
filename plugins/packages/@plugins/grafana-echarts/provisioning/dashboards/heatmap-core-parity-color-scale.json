@@ -118,7 +118,7 @@
             "type": "datasource",
             "uid": "-- Dashboard --"
           },
-          "panelId": 5,
+          "panelId": 1,
           "refId": "A"
         }
       ],
