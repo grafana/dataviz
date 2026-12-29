@@ -44,7 +44,6 @@ export function getHueGradientStops(color: string, opacity: number, isDark: bool
   ];
 }
 
-/** The colors of the core gradient mode "Scheme" of one field, over the values of its y axis. */
 export type { SchemeGradient } from 'lib/echarts/extensions/plotGradient';
 
 /**

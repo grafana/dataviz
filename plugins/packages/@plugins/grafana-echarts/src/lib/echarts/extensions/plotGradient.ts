@@ -1,6 +1,8 @@
 import type { LinearGradientObject } from 'echarts';
 import type * as core from 'echarts/core';
 import type { EChartsExtension } from './initializeECharts';
+
+/** The colors of the core gradient mode "Scheme" of one field, over the values of its y axis. */
 export interface SchemeGradient {
   /** The y value and the color of each stop, from the lowest value. With `range`, the value is a fraction of the range. */
   stops: Array<[number, string]>;

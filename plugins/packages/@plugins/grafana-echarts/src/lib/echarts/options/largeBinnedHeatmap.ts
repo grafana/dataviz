@@ -11,9 +11,6 @@ import { buildBinnedHeatmapTooltipModel } from 'lib/echarts/tooltip/binnedHeatma
 import { seriesTooltip } from 'lib/echarts/tooltip/option';
 import { type BinnedHeatmapTooltipContext } from 'lib/echarts/tooltip/types';
 
-/** The pixel rects of the cells of one color. The `heatmapCells` shape draws them and finds the hovered cell. */
-export type { HeatmapCellRects } from 'lib/echarts/extensions/heatmapCellsShape';
-
 /** Most groups that have one value each. A frame with more values has one group for each color. */
 const MAX_VALUE_GROUPS = 256;
 
