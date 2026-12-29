@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.31.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.30.0...grafana-echarts-renderer/v0.31.0) (2026-12-29)
+
+
+### 🎉 Features
+
+* **candlestick:** field mapping for open, high, low, close and volume ([#1250](https://github.com/grafana/dataviz/issues/1250)) ([af88577](https://github.com/grafana/dataviz/commit/af88577058d3219960ee7eeb124f84cdb67c341a))
+* **cartesian:** add presets for the time series chart and the bar chart ([#1266](https://github.com/grafana/dataviz/issues/1266)) ([afb30c9](https://github.com/grafana/dataviz/commit/afb30c9aa462498514d2880ec65611cde85f6c65))
+* **cartesian:** exemplars like core Time series ([#1253](https://github.com/grafana/dataviz/issues/1253)) ([1980471](https://github.com/grafana/dataviz/commit/19804714d8b017c8f122828437694b99c0434ffc))
+* **cartesian:** keep core Bar chart options on a change to Cartesian ([#1247](https://github.com/grafana/dataviz/issues/1247)) ([e83ccfa](https://github.com/grafana/dataviz/commit/e83ccfad19a1bd19c31f3525a7a8d66d1ba9920c))
+* **cartesian:** Series mapping Auto and Manual for scatter series ([#1251](https://github.com/grafana/dataviz/issues/1251)) ([c241fd1](https://github.com/grafana/dataviz/commit/c241fd1ab73158e23fc4cce0809ba868461b35b0))
+
+
+### 🐛 Bug Fixes
+
+* **echarts:** pick new axis ticks when a panel is resized ([#1252](https://github.com/grafana/dataviz/issues/1252)) ([4c3e8f8](https://github.com/grafana/dataviz/commit/4c3e8f81604b30400d301660dfb4d34dc62709f4))
+
 ## [0.30.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.29.0...grafana-echarts-renderer/v0.30.0) (2026-12-29)
 
 
