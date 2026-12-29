@@ -92,12 +92,19 @@ const rangeInHours = ({ frames, seriesType, family, options, fieldConfig }: Omit
 };
 
 const constant = { config: { custom: { transform: GraphTransform.Constant } } };
-const ohlc = toDataFrame({
-  fields: [
-    { name: 'time', type: FieldType.time, values: at([-24, -23]) },
-    ...['open', 'high', 'low', 'close'].map((name) => ({ name, type: FieldType.number, values: [1, 2] })),
-  ],
+const wide = (names: string[], hours: number[], values: unknown[] = hours) =>
+  toDataFrame({
+    fields: [
+      { name: 'time', type: FieldType.time, values: at(hours) },
+      ...names.map((name) => ({ name, type: FieldType.number, values })),
+    ],
+  });
+const withoutTime = ({ fields: [time, ...values], ...frame }: DataFrame): DataFrame => ({
+  ...frame,
+  fields: [{ ...time, type: FieldType.string }, ...values],
 });
+const OHLC = ['open', 'high', 'low', 'close'];
+const SUMMARY = ['min', 'q1', 'median', 'q3', 'max'];
 const labels = toDataFrame({
   fields: [
     { name: 'time', type: FieldType.time, values: at([-24, -23, 1]) },
@@ -111,6 +118,7 @@ const numberX = toDataFrame({
     { name: 'y', type: FieldType.number, values: [3, 4] },
   ],
 });
+const metric = series([1, 2], [1, 2]);
 const overlay = series([1, 2], [5, 6], { config: { custom: { seriesType: 'line' } } });
 const noZeros = { filterValues: { le: 1e-9 } };
 
@@ -160,11 +168,57 @@ const cartesian: Case[] = [
     fieldConfig: hide('b'),
     hours: [-24, -23],
   },
-  { name: 'candlestick before', seriesType: 'candlestick', frames: [ohlc], hours: [-24, -23] },
-  { name: 'boxplot before', seriesType: 'boxplot', frames: [series([-24, -22], [1, 2])], hours: [-24, -22] },
   { name: 'histogram', seriesType: 'histogram', frames: [series([-24, -23], [1, 2])] },
   { name: 'number x field', seriesType: 'line', frames: [numberX] },
 ];
+
+const candlestick: Case[] = [
+  {
+    name: 'candles before, and a row with no time',
+    frames: [wide(OHLC, [-24, -23, NaN], [1, 2, 3])],
+    hours: [-24, -23],
+  },
+  {
+    name: 'candles before, and a second query in the range',
+    frames: [wide(OHLC, [-24, -23]), metric],
+    hours: [-24, -23],
+  },
+  {
+    name: 'last candle at the start of the range, and a second query before',
+    frames: [wide(OHLC, [-1, 0]), series([-24], [1])],
+  },
+  {
+    name: 'candles before, and candles of a second query that are not drawn',
+    frames: [wide(OHLC, [-24, -23]), wide(OHLC, [1, 2])],
+    hours: [-24, -23],
+  },
+  {
+    name: 'candles from two queries, with a value missing in the first and the last row',
+    frames: [wide(['open', 'high'], [-24, -23, -22]), wide(['low', 'close'], [-23, -22, 1])],
+    hours: [-23, -22],
+  },
+  { name: 'rows without a full candle', frames: [wide(['open', 'high'], [-24]), wide(['low', 'close'], [-23])] },
+].map((test) => ({ ...test, seriesType: 'candlestick' }) as Case);
+
+const boxplot: Case[] = [
+  {
+    name: 'raw values before, and a field with no value',
+    frames: [series([-24, -22], [1, 2]), series([1], [null])],
+    hours: [-24, -22],
+  },
+  { name: 'one of two raw fields in the range', frames: [series([-24], [1]), metric] },
+  {
+    name: 'boxes before, and a second query in the range',
+    frames: [wide(SUMMARY, [-24, -23]), metric],
+    hours: [-24, -23],
+  },
+  { name: 'boxes of a second query in the range', frames: [wide(SUMMARY, [-24]), wide(SUMMARY, [1])] },
+  {
+    name: 'boxes with no time field, and a second query before',
+    frames: [withoutTime(wide(SUMMARY, [1])), series([-24], [1])],
+  },
+  { name: 'raw values with no time field, and raw values before', frames: [withoutTime(metric), series([-24], [1])] },
+].map((test) => ({ ...test, seriesType: 'boxplot' }) as Case);
 
 const heatmap: Case[] = [
   { name: 'columns before', frames: [buckets([-24, -23], [1, 2])], hours: [-24, -22] },
@@ -206,6 +260,8 @@ const stream: Case[] = [
 describe('getPanelOutsideDataRange', () => {
   describe.each([
     ['cartesian', cartesian],
+    ['candlestick', candlestick],
+    ['boxplot', boxplot],
     ['heatmap', heatmap],
     ['state timeline', timeline],
     ['status history', statusHistory],

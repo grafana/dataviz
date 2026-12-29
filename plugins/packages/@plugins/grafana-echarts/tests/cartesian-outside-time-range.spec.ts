@@ -5,6 +5,7 @@ const DASHBOARD = 'data-outside-time-range.json';
 
 const PANELS = [
   { name: 'line', id: '2', to: '2024-01-01T04:00:00.000Z', minDataPixels: 1000 },
+  { name: 'candlestick with a second query', id: '4', to: '2024-01-01T04:00:00.000Z', minDataPixels: 1000 },
   { name: 'heatmap', id: '6', to: '2024-01-01T04:30:00.000Z', minDataPixels: 5000 },
 ];
 

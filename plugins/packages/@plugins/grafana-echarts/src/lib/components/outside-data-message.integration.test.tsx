@@ -12,12 +12,12 @@ const to = defaultTimeRange.to.valueOf();
 const before = [from - 5 * HOUR, from - 4 * HOUR, from - 3 * HOUR];
 const after = [to + HOUR, to + 2 * HOUR, to + 3 * HOUR];
 
-const frameAt = (times: number[]) =>
+const frameAt = (times: number[], names = ['a']) =>
   toDataFrame({
     meta: { type: DataFrameType.HeatmapRows },
     fields: [
       { name: 'time', type: FieldType.time, values: times },
-      { name: 'a', type: FieldType.number, values: [1, 2, 3], labels: { le: '1' } },
+      ...names.map((name) => ({ name, type: FieldType.number, values: [1, 2, 3], labels: { le: '1' } })),
     ],
   });
 
@@ -49,6 +49,17 @@ describe('data outside the time range', () => {
     await userEvent.click(button()!);
 
     expect(onChangeTimeRange.mock.calls).toEqual([[range]]);
+  });
+
+  it('candlestick: the button sets the time range to the candles, not to the values of a second query', async () => {
+    const frames = [frameAt(before, ['open', 'high', 'low', 'close']), frameAt([from, from + HOUR, to])];
+    const onChangeTimeRange = jest.fn();
+    render(getComponent(frames, 'candlestick', { animation: { enabled: false } }, undefined, { onChangeTimeRange }));
+
+    expect(screen.getByText('Data outside time range')).toBeVisible();
+    await userEvent.click(button()!);
+
+    expect(onChangeTimeRange.mock.calls).toEqual([[{ from: before[0], to: before[2] }]]);
   });
 
   it('removes the message when the time range has the data', () => {

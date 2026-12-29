@@ -40,6 +40,7 @@ import {
   getBoxplotDataIssue,
   getCandlestickDataIssue,
   multiValueCartesianToEChartsOption,
+  multiValueSpans,
   resolveMultiValueSources,
 } from 'lib/echarts/converters/multiValueCartesian';
 import { applyFillBelowTo, resolveFillBelowTo } from 'lib/echarts/converters/fillBelowTo';
@@ -835,7 +836,12 @@ export const cartesianChartModule: ChartModule = {
   },
 
   getOutsideDataRange(ctx: CartesianContext) {
-    return isHistogramPanel(ctx) ? undefined : findOutsideDataRange(timeSeriesSpans(ctx), ctx.timeRange);
+    const seriesType = ctx.seriesType;
+    if (isHistogramPanel(ctx)) {
+      return undefined;
+    }
+    const spans = isMultiValueSeriesType(seriesType) ? multiValueSpans({ ...ctx, seriesType }) : timeSeriesSpans(ctx);
+    return findOutsideDataRange(spans, ctx.timeRange);
   },
 
   getNavPoints(ctx: CartesianContext, plot) {

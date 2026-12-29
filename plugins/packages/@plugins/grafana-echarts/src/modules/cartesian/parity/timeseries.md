@@ -277,6 +277,8 @@ byValue + bySeries).
   - A series that the legend hides does not count. In core, it counts, and its values in the time range hide the
     message. A hidden boxplot series counts, as in core.
   - A Constant series does not count, because the chart draws its line at each time range.
+  - A row of a candlestick counts only with all four values, because ECharts draws no candle without them. In
+    core, one value or the volume is sufficient, and core draws it.
   - A drag to zoom can start on the text of the message. In core, the text stops the drag.
 
   Dashboard: [data-outside-time-range.json](../../../../provisioning/dashboards/data-outside-time-range.json)
