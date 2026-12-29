@@ -276,7 +276,7 @@ function getCellScale(
   ctx: ChartContext<HeatmapSeriesType>,
   heatmap: BinnedHeatmapData,
   placement: HeatmapColorScalePlacement
-): { visualMap: VisualMapComponentOption; tooltip: BinnedHeatmapTooltipContext } {
+): { visualMap: VisualMapComponentOption[]; tooltip: BinnedHeatmapTooltipContext } {
   const { theme, options, formatValue, timeZone } = ctx;
   // Core's `cellValues`: a set unit or decimals replaces that of the value field.
   // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/heatmap/fields.ts (`updateFieldDisplay`)
@@ -320,7 +320,7 @@ function getCellScale(
       showHistogram: isSingle && options.tooltip?.yHistogram === true,
       colorScale:
         isSingle && options.tooltip?.showColorScale === true
-          ? getHeatmapColorScale(visualMap, {
+          ? getHeatmapColorScale(visualMap[0], {
               valueMin: heatmap.valueMin,
               valueMax: heatmap.valueMax,
               color: options.color,
@@ -429,7 +429,7 @@ const buildSeries = (
   cartSeries: EChartSingleValueCartesianSeries[],
   overlayAxes: CartesianYAxes | undefined,
   /** The color scale, when the cell layer draws in large mode. */
-  largeModeScale: VisualMapComponentOption | undefined,
+  largeModeScale: VisualMapComponentOption[] | undefined,
   tooltipCtx: BinnedHeatmapTooltipContext,
   annotationWidth: number | undefined
 ) => {
