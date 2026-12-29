@@ -1,14 +1,15 @@
 import { type DataFrame, FieldType, LoadingState, toDataFrame } from '@grafana/data';
 import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
-import { screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
 import { type SeriesType } from 'editor/types';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
+import { getChart } from 'test/canvas';
 import { applyTestFieldConfig } from 'test/fieldConfig';
 import { heatmapCanvasOptions, leRowsFrame, matrixFrame } from 'test/heatmapCanvas';
-import { defaultTimeRange } from 'test/panel';
+import { defaultTimeRange, getComponent, waitForFinished } from 'test/panel';
 import { stringsFrame, statusGridFrame } from 'test/timelineCanvas';
-import { clickAt, dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
+import { clickAt, dispatch, tooltipText } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
 
 const { Single, Multi } = TooltipDisplayMode;
@@ -35,20 +36,23 @@ interface PanelArgs {
   ordinaryLinks?: string[];
 }
 
-const renderPanel = async ({ family, mode, frames, options, ordinaryLinks = [] }: PanelArgs) => {
+const getPanel = ({ family, mode, frames, options, ordinaryLinks = [] }: PanelArgs) => {
   const series = applyTestFieldConfig(frames).map((frame) => ({
     ...frame,
     fields: frame.fields.map((field) => ({ ...field, values: [...field.values] })),
   }));
   series.forEach((frame) => addLinks(frame, ordinaryLinks));
-  const chart = await renderTooltipPanel({
-    frames: [],
-    seriesType: SERIES_TYPES[family] ?? 'custom',
-    family,
-    options: heatmapCanvasOptions({ tooltip: { mode, sort: SortOrder.None }, ...options }),
-    panelProps: { data: { state: LoadingState.Done, series, timeRange: defaultTimeRange } },
-  });
-  return { chart, series };
+  const panelOptions = heatmapCanvasOptions({ tooltip: { mode, sort: SortOrder.None }, ...options });
+  const data = { state: LoadingState.Done, series, timeRange: defaultTimeRange };
+  return { series, panel: getComponent([], SERIES_TYPES[family] ?? 'custom', panelOptions, {}, { data }, family) };
+};
+
+const renderPanel = async (args: PanelArgs) => {
+  const { series, panel } = getPanel(args);
+  const { container, rerender } = render(panel);
+  const chart = getChart(container).chart!;
+  await waitForFinished(chart);
+  return { chart, series, rerender };
 };
 
 const [, , thirdRow] = stringsFrame().fields[0].values;
@@ -149,6 +153,21 @@ describe('one-click links', () => {
       expect(opened).toEqual(['/server A/WARN _blank']);
     }
   );
+
+  it('opens the link of the new state when a refresh changes the All tooltip under a resting pointer', async () => {
+    const { chart, rerender } = await renderPanel({ ...timeline, mode: Multi });
+    const [x, y] = lane(chart);
+    await dispatch(chart, 'mousemove', x, y);
+    expect(tooltipText()).toContain('Click to open server A WARN');
+
+    const next = stringsFrame();
+    next.fields[1].values.fill('OK');
+    rerender(getPanel({ ...timeline, mode: Multi, frames: [next] }).panel);
+    await waitFor(() => expect(tooltipText()).toContain('Click to open server A OK'));
+
+    await clickAt(chart, x, y);
+    expect(opened).toEqual(['/server A/OK _blank']);
+  });
 
   it.each([Single, Multi])('pins an item with an ordinary link in the %s tooltip, with that link', async (mode) => {
     const { chart } = await renderPanel({ ...timeline, mode, ordinaryLinks: ['server B'] });
