@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grafana-common.json",
+  "title": "Definitions of Grafana that the panel specs share",
+  "$defs": {
+    "reducer": {
+      "enum": [
+        "sum",
+        "max",
+        "min",
+        "logmin",
+        "mean",
+        "variance",
+        "stdDev",
+        "last",
+        "median",
+        "first",
+        "count",
+        "countAll",
+        "range",
+        "diff",
+        "diffperc",
+        "delta",
+        "step",
+        "firstNotNull",
+        "lastNotNull",
+        "changeCount",
+        "distinctCount",
+        "allIsZero",
+        "allIsNull",
+        "allValues",
+        "uniqueValues",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11",
+        "p12",
+        "p13",
+        "p14",
+        "p15",
+        "p16",
+        "p17",
+        "p18",
+        "p19",
+        "p20",
+        "p21",
+        "p22",
+        "p23",
+        "p24",
+        "p25",
+        "p26",
+        "p27",
+        "p28",
+        "p29",
+        "p30",
+        "p31",
+        "p32",
+        "p33",
+        "p34",
+        "p35",
+        "p36",
+        "p37",
+        "p38",
+        "p39",
+        "p40",
+        "p41",
+        "p42",
+        "p43",
+        "p44",
+        "p45",
+        "p46",
+        "p47",
+        "p48",
+        "p49",
+        "p50",
+        "p51",
+        "p52",
+        "p53",
+        "p54",
+        "p55",
+        "p56",
+        "p57",
+        "p58",
+        "p59",
+        "p60",
+        "p61",
+        "p62",
+        "p63",
+        "p64",
+        "p65",
+        "p66",
+        "p67",
+        "p68",
+        "p69",
+        "p70",
+        "p71",
+        "p72",
+        "p73",
+        "p74",
+        "p75",
+        "p76",
+        "p77",
+        "p78",
+        "p79",
+        "p80",
+        "p81",
+        "p82",
+        "p83",
+        "p84",
+        "p85",
+        "p86",
+        "p87",
+        "p88",
+        "p89",
+        "p90",
+        "p91",
+        "p92",
+        "p93",
+        "p94",
+        "p95",
+        "p96",
+        "p97",
+        "p98",
+        "p99"
+      ]
+    },
+    "color": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "fixed",
+            "shades",
+            "gradient",
+            "thresholds",
+            "palette-classic",
+            "palette-classic-by-name",
+            "palette-colorblind",
+            "palette-categorical-next",
+            "palette-categorical-next-2",
+            "palette-categorical-next-3",
+            "continuous-viridis",
+            "continuous-magma",
+            "continuous-plasma",
+            "continuous-inferno",
+            "continuous-cividis",
+            "continuous-GrYlRd",
+            "continuous-RdYlGr",
+            "continuous-BlYlRd",
+            "continuous-YlRd",
+            "continuous-BlPu",
+            "continuous-YlBl",
+            "continuous-blues",
+            "continuous-reds",
+            "continuous-greens",
+            "continuous-purples"
+          ]
+        },
+        "fixedColor": { "type": "string" },
+        "gradientColorTo": { "type": "string" },
+        "seriesBy": { "enum": ["last", "min", "max"] },
+        "reverse": { "type": "boolean" },
+        "assignment": { "enum": ["seriesIndex", "seriesName", "value"] }
+      },
+      "required": ["mode"],
+      "additionalProperties": false
+    },
+    "thresholds": {
+      "type": "object",
+      "properties": {
+        "mode": { "enum": ["absolute", "percentage"] },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": { "type": ["number", "null"] },
+              "color": { "type": "string" },
+              "valueExpr": { "type": "string" },
+              "state": { "type": "string" }
+            },
+            "required": ["color"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["mode", "steps"],
+      "additionalProperties": false
+    },
+    "mappingResult": {
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "color": { "type": "string" },
+        "icon": { "type": "string" },
+        "index": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "mappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "type": { "enum": ["value", "range", "regex", "special"] }, "options": { "type": "object" } },
+        "required": ["type", "options"],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": { "properties": { "type": { "const": "value" } }, "required": ["type"] },
+            "then": {
+              "properties": {
+                "options": { "type": "object", "additionalProperties": { "$ref": "#/$defs/mappingResult" } }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "type": { "const": "range" } }, "required": ["type"] },
+            "then": {
+              "properties": {
+                "options": {
+                  "type": "object",
+                  "properties": {
+                    "from": { "type": ["number", "null"] },
+                    "to": { "type": ["number", "null"] },
+                    "result": { "$ref": "#/$defs/mappingResult" }
+                  },
+                  "required": ["result"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "type": { "const": "regex" } }, "required": ["type"] },
+            "then": {
+              "properties": {
+                "options": {
+                  "type": "object",
+                  "properties": { "pattern": { "type": "string" }, "result": { "$ref": "#/$defs/mappingResult" } },
+                  "required": ["pattern", "result"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "type": { "const": "special" } }, "required": ["type"] },
+            "then": {
+              "properties": {
+                "options": {
+                  "type": "object",
+                  "properties": {
+                    "match": { "enum": ["true", "false", "null", "nan", "null+nan", "empty"] },
+                    "result": { "$ref": "#/$defs/mappingResult" }
+                  },
+                  "required": ["match", "result"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "override": {
+      "type": "object",
+      "required": ["matcher", "properties"],
+      "properties": {
+        "matcher": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } },
+        "properties": {
+          "type": "array",
+          "items": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } }
+        }
+      }
+    }
+  }
+}
