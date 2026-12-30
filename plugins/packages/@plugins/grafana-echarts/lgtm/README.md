@@ -105,6 +105,40 @@ SQL `GROUP BY` (a Grafana SQL expression on a Prometheus query), and a TraceQL
 metrics query. No panel has a transformation. The stack has no profiles, so no
 panel shows a flame graph frame.
 
+### `dashboards/lgtm/` — observability use cases with every chart type
+
+Five dashboards that use each chart type for a usual observability task. They are in
+the Grafana folder `lgtm`. Each panel description names the chart type and the use case.
+
+| Dashboard                | Source     | Chart types                                                                                               |
+| ------------------------ | ---------- | --------------------------------------------------------------------------------------------------------- |
+| `service-red.json`       | Prometheus | stat, line with exemplars, stacked bar, heatmap (Binned and Matrix), donut, scatter, parallel coordinates |
+| `service-resources.json` | Prometheus | gauge (Arc), candlestick, boxplot, treemap, radar, histogram                                              |
+| `logs.json`              | Loki       | theme river, effect scatter, pie, sunburst, stream (Bubble)                                               |
+| `traces.json`            | Both\*     | graph, chord, sankey, flame graph, scatter on a time axis                                                 |
+| `slo-availability.json`  | Prometheus | gauge (Circle), stat with a background color, state timeline, status history, funnel, geo                 |
+
+\* Tempo gives the traces of the scatter panel. The other panels read the metrics that
+Tempo makes from the traces, in Prometheus.
+
+The Logs dashboard has five variables: Group by, Service, Level, Search, and ad hoc
+filters. Click a mark in one of its charts, then a Filter button, to add an ad hoc filter.
+Its queries follow three rules:
+
+- Each query ends in `| logfmt`. Without a parser, Grafana puts an ad hoc filter in the
+  stream selector. `detected_level` is not a stream label, so the panels then show no data.
+- The pie and the sunburst use range queries. An instant Loki query returns a table with no
+  labels, so the tooltip has no Filter button.
+- The queries leave out the lines in which Loki logs its own queries. Without this, a
+  search finds its own text.
+
+Two panels show data that the stack does not have in full:
+
+- **Geo.** No service has a location. The query gives each service an example country code.
+  The uptime is real.
+- **Flame graph.** The stack has no profiles. The levels are the labels of the span
+  metrics (service, kind, operation), not a call stack.
+
 ### `dashboards/lgtm-relations/` — real frames into the relations charts
 
 Six dashboards showing how each datasource's **real** response reaches the

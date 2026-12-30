@@ -1,0 +1,741 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "Log volume, levels and errors of the five services of the stack, from Loki.",
+  "editable": true,
+  "graphTooltip": 0,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "grafana-echartsstream-panel",
+      "title": "Log volume by ${group:text}",
+      "description": "Chart type: theme river. Use case: see which level or service makes a peak in the log volume. Click a mark, then a Filter button, to filter the dashboard. The dashboard leaves out the lines in which Loki logs its own queries, because a search finds its own text in them.",
+      "interval": "30s",
+      "options": {
+        "seriesType": "themeRiver",
+        "streamChartType": "river",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lgtm-loki"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "filterable": true
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "critical"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#705DA0"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "error"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E24D42"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "warn"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#EAB839"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "info"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1F78C1"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "debug"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9e9e9e"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "trace"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6ED0E0"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unknown"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by ($group) (count_over_time({job=\"lgtm/docker\", service_name=~\"$service\"} !~ `caller=(engine|metrics|roundtrip|spanlogger)\\.go` |~ `(?i)$search` | detected_level=~\"$level\" | logfmt [$__auto]))",
+          "queryType": "range",
+          "legendFormat": "{{$group}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "grafana-echartscartesian-panel",
+      "title": "Error lines by service",
+      "description": "Chart type: effect scatter. Use case: make rare events easy to see. Each point is an interval that has error lines. The Level selector does not change this panel.",
+      "interval": "1m",
+      "options": {
+        "seriesType": "effectScatter",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lgtm-loki"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "filterable": true
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (count_over_time({job=\"lgtm/docker\", service_name=~\"$service\"} !~ `caller=(engine|metrics|roundtrip|spanlogger)\\.go` |~ `(?i)$search` | detected_level=~\"error|critical|fatal\" | logfmt [$__interval]))",
+          "queryType": "range",
+          "legendFormat": "{{service_name}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "grafana-echartsparttowhole-panel",
+      "title": "Lines by level",
+      "description": "Chart type: pie. Use case: see the share of errors and warnings in the log volume. Click a mark, then a Filter button, to filter the dashboard. The query is a range query, because an instant Loki query returns a table with no labels to filter on.",
+      "options": {
+        "seriesType": "pie",
+        "pieType": "pie",
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["sum"],
+          "fields": ""
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lgtm-loki"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "filterable": true
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "critical"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#705DA0"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "error"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E24D42"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "warn"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#EAB839"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "info"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1F78C1"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "debug"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9e9e9e"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "trace"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6ED0E0"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unknown"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (detected_level) (count_over_time({job=\"lgtm/docker\", service_name=~\"$service\"} !~ `caller=(engine|metrics|roundtrip|spanlogger)\\.go` |~ `(?i)$search` | detected_level=~\"$level\" | logfmt [$__auto]))",
+          "queryType": "range",
+          "legendFormat": "{{detected_level}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "grafana-echartshierarchy-panel",
+      "title": "Lines by level and service",
+      "description": "Chart type: sunburst. Use case: see which service writes the errors. The center ring is the level, and the outer ring the service. Click a mark, then a Filter button, to filter the dashboard.",
+      "options": {
+        "seriesType": "sunburst",
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["sum"],
+          "fields": ""
+        },
+        "hierarchyLevels": ["detected_level", "service_name"],
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lgtm-loki"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "filterable": true
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "critical"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#705DA0"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "error"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E24D42"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "warn"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#EAB839"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "info"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1F78C1"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "debug"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9e9e9e"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "trace"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6ED0E0"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unknown"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (detected_level, service_name) (count_over_time({job=\"lgtm/docker\", service_name=~\"$service\"} !~ `caller=(engine|metrics|roundtrip|spanlogger)\\.go` |~ `(?i)$search` | detected_level=~\"$level\" | logfmt [$__auto]))",
+          "queryType": "range"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "grafana-echartsstream-panel",
+      "title": "Noisiest Grafana loggers",
+      "description": "Chart type: stream, Bubble. Use case: see when each part of a service writes logs. The size of a bubble is the number of lines. The Service selector does not change this panel. Click a mark, then a Filter button, to filter the dashboard.",
+      "interval": "1m",
+      "options": {
+        "seriesType": "themeRiver",
+        "streamChartType": "bubble",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lgtm-loki"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "filterable": true
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (logger) (\n  count_over_time({job=\"lgtm/docker\", service_name=\"grafana\"} |~ `(?i)$search` | detected_level=~\"$level\" | logfmt | logger=~\"authn.service|context|middleware.gzip|migrator|resource-migrator|settings|tsdb.*\" [$__interval])\n)",
+          "queryType": "range",
+          "legendFormat": "{{logger}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "logs",
+      "title": "Log lines",
+      "description": "The lines behind the counts, with all the selectors and filters applied.The TraceID link of a line opens the trace in Tempo.",
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lgtm-loki"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 28
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "{job=\"lgtm/docker\", service_name=~\"$service\"} !~ `caller=(engine|metrics|roundtrip|spanlogger)\\.go` |~ `(?i)$search` | detected_level=~\"$level\" | logfmt",
+          "queryType": "range"
+        }
+      ]
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["echarts", "lgtm", "observability"],
+  "templating": {
+    "list": [
+      {
+        "name": "group",
+        "label": "Group by",
+        "description": "The label that splits the log volume.",
+        "type": "custom",
+        "query": "Level : detected_level, Service : service_name",
+        "current": {
+          "text": "Level",
+          "value": "detected_level"
+        },
+        "options": [],
+        "hide": 0,
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "service",
+        "label": "Service",
+        "description": "The services to show.",
+        "hide": 0,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "text": ["All"],
+          "value": ["$__all"]
+        },
+        "options": [],
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "lgtm-loki"
+        },
+        "definition": "label_values({job=\"lgtm/docker\"}, service_name)",
+        "query": {
+          "label": "service_name",
+          "refId": "service",
+          "stream": "{job=\"lgtm/docker\"}",
+          "type": 1
+        },
+        "refresh": 2,
+        "sort": 1
+      },
+      {
+        "name": "level",
+        "label": "Level",
+        "description": "The levels that Loki finds in the lines.",
+        "hide": 0,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "text": ["All"],
+          "value": ["$__all"]
+        },
+        "options": [],
+        "type": "custom",
+        "query": "critical,error,warn,info,debug,trace,unknown"
+      },
+      {
+        "name": "search",
+        "label": "Search",
+        "description": "Show only the lines that have this text. Regular expression, upper and lower case are the same.",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "filters",
+        "label": "Ad hoc filters",
+        "type": "adhoc",
+        "datasource": {
+          "type": "loki",
+          "uid": "lgtm-loki"
+        },
+        "filters": [],
+        "hide": 0
+      }
+    ]
+  },
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "LGTM: Logs",
+  "uid": "echarts-lgtm-logs",
+  "weekStart": ""
+}

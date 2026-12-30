@@ -1,0 +1,328 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "Who calls whom, and where the time goes, from Tempo traces and the metrics that Tempo makes from them.",
+  "editable": true,
+  "graphTooltip": 0,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "grafana-relations-panel",
+      "title": "Service map",
+      "description": "Chart type: graph. Use case: see which services an incident can reach.",
+      "options": {
+        "seriesType": "graph",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lgtm-prometheus"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lgtm-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (client, server) (rate(traces_service_graph_request_total{client!=\"\", server!=\"\"}[$__range])) > 0",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "grafana-relations-panel",
+      "title": "Requests, by caller and callee",
+      "description": "Chart type: chord. Use case: compare how much each pair of services talks. The width of a ribbon is the number of requests.",
+      "options": {
+        "seriesType": "chord",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lgtm-prometheus"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lgtm-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (client, server) (increase(traces_service_graph_request_total{client!=\"\", server!=\"\"}[$__range])) > 0",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "grafana-relations-panel",
+      "title": "Spans: service, kind, result",
+      "description": "Chart type: sankey. Use case: follow the failed spans back to a kind of work. The first query gives the edges from service to kind, and the second from kind to result.",
+      "options": {
+        "seriesType": "sankey",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lgtm-prometheus"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lgtm-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (source, target) (\n  label_replace(\n    label_replace(\n      increase(traces_spanmetrics_calls_total[$__range]),\n      \"source\", \"$1\", \"service\", \"(.*)\"\n    ),\n    \"target\", \"$1\", \"span_kind\", \"SPAN_KIND_(.*)\"\n  )\n) > 0",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lgtm-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (source, target) (\n  label_replace(\n    label_replace(\n      increase(traces_spanmetrics_calls_total[$__range]),\n      \"source\", \"$1\", \"span_kind\", \"SPAN_KIND_(.*)\"\n    ),\n    \"target\", \"$1\", \"status_code\", \"STATUS_CODE_(.*)\"\n  )\n) > 0",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "grafana-echartshierarchy-panel",
+      "title": "Span time by service, kind and operation",
+      "description": "Chart type: flame graph. Use case: find the operation that takes the time of a service. The levels are labels of the span metrics, not a call stack: the stack has no profiles. The query leaves out the plugin streams and the Kubernetes watch requests, which stay open.",
+      "options": {
+        "seriesType": "flamegraph",
+        "hierarchyLevels": ["service", "span_kind", "span_name"],
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lgtm-prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lgtm-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (service, span_kind, span_name) (\n  increase(traces_spanmetrics_latency_sum{span_name!~\"plugin.GRPC.*|audit|authentication|constrainedimpersonation|HTTP GET|GET /apis/.*\"}[$__range])\n) > 0",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "grafana-echartscartesian-panel",
+      "title": "Recent traces: start time and duration",
+      "description": "Chart type: scatter, on a time axis. Use case: find one slow trace. Click a point, and the link opens the trace. The query leaves out traces of less than 1 ms, because Tempo gives their duration as text, and of more than 1 minute, because these are open streams.",
+      "options": {
+        "seriesType": "scatter",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": ["traceID", "startTime", "traceService", "traceName", "traceDuration"]
+            }
+          }
+        }
+      ],
+      "datasource": {
+        "type": "tempo",
+        "uid": "lgtm-tempo"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "scaleDistribution": {
+              "type": "log",
+              "log": 10
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "traceDuration"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open trace",
+                    "url": "/explore?left={\"datasource\":\"lgtm-tempo\",\"queries\":[{\"refId\":\"A\",\"datasource\":{\"type\":\"tempo\",\"uid\":\"lgtm-tempo\"},\"queryType\":\"traceql\",\"query\":\"${__data.fields.traceID}\"}],\"range\":{\"from\":\"now-1h\",\"to\":\"now\"}}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "lgtm-tempo"
+          },
+          "queryType": "traceql",
+          "query": "{ kind = server && traceDuration >= 1ms && traceDuration < 1m }",
+          "tableType": "traces",
+          "limit": 500
+        }
+      ]
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["echarts", "lgtm", "observability"],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "LGTM: Traces and dependencies",
+  "uid": "echarts-lgtm-traces",
+  "weekStart": ""
+}
