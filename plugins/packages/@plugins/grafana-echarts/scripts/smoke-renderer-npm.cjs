@@ -62,7 +62,11 @@ async function smoke(dir) {
         window.series = () => core.getInstanceByDom(container.querySelector('[_echarts_instance_]'))?.getOption().series[0];
         window.hasSeries = name => !!core.ComponentModel.getClass('series', name);
       `;
-      const source = standalone ? example : example.replace('viz-renderer/standalone', 'viz-renderer') + host;
+      // With `onRefresh`, the toolbar shows the time picker, which also imports `@grafana/ui/unstable`.
+      const shared = example
+        .replace('viz-renderer/standalone', 'viz-renderer')
+        .replace('render(container, spec)', 'render(container, spec, { onRefresh() {} })');
+      const source = standalone ? example : shared + host;
       const target = standalone ? '@grafana/viz-renderer/standalone' : '@grafana/viz-renderer';
       writeFileSync(
         entry,
@@ -120,6 +124,21 @@ async function smoke(dir) {
         assert.ok(scripts.length > 1);
         assert.ok(!scripts.some((path) => path.includes('gauge-')));
         assert.ok(await page.evaluate(() => window.hasSeries('line') && !window.hasSeries('gauge')));
+        // The first Table view loads TableNG, and the next ones use it again. A development build names each module.
+        const hasTable = () =>
+          scripts.some((path) => /TableNG\/TableNG\.mjs/.test(readFileSync(join(output.path, path), 'utf8')));
+        const tableView = page.getByRole('button', { name: 'Table view' });
+        assert.ok(!hasTable(), 'A chart must not load TableNG');
+        await tableView.click();
+        await page.getByRole('grid').waitFor();
+        assert.ok(hasTable());
+        const loaded = scripts.length;
+        await tableView.click();
+        await page.waitForSelector('canvas');
+        await tableView.click();
+        await page.getByRole('grid').waitFor();
+        assert.equal(scripts.length, loaded);
+        await tableView.click();
         await page.evaluate(() => window.changeChart());
         await page.waitForFunction(() => window.hasSeries('gauge') && window.series()?.type === 'gauge');
       }

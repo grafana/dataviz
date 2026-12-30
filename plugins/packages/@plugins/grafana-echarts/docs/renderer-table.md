@@ -60,7 +60,7 @@ Each line is an assertion of the test, but the `@grafana/runtime` line and the M
 
 ## Blockers
 
-- **`@grafana/ui` 13.4.0 does not build.** In 13.4.0, nine files of `TableNG` import `@grafana/data/internal`, for example `Cells/PillCell.mjs` and `Filter/utils.mjs`. `@grafana/data` 13.4.0 does not export `./internal` and does not ship a file for it. So the App build fails with `"./internal" is not exported`, and an alias cannot repair it. The wrapper of `@grafana/table` over `@grafana/ui/unstable` works only up to 13.3. From 13.4, the table needs the extracted grid ([issue 665](https://github.com/grafana/dataviz/issues/665)).
+- **`@grafana/ui` 13.4.0 does not build.** In 13.4.0, nine files of `TableNG` import `@grafana/data/internal`, for example `Cells/PillCell.mjs` and `Filter/utils.mjs`. `@grafana/data` 13.4.0 does not export `./internal` and does not ship a file for it. So the App build fails with `"./internal" is not exported`, and an alias cannot repair it. 13.4.1 builds, and the peer ranges exclude 13.4.0.
 - **The size of the App.** `@grafana/ui` is a peer, so the Renderer bundle does not grow. But the App build keeps only the modules of a peer that some code imports, and the charts import nothing of `TableNG`. `TableNG` imports Monaco, OpenLayers (the geo cell) and uPlot (the sparkline cell). With one file and no chunks, all of them go into the App. Step 4 of the App removes Monaco. OpenLayers and uPlot stay ([issue 667](https://github.com/grafana/dataviz/issues/667)).
 - **`@grafana/ui/unstable` is not a stable entry.** It can change in each Grafana release. The pinned version and this check find a break.
 

@@ -1,7 +1,8 @@
 import { css } from '@emotion/css';
 import { type GrafanaTheme2, type TimeRange } from '@grafana/data';
+import { t } from '@grafana/i18n';
 import { type TimeZone } from '@grafana/schema';
-import { useStyles2 } from '@grafana/ui';
+import { Button, useStyles2 } from '@grafana/ui';
 import React from 'react';
 import { TOOLBAR_HEIGHT_PX } from './layout';
 import { RefreshButton } from './RefreshButton';
@@ -11,6 +12,7 @@ import { TimePicker } from './TimePicker';
 import { type TimeRangeCause } from './timeRangeRequest';
 import { TOOLBAR_ATTRIBUTE } from './toImage';
 import { FIRST_SHRINK, ToolbarSlot } from './ToolbarSlot';
+import { useFits } from './useFits';
 
 export interface RefreshOptions {
   status: RefreshStatus;
@@ -43,24 +45,35 @@ interface Props {
  */
 export const RendererToolbar = ({ refresh, tableView, start, end, barRef, timeRange, timeZone }: Props) => {
   const styles = useStyles2(getStyles);
+  const [fits, tableViewRef] = useFits();
+  const showsBack = tableView?.on && !fits;
   return (
-    <div className={styles.bar} ref={barRef} {...{ [TOOLBAR_ATTRIBUTE]: '' }}>
-      {start && <ToolbarSlot element={start} place="start" />}
-      <span className={styles.message} role="status" title={refresh?.status.message}>
-        {refresh?.status.message}
-      </span>
-      {tableView && (
-        <div className={styles.tableView}>
-          <TableViewButton {...tableView} />
-        </div>
+    <div ref={barRef} {...{ [TOOLBAR_ATTRIBUTE]: '' }}>
+      <div className={styles.bar}>
+        {start && <ToolbarSlot element={start} place="start" />}
+        <span className={styles.message} role="status" title={refresh?.status.message}>
+          {refresh?.status.message}
+        </span>
+        {tableView && (
+          // Hidden, not removed: its width tells when it fits again.
+          <div className={styles.tableView} ref={tableViewRef} style={{ visibility: showsBack ? 'hidden' : undefined }}>
+            <TableViewButton {...tableView} />
+          </div>
+        )}
+        {refresh && (
+          <fieldset className={styles.controls} disabled={refresh.status.busy} aria-busy={refresh.status.busy}>
+            {timeRange && <TimePicker value={timeRange} timeZone={timeZone} onPick={refresh.onPick} />}
+            <RefreshButton busy={refresh.status.busy} onRequest={refresh.onRequest} />
+          </fieldset>
+        )}
+        {end && <ToolbarSlot element={end} place="end" />}
+      </div>
+      {/* Below the row, so it takes no width from `toolbarEnd` (`renderer.113`). */}
+      {showsBack && (
+        <Button size="sm" variant="secondary" fill="text" onClick={() => tableView.onChange(false)}>
+          {t('renderer.back-to-chart', 'Back to chart')}
+        </Button>
       )}
-      {refresh && (
-        <fieldset className={styles.controls} disabled={refresh.status.busy} aria-busy={refresh.status.busy}>
-          {timeRange && <TimePicker value={timeRange} timeZone={timeZone} onPick={refresh.onPick} />}
-          <RefreshButton busy={refresh.status.busy} onRequest={refresh.onRequest} />
-        </fieldset>
-      )}
-      {end && <ToolbarSlot element={end} place="end" />}
     </div>
   );
 };
@@ -86,7 +99,8 @@ const getStyles = (theme: GrafanaTheme2) => ({
     color: theme.colors.warning.text,
   }),
   // The contract has no rule for the Table view button, so it takes no width from `toolbarEnd` (`renderer.113`): it
-  // gives up width after `toolbarStart` and before the message and `toolbarEnd`, and cuts what does not fit.
+  // gives up width after `toolbarStart` and before the message and `toolbarEnd`, and cuts what does not fit. In the
+  // Table view, Back to chart then shows below the row.
   tableView: css({
     display: 'flex',
     flexShrink: Math.sqrt(FIRST_SHRINK),

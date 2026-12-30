@@ -280,6 +280,8 @@ class Renderer {
       return;
     }
     this.showsTable = on;
+    // The module of the new view can still load, so `toImage` must not see the state of the old view.
+    this.reporter.rendering();
     this.signals = newSignals();
     this.prepared = this.prepareSpec(this.spec);
     this.draw();

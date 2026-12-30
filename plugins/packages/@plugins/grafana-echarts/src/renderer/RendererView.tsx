@@ -101,6 +101,12 @@ export const RendererView = ({
   const startHasChildNodes = useHasChildNodes(toolbarStart);
   const endHasChildNodes = useHasChildNodes(toolbarEnd);
   const hasToolbar = refresh !== undefined || startHasChildNodes || endHasChildNodes;
+  // The way back to the chart is in the bar, so the chart comes back when the bar goes.
+  useEffect(() => {
+    if (!hasToolbar && tableView?.on) {
+      tableView.onChange(false);
+    }
+  }, [hasToolbar, tableView]);
   const [toolbarHeight, toolbarRef] = useBoxHeight(TOOLBAR_HEIGHT_PX);
   // `renderer.10`, `renderer.88`, `renderer.79`, `renderer.83`: the bar, the title and the chart together fill `el`.
   const chartHeight = Math.max(

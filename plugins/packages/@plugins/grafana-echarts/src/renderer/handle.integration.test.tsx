@@ -593,7 +593,7 @@ describe.each([
     expect(chartBox(el).style.height).toBe(`${300 - TOOLBAR_HEIGHT_PX}px`);
 
     // jsdom has no layout, so the bar reports the height that its new content would give.
-    const bar = slotOf(el)!.parentElement!;
+    const bar = slotOf(el)!.closest('[data-viz-toolbar]')!;
     const original = HTMLElement.prototype.getBoundingClientRect;
     const spy = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement

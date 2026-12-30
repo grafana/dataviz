@@ -3,9 +3,14 @@
 // `../../setup` must be the first import: `useFieldConfig` reads the standard registries.
 import '../../setup';
 import { PanelPlugin } from '@grafana/data';
+import { LoadingBar } from '@grafana/ui';
 import React from 'react';
 import { type Adapter } from '../../adapter';
-import { TableView } from './TableView';
+import { readyPanel } from '../readyPanel';
+
+// `TableNG` loads at the first Table view, so a chart does not load it.
+// https://developers.grafana.com/ui/latest/index.html?path=/docs/information-loadingbar--docs
+const TableView = readyPanel(async () => (await import('./TableView')).TableView, LoadingBar);
 
 export const TABLE_VIEW: Adapter = {
   // The standard field options (unit, decimals, value mappings, thresholds) apply to the cells. The plugin has no

@@ -17,14 +17,15 @@ The source code has two parts.
 
 `src/renderer/adapters/table/` is a spike for [issue 670](https://github.com/grafana/dataviz/issues/670). The toolbar has a Table view button. It shows a frame of the viz spec in `TableNG` of `@grafana/table` in place of the chart, for each panel type, and then the chart again. With more than one frame, a frame picker is below the table, as in the Table panel of Grafana. The App gets no request, and `update` keeps the view. These are its limits:
 
-- The button shows only when the toolbar shows: with `onRefresh`, or with a `toolbarStart` or `toolbarEnd` element. The contract has no rule for the button.
-- When the toolbar is too narrow, the button gives up width after `toolbarStart` and before `toolbarEnd`. So a wide `toolbarEnd` in a narrow element can hide the button.
+- The button shows only when the toolbar shows: with `onRefresh`, or with a `toolbarStart` or `toolbarEnd` element. The contract has no rule for the button. If the App empties the toolbar in the Table view, the chart comes back.
+- When the toolbar is too narrow, the button gives up width after `toolbarStart` and before `toolbarEnd`. So a wide `toolbarEnd` in a narrow element can hide the button. In the Table view, a Back to chart button then shows below the row of the toolbar. It takes no width from `toolbarEnd`, but the table gets less height.
 - In the Table view, `toImage` gives the image of the table, and `toReport` rejects: the table adapter has no chart report.
 - The table shows the frames of the viz spec, not the frames that the chart draws: the transformations of the panel adapter do not run for the table ([issue 992](https://github.com/grafana/dataviz/issues/992)).
 - Two frames with the same display name have the same label in the frame picker, as in the Table panel of Grafana.
+- After an `update`, the frame picker keeps the selected frame, also in another order. It finds the frame by its query and its name in the picker. Frames with the same query and name are found by their position among each other. While the viz spec does not have the frame, the first frame shows.
 - The frame picker starts at the first frame again after a toggle to the chart and back.
-- The bundle now imports `TableNG`, so the App must replace `localStorage` before the peers load, and the App is larger. An App that does not replace it draws nothing, also for a chart, and gets no `onState` call. Rule `renderer.112` gives this step to the App. [renderer-table.md](renderer-table.md) gives the details.
-- The bundle now imports `@grafana/ui/unstable`, so each App needs that entry, also an App that shows only charts. `TableNG` of `@grafana/ui` 13.4.0 does not build, and the peer range `^13.3.0` permits 13.4.0. So an App with `@grafana/ui` 13.4.0 cannot build with this bundle. This was not tested: 13.4.0 is not installed here. [Issue 665](https://github.com/grafana/dataviz/issues/665) removes the cause.
+- The shared npm entry loads `TableNG` in its own chunk at the first Table view, so a chart does not load it. The one-file bundle and the standalone npm entry have no chunks, so an App with one file always has `TableNG` and is larger. [renderer-table.md](renderer-table.md) gives the details.
+- The sandbox tests cover startup with blocked `localStorage` and no App shim on Grafana 13.4.1. The renderer peer ranges exclude 13.4.0 because that release cannot build `TableNG`.
 - The table has the standard field options only (unit, decimals, value mappings, thresholds). It has no filter, no cell inspector and no pagination.
 
 ## The module
