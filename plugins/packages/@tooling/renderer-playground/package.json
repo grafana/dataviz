@@ -9,9 +9,9 @@
     "lint:fix": "biome check --write --formatter-enabled=false --error-on-warnings src e2e *.ts jest.config.cjs biome.json eslint.config.mjs && eslint --max-warnings 0 --fix src e2e *.ts",
     "test:ci": "node --test renderer-playground.test.ts && jest --runInBand",
     "build:renderer": "pnpm --filter @plugins/grafana-echarts run build:renderer-npm",
+    "build:pages": "pnpm run build:renderer && node unpack.ts && node src/pages.ts",
     "dev": "pnpm run build:renderer && node unpack.ts && node src/server.ts",
     "e2e": "pnpm run build:renderer && playwright test",
-    "build:pages": "pnpm run build:renderer && node unpack.ts && node src/pages.ts",
     "type-check": "tsc --noEmit"
   },
   "devDependencies": {
@@ -27,7 +27,7 @@
     "@grafana/eslint-config": "9.0.0",
     "@grafana/table": "workspace:*",
     "@grafana/ui": "13.4.1",
-    "@grafana/viz-contract": "1.40.0",
+    "@grafana/viz-contract": "1.41.0",
     "@grafana/viz-renderer": "link:./.renderer",
     "@playwright/test": "1.66.1",
     "@stylistic/eslint-plugin-ts": "4.4.1",

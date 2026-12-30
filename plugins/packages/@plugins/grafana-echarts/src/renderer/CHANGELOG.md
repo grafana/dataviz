@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.32.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.31.0...grafana-echarts-renderer/v0.32.0) (2026-12-30)
+
+
+### 🎉 Features
+
+* **echarts:** one click data links for timelines and heatmap ([#1149](https://github.com/grafana/dataviz/issues/1149)) ([7464ebb](https://github.com/grafana/dataviz/commit/7464ebbc78e76f7783ce3076d449a0c0a842e5cc))
+* **geo:** route crosshair from the dashboard hover time ([#1099](https://github.com/grafana/dataviz/issues/1099)) ([91bcebf](https://github.com/grafana/dataviz/commit/91bcebfb622509ca326363e620eac9721ef67c18))
+* **heatmap:** add tick alignment like core ([#1141](https://github.com/grafana/dataviz/issues/1141)) ([f641dcb](https://github.com/grafana/dataviz/commit/f641dcb12f6736dec65437c4f7f9cee8e3502788))
+* **heatmap:** color scale sized and labeled like core ([#1131](https://github.com/grafana/dataviz/issues/1131)) ([df9b1c2](https://github.com/grafana/dataviz/commit/df9b1c232eb540a8b0002f4e458995ee4697e6a4))
+* **renderer:** add panel-specs.json to the Renderer release ([#1271](https://github.com/grafana/dataviz/issues/1271)) ([89b8846](https://github.com/grafana/dataviz/commit/89b88469e750b00cd2cf811ec237473ffda5a3a3))
+* **viz-renderer:** export renderer metadata and move icons.json under artifacts/ ([0525a5e](https://github.com/grafana/dataviz/commit/0525a5eba10d9e70c140794b0fcd83daa6495a72))
+
+
+### 🐛 Bug Fixes
+
+* **cartesian:** clear unset core options on a change to Cartesian ([#1286](https://github.com/grafana/dataviz/issues/1286)) ([cfa3c65](https://github.com/grafana/dataviz/commit/cfa3c65970ba62e4e31441ee7af1e02d877a3648))
+* **cartesian:** give data links the right row when queries are joined ([#1297](https://github.com/grafana/dataviz/issues/1297)) ([35c5fb8](https://github.com/grafana/dataviz/commit/35c5fb8eef01d91d1b8fb957804ad69d3b3cfb80))
+* **cartesian:** give links the right row when queries are joined ([35c5fb8](https://github.com/grafana/dataviz/commit/35c5fb8eef01d91d1b8fb957804ad69d3b3cfb80))
+* **cartesian:** keep a field hidden from the chart out of the scatter legend ([#1246](https://github.com/grafana/dataviz/issues/1246)) ([aaf1558](https://github.com/grafana/dataviz/commit/aaf155844693aa25a702eb2f3276195ec18c3c77))
+* **cartesian:** list each series at its own nearest point in the All tooltip ([#1248](https://github.com/grafana/dataviz/issues/1248)) ([12048a8](https://github.com/grafana/dataviz/commit/12048a803c85b6a4433b80e78908eec1a4d776cd))
+* **heatmap:** keep the color scale range on refresh ([#1298](https://github.com/grafana/dataviz/issues/1298)) ([07479f3](https://github.com/grafana/dataviz/commit/07479f3e0b8f7e7e32d345916b5939790f32c4f0))
+* **part-to-whole:** keep hidden funnel labels hidden on hover ([#1302](https://github.com/grafana/dataviz/issues/1302)) ([23fc1da](https://github.com/grafana/dataviz/commit/23fc1daeb62f7b72b2953f3c6c12416d76ae31ba)), refs [#1300](https://github.com/grafana/dataviz/issues/1300)
+* **stream:** keep hidden layer labels hidden on hover ([#1285](https://github.com/grafana/dataviz/issues/1285)) ([0048b0a](https://github.com/grafana/dataviz/commit/0048b0ae0c0adf07338b3efaf3f7ccaba353a9a0)), refs [#1273](https://github.com/grafana/dataviz/issues/1273)
+* **stream:** keep the boundary gap in percent after a panel resize ([#1284](https://github.com/grafana/dataviz/issues/1284)) ([fbef77e](https://github.com/grafana/dataviz/commit/fbef77e1f4e0782dc9ff368119f34dc2e2a1ade1)), refs [#1261](https://github.com/grafana/dataviz/issues/1261)
+
+## [0.31.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.30.0...grafana-echarts-renderer/v0.31.0) (2026-12-29)
+
+
+### 🎉 Features
+
+* **candlestick:** field mapping for open, high, low, close and volume ([#1250](https://github.com/grafana/dataviz/issues/1250)) ([af88577](https://github.com/grafana/dataviz/commit/af88577058d3219960ee7eeb124f84cdb67c341a))
+* **cartesian:** add presets for the time series chart and the bar chart ([#1266](https://github.com/grafana/dataviz/issues/1266)) ([afb30c9](https://github.com/grafana/dataviz/commit/afb30c9aa462498514d2880ec65611cde85f6c65))
+* **cartesian:** exemplars like core Time series ([#1253](https://github.com/grafana/dataviz/issues/1253)) ([1980471](https://github.com/grafana/dataviz/commit/19804714d8b017c8f122828437694b99c0434ffc))
+* **cartesian:** keep core Bar chart options on a change to Cartesian ([#1247](https://github.com/grafana/dataviz/issues/1247)) ([e83ccfa](https://github.com/grafana/dataviz/commit/e83ccfad19a1bd19c31f3525a7a8d66d1ba9920c))
+* **cartesian:** Series mapping Auto and Manual for scatter series ([#1251](https://github.com/grafana/dataviz/issues/1251)) ([c241fd1](https://github.com/grafana/dataviz/commit/c241fd1ab73158e23fc4cce0809ba868461b35b0))
+
+
+### 🐛 Bug Fixes
+
+* **echarts:** pick new axis ticks when a panel is resized ([#1252](https://github.com/grafana/dataviz/issues/1252)) ([4c3e8f8](https://github.com/grafana/dataviz/commit/4c3e8f81604b30400d301660dfb4d34dc62709f4))
+
 ## [0.30.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.29.0...grafana-echarts-renderer/v0.30.0) (2026-12-29)
 
 

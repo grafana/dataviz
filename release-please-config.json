@@ -35,6 +35,7 @@
         ".run",
         "plugins/provisioning",
         "plugins/packages/@tooling",
+        "plugins/packages/@grafana/viz-ui",
         "plugins/packages/@plugins/grafana-clock-panel",
         "plugins/packages/@plugins/grafana-workspace-panel",
         "plugins/packages/@plugins/grafana-echarts/.claude",

@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import panelSpecs from '@grafana/viz-renderer/artifacts/panel-specs.json' with { type: 'json' };
 
 interface Schema {
+  $defs?: Record<string, Schema>;
   $ref?: string;
   type?: string | string[];
   description?: string;
@@ -22,19 +23,14 @@ export interface Hint {
   props?: Record<string, Hint>;
 }
 
-const directory = new URL('../../../../@plugins/grafana-echarts/src/spec/', import.meta.url);
-const read = (file: string): Document => JSON.parse(readFileSync(new URL(file, directory), 'utf8'));
-const common = read('grafana-common.json');
-const specs = readdirSync(directory)
-  .filter((file) => file.endsWith('-panel.json'))
-  .map(read);
-const types = specs.map((spec) => spec.properties.type.const);
+export const panels = panelSpecs.panels as Record<string, Document>;
+const types = Object.keys(panels).sort();
 
-function hints(schema: Schema, document: Document): Hint {
+function hints(schema: Schema, document: Schema): Hint {
   if (schema.$ref) {
     const [file, name] = schema.$ref.split('#/$defs/');
-    const source = file ? common : document;
-    return hints({ ...source.$defs[name], ...schema, $ref: undefined }, source);
+    const source = file ? document.$defs![file] : document;
+    return hints({ ...source.$defs![name], ...schema, $ref: undefined }, source);
   }
   const type = Array.isArray(schema.type) ? schema.type.find((value) => value !== 'null') : schema.type;
   return {
@@ -50,7 +46,7 @@ function hints(schema: Schema, document: Document): Hint {
 }
 
 export const root: Record<string, Hint> = {};
-for (const spec of specs) {
+for (const spec of Object.values(panels)) {
   const panel = hints(spec, spec);
   if (!panel.props?.fieldConfig) {
     throw new Error(`Missing fieldConfig in ${spec.properties.type.const}`);

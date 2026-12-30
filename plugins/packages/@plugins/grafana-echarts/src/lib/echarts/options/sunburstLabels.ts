@@ -1,3 +1,4 @@
+import { countLevels } from 'lib/echarts/converters/hierarchy';
 import { type HierarchyTreeItem } from 'lib/echarts/tooltip/types';
 import { measureTextWidth } from 'lib/grafana/fitFontSize';
 
@@ -46,10 +47,6 @@ export function fitSunburstLabels(
     });
 
   return fitLevel(roots, 0);
-}
-
-function countLevels(nodes: HierarchyTreeItem[]): number {
-  return nodes.length > 0 ? 1 + Math.max(...nodes.map(({ children = [] }) => countLevels(children))) : 0;
 }
 
 /** ECharts draws a negative value as 0, and a node with no value as the sum of its children. */

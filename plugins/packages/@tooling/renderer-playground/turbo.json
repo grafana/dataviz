@@ -1,8 +1,0 @@
-{
-  "extends": ["//"],
-  "tasks": {
-    "test:ci": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/@plugins/grafana-echarts/src/spec/*.json"]
-    }
-  }
-}

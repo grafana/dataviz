@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { cacheStore } from 'react-inlinesvg';
 
-import icons from '@grafana/viz-renderer/icons.json';
+import icons from '@grafana/viz-renderer/artifacts/icons.json';
 
 import { Playground } from './components/Playground.tsx';
 import { readView } from './utils/links.ts';

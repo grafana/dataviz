@@ -12,6 +12,7 @@ import {
 import { SeriesVisibilityChangeMode } from '@grafana/ui';
 import { toggleSeriesVisibilityConfig } from 'lib/grafana/fields/seriesConfig';
 import { seriesTypePath } from 'editor/constants';
+import { type SeriesType } from 'editor/types';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { frameToHierarchy } from 'lib/echarts/converters/hierarchy';
 import { getPackageColor } from 'lib/echarts/options/flameGraphColors';
@@ -35,6 +36,8 @@ const timeRange: TimeRange = {
 };
 
 const formatValue: ValueFormatter = (value) => ({ text: String(value) });
+
+const noOverrides: FieldConfigSource = { defaults: {}, overrides: [] };
 
 // Flat categorical frame: each category becomes a top-level (root) node, so the
 // legend lists one item per category — the case where per-node recoloring is
@@ -85,6 +88,42 @@ describe('hierarchyChartModule.buildLegendItems colors', () => {
     expect(items.find((item) => item.label === 'Admin')?.color).toBe('#123456');
     expect(items.find((item) => item.label === 'Sales')?.color).toBe(getPaletteColorByIndex(0, theme));
     expect(items.find((item) => item.label === 'IT')?.color).toBe(getPaletteColorByIndex(2, theme));
+  });
+});
+
+describe('hierarchyChartModule.getDataIssue for a deep tree (#1152)', () => {
+  // A root `deep` with one child on each level, and a root `flat` next to it.
+  const issue = (levels: number, seriesType: SeriesType, fieldConfig: FieldConfigSource = noOverrides) => {
+    const level = [...Array(levels).keys(), 0];
+    const frame = toDataFrame({
+      fields: [
+        { name: 'level', type: FieldType.number, values: level },
+        { name: 'value', type: FieldType.number, values: level.map(() => 1) },
+        { name: 'label', type: FieldType.string, values: ['deep', ...Array(levels - 1).fill('child'), 'flat'] },
+      ],
+    });
+    return hierarchyChartModule.getDataIssue?.({ ...ctx(fieldConfig), frames: [frame], seriesType });
+  };
+
+  it('names the number of levels that a sunburst cannot draw', () => {
+    expect(issue(1000, 'sunburst')).toBeUndefined();
+    expect(issue(1001, 'sunburst')).toEqual({
+      reason: 'sunburst-too-deep',
+      message:
+        'The data has 1001 levels. A sunburst can have at most 1000. In Chart type, select Flame graph or Treemap.',
+    });
+  });
+
+  it.each<SeriesType>(['treemap', 'flamegraph'])('gives no issue for a %s', (seriesType) => {
+    expect(issue(2500, seriesType)).toBeUndefined();
+  });
+
+  it('does not count a root that the legend toggle hides', () => {
+    const hideDeep = toggleSeriesVisibilityConfig(noOverrides, 'deep', SeriesVisibilityChangeMode.AppendToSelection, [
+      'deep',
+      'flat',
+    ]);
+    expect(issue(2500, 'sunburst', hideDeep)).toBeUndefined();
   });
 });
 
