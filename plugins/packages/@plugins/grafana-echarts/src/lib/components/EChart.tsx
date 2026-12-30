@@ -5,6 +5,7 @@ import { timeAtPixel, timeAtSingleAxisPixel } from 'lib/echarts/annotationGestur
 import { isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
+import { type PickedHeatmapRange } from 'lib/echarts/options/heatmapRange';
 import {
   buildPanelPointerTooltip,
   buildPanelResizeOption,
@@ -86,6 +87,8 @@ interface Props {
   instanceRef?: RefObject<EChartsType | null>;
   /** Keeps an interacted Relations view while empty states replace this chart. */
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
+  /** Keeps the picked range of the heatmap color scale while empty states replace this chart. */
+  heatmapRangeRef: RefObject<PickedHeatmapRange | undefined>;
 }
 
 /**
@@ -118,6 +121,7 @@ export const EChart: React.FC<Props> = ({
   panelWidth,
   instanceRef,
   relationsViewRef,
+  heatmapRangeRef,
 }) => {
   const panelDOMRef = useRef<HTMLDivElement>(null);
   const isPreview = chartContext.options.isPreview === true;
@@ -191,6 +195,7 @@ export const EChart: React.FC<Props> = ({
     state: tooltipState,
     dismiss: dismissTooltip,
     hold: holdTooltip,
+    openOneClickLink,
     getPointerOffset,
     pinAt: pinTooltipAt,
     showSynced,
@@ -320,6 +325,7 @@ export const EChart: React.FC<Props> = ({
     tooltipPointerTime: getTooltipPointerTime,
     reportTooltipTrigger,
     relationsViewRef,
+    heatmapRangeRef,
     treemapRoot,
     replacedStateRef,
     yAxesRef,
@@ -452,8 +458,8 @@ export const EChart: React.FC<Props> = ({
   // The pin navigation and the y range select are for a cartesian chart with one value for each point.
   const touchNav = cartesian && !isMultiValueSeriesType(chartContext.seriesType);
   const touchTooltip = useMemo(
-    () => ({ state: tooltipState, pinAt: pinTooltipAt, dismiss: dismissTooltip }),
-    [tooltipState, pinTooltipAt, dismissTooltip]
+    () => ({ state: tooltipState, pinAt: pinTooltipAt, dismiss: dismissTooltip, openOneClickLink }),
+    [tooltipState, pinTooltipAt, dismissTooltip, openOneClickLink]
   );
   const touchTime = useMemo(
     () =>

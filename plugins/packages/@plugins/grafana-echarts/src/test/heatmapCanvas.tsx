@@ -261,11 +261,21 @@ export const colorScaleHandles = (chart: EChartsType) =>
     .filter((el) => el.draggable && el.type !== 'polygon' && /^(ns|ew)-resize$/.test(el.cursor))
     .map((el) => el.transformCoordToGlobal(0, 0));
 
-export const dragLowHandle = async (chart: EChartsType, share: number) => {
+export const dragLowHandle = (chart: EChartsType, share: number) => dragHandle(chart, 'low', share);
+
+/** Drag a handle by `share` of the distance to the other handle. `onPress` runs before the pointer moves. */
+export const dragHandle = async (
+  chart: EChartsType,
+  handle: 'low' | 'high',
+  share: number,
+  onPress?: () => Promise<void>
+) => {
   const [low, high] = colorScaleHandles(chart);
-  const at = (position: number) => low.map((from, axis) => from + (high[axis] - from) * position);
-  await dispatch(chart, 'mousemove', low[0], low[1]);
-  await dispatch(chart, 'mousedown', low[0], low[1]);
+  const [start, end] = handle === 'low' ? [low, high] : [high, low];
+  const at = (position: number) => start.map((from, axis) => from + (end[axis] - from) * position);
+  await dispatch(chart, 'mousemove', start[0], start[1]);
+  await dispatch(chart, 'mousedown', start[0], start[1]);
+  await onPress?.();
   for (const position of [share / 2, share]) {
     const [x, y] = at(position);
     await dispatch(chart, 'mousemove', x, y);

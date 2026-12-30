@@ -60,7 +60,7 @@ export interface TooltipModel {
    * focused, i.e. Single mode / a single hovered slice). The React footer reads
    * data links and label-based ad-hoc filters from it. Kept as raw `Field`/row so
    * the ECharts layer stays free of `@grafana/ui` (the footer resolves links
-   * there instead). In multi-row ("All") tooltips this is unset; each row carries
+   * there instead). In "All" tooltips of several series this is unset; each row carries
    * its own `source` and the overlay picks the clicked row's (see {@link TooltipRow}).
    * Also unset for families with no clean item→field mapping (heatmap cells,
    * hierarchy nodes), which render no footer.

@@ -1,3 +1,4 @@
+import { type LinkModel } from '@grafana/data';
 import { debug, LOG_LEVELS } from 'development';
 import { type ECElementEvent } from 'echarts/core';
 import { type EChartsType } from 'lib/echarts/echarts';
@@ -10,11 +11,16 @@ import { plotValueAtPixel } from 'lib/echarts/plotArea';
 import { isEmptyTooltipModel } from 'lib/echarts/tooltip/model';
 import { findHoveredPoint } from 'lib/echarts/tooltip/proximity';
 import { treemapDrillDownNodeId } from 'lib/echarts/treemapDrillDown';
-import { type EChartsTooltipTrigger, type TooltipModel, type TooltipSink } from 'lib/echarts/tooltip/types';
+import {
+  type EChartsTooltipTrigger,
+  type TooltipModel,
+  type TooltipSink,
+  type TooltipSource,
+} from 'lib/echarts/tooltip/types';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { openDataLink } from 'lib/grafana/dataLinks';
 import { TOOLTIP_MARKER_ATTR } from './constants';
-import { getOneClickLink } from './EChartsTooltip';
+import { resolveOneClickLink } from './EChartsTooltip';
 import {
   type EChartsTooltipController,
   type EChartsTooltipOptions,
@@ -279,7 +285,7 @@ export function useEChartsTooltip(
   containerRef: RefObject<HTMLElement | null>,
   { series, hoverProximity, noPinAt, pointerTooltip }: EChartsTooltipOptions = {}
 ): EChartsTooltipController {
-  const { state, latestRef, update } = useRafState<EChartsTooltipState>(HIDDEN);
+  const { state, latestRef, update: patchState } = useRafState<EChartsTooltipState>(HIDDEN);
 
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const triggerRef = useRef<EChartsTooltipTrigger>(undefined);
@@ -306,8 +312,6 @@ export function useEChartsTooltip(
   // while pinned. Re-pinning onto an item that `showTip` cannot address — an edge
   // of a graph-like series — restores content from here instead. See `pinWith`.
   const liveModelRef = useRef<TooltipModel | null>(null);
-  // The native event of the last click that opened a one-click link. See `openOneClickLink`.
-  const oneClickEventRef = useRef<object | null>(null);
 
   // New data invalidates the cached indices — the same `dataIndex` now points at
   // a different point, so the dedupe above must not suppress the next dispatch.
@@ -332,8 +336,18 @@ export function useEChartsTooltip(
   // The box of the hovered annotation marker, also while pinned, so a click can re-pin onto it.
   const liveAnchorRef = useRef<TooltipAnchor | null>(null);
   const liveHitRef = useRef<TooltipTarget | null>(null);
+  const liveSourceRef = useRef<TooltipSource | undefined>(undefined);
   // Whether a click on the hovered mark drills down instead of pinning.
   const drillDownHoverRef = useRef(false);
+
+  const update = useCallback(
+    (patch: Partial<EChartsTooltipState>) => {
+      const next = { ...latestRef.current, ...patch };
+      patchState({ ...patch, oneClick: drillDownHoverRef.current ? undefined : resolveOneClickLink(next) });
+    },
+    [latestRef, patchState]
+  );
+
   // The pin function of the bound listeners, for `pinAt`.
   const pinWithRef = useRef<((item: EChartsTooltipState['pinnedItem']) => void) | null>(null);
   const showPointerTooltipRef = useRef<(() => void) | null>(null);
@@ -377,6 +391,11 @@ export function useEChartsTooltip(
       }
     },
     [cancelHide, latestRef, scheduleHide]
+  );
+
+  const getHoveredLink = useCallback(
+    () => (hideTimerRef.current == null ? latestRef.current.oneClick?.link : undefined),
+    [latestRef]
   );
 
   /**
@@ -501,7 +520,14 @@ export function useEChartsTooltip(
       // outside click) with no chart event behind it.
       revealEdgeLabelsFor(chart.getZr(), null);
     }
-    update({ pinned: false, pinnedItem: null, visible: false, model: null, anchor: null });
+    update({
+      pinned: false,
+      pinnedItem: null,
+      visible: false,
+      model: null,
+      anchor: null,
+      itemSource: liveSourceRef.current,
+    });
   }, [cancelHide, chart, focusPoint, latestRef, update]);
 
   useEffect(() => {
@@ -758,6 +784,7 @@ export function useEChartsTooltip(
       // Nothing is hovered *yet*; a move onto an adjacent mark reports its `mouseover`
       // in this same dispatch, and `settleFocus` reads the ref once both have run.
       hoveredRef.current = null;
+      liveSourceRef.current = undefined;
       scheduleSettle();
       if (isAnnotationMarker(params)) {
         liveAnchorRef.current = null;
@@ -775,8 +802,10 @@ export function useEChartsTooltip(
       }
       // Without proximity, ECharts' own element hit-testing owns which item is
       // hovered (e.g. bars), so leaving an element clears the active row it drove.
+      // It also ends the highlight of a click that opened no pin (see `pinWith`).
       if (!inProximityMode()) {
-        update({ activeSeriesIndex: null });
+        focusPoint(null);
+        update({ activeSeriesIndex: null, itemSource: undefined });
       }
       // Axis-triggered ("All") tooltips stay open across the whole grid; ECharts
       // fires `mouseout` when the cursor leaves each series element, which is not
@@ -831,23 +860,11 @@ export function useEChartsTooltip(
       }
     };
 
-    /**
-     * Opens the one-click link of the hovered item and returns true, so the click does not pin, as core
-     * `TooltipPlugin2`. The chart `click` and the ZRender `click` both fire for one click of the user, with the same
-     * native event, so the link opens one time for each native event.
-     * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/TooltipPlugin2.tsx
-     */
-    const openOneClickLink = (event: Pick<MouseEvent, 'ctrlKey' | 'metaKey'> | undefined): boolean => {
-      const cur = latestRef.current;
-      const link = !cur.pinned && cur.visible ? getOneClickLink(cur) : undefined;
-      if (!link) {
-        return false;
+    const onItemPointer = ({ info: itemSource }: ECElementEvent & { info?: TooltipSource }) => {
+      liveSourceRef.current = itemSource;
+      if (!latestRef.current.pinned) {
+        update({ itemSource });
       }
-      if (event == null || oneClickEventRef.current !== event) {
-        oneClickEventRef.current = event ?? null;
-        openDataLink(link, event);
-      }
-      return true;
     };
 
     // Click pins the current tooltip (freezes content + position and enables
@@ -863,7 +880,7 @@ export function useEChartsTooltip(
     //   tooltip can be pinned anywhere on the plot.
     // On an element click both fire; whichever runs first pins, and the element
     // handler still records the item on the same tick.
-    const pinWith = (pinnedItem: EChartsTooltipState['pinnedItem']) => {
+    const pinWith = (pinnedItem: EChartsTooltipState['pinnedItem'], byMouse = false) => {
       // In proximity mode the click often lands on empty grid *near* a line, so
       // ECharts reports no element and `pinnedItem` is null — the
       // proximity-focused point is the one the user meant, and pinning it is
@@ -875,7 +892,6 @@ export function useEChartsTooltip(
       // point all have to be rebuilt for the newly clicked item rather than
       // reused. Clearing `pinned` first lets `sink` accept the replayed content.
       latestRef.current = { ...latestRef.current, pinned: false };
-      cancelHide();
 
       // The frozen position belongs to the old pin; the cursor is what the new
       // one should sit beside.
@@ -884,6 +900,7 @@ export function useEChartsTooltip(
       }
 
       if (pointerTooltipRef.current != null) {
+        focusPoint(target);
         showPointerTooltip();
       } else if (target?.seriesIndex != null && !chart.isDisposed()) {
         // Re-asserting the highlight makes the marker owned by the (persistent)
@@ -916,14 +933,23 @@ export function useEChartsTooltip(
       // An empty model (a mark with `hideFrom.tooltip`) also stays unpinned: the pin
       // draws nothing, and it stops each hover tooltip until a click in another place.
       const cur = latestRef.current;
-      if (!cur.visible || cur.model == null || isEmptyTooltipModel(cur.model)) {
+      if (!cur.visible || cur.model == null || isEmptyTooltipModel(cur.model) || (byMouse && cur.oneClick)) {
         return;
       }
+      cancelHide();
       update({ pinned: true, pinnedItem: target });
       // The pin is the focused mark now, and asserting it re-applies element states — which
       // is what would otherwise drop a hidden edge value the hover had revealed, with no
       // event left to put it back until the cursor moves. See `settleFocus`.
       scheduleSettle();
+    };
+
+    // The one-click link at the press. The click opens it and does not pin, as core `TooltipPlugin2`. The chart `click`
+    // and the ZRender `click` both fire for one click of the user, so only the ZRender `click` opens it.
+    // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/TooltipPlugin2.tsx
+    let pressedLink: LinkModel | undefined;
+    const onZrMouseDown = () => {
+      pressedLink = getHoveredLink();
     };
 
     /**
@@ -933,7 +959,7 @@ export function useEChartsTooltip(
      */
     const onChartClick = (params: ECElementEvent) => {
       // A ctrl/cmd click adds an annotation (`useAnnotationGestures`) and does not pin, as core.
-      if (isAnnotationGesture(params.event?.event) || isDrillDown(params) || openOneClickLink(params.event?.event)) {
+      if (isAnnotationGesture(params.event?.event) || isDrillDown(params) || pressedLink) {
         return;
       }
       const cur = latestRef.current;
@@ -950,7 +976,7 @@ export function useEChartsTooltip(
       }
       // `dataType` is what makes a clicked edge distinguishable from the node at
       // the same `dataIndex`; without it the pin resolves the wrong item.
-      pinWith({ seriesIndex: params.seriesIndex, dataIndex: params.dataIndex, dataType: params.dataType });
+      pinWith({ seriesIndex: params.seriesIndex, dataIndex: params.dataIndex, dataType: params.dataType }, true);
     };
 
     const onZrClick = (event?: {
@@ -959,6 +985,10 @@ export function useEChartsTooltip(
       event?: Pick<MouseEvent, 'ctrlKey' | 'metaKey'>;
     }) => {
       if (isAnnotationGesture(event?.event) || drillDownHoverRef.current) {
+        return;
+      }
+      if (pressedLink) {
+        openDataLink(pressedLink, event?.event);
         return;
       }
       // A click on the y-axis labels is for the pan of that axis. It pins no tooltip.
@@ -974,10 +1004,10 @@ export function useEChartsTooltip(
       // leave it alone: it knows the `seriesIndex`/`dataIndex`/`dataType` ZRender
       // cannot report, and re-pinning here would discard them. Mirrors the
       // `cur.pinned` guard in `onChartClick`.
-      if (latestRef.current.pinned || openOneClickLink(event?.event)) {
+      if (latestRef.current.pinned) {
         return;
       }
-      pinWith(null);
+      pinWith(null, true);
     };
 
     /**
@@ -995,9 +1025,12 @@ export function useEChartsTooltip(
     showPointerTooltipRef.current = showPointerTooltip;
     zr.on('mousemove', onMove);
     zr.on('globalout', onGlobalOut);
+    zr.on('mousedown', onZrMouseDown);
     zr.on('click', onZrClick);
     chart.on('mouseout', onMouseOut);
     chart.on('mouseover', onMouseOver);
+    chart.on('mousemove', onItemPointer);
+    chart.on('mousedown', onItemPointer);
     chart.on('click', onChartClick);
     chart.on('downplay', onSeriesDownplay);
 
@@ -1010,15 +1043,18 @@ export function useEChartsTooltip(
       if (!chart.isDisposed()) {
         zr.off('mousemove', onMove);
         zr.off('globalout', onGlobalOut);
+        zr.off('mousedown', onZrMouseDown);
         zr.off('click', onZrClick);
         chart.off('mouseout', onMouseOut);
         chart.off('mouseover', onMouseOver);
+        chart.off('mousemove', onItemPointer);
+        chart.off('mousedown', onItemPointer);
         chart.off('click', onChartClick);
         chart.off('downplay', onSeriesDownplay);
       }
       cancelHide();
     };
-  }, [chart, containerRef, cancelHide, focusPoint, latestRef, scheduleHide, showsAnnotation, update]);
+  }, [chart, containerRef, cancelHide, focusPoint, getHoveredLink, latestRef, scheduleHide, showsAnnotation, update]);
 
   usePinnedDismiss(state.pinned, dismiss, containerRef);
 
@@ -1041,7 +1077,26 @@ export function useEChartsTooltip(
     [containerRef]
   );
 
+  const openOneClickLink = useCallback(() => {
+    const link = getHoveredLink();
+    if (link) {
+      openDataLink(link);
+    }
+    return link !== undefined;
+  }, [getHoveredLink]);
+
   const getPointerOffset = useCallback(() => liveOffsetRef.current, []);
 
-  return { state, sink, reportTrigger, dismiss, hold, getPointerOffset, pinAt, showSynced, hideSynced };
+  return {
+    state,
+    sink,
+    reportTrigger,
+    dismiss,
+    hold,
+    getPointerOffset,
+    pinAt,
+    openOneClickLink,
+    showSynced,
+    hideSynced,
+  };
 }
