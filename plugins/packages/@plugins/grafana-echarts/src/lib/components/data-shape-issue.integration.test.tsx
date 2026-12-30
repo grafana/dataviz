@@ -1,8 +1,9 @@
-import { FieldType, toDataFrame } from '@grafana/data';
+import { FieldType, LoadingState, toDataFrame } from '@grafana/data';
 import { screen } from '@testing-library/react';
 import { type SeriesType } from 'editor/types';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import React from 'react';
+import { getChart } from 'test/canvas';
 import { getComponent, renderWithGrafana } from 'test/panel';
 import { HIERARCHY_ISSUE_MESSAGES } from 'lib/echarts/charts/hierarchyIssue';
 import { STREAM_ISSUE_MESSAGES } from 'lib/echarts/charts/streamIssue';
@@ -68,5 +69,17 @@ describe('data shape issue view', () => {
     expect(screen.getByTestId('panel-data-error-view')).toBeInTheDocument();
     expect(mockPanelDataErrorView).toHaveBeenCalledWith(expect.objectContaining(needs));
     expect(container.querySelector('canvas')).toBeNull();
+  });
+
+  // The panel can have data in these states, and it shows the chart in place of the error view.
+  it.each([LoadingState.Loading, LoadingState.Error])('draws no part of a sunburst that is too deep: %s', (state) => {
+    const element = (state: LoadingState) => getComponent([deepProfile], 'sunburst', {}, { state }, {}, 'hierarchy');
+    const { container, rerender } = renderWithGrafana(element(LoadingState.Done));
+    expect(screen.getByTestId('panel-data-error-view')).toBeInTheDocument();
+
+    rerender(element(state));
+
+    expect(screen.queryByTestId('panel-data-error-view')).not.toBeInTheDocument();
+    expect(getChart(container).chart?.getOption()).toMatchObject({ series: [] });
   });
 });

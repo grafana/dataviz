@@ -111,7 +111,7 @@ export const hierarchyChartModule: ChartModule = {
     { plotWidth = 0, plotHeight, plotTop, viewRoot }
   ): EChartTreemapSeriesOption | EChartSunburstSeriesOption | EChartFlameGraphOption | null {
     const data = getHierarchyData(ctx);
-    if (!data) {
+    if (!data || getSunburstIssue(ctx)) {
       return null;
     }
 
