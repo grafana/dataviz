@@ -71,10 +71,12 @@ Use these JSON exports without loading the renderer:
 - `@grafana/viz-renderer/artifacts/icons.json` contains the SVG icons for offline rendering.
 - `@grafana/viz-renderer/artifacts/chart-options.json` lists the options and field configuration for each chart and the plugin version for each panel.
 - `@grafana/viz-renderer/artifacts/renderer.manifest.json` lists the renderer version, the contract version and the supported spec versions.
-- `@grafana/viz-renderer/artifacts/panel-specs.json` contains the JSON Schemas for saved panels. This export is available when the manifest includes `panelSpecsSha256`.
+- `@grafana/viz-renderer/artifacts/panel-specs.json` contains the JSON Schemas for saved panels.
 
 These files match the GitHub release byte for byte. To verify the chart options,
 compare the SHA-256 of the file bytes with `chartOptionsSha256` in the manifest.
+`panelSpecsSha256` is the SHA-256 hash of `panel-specs.json`.
+The manifest has no hash for `icons.json`.
 The separate `sha256` field identifies the GitHub release's `renderer.js`.
 It does not cover either npm JavaScript entry.
 

@@ -3,6 +3,7 @@ import { build } from 'esbuild';
 import { mkdirSync, rmSync, copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 
+import { PANEL_SPECS_FILE } from './panel-specs.mjs';
 import { CHART_OPTIONS_FILE } from './renderer-chart-options.mjs';
 import {
   BUNDLE_FILE,
@@ -10,7 +11,6 @@ import {
   LICENSE_FILE,
   ICONS_FILE,
   MANIFEST_FILE,
-  RELEASE_FILES,
   TYPES_FILE,
 } from './renderer-manifest.mjs';
 
@@ -19,10 +19,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
 const { version, license, peerDependencies } = JSON.parse(readFileSync(join(DIST_DIR, 'package.json'), 'utf8'));
 peerDependencies.echarts = '~6.1.0';
-const artifacts = [ICONS_FILE, CHART_OPTIONS_FILE, MANIFEST_FILE];
-if (RELEASE_FILES.includes('panel-specs.json')) {
-  artifacts.push('panel-specs.json');
-}
+const artifacts = [ICONS_FILE, CHART_OPTIONS_FILE, MANIFEST_FILE, PANEL_SPECS_FILE];
 for (const file of [LICENSE_FILE, `${BUNDLE_FILE}.LICENSE.txt`, ...artifacts, TYPES_FILE]) {
   copyFileSync(join(DIST_DIR, file), join(out, file));
 }
