@@ -1,0 +1,778 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "What Grafana Faro measures in the browsers that use this Grafana: errors, sessions and web vitals, from Loki.",
+  "editable": true,
+  "graphTooltip": 0,
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "Observability dashboards",
+      "tags": ["observability"],
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "grafana-echartsstat-panel",
+      "title": "Browser health",
+      "description": "Chart type: stat. Use case: see if the users have a problem that the server does not know. Faro also counts each `console.error` as an error. The Error text selector does not change this panel.",
+      "options": {
+        "seriesType": "stat",
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lgtm-loki"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "Errors"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Errors"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "Sessions"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sessions"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "blue",
+                      "value": null
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "ErrorFree"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sessions with no error"
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.95
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.99
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "Errors",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time({job=\"lgtm/docker\", service_name=\"grafana\"} |= `logger=frontend` | logfmt | logger=\"frontend\" | label_format page=`{{regexReplaceAll \"^(/d/[^/]+)/.*\" (regexReplaceAll \"^https?://[^/]+|[?#].*$\" .page_url \"\") \"${1}\"}}` | label_format flag=`{{if eq .kind \"exception\"}}1{{else}}0{{end}}` | unwrap flag [$__range]))",
+          "queryType": "instant"
+        },
+        {
+          "refId": "Sessions",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (session_id) (count_over_time({job=\"lgtm/docker\", service_name=\"grafana\"} |= `logger=frontend` | logfmt | logger=\"frontend\" | label_format page=`{{regexReplaceAll \"^(/d/[^/]+)/.*\" (regexReplaceAll \"^https?://[^/]+|[?#].*$\" .page_url \"\") \"${1}\"}}` [$__range])))",
+          "queryType": "instant"
+        },
+        {
+          "refId": "ErrorFree",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "avg(min_over_time({job=\"lgtm/docker\", service_name=\"grafana\"} |= `logger=frontend` | logfmt | logger=\"frontend\" | label_format page=`{{regexReplaceAll \"^(/d/[^/]+)/.*\" (regexReplaceAll \"^https?://[^/]+|[?#].*$\" .page_url \"\") \"${1}\"}}` | label_format flag=`{{if eq .kind \"exception\"}}0{{else}}1{{end}}` | unwrap flag [$__range]) by (session_id))",
+          "queryType": "instant"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "grafana-echartsgauge-panel",
+      "title": "Web vitals, 75th percentile",
+      "description": "Chart type: gauge, Arc. Use case: see if the pages are fast for most users. The colors are the good, needs improvement and poor limits of web.dev. A browser sends the vitals when the user leaves the page.",
+      "options": {
+        "seriesType": "gauge",
+        "shape": "gauge",
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"],
+          "fields": ""
+        },
+        "barWidthFactor": 0.4,
+        "showThresholdMarkers": true
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lgtm-loki"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "LCP"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "LCP"
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "max",
+                "value": 6000
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 2500
+                    },
+                    {
+                      "color": "red",
+                      "value": 4000
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "INP"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "INP"
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "max",
+                "value": 750
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 200
+                    },
+                    {
+                      "color": "red",
+                      "value": 500
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "CLS"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "CLS"
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "max",
+                "value": 0.375
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.1
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.25
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "FCP"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "FCP"
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "max",
+                "value": 4500
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1800
+                    },
+                    {
+                      "color": "red",
+                      "value": 3000
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "TTFB"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "TTFB"
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "max",
+                "value": 2700
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 800
+                    },
+                    {
+                      "color": "red",
+                      "value": 1800
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "LCP",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "quantile_over_time(0.75, {job=\"lgtm/docker\", service_name=\"grafana\"} |= `logger=frontend` | logfmt | logger=\"frontend\" | label_format page=`{{regexReplaceAll \"^(/d/[^/]+)/.*\" (regexReplaceAll \"^https?://[^/]+|[?#].*$\" .page_url \"\") \"${1}\"}}` | kind=\"measurement\" | lcp!=\"\" | unwrap lcp [$__range]) by ()",
+          "queryType": "instant"
+        },
+        {
+          "refId": "INP",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "quantile_over_time(0.75, {job=\"lgtm/docker\", service_name=\"grafana\"} |= `logger=frontend` | logfmt | logger=\"frontend\" | label_format page=`{{regexReplaceAll \"^(/d/[^/]+)/.*\" (regexReplaceAll \"^https?://[^/]+|[?#].*$\" .page_url \"\") \"${1}\"}}` | kind=\"measurement\" | inp!=\"\" | unwrap inp [$__range]) by ()",
+          "queryType": "instant"
+        },
+        {
+          "refId": "CLS",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "quantile_over_time(0.75, {job=\"lgtm/docker\", service_name=\"grafana\"} |= `logger=frontend` | logfmt | logger=\"frontend\" | label_format page=`{{regexReplaceAll \"^(/d/[^/]+)/.*\" (regexReplaceAll \"^https?://[^/]+|[?#].*$\" .page_url \"\") \"${1}\"}}` | kind=\"measurement\" | cls!=\"\" | unwrap cls [$__range]) by ()",
+          "queryType": "instant"
+        },
+        {
+          "refId": "FCP",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "quantile_over_time(0.75, {job=\"lgtm/docker\", service_name=\"grafana\"} |= `logger=frontend` | logfmt | logger=\"frontend\" | label_format page=`{{regexReplaceAll \"^(/d/[^/]+)/.*\" (regexReplaceAll \"^https?://[^/]+|[?#].*$\" .page_url \"\") \"${1}\"}}` | kind=\"measurement\" | fcp!=\"\" | unwrap fcp [$__range]) by ()",
+          "queryType": "instant"
+        },
+        {
+          "refId": "TTFB",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "quantile_over_time(0.75, {job=\"lgtm/docker\", service_name=\"grafana\"} |= `logger=frontend` | logfmt | logger=\"frontend\" | label_format page=`{{regexReplaceAll \"^(/d/[^/]+)/.*\" (regexReplaceAll \"^https?://[^/]+|[?#].*$\" .page_url \"\") \"${1}\"}}` | kind=\"measurement\" | ttfb!=\"\" | unwrap ttfb [$__range]) by ()",
+          "queryType": "instant"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "grafana-echartscartesian-panel",
+      "title": "Errors by page",
+      "description": "Chart type: bar, stacked. Use case: see when the errors started, and on which page. Click a mark, then a Filter button, to filter the dashboard.",
+      "interval": "1m",
+      "options": {
+        "seriesType": "bar",
+        "stacking": "normal",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lgtm-loki"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "filterable": true
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (page) (count_over_time({job=\"lgtm/docker\", service_name=\"grafana\"} |= `logger=frontend` | logfmt | logger=\"frontend\" | label_format page=`{{regexReplaceAll \"^(/d/[^/]+)/.*\" (regexReplaceAll \"^https?://[^/]+|[?#].*$\" .page_url \"\") \"${1}\"}}` | kind=\"exception\" | value=~\"(?i).*$error.*\" [$__interval]))",
+          "queryType": "range",
+          "legendFormat": "{{page}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "grafana-relations-panel",
+      "title": "Which page gives which error",
+      "description": "Chart type: sankey. Use case: see if an error is on one page or on all pages. The query cuts the error text, because the end of some texts is different each time.",
+      "options": {
+        "seriesType": "sankey",
+        "reduceOptions": {
+          "calcs": ["sum"]
+        },
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lgtm-loki"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (source, target) (\n  count_over_time(\n    {job=\"lgtm/docker\", service_name=\"grafana\"} |= `logger=frontend` | logfmt | logger=\"frontend\" | label_format page=`{{regexReplaceAll \"^(/d/[^/]+)/.*\" (regexReplaceAll \"^https?://[^/]+|[?#].*$\" .page_url \"\") \"${1}\"}}` | kind=\"exception\" | value=~\"(?i).*$error.*\"\n      | label_format source=`{{.page}}`, target=`{{trunc 50 .value}}`\n    [$__auto]\n  )\n)",
+          "queryType": "range"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "grafana-echartscartesian-panel",
+      "title": "Largest contentful paint by page",
+      "description": "Chart type: scatter, on a time axis. Use case: find the page that loads slowly. Click a mark, then a Filter button, to filter the dashboard.",
+      "interval": "1m",
+      "options": {
+        "seriesType": "scatter",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lgtm-loki"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 16,
+        "x": 0,
+        "y": 22
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "ms",
+          "min": 0,
+          "filterable": true
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "quantile_over_time(0.75, {job=\"lgtm/docker\", service_name=\"grafana\"} |= `logger=frontend` | logfmt | logger=\"frontend\" | label_format page=`{{regexReplaceAll \"^(/d/[^/]+)/.*\" (regexReplaceAll \"^https?://[^/]+|[?#].*$\" .page_url \"\") \"${1}\"}}` | kind=\"measurement\" | lcp!=\"\" | unwrap lcp [$__interval]) by (page)",
+          "queryType": "range",
+          "legendFormat": "{{page}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "grafana-echartsparttowhole-panel",
+      "title": "Sessions by browser",
+      "description": "Chart type: pie, Donut. Use case: see which browsers to test.",
+      "options": {
+        "seriesType": "pie",
+        "pieType": "donut",
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": ""
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lgtm-loki"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 16,
+        "y": 22
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "count by (browser_name) (sum by (browser_name, session_id) (count_over_time({job=\"lgtm/docker\", service_name=\"grafana\"} |= `logger=frontend` | logfmt | logger=\"frontend\" | label_format page=`{{regexReplaceAll \"^(/d/[^/]+)/.*\" (regexReplaceAll \"^https?://[^/]+|[?#].*$\" .page_url \"\") \"${1}\"}}` [$__range])))",
+          "queryType": "instant"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "logs",
+      "title": "Errors with stack traces",
+      "description": "The errors behind the counts, with the page and the stack trace.",
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "lgtm-loki"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 31
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lgtm-loki"
+          },
+          "editorMode": "code",
+          "expr": "{job=\"lgtm/docker\", service_name=\"grafana\"} |= `logger=frontend` | logfmt | logger=\"frontend\" | label_format page=`{{regexReplaceAll \"^(/d/[^/]+)/.*\" (regexReplaceAll \"^https?://[^/]+|[?#].*$\" .page_url \"\") \"${1}\"}}` | kind=\"exception\" | value=~\"(?i).*$error.*\" | line_format `{{.page}}: {{.value}}\n{{.stacktrace}}`",
+          "queryType": "range"
+        }
+      ]
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["echarts", "lgtm", "observability"],
+  "templating": {
+    "list": [
+      {
+        "name": "error",
+        "label": "Error text",
+        "description": "Show only the errors that have this text. Regular expression, upper and lower case are the same.",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "browser_filters",
+        "label": "Ad hoc filters",
+        "type": "adhoc",
+        "datasource": {
+          "type": "loki",
+          "uid": "lgtm-loki"
+        },
+        "filters": [],
+        "hide": 0
+      }
+    ]
+  },
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "LGTM: Frontend errors and web vitals (Faro)",
+  "uid": "echarts-lgtm-frontend",
+  "weekStart": ""
+}

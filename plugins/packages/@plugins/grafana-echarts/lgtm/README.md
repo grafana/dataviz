@@ -23,6 +23,7 @@ _Grafana ran a query_, not because a fixture said so:
 | **Logs**    | Alloy tails all five containers' stdout over the Docker socket → Loki                                                       |
 | **Traces**  | Grafana, Prometheus and Alloy export OTLP → Tempo ([two exceptions](#known-gaps-in-tracing))                                |
 | **Derived** | Tempo's metrics-generator turns those traces into span metrics and service-graph edges, remote-written back into Prometheus |
+| **Browser** | Grafana Faro in each open Grafana page → the Grafana log (`logger=frontend`) → Loki                                         |
 
 The corollary: **a quiet stack is a flat dashboard.** Open a few dashboards or
 pan the time picker to give it something to measure.
@@ -107,7 +108,7 @@ panel shows a flame graph frame.
 
 ### `dashboards/lgtm/` — observability use cases with every chart type
 
-Five dashboards that use each chart type for a usual observability task. They are in
+Six dashboards that use each chart type for a usual observability task. They are in
 the Grafana folder `lgtm`. Each panel description names the chart type and the use case.
 
 | Dashboard                | Source     | Chart types                                                                                               |
@@ -117,13 +118,34 @@ the Grafana folder `lgtm`. Each panel description names the chart type and the u
 | `logs.json`              | Loki       | theme river, effect scatter, pie, sunburst, stream (Bubble)                                               |
 | `traces.json`            | Both\*     | graph, chord, sankey, flame graph, scatter on a time axis                                                 |
 | `slo-availability.json`  | Prometheus | gauge (Circle), stat with a background color, state timeline, status history, funnel, geo                 |
+| `frontend-faro.json`     | Loki       | stat, gauge (Arc), stacked bar, sankey, scatter on a time axis, donut                                     |
 
 \* Tempo gives the traces of the scatter panel. The other panels read the metrics that
 Tempo makes from the traces, in Prometheus.
 
-The Logs dashboard has five variables: Group by, Service, Level, Search, and ad hoc
-filters. Click a mark in one of its charts, then a Filter button, to add an ad hoc filter.
-Its queries follow three rules:
+**Variables.** The **Observability dashboards** menu opens the other dashboards with the same
+time range and the same Service.
+
+| Dashboard                | Variables                                        | A click on a mark                                   |
+| ------------------------ | ------------------------------------------------ | --------------------------------------------------- |
+| `service-red.json`       | Handler, ad hoc filters                          | Adds a filter, shows one handler, or opens the logs |
+| `service-resources.json` | Service                                          | Shows one service, or opens its logs                |
+| `logs.json`              | Group by, Service, Level, Search, ad hoc filters | Adds a filter                                       |
+| `traces.json`            | Service                                          | Shows one service, or opens its logs or a trace     |
+| `slo-availability.json`  | Objective, Service                               | Opens the logs of the service                       |
+| `frontend-faro.json`     | Error text, ad hoc filters                       | Adds a filter                                       |
+
+Traces and SLO have no ad hoc filters. An ad hoc filter applies to each query of its
+datasource, and their metrics do not have the same labels, so a filter makes half of the
+panels empty. Each ad hoc variable has a different name, because the menu also sends the
+filters, and a Loki filter makes the Prometheus panels empty.
+
+**Frontend errors.** `GF_LOG_FRONTEND_ENABLED` in `docker-compose-lgtm.yaml` starts Grafana
+Faro. Grafana writes the errors, the console messages and the web vitals to its log. It does
+not keep the Faro events and the browser traces: these need the Faro receiver of Alloy. Each
+page load gives one real error, because the Assistant plugin gets a 401 for an anonymous user.
+
+The Loki queries follow three rules:
 
 - Each query ends in `| logfmt`. Without a parser, Grafana puts an ad hoc filter in the
   stream selector. `detected_level` is not a stream label, so the panels then show no data.

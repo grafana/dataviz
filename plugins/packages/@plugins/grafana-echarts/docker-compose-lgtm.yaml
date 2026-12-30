@@ -15,6 +15,8 @@
 #            could only export to itself, which breaks its shutdown).
 #   derived  Tempo's metrics-generator turns those traces into span metrics and
 #            service-graph edges, remote-written back into Prometheus
+#   browser  Grafana Faro sends errors and web vitals to Grafana, which writes
+#            them to its log, so they get to Loki with the other logs
 #
 # See lgtm/README.md.
 
@@ -62,6 +64,13 @@ services:
       # other four services out. The plugin's debug filter (GF_LOG_FILTERS in
       # the base) still applies, so plugin logging is unaffected.
       GF_LOG_LEVEL: info
+      # Grafana Faro in the browser. Grafana writes each error, console message and
+      # web vital to its own log (logger=frontend), and Alloy sends that log to Loki.
+      # The default limit is 3 requests per second, and a dashboard load can be more.
+      # https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#logfrontend
+      GF_LOG_FRONTEND_ENABLED: 'true'
+      GF_LOG_FRONTEND_LOG_ENDPOINT_REQUESTS_PER_SECOND_LIMIT: '30'
+      GF_LOG_FRONTEND_LOG_ENDPOINT_BURST_LIMIT: '60'
       # The Infinity datasource in lgtm/provisioning/datasources. Grafana installs
       # it in the background, so a start with no network does not fail.
       # The version is pinned: with no version, each fresh start gets the newest release.
