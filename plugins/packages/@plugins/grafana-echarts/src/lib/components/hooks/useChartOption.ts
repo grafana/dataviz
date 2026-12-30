@@ -3,6 +3,7 @@ import { type XYZoom } from 'lib/echarts/axes/types';
 import { type ChartContext, type EChartBuildOption } from 'lib/echarts/charts/types';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { applyGeoView, type GeoViewState, readLiveGeoView } from 'lib/echarts/geo/liveView';
+import { applyHeatmapRange, type PickedHeatmapRange, watchHeatmapRange } from 'lib/echarts/options/heatmapRange';
 import { buildPanelChartOption } from 'lib/echarts/options/panelOption';
 import { getPlotRect } from 'lib/echarts/plotArea';
 import {
@@ -17,7 +18,7 @@ import {
   type RelationsViewState,
 } from 'lib/echarts/relations/options/view';
 import { applyForceLayoutHoverFade } from 'lib/echarts/relations/forceHoverFade';
-import { applyTreemapBreadcrumb, restoreTreemapRoot } from 'lib/echarts/treemapDrillDown';
+import { applyTreemapRoot } from 'lib/echarts/treemapDrillDown';
 import { type BrushSelection, DISABLE_TIME_BRUSH_ACTION, ENABLE_BRUSH_ACTIONS } from 'lib/echarts/timeBrush';
 import { getTooltipTrigger } from 'lib/echarts/tooltip/option';
 import { type TooltipSink } from 'lib/echarts/tooltip/types';
@@ -55,6 +56,8 @@ interface Options {
   reportTooltipTrigger: EChartsTooltipController['reportTrigger'];
   /** Keeps an interacted Relations view while empty states replace the chart. */
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
+  /** Keeps the picked range of the heatmap color scale while empty states replace the chart. */
+  heatmapRangeRef: RefObject<PickedHeatmapRange | undefined>;
   /** The node id of the treemap view root after a drill down (`useTreemapDrillDown`). */
   treemapRoot?: string;
   /** The live state of the chart instance that this instance replaced. */
@@ -94,6 +97,11 @@ function getViewVariant(chartContext: ChartContext): ViewVariant | undefined {
 /** The geo view options: a change of them gives the start view again. */
 function getGeoViewKey(chartContext: ChartContext): string | undefined {
   return chartContext.family === 'geo' ? JSON.stringify(chartContext.options.view ?? null) : undefined;
+}
+
+/** The start and end value of the heatmap color scale: a change of them gives the full scale again. */
+function getHeatmapRangeKey({ seriesType, options }: ChartContext): string | undefined {
+  return seriesType === 'heatmap' ? JSON.stringify([options.color?.min, options.color?.max]) : undefined;
 }
 
 /** Apply only the transient view to the newly built first series. */
@@ -148,6 +156,7 @@ export function useChartOption(
     tooltipPointerTime,
     reportTooltipTrigger,
     relationsViewRef,
+    heatmapRangeRef,
     treemapRoot,
     replacedStateRef,
     yAxesRef,
@@ -286,6 +295,19 @@ export function useChartOption(
     };
   }, [chart, geoViewKey]);
 
+  const heatmapRangeKey = getHeatmapRangeKey(chartContext);
+  useEffect(() => {
+    if (heatmapRangeRef.current?.key !== heatmapRangeKey) {
+      heatmapRangeRef.current = undefined;
+    }
+    if (!chart || heatmapRangeKey == null) {
+      return;
+    }
+    return watchHeatmapRange(chart, (range) => {
+      heatmapRangeRef.current = range && { key: heatmapRangeKey, range };
+    });
+  }, [chart, heatmapRangeKey, heatmapRangeRef]);
+
   useEffect(() => {
     if (!chart) {
       return;
@@ -320,7 +342,7 @@ export function useChartOption(
       return;
     }
 
-    applyTreemapBreadcrumb(option, treemapRoot);
+    applyTreemapRoot(option, treemapRoot);
 
     const retained = relationsViewRef.current;
     if (retained != null && retained.variant === variant && retained.view != null) {
@@ -333,6 +355,11 @@ export function useChartOption(
       geoViewRef.current = undefined;
     } else if (geoView != null) {
       applyGeoView(option, readLiveGeoView(chart) ?? replaced?.geoView ?? geoView.view);
+    }
+
+    // `notMerge` makes a new color scale. Give it the range that the user picked.
+    if (heatmapRangeRef.current) {
+      applyHeatmapRange(option, heatmapRangeRef.current.range);
     }
 
     // A new option with the same nodes, for example after a zoom or an option change, keeps the force layout.
@@ -366,10 +393,6 @@ export function useChartOption(
       // https://echarts.apache.org/en/api.html#echartsInstance.dispatchAction
       chart.dispatchAction(brushAction.current, { flush: true });
     }
-    // `notMerge` also resets the treemap view root, so set the drilled-down root again.
-    if (treemapRoot != null) {
-      restoreTreemapRoot(chart, option, treemapRoot);
-    }
     // Tell the tooltip controller the resolved trigger so it hides item tooltips
     // on `mouseout` but keeps axis ("All") tooltips open across the grid.
     current.reportTooltipTrigger(getTooltipTrigger(option));
@@ -380,6 +403,7 @@ export function useChartOption(
     chartContext,
     fontLoadVersion,
     geoViewKey,
+    heatmapRangeRef,
     isGrafanaLegend,
     plotTop,
     relationsViewRef,

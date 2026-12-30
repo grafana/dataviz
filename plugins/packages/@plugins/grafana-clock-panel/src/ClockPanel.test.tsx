@@ -131,7 +131,7 @@ describe('ClockPanel', () => {
     props.options.countupSettings.queryCalculation = CountupQueryCalculation.maxPast;
 
     const { container } = render(<ClockPanel {...props} />);
-    expect(container).toHaveTextContent('7 months, 18 days, 2 hours, 12 minutes, 0 seconds');
+    expect(container).toHaveTextContent('7 months, 19 days, 2 hours, 12 minutes, 0 seconds');
   });
 
   test('countdown from query field', () => {
@@ -143,6 +143,77 @@ describe('ClockPanel', () => {
 
     const { container } = render(<ClockPanel {...props} />);
     expect(container).toHaveTextContent('4 months, 11 days, 21 hours, 48 minutes, 0 seconds');
+  });
+
+  test('countdown counts back from target at midnight', () => {
+    jest.setSystemTime(new Date('2027-01-29T00:00:00Z').getTime());
+    const props = getDefaultProps();
+    props.options.mode = ClockMode.countdown;
+    props.options.countdownSettings.source = ClockSource.input;
+    props.options.countdownSettings.endCountdownTime = '2027-03-01T00:00:00Z';
+
+    const { container } = render(<ClockPanel {...props} />);
+    expect(container).toHaveTextContent('1 month, 3 days');
+  });
+
+  test('countdown custom format auto and M [months], D [days] use calendar diff', () => {
+    jest.setSystemTime(new Date('2027-01-01T00:00:00Z').getTime());
+    const props = getDefaultProps();
+    props.options.mode = ClockMode.countdown;
+    props.options.countdownSettings.source = ClockSource.input;
+    props.options.countdownSettings.endCountdownTime = '2027-03-01T00:00:00Z';
+
+    props.options.countdownSettings.customFormat = 'auto';
+    const { container, rerender } = render(<ClockPanel {...props} />);
+    expect(container).toHaveTextContent('2 months');
+
+    props.options.countdownSettings.customFormat = 'M [months], D [days]';
+    rerender(<ClockPanel {...props} />);
+    expect(container).toHaveTextContent('2 months, 0 days');
+  });
+
+  test('countdown custom format auto gives 1 year for full calendar year', () => {
+    jest.setSystemTime(new Date('2026-01-01T00:00:00Z').getTime());
+    const props = getDefaultProps();
+    props.options.mode = ClockMode.countdown;
+    props.options.countdownSettings.source = ClockSource.input;
+    props.options.countdownSettings.endCountdownTime = '2027-01-01T00:00:00Z';
+    props.options.countdownSettings.customFormat = 'auto';
+
+    const { container } = render(<ClockPanel {...props} />);
+    expect(container).toHaveTextContent('1 year');
+  });
+
+  test('countdown custom format D [days], h [hours], and Y [years], D [days] stay exact', () => {
+    jest.setSystemTime(new Date('2027-01-01T00:00:00Z').getTime());
+    const props = getDefaultProps();
+    props.options.mode = ClockMode.countdown;
+    props.options.countdownSettings.source = ClockSource.input;
+    props.options.countdownSettings.endCountdownTime = '2027-03-01T00:00:00Z';
+
+    props.options.countdownSettings.customFormat = 'D [days]';
+    const { container, rerender } = render(<ClockPanel {...props} />);
+    expect(container).toHaveTextContent('59 days');
+
+    props.options.countdownSettings.customFormat = 'h [hours]';
+    rerender(<ClockPanel {...props} />);
+    expect(container).toHaveTextContent('1,416 hours');
+
+    props.options.countdownSettings.customFormat = 'Y [years], D [days]';
+    rerender(<ClockPanel {...props} />);
+    expect(container).toHaveTextContent('59 days');
+  });
+
+  test('countup custom format preserves day 30 without rounding into an extra month', () => {
+    jest.setSystemTime(new Date('2026-01-02T12:00:00Z').getTime());
+    const props = getDefaultProps();
+    props.options.mode = ClockMode.countup;
+    props.options.countupSettings.source = ClockSource.input;
+    props.options.countupSettings.beginCountupTime = '2025-11-03T00:00:00Z';
+    props.options.countupSettings.customFormat = 'M [months], D [days], h [hours]';
+
+    const { container } = render(<ClockPanel {...props} />);
+    expect(container).toHaveTextContent('1 month, 30 days, 12 hours');
   });
 
   test('before countup from query field', () => {
@@ -313,7 +384,7 @@ describe('ClockPanel', () => {
     props.options.descriptionSettings.queryField = 'label';
 
     const { container } = render(<ClockPanel {...props} />);
-    expect(container).toHaveTextContent('1 year, 7 months, 18 days, 2 hours, 12 minutes, 0 seconds');
+    expect(container).toHaveTextContent('1 year, 7 months, 19 days, 2 hours, 12 minutes, 0 seconds');
     expect(container).toHaveTextContent('Penultimate New Year');
   });
 
@@ -327,7 +398,7 @@ describe('ClockPanel', () => {
     props.options.descriptionSettings.queryField = 'label';
 
     const { container } = render(<ClockPanel {...props} />);
-    expect(container).toHaveTextContent('1 year, 7 months, 18 days, 2 hours, 12 minutes, 0 seconds');
+    expect(container).toHaveTextContent('1 year, 7 months, 19 days, 2 hours, 12 minutes, 0 seconds');
     expect(container).toHaveTextContent('Penultimate New Year');
   });
 
@@ -369,7 +440,7 @@ describe('ClockPanel', () => {
     props.options.descriptionSettings.queryField = 'label';
 
     const { container } = render(<ClockPanel {...props} />);
-    expect(container).toHaveTextContent('7 months, 18 days, 2 hours, 12 minutes, 0 seconds');
+    expect(container).toHaveTextContent('7 months, 19 days, 2 hours, 12 minutes, 0 seconds');
     expect(container).toHaveTextContent('Last New Year');
   });
 
@@ -534,7 +605,8 @@ const getDefaultProps = () => {
         source: ClockSource.input,
         queryCalculation: CountdownQueryCalculation.lastNotNull,
         queryField: '',
-        endCountdownTime: undefined,
+        endCountdownTime: undefined as string | undefined,
+        customFormat: undefined as string | undefined,
         endText: '00:00:00',
         invalidValueText: 'invalid value',
         noValueText: 'no value found',
@@ -543,7 +615,8 @@ const getDefaultProps = () => {
         source: ClockSource.input,
         queryCalculation: CountupQueryCalculation.lastNotNull,
         queryField: '',
-        beginCountupTime: undefined,
+        beginCountupTime: undefined as string | undefined,
+        customFormat: undefined as string | undefined,
         beginText: '00:00:00',
         invalidValueText: 'invalid value',
         noValueText: 'no value found',
@@ -583,7 +656,7 @@ const getDefaultProps = () => {
     scopedVars: {} as ScopedVars,
     title: 'Clock',
     eventBus: {} as any,
-    replaceVariables: jest.fn(),
+    replaceVariables: jest.fn((value: string) => value),
     onOptionsChange: jest.fn(),
     onFieldConfigChange: jest.fn(),
     onPanelConfigChange: jest.fn(),

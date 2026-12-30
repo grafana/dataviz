@@ -6,9 +6,8 @@ import { useEffect, useState } from 'react';
 /**
  * Drill down in a treemap: a click on a parent node zooms to it. A leaf click is left to the
  * tooltip pin (`useEChartsTooltip`). A `null` chart binds no listener.
- * Returns the node id of the view root, which `useChartOption` sets again after each option
- * update and uses to show the breadcrumb only after a drill down. The root is view-only state
- * (contract 4.5 item 6).
+ * Returns the node id of the view root. `useChartOption` starts each new option at it and shows
+ * the breadcrumb only after a drill down. The root is view-only state (contract 4.5 item 6).
  * https://echarts.apache.org/en/api.html#events.Mouse%20events
  */
 export function useTreemapDrillDown(chart: EChartsType | null): string | undefined {

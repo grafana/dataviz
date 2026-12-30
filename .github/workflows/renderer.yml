@@ -37,9 +37,10 @@ jobs:
         uses: $/.github/actions/discover-plugins
         with:
           changed-only: 'true'
-          # A change to this workflow runs it.
+          # The playground tests exercise the npm package built in this job.
           shared-paths: |
             .github/workflows/renderer.yml
+            plugins/packages/@tooling/renderer-playground/
 
   renderer:
     name: Renderer bundle and sandbox
@@ -62,8 +63,6 @@ jobs:
 
       - name: Set up workspace
         uses: $/.github/actions/setup-workspace
-        with:
-          package: '@plugins/grafana-echarts'
 
       # contractRules.json lists the rules of the installed @grafana/viz-contract version. The package has no
       # contract chapters, so the script reads them from the public grafana/viz-contract tag. The token (contents:
@@ -73,17 +72,18 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: pnpm run check:contract-rules
 
-      # Builds the bundle with webpack stats, writes the manifest, the package.json, icons.json and chart-options.json,
-      # and checks them: delivery.2, delivery.5 (reports the gzip size), delivery.6, delivery.9, delivery.11 (reports
-      # the gzip size of icons.json), delivery.19 to delivery.21, renderer.9, and the @grafana/runtime modules.
+      # Builds the bundle with webpack stats, writes the manifest, the package.json, icons.json, chart-options.json and
+      # panel-specs.json, and checks them: delivery.2, delivery.5 (reports the gzip size), delivery.6, delivery.9,
+      # delivery.11 (reports the gzip size of icons.json), delivery.19 to delivery.21, delivery.45, delivery.46,
+      # renderer.9, and the @grafana/runtime modules.
       # Of delivery.24, this step checks only that `panels` has exactly the panels of the charts: it reads the panel
       # versions from the same sources that wrote them. The Plugin CI workflow (plugin-ci.yml) compares the versions
       # with the built plugin.json files.
       - name: Bundle checks
         run: pnpm run check:renderer
 
-      # The Chromium download is cached per Playwright version, as in plugin-e2e.yml. A cache hit still runs
-      # install-deps, because the OS packages are not in the cache.
+      # The Chromium download is cached per Playwright version, as in plugin-e2e.yml. No --with-deps: the
+      # ubuntu-24.04 image has the libraries that Chromium needs, and a slow apt mirror can use up the job timeout.
       - name: Read Playwright version
         id: playwright
         run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
@@ -97,11 +97,10 @@ jobs:
 
       - name: Install Playwright Browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install chromium --with-deps
+        run: pnpm exec playwright install chromium
 
-      - name: Install Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
+      - name: Install PDF capture tools
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
 
       - name: Build and smoke test the packed npm entries
         run: |
@@ -113,12 +112,19 @@ jobs:
         id: sandbox
         run: pnpm run test:renderer-sandbox
 
+      - name: Playground end-to-end tests
+        id: playground
+        working-directory: plugins/packages/@tooling/renderer-playground
+        run: pnpm exec playwright test
+
       - name: Upload Playwright traces
-        if: ${{ always() && steps.sandbox.outcome == 'failure' }}
+        if: ${{ always() && (steps.sandbox.outcome == 'failure' || steps.playground.outcome == 'failure') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: renderer-sandbox-traces
-          path: plugins/packages/@plugins/grafana-echarts/test-results
+          path: |
+            plugins/packages/@plugins/grafana-echarts/test-results
+            plugins/packages/@tooling/renderer-playground/test-results
           retention-days: 5
 
   # The one check of this workflow that a branch rule can require, as in plugin-ci.yml.

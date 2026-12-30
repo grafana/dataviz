@@ -1,0 +1,14 @@
+/* The sandbox webpack config disables Grafana-hosted fonts. Serve Inter locally. */
+@font-face {
+  font-family: Inter;
+  src: url("./inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}

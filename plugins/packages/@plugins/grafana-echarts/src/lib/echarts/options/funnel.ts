@@ -182,6 +182,7 @@ export function getFunnelSeries(
   // left/right is ignored so the layout can't break.
   const funnelAlign = getFunnelAlign(options.funnelAlign, options.funnelOrient);
   const gap = getFunnelGap(options.funnelGap);
+  const label = getFunnelLabel(options.displayLabels, visible, theme, timeZone, position);
 
   return {
     type: 'funnel',
@@ -198,7 +199,11 @@ export function getFunnelSeries(
     ...getFunnelSize(options.funnelMinSize, options.funnelMaxSize),
     // Grafana-styled labels; content (Name/Value/Percent) reuses the pie builder.
     // Per-slice contrast color for on-trapezoid labels is set on `data` above.
-    label: getFunnelLabel(options.displayLabels, visible, theme, timeZone, position),
+    label,
+    // `FunnelSeriesModel.defaultOption` also shows the label in the `emphasis` state, so a hidden label must be
+    // hidden there too. Without this, a hover draws the slice name.
+    // https://echarts.apache.org/en/option.html#series-funnel.emphasis.label.show
+    ...(label?.show ? {} : { emphasis: { label: { show: false } } }),
     ...(tooltip ? { tooltip } : {}),
   };
 }

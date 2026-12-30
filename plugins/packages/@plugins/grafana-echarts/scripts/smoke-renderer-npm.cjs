@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
+const { createRequire } = require('node:module');
 const { join, resolve } = require('node:path');
 const { chromium } = require('@playwright/test');
 const webpack = require('webpack');
@@ -24,6 +25,15 @@ async function smoke(dir) {
   const notice = 'renderer.js.LICENSE.txt';
   assert.deepEqual(readFileSync(join(pkg, notice)), readFileSync(join('dist-renderer', notice)));
   const consumer = join(dir, 'consumer.mts');
+  const fromConsumer = createRequire(consumer);
+  assert.throws(() => fromConsumer.resolve('@grafana/viz-renderer/icons.json'), {
+    code: 'ERR_PACKAGE_PATH_NOT_EXPORTED',
+  });
+  const artifacts = ['icons.json', 'chart-options.json', 'renderer.manifest.json', 'panel-specs.json'];
+  for (const file of artifacts) {
+    const exported = fromConsumer.resolve(`@grafana/viz-renderer/artifacts/${file}`);
+    assert.ok(readFileSync(exported).equals(readFileSync(join('dist-renderer', file))), file);
+  }
   writeFileSync(
     consumer,
     `
@@ -59,7 +69,11 @@ async function smoke(dir) {
         import { registerHeatmapCellsShape } from '@grafana/viz-renderer/echarts';
         const { register } = initializeECharts(core, []);
         register(registerHeatmapCellsShape);
-        window.series = () => core.getInstanceByDom(container.querySelector('[_echarts_instance_]'))?.getOption().series[0];
+        // During a chart change there is no chart element, and getInstanceByDom(null) throws.
+        window.series = () => {
+          const element = container.querySelector('[_echarts_instance_]');
+          return element && core.getInstanceByDom(element)?.getOption().series[0];
+        };
         window.hasSeries = name => !!core.ComponentModel.getClass('series', name);
       `;
       const source = standalone ? example : example.replace('viz-renderer/standalone', 'viz-renderer') + host;

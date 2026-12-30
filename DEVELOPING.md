@@ -15,6 +15,7 @@ dataViz/                    # git root
     ├── packages/
     │   ├── @shared/core/               # @shared/core — shared utilities package
     │   ├── @grafana/table/             # @grafana/table — the Grafana table (TableNG of @grafana/ui/unstable for now)
+    │   ├── @grafana/viz-ui/            # Shared visualization components (@grafana/viz-ui)
     │   └── @plugins/
     │       ├── grafana-workspace-panel/  # template/example panel plugin (this monorepo's build system)
     │       └── grafana-clock-panel/      # imported from grafana/clock-panel (own toolchain, see below)
@@ -183,11 +184,26 @@ Differences worth knowing:
 
 ## Adding a new plugin package
 
-1. Copy the template: `cp -r packages/@plugins/grafana-workspace-panel packages/@plugins/<new-name>`
-2. Update: `package.json` `name`; `src/plugin.json` `id`/`name`/metadata; `webpack.config.mjs` `PLUGIN_ID` and `uniqueName`; `tsconfig.json` `paths` alias
-3. Add a reference in root `plugins/tsconfig.json`
-4. Copy `jest.config.js`, `jest-setup.js`, `jest/mocks/`, and `types/jest-dom.d.ts` from the template. If the plugin imports a workspace package, add it to `moduleNameMapper` (see how `@shared/core` is mapped) — Jest does not read the webpack/TS path aliases.
-5. To load it in the Docker Grafana dev stack: add a `dist` volume in `docker-compose.yaml`, mount it in `docker-compose.grafana.yaml`, and add its id to `GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS`
+From the Git root, start with a clean copy of the tracked template files. Replace `grafana-example-panel` with your plugin ID.
+
+```bash
+git archive HEAD:plugins/packages/@plugins/grafana-workspace-panel --prefix=grafana-example-panel/ | tar -x -C plugins/packages/@plugins
+```
+
+1. Replace the template ID in `package.json`, both occurrences in `webpack.config.mjs`, and the
+   `tsconfig.json` alias. Reset the version and changelog, replace the README and sample code, and
+   follow the [metadata guide](.claude/commands/plugin-metadata.md) for `src/plugin.json`.
+2. Add the package to `plugins/tsconfig.json` and a path rule in [the labeler](.github/labeler.yml).
+   Keep the template Jest setup. Map new workspace imports in `moduleNameMapper` because Jest
+   does not read webpack or TypeScript aliases.
+3. For local Grafana, mirror the template's named dist volume in both Compose files, mount it in the
+   build and Grafana containers, and add the ID to `GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS`.
+4. From `plugins/`, run `pnpm install`, commit the lockfile changes, run `pnpm check` and
+   `pnpm --filter @plugins/grafana-example-panel run build`. Verify the ID in `dist/plugin.json`
+   and load the plugin in the [dev stack](#local-dev-stack-docker-two-terminals).
+5. CI discovers the package automatically. Check [target overrides](#per-package-ci-config-plugin-cijson)
+   and [release registration](.github/actions/RELEASES.md#what-it-reuses), including the Renderer
+   exclusion. [Catalog publishing](.github/actions/RELEASES.md#publishing-to-dev-or-ops) is a separate step.
 
 ## Adding a new shared package
 
@@ -349,7 +365,7 @@ the leading `@` after `dataviz/`, unless overridden in
 ### Publishing metadata
 
 A build target can opt in to catalog publishing with `publish` in its package's
-`plugin-ci.json`. Packages without this field remain build-only. This applies to
+`plugin-ci.json`. A target without this field does not go to a plugin catalog. This applies to
 both standalone ECharts panels and plugins in their own workspace packages.
 
 ```json
@@ -372,11 +388,24 @@ both standalone ECharts panels and plugins in their own workspace packages.
 }
 ```
 
+`name` is the short name of the target for the people who publish it, for example
+`Relations`. It identifies the target in a manual publish run, so each target must
+have a different one. It is not the plugin ID, which is `id`, and it does not change
+the name in the catalog, which comes from `plugin.json`.
+`environments` lists the catalogs that the target can go to, for example `dev` and
+`ops`. A manual run can publish only to one of these. A release tag of a target with
+`automatic` goes to all of them.
+
 `directory` is relative to the workspace package. It is the directory consumed by
 upstream CD, not the source directory used by the local build and validator.
 `automatic` opts release tags into catalog publishing. `provisioned` allows main
 and release-tag rollout; branch builds remain catalog-only. Each new plugin must
 choose these policies explicitly.
+
+The publish workflows do not read these fields yet.
+[#628](https://github.com/grafana/dataviz/pull/628) adds this. Until then,
+`plugin-publish.yml` and `release-please.yml` contain the Relations plugin and its
+`dev` and `ops` catalogs as fixed values.
 
 ### Standalone commands
 

@@ -1,5 +1,5 @@
 import { type ECElementEvent } from 'echarts/core';
-import { applyTreemapBreadcrumb, treemapDrillDownNodeId, treemapRootNodeId } from './treemapDrillDown';
+import { applyTreemapRoot, treemapDrillDownNodeId, treemapRootNodeId } from './treemapDrillDown';
 
 const event = (seriesType: string, data: unknown) => ({ seriesType, data }) as unknown as ECElementEvent;
 
@@ -27,25 +27,27 @@ describe('treemapRootNodeId', () => {
   });
 });
 
-describe('applyTreemapBreadcrumb', () => {
+describe('applyTreemapRoot', () => {
   const data = [
     { id: '["a"]', name: 'a', children: [{ id: '["a","b"]', name: 'b' }] },
     { id: '["c"]', name: 'c' },
   ];
 
-  it('shows the breadcrumb only for a root id in the data and keeps its style', () => {
+  it('sets the root and shows the breadcrumb only for an id in the data, and keeps the style', () => {
     const option = {
       series: [{ type: 'treemap', data, breadcrumb: { show: false, itemStyle: { color: 'gray' } } }, { type: 'line' }],
     };
 
-    applyTreemapBreadcrumb(option, '["a","b"]');
+    applyTreemapRoot(option, '["a","b"]');
     expect(option.series[0].breadcrumb).toEqual({ show: true, itemStyle: { color: 'gray' } });
+    expect(option.series[0]).toHaveProperty('viewRootId', '["a","b"]');
     expect(option.series[1]).toEqual({ type: 'line' });
 
-    applyTreemapBreadcrumb(option, '["missing"]');
+    applyTreemapRoot(option, '["missing"]');
     expect(option.series[0].breadcrumb).toEqual({ show: false, itemStyle: { color: 'gray' } });
+    expect(option.series[0]).toHaveProperty('viewRootId', undefined);
 
-    applyTreemapBreadcrumb(option);
+    applyTreemapRoot(option);
     expect(option.series[0].breadcrumb).toEqual({ show: false, itemStyle: { color: 'gray' } });
   });
 });

@@ -6,8 +6,10 @@ import { isMultiValueSeriesType, isNumberXScatter } from 'lib/echarts/charts/nar
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { framesHaveTimeField } from 'lib/echarts/converters/frames';
 import { type EChartsType, init } from 'lib/echarts/echarts';
+import { type PickedHeatmapRange } from 'lib/echarts/options/heatmapRange';
 import {
   buildPanelPointerTooltip,
+  buildPanelResizeOption,
   buildPanelSyncedTooltip,
   hasTimeAxis,
   hasTimeBrush,
@@ -54,6 +56,7 @@ import { useGutterSync } from './hooks/useGutterSync';
 import { useSeriesHover } from './hooks/useSeriesHover';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useRelationsPersistence } from './hooks/useRelationsPersistence';
+import { GeoRouteCrosshair } from './GeoRouteCrosshair';
 import { ResetZoomButton } from './ResetZoomButton';
 import { EChartsTooltip } from './tooltip/EChartsTooltip';
 import { useEChartsTooltip } from './tooltip/useEChartsTooltip';
@@ -87,6 +90,8 @@ interface Props {
   instanceRef?: RefObject<EChartsType | null>;
   /** Keeps an interacted Relations view while empty states replace this chart. */
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
+  /** Keeps the picked range of the heatmap color scale while empty states replace this chart. */
+  heatmapRangeRef: RefObject<PickedHeatmapRange | undefined>;
 }
 
 /**
@@ -119,6 +124,7 @@ export const EChart: React.FC<Props> = ({
   panelWidth,
   instanceRef,
   relationsViewRef,
+  heatmapRangeRef,
 }) => {
   const panelDOMRef = useRef<HTMLDivElement>(null);
   const isPreview = chartContext.options.isPreview === true;
@@ -136,6 +142,11 @@ export const EChart: React.FC<Props> = ({
       chartModule.getSettledResizeOption?.(chartContext, { plotWidth, plotHeight }),
     [chartContext, chartModule]
   );
+  const resizeOption = useMemo(() => buildPanelResizeOption(chartContext), [chartContext]);
+  const getResizeOption = useCallback(
+    (plotWidth: number, plotHeight: number) => resizeOption?.({ isGrafanaLegend, plotWidth, plotHeight }),
+    [isGrafanaLegend, resizeOption]
+  );
   const rebuildOnResize = useMemo(
     () =>
       typeof chartModule.rebuildOnResize === 'function'
@@ -143,6 +154,7 @@ export const EChart: React.FC<Props> = ({
         : chartModule.rebuildOnResize === true,
     [chartContext, chartModule]
   );
+  const measureGrid = useMemo(() => chartModule.measureGridWidth?.(chartContext) ?? false, [chartContext, chartModule]);
   const updateAxesOnResize = useMemo(
     () =>
       typeof chartModule.updateAxesOnResize === 'function'
@@ -187,6 +199,7 @@ export const EChart: React.FC<Props> = ({
     state: tooltipState,
     dismiss: dismissTooltip,
     hold: holdTooltip,
+    openOneClickLink,
     getPointerOffset,
     pinAt: pinTooltipAt,
     showSynced,
@@ -314,8 +327,7 @@ export const EChart: React.FC<Props> = ({
     plotHeight,
     plotTop,
     rebuildOnResize: rebuildOnResize || viewport !== undefined,
-    // Not for a chart with only a viewport (the flame graph): it does not read the grid width.
-    measureGrid: rebuildOnResize,
+    measureGrid,
     // A preview keeps its size (see `useChartResize` below).
     updateAxesOnResize: updateAxesOnResize && !isPreview,
     viewRoot,
@@ -323,6 +335,7 @@ export const EChart: React.FC<Props> = ({
     tooltipPointerTime: getTooltipPointerTime,
     reportTooltipTrigger,
     relationsViewRef,
+    heatmapRangeRef,
     treemapRoot,
     replacedStateRef,
     yAxesRef,
@@ -332,6 +345,7 @@ export const EChart: React.FC<Props> = ({
     enabled: !isPreview,
     strategy: resizeStrategy,
     getSettledOption: getSettledResizeOption,
+    getResizeOption,
   });
   const syncedTooltip = useMemo(
     () => (isTimeChart ? buildPanelSyncedTooltip(chartContext) : undefined),
@@ -351,6 +365,11 @@ export const EChart: React.FC<Props> = ({
     width: plotWidth,
     height: plotHeight,
   });
+  // The rows of the geo route layers, for the crosshair of the dashboard hover time. Other families supply none.
+  const routeTracks = useMemo(
+    () => (isPreview ? [] : (chartModule.getRouteTracks?.(chartContext) ?? [])),
+    [chartModule, chartContext, isPreview]
+  );
   // Only a cartesian chart publishes the hovered series. Relations and multivariate only react (`useLegendHighlight`).
   useSeriesHover(!isPreview && chartContext.family === 'cartesian' ? chart : null, panelDOMRef, {
     chartModule,
@@ -454,8 +473,8 @@ export const EChart: React.FC<Props> = ({
   // The pin navigation and the y range select are for a cartesian chart with one value for each point.
   const touchNav = cartesian && !isMultiValueSeriesType(chartContext.seriesType);
   const touchTooltip = useMemo(
-    () => ({ state: tooltipState, pinAt: pinTooltipAt, dismiss: dismissTooltip }),
-    [tooltipState, pinTooltipAt, dismissTooltip]
+    () => ({ state: tooltipState, pinAt: pinTooltipAt, dismiss: dismissTooltip, openOneClickLink }),
+    [tooltipState, pinTooltipAt, dismissTooltip, openOneClickLink]
   );
   const touchTime = useMemo(
     () =>
@@ -551,6 +570,7 @@ export const EChart: React.FC<Props> = ({
           )}
         </>
       )}
+      <GeoRouteCrosshair tracks={routeTracks} chart={chart} />
       {!isPreview && (
         <EChartsTooltip
           state={tooltipState}

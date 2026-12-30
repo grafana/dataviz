@@ -91,14 +91,38 @@ The last successful preview stays available.
 Use `PORT=4175` before the command to choose another port. Stop with Ctrl-C. No Grafana server is needed.
 Refresh and time-range requests are displayed and acknowledged; fixture data does not change and no datasource is queried.
 
+## Panel playground
+
+Run `pnpm playground` from `plugins/`. Open <http://127.0.0.1:4176>. The private `@tooling/renderer-playground` package builds and unpacks the local npm tarball, then serves the standalone entry on loopback. It imports the standalone entry and icons through package exports. Restart it after changing the source.
+
+Choose an example. Change `panel.options.seriesType` from `line` to `bar` in Service traffic. Press Ctrl+Space for suggestions and Tab to accept one. The editor uses `panel-specs.json` from the npm package for hints. **Copy** copies the panel configuration and `specVersion`. Switching scenarios keeps each draft in memory. Reloading restores the active scenario, theme, time range and edits from the URL. Anyone with the link can read the panel edits and any pasted data.
+
+In Grafana, open **Inspect → JSON → DataFrame JSON (from Query)** and copy the JSON. Choose **Edit or paste data** in the playground, paste over the selected snapshot and click **Apply data**. You can paste the entire array or one frame. The playground groups frames by query refId (default A) and uses the time fields for the range. A single timestamp gets a minute around it. Without timestamps the current range stays in place. You can also edit the full query snapshot.
+
+All examples run offline. Set `PORT` to change the playground port.
+
+### Playground browser tests
+
+From `plugins/`, install Chromium once with `pnpm --filter @tooling/renderer-playground exec playwright install chromium`. Run `pnpm --filter @tooling/renderer-playground run e2e` to build the renderer and test the packed npm entry. Playwright starts a separate server on port 4177. After building, use `pnpm --filter @tooling/renderer-playground exec playwright test` to rerun the tests against the existing build.
+
+### Performance scenarios
+
+Search **Scenario** for a workload such as `100k points` or `500k dense cells`. The browser generates one six-hour snapshot when you select a workload. The bundle contains the generators only. Values repeat across runs and timestamps move with the current time. For snapshots with more than 20,000 values, **Edit or paste data** opens an empty box for replacement data. **Reset example** restores the panel and reloads the scenario data, discarding pasted values from the URL.
+
+- **Line and scatter** reproduce the input sizes in the [performance dashboard](../provisioning/dashboards/performance.json). The 500-series input exercises [series truncation](https://github.com/grafana/viz-contract/blob/main/4-states-and-notices.md#notices). Only the first 50 series draw. Use 20 × 5,000 points or one 100,000-point series for line rendering without truncation. The scatter plot exercises large mode with 5,000 points.
+- **Heatmap** includes 500,000 dense cells and about 100,000 sparse cells with exponential bounds, based on the [heatmap benchmark](../scripts/bench/heatmap-vs-core.mjs). The sparse case skips the second timestamp to reproduce [Grafana’s cell width regression](https://github.com/grafana/grafana/pull/140586). The Prometheus case supplies 64 cumulative buckets in reverse order to exercise [bucket conversion](https://github.com/grafana/viz-contract/blob/main/3-renderer.md#cumulative-heatmap-buckets).
+- **Flame graph** draws a 2,500-level chain from the [deep stack benchmark](../scripts/bench/flame-graph-vs-core.mjs). Scroll through the stack and hover over frames to check interaction latency.
+
+These scenarios exercise the standalone renderer directly. They bypass the tool response size limit and do not measure query or network latency.
+
 ## Build
 
 Run these commands in `plugins/packages/@plugins/grafana-echarts`. Install the workspace first with `pnpm install` in `plugins/`.
 
-1. Run `pnpm run build:renderer`. Webpack writes `dist-renderer/renderer.js` and `renderer.js.LICENSE.txt`. Then `scripts/renderer-manifest.mjs` writes `chart-options.json`, `renderer.manifest.json` and `package.json` next to them, and copies `renderer.d.ts` and `LICENSE`. Last, `scripts/renderer-icons.mjs` writes `icons.json`.
+1. Run `pnpm run build:renderer`. Webpack writes `dist-renderer/renderer.js` and `renderer.js.LICENSE.txt`. Then `scripts/renderer-manifest.mjs` writes `chart-options.json`, `panel-specs.json`, `renderer.manifest.json` and `package.json` next to them, and copies `renderer.d.ts` and `LICENSE`. Last, `scripts/renderer-icons.mjs` writes `icons.json`.
 2. Run `pnpm run check:renderer`. The script builds the bundle again with webpack stats, and then makes sure that the bundle and the manifest obey the contract.
 
-`dist-renderer/` has the eight files of a release, and no other file. A consumer needs no file from another place.
+`dist-renderer/` has the nine files of a release, and no other file. A consumer needs no file from another place.
 
 | File                      | Content                                                                             |
 | ------------------------- | ----------------------------------------------------------------------------------- |
@@ -108,15 +132,17 @@ Run these commands in `plugins/packages/@plugins/grafana-echarts`. Install the w
 | `package.json`            | The `peerDependencies` and the version.                                             |
 | `icons.json`              | The SVG of each icon. See Icons.                                                    |
 | `chart-options.json`      | The options of each chart that the model can set. See Chart options.                |
+| `panel-specs.json`        | The JSON Schema of the saved panel object of each panel. See Panel specs.           |
 | `renderer.d.ts`           | The types of the module: a copy of `renderer-api.d.ts` of the installed contract.   |
 | `LICENSE`                 | The license of this package.                                                        |
 
 The bundle is one file with no chunks, because the sandbox iframe cannot load a second file. `webpack.renderer.config.ts` is the webpack configuration. It does not extend `.config/webpack`, because that configuration makes an AMD plugin bundle.
 
-The manifest has `version`, `sha256` (the hash of `renderer.js`), `chartOptionsSha256` (the hash of `chart-options.json`), `contractVersion` and `specVersions`. `check:renderer` makes sure of these facts:
+The manifest has `version`, `sha256` (the hash of `renderer.js`), `chartOptionsSha256` (the hash of `chart-options.json`), `panelSpecsSha256` (the hash of `panel-specs.json`), `contractVersion` and `specVersions`. `check:renderer` makes sure of these facts:
 
-- The `sha256` of the manifest is the hash of the bundle, and `chartOptionsSha256` is the hash of `chart-options.json`.
+- The `sha256` of the manifest is the hash of the bundle, `chartOptionsSha256` is the hash of `chart-options.json`, and `panelSpecsSha256` is the hash of `panel-specs.json`.
 - `chart-options.json` obeys the contract. See Chart options.
+- `panel-specs.json` obeys the contract. See Panel specs.
 - The fields of the manifest have the values of their sources.
 - Each bare import is a peer, and the bundle has no copy of a peer.
 - The bundle has no `eval` and no dynamic `import()`.
@@ -229,7 +255,7 @@ The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candl
 The other charts:
 
 - `piechart`: `displayLabels`, because the default is one text and core Pie chart accepts only a list. `reduceOptions.values`, because the preset of the core row sets it.
-- `heatmap`: `heatmapLayout`, `heatmapColorScheme`, `heatmapColorScale.placement` and `rowsFrame.yBucketScale`, because core Heatmap has other options for them or none. Thus a saved heatmap changes its colors: the default of the Renderer is the `spectral` scheme, and core Heatmap with no `color.scheme` uses `Oranges`. `legend.showLegend`, `legend.displayMode`, `legend.placement` and `legend.calcs`, because the legend of core Heatmap is the color scale. `custom.seriesType` and `custom.hideFrom`, because they are for the overlay series, which core Heatmap does not have.
+- `heatmap`: `heatmapLayout`, `heatmapColorScheme`, `heatmapColorScale.placement`, `heatmapColorScale.width` and `rowsFrame.yBucketScale`, because core Heatmap has other options for them or none. Thus a saved heatmap changes its colors: the default of the Renderer is the `spectral` scheme, and core Heatmap with no `color.scheme` uses `Oranges`. `legend.showLegend`, `legend.displayMode`, `legend.placement` and `legend.calcs`, because the legend of core Heatmap is the color scale. `custom.seriesType` and `custom.hideFrom`, because they are for the overlay series, which core Heatmap does not have.
 - `geomap`: `layers`, because nobody compared the `config` of each layer type with core Geomap.
 - `state-timeline`: `custom.spanNulls` and `custom.insertNulls`, because the types of core State timeline in `coreVersion` do not have them.
 - `gauge`: `shape`, `barWidthFactor` and `textMode`, because core Gauge of `coreVersion` does not have them.
@@ -243,7 +269,14 @@ The version of a panel is the `info.version` that the plugin build writes to its
 
 `scripts/panel-specs.mjs` makes one complete file from them. It adds the version of the panel as `x-panel.version`, and it puts `grafana-common.json` in `$defs`. It adds the version of Grafana that the options come from as `x-panel.grafanaVersion`. An older Grafana that `x-panel.grafanaDependency` permits can ignore some of these options: for example, Grafana 13.3 does not have `varMappings`. It also sets the ID of the released plugin in `x-panel.id` and in the `type`: the pie panel is released as `piechart`.
 
-Each release of the relations panel and of the pie panel has its spec as `<plugin id>-<version>.spec.json`. The other panels have no release of their own, so no release has their specs. A release that is older than the script has no spec. To download the spec of a version:
+Two kinds of release have specs. A release that is older than the script has none.
+
+- Each Renderer release has the specs of all panels in `panel-specs.json` (`delivery.45`): `{ "panels": { "<panel ID>": <spec> } }`. In this file, the pie panel has the ID of its source, `grafana-echartsparttowhole-panel`, as in `chart-options.json`. A panel that has no release of its own has the version of the package `package.json`.
+- Each release of the relations panel and of the pie panel has its spec as `<plugin id>-<version>.spec.json`.
+
+`check:renderer` makes sure that `panel-specs.json` obeys the contract (`delivery.46`): each spec is a complete and valid JSON Schema, it accepts only the type of its panel, and it accepts the options of `chart-options.json`. For each option, the check tries each value of an enum, the limits of a number, and each property of an object. If it fails for an option, correct the spec or the schema of the option.
+
+To download the spec of a version of a panel:
 
 ```bash
 gh release download <plugin id>/v<version> --repo grafana/dataViz --pattern '*.spec.json'
@@ -257,7 +290,7 @@ node scripts/panel-specs.mjs piechart <output directory>
 
 ## Releases
 
-The `Release Please` workflow of the repository releases the Renderer as `grafana-echarts-renderer`. A release PR changes `src/renderer/version.txt` and `src/renderer/CHANGELOG.md`. When a maintainer merges it, the workflow makes the tag `grafana-echarts-renderer/v<version>` and a draft GitHub release. Then it runs `check:renderer` at the tag, and attaches the eight files of `dist-renderer/` to the release. `.github/actions/RELEASES.md` gives the design, and tells which commits open a release.
+The `Release Please` workflow of the repository releases the Renderer as `grafana-echarts-renderer`. A release PR changes `src/renderer/version.txt` and `src/renderer/CHANGELOG.md`. When a maintainer merges it, the workflow makes the tag `grafana-echarts-renderer/v<version>` and a draft GitHub release. Then it runs `check:renderer` at the tag, and attaches the nine files of `dist-renderer/` to the release. `.github/actions/RELEASES.md` gives the design, and tells which commits open a release.
 
 Do not change `version.txt` by hand. If a release must have a specified version, add a `Release-As: x.y.z` footer to a commit.
 
@@ -292,6 +325,8 @@ Each release file has an attestation, so step 2 works for each of them.
 The Jest tests are in `src/renderer/`, and `pnpm run test:ci` runs them. They read the fixture sets from the installed contract package. A Renderer set is a fixture set that has a `state.json`. `conformance.integration.test.tsx` draws each Renderer set. It makes sure that the last `onState` value is equal to the `state.json` of the set.
 
 The sandbox test is in `tests-renderer/`. It draws the Renderer in `<iframe sandbox="allow-scripts">` with the default content security policy of MCP Apps, and Playwright blocks all network requests. The test App in `scripts/renderer-harness/app.mjs` bundles the peers with the built Renderer, as the App of mcp-grafana does. Run it with `pnpm run test:renderer-sandbox`. It needs Playwright Chromium (`pnpm exec playwright install chromium`) and no Grafana server.
+
+The offline document test also needs Poppler (`brew install poppler` or `apt-get install poppler-utils`). It checks the page count with `pdfinfo` and renders the PDF with `pdftoppm` at 96 dpi. The monospace rule changes the title and legend. Axis labels and bar values on the canvas use the theme font.
 
 The test App fills the icon cache from `icons.json` before `render`, as the App does. Then the test draws each fixture set in the states of `delivery.8`: with and with no `onRefresh`, 480 px wide, with `toolbarStart` with and with no `onRefresh`, with a tooltip open and pinned, with the color picker of a legend series open, and with the time picker open on the calendar of its Absolute tab. The zoom controls show with no interaction. The test fails on each icon request, and names the icon: add it to `src/renderer/iconList.json`. Two more tests draw a notice of the App and a busy Refresh button. The test finds only the icons of these states.
 
@@ -350,7 +385,8 @@ These differences are not rules of the `pending` list:
 - The check of the core panels (`delivery.27`) reads the types of `@grafana/schema` of `coreVersion`. The types do not give the standard field options that a core panel registers, so the check does not compare them with the `fieldOptions` of a row of `core-panels.json` ([grafana/viz-contract#139](https://github.com/grafana/viz-contract/issues/139)). The `FieldConfig` type also has no `fieldMinMax`: the check reads that option as a boolean. The check does not read the parts of an object schema that lists no parts, for example the `options` of a value map in `mappings`. The check also does not fail when an object schema has a key that the core type does not have, because TypeScript accepts an object with more keys. No schema has such a key now.
 
 - The version of a panel (`delivery.23`): the Renderer build reads the version from the sources of the plugin build, not from a built `plugin.json`, because it does not build the plugins. The check of `delivery.24` reads the built files. For a panel that is released on its own, the version is the version of its standalone build, not of its copy in the app build. `delivery.23` does not say which build to read.
-- The `error-unsupported-panel-type` set of contract 1.40.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
+- The check of the panel specs (`delivery.46`) does not try a key that the schema of an option does not list. The contract permits no schema for such a key in `chart-options.json`, so the schema of a value map in `mappings` accepts each key with each value. The schema of `layers` accepts other keys too. The specs do not accept these values, because they find a wrong name in a saved panel.
+- The `error-unsupported-panel-type` set of contract 1.41.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
 
 This difference has a test that fails when the difference is fixed:
 

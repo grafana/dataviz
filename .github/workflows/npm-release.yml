@@ -1,0 +1,40 @@
+name: Release standalone npm package
+
+on:
+  workflow_call:
+    inputs:
+      package:
+        description: Unscoped package name and Release Please config suffix
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  release:
+    name: Release @grafana/${{ inputs.package }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      tag: ${{ fromJSON(steps.release.outputs.release-outputs)[format('plugins/packages/@grafana/{0}--tag_name', inputs.package)] }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/release-please
+        id: release
+        with:
+          config-file: release-please-config.${{ inputs.package }}.json
+          manifest-file: .release-please-manifest.${{ inputs.package }}.json
+
+  publish:
+    needs: release
+    if: needs.release.outputs.tag != ''
+    permissions:
+      actions: write
+    uses: $/.github/workflows/dispatch-npm-publish.yml
+    with:
+      package: '@grafana/${{ inputs.package }}'
+      tag: ${{ needs.release.outputs.tag }}
