@@ -30,12 +30,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  npm:
+  npm-packages:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      packages: ${{ steps.discover.outputs.packages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: discover
+        run: |
+          packages=$(bash .github/scripts/npm-release.sh matrix)
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+
+  npm:
+    needs: npm-packages
+    if: needs.npm-packages.outputs.packages != '[]'
     strategy:
       fail-fast: false
       matrix:
-        package: [table, viz-ui]
+        package: ${{ fromJSON(needs.npm-packages.outputs.packages) }}
     permissions:
       contents: read
       id-token: write # Vault login for the release-please App

@@ -265,6 +265,11 @@ Before enabling automation, manually publish `@grafana/table@0.1.0` and verify t
 `release-please-config.table.json` matches the successful npm publish run’s commit. If it differs, update
 it before merging so the first release PR excludes changes already shipped in 0.1.0.
 
+[npm-packages.json](../scripts/npm-packages.json) lists every package eligible for publication.
+The discovery job selects entries with `release: standalone` for the npm matrix. The renderer
+uses its own release tag and waits for attachment. The publish workflow copies the list and
+script from main before checking out a tag, so retries use the current allowlist.
+
 The `npm` matrix in `release-please.yml` calls `npm-release.yml` independently for each standalone library.
 For Table, Release Please reads `release-please-config.table.json` and `.release-please-manifest.table.json`.
 A releasable change under `plugins/packages/@grafana/table` (for example, a `fix(table)` or `feat(table)`
@@ -317,7 +322,7 @@ directory and checks each export target in the package manifest.
 ### Adding a standalone npm package
 
 Use [Viz UI](../../plugins/packages/@grafana/viz-ui) as the example. For `@grafana/example`, use
-`example` as the directory name, config suffix and matrix entry.
+`example` as the directory name and config suffix.
 
 1. Create `plugins/packages/@grafana/example`. Adapt the package manifest, TypeScript build, Jest
    setup and README. Set the repository directory, expose source to workspace consumers and use
@@ -327,20 +332,27 @@ Use [Viz UI](../../plugins/packages/@grafana/viz-ui) as the example. For `@grafa
 2. From `plugins/`, run `pnpm install`, commit the lockfile changes and run `pnpm check`.
    Run `pnpm --filter @grafana/example run build:npm`, then `pnpm pack` from the package directory.
    Check the packed manifest and verify the archive contains `dist/index.js` and `dist/index.d.ts`.
-3. Configure the trusted publisher described below. Add a case in [npm-release.sh](../scripts/npm-release.sh)
-   with component `grafana-example`, workspace `@grafana/example` and directory `packages/@grafana/example`.
-   Cover the package in [npm-release.test.ts](../tests/npm-release.test.ts). After merging this setup,
-   preview from main before enabling automatic dispatch.
-
-   ```bash
-   gh workflow run npm-publish.yml --ref main -f package=@grafana/example -f dry_run=true
-   ```
-
-4. Copy [the Viz UI config](../../release-please-config.viz-ui.json) and
+3. Copy [the Viz UI config](../../release-please-config.viz-ui.json) and
    [manifest](../../.release-please-manifest.viz-ui.json) with the `example` suffix. Update both paths,
    package name, component, both labels, bootstrap SHA and versions. For a new library, start the
    manifest and package at `0.0.0` and set the desired first release in `initial-version`.
-5. Add `example` to `jobs.npm.strategy.matrix.package` in [release-please.yml](../workflows/release-please.yml).
+4. Configure the trusted publisher described below. Once the build and publisher are ready,
+   add this entry to [npm-packages.json](../scripts/npm-packages.json) alongside the release config.
+   This enables both automatic release PRs and publication. No workflow or shell edits are needed.
+
+   ```json
+   "@grafana/example": { "component": "grafana-example", "release": "standalone" }
+   ```
+
+5. From the repo root, verify discovery and run the release tests. After merging setup, preview
+   from main before merging the first release PR.
+
+   ```bash
+   bash .github/scripts/npm-release.sh matrix
+   node --test .github/tests/{npm-release,release-matrix}.test.ts
+   gh workflow run npm-publish.yml --ref main -f package=@grafana/example -f dry_run=true
+   ```
+
    Verify a releasable commit after the bootstrap SHA opens the expected release PR. After merging it,
    check the separate **npm publish** run for `grafana-example/vX.Y.Z`.
 

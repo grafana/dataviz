@@ -304,14 +304,16 @@ describe('one release-please config for each plugin', () => {
 	test('the configs of this repo have the same changelog sections and their own labels', () => {
 		const workflow = readFileSync(join(REPO, '.github/workflows/release-please.yml'), 'utf8');
 		const files = [...new Set(workflow.match(/release-please-config[\w.-]*\.json/g))];
-		const matrix = workflow.match(/^ +package: \[([^\]]+)\]/m);
-		assert.ok(matrix, 'expected the standalone npm package matrix');
-		for (const name of matrix[1].split(',').map((value) => value.trim())) {
+		const matrix = bash(join(SCRIPTS, 'npm-release.sh'), ['matrix']);
+		assert.equal(matrix.status, 0, matrix.stderr);
+		const packages = JSON.parse(readFileSync(join(SCRIPTS, 'npm-packages.json'), 'utf8'));
+		for (const name of JSON.parse(matrix.stdout)) {
 			const file = `release-please-config.${name}.json`;
 			const config = JSON.parse(readFileSync(join(REPO, file), 'utf8'));
 			const manifest = JSON.parse(readFileSync(join(REPO, `.release-please-manifest.${name}.json`), 'utf8'));
 			const path = `plugins/packages/@grafana/${name}`;
 			assert.equal(config.packages[path]['package-name'], `@grafana/${name}`);
+			assert.equal(config.packages[path].component, packages[`@grafana/${name}`].component);
 			assert.ok(Object.hasOwn(manifest, path));
 			files.push(file);
 		}

@@ -1,0 +1,5 @@
+{
+  "@grafana/table": { "component": "grafana-table", "release": "standalone" },
+  "@grafana/viz-ui": { "component": "grafana-viz-ui", "release": "standalone" },
+  "@grafana/viz-renderer": { "component": "grafana-echarts-renderer", "release": "renderer" }
+}
