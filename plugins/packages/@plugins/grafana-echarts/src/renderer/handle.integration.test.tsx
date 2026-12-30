@@ -467,6 +467,49 @@ describe('refresh', () => {
   });
 });
 
+describe('the preset picker', () => {
+  const pick = async (el: HTMLElement, button: string, card: string) => {
+    await userEvent.click(within(el).getByRole('button', { name: button }));
+    await userEvent.click(within(el).getByRole('button', { name: card }));
+    await waitForState(el, 'ready');
+  };
+
+  it('draws the chart with the picked preset, keeps it for the same chart, and goes back with no preset', async () => {
+    const { el, handle } = draw(fixtureSpec('smoke-stat'));
+    await waitForState(el, 'ready');
+    const before = await handle.toReport();
+    await pick(el, 'Preset', 'Wide list');
+    const picked = await handle.toReport();
+    expect(before).not.toContain('"orientation":"horizontal"');
+    expect(picked).toContain('"orientation":"horizontal"');
+
+    act(() => handle.update(fixtureSpec('smoke-stat')));
+    await waitForState(el, 'ready');
+    expect(await handle.toReport()).toBe(picked);
+
+    await pick(el, 'Wide list', 'No preset');
+    expect(await handle.toReport()).toBe(before);
+  });
+
+  it('drops the pick when the next chart does not have the preset', async () => {
+    const { el, handle } = draw(fixtureSpec('smoke-sankey'));
+    await waitForState(el, 'ready');
+    await pick(el, 'Preset', 'Weighted flow');
+    act(() => handle.update(fixtureSpec('smoke-stat')));
+    await waitForState(el, 'ready');
+    await userEvent.click(within(el).getByRole('button', { name: 'Preset' }));
+    expect(within(el).queryByRole('button', { name: 'No preset' })).toBeNull();
+  });
+
+  it('keeps the list in the height of el below the bar', async () => {
+    const { el } = draw(fixtureSpec('smoke-stat'));
+    await waitForState(el, 'ready');
+    await userEvent.click(within(el).getByRole('button', { name: 'Preset' }));
+    const list = within(el).getByRole('button', { name: 'Wide list' }).parentElement!.parentElement!;
+    expect(list.style.maxHeight).toBe(`${300 - TOOLBAR_HEIGHT_PX}px`);
+  });
+});
+
 describe('the title', () => {
   const titleOf = (spec: Record<string, unknown>) => (spec.panel as { title: string }).title;
   /** The box of the chart: the last child of the root of the Renderer. */

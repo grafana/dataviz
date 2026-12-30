@@ -1,13 +1,13 @@
 // The chart report: a text of the chart on screen, for the model (`renderer.102` to `renderer.110`).
 import { colorManipulator, type DataFrame, type Field, getFieldDisplayName, type GrafanaTheme2 } from '@grafana/data';
 import constants from '@grafana/viz-contract/registry/constants.json';
-import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
 import { type VizLegendItem } from '@grafana/ui';
 import { type ChartReportSource } from 'lib/components/chartReportContext';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { readGridRect } from 'lib/echarts/touchNav';
 import { isObject } from 'lib/grafana/panelChange/objects';
 import { type ReportInput } from '../../adapter';
+import { chartName } from '../../chartName';
 import chartOptionLists from '../../chartOptions.json';
 
 const MAX_SERIES = constants.maxReportSeries.value;
@@ -84,7 +84,7 @@ function fieldOf(item: VizLegendItem, frames: DataFrame[]): { field?: Field; pla
 /** `renderer.104`: the options of the chart that are not the default, in the order of `chart-options.json`. */
 function optionsLine(input: ReportInput): string {
   const all: Partial<Record<string, Record<'options' | 'fieldConfig', ReportOption[]>>> = chartOptionLists;
-  const lists = all[chartName(input)];
+  const lists = all[chartName(input.panelType, input.options)];
   const pick = (list: ReportOption[], drawn: Record<string, unknown>, spec: Record<string, unknown>) => {
     const out: Record<string, unknown> = {};
     for (const option of list ?? []) {
@@ -109,17 +109,6 @@ function optionsLine(input: ReportInput): string {
 interface ReportOption {
   path: string;
   default?: unknown;
-}
-
-/** The chart row of the panel: the row of the panel type whose options the panel has. */
-function chartName({ panelType, options }: ReportInput): string {
-  const rows = chartTypes.charts.filter((row) => row.panel === panelType);
-  const matches = (row: (typeof rows)[number]) =>
-    Object.entries(row.options ?? {}).every(([key, value]) =>
-      // The Renderer draws the `histogram` switch as the `histogram` series type (`histogramOption.ts`).
-      key === 'histogram' ? options.seriesType === 'histogram' : equal(options[key], value)
-    );
-  return (rows.find(matches) ?? rows[0])?.name ?? '';
 }
 
 interface AxisModel {
