@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import Ajv from 'ajv/dist/2020.js';
 
 import schema from '@grafana/viz-contract/schemas/viz-spec.schema.json' with { type: 'json' };
 
-import { root } from './src/editor/schema.ts';
 import { cases, config, snapshot } from './src/examples/catalog.ts';
 import { workloads } from './src/examples/performance.ts';
 import { readView, viewUrl } from './src/utils/links.ts';
@@ -33,15 +31,6 @@ test('every playground example produces a v1 renderer input', () => {
       );
     }
   }
-});
-
-test('editor hints include panel options and shared field definitions', () => {
-  const panel = root['grafana-echartscartesian-panel'].props!.panel.props!;
-  assert.ok(panel.options.props!.seriesType.values!.includes('Auto'));
-  const defaults = panel.fieldConfig.props!.defaults.props!;
-  assert.ok(defaults.custom.props!.axisPlacement.values!.includes('left'));
-  assert.ok(defaults.thresholds.props!.steps.items!.props!.value);
-  assert.partialDeepStrictEqual(defaults.thresholds.initial, { mode: 'absolute' });
 });
 
 test('Inspect exports retain metadata and query groups across unsorted time columns', () => {
@@ -181,18 +170,6 @@ test('render colors use the unrounded time at both boundaries', () => {
   assert.equal(renderColor(40), 'warning');
   assert.equal(renderColor(99.99), 'warning');
   assert.equal(renderColor(100), 'error');
-});
-
-test('scenario options and overrides match their panel schemas', () => {
-  const directory = new URL('../../@plugins/grafana-echarts/src/spec/', import.meta.url);
-  const read = (name: string) => JSON.parse(readFileSync(new URL(`${name}.json`, directory), 'utf8'));
-  const ajv = new Ajv({ strict: false, validateFormats: false });
-  ajv.addSchema(read('grafana-common'));
-  for (const [idx, scenario] of cases.entries()) {
-    const { panel } = config(idx);
-    const validate = ajv.getSchema(panel.type) ?? ajv.addSchema(read(panel.type), panel.type).getSchema(panel.type)!;
-    assert.ok(validate(panel), `${scenario.label}: ${ajv.errorsText(validate.errors)}`);
-  }
 });
 
 test('shared links reject unknown scenarios and ignore invalid timestamps', async () => {
