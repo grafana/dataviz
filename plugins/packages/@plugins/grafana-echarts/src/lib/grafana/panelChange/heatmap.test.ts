@@ -95,7 +95,7 @@ describe('heatmapAdapter.translate', () => {
       cellValues: { unit: 'short', decimals: 1 },
       filterValues: { le: 0.5, ge: 100 },
       tooltip: { mode: 'multi', yHistogram: true, showColorScale: true, maxWidth: 300, maxHeight: 200 },
-      annotations: { multiLane: true, lines: { width: 0 }, regions: { opacity: 0 } },
+      annotations: { multiLane: true, clustering: 5, lines: { width: 0 }, regions: { opacity: 0 } },
       exemplars: { color: 'red' },
       selectionMode: 'xy',
       heatmapColorScheme: 'Turbo',
@@ -142,7 +142,7 @@ describe('heatmapAdapter.translate', () => {
   });
 
   it('leaves out an option with no key that the heatmap panel reads', () => {
-    expect(translate({ annotations: { clustering: 5 } }).options).toEqual({});
+    expect(translate({ yAxis: { axisGridShow: false } }).options).toEqual({});
   });
 
   // The heatmap panel ignores an option that it does not register.
