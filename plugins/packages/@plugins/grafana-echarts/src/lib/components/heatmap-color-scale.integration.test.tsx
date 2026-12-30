@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
-import { cellRects, heatmapCanvasOptions, leRowsFrame, matrixFrame } from 'test/heatmapCanvas';
+import { getChart } from 'test/canvas';
+import { cellRects, dragLowHandle, heatmapCanvasOptions, leRowsFrame, matrixFrame } from 'test/heatmapCanvas';
 import { getAxisCanvasEvents, getComponent, width } from 'test/panel';
 import { renderTooltipPanel } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
@@ -101,4 +102,24 @@ describe('heatmap color scale after a panel resize', () => {
       expect(after).toEqual(expected);
     }
   );
+
+  it.each([
+    ['a core scheme', oranges],
+    ['a gradient', {}],
+  ] as const)('keeps the range of a dragged handle (%s)', async (_name, options) => {
+    const component = (panelProps?: { height: number }) =>
+      getComponent([leRowsFrame], 'heatmap', heatmapCanvasOptions(options), undefined, panelProps, 'heatmap');
+    const start = component();
+    const { container, rerender } = render(start);
+    const colors = async () =>
+      cellRects((await getAxisCanvasEvents(container)).seriesEvents).map((cell) => cell.fillStyle);
+    const before = await colors();
+    await dragLowHandle(getChart(container).chart!, 0.5);
+    const dragged = await colors();
+    rerender(component({ ...start.props.children.props, height: 200 }));
+
+    expect(dragged).not.toEqual(before);
+    expect(await colors()).toEqual(dragged);
+    expect(getChart(container).chart!.getHeight()).toBeLessThanOrEqual(200);
+  });
 });
