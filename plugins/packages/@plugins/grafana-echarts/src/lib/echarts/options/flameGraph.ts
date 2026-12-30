@@ -3,7 +3,7 @@ import { type CustomSeriesOption } from 'echarts';
 import { type ECElementEvent } from 'echarts/core';
 import { type FlameGraphTextAlign } from 'editor/types';
 import { type ChartViewport } from 'lib/echarts/charts/types';
-import { getDiffShares, type HierarchyData, type HierarchyNode } from 'lib/echarts/converters/hierarchy';
+import { countLevels, getDiffShares, type HierarchyData, type HierarchyNode } from 'lib/echarts/converters/hierarchy';
 import { getDiffColor, getPackageColor } from 'lib/echarts/options/flameGraphColors';
 import {
   type HierarchySeriesContext,
@@ -123,12 +123,8 @@ export function getFlameGraphViewport(
   viewRoot?: string
 ): ChartViewport {
   const { roots, focused, depth, isZoomed } = resolveView(data, hiddenRoots, viewRoot);
-  const branch = focused ? [focused] : roots;
-  let levels = depth;
-  for (let row = branch.map(({ node }) => node); row.length > 0; row = row.flatMap((node) => node.children ?? [])) {
-    levels++;
-  }
-  return { minHeight: levels * ROW_HEIGHT, isZoomed };
+  const branch = (focused ? [focused] : roots).map(({ node }) => node);
+  return { minHeight: (depth + countLevels(branch)) * ROW_HEIGHT, isZoomed };
 }
 
 /** The id of a clicked frame, or `undefined` for the frame that fills the width and for other series. */

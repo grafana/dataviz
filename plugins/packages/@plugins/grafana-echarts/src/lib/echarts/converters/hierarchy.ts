@@ -46,6 +46,12 @@ export interface HierarchyData {
   roots: HierarchyNode[];
 }
 
+/**
+ * The most levels that a treemap or a sunburst draws. ECharts walks the tree with functions that call themselves for
+ * each level, and in Chromium the call stack is full after about 1,300 levels.
+ */
+export const HIERARCHY_MAX_LEVELS = 1000;
+
 const LEVEL_FIELD = 'level';
 const VALUE_FIELD = 'value';
 const SELF_FIELD = 'self';
@@ -230,6 +236,15 @@ function resolveLevels(
         // A field that is empty in each row would put each leaf below a parent of its own.
         .filter((field) => field.values.some((name) => name != null && name !== ''))
         .map((field) => (row: number) => field.values[row]);
+}
+
+/** The number of levels of a tree. It is a loop, because a profile can have more levels than the call stack. */
+export function countLevels<T extends { children?: T[] }>(nodes: T[]): number {
+  let levels = 0;
+  for (let row = nodes; row.length > 0; row = row.flatMap(({ children = [] }) => children)) {
+    levels++;
+  }
+  return levels;
 }
 
 /**

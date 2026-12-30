@@ -377,7 +377,8 @@ ECharts surface.
   `label.formatter`, and the value has the unit of the field.
 - **Depth is capped visually.** `leafDepth` (default 5) means a profile deeper than five
   levels is only partly visible until the user drills in; sunburst has no
-  equivalent cap but thin outer rings become unreadable.
+  equivalent cap but thin outer rings become unreadable. Above 1,000 levels
+  the treemap leaves out the deeper levels, and the sunburst gives a data issue.
 - **The legend lists top-level nodes only** (`buildLegendItems` in
   `src/lib/echarts/charts/hierarchy.ts`), so on a flame graph it shows a single
   entry — the root.
