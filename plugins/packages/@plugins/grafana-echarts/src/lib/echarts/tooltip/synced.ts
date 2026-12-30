@@ -10,12 +10,22 @@ import {
   type TooltipValueFormatterResolver,
 } from './types';
 
-/** The drawn points of a series: the times and the field values. */
+/** The drawn points of a series in time order: the times and the field values. */
 export interface SyncedSeries {
   name: string;
   color: string;
   x: ArrayLike<number>;
+  /** The ECharts data index of each point. It is not the index of the point when the newest row is first. */
+  dataIndexes: ArrayLike<number>;
+  /** The times of all rows of its frame. A line that connects over a null does not draw that row. */
+  frameTimes: ArrayLike<number>;
   values: ArrayLike<number | null | undefined>;
+  /**
+   * The values with 0 at each time where only another series of the stack has a value. Core finds the point of a
+   * stacked series in the stacked values, so the series has a point there, but no value to show.
+   * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/utils.ts (`preparePlotData2`)
+   */
+  stackedValues?: ArrayLike<number | null | undefined>;
   /**
    * What core does with a null when it joins the series: `expand` also makes the rows next to it null, `retain` keeps
    * it, and `remove` makes it a row with no value.
@@ -35,15 +45,16 @@ export interface SyncedSeriesTooltip {
 
 export interface SeriesAtTime {
   time: number;
-  items: Array<{ seriesIndex: number; dataIndex: number }>;
+  /** `point` is the index in the arrays of the series. */
+  items: Array<{ seriesIndex: number; point: number }>;
 }
 
 /** The times of all series, sorted: the rows of the frame that core joins the series into. */
 export function joinTimes(series: readonly SyncedSeries[]): Float64Array {
   const times = new Set<number>();
-  for (const { x } of series) {
-    for (let i = 0; i < x.length; i++) {
-      times.add(x[i]);
+  for (const { frameTimes } of series) {
+    for (let i = 0; i < frameTimes.length; i++) {
+      times.add(frameTimes[i]);
     }
   }
   return Float64Array.from(times).sort();
@@ -64,19 +75,25 @@ export function seriesAtTime(
 ): SeriesAtTime | null {
   const row = nearestIndex(times, time);
   // Core does not change the nulls when all the series have the same times.
-  const sameTimes = series.every(({ x }) => x.length === times.length);
+  const sameTimes = series.every(({ frameTimes }) => frameTimes.length === times.length);
 
-  const findPoint = ({ x, values, nulls }: SyncedSeries): number | null => {
+  const findPoint = ({ x, values, stackedValues = values, nulls }: SyncedSeries): number | null => {
     const nearest = nearestIndex(x, times[row]);
     const inRow = x[nearest] === times[row];
-    if (inRow && values[nearest] != null) {
+    if (inRow && stackedValues[nearest] != null) {
       return nearest;
     }
     const before = x[nearest] < times[row] ? nearest : nearest - 1;
-    const left = scanForValue(values, before, -1);
-    const right = scanForValue(values, before + 1, 1);
-    const hasNullBetween = (right ?? values.length) - (left ?? -1) > 1;
-    const isNull = nulls === 'expand' ? hasNullBetween : inRow && (nulls === 'retain' || sameTimes);
+    const left = scanForValue(stackedValues, before, -1);
+    const right = scanForValue(stackedValues, before + 1, 1);
+    // A null is a gap. An `undefined` cell only has no row at that time, for example after "Join by field".
+    let isNull = inRow && values[nearest] === null && (nulls !== 'remove' || sameTimes);
+    if (nulls === 'expand' && !sameTimes) {
+      const end = scanForValue(values, before + 1, 1) ?? values.length;
+      for (let i = (scanForValue(values, before, -1) ?? -1) + 1; !isNull && i < end; i++) {
+        isNull = values[i] === null;
+      }
+    }
     const distanceTo = (index: number | null) => {
       if (index == null) {
         return Infinity;
@@ -92,8 +109,8 @@ export function seriesAtTime(
   };
 
   const items = series.flatMap((one, seriesIndex) => {
-    const dataIndex = findPoint(one);
-    return dataIndex == null ? [] : [{ seriesIndex, dataIndex }];
+    const point = findPoint(one);
+    return point == null || one.values[point] == null ? [] : [{ seriesIndex, point }];
   });
   return items.length === 0 ? null : { time: times[row], items };
 }
@@ -121,9 +138,9 @@ export function buildSyncedSeriesTooltip(prepare: () => SyncedSeriesTooltip): Sy
     }
     // The params that the tooltip formatter of ECharts gives, so the rows are the rows of the tooltip of the panel.
     // https://echarts.apache.org/en/option.html#tooltip.formatter
-    const params = at.items.map(({ seriesIndex, dataIndex }): CallbackDataParams => {
-      const { name, color, values } = series[seriesIndex];
-      const value = [at.time, values[dataIndex]];
+    const params = at.items.map(({ seriesIndex, point }): CallbackDataParams => {
+      const { name, color, values, dataIndexes } = series[seriesIndex];
+      const value = [at.time, values[point]];
       return {
         componentType: 'series',
         componentSubType: '',
@@ -131,7 +148,7 @@ export function buildSyncedSeriesTooltip(prepare: () => SyncedSeriesTooltip): Sy
         seriesIndex,
         seriesName: name,
         name: '',
-        dataIndex,
+        dataIndex: dataIndexes[point],
         data: value,
         value,
         color,

@@ -11,9 +11,17 @@ const timeToX = (time: number) => ((time - T0) / MINUTE) * 4;
 const series = (
   name: string,
   minutes: number[],
-  values: Array<number | null>,
+  values: Array<number | null | undefined>,
   { color = 'red', nulls = 'expand' }: Partial<Pick<SyncedSeries, 'color' | 'nulls'>> = {}
-): SyncedSeries => ({ name, color, x: minutes.map(at), values, nulls });
+): SyncedSeries => ({
+  name,
+  color,
+  x: minutes.map(at),
+  dataIndexes: [...minutes.keys()],
+  frameTimes: minutes.map(at),
+  values,
+  nulls,
+});
 
 /** A series with a point at each `step` minutes from 0 to 60, with the minute plus `base` as its value. */
 const everyMinutes = (name: string, step: number, base: number) => {
@@ -34,7 +42,7 @@ describe('seriesAtTime', () => {
       result && {
         minute: (result.time - T0) / MINUTE,
         values: Object.fromEntries(
-          result.items.map(({ seriesIndex, dataIndex }) => [all[seriesIndex].name, all[seriesIndex].values[dataIndex]])
+          result.items.map(({ seriesIndex, point }) => [all[seriesIndex].name, all[seriesIndex].values[point]])
         ),
       }
     );
@@ -87,6 +95,22 @@ describe('seriesAtTime', () => {
     expect(valuesAt(all, minute)?.values).toEqual({ dense, b15 });
   });
 
+  it('leaves a stacked series out where only another series of its stack has a value', () => {
+    const minutes = [0, 10, 20, 30, 40];
+    const a = series('a', minutes, [1, 2, undefined, undefined, 5]);
+    const b = {
+      ...series('b', minutes, [11, undefined, undefined, undefined, 15]),
+      stackedValues: [11, 0, undefined, undefined, 15],
+    };
+    const all = [a, b, everyMinutes('other', 10, 0)];
+
+    expect(valuesAt(all, 0)?.values).toEqual({ a: 1, b: 11, other: 0 });
+    expect(valuesAt(all, 10)?.values).toEqual({ a: 2, other: 10 });
+    // The nearest point of the stack is at 10, where `b` has no value. The next one is at 40.
+    expect(valuesAt(all, 20)?.values).toEqual({ a: 2, other: 20 });
+    expect(valuesAt(all, 30)?.values).toEqual({ a: 5, b: 15, other: 30 });
+  });
+
   describe('null values', () => {
     const gap = [series('a', [0, 5, 10], [1, null, 3])];
 
@@ -121,6 +145,37 @@ describe('seriesAtTime', () => {
     it('shows the nearest value of a series that connects its nulls', () => {
       expect(valuesAt(withGap('remove'), 30)?.values).toEqual({ dense: 30, sparse: 1000 });
       expect(valuesAt(withGap('remove'), 40)?.values).toEqual({ dense: 40, sparse: 1060 });
+    });
+
+    // One frame from "Join by field": a cell with no row is `undefined`, and a gap is `null`.
+    it('has no limit at an undefined cell, also next to a null, when all series have the same times', () => {
+      const minutes = [0, 10, 20, 30, 40];
+      const joined = [
+        series('dense', minutes, [0, 10, 20, 30, 40]),
+        series('sparse', minutes, [1000, undefined, undefined, null, 1040]),
+      ];
+
+      expect(valuesAt(joined, 10)?.values).toEqual({ dense: 10, sparse: 1000 });
+      expect(valuesAt(joined, 20)?.values).toEqual({ dense: 20, sparse: 1000 });
+      expect(valuesAt(joined, 30)?.values).toEqual({ dense: 30 });
+    });
+
+    it('expands a null over the undefined cells next to it when another series has other times', () => {
+      const joined = [
+        series('sparse', [0, 10, 20, 30, 40, 50, 60], [1000, undefined, 1020, undefined, null, undefined, 1060]),
+        series('other', [5], [5]),
+      ];
+
+      expect(valuesAt(joined, 10)?.values).toEqual({ sparse: 1020, other: 5 });
+      expect(valuesAt(joined, 30)?.values).toEqual({ other: 5 });
+    });
+
+    it('counts the rows that a line connects over, because they are rows in core', () => {
+      const connected = { ...series('a', [0, 40], [1, 2]), frameTimes: [0, 10, 12, 14, 40].map(at) };
+
+      // In time, 12 and 14 are nearer to 0. In rows, 12 is as near to 0 as to 40, and 14 is nearer to 40.
+      expect(valuesAt([connected], 12)).toEqual({ minute: 12, values: { a: 1 } });
+      expect(valuesAt([connected], 14)).toEqual({ minute: 14, values: { a: 2 } });
     });
 
     it('keeps the limit for a series that connects its nulls when all series have the same times', () => {

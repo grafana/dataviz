@@ -249,6 +249,25 @@ describe('tooltip emission through a real ECharts instance', () => {
     chart.dispose();
   });
 
+  it('line / All: a row of a frame with the newest row first keeps its frame row for the footer', () => {
+    const times = [1783147000000, 1783144000000, 1783141000000, 1783138000000];
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: times },
+        // The line connects over the null, so it draws the rows 0, 2 and 3 only.
+        { name: 'a', type: FieldType.number, values: [90, null, 55, 20], config: { custom: { spanNulls: 1e9 } } },
+      ],
+    });
+    const tooltip = buildPanelPointerTooltip(makeContext([frame], 'line', TooltipDisplayMode.Multi))!;
+
+    const hovered = times.map((time) =>
+      tooltip(time, 0, Number)?.rows.map(({ value, source }) => [value, source?.rowIndex])
+    );
+    expect(hovered[0]).toEqual([['90', 0]]);
+    expect(hovered[2]).toEqual([['55', 2]]);
+    expect(hovered[3]).toEqual([['20', 3]]);
+  });
+
   it('candlestick: lists every packed dimension and a real time header', () => {
     const { emitted, chart } = emitViaShowTip(
       makeContext([candlestickFrame()], 'candlestick', TooltipDisplayMode.Single),
