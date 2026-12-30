@@ -64,9 +64,10 @@ const laneAt = (chart: EChartsType, lane: number, lanes: number) =>
   pointAt(chart, thirdRow + 5 * MINUTE, (lane + 0.5) / lanes);
 const bucketAt = (chart: EChartsType) => pointAt(chart, leRowsFrame.fields[0].values[1] + 30 * MINUTE, 2.5);
 
+const start = defaultTimeRange.from.valueOf();
 const linesFrame = toDataFrame({
   fields: [
-    leRowsFrame.fields[0],
+    { ...leRowsFrame.fields[0], values: [start, ...leRowsFrame.fields[0].values.slice(1)] },
     { name: 'high', type: FieldType.number, values: [7, 8, 9] },
     { name: 'low', type: FieldType.number, values: [1, 2, 3] },
   ],
@@ -97,8 +98,11 @@ describe('one-click links', () => {
   const timeline: Panel = { family: 'timeline', seriesType: 'custom', frames: [stringsFrame()] };
   const history: Panel = { family: 'status-history', seriesType: 'custom', frames: [statusGridFrame()] };
   const heatmap: Panel = { family: 'heatmap', seriesType: 'heatmap', frames: [leRowsFrame] };
+  const lines: Panel = { family: 'cartesian', seriesType: 'line', frames: [linesFrame] };
   const lane: Point = (chart) => laneAt(chart, 0, 2);
   const historyLane: Point = (chart) => laneAt(chart, 0, 3);
+  const highPoint: Point = (chart) => pointAt(chart, linesFrame.fields[0].values[1], 8);
+  const overYAxis: Point = (chart) => pointAt(chart, start - MINUTE, 7);
 
   const items: Array<[string, PanelArgs, Point, string, string]> = [
     ['State timeline, Single', { ...timeline, mode: Single }, lane, 'server A', 'WARN'],
@@ -108,13 +112,8 @@ describe('one-click links', () => {
     ['Heatmap, Single', { ...heatmap, mode: Single }, bucketAt, 'b3', '9'],
     ['Heatmap, All', { ...heatmap, mode: Multi }, bucketAt, 'b3', '9'],
     ['Heatmap with a line, All', { ...heatmap, mode: Multi, frames: [leRowsFrame, rateLine] }, bucketAt, 'b3', '9'],
-    [
-      'Time series, All',
-      { family: 'cartesian', seriesType: 'line', mode: Multi, frames: [linesFrame] },
-      (chart) => pointAt(chart, linesFrame.fields[0].values[1], 8),
-      'high',
-      '8',
-    ],
+    ['Time series, All', { ...lines, mode: Multi }, highPoint, 'high', '8'],
+    ['Time series, a point over the y axis', { ...lines, mode: Single }, overYAxis, 'high', '7'],
     [
       'Heatmap, Matrix layout',
       { ...heatmap, mode: Single, frames: [matrixFrame], options: { heatmapLayout: 'matrix' } },
@@ -182,7 +181,7 @@ describe('one-click links', () => {
     expect(screen.getByRole('menuitem', { name: 'server B OK' })).toHaveAttribute('href', '/server%20B/OK');
   });
 
-  const bars: Panel = { family: 'cartesian', seriesType: 'bar', frames: [linesFrame], ordinaryLinks: ['low'] };
+  const bars: Panel = { ...lines, seriesType: 'bar', ordinaryLinks: ['low'] };
   const lowBar: Point = (chart) => pointAt(chart, linesFrame.fields[0].values[2], 0.5);
   const highBar: Point = (chart) => pointAt(chart, linesFrame.fields[0].values[1], 5);
   const laneB: Point = (chart) => pointAt(chart, thirdRow + 25 * MINUTE, 0.75);

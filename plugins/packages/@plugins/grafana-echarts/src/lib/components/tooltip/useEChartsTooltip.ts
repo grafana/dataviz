@@ -985,16 +985,16 @@ export function useEChartsTooltip(
       if (isAnnotationGesture(event?.event) || drillDownHoverRef.current) {
         return;
       }
+      if (pressedLink) {
+        openDataLink(pressedLink, event?.event);
+        return;
+      }
       // A click on the y-axis labels is for the pan of that axis. It pins no tooltip.
       if (
         event?.offsetX != null &&
         event.offsetY != null &&
         proximityRef.current.noPinAt?.(event.offsetX, event.offsetY)
       ) {
-        return;
-      }
-      if (pressedLink) {
-        openDataLink(pressedLink, event?.event);
         return;
       }
       // Both clicks fire for a click on an element and the order is not
