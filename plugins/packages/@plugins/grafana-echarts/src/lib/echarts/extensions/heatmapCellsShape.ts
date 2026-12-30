@@ -1,5 +1,7 @@
 import type * as core from 'echarts/core';
 import type { EChartsExtension } from './initializeECharts';
+
+/** The pixel rects of the cells of one color. The `heatmapCells` shape draws them and finds the hovered cell. */
 export interface HeatmapCellRects {
   /** `x, y, width, height` of each cell. A cell that is out of the grid has no width. */
   rects: Float32Array;

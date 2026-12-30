@@ -22,6 +22,7 @@ import {
 } from 'editor/pie';
 import { type EChartsFieldConfig, type PieLabel } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
+import { loadHierarchy } from 'lib/echarts/families/loadHierarchy';
 import { describeCommonOptions } from 'lib/grafana/editor/common/describe-common-options';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addStandardDataReduceOptions } from 'lib/grafana/editor/common/standardReducer';
@@ -40,7 +41,7 @@ initPluginTranslations(__PLUGIN_ID__);
 // model, reconstructed from a flame-graph nested-set frame or a flat categorical
 // frame (see echarts/converters/hierarchy.ts). The panel-level `seriesType`
 // picks the render variant.
-export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazyPanel('hierarchy'))
+export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(makeLazyPanel('hierarchy', loadHierarchy))
   .useFieldConfig({
     standardOptions: STANDARD_FIELD_OPTIONS,
     // Register `custom.hideFrom` so Grafana keeps the legend visibility override

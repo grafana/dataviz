@@ -14,6 +14,7 @@
           "enum": ["Auto", "line", "bar", "scatter", "effectScatter", "candlestick", "boxplot", "histogram"],
           "default": "Auto"
         },
+        "mapping": { "enum": ["auto", "manual"], "default": "auto" },
         "xField": { "type": "string" },
         "stacking": { "enum": ["none", "normal", "percent"], "default": "none" },
         "orientation": { "enum": ["auto", "horizontal", "vertical"], "default": "auto" },
@@ -39,6 +40,85 @@
         "xTickLabelSpacing": { "type": "number", "default": 0 },
         "timezone": { "type": "array", "items": { "type": "string" } },
         "stackSeries": { "type": "boolean" },
+        "series": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "object",
+                "properties": { "fixed": { "type": "string" } },
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "object",
+                "properties": {
+                  "matcher": {
+                    "type": "object",
+                    "properties": { "id": { "type": "string" }, "options": {} },
+                    "required": ["id"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["matcher"],
+                "additionalProperties": false
+              },
+              "x": {
+                "type": "object",
+                "properties": {
+                  "matcher": {
+                    "type": "object",
+                    "properties": { "id": { "type": "string" }, "options": {} },
+                    "required": ["id"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["matcher"],
+                "additionalProperties": false
+              },
+              "y": {
+                "type": "object",
+                "properties": {
+                  "matcher": {
+                    "type": "object",
+                    "properties": { "id": { "type": "string" }, "options": {} },
+                    "required": ["id"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["matcher"],
+                "additionalProperties": false
+              },
+              "size": {
+                "type": "object",
+                "properties": {
+                  "matcher": {
+                    "type": "object",
+                    "properties": { "id": { "type": "string" }, "options": {} },
+                    "required": ["id"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["matcher"],
+                "additionalProperties": false
+              },
+              "color": {
+                "type": "object",
+                "properties": {
+                  "matcher": {
+                    "type": "object",
+                    "properties": { "id": { "type": "string" }, "options": {} },
+                    "required": ["id"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["matcher"],
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
         "legend": {
           "type": "object",
           "properties": {
@@ -52,6 +132,17 @@
             "overflow": { "enum": ["ellipsis", "wrap"] },
             "limit": { "type": "number" },
             "enableFacetedFilter": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "fields": {
+          "type": "object",
+          "properties": {
+            "open": { "type": "string" },
+            "high": { "type": "string" },
+            "low": { "type": "string" },
+            "close": { "type": "string" },
+            "volume": { "type": "string" }
           },
           "additionalProperties": false
         },

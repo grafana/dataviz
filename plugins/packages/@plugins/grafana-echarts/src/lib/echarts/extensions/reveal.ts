@@ -57,7 +57,7 @@ interface ChartState {
   legendFor: string | null;
 }
 
-/** Per chart, keyed by its ZRender instance. */
+/** Store the state on the ZRender instance under a shared key so another bundle can read it. */
 const chartState = /*#__PURE__*/ Symbol.for('@grafana/echarts-initializer/edge-labels/v1');
 type Chart = { [chartState]?: ChartState };
 

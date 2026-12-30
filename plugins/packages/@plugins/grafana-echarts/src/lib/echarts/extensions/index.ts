@@ -12,3 +12,4 @@ export {
   type SchemeGradient,
 } from './plotGradient';
 export { type FocusedMark, revealEdgeLabelsFor, revealEdgeLabelsForLegend } from './reveal';
+export { registerStreamBoundaryGap } from './streamBoundaryGap';

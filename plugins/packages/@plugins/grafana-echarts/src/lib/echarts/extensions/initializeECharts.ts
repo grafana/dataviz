@@ -12,7 +12,7 @@ export interface EChartsExtension {
   afterUse?(runtime: EChartsCore): void;
 }
 
-type Registration = { revision: number; status: 'registering' | 'ready' | 'failed' };
+type Registration = { revision: number; status: 'ready' | 'failed' };
 interface Registry {
   revision: number;
   phase: 'new' | 'initializing' | 'ready' | 'failed';
@@ -94,20 +94,17 @@ export function initializeECharts(
       registry.phase = 'failed';
       throw error;
     }
-    for (const extension of pending) {
-      const registration: Registration = { revision: extension.revision, status: 'registering' };
-      registry.extensions.set(extension.id, registration);
-      try {
+    try {
+      for (const extension of pending) {
+        // A failed hook can leave callbacks on this core. Never retry it.
+        const registration: Registration = { revision: extension.revision, status: 'failed' };
+        registry.extensions.set(extension.id, registration);
         extension.afterUse?.(runtime);
         registration.status = 'ready';
-      } catch (error) {
-        // A failed hook can leave callbacks on this core. Never retry it.
-        registration.status = 'failed';
-        registry.phase = 'ready';
-        throw error;
       }
+    } finally {
+      registry.phase = 'ready';
     }
-    registry.phase = 'ready';
   }
 
   install(extensions, modules);

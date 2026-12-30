@@ -110,6 +110,7 @@ function getSampleAxisBounds(model: TimelineModel, timeRange: TimeRange): { min:
 
 export const timelineChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
+  updateAxesOnResize: true,
 
   // Single and Hidden use the panel tooltip.
   getTooltipOption(ctx) {

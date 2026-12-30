@@ -5,8 +5,10 @@ import { timeAtPixel, timeAtSingleAxisPixel } from 'lib/echarts/annotationGestur
 import { isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
+import { type PickedHeatmapRange } from 'lib/echarts/options/heatmapRange';
 import {
   buildPanelPointerTooltip,
+  buildPanelResizeOption,
   buildPanelSyncedTooltip,
   hasTimeAxis,
   hasTimeBrush,
@@ -85,6 +87,8 @@ interface Props {
   instanceRef?: RefObject<EChartsType | null>;
   /** Keeps an interacted Relations view while empty states replace this chart. */
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
+  /** Keeps the picked range of the heatmap color scale while empty states replace this chart. */
+  heatmapRangeRef: RefObject<PickedHeatmapRange | undefined>;
 }
 
 /**
@@ -117,6 +121,7 @@ export const EChart: React.FC<Props> = ({
   panelWidth,
   instanceRef,
   relationsViewRef,
+  heatmapRangeRef,
 }) => {
   const panelDOMRef = useRef<HTMLDivElement>(null);
   const isPreview = chartContext.options.isPreview === true;
@@ -134,11 +139,23 @@ export const EChart: React.FC<Props> = ({
       chartModule.getSettledResizeOption?.(chartContext, { plotWidth, plotHeight }),
     [chartContext, chartModule]
   );
+  const resizeOption = useMemo(() => buildPanelResizeOption(chartContext), [chartContext]);
+  const getResizeOption = useCallback(
+    (plotWidth: number, plotHeight: number) => resizeOption?.({ isGrafanaLegend, plotWidth, plotHeight }),
+    [isGrafanaLegend, resizeOption]
+  );
   const rebuildOnResize = useMemo(
     () =>
       typeof chartModule.rebuildOnResize === 'function'
         ? chartModule.rebuildOnResize(chartContext)
         : chartModule.rebuildOnResize === true,
+    [chartContext, chartModule]
+  );
+  const updateAxesOnResize = useMemo(
+    () =>
+      typeof chartModule.updateAxesOnResize === 'function'
+        ? chartModule.updateAxesOnResize(chartContext)
+        : chartModule.updateAxesOnResize === true,
     [chartContext, chartModule]
   );
 
@@ -178,6 +195,7 @@ export const EChart: React.FC<Props> = ({
     state: tooltipState,
     dismiss: dismissTooltip,
     hold: holdTooltip,
+    openOneClickLink,
     getPointerOffset,
     pinAt: pinTooltipAt,
     showSynced,
@@ -300,11 +318,14 @@ export const EChart: React.FC<Props> = ({
     rebuildOnResize: rebuildOnResize || viewport !== undefined,
     // Not for a chart with only a viewport (the flame graph): it does not read the grid width.
     measureGrid: rebuildOnResize,
+    // A preview keeps its size (see `useChartResize` below).
+    updateAxesOnResize: updateAxesOnResize && !isPreview,
     viewRoot,
     tooltipSink,
     tooltipPointerTime: getTooltipPointerTime,
     reportTooltipTrigger,
     relationsViewRef,
+    heatmapRangeRef,
     treemapRoot,
     replacedStateRef,
     yAxesRef,
@@ -314,6 +335,7 @@ export const EChart: React.FC<Props> = ({
     enabled: !isPreview,
     strategy: resizeStrategy,
     getSettledOption: getSettledResizeOption,
+    getResizeOption,
   });
   const syncedTooltip = useMemo(
     () => (isTimeChart ? buildPanelSyncedTooltip(chartContext) : undefined),
@@ -436,8 +458,8 @@ export const EChart: React.FC<Props> = ({
   // The pin navigation and the y range select are for a cartesian chart with one value for each point.
   const touchNav = cartesian && !isMultiValueSeriesType(chartContext.seriesType);
   const touchTooltip = useMemo(
-    () => ({ state: tooltipState, pinAt: pinTooltipAt, dismiss: dismissTooltip }),
-    [tooltipState, pinTooltipAt, dismissTooltip]
+    () => ({ state: tooltipState, pinAt: pinTooltipAt, dismiss: dismissTooltip, openOneClickLink }),
+    [tooltipState, pinTooltipAt, dismissTooltip, openOneClickLink]
   );
   const touchTime = useMemo(
     () =>

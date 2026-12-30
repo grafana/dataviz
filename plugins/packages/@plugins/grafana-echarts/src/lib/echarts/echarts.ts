@@ -1,9 +1,15 @@
 import { graphic, helper, registerUpdateLifecycle, use } from 'echarts/core';
 
-import { initializeECharts } from './extensions/initializeECharts';
-import { defaultExtensions, defaultModules } from './extensions/defaults';
+import { initializeECharts, type EChartsExtension, type EChartsModules } from './extensions/initializeECharts';
+import { defaultExtensions, defaultModules } from './extensions/shared';
 
-initializeECharts({ graphic, helper, registerUpdateLifecycle, use }, defaultModules, defaultExtensions);
+const core = { graphic, helper, registerUpdateLifecycle, use };
+initializeECharts(core, defaultModules, defaultExtensions);
+
+// https://echarts.apache.org/handbook/en/basics/import
+export function registerFamily(modules: EChartsModules, extensions: EChartsExtension[] = []) {
+  initializeECharts(core, modules, extensions);
+}
 
 // `init` creates a chart instance bound to a DOM node. This module is imported
 // statically by Panel.tsx, which is itself React.lazy-loaded (see

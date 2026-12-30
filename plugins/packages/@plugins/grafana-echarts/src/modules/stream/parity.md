@@ -129,9 +129,10 @@ not apply to the selected variant is hidden rather than left inert.
 | Animation             | `animation.enabled` (Advanced)                            | both    | **Off by default** for every family; opt in via the Advanced switch or panel JSON                                                                                                                                                                                    |
 
 Every Advanced option **omits its ECharts key at its default**, so an untouched
-panel's series option carries no `boundaryGap`, `itemStyle` or `emphasis` at all.
-`label` is the one deliberate exception: ECharts shows layer labels by default, so
-"off" has to be an explicit `show: false`.
+panel's series option carries no `boundaryGap`, `itemStyle` or `emphasis.focus`.
+`label` is the one deliberate exception: ECharts shows layer labels by default, at
+rest and on hover, so "off" has to be an explicit `show: false` in `label` and in
+`emphasis.label`.
 
 ## Standard (field-config) options
 
@@ -235,7 +236,7 @@ STREAM_MAX_LAYERS]` (2â€“20, in `src/lib/echarts/charts/suggestionLimits.ts`) â€
 ## ECharts API support
 
 High-level [ECharts option](https://echarts.apache.org/en/option.html) components
-used by this module. See [echarts.ts](../../lib/echarts/echarts.ts) for the
+used by this module. See [stream.ts](../../lib/echarts/families/stream.ts) for the
 registered runtime surface.
 
 | ECharts API                                                                    | Status          | Notes                                                                                                                                                                                                                             |
