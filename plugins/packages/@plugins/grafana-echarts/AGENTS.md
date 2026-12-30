@@ -2,11 +2,34 @@
 
 This repository contains a **Grafana plugin**. You must Read @./.config/AGENTS/instructions.md before doing changes.
 
+## Guiding principles
+
+1. **Parity with core panels.** Give the user a simple experience that aligns with the core Grafana panel. Before you
+   change an option, read the parity document of the panel (`parity.md` or `parity/*.md` in `src/modules/<module>/`).
+   Update it in the same change.
+2. **Quality code and high test coverage.** Simple, clean, and maintainable code is the top priority. Add tests for
+   each new behavior and each fix.
+3. **Performance.** Before you change code that runs on each render, refresh, resize or hover, read
+   [docs/performance.md](docs/performance.md). Measure a change that can make one of these slower.
+4. **Fail fast and loud.** Core panels accept incorrect frames and options with no message. Do not copy that behavior.
+   A model that writes a panel or a viz spec needs the error to correct its mistake.
+   - If an option name, an option value or a frame is not valid, give an error. Do not ignore it, and do not replace it
+     with a default. A missing option is valid and gets its default.
+   - In the error, name the option path, the value and the permitted values.
+   - In a chart, return the error from `ChartModule.getDataIssue`. The panel shows the message, and the Renderer gives
+     it to the host in the `error` state. Do not only throw: the Renderer replaces the text of a thrown error with a
+     general message (`render-error`), so the model does not get the reason.
+   - The `render` function of the Renderer throws only if `el` is not an `HTMLElement` (contract rule `renderer.3`).
+     For each other error, it shows the `error` state.
+   - Migrate the options of an older panel version before you check them, so that saved dashboards continue to work.
+   - Some code and tests still replace an incorrect value with a default. Do not copy that pattern. Do not change it
+     in an unrelated task.
+   - Contract rule `spec.9` tells the Renderer to ignore the fields that it does not know. Before you make the Renderer
+     reject an unknown option name, ask the prompter if the contract must change first.
+
 ## Project goals
 
-- Simple, clean, and maintainable code is the top priority.
 - The current goal of this project is to support the Apache ECharts library as a panel plugin in Grafana
-- This plugins should provide a simple user experience that aligns with core Grafana panels
 - Grafana and EChart APIs should be isolated from each other whenever possible, preferably in different directories
 - Any usage of Grafana or EChart APIs should contain links to the relevant documentation
 
