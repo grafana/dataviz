@@ -262,7 +262,7 @@
             "uid": "lgtm-prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by (service, span_kind, span_name) (\n  increase(traces_spanmetrics_latency_sum{service=~\"$service\", span_name!~\"plugin.GRPC.*|audit|authentication|constrainedimpersonation|HTTP GET|GET /apis/.*\"}[$__range])\n) > 0",
+          "expr": "sum by (service, span_kind, span_name) (\n  increase(traces_spanmetrics_latency_sum{service=~\"$service\", span_name!~\"plugin.GRPC.*|audit|authentication|constrainedimpersonation|HTTP GET|GET /apis/.*|WATCH .*\"}[$__range])\n) > 0",
           "format": "time_series",
           "instant": true,
           "range": false
@@ -346,7 +346,7 @@
             "uid": "lgtm-tempo"
           },
           "queryType": "traceql",
-          "query": "{ resource.service.name =~ \"$service\" && kind = server && traceDuration >= 1ms && traceDuration < 1m }",
+          "query": "{ resource.service.name =~ \"$service\" && kind = server && traceDuration >= 1ms && traceDuration < 1m } with (most_recent=true)",
           "tableType": "traces",
           "limit": 500
         }

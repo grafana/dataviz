@@ -142,8 +142,8 @@ filters, and a Loki filter makes the Prometheus panels empty.
 
 **Frontend errors.** `GF_LOG_FRONTEND_ENABLED` in `docker-compose-lgtm.yaml` starts Grafana
 Faro. Grafana writes the errors, the console messages and the web vitals to its log. It does
-not keep the Faro events and the browser traces: these need the Faro receiver of Alloy. Each
-page load gives one real error, because the Assistant plugin gets a 401 for an anonymous user.
+not keep the Faro events and the browser traces: these need the Faro receiver of Alloy. Most
+page loads give one real error, because the Assistant plugin gets a 401 for an anonymous user.
 
 The Loki queries follow three rules:
 
