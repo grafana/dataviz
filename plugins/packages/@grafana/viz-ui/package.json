@@ -2,7 +2,7 @@
   "name": "@grafana/viz-ui",
   "description": "Shared Grafana visualization components for panel authors.",
   "license": "Apache-2.0",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "repository": {
     "type": "git",
