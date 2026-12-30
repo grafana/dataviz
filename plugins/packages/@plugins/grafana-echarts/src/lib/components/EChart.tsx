@@ -5,6 +5,7 @@ import { timeAtPixel, timeAtSingleAxisPixel } from 'lib/echarts/annotationGestur
 import { isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
+import { type PickedHeatmapRange } from 'lib/echarts/options/heatmapRange';
 import {
   buildPanelPointerTooltip,
   buildPanelSyncedTooltip,
@@ -85,6 +86,8 @@ interface Props {
   instanceRef?: RefObject<EChartsType | null>;
   /** Keeps an interacted Relations view while empty states replace this chart. */
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
+  /** Keeps the picked range of the heatmap color scale while empty states replace this chart. */
+  heatmapRangeRef: RefObject<PickedHeatmapRange | undefined>;
 }
 
 /**
@@ -117,6 +120,7 @@ export const EChart: React.FC<Props> = ({
   panelWidth,
   instanceRef,
   relationsViewRef,
+  heatmapRangeRef,
 }) => {
   const panelDOMRef = useRef<HTMLDivElement>(null);
   const isPreview = chartContext.options.isPreview === true;
@@ -314,6 +318,7 @@ export const EChart: React.FC<Props> = ({
     tooltipPointerTime: getTooltipPointerTime,
     reportTooltipTrigger,
     relationsViewRef,
+    heatmapRangeRef,
     treemapRoot,
     replacedStateRef,
     yAxesRef,

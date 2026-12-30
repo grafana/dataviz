@@ -198,6 +198,9 @@ All standard options in this module are only meaningful for a cartesian
   values. Core Heatmap has the same plugin, but it shows no message: `OutsideRangePlugin` reads the times from
   `u.data[0]`, and this is `null` for a heatmap (`facets` in `HeatmapPanel.tsx`).
 - In opacity mode, core draws `color.steps` opacity levels. This module draws a continuous opacity scale.
+- **Range of the color scale.** The range that the handles select stays with new data. A handle at an end of the scale
+  stays at the end of the new scale. All cells show while no part of the range is on the scale, or while the scale is
+  hidden. A change of the start or end value resets the range.
 - **Dashboard Graph tooltip.** A time on the bound of two columns is in the later column, because the cells are
   `[start, end)`. Core Heatmap publishes the x value of the hovered cell. For a frame with the start of each column
   (`xMin`), the two heatmaps then show the same column. Core Time series publishes the time of its nearest point.
