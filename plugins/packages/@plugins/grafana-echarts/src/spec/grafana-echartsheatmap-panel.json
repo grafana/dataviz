@@ -145,8 +145,8 @@
               "required": ["type"],
               "additionalProperties": false
             },
-            "value": { "type": "string" },
-            "layout": { "enum": ["auto", "ge", "le", "unknown"] }
+            "layout": { "enum": ["auto", "le", "unknown", "ge"], "default": "auto" },
+            "value": { "type": "string" }
           },
           "additionalProperties": false
         },
