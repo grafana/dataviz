@@ -30,7 +30,7 @@ export function useViewUrl(idx: number, doc: string, data: Snapshot, source: str
         if (!active) {
           return;
         }
-        history.replaceState(null, '', location.pathname);
+        history.replaceState(null, '', location.pathname + location.search);
         setLinkError('This view could not be saved in the URL. Try a smaller snapshot.');
       });
     return () => {
