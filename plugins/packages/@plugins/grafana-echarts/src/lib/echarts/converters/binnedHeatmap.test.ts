@@ -265,6 +265,16 @@ describe('frameToBinnedHeatmap - dense heatmap-cells (core calculation output)',
     expect(result!.yScale).toEqual({ type: 'linear' });
   });
 
+  it('keeps every cell and one bucket per Y bound when no filter is set', () => {
+    const result = frameToBinnedHeatmap([dense()]);
+    expect(result!.cells.map((cell) => cell.value)).toEqual([0, 3, 1, 2, 0, 5]);
+    expect(result!.yBuckets.map(({ start, end }) => [start, end])).toEqual([
+      [1, 2],
+      [2, 4],
+      [4, 6],
+    ]);
+  });
+
   it('reads a log scale from the yMin field config and extends the top bucket by ratio', () => {
     const result = frameToBinnedHeatmap([dense({ custom: { scaleDistribution: { type: 'log', log: 2 } } })]);
     expect(result!.yScale).toEqual({ type: 'log', log: 2 });
