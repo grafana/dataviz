@@ -99,7 +99,7 @@ function VizRepeaterComponent<V, D = NonNullable<unknown>>({
 			repeaterStyle.scrollbarWidth = 'thin';
 			itemStyles.marginBottom = `${itemSpacing}px`;
 			vizWidth = width;
-			vizHeight = clamp(defaultVizHeight, minVizHeight ?? 0, maxVizHeight ?? defaultVizHeight);
+			vizHeight = clamp(defaultVizHeight, minVizHeight ?? 0, maxVizHeight ?? Number.POSITIVE_INFINITY);
 			break;
 		}
 		case VizOrientation.Vertical:

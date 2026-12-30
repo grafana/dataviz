@@ -310,6 +310,12 @@ describe('VizRepeater', () => {
 	});
 
 	describe('vizHeight clamping (minVizHeight / maxVizHeight)', () => {
+		it('honors minVizHeight without a maximum when items exceed the available height', () => {
+			const repeatedViz = makeRepeatedViz();
+			render(<VizRepeater {...defaultProps} height={60} minVizHeight={24} renderValue={repeatedViz} />);
+			expect(repeatedViz.mock.calls.map(([props]) => props.height)).toEqual([24, 24, 24]);
+		});
+
 		it('clamps vizHeight up to minVizHeight when items would otherwise be too small', () => {
 			const repeatedViz = makeRepeatedViz();
 			render(
@@ -346,10 +352,28 @@ describe('VizRepeater', () => {
 	});
 
 	describe('autoGrid layout', () => {
-		it('renders the correct number of items in autoGrid mode', () => {
+		it('widens items in a partial last row while aligning against full-row dimensions', () => {
+			const values = makeValues(['A', 'B', 'C', 'D', 'E']);
+			const getAlignmentFactors = jest.fn(() => ({}));
 			const repeatedViz = makeRepeatedViz();
-			render(<VizRepeater {...defaultProps} autoGrid orientation={VizOrientation.Auto} renderValue={repeatedViz} />);
-			expect(repeatedViz).toHaveBeenCalledTimes(3);
+			render(
+				<VizRepeater
+					{...defaultProps}
+					autoGrid
+					orientation={VizOrientation.Auto}
+					width={616}
+					height={408}
+					getValues={() => values}
+					getAlignmentFactors={getAlignmentFactors}
+					renderValue={repeatedViz}
+				/>
+			);
+
+			expect(repeatedViz).toHaveBeenCalledTimes(5);
+			expect(getAlignmentFactors).toHaveBeenCalledWith(values, 200, 200);
+			expect(repeatedViz.mock.calls[0]?.[0]).toMatchObject({ width: 200, height: 200 });
+			expect(repeatedViz.mock.calls[4]?.[0]).toMatchObject({ width: 304, height: 200 });
+			expect(screen.getByTestId('item-E').parentElement).toHaveStyle({ width: '304px', left: '312px', top: '208px' });
 		});
 
 		it('falls back to flex layout when autoGrid is set but orientation is not Auto', () => {
