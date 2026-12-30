@@ -13,8 +13,14 @@ This repository contains a **Grafana plugin**. You must Read @./.config/AGENTS/i
    [docs/performance.md](docs/performance.md). Measure a change that can make one of these slower.
 4. **Fail fast and loud.** Core panels accept incorrect frames and options with no message. Do not copy that behavior.
    A model that writes a panel or a viz spec needs the error to correct its mistake.
-   - If an option name, an option value or a frame is not valid, give an error. Do not ignore it, and do not replace it
-     with a default. A missing option is valid and gets its default.
+   - If an option value or a frame is not valid, give an error. Do not ignore it, and do not replace it with a default.
+     A missing option is valid and gets its default.
+   - If an option name is unknown, draw the chart and report the name. The name must not stop the chart, because a
+     saved dashboard can have such names, for example the options of a core panel. The report must reach the model, so
+     that the model does not assume that the option is set. In the Renderer, the report is a notice: `onState` gives it
+     to the App, and the App sends it to the model (contract rules `state.12`, `state.14` and `state.15`).
+   - The Renderer does not report unknown option names yet. The notice needs a new code in `notices.json` of the
+     contract first. See https://github.com/grafana/dataViz/issues/1357. Do not add a different check before that.
    - In the error, name the option path, the value and the permitted values.
    - In a chart, return the error from `ChartModule.getDataIssue`. The panel shows the message, and the Renderer gives
      it to the host in the `error` state. Do not only throw: the Renderer replaces the text of a thrown error with a
@@ -24,8 +30,8 @@ This repository contains a **Grafana plugin**. You must Read @./.config/AGENTS/i
    - Migrate the options of an older panel version before you check them, so that saved dashboards continue to work.
    - Some code and tests still replace an incorrect value with a default. Do not copy that pattern. Do not change it
      in an unrelated task.
-   - Contract rule `spec.9` tells the Renderer to ignore the fields that it does not know. Before you make the Renderer
-     reject an unknown option name, ask the prompter if the contract must change first.
+   - If a contract rule gives a notice for an incorrect value, follow the contract. For example, `state.9` draws the
+     chart and gives a notice for an unknown unit.
 
 ## Project goals
 
@@ -35,7 +41,7 @@ This repository contains a **Grafana plugin**. You must Read @./.config/AGENTS/i
 
 ## Critical rules
 
-- Push back on the prompter when scope of work conflicts with project goals.
+- Push back on the prompter when scope of work conflicts with the guiding principles or the project goals.
 - Ask for permission and clarity whenever ambiguities arise.
 - Keep plans small and focused to the task at hand, do not make changes that were not explicitly requested
 - Keep one React component in each file.
