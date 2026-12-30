@@ -17,7 +17,7 @@ import { ambiguousFrame, logVolumeFrame, longFrame, renderStream } from 'test/st
 describe('stream (themeRiver) canvas snapshots', () => {
   describe('base', () => {
     // Three stacked ribbons over the single time axis, on ECharts' own geometry:
-    // no `boundaryGap`, `itemStyle` or `emphasis` key is written at the defaults.
+    // no `boundaryGap`, `itemStyle` or `emphasis.focus` key is written at the defaults.
     it('one ribbon per numeric field', async () => {
       const { defaultEvents, seriesEvents } = await renderStream([logVolumeFrame]);
 
