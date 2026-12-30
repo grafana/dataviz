@@ -130,3 +130,6 @@ addEventListener('message', (event) => {
     requestIdleCallback(() => post({ type: 'pong', id: event.data.id }), { timeout: 1000 });
   }
 });
+
+// Let the document capture test mount additional charts with the same module.
+window.renderChart = render;

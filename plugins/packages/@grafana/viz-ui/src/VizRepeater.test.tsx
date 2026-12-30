@@ -284,15 +284,17 @@ describe('VizRepeater', () => {
 	});
 
 	describe('overflow scrolling', () => {
-		it('sets overflowX auto in Vertical orientation when minVizWidth is provided', () => {
+		it('honors minVizWidth and allows horizontal scrolling in Vertical orientation', () => {
+			const repeatedViz = makeRepeatedViz();
 			const { container } = render(
 				<VizRepeater
 					{...defaultProps}
 					orientation={VizOrientation.Vertical}
 					minVizWidth={200}
-					renderValue={makeRepeatedViz()}
+					renderValue={repeatedViz}
 				/>
 			);
+			expect(repeatedViz.mock.calls.map(([props]) => props.width)).toEqual([200, 200, 200]);
 			expect(container.firstChild).toHaveStyle({ overflowX: 'auto' });
 		});
 

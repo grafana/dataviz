@@ -16,6 +16,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
+    stdout: 'pipe',
     command: 'node unpack.ts && node --test panel-specs.test.ts && node src/server.ts',
     env: { PORT: String(port) },
     url: baseURL,

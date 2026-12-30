@@ -99,6 +99,9 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm exec playwright install chromium
 
+      - name: Install PDF capture tools
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
       - name: Build and smoke test the packed npm entries
         run: |
           pnpm run build:renderer-npm

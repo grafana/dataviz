@@ -15,6 +15,7 @@ export const rootClassName = (theme: GrafanaTheme2): string => {
     background: theme.colors.background.primary,
     color: theme.colors.text.primary,
     colorScheme: theme.colors.mode,
+    printColorAdjust: 'exact',
     fontFamily: theme.typography.fontFamily,
     fontSize: theme.typography.fontSize,
     lineHeight: theme.typography.body.lineHeight,
