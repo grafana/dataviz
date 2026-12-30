@@ -6,32 +6,50 @@ This repository contains a **Grafana plugin**. You must Read @./.config/AGENTS/i
 
 1. **Parity with core panels.** Give the user a simple experience that aligns with the core Grafana panel. Before you
    change an option, read the parity document of the panel (`parity.md` or `parity/*.md` in `src/modules/<module>/`).
-   Update it in the same change.
-2. **Quality code and high test coverage.** Simple, clean, and maintainable code is the top priority. Add tests for
-   each new behavior and each fix.
-3. **Performance.** Before you change code that runs on each render, refresh, resize or hover, read
+   Update it in the same change. Test each capability that the package offers from end to end: keep the schemas,
+   suggestions, rendering, saved dashboards and documented contracts aligned.
+2. **Represent data faithfully.** Preserve the relationship between visual elements and their source data through
+   sorting, filtering, aggregation and transformation. Tooltips, data links and interactions must agree with what the
+   user sees.
+3. **Quality code and high test coverage.** Simple, clean, idiomatic, and maintainable code is the top priority. Add
+   tests for each new behavior and each fix. Test the behavior that the user observes, and make sure that the test
+   fails if that behavior breaks. For a visual or interaction change, check the rendered result or the action that the
+   user triggers.
+4. **Performance.** Before you change code that runs on each render, refresh, resize or hover, read
    [docs/performance.md](docs/performance.md). Measure a change that can make one of these slower.
-4. **Fail fast and loud.** Core panels accept incorrect frames and options with no message. Do not copy that behavior.
-   A model that writes a panel or a viz spec needs the error to correct its mistake.
-   - If an option value or a frame is not valid, give an error. Do not ignore it, and do not replace it with a default.
-     A missing option is valid and gets its default.
-   - If an option name is unknown, draw the chart and report the name. The name must not stop the chart, because a
-     saved dashboard can have such names, for example the options of a core panel. The report must reach the model, so
-     that the model does not assume that the option is set. In the Renderer, the report is a notice: `onState` gives it
-     to the App, and the App sends it to the model (contract rules `state.12`, `state.14` and `state.15`).
-   - The Renderer does not report unknown option names yet. The notice needs a new code in `notices.json` of the
-     contract first. See https://github.com/grafana/dataViz/issues/1357. Do not add a different check before that.
-   - In the error, name the option path, the value and the permitted values.
-   - In a chart, return the error from `ChartModule.getDataIssue`. The panel shows the message, and the Renderer gives
-     it to the host in the `error` state. Do not only throw: the Renderer replaces the text of a thrown error with a
-     general message (`render-error`), so the model does not get the reason.
-   - The `render` function of the Renderer throws only if `el` is not an `HTMLElement` (contract rule `renderer.3`).
-     For each other error, it shows the `error` state.
-   - Migrate the options of an older panel version before you check them, so that saved dashboards continue to work.
-   - Some code and tests still replace an incorrect value with a default. Do not copy that pattern. Do not change it
-     in an unrelated task.
-   - If a contract rule gives a notice for an incorrect value, follow the contract. For example, `state.9` draws the
-     chart and gives a notice for an unknown unit.
+5. **Preserve user intent.** Keep selections, zoom, visibility and other interaction state consistent across refreshes,
+   resizes and redraws. Reset state deliberately when it no longer applies.
+6. **Fail fast and loud.** Core panels accept incorrect frames and options with no message. Do not copy that behavior.
+   A model that writes a panel or a viz spec needs the error to correct its mistake. If the contract specifies a
+   notice instead of an error, follow the contract. See [Error handling](#error-handling).
+
+## Error handling
+
+- If an option value or a frame is not valid, give an error. Do not ignore it, and do not replace it with a default.
+  A missing option is valid and gets its default.
+- If a contract rule gives a notice for an incorrect value, follow the contract. For example, `state.9` draws the
+  chart and gives a notice for an unknown unit.
+- If an option name is unknown, draw the chart and report the name. The name must not stop the chart, because a saved
+  dashboard can have such names, for example the options of a core panel. The report must reach the model, so that the
+  model does not assume that the option is set. In the Renderer, the report is a notice: `onState` gives it to the
+  App, and the App sends it to the model (contract rules `state.12`, `state.14` and `state.15`).
+- The Renderer does not report unknown option names yet. The notice needs a new code in `notices.json` of the contract
+  first. See https://github.com/grafana/dataViz/issues/1357. Do not add a different check before that.
+- In the error, name the option path, the value and the permitted values.
+- In a chart, return the error from `ChartModule.getDataIssue`. The panel shows the message, and the Renderer gives it
+  to the host in the `error` state. Do not only throw: the Renderer replaces the text of a thrown error with a general
+  message (`render-error`), so the model does not get the reason.
+- The `render` function of the Renderer throws only if `el` is not an `HTMLElement` (contract rule `renderer.3`). For
+  each other error, it shows the `error` state.
+- Migrate the options of an older panel version before you check them, so that saved dashboards continue to work.
+- Some code and tests still replace an incorrect value with a default. Do not copy that pattern. Do not change it in
+  an unrelated task.
+
+## Code Review Rules
+
+- Evaluate every change against the guiding principles above.
+- Flag violations with concrete examples of their impact.
+- Check whether tests would catch regressions in the affected behavior.
 
 ## Project goals
 
