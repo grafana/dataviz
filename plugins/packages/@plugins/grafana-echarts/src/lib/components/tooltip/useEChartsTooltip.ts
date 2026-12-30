@@ -800,7 +800,9 @@ export function useEChartsTooltip(
       }
       // Without proximity, ECharts' own element hit-testing owns which item is
       // hovered (e.g. bars), so leaving an element clears the active row it drove.
+      // It also ends the highlight of a click that opened no pin (see `pinWith`).
       if (!inProximityMode()) {
+        focusPoint(null);
         update({ activeSeriesIndex: null, itemSource: undefined });
       }
       // Axis-triggered ("All") tooltips stay open across the whole grid; ECharts
@@ -896,6 +898,7 @@ export function useEChartsTooltip(
       }
 
       if (pointerTooltipRef.current != null) {
+        focusPoint(target);
         showPointerTooltip();
       } else if (target?.seriesIndex != null && !chart.isDisposed()) {
         // Re-asserting the highlight makes the marker owned by the (persistent)

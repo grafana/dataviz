@@ -14,7 +14,6 @@ import { type PanelOptions } from 'types';
 
 const { Single, Multi } = TooltipDisplayMode;
 const MINUTE = 60_000;
-const SERIES_TYPES: Partial<Record<ChartFamily, SeriesType>> = { cartesian: 'line', heatmap: 'heatmap' };
 
 const addLinks = (frame: DataFrame, ordinaryLinks: string[]) => {
   for (const field of frame.fields.filter(({ type }) => type === FieldType.string || type === FieldType.number)) {
@@ -31,12 +30,13 @@ const addLinks = (frame: DataFrame, ordinaryLinks: string[]) => {
 interface PanelArgs {
   family: ChartFamily;
   mode: TooltipDisplayMode;
+  seriesType: SeriesType;
   frames: DataFrame[];
   options?: Partial<PanelOptions>;
   ordinaryLinks?: string[];
 }
 
-const getPanel = ({ family, mode, frames, options, ordinaryLinks = [] }: PanelArgs) => {
+const getPanel = ({ family, mode, seriesType, frames, options, ordinaryLinks = [] }: PanelArgs) => {
   const series = applyTestFieldConfig(frames).map((frame) => ({
     ...frame,
     fields: frame.fields.map((field) => ({ ...field, values: [...field.values] })),
@@ -44,7 +44,7 @@ const getPanel = ({ family, mode, frames, options, ordinaryLinks = [] }: PanelAr
   series.forEach((frame) => addLinks(frame, ordinaryLinks));
   const panelOptions = heatmapCanvasOptions({ tooltip: { mode, sort: SortOrder.None }, ...options });
   const data = { state: LoadingState.Done, series, timeRange: defaultTimeRange };
-  return { series, panel: getComponent([], SERIES_TYPES[family] ?? 'custom', panelOptions, {}, { data }, family) };
+  return { series, panel: getComponent([], seriesType, panelOptions, {}, { data }, family) };
 };
 
 const renderPanel = async (args: PanelArgs) => {
@@ -67,8 +67,8 @@ const bucketAt = (chart: EChartsType) => pointAt(chart, leRowsFrame.fields[0].va
 const linesFrame = toDataFrame({
   fields: [
     leRowsFrame.fields[0],
-    { name: 'low', type: FieldType.number, values: [1, 2, 3] },
     { name: 'high', type: FieldType.number, values: [7, 8, 9] },
+    { name: 'low', type: FieldType.number, values: [1, 2, 3] },
   ],
 });
 const rateLine = toDataFrame({
@@ -93,10 +93,10 @@ describe('one-click links', () => {
   afterEach(() => document.removeEventListener('click', recordLink));
 
   type Point = (chart: EChartsType) => readonly [number, number];
-  type Panel = Pick<PanelArgs, 'family' | 'frames'>;
-  const timeline: Panel = { family: 'timeline', frames: [stringsFrame()] };
-  const history: Panel = { family: 'status-history', frames: [statusGridFrame()] };
-  const heatmap: Panel = { family: 'heatmap', frames: [leRowsFrame] };
+  type Panel = Omit<PanelArgs, 'mode'>;
+  const timeline: Panel = { family: 'timeline', seriesType: 'custom', frames: [stringsFrame()] };
+  const history: Panel = { family: 'status-history', seriesType: 'custom', frames: [statusGridFrame()] };
+  const heatmap: Panel = { family: 'heatmap', seriesType: 'heatmap', frames: [leRowsFrame] };
   const lane: Point = (chart) => laneAt(chart, 0, 2);
   const historyLane: Point = (chart) => laneAt(chart, 0, 3);
 
@@ -110,7 +110,7 @@ describe('one-click links', () => {
     ['Heatmap with a line, All', { ...heatmap, mode: Multi, frames: [leRowsFrame, rateLine] }, bucketAt, 'b3', '9'],
     [
       'Time series, All',
-      { family: 'cartesian', mode: Multi, frames: [linesFrame] },
+      { family: 'cartesian', seriesType: 'line', mode: Multi, frames: [linesFrame] },
       (chart) => pointAt(chart, linesFrame.fields[0].values[1], 8),
       'high',
       '8',
@@ -182,23 +182,42 @@ describe('one-click links', () => {
     expect(screen.getByRole('menuitem', { name: 'server B OK' })).toHaveAttribute('href', '/server%20B/OK');
   });
 
-  it('closes a pin with the first click on a one-click item, and opens the link with the next', async () => {
-    const { chart } = await renderPanel({ ...timeline, mode: Single, ordinaryLinks: ['server B'] });
-    const pinned = pointAt(chart, thirdRow + 25 * MINUTE, 0.75);
-    await dispatch(chart, 'mousemove', ...pinned);
-    await clickAt(chart, ...pinned);
-    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+  const bars: Panel = { family: 'cartesian', seriesType: 'bar', frames: [linesFrame], ordinaryLinks: ['low'] };
+  const lowBar: Point = (chart) => pointAt(chart, linesFrame.fields[0].values[2], 0.5);
+  const highBar: Point = (chart) => pointAt(chart, linesFrame.fields[0].values[1], 5);
+  const laneB: Point = (chart) => pointAt(chart, thirdRow + 25 * MINUTE, 0.75);
+  const litShapes = ({ storage }: ReturnType<EChartsType['getZr']>) =>
+    storage.getDisplayList().filter(({ currentStates }) => currentStates?.includes('emphasis')).length;
 
-    const [x, y] = lane(chart);
-    await dispatch(chart, 'mousemove', x, y);
-    await clickAt(chart, x, y);
-    expect(opened).toEqual([]);
-    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
-    expect(tooltipText()).toContain('Click to open server A WARN');
+  it.each<[string, PanelArgs, Point, Point, string, string]>([
+    ['timeline, Single', { ...timeline, mode: Single, ordinaryLinks: ['server B'] }, laneB, lane, 'server A', 'WARN'],
+    ['timeline, All', { ...timeline, mode: Multi, ordinaryLinks: ['server B'] }, laneB, lane, 'server A', 'WARN'],
+    ['bars, Single', { ...bars, mode: Single }, lowBar, highBar, 'high', '8'],
+    ['bars, All', { ...bars, mode: Multi }, lowBar, highBar, 'high', '8'],
+  ])(
+    'closes a pin with the first click on a one-click item, and opens the link with the next: %s',
+    async (_, args, ordinary, at, name, value) => {
+      const { chart } = await renderPanel(args);
+      const pinned = ordinary(chart);
+      await dispatch(chart, 'mousemove', ...pinned);
+      await clickAt(chart, ...pinned);
+      expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
 
-    await clickAt(chart, x, y);
-    expect(opened).toEqual(['/server A/WARN _blank']);
-  });
+      const [x, y] = at(chart);
+      await dispatch(chart, 'mousemove', x, y);
+      await clickAt(chart, x, y);
+      expect(opened).toEqual([]);
+      expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+      expect(tooltipText()).toContain(`Click to open ${name} ${value}`);
+      expect(litShapes(chart.getZr())).toBe(1);
+
+      await clickAt(chart, x, y);
+      expect(opened).toEqual([`/${name}/${value} _blank`]);
+
+      await dispatch(chart, 'mousemove', ...pinned);
+      expect(litShapes(chart.getZr())).toBe(1);
+    }
+  );
 
   it('opens no link with the ctrl or cmd click that adds an annotation', async () => {
     const { chart } = await renderPanel({ ...timeline, mode: Single });
