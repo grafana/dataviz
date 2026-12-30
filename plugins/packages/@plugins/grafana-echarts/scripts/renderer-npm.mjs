@@ -5,14 +5,7 @@ import { basename, join, resolve } from 'node:path';
 
 import { PANEL_SPECS_FILE } from './panel-specs.mjs';
 import { CHART_OPTIONS_FILE } from './renderer-chart-options.mjs';
-import {
-  BUNDLE_FILE,
-  DIST_DIR,
-  LICENSE_FILE,
-  ICONS_FILE,
-  MANIFEST_FILE,
-  TYPES_FILE,
-} from './renderer-manifest.mjs';
+import { BUNDLE_FILE, DIST_DIR, LICENSE_FILE, ICONS_FILE, MANIFEST_FILE, TYPES_FILE } from './renderer-manifest.mjs';
 
 const out = 'dist-renderer-npm';
 rmSync(out, { recursive: true, force: true });
