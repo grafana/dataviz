@@ -197,8 +197,8 @@ jobs:
       # The Chromium download is cached per Playwright version (packages pin
       # different ones). Uncached it usually takes ~30s but swings to several
       # minutes with runner and network availability; the cache removes that
-      # download. The OS packages it needs aren't cacheable this way, so a
-      # cache hit still runs install-deps.
+      # download. No --with-deps: the ubuntu-24.04 image has the libraries that
+      # Chromium needs, and a slow apt mirror can use up the job timeout.
       - name: Read Playwright version
         id: playwright
         run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
@@ -212,11 +212,7 @@ jobs:
 
       - name: Install Playwright Browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install chromium --with-deps
-
-      - name: Install Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
+        run: pnpm exec playwright install chromium
 
       - name: Run Playwright tests
         id: run-tests

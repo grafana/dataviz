@@ -26,6 +26,7 @@ import {
   resolveFieldSeriesType,
   resolveFieldSpanNulls,
   resolveFieldStack,
+  resolveFieldStyleOptions,
 } from 'lib/echarts/converters/fieldOverrides';
 import {
   collectTimeSeriesFields,
@@ -62,6 +63,7 @@ import {
 } from 'lib/echarts/options/annotations';
 import { AXIS_FONT_SIZE } from 'lib/echarts/options/base';
 import { isHorizontalBars, resolvePanelStacking } from 'lib/echarts/options/bars';
+import { LARGE_MODE_THRESHOLD } from 'lib/echarts/performance/constants';
 import {
   cartesianCategoryDefaultOptions,
   cartesianTimeDefaultOptions,
@@ -734,6 +736,29 @@ function attachThresholdMarks<T extends object>(
   return result;
 }
 
+/**
+ * True when a bar on a time or number x axis draws value labels that fit its thickness. The label size is in the
+ * series, so new axes alone do not change it. With "Text size > Value", the size does not depend on the plot.
+ */
+function hasFittedBarLabels(ctx: ChartContext): boolean {
+  const { frames, options, seriesType } = ctx;
+  if (
+    isHistogramPanel(ctx) ||
+    !isCartesianSingleValueSeriesType(seriesType) ||
+    !hasXYSeries(ctx) ||
+    (options.text?.valueSize ?? 0) > 0
+  ) {
+    return false;
+  }
+  const bars = collectTimeSeriesFields(frames).filter((field) => resolveFieldSeriesType(field, seriesType) === 'bar');
+  // A bar series in the `large` mode draws no labels, but the other bar series of the panel can still have them.
+  return bars.some(
+    (field) =>
+      field.values.length < LARGE_MODE_THRESHOLD &&
+      (resolveFieldStyleOptions(field, options).showValues ?? 'never') !== 'never'
+  );
+}
+
 // `useSeriesHover` asks for the target of a label at each move on a mark, so each context makes its labels one time.
 const drawnLegendLabels = new WeakMap<ChartContext, Set<string>>();
 
@@ -755,7 +780,8 @@ export const cartesianChartModule: ChartModule = {
   // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/module.tsx
   singleTooltipOnly: (ctx) =>
     isHistogramPanel(ctx) || isNumberXScatter(ctx.seriesType, framesHaveTimeField(ctx.frames)),
-  rebuildOnResize: rebuildAnnotationsOnResize,
+  rebuildOnResize: (ctx) => rebuildAnnotationsOnResize(ctx) || hasFittedBarLabels(ctx),
+  measureGridWidth: rebuildAnnotationsOnResize,
   // Not for a category axis: a new size can turn its bars, and then the series change too.
   updateAxesOnResize: (ctx) => isHistogramPanel(ctx) || (!isMultiValueSeriesType(ctx.seriesType) && hasXYSeries(ctx)),
 

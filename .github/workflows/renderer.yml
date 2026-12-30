@@ -82,8 +82,8 @@ jobs:
       - name: Bundle checks
         run: pnpm run check:renderer
 
-      # The Chromium download is cached per Playwright version, as in plugin-e2e.yml. A cache hit still runs
-      # install-deps, because the OS packages are not in the cache.
+      # The Chromium download is cached per Playwright version, as in plugin-e2e.yml. No --with-deps: the
+      # ubuntu-24.04 image has the libraries that Chromium needs, and a slow apt mirror can use up the job timeout.
       - name: Read Playwright version
         id: playwright
         run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
@@ -97,11 +97,10 @@ jobs:
 
       - name: Install Playwright Browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install chromium --with-deps
+        run: pnpm exec playwright install chromium
 
-      - name: Install Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
+      - name: Install PDF capture tools
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
 
       - name: Build and smoke test the packed npm entries
         run: |

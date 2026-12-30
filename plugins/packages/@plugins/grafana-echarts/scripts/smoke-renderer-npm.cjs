@@ -69,7 +69,11 @@ async function smoke(dir) {
         import { registerHeatmapCellsShape } from '@grafana/viz-renderer/echarts';
         const { register } = initializeECharts(core, []);
         register(registerHeatmapCellsShape);
-        window.series = () => core.getInstanceByDom(container.querySelector('[_echarts_instance_]'))?.getOption().series[0];
+        // During a chart change there is no chart element, and getInstanceByDom(null) throws.
+        window.series = () => {
+          const element = container.querySelector('[_echarts_instance_]');
+          return element && core.getInstanceByDom(element)?.getOption().series[0];
+        };
         window.hasSeries = name => !!core.ComponentModel.getClass('series', name);
       `;
       const source = standalone ? example : example.replace('viz-renderer/standalone', 'viz-renderer') + host;
