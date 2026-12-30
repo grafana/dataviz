@@ -151,8 +151,9 @@ The Loki queries follow three rules:
   stream selector. `detected_level` is not a stream label, so the panels then show no data.
 - The pie and the sunburst use range queries. An instant Loki query returns a table with no
   labels, so the tooltip has no Filter button.
-- The queries leave out the lines in which Loki logs its own queries. Without this, a
-  search finds its own text.
+- The queries of the Logs dashboard leave out each line that has `(?i)` or a `var-search=`
+  value. Loki and Grafana log the text of each query, and Faro logs the page address, so
+  without this a search finds itself. Each query has `(?i)`, so one filter finds them all.
 
 Two panels show data that the stack does not have in full:
 

@@ -24,7 +24,7 @@
       "id": 1,
       "type": "grafana-echartsstream-panel",
       "title": "Log volume by ${group:text}",
-      "description": "Chart type: theme river. Use case: see which level or service makes a peak in the log volume. Click a mark, then a Filter button, to filter the dashboard. The dashboard leaves out the lines in which Loki logs its own queries, because a search finds its own text in them.",
+      "description": "Chart type: theme river. Use case: see which level or service makes a peak in the log volume. Click a mark, then a Filter button, to filter the dashboard. The dashboard leaves out the lines that have the text of its own queries or its own address, because a search finds itself in them.",
       "interval": "30s",
       "options": {
         "seriesType": "themeRiver",
@@ -58,6 +58,21 @@
           "filterable": true
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fatal"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#705DA0"
+                }
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -173,7 +188,7 @@
             "uid": "lgtm-loki"
           },
           "editorMode": "code",
-          "expr": "sum by ($group) (count_over_time({job=\"lgtm/docker\", service_name=~\"$service\"} !~ `caller=(engine|metrics|roundtrip|spanlogger)\\.go` |~ `(?i)$search` | detected_level=~\"$level\" | logfmt [$__auto]))",
+          "expr": "sum by ($group) (count_over_time({job=\"lgtm/docker\", service_name=~\"$service\"} !~ `(\\(|%28)(\\?|%3F)i(\\)|%29)|var-search=[^&\"]` |~ `(?i)$search` | detected_level=~\"$level\" | logfmt [$__auto]))",
           "queryType": "range",
           "legendFormat": "{{$group}}"
         }
@@ -227,7 +242,7 @@
             "uid": "lgtm-loki"
           },
           "editorMode": "code",
-          "expr": "sum by (service_name) (count_over_time({job=\"lgtm/docker\", service_name=~\"$service\"} !~ `caller=(engine|metrics|roundtrip|spanlogger)\\.go` |~ `(?i)$search` | detected_level=~\"error|critical|fatal\" | logfmt [$__interval]))",
+          "expr": "sum by (service_name) (count_over_time({job=\"lgtm/docker\", service_name=~\"$service\"} !~ `(\\(|%28)(\\?|%3F)i(\\)|%29)|var-search=[^&\"]` |~ `(?i)$search` | detected_level=~\"error|critical|fatal\" | logfmt [$__interval]))",
           "queryType": "range",
           "legendFormat": "{{service_name}}"
         }
@@ -278,6 +293,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "fatal"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#705DA0"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "critical"
             },
             "properties": [
@@ -390,7 +420,7 @@
             "uid": "lgtm-loki"
           },
           "editorMode": "code",
-          "expr": "sum by (detected_level) (count_over_time({job=\"lgtm/docker\", service_name=~\"$service\"} !~ `caller=(engine|metrics|roundtrip|spanlogger)\\.go` |~ `(?i)$search` | detected_level=~\"$level\" | logfmt [$__auto]))",
+          "expr": "sum by (detected_level) (count_over_time({job=\"lgtm/docker\", service_name=~\"$service\"} !~ `(\\(|%28)(\\?|%3F)i(\\)|%29)|var-search=[^&\"]` |~ `(?i)$search` | detected_level=~\"$level\" | logfmt [$__auto]))",
           "queryType": "range",
           "legendFormat": "{{detected_level}}"
         }
@@ -441,6 +471,21 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "fatal"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#705DA0"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "critical"
             },
             "properties": [
@@ -553,7 +598,7 @@
             "uid": "lgtm-loki"
           },
           "editorMode": "code",
-          "expr": "sum by (detected_level, service_name) (count_over_time({job=\"lgtm/docker\", service_name=~\"$service\"} !~ `caller=(engine|metrics|roundtrip|spanlogger)\\.go` |~ `(?i)$search` | detected_level=~\"$level\" | logfmt [$__auto]))",
+          "expr": "sum by (detected_level, service_name) (count_over_time({job=\"lgtm/docker\", service_name=~\"$service\"} !~ `(\\(|%28)(\\?|%3F)i(\\)|%29)|var-search=[^&\"]` |~ `(?i)$search` | detected_level=~\"$level\" | logfmt [$__auto]))",
           "queryType": "range"
         }
       ]
@@ -561,8 +606,8 @@
     {
       "id": 5,
       "type": "grafana-echartsstream-panel",
-      "title": "Noisiest Grafana loggers",
-      "description": "Chart type: stream, Bubble. Use case: see when each part of a service writes logs. The size of a bubble is the number of lines. The Service selector does not change this panel. Click a mark, then a Filter button, to filter the dashboard.",
+      "title": "Selected Grafana loggers",
+      "description": "Chart type: stream, Bubble. Use case: see when each part of a service writes logs. The size of a bubble is the number of lines. The query has a list of the loggers that write the most lines. The Service selector does not change this panel. Click a mark, then a Filter button, to filter the dashboard.",
       "interval": "1m",
       "options": {
         "seriesType": "themeRiver",
@@ -606,7 +651,7 @@
             "uid": "lgtm-loki"
           },
           "editorMode": "code",
-          "expr": "sum by (logger) (\n  count_over_time({job=\"lgtm/docker\", service_name=\"grafana\"} |~ `(?i)$search` | detected_level=~\"$level\" | logfmt | logger=~\"authn.service|context|middleware.gzip|migrator|resource-migrator|settings|tsdb.*\" [$__interval])\n)",
+          "expr": "sum by (logger) (\n  count_over_time({job=\"lgtm/docker\", service_name=\"grafana\"} !~ `(\\(|%28)(\\?|%3F)i(\\)|%29)|var-search=[^&\"]` |~ `(?i)$search` | detected_level=~\"$level\" | logfmt | logger=~\"authn.service|context|frontend|middleware.gzip|migrator|plugin.loki|plugin.prometheus|query_data|resource-migrator|settings\" [$__interval])\n)",
           "queryType": "range",
           "legendFormat": "{{logger}}"
         }
@@ -646,7 +691,7 @@
             "uid": "lgtm-loki"
           },
           "editorMode": "code",
-          "expr": "{job=\"lgtm/docker\", service_name=~\"$service\"} !~ `caller=(engine|metrics|roundtrip|spanlogger)\\.go` |~ `(?i)$search` | detected_level=~\"$level\" | logfmt",
+          "expr": "{job=\"lgtm/docker\", service_name=~\"$service\"} !~ `(\\(|%28)(\\?|%3F)i(\\)|%29)|var-search=[^&\"]` |~ `(?i)$search` | detected_level=~\"$level\" | logfmt",
           "queryType": "range"
         }
       ]
@@ -714,7 +759,7 @@
         },
         "options": [],
         "type": "custom",
-        "query": "critical,error,warn,info,debug,trace,unknown"
+        "query": "critical,fatal,error,warn,info,debug,trace,unknown"
       },
       {
         "name": "search",

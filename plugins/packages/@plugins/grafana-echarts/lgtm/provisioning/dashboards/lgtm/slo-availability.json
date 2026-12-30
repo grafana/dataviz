@@ -310,8 +310,8 @@
     {
       "id": 5,
       "type": "grafana-echartsparttowhole-panel",
-      "title": "Requests that meet the objective",
-      "description": "Chart type: funnel. Use case: see which part of the objective loses requests: errors or latency. Each step is a part of the step above it.",
+      "title": "Requests by result and speed",
+      "description": "Chart type: funnel. Use case: see if more requests are lost to errors or to latency. Each step is a part of the step above it. The Objective and Service selectors do not change this panel: it counts the HTTP requests of Grafana.",
       "options": {
         "seriesType": "funnel",
         "reduceOptions": {
