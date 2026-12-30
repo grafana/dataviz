@@ -300,7 +300,7 @@
             "uid": "lgtm-prometheus"
           },
           "editorMode": "code",
-          "expr": "(\n    sum by (service) (rate(traces_spanmetrics_calls_total{service=~\"alloy|grafana|loki|prometheus\", service=~\"$service\", status_code=\"STATUS_CODE_ERROR\"}[$__rate_interval]))\n  or\n    sum by (service) (rate(traces_spanmetrics_calls_total{service=~\"alloy|grafana|loki|prometheus\", service=~\"$service\"}[$__rate_interval])) * 0\n)\n/ sum by (service) (rate(traces_spanmetrics_calls_total{service=~\"alloy|grafana|loki|prometheus\", service=~\"$service\"}[$__rate_interval]))",
+          "expr": "(\n    sum by (service) (rate(traces_spanmetrics_calls_total{service=~\"alloy|grafana|loki|prometheus\", service=~\"$service\", status_code=\"STATUS_CODE_ERROR\"}[5m]))\n  or\n    sum by (service) (rate(traces_spanmetrics_calls_total{service=~\"alloy|grafana|loki|prometheus\", service=~\"$service\"}[5m])) * 0\n)\n/ sum by (service) (rate(traces_spanmetrics_calls_total{service=~\"alloy|grafana|loki|prometheus\", service=~\"$service\"}[5m]))",
           "instant": false,
           "range": true,
           "legendFormat": "{{service}}"
