@@ -235,7 +235,7 @@ STREAM_MAX_LAYERS]` (2â€“20, in `src/lib/echarts/charts/suggestionLimits.ts`) â€
 ## ECharts API support
 
 High-level [ECharts option](https://echarts.apache.org/en/option.html) components
-used by this module. See [echarts.ts](../../lib/echarts/echarts.ts) for the
+used by this module. See [stream.ts](../../lib/echarts/families/stream.ts) for the
 registered runtime surface.
 
 | ECharts API                                                                    | Status          | Notes                                                                                                                                                                                                                             |

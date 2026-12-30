@@ -1,6 +1,7 @@
 import {
   type AbsoluteTimeRange,
   type DataFrame,
+  type Field,
   type FieldConfigSource,
   type GrafanaTheme2,
   type InterpolateFunction,
@@ -80,6 +81,11 @@ export interface ChartContext<T = SeriesType, C = EChartsFieldConfig, V = EChart
    * point on a number x axis can show such a field. The field objects are the same as in `frames`.
    */
   sourceFrames?: DataFrame[];
+  /**
+   * The name to show for each Y field of a scatter (`applySeriesMapping`). The overrides and the legend visibility
+   * match the display name of the field, not this name.
+   */
+  seriesNames?: Map<Field, string>;
   theme: GrafanaTheme2;
   timeZone: TimeZone;
   timeRange: TimeRange;
@@ -176,6 +182,7 @@ export interface BaseOptionParts {
   /**
    * The first pixel of the chart that the plot shows. A chart that is higher than three panels draws only a window
    * of three panels around the rows in view (see `ChartModule.getViewport`). 0 for each other chart.
+   * The pixels count from the edge where the chart starts.
    */
   plotTop?: number;
   /** The frame that the user zoomed into, in a chart with `ChartModule.getViewport` (`useFlameGraphZoom`). */
@@ -444,6 +451,7 @@ export interface ChartViewport {
   minHeight: number;
   /** True after a zoom. `EChart` then shows the Reset zoom button. */
   isZoomed: boolean;
+  startsAtBottom?: boolean;
 }
 
 export interface ChartModule {
@@ -486,6 +494,12 @@ export interface ChartModule {
    * A function decides for each render, like `singleTooltipOnly`.
    */
   rebuildOnResize?: boolean | ((ctx: ChartContext) => boolean);
+
+  /**
+   * True when `buildOption` picks the axis ticks from the plot size, and the series do not depend on the axes. A
+   * panel resize then replaces only the axes, so ECharts keeps the data of the series.
+   */
+  updateAxesOnResize?: boolean | ((ctx: ChartContext) => boolean);
 
   /** A chart that can be higher than its panel, or nothing for a chart as high as its panel. Only the flame graph sets it. */
   getViewport?(ctx: ChartContext, viewRoot?: string): ChartViewport | undefined;

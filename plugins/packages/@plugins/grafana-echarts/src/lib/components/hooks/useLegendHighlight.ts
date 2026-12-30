@@ -3,7 +3,7 @@ import { DashboardCursorSync } from '@grafana/schema';
 import { usePanelContext } from '@grafana/ui';
 import { type ChartContext, type ChartModule, type LegendHighlightTarget } from 'lib/echarts/charts/types';
 import { type EChartsType } from 'lib/echarts/echarts';
-import { revealEdgeLabelsForLegend } from 'lib/echarts/relations/edgeLabels/reveal';
+import { revealEdgeLabelsForLegend } from 'lib/echarts/extensions/reveal';
 import { subscribeToSeriesHover } from 'lib/grafana/seriesHover';
 import { type RefObject, useCallback, useEffect, useRef } from 'react';
 

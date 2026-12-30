@@ -1,6 +1,8 @@
 import { render } from '@testing-library/react';
-import { cellRects, heatmapCanvasOptions, leRowsFrame, matrixFrame, renderHeatmap } from 'test/heatmapCanvas';
+import { type EChartsType } from 'echarts';
+import { cellRects, heatmapCanvasOptions, leRowsFrame, matrixFrame } from 'test/heatmapCanvas';
 import { getAxisCanvasEvents, getComponent, width } from 'test/panel';
+import { renderTooltipPanel } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
 
 type CanvasEvent = { type: string; props?: Record<string, unknown>; transform?: number[] };
@@ -8,34 +10,12 @@ type CanvasEvent = { type: string; props?: Record<string, unknown>; transform?: 
 const lastPaint = (events: CanvasEvent[]) =>
   events.slice(Math.max(0, events.map((e) => e.type).lastIndexOf('clearRect')));
 
-const barPieces = (events: CanvasEvent[]) => {
-  let fill: unknown;
-  return lastPaint(events).flatMap(({ type, props, transform }) => {
-    if (type === 'fillStyle') {
-      fill = props?.value;
-    }
-    if (type !== 'rect' || !props || !transform) {
-      return [];
-    }
-    const piece = {
-      left: transform[4] + Number(props.x),
-      top: transform[5] + Number(props.y),
-      width: Number(props.width),
-      height: Number(props.height),
-      fill,
-    };
-    return piece.width === 9 || piece.height === 9 ? [piece] : [];
-  });
-};
-
-const barBounds = (events: CanvasEvent[]) => {
-  const pieces = barPieces(events);
-  return {
-    left: Math.min(...pieces.map((piece) => piece.left)),
-    top: Math.min(...pieces.map((piece) => piece.top)),
-    right: Math.max(...pieces.map((piece) => piece.left + piece.width)),
-    bottom: Math.max(...pieces.map((piece) => piece.top + piece.height)),
-  };
+const barBounds = (chart: EChartsType) => {
+  const shapes = chart.getZr().storage.getDisplayList(true);
+  const bar = shapes.find((el) => el.draggable && el.type === 'polygon')!;
+  const { x, width: thickness } = bar.getBoundingRect();
+  const sides = [x, x + thickness].map((side) => bar.transformCoordToGlobal(side, 0)[0]);
+  return { left: Math.min(...sides), right: Math.max(...sides) };
 };
 
 const fills = (events: CanvasEvent[]) => {
@@ -69,12 +49,15 @@ describe('heatmap color scale width', () => {
     ['binned', leRowsFrame, {}],
     ['matrix', matrixFrame, { heatmapLayout: 'matrix' }],
   ] as const)('makes the column on the right as wide as the width option (%s)', async (_layout, frame, layout) => {
-    const { defaultEvents } = await renderHeatmap([frame], {
-      ...oranges,
-      ...layout,
-      heatmapColorScale: { placement: 'right', width: 120 },
+    const chart = await renderTooltipPanel({
+      frames: [frame],
+      seriesType: 'heatmap',
+      family: 'heatmap',
+      options: heatmapCanvasOptions({ ...oranges, ...layout, heatmapColorScale: { placement: 'right', width: 120 } }),
     });
-    expect(barBounds(defaultEvents)).toMatchObject({ left: width - 120 + 8, right: width - 120 + 17 });
+    const { left, right } = barBounds(chart);
+    expect(left).toBeCloseTo(width - 120 + 8, 6);
+    expect(right).toBeCloseTo(width - 120 + 17, 6);
   });
 });
 

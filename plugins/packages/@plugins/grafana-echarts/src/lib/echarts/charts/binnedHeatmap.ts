@@ -367,7 +367,7 @@ function getCellScale(
       showHistogram: isSingle && options.tooltip?.yHistogram === true,
       colorScale:
         isSingle && options.tooltip?.showColorScale === true
-          ? getHeatmapColorScale(visualMap, {
+          ? getHeatmapColorScale(visualMap[0], {
               valueMin: heatmap.valueMin,
               valueMax: heatmap.valueMax,
               color: options.color,
@@ -499,7 +499,7 @@ const buildSeries = (
   cartSeries: EChartSingleValueCartesianSeries[],
   overlayAxes: CartesianYAxes | undefined,
   /** The color scale, when the cell layer draws in large mode. */
-  largeModeScale: VisualMapComponentOption | undefined,
+  largeModeScale: VisualMapComponentOption[] | undefined,
   tooltipCtx: BinnedHeatmapTooltipContext,
   annotationWidth: number | undefined
 ) => {

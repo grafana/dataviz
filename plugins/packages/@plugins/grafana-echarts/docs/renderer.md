@@ -174,7 +174,7 @@ To add an option to the file:
 
 #### Presets
 
-An entry of `charts` can have `presets` (`delivery.39`). A preset is a named group of option values that the model sets with the `preset` argument. `PRESETS` in `src/renderer/chartOptions.ts` gives the presets of each panel that has a presets supplier (`setPresetsSupplier`): the stat panel, the relations panel and the multivariate panel.
+An entry of `charts` can have `presets` (`delivery.39`). A preset is a named group of option values that the model sets with the `preset` argument. `PRESETS` in `src/renderer/chartOptions.ts` gives the presets of each panel that has a presets supplier (`setPresetsSupplier`): the cartesian panel, the stat panel, the relations panel and the multivariate panel.
 
 - The build has no data, so the file has each preset of the panel, with the values for unknown data. In Grafana, the presets supplier shows only the presets that fit the data.
 - A chart gets the presets of its panel that do not set a different chart. For example, the `sankey` chart gets only the relations preset with `seriesType: "sankey"`.
@@ -218,7 +218,8 @@ The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candl
 - `custom.pointSize`: with no value, the Renderer and core Time series draw points of different sizes. The other core panels do not have it.
 - `custom.barWidthFactor`: with no value, the Renderer draws the bar width of the panel, and core Time series draws 0.6. The other core panels do not have it.
 - The bar options in a `timeseries` and a `candlestick`: `xField`, `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.
-- `barWidth` and `xTickRotate` in a `barchart`: core Bar chart has another unit or another name, and nobody compared them.
+- `barWidth` in a `barchart`: it is a percent of the category, and core Bar chart sets a share of the slot in the group.
+- `xTickRotate` in a `barchart`: core Bar chart has another name (`xTickLabelRotation`) and turns the labels in the opposite direction.
 - `barRadius` in a `barchart`: it is in px, and core Bar chart sets a share of the bar width. See the [Bar chart parity doc](../src/modules/cartesian/parity/barchart.md).
 - `xTickRotate` in a `histogram`: core Histogram does not have it.
 - The line options in a `barchart`, a `histogram` and a `candlestick`: `custom.transform`, `custom.lineStyle`, `custom.spanNulls`, `custom.fillBelowTo`, `custom.lineInterpolation`, `custom.showPoints` and `custom.showValues`. Core Bar chart and core Histogram do not have them, and nobody compared them with core Candlestick.
@@ -235,6 +236,24 @@ The other charts:
 - `nodeGraph`: each option, because core Node graph has no option of the relations panel.
 
 The version of a panel is the `info.version` that the plugin build writes to its `plugin.json`: the version of the package `package.json`, or the version of `src/modules/<panel>/package.json` for a panel that is released on its own. The Renderer build reads these two sources. `scripts/check-panel-versions.mjs` compares them with the built `plugin.json` files in `dist/` (`delivery.24`). The `Plugin CI` workflow runs it after each plugin build: the app build, and the standalone build of the relations panel.
+
+## Panel specs
+
+`src/spec/` has one spec for each panel: a JSON Schema of the panel JSON in a dashboard. The specs share the definitions of `grafana-common.json`, and they have no version, so a release does not change them.
+
+`scripts/panel-specs.mjs` makes one complete file from them. It adds the version of the panel as `x-panel.version`, and it puts `grafana-common.json` in `$defs`. It adds the version of Grafana that the options come from as `x-panel.grafanaVersion`. An older Grafana that `x-panel.grafanaDependency` permits can ignore some of these options: for example, Grafana 13.3 does not have `varMappings`. It also sets the ID of the released plugin in `x-panel.id` and in the `type`: the pie panel is released as `piechart`.
+
+Each release of the relations panel and of the pie panel has its spec as `<plugin id>-<version>.spec.json`. The other panels have no release of their own, so no release has their specs. A release that is older than the script has no spec. To download the spec of a version:
+
+```bash
+gh release download <plugin id>/v<version> --repo grafana/dataViz --pattern '*.spec.json'
+```
+
+To make the same file from the sources, run this command in the package directory:
+
+```bash
+node scripts/panel-specs.mjs piechart <output directory>
+```
 
 ## Releases
 

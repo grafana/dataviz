@@ -47,6 +47,17 @@ describe('resolveDrawnValues', () => {
     ]);
   });
 
+  it('keeps the other bars of a percent stack when one value is NaN', () => {
+    const drawn = resolveDrawnValues(
+      [source([NaN, 3], {}, { stacked: true }), source([98, 1], {}, { stacked: true })],
+      StackingMode.Percent
+    );
+    expect(drawn).toEqual([
+      [NaN, 0.75],
+      [1, 0.25],
+    ]);
+  });
+
   it('flips a "Negative Y" field below zero', () => {
     const drawn = resolveDrawnValues(
       [source([2], { custom: { transform: GraphTransform.NegativeY } })],

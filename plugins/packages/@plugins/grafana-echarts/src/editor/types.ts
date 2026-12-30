@@ -60,6 +60,7 @@ export type HeatmapSeriesType = Extract<SeriesType, 'heatmap'>;
 // Hierarchy charts (treemap, sunburst and flame graph) render a value-weighted tree rather than a
 // cartesian axis. See echarts/converters/hierarchy.ts.
 export type HierarchySeriesType = Extract<SeriesType, 'treemap' | 'sunburst' | 'flamegraph'>;
+export type FlameGraphDirection = 'rootAtTop' | 'rootAtBottom';
 export type FlameGraphSymbolLabel = 'full' | 'name';
 export type FlameGraphTextAlign = 'left' | 'right';
 /** Funnel render type of the part-to-whole family. Reuses the pie slice model. */

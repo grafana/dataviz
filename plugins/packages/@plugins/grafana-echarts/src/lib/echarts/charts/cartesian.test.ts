@@ -2,6 +2,7 @@ import {
   colorManipulator,
   createTheme,
   type DataFrame,
+  dateTime,
   type FieldColor,
   FieldColorModeId,
   FieldMatcherID,
@@ -25,7 +26,7 @@ import { type CallbackDataParams } from 'echarts/types/dist/shared';
 import { toSymlog } from 'lib/echarts/axes/symlog';
 import { cartesianChartModule } from 'lib/echarts/charts/cartesian';
 import { type ChartContext } from 'lib/echarts/charts/types';
-import { getTimeBandCount } from 'lib/echarts/converters/timeSeries';
+import { getBarBandCount, getNumberSpan, getTimeBandCount } from 'lib/echarts/converters/timeSeries';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
 import { OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
 import { applyGrafanaFieldDefaults } from 'test/panel';
@@ -188,6 +189,92 @@ describe('cartesian bars: time axis', () => {
   it('counts the time bands from the smallest gap between two points', () => {
     expect(getTimeBandCount([[0, 10, 30]], 100)).toBe(10);
     expect(getTimeBandCount([[5]], 100)).toBe(0);
+  });
+
+  // Issue #1175: a bar on a number x axis takes its band from the X values of the axis, not from the dashboard
+  // range, which gave millions of bands on a six-hour range and left the bar labels no room.
+  it('takes the bands of a bar on a number x axis from the X values', () => {
+    const sixHours = 6 * 60 * 60 * 1000;
+    const xs = [[1, 2, 3]];
+    expect(getBarBandCount(xs, xs, sixHours, true)).toBe(sixHours);
+    // Three bars a unit apart span two units, and the axis adds a bar at each end.
+    expect(getBarBandCount(xs, xs, sixHours, false)).toBe(3);
+    expect(getBarBandCount([[1]], [[1]], sixHours, false)).toBe(1);
+    expect(getBarBandCount([], [], sixHours, false)).toBe(0);
+    expect(
+      getNumberSpan([
+        [1, 2, 3],
+        [5, 9],
+      ])
+    ).toBe(8);
+  });
+
+  // ECharts puts the X values of every bar series on one axis, so the gap between a bar of one series and a bar
+  // of another decides the band as well.
+  it('takes the gap of a number x axis across every bar series', () => {
+    const first = [1, 5, 9];
+    const second = [3, 7];
+    // Sorted together the values are a gap of two apart, so eight units of span hold four bands and the ends.
+    expect(getBarBandCount([first, second], [first, second], 0, false)).toBe(5);
+    expect(getBarBandCount([first], [first], 0, false)).toBe(3);
+  });
+
+  // A single bar has no span, and used to get no band, so its label never showed.
+  it('gives a single bar on a number x axis one band', () => {
+    expect(getBarBandCount([[7]], [[7]], 0, false)).toBe(1);
+  });
+
+  // The X values of a number x axis arrive in row order. Gaps read in that order are not the gaps of the axis.
+  it('sorts the X values of a number x axis before taking the gaps', () => {
+    const mixed = [[1, 11, 2, 12, 3, 13]];
+    expect(getBarBandCount(mixed, mixed, 0, false)).toBe(13);
+  });
+
+  // The axis spans every series, so a wider range in a series that is not a bar still decides the label room.
+  it('takes the span of a number x axis from every series, not only the bars', () => {
+    const bars = [[1, 2, 3]];
+    const scatter = [[0, 1000]];
+    expect(getBarBandCount(bars, [bars[0], scatter[0]], 0, false)).toBe(1001);
+    expect(getBarBandCount(bars, bars, 0, false)).toBe(3);
+  });
+
+  // An empty X cell is a missing value, not zero: reading it as zero stretched the span over the whole axis.
+  it('skips an empty X cell of a number x axis', () => {
+    const xs = [[1000, 1001, null, 1002]];
+    expect(getNumberSpan(xs)).toBe(2);
+    expect(getBarBandCount(xs, xs, 0, false)).toBe(3);
+  });
+
+  // Issue #1175 asks for this one: the dashboard range used to decide the bar label size, so the same panel read
+  // one size over an hour and another over a millisecond range. The bar is an override on a scatter panel, which
+  // is the only way a bar reaches a number x axis.
+  it('sizes the bar labels of a number x axis the same for any dashboard range', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'x', type: FieldType.number, values: [1, 2, 3] },
+        {
+          name: 'v',
+          type: FieldType.number,
+          values: [10, 20, 30],
+          config: { custom: { seriesType: 'bar' } },
+        },
+      ],
+    });
+    const labelSize = (spanMs: number) => {
+      const ctx = {
+        ...context([frame], { showValues: 'always' }, 'scatter'),
+        timeRange: { from: dateTime(0), to: dateTime(spanMs), raw: { from: 'now-1h', to: 'now' } },
+      };
+      const bar = (build(ctx).series as Array<{ type?: string; label?: { fontSize?: number } }>).find(
+        (entry) => entry.type === 'bar'
+      );
+      return bar?.label?.fontSize;
+    };
+    // A range short enough that the old count, the range over the one unit gap between the X values, stayed small.
+    const short = labelSize(3);
+    expect(short).toBeGreaterThan(0);
+    expect(labelSize(60 * 60 * 1000)).toBe(short);
+    expect(labelSize(24 * 60 * 60 * 1000)).toBe(short);
   });
 });
 

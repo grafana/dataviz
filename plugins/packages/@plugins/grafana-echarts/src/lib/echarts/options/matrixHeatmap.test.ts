@@ -44,13 +44,13 @@ describe('getMatrixHeatmapSeries', () => {
 
 describe('getMatrixHeatmapColorScaleLegend', () => {
   it('scales to the value range on the value dimension', () => {
-    const { visualMap } = getMatrixHeatmapColorScaleLegend({
+    const [visualMap] = getMatrixHeatmapColorScaleLegend({
       data,
       theme,
       seriesIndex: 0,
       placement: 'right',
       formatDisplayValue,
-    });
+    }).visualMap;
     expect(visualMap.min).toBe(1);
     expect(visualMap.max).toBe(4);
     // Value is the third dim of the [xIndex, yIndex, value] tuple.
@@ -59,25 +59,25 @@ describe('getMatrixHeatmapColorScaleLegend', () => {
   });
 
   it('places the scale on the right (vertical) by default', () => {
-    const { visualMap } = getMatrixHeatmapColorScaleLegend({
+    const [visualMap] = getMatrixHeatmapColorScaleLegend({
       data,
       theme,
       seriesIndex: 0,
       placement: 'right',
       formatDisplayValue,
-    });
+    }).visualMap;
     expect(visualMap.orient).toBe('vertical');
     expect(visualMap.right).toBeDefined();
   });
 
   it('places the scale on the bottom (horizontal) for bottom placement', () => {
-    const { visualMap } = getMatrixHeatmapColorScaleLegend({
+    const [visualMap] = getMatrixHeatmapColorScaleLegend({
       data,
       theme,
       seriesIndex: 0,
       placement: 'bottom',
       formatDisplayValue,
-    });
+    }).visualMap;
     expect(visualMap.orient).toBe('horizontal');
     expect(visualMap.bottom).toBeDefined();
   });
@@ -86,7 +86,7 @@ describe('getMatrixHeatmapColorScaleLegend', () => {
     // ECharts `itemHeight` is the bar length and `itemWidth` its thickness in
     // both orientations; a thick bar overflows the grid band and overlaps cells.
     const plot = { plotWidth: 762, plotHeight: 322 };
-    const vertical = getMatrixHeatmapColorScaleLegend({
+    const [vertical] = getMatrixHeatmapColorScaleLegend({
       data,
       theme,
       seriesIndex: 0,
@@ -94,7 +94,7 @@ describe('getMatrixHeatmapColorScaleLegend', () => {
       formatDisplayValue,
       ...plot,
     }).visualMap;
-    const horizontal = getMatrixHeatmapColorScaleLegend({
+    const [horizontal] = getMatrixHeatmapColorScaleLegend({
       data,
       theme,
       seriesIndex: 0,
@@ -109,13 +109,13 @@ describe('getMatrixHeatmapColorScaleLegend', () => {
   });
 
   it('hides the color scale but keeps color mapping when placement is none', () => {
-    const { visualMap } = getMatrixHeatmapColorScaleLegend({
+    const [visualMap] = getMatrixHeatmapColorScaleLegend({
       data,
       theme,
       seriesIndex: 0,
       placement: 'none',
       formatDisplayValue,
-    });
+    }).visualMap;
     // Legend hidden, but min/max/dimension mapping stays so the cells stay colored.
     expect(visualMap.show).toBe(false);
     expect(visualMap.min).toBe(1);
@@ -124,26 +124,26 @@ describe('getMatrixHeatmapColorScaleLegend', () => {
   });
 
   it('applies the selected color scheme', () => {
-    const { visualMap } = getMatrixHeatmapColorScaleLegend({
+    const [visualMap] = getMatrixHeatmapColorScaleLegend({
       data,
       theme,
       seriesIndex: 0,
       placement: 'right',
       scheme: 'blues',
       formatDisplayValue,
-    });
+    }).visualMap;
     expect(visualMap.inRange?.color).toEqual(COLOR_SCHEMES.blues);
   });
 
   it('widens a degenerate single-value range so the scale still renders', () => {
     const flat = { ...data, valueMin: 5, valueMax: 5 };
-    const { visualMap } = getMatrixHeatmapColorScaleLegend({
+    const [visualMap] = getMatrixHeatmapColorScaleLegend({
       data: flat,
       theme,
       seriesIndex: 0,
       placement: 'right',
       formatDisplayValue,
-    });
+    }).visualMap;
     expect(visualMap.min).toBe(5);
     expect(visualMap.max).toBe(6);
   });

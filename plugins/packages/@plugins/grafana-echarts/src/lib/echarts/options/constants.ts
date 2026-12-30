@@ -137,6 +137,6 @@ export const HEATMAP_VALUE_DIM = 4;
  */
 export const HEATMAP_LARGE_THRESHOLD = 3000;
 /** The name of the registered shape that draws the cells of one color. See `registerHeatmapCellsShape`. */
-export const HEATMAP_CELLS_SHAPE = 'heatmapCells';
+export { HEATMAP_CELLS_SHAPE } from 'lib/echarts/extensions/heatmapCellsShape';
 /** Dimension index of the value within a matrix cell tuple `[xIndex, yIndex, value]`. */
 export const MATRIX_VALUE_DIM = 2;
