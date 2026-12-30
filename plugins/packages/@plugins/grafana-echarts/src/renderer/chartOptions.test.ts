@@ -55,7 +55,21 @@ describe('chartOptions.json', () => {
     // No `list`: it needs `wideLayout`, which the builder hides for the default text mode.
     expect(names('stat')).toHaveLength(7);
     expect(names('stat')).not.toContain('list');
-    expect(names('timeseries')).toBeUndefined();
+    expect(names('timeseries')).toEqual([
+      'single-fill',
+      'smooth-scheme',
+      'dashed-threshold',
+      'step-fill',
+      'line-fill',
+      'line-hue',
+      'line-scheme',
+      'threshold-scheme',
+      'lines-with-points',
+      'stacked-lines',
+      'stacked-100',
+    ]);
+    expect(names('barchart')).toEqual(['stacked-bars', 'palette-classic', 'palette-classic-stacked']);
+    expect(names('histogram')).toBeUndefined();
     expect(charts.parallel.presets).toEqual([
       {
         name: 'parallel',

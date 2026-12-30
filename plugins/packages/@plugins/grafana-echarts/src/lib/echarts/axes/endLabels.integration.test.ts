@@ -1,10 +1,13 @@
 import { type EChartsOption, type GridComponentOption } from 'echarts';
 import { type ValueAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
 import { type EChartsType, init } from 'lib/echarts/echarts';
+import { registerTestFamily } from 'test/registerTestFamily';
 import { getHeatmapGrid, OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
 
+registerTestFamily('cartesian');
+
 const WIDTH = 400;
-const GRID = getHeatmapGrid('none', undefined);
+const GRID = getHeatmapGrid({ right: 0, bottom: 0 }, undefined);
 const TOP = Number(GRID.top);
 const TOUCH = 0.1;
 

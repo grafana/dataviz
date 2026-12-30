@@ -4,9 +4,11 @@ import { seriesTypePath } from 'editor/constants';
 import { resolveSeriesType } from 'lib/echarts/charts/autoSeriesType';
 import { resolveChartModule } from 'lib/echarts/charts/registry';
 import { type ChartContext } from 'lib/echarts/charts/types';
+import { type PickedHeatmapRange } from 'lib/echarts/options/heatmapRange';
 import { isLegendVisible, resolveLegendOptions } from 'lib/echarts/options/legend';
 import { resolveTimeZone } from 'lib/grafana/editor/cartesian/TimeZoneEditor';
 import { isSeriesTypesOptionShown } from 'lib/grafana/editor/cartesian/series-types';
+import { applySeriesMapping } from 'lib/grafana/fields/seriesMapping';
 import { applyXField } from 'lib/grafana/fields/xField';
 import { getRepresentativeFormatter } from 'lib/grafana/formatter';
 import { insertNullRows } from 'lib/grafana/insertNulls';
@@ -20,6 +22,7 @@ import { type PanelComponentProps } from './types';
 
 interface Props extends PanelComponentProps {
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
+  heatmapRangeRef: RefObject<PickedHeatmapRange | undefined>;
 }
 
 export const PanelContent: React.FC<Props> = ({
@@ -39,6 +42,7 @@ export const PanelContent: React.FC<Props> = ({
   id,
   title,
   relationsViewRef,
+  heatmapRangeRef,
 }) => {
   const theme = useTheme2();
   // The "Time zone" option of the cartesian panel replaces the dashboard time zone for the axis and the tooltip.
@@ -74,9 +78,19 @@ export const PanelContent: React.FC<Props> = ({
   // "Disconnect values" of the cartesian panel. The timeline panels apply theirs in `prepareTimeline`.
   // "X Axis" applies when the editor shows it: a bar panel, or a bar field override.
   const xField = isSeriesTypesOptionShown(options, ['bar'], { fieldConfig }) ? options.xField : undefined;
-  const frames = useMemo(
-    () => (family === 'cartesian' ? insertNullRows(applyXField(data.series, xField, theme, timeZone)) : data.series),
-    [family, data.series, xField, theme, timeZone]
+  // "Series mapping" applies to a scatter panel.
+  const { mapping, series } = options;
+  const { frames, seriesNames } = useMemo(
+    () =>
+      family === 'cartesian'
+        ? applySeriesMapping(
+            insertNullRows(applyXField(data.series, xField, theme, timeZone)),
+            seriesType,
+            { mapping, series },
+            fieldConfig
+          )
+        : { frames: data.series },
+    [family, data.series, xField, theme, timeZone, seriesType, mapping, series, fieldConfig]
   );
 
   // "Page size" of the timeline panels: the frames of the selected page, and the page buttons.
@@ -86,6 +100,7 @@ export const PanelContent: React.FC<Props> = ({
   const baseContext: ChartContext = useMemo(
     () => ({
       frames: pagination.frames,
+      seriesNames,
       annotations: data.annotations,
       queryRefIds,
       theme,
@@ -101,6 +116,7 @@ export const PanelContent: React.FC<Props> = ({
     }),
     [
       pagination.frames,
+      seriesNames,
       data.annotations,
       queryRefIds,
       theme,
@@ -178,6 +194,7 @@ export const PanelContent: React.FC<Props> = ({
         onFieldConfigChange={onFieldConfigChange}
         onOptionsChange={onOptionsChange}
         relationsViewRef={relationsViewRef}
+        heatmapRangeRef={heatmapRangeRef}
       />
       {pagination.element}
     </>

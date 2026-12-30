@@ -60,6 +60,7 @@ const options = {
   tooltipSink: NOOP_TOOLTIP_SINK,
   reportTooltipTrigger: () => undefined,
   relationsViewRef,
+  heatmapRangeRef: { current: undefined },
 };
 
 describe('useChartOption', () => {
@@ -229,6 +230,28 @@ describe('useChartOption', () => {
     rerender({ plotWidth: 240 });
     expect(buildOption).toHaveBeenCalledTimes(2);
     expect(buildOption).toHaveBeenLastCalledWith(ctx, expect.objectContaining({ plotWidth: 240, plotHeight: 300 }));
+  });
+
+  it('replaces only the axes for a panel resize when the family picks its ticks from the size', () => {
+    const { chart, setOptionCalls } = createFakeChart();
+    const [first, second] = [{ min: 0 }, { min: 1 }];
+    buildOption.mockReturnValueOnce({ series: [], xAxis: {}, yAxis: [first] });
+    buildOption.mockReturnValueOnce({ series: [], xAxis: {}, yAxis: [second] });
+    const yAxesRef = { current: [] };
+    const { rerender } = renderHook(
+      ({ plotHeight }) => useChartOption(chart, ctx, { ...options, plotHeight, updateAxesOnResize: true, yAxesRef }),
+      { initialProps: { plotHeight: 300 } }
+    );
+    expect(setOptionCalls).toHaveLength(1);
+
+    rerender({ plotHeight: 240 });
+    expect(buildOption).toHaveBeenLastCalledWith(ctx, expect.objectContaining({ plotWidth: 400, plotHeight: 240 }));
+    expect(setOptionCalls).toHaveLength(2);
+    expect(setOptionCalls[1]).toEqual({
+      option: { xAxis: {}, yAxis: [second] },
+      opts: { replaceMerge: ['xAxis', 'yAxis'], lazyUpdate: true },
+    });
+    expect(yAxesRef.current).toEqual([second]);
   });
 
   it('rebuilds a changed context with the latest plot size', () => {

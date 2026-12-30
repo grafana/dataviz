@@ -1,8 +1,9 @@
 import { DataTopic, FieldType, toDataFrame } from '@grafana/data';
-import { AxisPlacement } from '@grafana/schema';
+import { AxisPlacement, HeatmapCellLayout } from '@grafana/schema';
 import { normalizeCanvasEvents } from 'test/canvas';
 import {
   denseCellsFrame,
+  geRowsFrame,
   leExemplarFrame,
   leRowsFrame,
   namedRowsFrame,
@@ -119,6 +120,18 @@ describe('heatmap core parity canvas', () => {
       color: { steps: 3, reverse: true },
     });
     expect(cells).toMatchCanvasSnapshot(context, { width, height });
+  });
+
+  it.each(['right', 'bottom'] as const)('color scale of a core scheme with few steps: %s', async (placement) => {
+    const { seriesEvents, defaultEvents, axisEvents } = await renderHeatmap([leRowsFrame], {
+      heatmapColorScheme: 'Oranges',
+      color: { steps: 3, reverse: true },
+      heatmapColorScale: { placement },
+    });
+    expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([...seriesEvents, ...axisEvents], {
+      width,
+      height,
+    });
   });
 
   // The axis layer: the Y labels, ticks and split lines. The cell baselines above do not cover it.
@@ -242,6 +255,16 @@ describe('heatmap core parity canvas', () => {
 
     it('labels at the bucket centers (named rows)', async () => {
       const { axis, context } = await renderAxis([namedRowsFrame], {});
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('labels at the lower bounds, with no label at the top edge (le rows, Bottom)', async () => {
+      const { axis, context } = await renderAxis([leRowsFrame], { rowsFrame: { layout: HeatmapCellLayout.ge } });
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('labels at the upper bounds, with no label at the bottom edge (ge rows, Top)', async () => {
+      const { axis, context } = await renderAxis([geRowsFrame], { rowsFrame: { layout: HeatmapCellLayout.le } });
       expect(axis).toMatchCanvasSnapshot(context, { width, height });
     });
 

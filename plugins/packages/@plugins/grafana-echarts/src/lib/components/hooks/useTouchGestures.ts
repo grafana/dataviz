@@ -73,7 +73,7 @@ export interface TouchTime {
 export function useTouchGestures(
   chart: EChartsType | null,
   containerRef: RefObject<HTMLElement | null>,
-  tooltip: Pick<EChartsTooltipController, 'state' | 'pinAt' | 'dismiss'>,
+  tooltip: Pick<EChartsTooltipController, 'state' | 'pinAt' | 'dismiss' | 'openOneClickLink'>,
   time: TouchTime | null,
   theme: GrafanaTheme2,
   /** The points that the series draw (`ChartModule.getNavPoints`). A function, so a chart with no touch pays nothing. */
@@ -145,7 +145,7 @@ export function useTouchGestures(
     // A ZRender mouse move at a canvas pixel. It runs the hover handlers of ECharts and the tooltip. A tap pins with
     // `pinAt`, not a ZRender click: the click needs a `mousedown`, which starts the brush and the axis pan.
     // https://ecomfe.github.io/zrender-doc/public/api.html#zrenderhandler
-    const dispatch = (name: 'mousemove', [x, y]: Px) => {
+    const dispatch = (name: 'mousemove' | 'mouseout', [x, y]: Px) => {
       const noop = () => {};
       zr.handler.dispatch(name, {
         zrX: x,
@@ -445,7 +445,7 @@ export function useTouchGestures(
         set.push({ min, max });
       }
       if (set.length > 0) {
-        // A local view of the y axes: the next option rebuild (a refresh) draws its own y range again. A second
+        // A local view of the y axes: a refresh or a resize draws its own y range again. A second
         // select on this view keeps the limits from before the first select.
         yZoom = { before: yZoom && sameLimits(now, yZoom.set) ? yZoom.before : now, set };
         chart.setOption({ yAxis: set });
@@ -459,7 +459,7 @@ export function useTouchGestures(
       latest.current.tooltip.dismiss();
       const zoom = yZoom;
       yZoom = undefined;
-      // After an option rebuild (a refresh), the y axes have their own limits again. The limits from before the
+      // After a refresh or a resize, the y axes have their own limits again. The limits from before the
       // select are for the old data, so the double tap does not restore them.
       if (zoom && sameLimits(yLimits(), zoom.set)) {
         chart.setOption({ yAxis: zoom.before });
@@ -542,6 +542,10 @@ export function useTouchGestures(
           latest.current.tooltip.dismiss();
         }
         dispatch('mousemove', g.start);
+        if (latest.current.tooltip.openOneClickLink()) {
+          dispatch('mouseout', g.start);
+          return;
+        }
         pinAt(null, g.start);
       } else if (g.kind === 'scrub') {
         // Both crosshair lines again, at the finger, as after a tap.

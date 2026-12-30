@@ -24,6 +24,8 @@ const profile: HierarchyData = {
   roots: [node('total', 100, [node('render', 60, [node('draw', 40)]), node('io', 30), node('idle', 0)])],
 };
 
+const rootAtBottom = { options: { flameGraphDirection: 'rootAtBottom' } as PanelOptions };
+
 interface DrawnRect {
   shape: { x: number; y: number; width: number };
   style: { fill: string; opacity: number };
@@ -108,6 +110,19 @@ describe('flame graph layout', () => {
   it('draws only the rows of the window of the chart that the plot shows, at their place in the window', () => {
     const tops = boxes({ roots: [chain(100)] }, {}, undefined, { top: 50 * 22 + 11, height: 220 }).map(([, , y]) => y);
     expect(tops).toEqual(Array.from({ length: 11 }, (_, row) => row * 22 - 11));
+  });
+
+  it.each([
+    ['a plot of 260 px', 260, [239, 217, 195, 217]],
+    ['a plot with no height, as high as its levels', undefined, [45, 23, 1, 23]],
+  ])('stacks the levels up from the lower edge of %s, with the root at the bottom', (_, height, tops) => {
+    expect(boxes(profile, rootAtBottom, undefined, { height }).map(([, , y]) => y)).toEqual(tops);
+  });
+
+  it('draws the same rows of a window from its lower edge up, with the root at the bottom', () => {
+    const plot = { top: 50 * 22 + 11, height: 220 };
+    const tops = boxes({ roots: [chain(100)] }, rootAtBottom, undefined, plot).map(([, , y]) => y);
+    expect(tops).toEqual(Array.from({ length: 11 }, (_, row) => 210 - row * 22));
   });
 });
 

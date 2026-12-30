@@ -41,6 +41,7 @@ function buildStreamData(ctx: ChartContext): StreamData | null {
 
 export const streamChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
+  updateAxesOnResize: true,
 
   getDataIssue(ctx) {
     return getStreamIssue(ctx.frames, () => buildStreamData(ctx), resolveStreamChartType(ctx.options) !== 'bubble');

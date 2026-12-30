@@ -4,6 +4,7 @@ import {
   type CategoricalAxisSeriesType,
   type CategoricalOnlySeriesType,
   type EditorMode,
+  type FlameGraphDirection,
   type FlameGraphSymbolLabel,
   type FlameGraphTextAlign,
   type HeatmapSeriesType,
@@ -115,6 +116,11 @@ export const hierarchySeriesTypeOptions: Array<SelectableValue<HierarchySeriesTy
   { value: 'treemap', label: 'Treemap' },
   { value: 'sunburst', label: 'Sunburst' },
   { value: 'flamegraph', label: 'Flame graph' },
+];
+export const FLAME_GRAPH_DIRECTION_DEFAULT: FlameGraphDirection = 'rootAtTop';
+export const flameGraphDirectionOptions: Array<SelectableValue<FlameGraphDirection>> = [
+  { value: 'rootAtTop', label: 'Root at top' },
+  { value: 'rootAtBottom', label: 'Root at bottom' },
 ];
 export const FLAME_GRAPH_SYMBOL_LABEL_DEFAULT: FlameGraphSymbolLabel = 'full';
 export const flameGraphSymbolLabelOptions: Array<SelectableValue<FlameGraphSymbolLabel>> = [

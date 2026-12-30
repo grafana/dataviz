@@ -20,7 +20,7 @@ describe('Hierarchy plugin module', () => {
   it.each([
     ['treemap', ['hierarchyLeafDepth', 'sort']],
     ['sunburst', ['sort']],
-    ['flamegraph', ['flameGraphSymbolLabel', 'flameGraphTextAlign']],
+    ['flamegraph', ['flameGraphDirection', 'flameGraphSymbolLabel', 'flameGraphTextAlign']],
   ])('shows for a %s only the layout options that it reads', async (seriesType, shown) => {
     const { plugin } = await import('./module');
     const builder = new PanelOptionsEditorBuilder<PanelOptions>();
@@ -28,7 +28,9 @@ describe('Hierarchy plugin module', () => {
     const paths = builder
       .getItems()
       .filter(({ path }) =>
-        ['hierarchyLeafDepth', 'sort', 'flameGraphSymbolLabel', 'flameGraphTextAlign'].includes(path)
+        ['hierarchyLeafDepth', 'sort', 'flameGraphDirection', 'flameGraphSymbolLabel', 'flameGraphTextAlign'].includes(
+          path
+        )
       )
       .filter(({ showIf }) => showIf?.({ seriesType } as PanelOptions))
       .map(({ path }) => path);

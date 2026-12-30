@@ -1,7 +1,9 @@
 import { type DataFrame, DataFrameType, DataTopic, FieldType, toDataFrame } from '@grafana/data';
 import { render } from '@testing-library/react';
+import { type EChartsType } from 'echarts';
 import { AXIS_ZLEVEL, SERIES_ZLEVEL } from 'test/canvas';
 import { getAxisCanvasEvents, getComponent } from 'test/panel';
+import { dispatch } from 'test/tooltipPointer';
 import { type PanelOptions } from 'types';
 
 /**
@@ -44,6 +46,16 @@ export const leRowsFrame = toDataFrame({
     { name: 'b2', type: FieldType.number, values: [5, 0, 7], labels: { le: '4' } },
     { name: 'b3', type: FieldType.number, values: [8, 9, 0], labels: { le: '16' } },
     { name: 'b4', type: FieldType.number, values: [1, 2, 3], labels: { le: '+Inf' } },
+  ],
+});
+
+export const geRowsFrame = toDataFrame({
+  meta: { type: DataFrameType.HeatmapRows },
+  fields: [
+    { name: 'time', type: FieldType.time, values: times },
+    { name: 'Value', type: FieldType.number, values: [3, 4, 6], labels: { ge: '0' } },
+    { name: 'Value', type: FieldType.number, values: [5, 1, 7], labels: { ge: '1' } },
+    { name: 'Value', type: FieldType.number, values: [8, 9, 2], labels: { ge: '4' } },
   ],
 });
 
@@ -241,6 +253,37 @@ export const cellRects = (events: CanvasEvent[]): CellRect[] => {
  */
 export const cellHeights = (rects: CellRect[]) =>
   Array.from(new Set(rects.map((rect) => Math.floor(rect.height)))).sort((a, b) => a - b);
+
+export const colorScaleHandles = (chart: EChartsType) =>
+  chart
+    .getZr()
+    .storage.getDisplayList(true)
+    .filter((el) => el.draggable && el.type !== 'polygon' && /^(ns|ew)-resize$/.test(el.cursor))
+    .map((el) => el.transformCoordToGlobal(0, 0));
+
+export const dragLowHandle = (chart: EChartsType, share: number) => dragHandle(chart, 'low', share);
+
+/** Drag a handle by `share` of the distance to the other handle. `onPress` runs before the pointer moves. */
+export const dragHandle = async (
+  chart: EChartsType,
+  handle: 'low' | 'high',
+  share: number,
+  onPress?: () => Promise<void>
+) => {
+  const [low, high] = colorScaleHandles(chart);
+  const [start, end] = handle === 'low' ? [low, high] : [high, low];
+  const at = (position: number) => start.map((from, axis) => from + (end[axis] - from) * position);
+  await dispatch(chart, 'mousemove', start[0], start[1]);
+  await dispatch(chart, 'mousedown', start[0], start[1]);
+  await onPress?.();
+  for (const position of [share / 2, share]) {
+    const [x, y] = at(position);
+    await dispatch(chart, 'mousemove', x, y);
+  }
+  const [x, y] = at(share);
+  await dispatch(chart, 'mouseup', x, y);
+  await dispatch(chart, 'mousemove', 1, 1);
+};
 
 /** The largest cell, which is never clipped by the grid edge. */
 export const largestCell = (rects: CellRect[]) =>

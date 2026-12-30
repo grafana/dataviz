@@ -106,6 +106,11 @@ jobs:
       - name: Install PDF capture tools
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
 
+      - name: Build and smoke test the packed npm entries
+        run: |
+          pnpm run build:renderer-npm
+          node scripts/smoke-renderer-npm.cjs
+
       # The Renderer in a sandbox iframe with the default CSP of MCP Apps and no network. Needs no Grafana.
       - name: Sandbox test
         id: sandbox

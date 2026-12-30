@@ -110,6 +110,7 @@ function getSampleAxisBounds(model: TimelineModel, timeRange: TimeRange): { min:
 
 export const timelineChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
+  updateAxesOnResize: true,
 
   // "All" keeps the `axis` trigger only for the crosshair. `getPointerTooltip` gives the
   // content at the pointer. Single and Hidden use the panel tooltip.
