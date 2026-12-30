@@ -372,8 +372,8 @@ test('preserves positional arguments for artifact releases', (t) => {
   assert.deepEqual(matrix.artifacts[0].args, ['--profile']);
 });
 
-// Unregistered packages must not reach signing, attachment, or catalog publishing.
-test('rejects outputs from a release-disabled package', (t) => {
+// Without the guard the script still fails, but the message blames missing outputs of the path.
+test('names a released path that is missing from the release config', (t) => {
 	const matrix = runReleaseMatrix(t, { paths_released: JSON.stringify(['disabled/pie']) });
 	assert.notEqual(matrix.status, 0);
 	assert.ok(matrix.stdout.includes("release-please reported unregistered package 'disabled/pie'"), matrix.stdout);

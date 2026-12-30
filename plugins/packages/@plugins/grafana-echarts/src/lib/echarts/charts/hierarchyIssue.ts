@@ -1,5 +1,5 @@
 import { type DataFrame, type Field, FieldType, type ReduceDataOptions, reduceField } from '@grafana/data';
-import { isFlameGraphFrame, isTimeSeries } from 'lib/echarts/converters/hierarchy';
+import { HIERARCHY_MAX_LEVELS, isFlameGraphFrame, isTimeSeries } from 'lib/echarts/converters/hierarchy';
 import { getFieldShapeIssue, getTextNumberIssue } from './dataShape';
 import { type ChartDataIssue } from './types';
 
@@ -9,6 +9,8 @@ export const HIERARCHY_ISSUE_MESSAGES = {
     `Field ${name} is missing. A flame graph frame needs the fields level, value and label. Rename a field with Organize fields.`,
   'flame-level-jump': (row: number, level: number) =>
     `Row ${row} has level ${level}. Each row can be at most one level below the row before it, and the first row has level 0.`,
+  'sunburst-too-deep': (levels: number) =>
+    `The data has ${levels} levels. A sunburst can have at most ${HIERARCHY_MAX_LEVELS}. In Chart type, select Flame graph or Treemap.`,
   'calc-not-a-number':
     'The Calculation does not give a number, so a node has no size. In Value options, select a Calculation that gives one number, for example Last * or Mean.',
 };

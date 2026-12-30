@@ -11,7 +11,7 @@ import { type CallbackDataParams, type ECBasicOption } from 'echarts/types/dist/
 import { HIERARCHY_LEAF_DEPTH_DEFAULT } from 'editor/constants';
 import { PIE_LABELS_DEFAULT } from 'editor/pie';
 import { type HierarchyChartContext } from 'lib/echarts/charts/types';
-import { type HierarchyData, type HierarchyNode } from 'lib/echarts/converters/hierarchy';
+import { HIERARCHY_MAX_LEVELS, type HierarchyData, type HierarchyNode } from 'lib/echarts/converters/hierarchy';
 import { formatPieShare } from 'lib/echarts/converters/pie';
 import { createBaseOptions } from 'lib/echarts/options/base';
 import { resolveContrastLabelColor } from 'lib/echarts/options/labels';
@@ -140,7 +140,7 @@ function toTreeData(
     if (color != null) {
       item.itemStyle = { color };
     }
-    if (node.children && node.children.length > 0) {
+    if (node.children && node.children.length > 0 && depth + 1 < HIERARCHY_MAX_LEVELS) {
       item.children = toTreeData(node.children, resolveColor, depth + 1, path);
       // The tooltip shows the share of the parent.
       if (node.value != null) {

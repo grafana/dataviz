@@ -26,17 +26,13 @@ async function smoke(dir) {
   assert.deepEqual(readFileSync(join(pkg, notice)), readFileSync(join('dist-renderer', notice)));
   const consumer = join(dir, 'consumer.mts');
   const fromConsumer = createRequire(consumer);
-  const manifest = JSON.parse(readFileSync('dist-renderer/renderer.manifest.json', 'utf8'));
   assert.throws(() => fromConsumer.resolve('@grafana/viz-renderer/icons.json'), {
     code: 'ERR_PACKAGE_PATH_NOT_EXPORTED',
   });
-  const artifacts = ['icons.json', 'chart-options.json', 'renderer.manifest.json'];
-  if ('panelSpecsSha256' in manifest) {
-    artifacts.push('panel-specs.json');
-  }
+  const artifacts = ['icons.json', 'chart-options.json', 'renderer.manifest.json', 'panel-specs.json'];
   for (const file of artifacts) {
     const exported = fromConsumer.resolve(`@grafana/viz-renderer/artifacts/${file}`);
-    assert.deepEqual(readFileSync(exported), readFileSync(join('dist-renderer', file)));
+    assert.ok(readFileSync(exported).equals(readFileSync(join('dist-renderer', file))), file);
   }
   writeFileSync(
     consumer,

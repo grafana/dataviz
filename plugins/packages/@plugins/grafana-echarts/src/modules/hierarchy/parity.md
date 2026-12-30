@@ -159,6 +159,10 @@ the treemap. A diff profile shows the change of each frame with each color schem
   correct it, when the data has a time series.
 - **The treemap shows 5 levels at one time** by default (the Levels shown option). Drill down to see the deeper
   levels.
+- **A treemap and a sunburst draw at most 1,000 levels.** ECharts walks the tree with functions that call themselves
+  for each level, and in Chromium the call stack is full after about 1,300 levels. The treemap leaves out the deeper
+  levels. The sunburst draws all levels at one time, so it gives a data issue that points to the other chart types. The
+  flame graph has no limit.
 - **A small node shows a part of its label, or no label.** A sunburst arc drops the percent first, then the value,
   and hides the label when the name does not fit. A treemap tile drops the last lines and cuts a long line with `...`.
 - **The color is the size.** The first number field gives the size and the by-value color. A second number field for

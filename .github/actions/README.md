@@ -59,6 +59,8 @@ that ships, served by its own compose file on 4001.
   Each target's `script` must write that plugin into `dist/`.
 - `args` is an optional array of arguments passed to the target's `script`. It defaults to `[]`.
   For standalone builds, pass the plugin ID; see [Standalone commands](../../DEVELOPING.md#standalone-commands).
+- `publish` is optional and lets the target go to a plugin catalog. Without it, the target does not go to a plugin catalog.
+  For its fields, see [Publishing metadata](../../DEVELOPING.md#publishing-metadata).
 - `e2e.url` is where the compose file serves Grafana. The default is `http://127.0.0.1:3000`.
 - `e2e.target` is the id of one of the package's targets. e2e builds it with its `script`, checks the built
   plugin id, and takes the Grafana versions from its `pluginJson`. The default is the `build` script and

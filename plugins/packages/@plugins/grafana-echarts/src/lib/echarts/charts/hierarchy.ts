@@ -1,7 +1,13 @@
-import { getHierarchyIssue } from './hierarchyIssue';
+import { getHierarchyIssue, HIERARCHY_ISSUE_MESSAGES } from './hierarchyIssue';
 import { type VizLegendItem } from '@grafana/ui';
 import { type FieldConfigSource } from '@grafana/data';
-import { frameToHierarchy, getHierarchyValueFields, type HierarchyData } from 'lib/echarts/converters/hierarchy';
+import {
+  countLevels,
+  frameToHierarchy,
+  getHierarchyValueFields,
+  HIERARCHY_MAX_LEVELS,
+  type HierarchyData,
+} from 'lib/echarts/converters/hierarchy';
 import {
   getFlameGraphSeries,
   getFlameGraphViewport,
@@ -21,6 +27,7 @@ import { getValueFormatter } from 'lib/echarts/style';
 import { getHiddenSeriesNames, isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 import {
   type ChartContext,
+  type ChartDataIssue,
   type ChartModule,
   type EChartFlameGraphOption,
   type EChartSunburstSeriesOption,
@@ -59,6 +66,19 @@ function getHierarchyData(ctx: ChartContext): HierarchyData | null {
   return data;
 }
 
+/** A sunburst draws all levels at one time, so a tree that is too deep has an issue. */
+function getSunburstIssue(ctx: ChartContext): ChartDataIssue | undefined {
+  const data = ctx.seriesType === 'sunburst' ? getHierarchyData(ctx) : null;
+  if (!data) {
+    return undefined;
+  }
+  const hidden = getHiddenRootNames(data, ctx.fieldConfig);
+  const levels = countLevels(data.roots.filter((root) => !hidden.has(root.name)));
+  return levels > HIERARCHY_MAX_LEVELS
+    ? { reason: 'sunburst-too-deep', message: HIERARCHY_ISSUE_MESSAGES['sunburst-too-deep'](levels) }
+    : undefined;
+}
+
 /**
  * Hierarchy chart family: treemap, sunburst and flame graph built from a value-weighted tree.
  *
@@ -70,7 +90,7 @@ export const hierarchyChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
 
   getDataIssue(ctx) {
-    return getHierarchyIssue(ctx.frames, ctx.options.reduceOptions);
+    return getHierarchyIssue(ctx.frames, ctx.options.reduceOptions) ?? getSunburstIssue(ctx);
   },
 
   // The sunburst labels depend on the size of the arcs in pixels.
