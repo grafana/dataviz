@@ -93,9 +93,9 @@ Refresh and time-range requests are displayed and acknowledged; fixture data doe
 
 ## Panel playground
 
-Run `pnpm playground` from `plugins/`. Open <http://127.0.0.1:4176>. The private `@tooling/renderer-playground` package builds and unpacks the local npm tarball, then serves the standalone entry on loopback. It imports the standalone entry and icons through package exports. Editor hints still use the generated panel specs in the ECharts source tree. Restart it after changing the source.
+Run `pnpm playground` from `plugins/`. Open <http://127.0.0.1:4176>. The private `@tooling/renderer-playground` package builds and unpacks the local npm tarball, then serves the standalone entry on loopback. It imports the standalone entry and icons through package exports. Restart it after changing the source.
 
-Choose an example. Change `panel.options.seriesType` from `line` to `bar` in Service traffic. Press Ctrl+Space for suggestions and Tab to accept one. The editor uses the generated panel specs in `src/spec/` for hints. **Copy** copies the panel configuration and `specVersion`. Switching scenarios keeps each draft in memory. Reloading restores the active scenario, theme, time range and edits from the URL. Anyone with the link can read the panel edits and any pasted data.
+Choose an example. Change `panel.options.seriesType` from `line` to `bar` in Service traffic. Press Ctrl+Space for suggestions and Tab to accept one. The editor uses `panel-specs.json` from the npm package for hints. **Copy** copies the panel configuration and `specVersion`. Switching scenarios keeps each draft in memory. Reloading restores the active scenario, theme, time range and edits from the URL. Anyone with the link can read the panel edits and any pasted data.
 
 In Grafana, open **Inspect → JSON → DataFrame JSON (from Query)** and copy the JSON. Choose **Edit or paste data** in the playground, paste over the selected snapshot and click **Apply data**. You can paste the entire array or one frame. The playground groups frames by query refId (default A) and uses the time fields for the range. A single timestamp gets a minute around it. Without timestamps the current range stays in place. You can also edit the full query snapshot.
 
