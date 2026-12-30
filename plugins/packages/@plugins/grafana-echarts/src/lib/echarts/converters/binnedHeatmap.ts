@@ -16,6 +16,7 @@ import {
 } from 'lib/echarts/converters/heatmapColumn';
 import { formatBucketBound } from 'lib/echarts/format';
 import { frameXIsTime } from 'lib/grafana/heatmap/xField';
+import { withSourceRowLinks } from 'lib/grafana/sourceRowLinks';
 import { type FieldTypedDataFrame, type NumericFrame } from 'lib/grafana/types';
 
 /**
@@ -785,7 +786,10 @@ export function frameToBinnedHeatmap(
             keepDisplayNames: true,
             joinBy: (field, frame) => field === frame.fields[0],
           });
-    rowUnits.push({ frame: joined ?? joinable[0], index: firstJoinable });
+    rowUnits.push({
+      frame: withSourceRowLinks(joined ?? joinable[0], joinable, (frame) => frame.fields[0]),
+      index: firstJoinable,
+    });
     rowUnits.sort((a, b) => a.index - b.index);
   }
 

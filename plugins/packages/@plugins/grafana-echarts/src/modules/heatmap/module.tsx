@@ -1,4 +1,4 @@
-import { PanelPlugin, type SelectFieldConfigSettings } from '@grafana/data';
+import { FieldConfigProperty, PanelPlugin, type SelectFieldConfigSettings } from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
 import { commonOptionsBuilder } from '@grafana/ui';
 import { cartesianOverrideOptions } from 'editor/cartesian';
@@ -7,7 +7,7 @@ import { type EChartsFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
 import { loadHeatmap } from 'lib/echarts/families/loadHeatmap';
 import { addCartesianAnnotationOptions } from 'lib/grafana/editor/cartesian/annotations';
-import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
+import { ONE_CLICK_LINKS_OPTION, STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
 import { ColorScaleWidthEditor } from 'lib/grafana/editor/heatmap/ColorScaleWidthEditor';
 import {
@@ -44,7 +44,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(
   makeLazyPanel('heatmap', loadHeatmap, preloadHeatmapCalculator)
 )
   .useFieldConfig({
-    standardOptions: STANDARD_FIELD_OPTIONS,
+    standardOptions: { ...STANDARD_FIELD_OPTIONS, [FieldConfigProperty.Links]: ONE_CLICK_LINKS_OPTION },
     // Per-field series type override, scoped to cartesian types. Overriding a
     // numeric frame's field to line/bar/scatter promotes it from a heatmap
     // bucket row to a cartesian overlay drawn over the cells — the sanctioned

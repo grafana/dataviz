@@ -23,7 +23,7 @@ import {
 import { isRect } from 'lib/echarts/options/narrowing';
 import { buildBinnedHeatmapTooltipModel } from 'lib/echarts/tooltip/binnedHeatmap';
 import { seriesTooltip } from 'lib/echarts/tooltip/option';
-import { type BinnedHeatmapTooltipContext } from 'lib/echarts/tooltip/types';
+import { type BinnedHeatmapTooltipContext, type TooltipSource } from 'lib/echarts/tooltip/types';
 import { type CoreHeatmapOptions } from 'types';
 
 /**
@@ -388,6 +388,7 @@ export function getBinnedHeatmapCellEmphasisShadow(theme: GrafanaTheme2): Binned
  * See https://echarts.apache.org/en/option.html#series-custom.renderItem
  */
 export function makeBinnedHeatmapRenderItem(
+  cells: BinnedHeatmapCell[],
   emphasisShadow: BinnedHeatmapCellShadow,
   cellGap = 0
 ): CustomSeriesRenderItem {
@@ -406,6 +407,7 @@ export function makeBinnedHeatmapRenderItem(
       return;
     }
 
+    const { field, rowIndex } = cells[params.dataIndex];
     return {
       type: 'rect',
       shape,
@@ -413,6 +415,7 @@ export function makeBinnedHeatmapRenderItem(
       // (`api.style()` is deprecated for custom series; set the style directly.)
       style: { fill: api.visual('color') },
       emphasis: { style: emphasisShadow },
+      info: { field, rowIndex } satisfies TooltipSource,
     };
   };
 }
@@ -436,7 +439,7 @@ export function getBinnedHeatmapSeries(
     coordinateSystem: 'cartesian2d',
     yAxisIndex,
     zlevel,
-    renderItem: makeBinnedHeatmapRenderItem(getBinnedHeatmapCellEmphasisShadow(tooltipCtx.theme), cellGap),
+    renderItem: makeBinnedHeatmapRenderItem(data.cells, getBinnedHeatmapCellEmphasisShadow(tooltipCtx.theme), cellGap),
     // Map tuple dims to axes: x spans dims [0, 2] (xStart..xEnd), y spans [1, 3]
     // (yStart..yEnd), and the tooltip reads the value dim.
     // See https://echarts.apache.org/en/option.html#series-custom.encode
