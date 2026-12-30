@@ -89,7 +89,7 @@ const config = (): Configuration => ({
       // The standalone bundle includes Grafana dependencies that consumers cannot override.
       dompurify$: require.resolve('dompurify'),
       // Grafana UI uses Link. The renderer has no Grafana v5 router to bridge.
-      'react-router-dom-v5-compat$': require.resolve('react-router-dom'),
+      'react-router-dom-v5-compat$': path.resolve(process.cwd(), 'scripts/renderer-harness/link.mjs'),
     },
   },
 });
