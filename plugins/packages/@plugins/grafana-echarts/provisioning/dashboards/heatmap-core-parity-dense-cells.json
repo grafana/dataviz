@@ -378,10 +378,6 @@
       },
       "targets": [
         {
-          "datasource": {
-            "type": "datasource",
-            "uid": "-- Dashboard --"
-          },
           "panelId": 1,
           "refId": "A",
           "withTransforms": true
@@ -408,7 +404,6 @@
       },
       "options": {
         "rowsFrame": {
-          "layout": "auto",
           "yBucketScale": {
             "type": "log",
             "log": 2
@@ -431,10 +426,6 @@
       },
       "targets": [
         {
-          "datasource": {
-            "type": "datasource",
-            "uid": "-- Dashboard --"
-          },
           "panelId": 1,
           "refId": "A",
           "withTransforms": true
@@ -461,7 +452,6 @@
       },
       "options": {
         "rowsFrame": {
-          "layout": "auto",
           "yBucketScale": {
             "type": "log",
             "log": 2

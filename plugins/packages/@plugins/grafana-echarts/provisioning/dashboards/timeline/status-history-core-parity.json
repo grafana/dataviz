@@ -2748,10 +2748,6 @@
       },
       "targets": [
         {
-          "datasource": {
-            "type": "datasource",
-            "uid": "-- Dashboard --"
-          },
           "panelId": 16,
           "refId": "A",
           "withTransforms": true
@@ -2826,10 +2822,6 @@
       },
       "targets": [
         {
-          "datasource": {
-            "type": "datasource",
-            "uid": "-- Dashboard --"
-          },
           "panelId": 16,
           "refId": "A",
           "withTransforms": true
