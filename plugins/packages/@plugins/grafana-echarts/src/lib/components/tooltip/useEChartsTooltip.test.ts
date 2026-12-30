@@ -207,6 +207,57 @@ describe('useEChartsTooltip', () => {
     });
   });
 
+  // As core Time series `ExemplarMarker`: the tooltip is under the marker, and the pointer can go onto it.
+  describe('the tooltip of a cartesian exemplar', () => {
+    const exemplarModel: TooltipModel = { ...model, exemplar: { sources: [], enterable: true } };
+
+    it('stays open while the pointer is on it, and hides a short delay after the pointer leaves it', () => {
+      const fake = createFakeChart();
+      const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+      act(() => {
+        result.current.sink(exemplarModel);
+        fake.emitZr('globalout');
+        result.current.hold(true);
+        jest.advanceTimersByTime(1000);
+      });
+      expect(result.current.state.visible).toBe(true);
+
+      act(() => {
+        result.current.hold(false);
+      });
+      expect(result.current.state.visible).toBe(true);
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+      expect(result.current.state.visible).toBe(false);
+    });
+
+    it('hides a short delay after the pointer leaves the canvas, with no pointer on it', () => {
+      const fake = createFakeChart();
+      const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+      act(() => {
+        result.current.sink(exemplarModel);
+        fake.emitZr('globalout');
+      });
+      expect(result.current.state.visible).toBe(true);
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+      expect(result.current.state.visible).toBe(false);
+    });
+  });
+
+  it('hides a heatmap exemplar tooltip at once when the pointer leaves the canvas, as core Heatmap', () => {
+    const fake = createFakeChart();
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+    act(() => {
+      result.current.sink({ ...model, exemplar: { sources: [] } });
+      fake.emitZr('globalout');
+    });
+    expect(result.current.state.visible).toBe(false);
+  });
+
   it('hides an item-triggered tooltip a short delay after mouseout', () => {
     const fake = createFakeChart();
     const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));

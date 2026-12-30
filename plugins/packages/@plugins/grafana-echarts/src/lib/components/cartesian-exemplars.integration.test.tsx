@@ -1,6 +1,6 @@
 import { DataTopic, type Field, type FieldConfigSource, FieldMatcherID, FieldType, toDataFrame } from '@grafana/data';
 import { ScaleDistribution, SortOrder, StackingMode, TooltipDisplayMode } from '@grafana/schema';
-import { screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
 import { EXEMPLAR_SERIES_ID } from 'lib/echarts/options/exemplarMarkers';
 import { SERIES_ZLEVEL } from 'test/canvas';
@@ -107,6 +107,27 @@ const diamonds = (chart: EChartsType): Diamond[] => {
 const pixel = (chart: EChartsType, minutes: number, value: number) => {
   const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [START + minutes * MINUTE, value]);
   return { x: expect.closeTo(x, 4), y: expect.closeTo(y, 4) };
+};
+
+interface BoundingRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The bounding rect of the drawn diamond at `dataIndex`, read off the chart rather than guessed. */
+const diamondRect = (chart: EChartsType, dataIndex: number): BoundingRect => {
+  const series = chart.getOption().series as Array<{ id?: string }>;
+  const seriesIndex = series.findIndex(({ id }) => id === EXEMPLAR_SERIES_ID);
+  const model = chart as unknown as {
+    getModel: () => {
+      getSeriesByIndex: (index: number) => {
+        getData: () => { getItemGraphicEl: (i: number) => { getBoundingRect: () => BoundingRect } };
+      };
+    };
+  };
+  return model.getModel().getSeriesByIndex(seriesIndex).getData().getItemGraphicEl(dataIndex).getBoundingRect();
 };
 
 describe('cartesian exemplar markers', () => {
@@ -279,22 +300,88 @@ describe('cartesian exemplar tooltip', () => {
     }
   );
 
-  // 28 px under the marker, the nearest point of the line is the same, so that point must show again. A smaller step
-  // hits the marker: jsdom is a touch screen for ZRender, which then takes the nearest mark in 22 px.
+  // 28 px under the marker, the nearest point of the line is the same. A smaller step hits the marker: jsdom is a
+  // touch screen for ZRender, which then takes the nearest mark in 22 px. The exemplar tooltip stays for a short
+  // delay so the pointer can reach it, then the line tooltip shows again.
   it.each([TooltipDisplayMode.Single, TooltipDisplayMode.Multi])(
-    'gives the tooltip of the line back when the pointer leaves the marker in the %s mode',
+    'gives the tooltip of the line back after the pointer leaves the marker in the %s mode',
     async (mode) => {
       const chart = await renderPanel({ mode });
-      await hoverFirst(chart, 0, 28);
-      expect(tooltipText()).toContain('api');
-      expect(tooltipText()).not.toContain('Exemplar');
       await hoverFirst(chart);
       expect(tooltipText()).toContain('Exemplar');
+      await hoverFirst(chart, 0, 28);
+      // The hide waits HIDE_DELAY_MS. A later move then shows the line again.
+      await waitFor(() => expect(tooltipText()).not.toContain('Exemplar'));
       await hoverFirst(chart, 0, 28);
       expect(tooltipText()).toContain('api');
       expect(tooltipText()).not.toContain('Exemplar');
     }
   );
+
+  it.each([TooltipDisplayMode.Single, TooltipDisplayMode.Multi, TooltipDisplayMode.None])(
+    'puts the tooltip under the marker, and lets the pointer go onto it, in the %s mode',
+    async (mode) => {
+      const size = { width: 100, height: 60 };
+      jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(size.width);
+      jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(size.height);
+      const chart = await renderPanel({ mode });
+      const [{ x, y }] = diamonds(chart);
+      await dispatch(chart, 'mousemove', x, y);
+      const rect = diamondRect(chart, 0);
+      const under = `translateX(${rect.x + (rect.width - size.width) / 2}px) translateY(${rect.y + rect.height}px)`;
+      const first = tooltipEl()?.style.transform;
+      expect(tooltipEl()?.style.pointerEvents).toBe('auto');
+      // The tooltip stays under the marker. A data tooltip would sit 10 px from the cursor.
+      expect(first).not.toBe(`translateX(${x + 10}px) translateY(${y + 10}px)`);
+      expect(first).toBe(under);
+      // A second move on the same marker keeps the tooltip under the marker, not at the cursor.
+      await dispatch(chart, 'mousemove', x + 1, y);
+      expect(tooltipEl()?.style.transform).toBe(first);
+      jest.restoreAllMocks();
+    }
+  );
+
+  it.each([TooltipDisplayMode.Single, TooltipDisplayMode.Multi, TooltipDisplayMode.None])(
+    'keeps the tooltip open while the pointer is on it, so the link can be reached, in the %s mode',
+    async (mode) => {
+      const chart = await renderPanel({ mode });
+      await hoverFirst(chart);
+      expect(tooltipText()).toContain('Exemplar');
+      expect(screen.getByText('Open trace')).toBeInTheDocument();
+      fireEvent.mouseEnter(tooltipEl()!);
+      // The pointer is on the tooltip, so the hide delay must not close it.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      });
+      expect(tooltipText()).toContain('Exemplar');
+      expect(screen.getByText('Open trace')).toBeInTheDocument();
+    }
+  );
+
+  it('gives no row to a field with no value, unless it has a No value text', async () => {
+    const frame = toDataFrame({
+      name: 'exemplar',
+      meta: { dataTopic: DataTopic.Annotations, custom: { resultType: 'exemplar' } },
+      fields: [
+        { name: 'Time', type: FieldType.time, values: [START + 10 * MINUTE] },
+        { name: 'Value', type: FieldType.number, values: [20] },
+        { name: 'job', type: FieldType.string, values: ['api'] },
+        {
+          name: 'traceID',
+          type: FieldType.string,
+          values: ['a1'],
+          config: { links: [{ title: 'Open trace', url: 'https://traces.example' }] },
+        },
+        { name: 'empty', type: FieldType.string, values: [null] },
+        { name: 'kept', type: FieldType.string, values: [null], config: { noValue: 'N/A' } },
+      ],
+    });
+    const chart = await renderPanel({ annotations: [frame] });
+    await hoverFirst(chart);
+    expect(tooltipText()).toContain('Exemplar');
+    expect(tooltipText()).toContain('keptN/A');
+    expect(tooltipText()).not.toContain('empty');
+  });
 
   it.each([TooltipDisplayMode.Single, TooltipDisplayMode.Multi])(
     'pins the exemplar and not the point of the line, and pins the next exemplar on a click, in the %s mode',

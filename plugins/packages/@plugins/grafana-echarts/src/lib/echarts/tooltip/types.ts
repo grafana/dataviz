@@ -110,6 +110,11 @@ export interface TooltipColorScaleContent {
 /** The data links of an exemplar tooltip: the fields of the exemplar frame, at the row of the exemplar. */
 export interface ExemplarTooltipContent {
   sources: TooltipSource[];
+  /**
+   * Set only for a cartesian marker. The tooltip is under the marker, and the pointer can go onto it, as core
+   * Time series `ExemplarMarker`. Core Heatmap leaves this unset, so its tooltip stays at the cursor.
+   */
+  enterable?: boolean;
 }
 
 /**

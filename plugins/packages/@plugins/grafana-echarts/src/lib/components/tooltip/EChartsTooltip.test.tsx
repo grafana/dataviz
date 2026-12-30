@@ -658,6 +658,30 @@ describe('EChartsTooltip', () => {
     });
   });
 
+  it('lets the pointer go onto the tooltip of a cartesian exemplar with no pin, and tells the controller', () => {
+    const hold = jest.fn();
+    const ui = (tooltipState: EChartsTooltipState) => (
+      <EChartsTooltip state={tooltipState} dismiss={jest.fn()} hold={hold} mode={TooltipDisplayMode.Single} />
+    );
+    const { rerender } = render(
+      ui(
+        state({
+          model: model({ rows: [{ label: 'traceID', value: 'a1' }], exemplar: { sources: [], enterable: true } }),
+        })
+      )
+    );
+    const wrapper = () => document.querySelector<HTMLElement>(`[${TOOLTIP_MARKER_ATTR}]`)!;
+    expect(wrapper().style.pointerEvents).toBe('auto');
+    fireEvent.mouseEnter(wrapper());
+    expect(hold).toHaveBeenLastCalledWith(true);
+    fireEvent.mouseLeave(wrapper());
+    expect(hold).toHaveBeenLastCalledWith(false);
+
+    // A heatmap exemplar follows the cursor, so it stays click-through until a pin, as core Heatmap.
+    rerender(ui(state({ model: model({ exemplar: { sources: [] } }) })));
+    expect(wrapper().style.pointerEvents).toBe('none');
+  });
+
   it('lets the pointer go onto the tooltip of an annotation with no pin, and tells the controller', () => {
     const hold = jest.fn();
     const ui = (tooltipState: EChartsTooltipState) => (
@@ -748,6 +772,28 @@ describe('EChartsTooltip', () => {
     rerender(
       <EChartsTooltip
         state={state({ position: { x: 30, y: 40 }, anchor })}
+        dismiss={jest.fn()}
+        mode={TooltipDisplayMode.Single}
+      />
+    );
+    expect(wrapper.style.transform).toBe('translateX(40px) translateY(50px)');
+  });
+
+  it('places the tooltip of a cartesian exemplar under its anchor, and a heatmap exemplar at the cursor', () => {
+    const anchor = { x: 100, y: 200, width: 10, height: 5 };
+    const { rerender } = renderTooltip(
+      state({
+        position: { x: 30, y: 40 },
+        anchor,
+        model: model({ exemplar: { sources: [], enterable: true } }),
+      })
+    );
+    const wrapper = document.querySelector<HTMLElement>(`[${TOOLTIP_MARKER_ATTR}]`)!;
+    expect(wrapper.style.transform).toBe('translateX(105px) translateY(205px)');
+
+    rerender(
+      <EChartsTooltip
+        state={state({ position: { x: 30, y: 40 }, anchor, model: model({ exemplar: { sources: [] } }) })}
         dismiss={jest.fn()}
         mode={TooltipDisplayMode.Single}
       />

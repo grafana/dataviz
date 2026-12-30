@@ -58,7 +58,9 @@ const isDrillDown = (params: ECElementEvent): boolean =>
  * https://ecomfe.github.io/zrender-doc/public/api.html#zrenderelement
  */
 function markerAnchor(params: ECElementEvent, container: HTMLElement | null): TooltipAnchor | null {
-  const element = params.event?.target;
+  const hovered = params.event?.target;
+  // A diamond is a group: the hit box and the drawn polygon. The tooltip sits under the group, as core.
+  const element = isExemplarDiamond(hovered) && hovered?.parent != null ? hovered.parent : hovered;
   if (element == null || container == null) {
     return null;
   }
@@ -268,8 +270,8 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
  *   on `globalout`. Skipped entirely in proximity mode, where `mousemove` owns
  *   show *and* hide.
  * - ZRender `globalout` (cursor leaves the canvas) → hide immediately.
- * - The tooltip of an annotation marker hides after {@link HIDE_DELAY_MS} in each case, and `hold`
- *   keeps it open while the pointer is on it, so the user can use it without a pin, as core.
+ * - The tooltip of an annotation marker, and of a cartesian exemplar, hides after {@link HIDE_DELAY_MS} in each
+ *   case, and `hold` keeps it open while the pointer is on it, so the user can use it without a pin, as core.
  * A pinned tooltip ignores all hover updates until dismissed.
  *
  * Proximity mode: when {@link EChartsTooltipOptions.series} is supplied, hover
@@ -376,14 +378,17 @@ export function useEChartsTooltip(
     }, HIDE_DELAY_MS);
   }, [update]);
 
-  /** True while the tooltip shows an annotation: the pointer can go onto that tooltip (`hold`), as core. */
-  const showsAnnotation = useCallback(
-    () => latestRef.current.visible && latestRef.current.model?.annotation != null,
-    [latestRef]
-  );
+  /**
+   * True while the tooltip shows an annotation, or a cartesian exemplar: the pointer can go onto that tooltip
+   * (`hold`), as core. A heatmap exemplar tooltip stays at the cursor, so this is false for it.
+   */
+  const showsEnterableMarker = useCallback(() => {
+    const current = latestRef.current;
+    return current.visible && (current.model?.annotation != null || current.model?.exemplar?.enterable === true);
+  }, [latestRef]);
 
-  // The pointer is on the tooltip (`held`), or left it. The tooltip of an annotation is under its marker and
-  // stays open while the pointer is on it, as the tooltip of core `AnnotationMarker`. A pinned tooltip stays.
+  // The pointer is on the tooltip (`held`), or left it. The tooltip of an annotation, and of a cartesian exemplar,
+  // is under its marker and stays open while the pointer is on it, as core. A pinned tooltip stays.
   const hold = useCallback<EChartsTooltipController['hold']>(
     (held) => {
       if (held) {
@@ -648,8 +653,17 @@ export function useEChartsTooltip(
       // https://echarts.apache.org/en/api.html#echartsInstance.convertToPixel
       const xToPixel = (x: number) => Number(chart.convertToPixel({ xAxisIndex: 0 }, x));
       const model = value ? resolve(value[0], value[1], xToPixel) : null;
+      // The pointer can be on its way from a cartesian exemplar to its tooltip, also over a line of the plot.
+      if (
+        latestRef.current.visible &&
+        latestRef.current.model?.exemplar?.enterable === true &&
+        !onExemplarRef.current
+      ) {
+        scheduleHide();
+        return;
+      }
       // The pointer can be on its way from a marker to the tooltip of its annotation.
-      if (model == null && showsAnnotation()) {
+      if (model == null && showsEnterableMarker()) {
         scheduleHide();
         return;
       }
@@ -721,9 +735,9 @@ export function useEChartsTooltip(
         if (axisTriggered) {
           return;
         }
-        // The pointer can be on its way from a marker to the tooltip of its annotation, so that
-        // tooltip hides after the delay.
-        if (showsAnnotation()) {
+        // The pointer can be on its way from a marker to the tooltip of its annotation, or of a cartesian
+        // exemplar, so that tooltip hides after the delay.
+        if (showsEnterableMarker()) {
           scheduleHide();
           return;
         }
@@ -732,6 +746,16 @@ export function useEChartsTooltip(
         // the cursor is still inside the plot — there is no gap to bridge.
         cancelHide();
         update({ visible: false });
+        return;
+      }
+
+      // The pointer can be on its way from a cartesian exemplar to its tooltip, also over a line of the plot.
+      if (
+        latestRef.current.visible &&
+        latestRef.current.model?.exemplar?.enterable === true &&
+        !onExemplarRef.current
+      ) {
+        scheduleHide();
         return;
       }
 
@@ -761,9 +785,9 @@ export function useEChartsTooltip(
         return;
       }
       focusPoint(null);
-      // The tooltip of an annotation is over the canvas, so a move onto it also leaves the canvas.
-      // It hides after the delay, and `hold` cancels the hide when the pointer is on the tooltip.
-      if (showsAnnotation()) {
+      // The tooltip of an annotation, and of a cartesian exemplar, is over the canvas, so a move onto it also
+      // leaves the canvas. It hides after the delay, and `hold` cancels the hide when the pointer is on the tooltip.
+      if (showsEnterableMarker()) {
         scheduleHide();
         return;
       }
@@ -793,7 +817,7 @@ export function useEChartsTooltip(
       hoveredRef.current = null;
       liveSourceRef.current = undefined;
       scheduleSettle();
-      if (isAnnotationMarker(params)) {
+      if (isAnnotationMarker(params) || isExemplarDiamond(params?.event?.target)) {
         liveAnchorRef.current = null;
       }
       if (latestRef.current.pinned) {
@@ -803,7 +827,7 @@ export function useEChartsTooltip(
       }
       // A marker tooltip hides after the delay in each mode. A hover of a data point in
       // the same dispatch shows its own tooltip and cancels the hide.
-      if (isAnnotationMarker(params)) {
+      if (isAnnotationMarker(params) || isExemplarDiamond(params?.event?.target)) {
         scheduleHide();
         return;
       }
@@ -845,7 +869,7 @@ export function useEChartsTooltip(
       // A click that drills down (`useTreemapDrillDown`, `useFlameGraphZoom`) does not pin.
       drillDownHoverRef.current = isDrillDown(params);
       scheduleSettle();
-      if (isAnnotationMarker(params)) {
+      if (isAnnotationMarker(params) || isExemplarDiamond(params.event?.target)) {
         liveAnchorRef.current = markerAnchor(params, containerRef.current);
       }
       if (latestRef.current.pinned) {
@@ -853,10 +877,14 @@ export function useEChartsTooltip(
       }
       // A data element does not keep a marker tooltip open, as core `AnnotationMarker`: the tooltip of
       // the element cancels the hide when it shows (`sink`), and a Hidden panel tooltip shows none.
-      if (latestRef.current.model?.annotation == null || isAnnotationMarker(params)) {
+      if (
+        (latestRef.current.model?.annotation == null && latestRef.current.model?.exemplar?.enterable !== true) ||
+        isAnnotationMarker(params) ||
+        isExemplarDiamond(params.event?.target)
+      ) {
         cancelHide();
       }
-      if (isAnnotationMarker(params)) {
+      if (isAnnotationMarker(params) || isExemplarDiamond(params.event?.target)) {
         update({ anchor: liveAnchorRef.current });
       }
       // Native hit-testing families (bars, and anything with proximity off) get
@@ -1065,7 +1093,17 @@ export function useEChartsTooltip(
       }
       cancelHide();
     };
-  }, [chart, containerRef, cancelHide, focusPoint, getHoveredLink, latestRef, scheduleHide, showsAnnotation, update]);
+  }, [
+    chart,
+    containerRef,
+    cancelHide,
+    focusPoint,
+    getHoveredLink,
+    latestRef,
+    scheduleHide,
+    showsEnterableMarker,
+    update,
+  ]);
 
   usePinnedDismiss(state.pinned, dismiss, containerRef);
 

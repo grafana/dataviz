@@ -129,6 +129,8 @@ describe('heatmap exemplar tooltip', () => {
       expect(tooltipText()).not.toContain('Bucket');
       // The link is in the footer also before a click, as core.
       expect(screen.getByText('Open trace')).toBeInTheDocument();
+      // Core Heatmap keeps the tooltip at the cursor, and click-through until a pin.
+      expect(tooltipEl()?.style.pointerEvents).toBe('none');
     }
   );
 

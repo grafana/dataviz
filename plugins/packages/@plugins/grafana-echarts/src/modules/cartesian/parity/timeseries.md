@@ -304,7 +304,9 @@ byValue + bySeries).
   exemplar of each query, on the first y-axis. A marker has the color of the first series of its query with its
   labels, else of the first series of its query. When the legend hides a series of the query, only the exemplars
   with the labels of a drawn series show. A value out of the y range is at the edge of the plot, and the y-axis does not change. A hover on a marker shows
-  the fields of the exemplar and its data links in each tooltip mode, also Hidden, and a click pins the tooltip.
+  the fields of the exemplar and its data links in each tooltip mode, also Hidden. The tooltip is under the marker,
+  and it stays open while the pointer is on it, so the pointer can reach a link. A field with no value has no row,
+  unless it has a No value text. A click pins the tooltip.
   A number x-axis and a category x-axis draw none. Differences from core:
   - The center of the diamond is at the value. In core, the top of the diamond is at the value.
   - Core reads each annotation frame with the fields `Time` and `Value`. This panel reads the frames named `exemplar`.

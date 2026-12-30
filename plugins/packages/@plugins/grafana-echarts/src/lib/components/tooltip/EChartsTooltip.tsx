@@ -294,6 +294,8 @@ const getStyles = (theme: GrafanaTheme2) => ({
  * and the data links of the annotation frame in the footer. The tooltip is under the marker.
  * A hovered exemplar marker shows the fields of the exemplar, and their data links in the footer.
  * https://github.com/grafana/grafana/blob/main/public/app/features/visualization/data-hover/ExemplarTooltip.tsx
+ * The tooltip of a cartesian exemplar is under the marker, and the pointer can go onto it, as core Time series.
+ * A heatmap exemplar tooltip stays at the cursor, as core Heatmap.
  * The footer of a data tooltip has an "Add annotation" button when the caller gives `annotate`.
  * The tooltip of an annotation is interactive with no pin, as core: the pointer can go onto it (`hold`).
  * The header of an annotation that Grafana saved has the "Edit" and "Delete" buttons, as core
@@ -323,8 +325,8 @@ export const EChartsTooltip: React.FC<Props> = ({
 
   const { model, position, anchor, visible, pinned, oneClick } = state;
   const active = visible && model != null && position != null;
-  // The tooltip of an annotation marker is under the marker, as core `AnnotationMarker`.
-  const markerAnchor = model?.annotation != null ? anchor : null;
+  // The tooltip of an annotation marker, and of a cartesian exemplar, is under the marker, as core.
+  const markerAnchor = model?.annotation != null || model?.exemplar?.enterable === true ? anchor : null;
 
   // Positioned imperatively, as core's `TooltipPlugin2` does: writing the
   // transform straight to the node keeps the cursor-follow off React's render
@@ -474,9 +476,9 @@ export const EChartsTooltip: React.FC<Props> = ({
         style={{
           // A data tooltip is interactive only when pinned. While hovering it must stay
           // click-through, or it would swallow the pointer and flicker as the
-          // cursor crosses it (core does the same). The tooltip of an annotation is under
-          // its marker, so the pointer can go onto it, as core `AnnotationMarker`.
-          pointerEvents: pinned || annotation != null ? 'auto' : 'none',
+          // cursor crosses it (core does the same). The tooltip of an annotation, and of a
+          // cartesian exemplar, is under its marker, so the pointer can go onto it.
+          pointerEvents: pinned || annotation != null || model.exemplar?.enterable === true ? 'auto' : 'none',
           maxWidth: maxWidth ?? 'none',
         }}
         // The tooltip of an annotation stays open while the pointer is on it.

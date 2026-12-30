@@ -48,4 +48,40 @@ describe('buildExemplarTooltipModel', () => {
     expect(model.header).toEqual({ label: 'Exemplar', value: '' });
     expect(model.rows[0]).toEqual({ label: 'time', value: '2026-07-04 05:11:34' });
   });
+
+  // Core Time series `ExemplarMarker` skips a field with no value, unless the field has a No value text.
+  it('gives no row to a field with no value, unless it has a No value text, as core Time series', () => {
+    const frame = toDataFrame({
+      name: 'exemplar',
+      fields: [
+        { name: 'Time', type: FieldType.time, values: [time] },
+        { name: 'Value', type: FieldType.number, values: [1] },
+        { name: 'empty', type: FieldType.string, values: [null] },
+        { name: 'kept', type: FieldType.string, values: [null], config: { noValue: 'N/A' } },
+      ],
+    });
+    const model = buildExemplarTooltipModel(frame, 0, theme, 'utc', { hideEmpty: true });
+    expect(model.rows).toEqual([
+      { label: 'exemplar', value: '1' },
+      { label: 'kept', value: 'N/A' },
+    ]);
+    expect(model.exemplar?.sources.map(({ field }) => field.name)).toEqual(['Time', 'Value', 'kept']);
+  });
+
+  // Core Heatmap still shows the empty row. The cartesian panel is the one that matches Time series.
+  it('keeps a field with no value when hideEmpty is not set, as core Heatmap', () => {
+    const frame = toDataFrame({
+      name: 'exemplar',
+      fields: [
+        { name: 'Time', type: FieldType.time, values: [time] },
+        { name: 'Value', type: FieldType.number, values: [1] },
+        { name: 'empty', type: FieldType.string, values: [null] },
+      ],
+    });
+    const model = buildExemplarTooltipModel(frame, 0, theme, 'utc');
+    expect(model.rows).toEqual([
+      { label: 'exemplar', value: '1' },
+      { label: 'empty', value: '' },
+    ]);
+  });
 });
