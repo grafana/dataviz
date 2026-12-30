@@ -29,6 +29,8 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(
 )
   // The standard Color option of Grafana, as core Geomap: the Thresholds mode is the default. A marker color from a
   // field uses it. https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/geomap/module.tsx
+  // No panel padding, as core Geomap: the map fills the panel edge to edge.
+  .setNoPadding()
   .useFieldConfig({ standardOptions: { [FieldConfigProperty.Filterable]: STANDARD_FILTERABLE_OPTION } })
   .setPanelOptions((builder, context) => {
     addGeoLayerOptions(addGeoViewOptions(builder), context.options);
