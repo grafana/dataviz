@@ -152,10 +152,14 @@ export function getGaugeBarSeries(item: GaugeItem, { angles, style, zlevel }: Ga
           color: style.valueTextColor,
         }
       : { show: false },
+    // https://echarts.apache.org/en/option.html#series-gauge.title
     title: text.name
       ? {
           show: true,
           offsetCenter: [0, text.name.offsetY],
+          width: text.name.width,
+          overflow: 'truncate',
+          ellipsis: '…',
           fontSize: text.name.fontSize,
           fontFamily: style.fontFamily,
           color: style.nameTextColor,

@@ -129,6 +129,22 @@ describe('layoutGaugeText', () => {
     expect(long.value!.fontSize).toBeLessThan(short.value!.fontSize);
   });
 
+  it.each(['gauge', 'circle'] as const)('fits the name inside the bar at its height on a %s', (shape) => {
+    const { name } = layoutGaugeText({ geometry, shape, parts: both, ...texts });
+    // The bar starts at radius 90 and the name has a 1px gap to it.
+    expect(Math.hypot(name!.width / 2, name!.offsetY)).toBeCloseTo(89);
+  });
+
+  it('gives the name zero width when there is no space inside the bar', () => {
+    const { name } = layoutGaugeText({
+      geometry: { radius: 1, barWidth: 2 },
+      shape: 'circle',
+      parts: { showValue: false, showName: true },
+      ...texts,
+    });
+    expect(name!.width).toBe(0);
+  });
+
   it('keeps the name readable in a small gauge', () => {
     const layout = layoutGaugeText({ geometry: { radius: 12, barWidth: 2 }, shape: 'gauge', parts: both, ...texts });
     expect(layout.name!.fontSize).toBe(10);

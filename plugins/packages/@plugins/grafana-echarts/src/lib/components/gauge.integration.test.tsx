@@ -28,6 +28,20 @@ describe('gauge renders', () => {
     expect(drawnTexts(seriesEvents).sort()).toEqual(['35', '72', 'cpu', 'memory']);
   });
 
+  it.each(['gauge', 'circle'] as const)(
+    'shortens only long names on a %s and keeps the full accessible name',
+    async (shape) => {
+      const name = 'production-eu-west-3 checkout-service p99 latency';
+      const { seriesEvents } = await renderGauge([gaugeFrame({ [name]: [72], cpu: [35] })], { shape });
+      const texts = drawnTexts(seriesEvents);
+      expect(texts).toContainEqual(expect.stringMatching(/^production.*…$/));
+      expect(texts).not.toContain(name);
+      expect(texts).toContain('cpu');
+      const chart = screen.getByRole('img', { name: `${name}: 72; cpu: 35` });
+      expect(getComputedStyle(chart).letterSpacing).toBe('normal');
+    }
+  );
+
   it.each([
     ['value_and_name', ['72', 'cpu']],
     ['name', ['cpu']],

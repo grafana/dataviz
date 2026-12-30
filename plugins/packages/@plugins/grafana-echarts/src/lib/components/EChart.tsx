@@ -545,7 +545,8 @@ export const EChart: React.FC<Props> = ({
             marginTop: startsAtBottom ? plotRest : plotTop,
             marginBottom: startsAtBottom ? plotTop : plotRest,
             touchAction: touch ? (tooltipState.pinned && touchNav ? 'none' : 'pan-y') : undefined,
-            letterSpacing: viewport && 'normal',
+            // A gauge must draw with the same letter spacing as the canvas that measures its names.
+            letterSpacing: viewport || chartContext.family === 'gauge' ? 'normal' : undefined,
           }}
           role={accessibleText === undefined ? undefined : 'img'}
           aria-label={accessibleText}

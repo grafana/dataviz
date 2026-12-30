@@ -32,8 +32,12 @@ their meaning.
   progress arc hides the thresholds below the value.
 - **Text fit.** The font sizes come from `fitFontSize` ([fitFontSize.ts][src-fit]). It measures with the font family
   of the theme, the family that ECharts draws with. All gauges of a panel get the font sizes of the longest value
-  and the longest name.
-- **Name in small gauges.** The name keeps a font size of 10px or more, as core. It is not hidden.
+  and the longest name. The gauge uses normal letter spacing so the dashboard's letter spacing does not make
+  the drawn names wider than the names that ECharts measures.
+- **Name in small gauges.** The name keeps a font size of at least 10px. On both arcs and circles, the title
+  gets the width inside the bar at the height of the name. ECharts adds an ellipsis when the name does not fit.
+  Only the drawn title is shortened. The series and the accessible name keep the full name.
+  See [canvas: long names in a %s grid][canvas].
 - **Angles.** An arc gauge covers 220 degrees with the opening down: ECharts `startAngle: 200`, `endAngle: -20`.
   These are the core constants `ARC_START = 250` and `ARC_END = 110`, changed to the angle convention of ECharts.
 - **Color default.** The panel sets no default for the Color option (`useFieldConfig({})`), as core Gauge. Grafana
@@ -96,7 +100,9 @@ their meaning.
 ## Known differences from core
 
 - A gauge of a field with no threshold step draws no threshold band.
-- The panel has no tooltip and no legend, as core.
+- The panel has no legend or panel tooltip. Core shows the full name on hover over a shortened name. The canvas
+  has no separate hover target for the name. To read the field names, open **Inspect > Data** in the panel menu.
+  Screen readers get the full display name and value of each gauge from the chart's accessible name.
 - Data links open only with the pointer. In core, a gauge with links takes the keyboard focus and opens its link
   or its menu with Enter or Space. Field actions are not in the menu
   ([#541](https://github.com/grafana/dataViz/issues/541)).

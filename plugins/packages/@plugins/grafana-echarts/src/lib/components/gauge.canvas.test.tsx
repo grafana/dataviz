@@ -112,6 +112,17 @@ describe('gauge canvas renders', () => {
       const { defaultEvents, seriesEvents } = await renderGauge(fourValues(), { shape: 'circle' });
       expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, size);
     });
+
+    it.each(['gauge', 'circle'] as const)('long names in a %s grid', async (shape) => {
+      const frame = gaugeFrame({
+        'production-eu-west-3 checkout-service p99 latency': [72],
+        'staging-us-east-1 inventory-service p95 latency': [35],
+        'development-us-west-2 payments-service p99 latency': [91],
+        cpu: [58],
+      });
+      const { defaultEvents, seriesEvents } = await renderGauge([frame], { shape });
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, size);
+    });
   });
 
   describe('theme', () => {

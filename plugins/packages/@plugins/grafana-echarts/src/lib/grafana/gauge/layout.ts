@@ -104,7 +104,7 @@ export interface GaugeValueTextLine extends GaugeTextLine {
 
 export interface GaugeTextLayout {
   value?: GaugeValueTextLine;
-  name?: GaugeTextLine;
+  name?: GaugeTextLine & { width: number };
 }
 
 const LINE_HEIGHT = 1.21;
@@ -116,6 +116,7 @@ const LARGE_RADIUS_DECAY = 0.86;
 const VALUE_SPACE = 0.7;
 const MIN_VALUE_FONT_SIZE = 1;
 const MIN_NAME_FONT_SIZE = 10;
+const NAME_ARC_GAP = 1;
 /** The font size of the prefix and the suffix, as a part of the value font size. */
 const UNIT_TO_VALUE_FONT_SIZE = 0.7;
 const MIN_UNIT_FONT_SIZE = 6;
@@ -167,9 +168,13 @@ export function layoutGaugeText({ geometry, shape, parts, valueText, nameText, f
     };
   }
   if (parts.showName) {
+    const offsetY = (parts.showValue ? valueY + valueHeight * VALUE_SPACE : 0) - lift;
+    // The name spans the chord at its height, with a pixel of space to the bar on each side.
+    const nameRadius = Math.max(0, radius - barWidth / 2 - NAME_ARC_GAP);
     layout.name = {
       fontSize: nameFontSize,
-      offsetY: (parts.showValue ? valueY + valueHeight * VALUE_SPACE : 0) - lift,
+      offsetY,
+      width: 2 * Math.sqrt(Math.max(0, nameRadius ** 2 - offsetY ** 2)),
     };
   }
   return layout;

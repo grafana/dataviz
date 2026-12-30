@@ -35,7 +35,7 @@ const item = (extra: Partial<GaugeItem> = {}, valueExtra: Partial<GaugeValue> = 
     bandOuterRadius: 200,
     bandWidth: 5,
   },
-  text: { value: { fontSize: 40, unitFontSize: 28, offsetY: -10 }, name: { fontSize: 16, offsetY: 20 } },
+  text: { value: { fontSize: 40, unitFontSize: 28, offsetY: -10 }, name: { fontSize: 16, offsetY: 20, width: 120 } },
   ...extra,
 });
 
@@ -140,7 +140,15 @@ describe('getGaugeBarSeries', () => {
 
   it('shows the name with its own size, position and color', () => {
     const bar = getGaugeBarSeries(item(), context);
-    expect(bar.title).toMatchObject({ show: true, fontSize: 16, offsetCenter: [0, 20], color: '#999' });
+    expect(bar.title).toMatchObject({
+      show: true,
+      fontSize: 16,
+      offsetCenter: [0, 20],
+      color: '#999',
+      width: 120,
+      overflow: 'truncate',
+      ellipsis: '…',
+    });
   });
 
   it('hides a text that the layout does not have', () => {
