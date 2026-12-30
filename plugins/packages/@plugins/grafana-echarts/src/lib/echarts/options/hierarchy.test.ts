@@ -15,7 +15,7 @@ import {
   type VizLegendOptions,
   type VizTooltipOptions,
 } from '@grafana/schema';
-import { type HierarchyData } from 'lib/echarts/converters/hierarchy';
+import { type HierarchyData, type HierarchyNode } from 'lib/echarts/converters/hierarchy';
 import { getPaletteColorByIndex } from 'lib/echarts/style';
 import { type TooltipModel, type TooltipSink } from 'lib/echarts/tooltip/types';
 import type { PanelOptions } from 'types';
@@ -158,6 +158,22 @@ describe('getTreemapSeries top-level colors', () => {
     const total = nodes.find((node) => node.name === 'total');
     expect(total?.children?.[0].name).toBe('render');
     expect(total?.children?.[0].itemStyle).toBeUndefined();
+  });
+});
+
+describe('getTreemapSeries for a deep tree (#1152)', () => {
+  it('draws the first 1,000 levels, with their values', () => {
+    let node: HierarchyNode = { name: 'level 2500', value: 2500 };
+    for (let level = 2499; level > 0; level--) {
+      node = { name: `level ${level}`, value: level, children: [node] };
+    }
+    const items = nodesOf(getTreemapSeries({ roots: [node] }, ctx(noOverrides)));
+    for (const item of items) {
+      items.push(...(item.children ?? []));
+    }
+
+    expect(items).toHaveLength(1000);
+    expect(items[999]).toMatchObject({ name: 'level 1000', value: 1000 });
   });
 });
 

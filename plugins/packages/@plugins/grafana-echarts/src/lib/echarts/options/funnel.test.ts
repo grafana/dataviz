@@ -225,6 +225,16 @@ describe('getFunnelSeries', () => {
     expect(series.data?.[0]).not.toHaveProperty('emphasis');
   });
 
+  it('hides the labels on hover too when no label is selected', () => {
+    // ECharts shows them in the `emphasis` state by default.
+    const emphasisOf = (displayLabels?: PieLabel[]) =>
+      getFunnelSeries(slices(), opts({ displayLabels }), theme, undefined).emphasis;
+
+    expect(emphasisOf([])).toEqual({ label: { show: false } });
+    expect(emphasisOf(['value'])).toBeUndefined();
+    expect(emphasisOf(undefined)).toBeUndefined();
+  });
+
   it('threads the series zlevel and tooltip when provided', () => {
     const tooltip = { formatter: () => document.createElement('div') };
     const series = getFunnelSeries(slices(), opts(), theme, undefined, { zlevel: 3, tooltip });

@@ -1,0 +1,48 @@
+{
+  "extends": "//",
+  "overrides": [
+    {
+      "includes": ["src/**/*.test.ts"],
+      "javascript": {
+        "globals": ["jest"]
+      }
+    }
+  ],
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": {
+          "level": "on",
+          "options": {
+            "groups": [
+              ":NODE:",
+              ":BLANK_LINE:",
+              [":PACKAGE:", "!@grafana/**"],
+              ":BLANK_LINE:",
+              "@grafana/**",
+              ":BLANK_LINE:",
+              ":PATH:"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "linter": {
+    "rules": {
+      "style": {
+        "useImportsFirst": "error",
+        "useImportType": "error",
+        "useExportType": "error",
+        "useBlockStatements": "error"
+      },
+      "correctness": {
+        "useExhaustiveDependencies": "error"
+      }
+    }
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2
+  }
+}

@@ -42,8 +42,8 @@ describe('binned heatmap synced tooltip', () => {
     buildPanelChartOption(ctx, { isGrafanaLegend: true, plotWidth: 400, plotHeight: 300 });
     const syncedTooltip = buildPanelSyncedTooltip(ctx);
 
-    expect(syncedTooltip?.(second)?.rows).toHaveLength(3);
-    expect(syncedTooltip?.(third)?.rows).toHaveLength(3);
+    expect(syncedTooltip?.(second, Number)?.rows).toHaveLength(3);
+    expect(syncedTooltip?.(third, Number)?.rows).toHaveLength(3);
     expect(frameToBinnedHeatmap).toHaveBeenCalledTimes(1);
   });
 });

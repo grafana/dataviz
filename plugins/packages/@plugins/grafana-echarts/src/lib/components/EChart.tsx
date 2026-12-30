@@ -54,6 +54,7 @@ import { useGutterSync } from './hooks/useGutterSync';
 import { useSeriesHover } from './hooks/useSeriesHover';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useRelationsPersistence } from './hooks/useRelationsPersistence';
+import { GeoRouteCrosshair } from './GeoRouteCrosshair';
 import { ResetZoomButton } from './ResetZoomButton';
 import { EChartsTooltip } from './tooltip/EChartsTooltip';
 import { useEChartsTooltip } from './tooltip/useEChartsTooltip';
@@ -151,6 +152,7 @@ export const EChart: React.FC<Props> = ({
         : chartModule.rebuildOnResize === true,
     [chartContext, chartModule]
   );
+  const measureGrid = useMemo(() => chartModule.measureGridWidth?.(chartContext) ?? false, [chartContext, chartModule]);
   const updateAxesOnResize = useMemo(
     () =>
       typeof chartModule.updateAxesOnResize === 'function'
@@ -316,8 +318,7 @@ export const EChart: React.FC<Props> = ({
     plotHeight,
     plotTop,
     rebuildOnResize: rebuildOnResize || viewport !== undefined,
-    // Not for a chart with only a viewport (the flame graph): it does not read the grid width.
-    measureGrid: rebuildOnResize,
+    measureGrid,
     // A preview keeps its size (see `useChartResize` below).
     updateAxesOnResize: updateAxesOnResize && !isPreview,
     viewRoot,
@@ -355,6 +356,11 @@ export const EChart: React.FC<Props> = ({
     width: plotWidth,
     height: plotHeight,
   });
+  // The rows of the geo route layers, for the crosshair of the dashboard hover time. Other families supply none.
+  const routeTracks = useMemo(
+    () => (isPreview ? [] : (chartModule.getRouteTracks?.(chartContext) ?? [])),
+    [chartModule, chartContext, isPreview]
+  );
   // Only a cartesian chart publishes the hovered series. Relations and multivariate only react (`useLegendHighlight`).
   useSeriesHover(!isPreview && chartContext.family === 'cartesian' ? chart : null, panelDOMRef, {
     chartModule,
@@ -555,6 +561,7 @@ export const EChart: React.FC<Props> = ({
           )}
         </>
       )}
+      <GeoRouteCrosshair tracks={routeTracks} chart={chart} />
       {!isPreview && (
         <EChartsTooltip
           state={tooltipState}

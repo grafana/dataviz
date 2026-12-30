@@ -7,7 +7,7 @@ import { isAnnotationGesture } from 'lib/echarts/annotationGestures';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
 import { isExemplarDiamond } from 'lib/echarts/options/exemplarMarkers';
 import { flameGraphFrameId } from 'lib/echarts/options/flameGraph';
-import { plotValueAtPixel } from 'lib/echarts/plotArea';
+import { isInPlotArea, plotValueAtPixel } from 'lib/echarts/plotArea';
 import { isEmptyTooltipModel } from 'lib/echarts/tooltip/model';
 import { findHoveredPoint } from 'lib/echarts/tooltip/proximity';
 import { treemapDrillDownNodeId } from 'lib/echarts/treemapDrillDown';
@@ -337,6 +337,8 @@ export function useEChartsTooltip(
   const liveAnchorRef = useRef<TooltipAnchor | null>(null);
   const liveHitRef = useRef<TooltipTarget | null>(null);
   const liveSourceRef = useRef<TooltipSource | undefined>(undefined);
+  // Whether the pointer is on an exemplar marker. The marker is in the plot, and ECharts gives its tooltip.
+  const onExemplarRef = useRef(false);
   // Whether a click on the hovered mark drills down instead of pinning.
   const drillDownHoverRef = useRef(false);
 
@@ -639,11 +641,18 @@ export function useEChartsTooltip(
     const showPointerTooltip = () => {
       const resolve = pointerTooltipRef.current;
       const offset = liveOffsetRef.current;
-      if (resolve == null || offset == null || latestRef.current.pinned) {
+      if (resolve == null || offset == null || onExemplarRef.current || latestRef.current.pinned) {
         return;
       }
       const value = plotValueAtPixel(chart, offset.x, offset.y);
-      const model = value ? resolve(value[0], value[1]) : null;
+      // https://echarts.apache.org/en/api.html#echartsInstance.convertToPixel
+      const xToPixel = (x: number) => Number(chart.convertToPixel({ xAxisIndex: 0 }, x));
+      const model = value ? resolve(value[0], value[1], xToPixel) : null;
+      // The pointer can be on its way from a marker to the tooltip of its annotation.
+      if (model == null && showsAnnotation()) {
+        scheduleHide();
+        return;
+      }
       cancelHide();
       if (model == null || isEmptyTooltipModel(model)) {
         update({ visible: false });
@@ -667,13 +676,14 @@ export function useEChartsTooltip(
       livePositionRef.current = position;
       liveOffsetRef.current = { x: event.offsetX, y: event.offsetY };
       hoverActiveRef.current = true;
+      onExemplarRef.current = isExemplarDiamond(event.target);
 
       const { series: seriesPoints, hoverProximity: proximity } = proximityRef.current;
       // ZRender offsets are already relative to the canvas, which is the
       // coordinate space the chart's pixel conversions use. An exemplar marker comes before
       // the point of a line near it, as in core, where the marker is an element over the plot.
       const hit =
-        seriesPoints != null && seriesPoints.length > 0 && !isExemplarDiamond(event.target)
+        seriesPoints != null && seriesPoints.length > 0 && !onExemplarRef.current
           ? findHoveredPoint(chart, { x: event.offsetX, y: event.offsetY }, seriesPoints, {
               hoverProximity: proximity,
             })
@@ -690,10 +700,7 @@ export function useEChartsTooltip(
 
       update({ position });
 
-      if (pointerTooltipRef.current != null) {
-        showPointerTooltip();
-        return;
-      }
+      showPointerTooltip();
 
       if (seriesPoints == null || seriesPoints.length === 0) {
         // Not a proximity-capable chart; ECharts' own hit-testing drives `sink`.
@@ -899,8 +906,12 @@ export function useEChartsTooltip(
         update({ position: livePositionRef.current, anchor: liveAnchorRef.current });
       }
 
-      if (pointerTooltipRef.current != null) {
-        focusPoint(target);
+      // ECharts gives the tooltip of an exemplar marker, and of an annotation marker, which is out of the plot.
+      const offset = liveOffsetRef.current;
+      const isInPlot = offset != null && !onExemplarRef.current && isInPlotArea(chart, offset.x, offset.y);
+      if (pointerTooltipRef.current != null && isInPlot) {
+        // The ZRender click gives no target for a bar, and the one-click link needs its series.
+        focusPoint(target ?? hoveredRef.current);
         showPointerTooltip();
       } else if (target?.seriesIndex != null && !chart.isDisposed()) {
         // Re-asserting the highlight makes the marker owned by the (persistent)
@@ -1070,6 +1081,7 @@ export function useEChartsTooltip(
       hoverActiveRef.current = false;
       if (target != null) {
         liveAnchorRef.current = null;
+        onExemplarRef.current = false;
         liveHitRef.current = target;
       }
       pinWithRef.current?.(target ?? liveHitRef.current ?? hoveredRef.current);

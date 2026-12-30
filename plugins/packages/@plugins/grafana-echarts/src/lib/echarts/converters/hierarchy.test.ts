@@ -1,5 +1,11 @@
 import { createTheme, type DataFrame, FieldType, toDataFrame } from '@grafana/data';
-import { frameToHierarchy, getHierarchyValueFields, isFlameGraphFrame } from 'lib/echarts/converters/hierarchy';
+import {
+  countLevels,
+  frameToHierarchy,
+  getHierarchyValueFields,
+  type HierarchyNode,
+  isFlameGraphFrame,
+} from 'lib/echarts/converters/hierarchy';
 
 const theme = createTheme();
 
@@ -41,6 +47,25 @@ describe('isFlameGraphFrame', () => {
     });
     // No `level` field, so this is not a flame graph.
     expect(isFlameGraphFrame(frame)).toBe(false);
+  });
+});
+
+describe('countLevels', () => {
+  const chain = (levels: number) => {
+    let node: HierarchyNode = { name: 'leaf', value: 1 };
+    for (let level = 1; level < levels; level++) {
+      node = { name: 'parent', value: 1, children: [node] };
+    }
+    return node;
+  };
+
+  it('counts the levels of the deepest branch', () => {
+    expect(countLevels([])).toBe(0);
+    expect(countLevels([chain(1), chain(3), chain(2)])).toBe(3);
+  });
+
+  it('counts more levels than the call stack has', () => {
+    expect(countLevels([chain(50_000)])).toBe(50_000);
   });
 });
 

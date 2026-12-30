@@ -969,7 +969,7 @@ describe('useEChartsTooltip', () => {
       const { result } = renderPointer(fake, pointerTooltip);
 
       act(() => moveTo(fake, 10, 20));
-      expect(pointerTooltip).toHaveBeenLastCalledWith(10, 20);
+      expect(pointerTooltip).toHaveBeenLastCalledWith(10, 20, expect.any(Function));
       expect(result.current.state).toMatchObject({
         visible: true,
         model: modelAt(10, 20),

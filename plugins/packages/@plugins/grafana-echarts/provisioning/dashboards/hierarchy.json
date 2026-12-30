@@ -1457,6 +1457,40 @@
       ],
       "title": "Flame graph: Symbol label Name, Text align Right",
       "type": "grafana-echartshierarchy-panel"
+    },
+    {
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 113 },
+      "id": 37,
+      "title": "Deep profiles (#1152)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "description": "The data of the panel Flame graph: 2,500 levels. The treemap has the first 1,000 levels.",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 114 },
+      "id": 38,
+      "options": {
+        "seriesType": "treemap",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "panelId": 36, "refId": "A" }],
+      "title": "Treemap: 2,500 levels",
+      "type": "grafana-echartshierarchy-panel"
+    },
+    {
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "description": "The data of the panel Flame graph: 2,500 levels. A sunburst can have at most 1,000 levels, so the panel shows a message and no chart.",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 114 },
+      "id": 39,
+      "options": {
+        "seriesType": "sunburst",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "panelId": 36, "refId": "A" }],
+      "title": "Sunburst: 2,500 levels",
+      "type": "grafana-echartshierarchy-panel"
     }
   ],
   "refresh": "",
