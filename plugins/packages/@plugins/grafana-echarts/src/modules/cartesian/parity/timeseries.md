@@ -32,7 +32,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | Legend: series visibility filter (names, labels)   | `legend.enableFacetedFilter` (`LegendSeriesFilter`). No pin to sidebar, collapsed groups or Select all | Partial      |
 | Axis: time zone editor                             | `timezone`: the first zone sets the time axis and the tooltip time. See "Notes / gaps"                 | Partial      |
 | Annotations: points and regions                    | `data.annotations` drawn as a dashed `markLine` (points, region edges) and a `markArea` band (regions) | Supported    |
-| Annotations: markers and tooltip                   | A `custom` series draws the markers under the plot; its item tooltip shows the annotation. No actions  | Supported    |
+| Annotations: markers and tooltip                   | A `custom` series draws the markers under the plot, with an item tooltip. See "Notes / gaps"           | Partial      |
 | Annotations: add from the chart                    | Tooltip "Add annotation" button, ctrl/cmd + click (point), ctrl/cmd + drag (region), editor form       | Partial      |
 | Annotations: Hide lines and areas                  | Custom switch on `options.annotations`: `lines.width` and `regions.opacity`                            | Supported    |
 | Annotations: Enable multi-row annotations          | `options.annotations.multiLane`: a row of markers for each annotation frame                            | Supported    |
@@ -293,13 +293,22 @@ byValue + bySeries).
   annotations at one time have a marker. A hover on a
   marker shows the annotation tooltip in each tooltip mode, also Hidden, as core: the time
   (a range for a region), the title and the text as sanitized HTML, the tags, and the data
-  links of the annotation frame. The tooltip is under the marker. A click pins the
-  tooltip. Difference from core: the tooltip has no actions (#590). The markers are a `custom` series after the data series, so they are not in
-  the legend or in the All tooltip rows. The panel sets `setDataSupport({ annotations: true })`,
-  as core does. Without it, a Scenes dashboard removes `data.annotations` (tested on Grafana
-  13.1.0). Tests:
-  [canvas baseline](../../../lib/components/annotation-markers.canvas.test.tsx),
+  links of the annotation frame. In dashboard view, Grafana does not give the links to the
+  panel, so this panel and core show no links
+  ([grafana/grafana#119619](https://github.com/grafana/grafana/issues/119619)). The tooltip is
+  under the marker. A click pins the tooltip. The markers are a `custom` series after the data
+  series, so they are not in the legend or in the All tooltip rows. The panel sets
+  `setDataSupport({ annotations: true })`, as core does. Without it, a Scenes dashboard removes
+  `data.annotations` (tested on Grafana 13.1.0). Differences from core:
+  - The tooltip does not show the state of an alert (for example `ALERTING`), the alert text
+    (the error or the matched values), or the avatar of the author (#135).
+  - The tooltip has no actions (#590).
+  - The markers are on the canvas, so the keyboard does not reach them. In core, a marker is a
+    button, and keyboard focus on it opens the tooltip.
+
+  Tests: [canvas baseline](../../../lib/components/annotation-markers.canvas.test.tsx),
   [integration](../../../lib/components/annotation-markers.integration.test.tsx).
+
 - **Exemplars** draw on the time axis (line, bar and scatter) and on the candlestick axis
   ([candlestick.md](./candlestick.md)), as core `ExemplarsPlugin`: a diamond at the time and the value of each
   exemplar of each query, on the first y-axis. A marker has the color of the first series of its query with its
