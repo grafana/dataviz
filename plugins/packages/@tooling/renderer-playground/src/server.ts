@@ -8,10 +8,14 @@ import { join } from 'node:path';
 import { build } from './build.ts';
 
 const port = Number(process.env.PORT || 4176);
-const path = mkdtempSync(join(tmpdir(), 'renderer-playground-'));
+const pages = process.argv.includes('--pages');
+const prefix = pages ? '/dataviz/playground/' : '/';
+const path = pages ? 'dist/playground' : mkdtempSync(join(tmpdir(), 'renderer-playground-'));
 const assets = new Map<string, [string, Buffer]>();
 try {
-  await build(path, 'development');
+  if (!pages) {
+    await build(path, 'development');
+  }
   for (const [file, type] of Object.entries({
     'index.html': 'text/html',
     'logo.svg': 'image/svg+xml',
@@ -20,10 +24,12 @@ try {
     'standalone.js': 'text/javascript',
     'app.js': 'text/javascript',
   })) {
-    assets.set(file === 'index.html' ? '/' : '/' + file, [type, readFileSync(join(path, file))]);
+    assets.set(file === 'index.html' ? prefix : prefix + file, [type, readFileSync(join(path, file))]);
   }
 } finally {
-  rmSync(path, { recursive: true, force: true });
+  if (!pages) {
+    rmSync(path, { recursive: true, force: true });
+  }
 }
 
 http

@@ -7,6 +7,6 @@ Run commands from `plugins/`. Both builds pack the local renderer and consume it
 
 ## GitHub Pages
 
-Select **GitHub Actions** under **Settings → Pages → Build and deployment**. The Renderer playground workflow builds on relevant pull requests and publishes [the playground](https://grafana.github.io/dataviz/playground/) on relevant pushes to main. Run it manually on main after enabling Pages to publish without a code change.
+Select **GitHub Actions** under **Settings → Pages → Build and deployment**. Renderer CI tests the production build under `/dataviz/playground/`. The Renderer playground workflow publishes [the playground](https://grafana.github.io/dataviz/playground/) on relevant pushes to main. Run it manually on main after enabling Pages to publish without a code change.
 
 The artifact replaces the entire repository Pages site. Include any future sites in the same artifact.

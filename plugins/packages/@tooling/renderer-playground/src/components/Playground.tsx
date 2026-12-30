@@ -33,6 +33,7 @@ export function Playground({ initial }: { initial: View }) {
               </Text>
               <Text color="secondary" variant="bodySmall">
                 v1 · Renderer {version}
+                {process.env.NODE_ENV === 'production' && ' (main)'}
               </Text>
             </Stack>
             <Button

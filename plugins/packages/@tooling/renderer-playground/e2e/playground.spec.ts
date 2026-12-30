@@ -20,7 +20,7 @@ async function ready(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-01-12T14:00:00Z') });
-  await page.goto('/');
+  await page.goto('./');
   await ready(page);
 });
 
@@ -128,7 +128,7 @@ test('Inspect data survives reload, stays out of requests and clears on scenario
 });
 
 test('a damaged share link offers a working route back to the default view', async ({ page }) => {
-  await page.goto('/#data=invalid');
+  await page.goto('./#data=invalid');
   await expect(page.getByRole('alert')).toContainText('Could not open');
   await page.getByRole('link', { name: 'Open the default scenario' }).click();
   await ready(page);
@@ -195,7 +195,7 @@ test('the preview tooltip follows panel.description through edits and reloads', 
 });
 
 test('resize panes, restore sizes on reload and reset with double-click', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await ready(page);
   const editor = page.getByRole('separator', { name: 'Resize editor' });
   const preview = page.getByRole('separator', { name: 'Resize preview' });

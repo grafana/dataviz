@@ -1,8 +1,9 @@
 name: Renderer playground
 
 on:
-  pull_request:
-    paths: &inputs
+  push:
+    branches: [main]
+    paths:
       - '.github/workflows/playground-pages.yml'
       - '.github/actions/setup-workspace/**'
       - 'plugins/packages/@tooling/renderer-playground/**'
@@ -11,16 +12,12 @@ on:
       - 'plugins/packages/@shared/**'
       - 'plugins/pnpm-*.yaml'
       - 'plugins/package.json'
-  push:
-    branches: [main]
-    paths: *inputs
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
   group: playground-pages-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:

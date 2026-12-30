@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 const port = 4177;
-const baseURL = `http://127.0.0.1:${port}`;
+const baseURL = `http://127.0.0.1:${port}/dataviz/playground/`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -16,7 +16,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'node unpack.ts && node --test panel-specs.test.ts && node src/server.ts',
+    command: 'node unpack.ts && node --test panel-specs.test.ts && node src/pages.ts && node src/server.ts --pages',
     env: { PORT: String(port) },
     url: baseURL,
     timeout: 120_000,
