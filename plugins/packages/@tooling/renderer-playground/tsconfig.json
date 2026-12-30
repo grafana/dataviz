@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "paths": {
+      // Before the local npm tarball exists, use the same declarations from the contract.
+      "@grafana/viz-renderer/standalone": [
+        "./.renderer/renderer.d.ts",
+        "./node_modules/@grafana/viz-contract/renderer-api.d.ts"
+      ]
+    }
+  },
+  "include": ["src", "e2e", "*.ts"]
+}

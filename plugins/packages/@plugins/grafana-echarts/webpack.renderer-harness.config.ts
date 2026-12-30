@@ -17,8 +17,8 @@ const config = (): Configuration => ({
   mode: 'production',
   // `table`: the test App of the TableNG sandbox check, with no Renderer.
   entry: {
-    app: path.resolve(process.cwd(), 'scripts/renderer-harness/app.mjs'),
-    table: path.resolve(process.cwd(), 'scripts/renderer-harness/table.mjs'),
+    app: path.resolve(__dirname, 'scripts/renderer-harness/app.mjs'),
+    table: path.resolve(__dirname, 'scripts/renderer-harness/table.mjs'),
   },
   target: 'web',
   plugins: [
@@ -29,13 +29,13 @@ const config = (): Configuration => ({
     }),
     new webpack.NormalModuleReplacementPlugin(/^\.\/fonts\.mjs$/, (resource) => {
       if (resource.context.endsWith('themes/GlobalStyles')) {
-        resource.request = path.resolve(process.cwd(), 'scripts/renderer-harness/fonts.mjs');
+        resource.request = path.resolve(__dirname, 'scripts/renderer-harness/fonts.mjs');
       }
     }),
     // TableNG imports the cell inspector, which imports the Monaco code editor: 3.5 MB in a one-file App, and it does
     // not work in the sandbox. https://github.com/grafana/dataviz/issues/831
     new webpack.NormalModuleReplacementPlugin(/\/Monaco\/CodeEditor\.mjs$/, (resource) => {
-      resource.request = path.resolve(process.cwd(), 'scripts/renderer-harness/codeEditor.mjs');
+      resource.request = path.resolve(__dirname, 'scripts/renderer-harness/codeEditor.mjs');
     }),
     // The build fails if a chunk has a Monaco module. A minified bundle keeps no module path, so a test cannot find one
     // in its text. `modules` of a concatenated module has the modules that webpack merged into it.

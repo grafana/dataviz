@@ -37,9 +37,10 @@ jobs:
         uses: $/.github/actions/discover-plugins
         with:
           changed-only: 'true'
-          # A change to this workflow runs it.
+          # The playground tests exercise the npm package built in this job.
           shared-paths: |
             .github/workflows/renderer.yml
+            plugins/packages/@tooling/renderer-playground/
 
   renderer:
     name: Renderer bundle and sandbox
@@ -62,8 +63,6 @@ jobs:
 
       - name: Set up workspace
         uses: $/.github/actions/setup-workspace
-        with:
-          package: '@plugins/grafana-echarts'
 
       # contractRules.json lists the rules of the installed @grafana/viz-contract version. The package has no
       # contract chapters, so the script reads them from the public grafana/viz-contract tag. The token (contents:
@@ -114,12 +113,19 @@ jobs:
         id: sandbox
         run: pnpm run test:renderer-sandbox
 
+      - name: Playground end-to-end tests
+        id: playground
+        working-directory: plugins/packages/@tooling/renderer-playground
+        run: pnpm exec playwright test
+
       - name: Upload Playwright traces
-        if: ${{ always() && steps.sandbox.outcome == 'failure' }}
+        if: ${{ always() && (steps.sandbox.outcome == 'failure' || steps.playground.outcome == 'failure') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: renderer-sandbox-traces
-          path: plugins/packages/@plugins/grafana-echarts/test-results
+          path: |
+            plugins/packages/@plugins/grafana-echarts/test-results
+            plugins/packages/@tooling/renderer-playground/test-results
           retention-days: 5
 
   # The one check of this workflow that a branch rule can require, as in plugin-ci.yml.
