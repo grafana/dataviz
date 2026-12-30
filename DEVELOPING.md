@@ -184,10 +184,10 @@ Differences worth knowing:
 
 ## Adding a new plugin package
 
-From `plugins/`, start with a clean copy of the tracked template files. Replace `grafana-example-panel` with your plugin ID.
+From the Git root, start with a clean copy of the tracked template files. Replace `grafana-example-panel` with your plugin ID.
 
 ```bash
-git archive HEAD:plugins/packages/@plugins/grafana-workspace-panel --prefix=grafana-example-panel/ | tar -x -C packages/@plugins
+git archive HEAD:plugins/packages/@plugins/grafana-workspace-panel --prefix=grafana-example-panel/ | tar -x -C plugins/packages/@plugins
 ```
 
 1. Replace the template ID in `package.json`, both occurrences in `webpack.config.mjs`, and the
@@ -198,7 +198,7 @@ git archive HEAD:plugins/packages/@plugins/grafana-workspace-panel --prefix=graf
    does not read webpack or TypeScript aliases.
 3. For local Grafana, mirror the template's named dist volume in both Compose files, mount it in the
    build and Grafana containers, and add the ID to `GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS`.
-4. Run `pnpm install`, commit the lockfile changes, run `pnpm check` and
+4. From `plugins/`, run `pnpm install`, commit the lockfile changes, run `pnpm check` and
    `pnpm --filter @plugins/grafana-example-panel run build`. Verify the ID in `dist/plugin.json`
    and load the plugin in the [dev stack](#local-dev-stack-docker-two-terminals).
 5. CI discovers the package automatically. Check [target overrides](#per-package-ci-config-plugin-cijson)
