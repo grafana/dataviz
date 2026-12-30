@@ -152,6 +152,7 @@ export const EChart: React.FC<Props> = ({
         : chartModule.rebuildOnResize === true,
     [chartContext, chartModule]
   );
+  const measureGrid = useMemo(() => chartModule.measureGridWidth?.(chartContext) ?? false, [chartContext, chartModule]);
   const updateAxesOnResize = useMemo(
     () =>
       typeof chartModule.updateAxesOnResize === 'function'
@@ -317,8 +318,7 @@ export const EChart: React.FC<Props> = ({
     plotHeight,
     plotTop,
     rebuildOnResize: rebuildOnResize || viewport !== undefined,
-    // Not for a chart with only a viewport (the flame graph): it does not read the grid width.
-    measureGrid: rebuildOnResize,
+    measureGrid,
     // A preview keeps its size (see `useChartResize` below).
     updateAxesOnResize: updateAxesOnResize && !isPreview,
     viewRoot,
