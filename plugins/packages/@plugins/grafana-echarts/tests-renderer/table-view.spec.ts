@@ -159,7 +159,8 @@ test.describe('the image of the Table view', () => {
       }
     );
     expect(ink).toBeGreaterThan(100);
-    expect(same / ink).toBeGreaterThan(0.9);
+    // The edges of the text can differ between the screen and the image: 0.88 on Linux, 1 on macOS. A chart gives 0.05.
+    expect(same / ink).toBeGreaterThan(0.5);
 
     // The table adapter has no chart report.
     expect((await call(page, 'toReport', 'report')).error).toEqual(expect.any(String));
