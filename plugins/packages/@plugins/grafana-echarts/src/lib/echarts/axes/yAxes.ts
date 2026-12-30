@@ -3,7 +3,7 @@ import { AxisColorMode, AxisPlacement, type GraphFieldConfig, ScaleDistribution,
 import { type TimeAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
 import { type CartesianAxisOption, type YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { AXIS_FONT_SIZE } from 'lib/echarts/options/base';
-import { type AxisRange, type CartesianYAxes } from 'lib/echarts/axes/types';
+import { type AxisLimits, type AxisRange, type CartesianYAxes } from 'lib/echarts/axes/types';
 import { mergeAxisStyle } from 'lib/echarts/options/cartesian';
 import { getValueFormatter } from 'lib/echarts/style';
 import {
@@ -201,6 +201,8 @@ export function buildCartesianYAxes(params: {
    * the range and the ticks of core (see `getCoreYAxisTicks`).
    */
   coreTicks?: { axisLength: number; fieldExtents: Array<[number, number] | undefined> };
+  /** The limits of each axis after a drag zoom (`useXYZoom`). They replace the range of the settings. */
+  zoom?: AxisLimits[];
 }): CartesianYAxes {
   const {
     fields,
@@ -220,6 +222,7 @@ export function buildCartesianYAxes(params: {
     horizontal = false,
     colorOf,
     coreTicks,
+    zoom,
   } = params;
 
   if (fields.length === 0) {
@@ -277,19 +280,28 @@ export function buildCartesianYAxes(params: {
     // representative field, as the formatter/placement above.
     const custom: GraphFieldConfig = getFieldConfigFromField(representative).custom ?? {};
     const threshold = symlog?.[fields.indexOf(representative)];
-    const range = getAxisRange({
-      ...getFieldMinMax(representative),
-      custom,
-      includeZero: groupFields.some((field) => barFields?.has(field)),
-      percent: percent ? (groupFields.every((field) => percentFields?.has(field)) ? 'fixed' : 'soft') : false,
-      symlog: threshold,
-    });
+    const limits = zoom?.[groupIndex];
+    const range = {
+      ...getAxisRange({
+        ...getFieldMinMax(representative),
+        custom,
+        includeZero: groupFields.some((field) => barFields?.has(field)),
+        percent: percent ? (groupFields.every((field) => percentFields?.has(field)) ? 'fixed' : 'soft') : false,
+        symlog: threshold,
+      }),
+      ...limits,
+    };
     const ticks =
-      percent || threshold != null ? undefined : getGroupCoreTicks(groupFields, fields, range, custom, coreTicks);
+      percent || threshold != null
+        ? undefined
+        : getGroupCoreTicks(groupFields, fields, range, custom, coreTicks, limits);
     // A symlog axis has its ticks at the symlog positions of the tick values. ECharts draws the ticks in the range.
+    // A zoomed range can be between two powers, so its ends are ticks too.
     const tickValues =
       threshold != null
-        ? getSymlogTicks(threshold, custom.scaleDistribution?.log ?? 2).map((value) => toSymlog(value, threshold))
+        ? getSymlogTicks(threshold, custom.scaleDistribution?.log ?? 2)
+            .map((value) => toSymlog(value, threshold))
+            .concat(limits ? [limits.min, limits.max] : [])
         : ticks?.ticks;
     const color = custom.axisColorMode === AxisColorMode.Series ? colorOf?.(representative) : undefined;
     const name = !hidden && custom.axisLabel ? custom.axisLabel : undefined;
@@ -337,6 +349,10 @@ export function buildCartesianYAxes(params: {
             axisLabel: {
               ...(color ? { color } : {}),
               ...(tickValues ? { customValues: tickValues } : {}),
+              // ECharts adds a label at a limit that is not a tick. A zoomed axis shows the labels of its ticks only.
+              // A log axis keeps the labels of its limits, because a range between two powers has no tick.
+              // https://echarts.apache.org/en/option.html#yAxis.axisLabel.showMinLabel
+              ...(limits && !tickValues && range.type !== 'log' ? { showMinLabel: false, showMaxLabel: false } : {}),
               // The powers of a symlog axis are near each other at a large range.
               // https://echarts.apache.org/en/option.html#yAxis.axisLabel.hideOverlap
               ...(threshold != null ? { hideOverlap: true } : {}),
@@ -381,7 +397,8 @@ function getGroupCoreTicks(
   fields: Field[],
   range: AxisRange,
   custom: GraphFieldConfig,
-  coreTicks: { axisLength: number; fieldExtents: Array<[number, number] | undefined> } | undefined
+  coreTicks: { axisLength: number; fieldExtents: Array<[number, number] | undefined> } | undefined,
+  limits: AxisLimits | undefined
 ) {
   if (!coreTicks || coreTicks.axisLength <= 0 || range.type || range.scale != null || custom.axisCenteredZero) {
     return undefined;
@@ -393,13 +410,13 @@ function getGroupCoreTicks(
   if (extents.length === 0) {
     return undefined;
   }
-  const { min, max, decimals } = getFieldConfigFromField(groupFields[0]);
+  const { min, max, decimals } = { ...getFieldConfigFromField(groupFields[0]), ...limits };
   return getCoreYAxisTicks(
     {
       dataMin: Math.min(...extents.map(([low]) => low)),
       dataMax: Math.max(...extents.map(([, high]) => high)),
-      softMin: custom.axisSoftMin ?? undefined,
-      softMax: custom.axisSoftMax ?? undefined,
+      softMin: limits ? undefined : (custom.axisSoftMin ?? undefined),
+      softMax: limits ? undefined : (custom.axisSoftMax ?? undefined),
       hardMin: min ?? undefined,
       hardMax: max ?? undefined,
       decimals: decimals ?? undefined,

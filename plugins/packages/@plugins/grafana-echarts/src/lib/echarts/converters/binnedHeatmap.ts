@@ -114,10 +114,20 @@ export interface BinnedHeatmapData {
   /** `config.interval` of the X field of the first contributing frame, in milliseconds. */
   xInterval?: number | null;
   /**
-   * The tooltip header shows the end of the cell on X, as core does for a heatmap-cells frame. Unset shows the
-   * start: the time of a heatmap-rows row, which core also shows. From the first contributing frame.
+   * The tooltip header shows the end of the cell on X, as core does for a heatmap-cells frame. For heatmap-rows with
+   * a time X field, the end is the time of the sample. Unset shows the start. From the first contributing frame.
    */
   xHeaderAtEnd?: boolean;
+  /**
+   * The bound of two columns is in the earlier one, because the time of a heatmap-rows sample is the end of its cell.
+   * Unset puts it in the later one. From the first contributing frame.
+   */
+  xEndInclusive?: boolean;
+  /**
+   * The time of the sample is the end of its cell: a heatmap-rows frame with a time X field, or a heatmap-cells frame
+   * with `xMax` and no `xMin`. Unset puts the time at the start. From the first contributing frame.
+   */
+  xTimeAtEnd?: boolean;
   /** The labels of the ordinal rows. Unset when the Y axis is numeric. From the first contributing frame. */
   rowLabels?: HeatmapRowLabels;
   columns?: HeatmapColumnReaders;
@@ -168,10 +178,12 @@ export interface BinnedHeatmapOptions {
 
 /** Cells plus the bucket metadata derived from a single heatmap frame. */
 interface FrameHeatmap {
-  /** See `BinnedHeatmapData.valueName`, `xInterval`, `xHeaderAtEnd` and `rowLabels`. */
+  /** See `BinnedHeatmapData.valueName`, `xInterval`, `xHeaderAtEnd`, `xEndInclusive`, `xTimeAtEnd` and `rowLabels`. */
   valueName?: string;
   xInterval?: number | null;
   xHeaderAtEnd?: boolean;
+  xEndInclusive?: boolean;
+  xTimeAtEnd?: boolean;
   rowLabels?: HeatmapRowLabels;
   cells: BinnedHeatmapCell[];
   buckets: BinnedHeatmapBucket[];
@@ -251,8 +263,9 @@ function rowLabelPlacement(
  * labels exist (e.g. a plain wide time series reused as heatmap-rows), rows fall
  * back to unit-height buckets indexed by field order.
  *
- * X cells span `[x, x + step)` where `step` is the smallest gap between X values
- * (the last column reuses the prior step).
+ * On a time X field, a cell spans from `x - step` to `x`, where `step` is the smallest gap between X values. Core does
+ * the same (`rowsToCellsHeatmap` names the field `xMax`), because a Prometheus sample at `x` is the rate of the window
+ * that ends at `x`. On a number X field, a cell spans from `x` to `x + step`.
  */
 function rowsToCells(
   frame: FieldTypedDataFrame<number, EChartsFieldConfig>,
@@ -276,6 +289,7 @@ function rowsToCells(
 
   const xs = xField.values;
   const xStep = minPositiveStep(xs);
+  const xAtEnd = xField.type === FieldType.time;
 
   // Order rows by their numeric `le` upper bound when present so stacked bucket
   // bounds are contiguous; otherwise keep field order.
@@ -369,7 +383,8 @@ function rowsToCells(
       if (keep && !keep(value)) {
         continue;
       }
-      cells.push({ xStart: xs[i], xEnd: xs[i] + xStep, yStart, yEnd, value, field, rowIndex: i });
+      const xStart = xAtEnd ? xs[i] - xStep : xs[i];
+      cells.push({ xStart, xEnd: xStart + xStep, yStart, yEnd, value, field, rowIndex: i });
     }
   }
 
@@ -391,6 +406,9 @@ function rowsToCells(
     // The default names are the names of core (`rowsToCellsHeatmap`).
     valueName: valueName || (rowsScale.type === 'auto' ? 'Value' : 'count'),
     xInterval: xField.config.interval,
+    xHeaderAtEnd: xAtEnd,
+    xEndInclusive: xAtEnd,
+    xTimeAtEnd: xAtEnd,
     columns: getRowsColumnReaders(rows.map(({ field }) => field)),
   };
 }
@@ -638,6 +656,7 @@ function cellsToCells(
     valueName: getFieldDisplayName(valueField, frame),
     xInterval: (xMax ?? xMin ?? xCenter)?.config.interval,
     xHeaderAtEnd: true,
+    xTimeAtEnd: xMax != null && xMin == null,
     ...(columnXs &&
       columnYs && {
         columns: new Map([[valueField, getDenseColumnReader(columnXs, columnYs, valueField.values)]]),
@@ -733,6 +752,8 @@ export function frameToBinnedHeatmap(
   let valueName: string | undefined;
   let xInterval: number | null | undefined;
   let xHeaderAtEnd: boolean | undefined;
+  let xEndInclusive: boolean | undefined;
+  let xTimeAtEnd: boolean | undefined;
   let rowLabels: HeatmapRowLabels | undefined;
   const keep = cellFilterPredicate(filter);
   const sparseLog = sparseLogScale(frames, rowsScale);
@@ -820,7 +841,7 @@ export function frameToBinnedHeatmap(
     }
     // The first contributing frame sets the value field, the value name, the interval and the row labels.
     if (!valueField) {
-      ({ valueName, xInterval, xHeaderAtEnd, rowLabels } = frameHeatmap);
+      ({ valueName, xInterval, xHeaderAtEnd, xEndInclusive, xTimeAtEnd, rowLabels } = frameHeatmap);
     }
     valueField ??= frameHeatmap.valueField;
     frameHeatmap.columns?.forEach((reader, field) => columns.set(field, reader));
@@ -893,6 +914,8 @@ export function frameToBinnedHeatmap(
     valueName: valueName ?? 'Value',
     xInterval,
     xHeaderAtEnd,
+    xEndInclusive,
+    xTimeAtEnd,
     rowLabels,
     columns,
   };

@@ -4,9 +4,22 @@ import { huePixels } from './canvasPixels';
 const DASHBOARD = 'data-outside-time-range.json';
 
 const PANELS = [
-  { name: 'line', id: '2', to: '2024-01-01T04:00:00.000Z', minDataPixels: 1000 },
-  { name: 'candlestick with a second query', id: '4', to: '2024-01-01T04:00:00.000Z', minDataPixels: 1000 },
-  { name: 'heatmap', id: '6', to: '2024-01-01T04:30:00.000Z', minDataPixels: 5000 },
+  { name: 'line', id: '2', from: '2024-01-01T00:00:00.000Z', to: '2024-01-01T04:00:00.000Z', minDataPixels: 1000 },
+  {
+    name: 'candlestick with a second query',
+    id: '4',
+    from: '2024-01-01T00:00:00.000Z',
+    to: '2024-01-01T04:00:00.000Z',
+    minDataPixels: 1000,
+  },
+  // Each cell ends at its sample, so the first cell starts one step before the first sample.
+  {
+    name: 'heatmap',
+    id: '6',
+    from: '2023-12-31T23:30:00.000Z',
+    to: '2024-01-01T04:00:00.000Z',
+    minDataPixels: 5000,
+  },
 ];
 
 const urlRange = (url: string) => {
@@ -14,7 +27,7 @@ const urlRange = (url: string) => {
   return { from: params.get('from'), to: params.get('to') };
 };
 
-for (const { name, id, to, minDataPixels } of PANELS) {
+for (const { name, id, from, to, minDataPixels } of PANELS) {
   test(`${name}: the button of the message sets the time range to the data`, async ({
     gotoPanelEditPage,
     readProvisionedDashboard,
@@ -30,7 +43,7 @@ for (const { name, id, to, minDataPixels } of PANELS) {
     await panel.getByRole('button', { name: 'Zoom to data' }).click();
 
     await expect(message).toBeHidden();
-    await expect.poll(() => urlRange(page.url())).toEqual({ from: '2024-01-01T00:00:00.000Z', to });
+    await expect.poll(() => urlRange(page.url())).toEqual({ from, to });
     await expect.poll(() => huePixels(panel)).toBeGreaterThan(minDataPixels);
   });
 }

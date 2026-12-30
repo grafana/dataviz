@@ -70,7 +70,7 @@ export interface BrushSelection {
   toYRange(range: [number, number]): SelectedRange;
 }
 
-function isFiniteNumberPair(value: unknown): value is [number, number] {
+export function isFiniteNumberPair(value: unknown): value is [number, number] {
   return (
     Array.isArray(value) &&
     value.length === 2 &&

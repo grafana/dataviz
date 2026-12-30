@@ -1,5 +1,6 @@
 import { type ECElementEvent } from 'echarts/core';
 import { type EChartsType } from 'lib/echarts/echarts';
+import { type TreemapViewRoot } from 'lib/echarts/extensions/treemapViewRoot';
 
 // The ECharts side of the treemap drill down: a click on a parent node zooms to it, and a click
 // on a leaf pins the tooltip. The zoom is view-only (contract 4.5 item 6). Grafana-free, so the
@@ -71,10 +72,10 @@ function treeHasNode(nodes: unknown, id: string): boolean {
 }
 
 /**
- * Show or hide the breadcrumb of each treemap series in a new option. The top level has no
- * breadcrumb; it shows only after a drill down to `rootId`, while the series data has that node.
+ * Start each treemap series of a new option at the node with `rootId`, and show the breadcrumb. The top level has no
+ * breadcrumb. When the series data does not have the node, the chart shows the top level.
  */
-export function applyTreemapBreadcrumb(option: object, rootId?: string): void {
+export function applyTreemapRoot(option: object, rootId?: string): void {
   const raw = 'series' in option ? option.series : undefined;
   const series: unknown[] = raw == null ? [] : Array.isArray(raw) ? raw : [raw];
   for (const s of series) {
@@ -83,22 +84,8 @@ export function applyTreemapBreadcrumb(option: object, rootId?: string): void {
         'breadcrumb' in s && s.breadcrumb != null && typeof s.breadcrumb === 'object' ? s.breadcrumb : {};
       const data = 'data' in s ? s.data : undefined;
       const show = rootId != null && treeHasNode(data, rootId);
-      Object.assign(s, { breadcrumb: { ...breadcrumb, show } });
+      const viewRoot: TreemapViewRoot = { viewRootId: show ? rootId : undefined };
+      Object.assign(s, { breadcrumb: { ...breadcrumb, show }, ...viewRoot });
     }
   }
-}
-
-/**
- * Set the view root again on each treemap series after a `notMerge` `setOption`, which resets
- * it. ECharts ignores an id that the new data does not have.
- * https://echarts.apache.org/en/api.html#action.treemap.treemapRootToNode
- */
-export function restoreTreemapRoot(chart: EChartsType, option: object, targetNodeId: string): void {
-  const raw = 'series' in option ? option.series : undefined;
-  const series: unknown[] = raw == null ? [] : Array.isArray(raw) ? raw : [raw];
-  series.forEach((s, seriesIndex) => {
-    if (s != null && typeof s === 'object' && 'type' in s && s.type === 'treemap') {
-      zoomTreemapToNode(chart, seriesIndex, targetNodeId);
-    }
-  });
 }

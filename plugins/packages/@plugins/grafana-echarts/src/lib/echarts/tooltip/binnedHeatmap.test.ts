@@ -252,6 +252,40 @@ describe('buildBinnedHeatmapSyncedTooltip', () => {
     expect(rowsAt(10)).toEqual([['Bucket 1-2', '4', 'color-4', false]]);
   });
 
+  it('takes the column that ends at the time with xEndInclusive', () => {
+    const atEnd = { ...data, xEndInclusive: true };
+    expect(rowsAt(10, atEnd)).toEqual(rowsAt(4));
+    expect(rowsAt(20, atEnd)).toEqual(rowsAt(14));
+    expect(rowsAt(0, atEnd)).toBeUndefined();
+    expect(rowsAt(21, atEnd)).toBeUndefined();
+  });
+
+  it.each([true, false])(
+    'lists the buckets of queries with different steps at one sample, xEndInclusive: %s',
+    (xEndInclusive) => {
+      // The first query has samples at 10, 20 and 30, and the second query at 20. The cells of the second query are two times as wide.
+      const wide = (xEnd: number, value: number) => ({ ...cell(xEnd - 20, 1, value), xEnd });
+      const twoSteps = baseData({
+        xIsTime: false,
+        xTimeAtEnd: true,
+        xEndInclusive,
+        cells: [cell(0, 0, 3), cell(10, 0, 4), cell(20, 0, 6), wide(20, 5)],
+      });
+      const both = [
+        ['Bucket 0-1', '4'],
+        ['Bucket 1-2', '5'],
+      ];
+      expect(rowsAt(15, twoSteps)?.map((row) => row.slice(0, 2))).toEqual(both);
+      expect(rowsAt(5, twoSteps)).toEqual([['Bucket 0-1', '3', 'color-3', false]]);
+      expect(rowsAt(22, twoSteps)).toEqual([['Bucket 0-1', '6', 'color-6', false]]);
+      expect(rowsAt(xEndInclusive ? 10 : 20, twoSteps)?.[0][1]).toBe(xEndInclusive ? '3' : '6');
+
+      const hover = { value: [10, 0, 20, 1, 4], dataIndex: 1 } as unknown as TopLevelFormatterParams;
+      const { rows } = buildBinnedHeatmapTooltipModel(twoSteps, { ...ctx, allBuckets: true })(hover);
+      expect(rows.map(({ label, value }) => [label, value])).toEqual(both);
+    }
+  );
+
   it('shows the start of the column in the header, and the end for a heatmap-cells frame', () => {
     expect(buildBinnedHeatmapSyncedTooltip(data, ctx)(4, Number)?.header.value).toBe('0');
     expect(buildBinnedHeatmapSyncedTooltip({ ...data, xHeaderAtEnd: true }, ctx)(4, Number)?.header.value).toBe('10');

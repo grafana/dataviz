@@ -1,4 +1,5 @@
-import { FieldType, toDataFrame } from '@grafana/data';
+import { type FieldConfig, FieldType, toDataFrame } from '@grafana/data';
+import { AxisPlacement, ScaleDistribution } from '@grafana/schema';
 import { render } from '@testing-library/react';
 import { normalizeCanvasEvents, SERIES_ZLEVEL } from 'test/canvas';
 import { getCanvasEvents, getComponent, height, width } from 'test/panel';
@@ -44,6 +45,35 @@ describe('scatter on a number x axis', () => {
     const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
 
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
+
+  // The X axis has the settings of the X field, as core XY chart (#1068). The snapshot has the axes and the points.
+  it.each<[string, FieldConfig]>([
+    ['a label', { custom: { axisLabel: 'Request duration' } }],
+    ['Placement Hidden', { custom: { axisPlacement: AxisPlacement.Hidden } }],
+    ['a log scale', { custom: { scaleDistribution: { type: ScaleDistribution.Log, log: 10 } } }],
+    [
+      'a symlog scale',
+      { custom: { scaleDistribution: { type: ScaleDistribution.Symlog, log: 10, linearThreshold: 1 } } },
+    ],
+    ['Soft min and Soft max', { custom: { axisSoftMin: -20, axisSoftMax: 60 } }],
+    ['Centered zero', { custom: { axisCenteredZero: true } }],
+    ['Min, Max and Decimals', { min: 5, max: 30, decimals: 2 }],
+    ['no grid lines', { custom: { axisGridShow: false } }],
+    ['a border', { custom: { axisBorderShow: true } }],
+  ])('draws the x axis with %s', async (_name, config) => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'duration', type: FieldType.number, values: [1, 2, 10, 20], config },
+        { name: 'size', type: FieldType.number, values: [5, 8, 30, 20] },
+      ],
+    });
+    const { container } = render(
+      getComponent([frame], 'scatter', { zLevel: { series: SERIES_ZLEVEL }, animation: { enabled: false } })
+    );
+    const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+    expect(normalizeCanvasEvents([...defaultEvents, ...seriesEvents])).toMatchCanvasSnapshot([], { width, height });
   });
 
   // Core XY chart "Series mapping" (#525). Auto draws the same frame on a time axis.

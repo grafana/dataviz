@@ -1,4 +1,4 @@
-import { type DataFrame, FieldType, LoadingState, toDataFrame } from '@grafana/data';
+import { type DataFrame, FieldType, LoadingState, type ReduceDataOptions, toDataFrame } from '@grafana/data';
 import { StackingMode } from '@grafana/schema';
 import { act, screen } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
@@ -129,6 +129,38 @@ describe('pinned tooltip data links', () => {
     ]);
 
     expect(screen.getByText(LINK_TITLE)).toBeInTheDocument();
+  });
+
+  // Core gives a link the value of a calculated slice, and the row of an "All values" slice.
+  it.each<[string, SeriesType, ReduceDataOptions, string]>([
+    ['a calculated pie slice', 'pie', { calcs: ['sum'], values: false }, 'value 104'],
+    ['a calculated funnel slice', 'funnel', { calcs: ['sum'], values: false }, 'value 104'],
+    ['a pie slice of a row', 'pie', { calcs: [], values: true, limit: 1 }, 'row 0'],
+    ['a funnel slice of a row', 'funnel', { calcs: [], values: true, limit: 1 }, 'row 0'],
+  ])('resolves the links of %s as core', async (_name, seriesType, reduceOptions, title) => {
+    const series = applyTestFieldConfig([
+      toDataFrame({ fields: [{ name: 'cpu', type: FieldType.number, values: [12, 30, 22, 40] }] }),
+    ]);
+    const [cpu] = series[0].fields;
+    cpu.config = { ...cpu.config, links: [{ title: LINK_TITLE, url: '' }] };
+    cpu.getLinks = ({ calculatedValue, valueRowIndex }) => [
+      {
+        title: valueRowIndex === undefined ? `value ${calculatedValue?.numeric}` : `row ${valueRowIndex}`,
+        href: '',
+        target: '_self',
+        origin: cpu,
+      },
+    ];
+    const chart = await renderTooltipPanel({
+      frames: [],
+      seriesType,
+      family: 'part-to-whole',
+      options: { reduceOptions, animation: { enabled: false } },
+      panelProps: { data: { state: LoadingState.Done, series, timeRange: defaultTimeRange } },
+    });
+    await hoverAndPin(chart, [[200, 100]]);
+
+    expect(screen.getByRole('menuitem')).toHaveTextContent(title);
   });
 
   // Each number field is one axis, each row one polygon. The link is on one axis

@@ -1,6 +1,6 @@
 // scripts/release-matrix.sh: release-please outputs to the release build matrix.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test, type TestContext } from 'node:test';
 import { DISCOVER, REPO, SCRIPTS, bash, errors, outputFile, readOutputs, tempDir, writeJson, writeText } from './helpers.ts';
@@ -304,7 +304,20 @@ describe('one release-please config for each plugin', () => {
 	test('the configs of this repo have the same changelog sections and their own labels', () => {
 		const workflow = readFileSync(join(REPO, '.github/workflows/release-please.yml'), 'utf8');
 		const files = [...new Set(workflow.match(/release-please-config[\w.-]*\.json/g))];
-		assert.equal(files.length, 5, files.join(' '));
+		const matrix = bash(join(SCRIPTS, 'npm-release.sh'), ['matrix']);
+		assert.equal(matrix.status, 0, matrix.stderr);
+		const packages = JSON.parse(readFileSync(join(SCRIPTS, 'npm-packages.json'), 'utf8'));
+		for (const name of JSON.parse(matrix.stdout)) {
+			const file = `release-please-config.${name}.json`;
+			const config = JSON.parse(readFileSync(join(REPO, file), 'utf8'));
+			const manifest = JSON.parse(readFileSync(join(REPO, `.release-please-manifest.${name}.json`), 'utf8'));
+			const path = `plugins/packages/@grafana/${name}`;
+			assert.equal(config.packages[path]['package-name'], `@grafana/${name}`);
+			assert.equal(config.packages[path].component, packages[`@grafana/${name}`].component);
+			assert.ok(Object.hasOwn(manifest, path));
+			files.push(file);
+		}
+		assert.deepEqual(files.sort(), globSync('release-please-config*.json', { cwd: REPO }).sort());
 		const configs = files.map((file) => JSON.parse(readFileSync(join(REPO, file), 'utf8')));
 		type Section = { section: string; type: string; scope?: string };
 		const unscoped = (config: Record<string, Section[]>) =>

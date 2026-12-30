@@ -2,20 +2,23 @@
 # Run "prepare" at the repo root, then "pack" in plugins/ after workspace setup.
 set -euo pipefail
 
-# Only enable a package once its build and trusted publisher are ready.
-case "$PACKAGE" in
-  @grafana/viz-ui)
-    component=grafana-viz-ui
+packages="$(dirname "$0")/npm-packages.json"
+if [[ $1 == matrix ]]; then
+  jq -ce '[to_entries[] | select(.value.release == "standalone") | .key | ltrimstr("@grafana/")]' "$packages"
+  exit
+fi
+
+if ! release=$(jq -er --arg name "$PACKAGE" '.[$name].release' "$packages"); then
+  echo "::error::Unsupported npm package"
+  exit 1
+fi
+component=$(jq -er --arg name "$PACKAGE" '.[$name].component' "$packages")
+case "$release" in
+  standalone)
     workspace=$PACKAGE
-    directory=packages/@grafana/viz-ui
+    directory=packages/$PACKAGE
     ;;
-  @grafana/table)
-    component=grafana-table
-    workspace=$PACKAGE
-    directory=packages/@grafana/table
-    ;;
-  @grafana/viz-renderer)
-    component=grafana-echarts-renderer
+  renderer)
     workspace=@plugins/grafana-echarts
     directory=packages/@plugins/grafana-echarts/dist-renderer-npm
     version_file=plugins/packages/@plugins/grafana-echarts/src/renderer/version.txt
@@ -45,7 +48,7 @@ case "$1" in
       exit 1
     fi
 
-    if [[ $PACKAGE == @grafana/viz-renderer ]]; then
+    if [[ $release == renderer ]]; then
       source_version=$(cat "$version_file")
     else
       source_version=$(jq -er --arg name "$PACKAGE" 'select(.name == $name) | .version' "$manifest")
@@ -61,7 +64,7 @@ case "$1" in
     # build. Plugins read src/ directly and do not need the dist/ files.
     pnpm --filter "$workspace" run test:ci
     pnpm --filter "$workspace" run type-check
-    if [[ $PACKAGE == @grafana/viz-renderer ]]; then
+    if [[ $release == renderer ]]; then
       pnpm --filter "$workspace" run build:renderer-npm
     else
       pnpm --filter "$workspace" run build:npm
@@ -82,7 +85,7 @@ case "$1" in
       (.repository.url | sub("^git\\+"; "") == "https://github.com/grafana/dataviz.git")
     '
     files=$(tar -tzf "$archive" | grep -v '/$')
-    if [[ $PACKAGE == @grafana/viz-renderer ]]; then
+    if [[ $release == renderer ]]; then
       # The build stages a complete package, including chunks with generated names.
       staged=$(cd "$directory" && find . -type f | sed 's|^\./|package/|' | sort)
       diff -u <(printf '%s\n' "$staged") <(sort <<<"$files")

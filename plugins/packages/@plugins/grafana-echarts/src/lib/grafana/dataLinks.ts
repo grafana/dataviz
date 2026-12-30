@@ -2,10 +2,10 @@
 // gives the parts that the `DataLinksContextMenu` of core gives to a DOM cell. This file has no ECharts code.
 // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/DataLinks/DataLinksContextMenu.tsx
 // https://grafana.com/docs/grafana/latest/panels-visualizations/configure-data-links/
-import { type FieldDisplay, type LinkModel } from '@grafana/data';
+import { type Field, type FieldDisplay, type LinkModel } from '@grafana/data';
 
 /** The data links of one value, made when the caller asks for them. */
-export type DataLinkSupplier = () => LinkModel[];
+export type DataLinkSupplier = () => Array<LinkModel<Field>>;
 
 /**
  * The data links of a value. The result is empty when the field has no links, and when it has no link supplier,

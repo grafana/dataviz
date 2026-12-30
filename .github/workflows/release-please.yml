@@ -30,89 +30,47 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Table ships through npm Trusted Publishing, outside the plugin and Renderer matrix.
-  table:
-    name: Table release PR and tag
+  npm-packages:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # Vault login for the release-please App
     outputs:
-      tag: ${{ fromJSON(steps.table.outputs.release-outputs)['plugins/packages/@grafana/table--tag_name'] }}
+      packages: ${{ steps.discover.outputs.packages }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: $/.github/actions/release-please
-        id: table
-        with:
-          config-file: release-please-config.table.json
-          manifest-file: .release-please-manifest.table.json
+      - id: discover
+        run: |
+          packages=$(bash .github/scripts/npm-release.sh matrix)
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
 
-  publish-table:
-    name: Start npm publication
-    needs: table
-    if: needs.table.outputs.tag != ''
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write # Dispatch the workflow trusted by npm.
-    steps:
-      - name: Publish the tagged Table version from main
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.table.outputs.tag }}
-        run: gh workflow run npm-publish.yml --ref main -f package=@grafana/table -f "tag=$TAG"
-
-  viz-ui:
-    name: Viz UI release PR and tag
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+  npm:
+    needs: npm-packages
+    if: needs.npm-packages.outputs.packages != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.npm-packages.outputs.packages) }}
     permissions:
       contents: read
       id-token: write # Vault login for the release-please App
-    outputs:
-      tag: ${{ fromJSON(steps.viz-ui.outputs.release-outputs)['plugins/packages/@grafana/viz-ui--tag_name'] }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: $/.github/actions/release-please
-        id: viz-ui
-        with:
-          config-file: release-please-config.viz-ui.json
-          manifest-file: .release-please-manifest.viz-ui.json
-
-  publish-viz-ui:
-    name: Start Viz UI npm publication
-    needs: viz-ui
-    if: needs.viz-ui.outputs.tag != ''
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write # Dispatch the workflow trusted by npm.
-    steps:
-      - name: Publish the tagged Viz UI version from main
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.viz-ui.outputs.tag }}
-        run: gh workflow run npm-publish.yml --ref main -f package=@grafana/viz-ui -f "tag=$TAG"
+      actions: write # Dispatch npm-publish.yml
+    uses: $/.github/workflows/npm-release.yml
+    with:
+      package: ${{ matrix.package }}
 
   publish-viz-renderer:
     name: Start renderer npm publication
     needs: [release-please, attach]
     if: ${{ !cancelled() && needs.attach.result == 'success' && needs.release-please.outputs.renderer-tag != '' }}
-    runs-on: ubuntu-latest
     permissions:
-      actions: write # Dispatch the workflow trusted by npm.
-    steps:
-      - name: Publish the tagged renderer version from main
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.release-please.outputs.renderer-tag }}
-        run: gh workflow run npm-publish.yml --ref main -f package=@grafana/viz-renderer -f "tag=$TAG"
+      actions: write
+    uses: $/.github/workflows/dispatch-npm-publish.yml
+    with:
+      package: '@grafana/viz-renderer'
+      tag: ${{ needs.release-please.outputs.renderer-tag }}
 
   release-please:
     name: Release PRs and releases

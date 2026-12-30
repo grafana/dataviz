@@ -1,6 +1,6 @@
 import { getDuplicateFieldIssue, getFieldShapeIssue, getTextNumberIssue } from './dataShape';
-import { type DataFrame, type Field, getFieldDisplayName } from '@grafana/data';
-import { BarAlignment, StackingMode, TooltipDisplayMode } from '@grafana/schema';
+import { type DataFrame, type Field, getFieldDisplayName, type GrafanaTheme2 } from '@grafana/data';
+import { AxisPlacement, BarAlignment, type GraphFieldConfig, StackingMode, TooltipDisplayMode } from '@grafana/schema';
 import { type BarSeriesOption, type LineSeriesOption, type MarkLineComponentOption } from 'echarts';
 import {
   type CartesianAxisOption,
@@ -14,6 +14,7 @@ import {
   type SeriesType,
 } from 'editor/types';
 import { toSymlog } from 'lib/echarts/axes/symlog';
+import { type AxisLimits } from 'lib/echarts/axes/types';
 import { buildCartesianYAxes, getAxisGridSpacing, getSymlogThresholds } from 'lib/echarts/axes/yAxes';
 import {
   isCartesianSingleValueSeriesType,
@@ -26,6 +27,7 @@ import {
   resolveFieldSeriesType,
   resolveFieldSpanNulls,
   resolveFieldStack,
+  resolveFieldStyleOptions,
 } from 'lib/echarts/converters/fieldOverrides';
 import {
   collectTimeSeriesFields,
@@ -62,6 +64,7 @@ import {
 } from 'lib/echarts/options/annotations';
 import { AXIS_FONT_SIZE } from 'lib/echarts/options/base';
 import { isHorizontalBars, resolvePanelStacking } from 'lib/echarts/options/bars';
+import { LARGE_MODE_THRESHOLD } from 'lib/echarts/performance/constants';
 import {
   cartesianCategoryDefaultOptions,
   cartesianTimeDefaultOptions,
@@ -79,12 +82,12 @@ import {
   buildTimeSeriesLegendItems,
 } from 'lib/echarts/options/legendItems';
 import { buildThresholdMarks } from 'lib/echarts/options/thresholds';
-import { getCartesianSeriesColor, getFieldValueFormatters, getValueFormatter } from 'lib/echarts/style';
+import { getCartesianSeriesColor, getFieldValueFormatters } from 'lib/echarts/style';
 import { buildAnnotationTooltipModel } from 'lib/echarts/tooltip/annotation';
 import { indexedFormatterResolver, tooltipItemColor } from 'lib/echarts/tooltip/model';
 import { getPointerTooltipOption } from 'lib/echarts/tooltip/option';
 import { buildSyncedSeriesTooltip } from 'lib/echarts/tooltip/synced';
-import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
+import { getFieldConfigFromField, getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 import { formatFieldValue, getXYTooltipRows, getXYTooltipSeries } from 'lib/grafana/xyTooltip';
 import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
 import { hasSavedMapping } from 'lib/grafana/fields/seriesMapping';
@@ -172,27 +175,89 @@ function getNumberXScatterIssue(ctx: Pick<ChartContext, 'frames' | 'seriesType'>
   };
 }
 
+/** The words that all `names` have at the start and at the end, as `getCommonPrefixSuffix` of core XY chart. */
+function getCommonWords(names: string[]): string {
+  const words = names.map((name) => name.split(/\s+/));
+  const [first = []] = words;
+  const length = Math.min(first.length, ...words.map((name) => name.length));
+  let start = 0;
+  while (start < length && words.every((name) => name[start] === first[start])) {
+    start++;
+  }
+  let end = 0;
+  while (end < length - start && words.every((name) => name.at(-1 - end) === first.at(-1 - end))) {
+    end++;
+  }
+  return [...first.slice(0, start), ...first.slice(first.length - end)].join(' ');
+}
+
+/**
+ * The style of the axes of a chart with a number x axis. With two value axes, ECharts puts the ticks of an axis
+ * where the other axis is 0. `onZero: false` keeps them at the edge of the plot.
+ * https://echarts.apache.org/en/option.html#xAxis.axisLine.onZero
+ */
+function getNumberXAxisStyle(theme: GrafanaTheme2) {
+  const style = getCartesianAxisStyle(theme);
+  return { ...style, axisLine: { ...style.axisLine, onZero: false } };
+}
+
+/**
+ * The number x axis of a scatter panel. As core XY chart, it has the "Axis" settings, the unit, the decimals and
+ * the Min and Max of the X field of the first series. With no series (the legend hides each of them), it is the
+ * first X field of the frames. ECharts places the ticks.
+ * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/scatter.ts
+ */
+function buildNumberXAxis(
+  { theme, options, formatValue, timeZone }: ChartContext,
+  frames: DataFrame[],
+  zoom?: AxisLimits
+): YAXisOption {
+  const xFields = seriesXFields(frames);
+  const xField = xFields[0] ?? frames.map(resolveTimeField).find((field) => field != null);
+  const custom: GraphFieldConfig = (xField && getFieldConfigFromField(xField).custom) ?? {};
+  const namedFields = xFields.length > 0 ? xFields : xField ? [xField] : [];
+  const axisCustom: GraphFieldConfig = {
+    ...custom,
+    axisLabel: custom.axisLabel || getCommonWords(namedFields.map((field) => getFieldDisplayName(field))),
+    // Core draws the axis at the bottom for each placement but Hidden, and it ignores "Width".
+    axisPlacement: custom.axisPlacement === AxisPlacement.Hidden ? AxisPlacement.Hidden : AxisPlacement.Auto,
+    axisWidth: undefined,
+  };
+  const axisStyle = getNumberXAxisStyle(theme);
+  const { yAxis } = buildCartesianYAxes({
+    fields: xField ? [{ ...xField, config: { ...xField.config, custom: axisCustom } }] : [],
+    // https://echarts.apache.org/en/option.html#xAxis.scale
+    baseYAxis: { type: 'value', scale: true },
+    axisStyle: {
+      ...axisStyle,
+      axisLabel: { ...axisStyle.axisLabel, hideOverlap: true, ...getXTickRotate(options.xTickRotate) },
+    },
+    theme,
+    timeZone,
+    fallbackFormatter: formatValue,
+    horizontal: true,
+    symlog: xField && getSymlogThresholds([xField], StackingMode.None),
+    zoom: zoom && [zoom],
+  });
+  return yAxis[0];
+}
+
 /**
  * `[x, value]` series: on a time grid, or on the number x axis of a scatter panel with no time field. The
  * converter gives the first number field of a frame as X when the frame has no time field (`resolveTimeField`).
  */
 function buildTimeOption(
   ctx: ChartContext<CartesianSingleValueSeriesType, EChartsGraphFieldConfig>,
-  { isGrafanaLegend, plotWidth, plotHeight, gridWidth }: BaseOptionParts
+  { isGrafanaLegend, plotWidth, plotHeight, gridWidth, zoom }: BaseOptionParts
 ): EChartCartesianSeriesOption | null {
   const { theme, options, formatValue, timeZone } = ctx;
   const timeCtx = { ...ctx, frames: cartesianTimeFrames(ctx) };
-  // The X field of the number x axis: the X field of the first series, as core XY chart. The axis has its name,
-  // unit and decimals. With no series (the legend hides each of them), it is the first X field of the frames.
   const numberX = !framesHaveTimeField(ctx.frames);
-  const xField = numberX
-    ? (seriesXFields(timeCtx.frames)[0] ?? timeCtx.frames.map(resolveTimeField).find((field) => field != null))
-    : undefined;
 
   // Support rendering time without series
   const cartSeries = timeSeriesToEChartsOption(timeCtx, { horizontal: false, plotLength: plotWidth }) ?? [];
 
-  const axisStyle = getCartesianAxisStyle(theme);
+  const axisStyle = numberX ? getNumberXAxisStyle(theme) : getCartesianAxisStyle(theme);
 
   // One y-axis per distinct field unit; each series is pinned to its unit's axis.
   const fields = cartesianSeriesFields(ctx);
@@ -205,6 +270,7 @@ function buildTimeOption(
     fallbackFormatter: formatValue,
     zlevel: options.zLevel?.axis,
     ...getBarFieldSets(fields, ctx, true),
+    zoom: zoom?.y,
     colorOf: (field) => getCartesianSeriesColor(field, timeCtx.frames, theme, numberX),
     // The value axes are the plot height less the grid padding and the time axis labels.
     ...(plotHeight != null && plotHeight > X_AXIS_SPACE
@@ -270,30 +336,6 @@ function buildTimeOption(
     containShape: false,
     ...bounds,
   }));
-  // The number x axis fits the X values, and ECharts places its ticks.
-  // https://echarts.apache.org/en/option.html#xAxis.scale
-  const numberXAxis = mergeAxisStyle<XAXisOption>(
-    { type: 'value', scale: true },
-    axisStyle,
-    {
-      axisLabel: { hideOverlap: true, ...getXTickRotate(options.xTickRotate) },
-      // The name of the X field below the axis, as core XY chart.
-      // https://echarts.apache.org/en/option.html#xAxis.name
-      ...(xField
-        ? {
-            name: getFieldDisplayName(xField),
-            nameLocation: 'middle',
-            nameGap: 25,
-            nameTextStyle: {
-              color: theme.colors.text.primary,
-              fontFamily: theme.typography.fontFamily,
-              fontSize: AXIS_FONT_SIZE,
-            },
-          }
-        : {}),
-    },
-    xField && getValueFormatter(xField, theme, timeZone)
-  );
   const timeXAxis = mergeAxisStyle<XAXisOption>(cartesianTimeDefaultOptions.xAxis, axisStyle, {
     ...bounds,
     // The axis is the time range also for bars, as core: edge bars are half cut (#1086).
@@ -313,7 +355,7 @@ function buildTimeOption(
       ...getAnnotationLaneMargin(ctx),
     },
   });
-  const xAxis = numberX ? numberXAxis : timeXAxis;
+  const xAxis = numberX ? buildNumberXAxis(ctx, timeCtx.frames, zoom?.x) : timeXAxis;
 
   return {
     ...cartesianTimeDefaultOptions,
@@ -734,6 +776,29 @@ function attachThresholdMarks<T extends object>(
   return result;
 }
 
+/**
+ * True when a bar on a time or number x axis draws value labels that fit its thickness. The label size is in the
+ * series, so new axes alone do not change it. With "Text size > Value", the size does not depend on the plot.
+ */
+function hasFittedBarLabels(ctx: ChartContext): boolean {
+  const { frames, options, seriesType } = ctx;
+  if (
+    isHistogramPanel(ctx) ||
+    !isCartesianSingleValueSeriesType(seriesType) ||
+    !hasXYSeries(ctx) ||
+    (options.text?.valueSize ?? 0) > 0
+  ) {
+    return false;
+  }
+  const bars = collectTimeSeriesFields(frames).filter((field) => resolveFieldSeriesType(field, seriesType) === 'bar');
+  // A bar series in the `large` mode draws no labels, but the other bar series of the panel can still have them.
+  return bars.some(
+    (field) =>
+      field.values.length < LARGE_MODE_THRESHOLD &&
+      (resolveFieldStyleOptions(field, options).showValues ?? 'never') !== 'never'
+  );
+}
+
 // `useSeriesHover` asks for the target of a label at each move on a mark, so each context makes its labels one time.
 const drawnLegendLabels = new WeakMap<ChartContext, Set<string>>();
 
@@ -755,7 +820,8 @@ export const cartesianChartModule: ChartModule = {
   // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/module.tsx
   singleTooltipOnly: (ctx) =>
     isHistogramPanel(ctx) || isNumberXScatter(ctx.seriesType, framesHaveTimeField(ctx.frames)),
-  rebuildOnResize: rebuildAnnotationsOnResize,
+  rebuildOnResize: (ctx) => rebuildAnnotationsOnResize(ctx) || hasFittedBarLabels(ctx),
+  measureGridWidth: rebuildAnnotationsOnResize,
   // Not for a category axis: a new size can turn its bars, and then the series change too.
   updateAxesOnResize: (ctx) => isHistogramPanel(ctx) || (!isMultiValueSeriesType(ctx.seriesType) && hasXYSeries(ctx)),
 

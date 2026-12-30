@@ -48,8 +48,8 @@ export function buildPieTooltipModel(
   // footer surfaces that field's data links. `undefined` when the slice has no
   // source column (the synthetic slice `field` carries no links).
   const sliceSource = (index: number) => {
-    const slice = slices[index];
-    return slice.sourceField ? { field: slice.sourceField, rowIndex: slice.sourceRowIndex ?? 0 } : undefined;
+    const { sourceField, sourceRowIndex = 0, getLinks } = slices[index];
+    return sourceField && { field: sourceField, rowIndex: sourceRowIndex, getLinks };
   };
 
   return (params) => {

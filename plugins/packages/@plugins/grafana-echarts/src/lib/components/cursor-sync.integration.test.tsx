@@ -382,10 +382,13 @@ describe('shared crosshair and shared tooltip between panels', () => {
     expect(crosshair().style.display).toBe('block');
   });
 
-  it('shows the buckets of the heatmap column at the time of another panel', async () => {
+  // Core Heatmap publishes the time of the sample, which is the end of the column.
+  it.each([
+    ['at the time of the sample', 0],
+    ['before the time of the sample', -60_000],
+  ])('shows the buckets of the heatmap column for another panel %s', async (_, offset) => {
     const { other } = await renderSynced(DashboardCursorSync.Tooltip, heatmapPanel);
-    const columnStart = leRowsFrame.fields[0].values[1];
-    await publish(other, hoverAt(columnStart + 60_000));
+    await publish(other, hoverAt(leRowsFrame.fields[0].values[1] + offset));
 
     expect(crosshair().style.display).toBe('block');
     expect(tooltipText()).toMatch(/Bucket 0\.0-1\s*4\s*Bucket 4-16\s*9\s*Bucket 16-\+Inf\s*2$/);

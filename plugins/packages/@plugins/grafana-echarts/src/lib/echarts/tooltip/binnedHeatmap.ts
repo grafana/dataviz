@@ -77,24 +77,28 @@ function binnedHeatmapTooltip(data: BinnedHeatmapData, ctx: BinnedHeatmapTooltip
     return { label: bounds.length > 1 ? 'Bucket' : '', value: bounds.map(formatY).join('-') };
   };
 
+  // Queries with different steps can have cells of one sample with different widths, so the time of the sample is the
+  // key of a column.
+  const sampleTime = (cell: BinnedHeatmapCell): number => (data.xTimeAtEnd ? cell.xEnd : cell.xStart);
+
   // The cells of each column, from the lowest bucket up. Made at the first All tooltip.
   let columns: Map<number, BinnedHeatmapCell[]> | undefined;
   const getColumns = (): Map<number, BinnedHeatmapCell[]> => {
     if (!columns) {
       columns = new Map();
       for (const cell of data.cells) {
-        const column = columns.get(cell.xStart);
+        const column = columns.get(sampleTime(cell));
         if (column) {
           column.push(cell);
         } else {
-          columns.set(cell.xStart, [cell]);
+          columns.set(sampleTime(cell), [cell]);
         }
       }
       columns.forEach((column) => column.sort((a, b) => a.yStart - b.yStart));
     }
     return columns;
   };
-  const columnOf = (xStart: number): BinnedHeatmapCell[] => getColumns().get(xStart) ?? [];
+  const columnOf = (time: number): BinnedHeatmapCell[] => getColumns().get(time) ?? [];
 
   const columnRows = (column: BinnedHeatmapCell[], cell?: BinnedHeatmapCell, color?: string): TooltipRow[] =>
     column
@@ -160,7 +164,7 @@ function binnedHeatmapTooltip(data: BinnedHeatmapData, ctx: BinnedHeatmapTooltip
       ...(data.xInterval ? [{ label: 'Duration', value: formatMilliseconds(data.xInterval) }] : []),
     ];
     // All mode: the rows of the column. As in core, the pinned tooltip has the rows of the cell.
-    const hoveredColumn = ctx.allBuckets && cell ? columnRows(columnOf(cell.xStart), cell, color) : undefined;
+    const hoveredColumn = ctx.allBuckets && cell ? columnRows(columnOf(sampleTime(cell)), cell, color) : undefined;
     const histogram = ctx.showHistogram && cell ? data.columns?.get(cell.field)?.(cell.rowIndex) : undefined;
 
     // Time-style header: the x (time/value) goes in `value`, matching core's
@@ -175,18 +179,20 @@ function binnedHeatmapTooltip(data: BinnedHeatmapData, ctx: BinnedHeatmapTooltip
     };
   };
 
-  // The column with `xStart <= time < xEnd`, as the cells of the converter. A time on the bound of two columns is in
-  // the later column. See "Notes / known limitations" in the parity document of Heatmap.
-  let starts: number[] | undefined;
+  // The column with `xStart <= time < xEnd`, or `xStart < time <= xEnd` with `xEndInclusive`. See "Notes / known
+  // limitations" in the parity document of Heatmap.
+  const isAtTime = ({ xStart, xEnd }: BinnedHeatmapCell, time: number): boolean =>
+    data.xEndInclusive ? xStart < time && time <= xEnd : xStart <= time && time < xEnd;
+  let times: number[] | undefined;
   const atTime: SyncedTooltip = (time) => {
-    starts ??= [...getColumns().keys()].sort((a, b) => a - b);
-    let index = nearestIndex(starts, time);
-    if (index >= 0 && starts[index] > time) {
-      index--;
-    }
-    const column = index >= 0 ? columnOf(starts[index]) : [];
-    const [first] = column;
-    if (first == null || time >= first.xEnd) {
+    const samples = (times ??= [...getColumns().keys()].sort((a, b) => a - b));
+    // The nearest sample can be the sample of the column before or after the column at the time.
+    const nearest = nearestIndex(samples, time);
+    const column = [nearest, nearest - 1, nearest + 1]
+      .map((index) => columnOf(samples[index]))
+      .find((cells) => cells.some((cell) => isAtTime(cell, time)));
+    const first = column?.find((cell) => isAtTime(cell, time));
+    if (column == null || first == null) {
       return null;
     }
     const rows = columnRows(column);

@@ -37,7 +37,7 @@ describe('data outside the time range', () => {
     ['time series', 'line', 'cartesian', before, { from: before[0], to: before[2] }],
     ['bars', 'bar', 'cartesian', after, { from: after[0], to: after[2] }],
     ['boxplot', 'boxplot', 'cartesian', before, { from: before[0], to: before[2] }],
-    ['heatmap', 'heatmap', 'heatmap', before, { from: before[0], to: before[2] + HOUR }],
+    ['heatmap', 'heatmap', 'heatmap', before, { from: before[0] - HOUR, to: before[2] }],
     ['state timeline', 'custom', 'timeline', after, { from: after[0], to: after[2] }],
     ['status history', 'custom', 'status-history', before, { from: before[0], to: before[2] }],
     ['stream', 'themeRiver', 'stream', before, { from: before[0], to: before[2] }],

@@ -1,4 +1,5 @@
 import { type EChartsType } from 'echarts';
+import { type EChartsType as EChartsCoreType } from 'lib/echarts/echarts';
 
 export interface Box {
   x: number;
@@ -8,7 +9,7 @@ export interface Box {
 }
 
 /** The global box of the tile whose label (or header) is `name`, or undefined when it is not drawn. */
-export function tileBox(chart: EChartsType, name: string): Box | undefined {
+export function tileBox(chart: EChartsType | EChartsCoreType, name: string): Box | undefined {
   for (const el of chart.getZr().storage.getDisplayList(true)) {
     const text = el.getTextContent?.();
     if (text?.style.text === name && !el.ignore && !el.invisible) {

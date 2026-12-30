@@ -32,6 +32,7 @@ import { getBarBandCount, getNumberSpan, getTimeBandCount } from 'lib/echarts/co
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
 import { listedLegendItems } from 'lib/echarts/options/legendItems';
 import { OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
+import { LARGE_MODE_THRESHOLD } from 'lib/echarts/performance/constants';
 import { applyGrafanaFieldDefaults } from 'test/panel';
 import { type PanelOptions } from 'types';
 
@@ -84,6 +85,9 @@ describe('cartesian: annotation clustering', () => {
     expect(rebuild(ctx(24, [frame]))).toBe(true);
     expect(rebuild(ctx(-1, [frame]))).toBe(false);
     expect(rebuild(ctx(24, []))).toBe(false);
+    // The clusters read the grid width of the last draw, so the same charts measure it.
+    expect(cartesianChartModule.measureGridWidth?.(ctx(24, [frame]))).toBe(true);
+    expect(cartesianChartModule.measureGridWidth?.(ctx(-1, [frame]))).toBe(false);
   });
 
   // Core joins the markers by their distance in the plot. The chart is wider than the grid by its value axes.
@@ -106,6 +110,43 @@ describe('cartesian: annotation clustering', () => {
     };
     expect(markers()).toBe(2);
     expect(markers(300)).toBe(1);
+  });
+});
+
+describe('cartesian bars: value labels on a resize', () => {
+  const rebuild = cartesianChartModule.rebuildOnResize as (ctx: ChartContext) => boolean;
+  const frame = (custom: Record<string, unknown> = {}, length = 2) => {
+    const values = Array.from({ length }, (_, i) => i);
+    return toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values },
+        { name: 'A', type: FieldType.number, values, config: { custom } },
+      ],
+    });
+  };
+
+  it.each<[expected: boolean, name: string, ctx: ChartContext]>([
+    [true, 'bars with Show values', context([frame()], { showValues: 'auto' })],
+    [true, 'a line chart with a bar field', context([frame({ seriesType: 'bar' })], { showValues: 'auto' }, 'line')],
+    [true, 'a bar field with its own Show values', context([frame({ showValues: true })], { showValues: 'never' })],
+    [false, 'bars with no labels', context([frame()], { showValues: 'never' })],
+    [false, 'labels of a fixed size', context([frame()], { showValues: 'always', text: { valueSize: 20 } })],
+    [false, 'bars too dense for a label', context([frame({}, LARGE_MODE_THRESHOLD)], { showValues: 'auto' })],
+    [
+      true,
+      'bars on a dense line',
+      context([frame({ seriesType: 'bar' }), frame({}, LARGE_MODE_THRESHOLD)], { showValues: 'auto' }, 'line'),
+    ],
+    [
+      true,
+      'bars with labels next to a dense bar series',
+      context([frame(), frame({}, LARGE_MODE_THRESHOLD)], { showValues: 'auto' }),
+    ],
+    [false, 'the labels of a line', context([frame()], { showValues: 'always' }, 'line')],
+  ])('gives %s for %s', (expected, _name, ctx) => {
+    expect(rebuild(ctx)).toBe(expected);
+    // The labels use the chart width, so the chart does not build its option again after the first draw.
+    expect(cartesianChartModule.measureGridWidth?.(ctx)).toBe(false);
   });
 });
 
@@ -930,6 +971,54 @@ describe('cartesian scatter: number x axis, X field of the axis (#1065)', () => 
       dataIndex: 1,
     } as CallbackDataParams);
     expect(model?.rows[0]).toEqual({ label: 'Distance', value: '2 km' });
+  });
+});
+
+describe('cartesian scatter: number x axis, settings of the X field (#1068)', () => {
+  const xyFrame = (name: string, custom = {}, values: Array<number | null> = [1, 2]) =>
+    toDataFrame({
+      fields: [
+        { name, type: FieldType.number, values, config: { custom } },
+        { name: `${name} y`, type: FieldType.number, values: values.map(() => 5) },
+      ],
+    });
+  const xAxisOf = (frames: DataFrame[]) =>
+    build(context(frames, {}, 'scatter')).xAxis as { name?: string; position: string; axisLabel: { width?: number } };
+
+  it.each([
+    [['cpu idle A', 'cpu idle B'], 'cpu idle'],
+    [['web request time', 'db time'], 'time'],
+    [['cpu', 'cpu idle'], 'cpu'],
+    [['cpu', 'cpu'], 'cpu'],
+    [['foo', 'bar'], undefined],
+  ])('names the axis of the X fields %j with their common part', (names, expected) => {
+    expect(xAxisOf(names.map((name) => xyFrame(name))).name).toBe(expected);
+  });
+
+  it('takes the Label and the other settings from the X field of the first series', () => {
+    const frames = [xyFrame('a', { axisLabel: 'First' }), xyFrame('b', { axisLabel: 'Second' })];
+    expect(xAxisOf(frames).name).toBe('First');
+  });
+
+  it('stays at the bottom with Placement Right, and ignores Width, as core', () => {
+    const axis = xAxisOf([xyFrame('a', { axisPlacement: AxisPlacement.Right, axisWidth: 20 })]);
+    expect(axis.position).toBe('bottom');
+    expect(axis.axisLabel.width).toBeUndefined();
+  });
+
+  it('puts the points of each series at the symlog positions of the axis, and keeps an empty X cell', () => {
+    const scaleDistribution = { type: ScaleDistribution.Symlog, log: 10, linearThreshold: 2 };
+    const frames = [xyFrame('a', { scaleDistribution }, [-40, null, 9000]), xyFrame('b')];
+    const [first, second] = build(context(frames, {}, 'scatter')).series as Array<{ data: unknown[] }>;
+    expect(first.data).toEqual([
+      [toSymlog(-40, 2), 5],
+      [null, 5],
+      [toSymlog(9000, 2), 5],
+    ]);
+    expect(second.data).toEqual([
+      [toSymlog(1, 2), 5],
+      [toSymlog(2, 2), 5],
+    ]);
   });
 });
 

@@ -17,6 +17,13 @@ Read the [testing guide](contribute/testing.md) when writing or reviewing tests.
 Report vulnerabilities through
 [Grafana's security reporting page](https://grafana.com/legal/report-a-security-issue/), not public issues.
 
+## Adding a package
+
+- **Publish an npm library** using the [standalone npm checklist](.github/actions/RELEASES.md#adding-a-standalone-npm-package).
+  For internal code, follow [Adding a new shared package](DEVELOPING.md#adding-a-new-shared-package).
+- **Build a new Grafana plugin** using the [plugin checklist](DEVELOPING.md#adding-a-new-plugin-package).
+  For an existing plugin, start with [the import guide](DEVELOPING.md#bringing-a-plugin-into-this-monorepo).
+
 ## Setup and checks
 
 Use the Node version in `plugins/.nvmrc` and pnpm version in `plugins/package.json`.

@@ -1,7 +1,5 @@
-// Webpack config of the test App of the Renderer sandbox test (`scripts/renderer-harness/app.mjs`). Not shipped.
-// It stands in for the App build of mcp-grafana, which uses Vite and `vite-plugin-singlefile`, not webpack, and does not
-// bundle the Renderer yet. It bundles the contract peers with the built Renderer, as `delivery.1` says. The minified
-// output of the real App build can differ: escaping, CSS injection, and the `eval` check of `@grafana/data`.
+// The test harness and the standalone npm entry share this configuration. The harness bundles
+// the Renderer with its peers for the sandbox tests. The npm build replaces the entry and output.
 import fs from 'fs';
 import path from 'path';
 import webpack, { type Configuration } from 'webpack';
@@ -17,8 +15,8 @@ const config = (): Configuration => ({
   mode: 'production',
   // `table`: the test App of the TableNG sandbox check, with no Renderer.
   entry: {
-    app: path.resolve(process.cwd(), 'scripts/renderer-harness/app.mjs'),
-    table: path.resolve(process.cwd(), 'scripts/renderer-harness/table.mjs'),
+    app: path.resolve(__dirname, 'scripts/renderer-harness/app.mjs'),
+    table: path.resolve(__dirname, 'scripts/renderer-harness/table.mjs'),
   },
   target: 'web',
   plugins: [
@@ -29,13 +27,13 @@ const config = (): Configuration => ({
     }),
     new webpack.NormalModuleReplacementPlugin(/^\.\/fonts\.mjs$/, (resource) => {
       if (resource.context.endsWith('themes/GlobalStyles')) {
-        resource.request = path.resolve(process.cwd(), 'scripts/renderer-harness/fonts.mjs');
+        resource.request = path.resolve(__dirname, 'scripts/renderer-harness/fonts.mjs');
       }
     }),
     // TableNG imports the cell inspector, which imports the Monaco code editor: 3.5 MB in a one-file App, and it does
     // not work in the sandbox. https://github.com/grafana/dataviz/issues/831
     new webpack.NormalModuleReplacementPlugin(/\/Monaco\/CodeEditor\.mjs$/, (resource) => {
-      resource.request = path.resolve(process.cwd(), 'scripts/renderer-harness/codeEditor.mjs');
+      resource.request = path.resolve(__dirname, 'scripts/renderer-harness/codeEditor.mjs');
     }),
     // The build fails if a chunk has a Monaco module. A minified bundle keeps no module path, so a test cannot find one
     // in its text. `modules` of a concatenated module has the modules that webpack merged into it.
@@ -83,11 +81,16 @@ const config = (): Configuration => ({
   performance: { hints: false },
   resolve: {
     extensions: ['.js', '.mjs', '.ts'],
-    // The App fills the icon cache of the `react-inlinesvg` that its `@grafana/ui` imports (`renderer.15`). This
-    // package has no dependency on it. The alias pins that copy for `react-inlinesvg` only, so the harness cannot fill
-    // the cache of a second copy. A folder alias reads `module` of its package.json, the file that `exports` gives to
-    // the `import` of `@grafana/ui`. https://webpack.js.org/configuration/resolve/#resolvealias
-    alias: { 'react-inlinesvg$': uiInlineSvgDir() },
+    alias: {
+      // The App fills the icon cache of the copy that Grafana UI imports (renderer.15).
+      // A folder alias selects the same module entry as the import from Grafana UI.
+      // https://webpack.js.org/configuration/resolve/#resolvealias
+      'react-inlinesvg$': uiInlineSvgDir(),
+      // The standalone bundle includes Grafana dependencies that consumers cannot override.
+      dompurify$: require.resolve('dompurify'),
+      // Grafana UI uses Link. The renderer has no Grafana v5 router to bridge.
+      'react-router-dom-v5-compat$': path.resolve(__dirname, 'scripts/renderer-harness/link.mjs'),
+    },
   },
 });
 

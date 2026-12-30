@@ -48,10 +48,10 @@ describe('frameToBinnedHeatmap - heatmap-rows', () => {
     // 3 buckets x 2 timestamps.
     expect(result!.cells).toHaveLength(6);
 
-    expect(findCell(result!.cells, 1, 0)).toMatchObject({ xStart: 1, xEnd: 2, yStart: 0, yEnd: 10, value: 5 });
-    expect(findCell(result!.cells, 1, 10)).toMatchObject({ yStart: 10, yEnd: 20, value: 7 });
+    expect(findCell(result!.cells, 0, 0)).toMatchObject({ xStart: 0, xEnd: 1, yStart: 0, yEnd: 10, value: 5 });
+    expect(findCell(result!.cells, 0, 10)).toMatchObject({ yStart: 10, yEnd: 20, value: 7 });
     // The +Inf top bucket reuses the previous bucket height (10) so it stays finite.
-    expect(findCell(result!.cells, 1, 20)).toMatchObject({ yStart: 20, yEnd: 30, value: 9 });
+    expect(findCell(result!.cells, 0, 20)).toMatchObject({ yStart: 20, yEnd: 30, value: 9 });
   });
 
   it('marks le rows on the auto scale as ordinal, and linear rows as not', () => {
@@ -61,9 +61,9 @@ describe('frameToBinnedHeatmap - heatmap-rows', () => {
     expect(frameToBinnedHeatmap([rowsFrame()], undefined, linear)!.ordinalRows).toBe(false);
   });
 
-  it('spans X cells by the smallest timestamp gap', () => {
+  it('ends each cell at the time of its sample, one smallest timestamp gap wide, as core', () => {
     const result = frameToBinnedHeatmap([rowsFrame()], undefined, linear);
-    expect(findCell(result!.cells, 2, 0)).toMatchObject({ xStart: 2, xEnd: 3 });
+    expect(findCell(result!.cells, 1, 0)).toMatchObject({ xStart: 1, xEnd: 2 });
   });
 
   it('reports value and bucket ranges on a linear scale', () => {
@@ -173,6 +173,11 @@ describe('frameToBinnedHeatmap - heatmap-rows', () => {
     expect(findCell(result!.cells, 2, 10)).toMatchObject({ xStart: 2, xEnd: 3, yStart: 10, yEnd: 20, value: 8 });
     // A numeric X field drives a value axis, not a time axis.
     expect(result!.xIsTime).toBe(false);
+    expect(result).toMatchObject({ xHeaderAtEnd: false, xEndInclusive: false });
+  });
+
+  it('puts the time of the sample at the end of the cell, for the tooltip header and the synced tooltip', () => {
+    expect(frameToBinnedHeatmap([rowsFrame()])).toMatchObject({ xHeaderAtEnd: true, xEndInclusive: true });
   });
 
   it('falls back to unit-height index buckets when no le labels exist', () => {
@@ -186,8 +191,8 @@ describe('frameToBinnedHeatmap - heatmap-rows', () => {
     });
 
     const result = frameToBinnedHeatmap([frame]);
-    expect(findCell(result!.cells, 1, 0)).toMatchObject({ yStart: 0, yEnd: 1, value: 3 });
-    expect(findCell(result!.cells, 1, 1)).toMatchObject({ yStart: 1, yEnd: 2, value: 4 });
+    expect(findCell(result!.cells, 0, 0)).toMatchObject({ yStart: 0, yEnd: 1, value: 3 });
+    expect(findCell(result!.cells, 0, 1)).toMatchObject({ yStart: 1, yEnd: 2, value: 4 });
     // No le labels: rows are ordinal, labelled by field name at their center.
     expect(result!.yLabelPlacement).toBe('center');
     expect(result!.yBuckets).toEqual([
@@ -641,8 +646,8 @@ describe('frameToBinnedHeatmap - one number field per frame', () => {
     expect(result!.yBuckets.map((bucket) => bucket.end)).toEqual([1, 2]);
     // Two rows x two timestamps, no cell sharing a position with another frame.
     expect(result!.cells).toHaveLength(4);
-    expect(findCell(result!.cells, 1, 0)).toMatchObject({ value: 1, yEnd: 1 });
-    expect(findCell(result!.cells, 1, 1)).toMatchObject({ value: 3, yEnd: 2 });
+    expect(findCell(result!.cells, 0, 0)).toMatchObject({ value: 1, yEnd: 1 });
+    expect(findCell(result!.cells, 0, 1)).toMatchObject({ value: 3, yEnd: 2 });
     expect(new Set(result!.cells.map((cell) => `${cell.yStart}`)).size).toBe(2);
   });
 
@@ -665,7 +670,7 @@ describe('frameToBinnedHeatmap - one number field per frame', () => {
     expect(result!.yBuckets.map((bucket) => bucket.label)).toEqual(['first-A', 'first-B', 'second-A', 'second-B']);
     expect(result!.yBuckets.map((bucket) => bucket.start)).toEqual([0, 1, 2, 3]);
     expect(result!.yBuckets.map((bucket) => bucket.end)).toEqual([1, 2, 3, 4]);
-    expect(findCell(result!.cells, 1, 2)).toMatchObject({ value: 5, yEnd: 3 });
+    expect(findCell(result!.cells, 0, 2)).toMatchObject({ value: 5, yEnd: 3 });
   });
 
   it('keeps the single frame layout', () => {
@@ -673,7 +678,7 @@ describe('frameToBinnedHeatmap - one number field per frame', () => {
 
     expect(result!.yBuckets.map((bucket) => bucket.start)).toEqual([0]);
     expect(result!.yBuckets.map((bucket) => bucket.end)).toEqual([1]);
-    expect(findCell(result!.cells, 1, 0)).toMatchObject({ yStart: 0, yEnd: 1, value: 1 });
+    expect(findCell(result!.cells, 0, 0)).toMatchObject({ yStart: 0, yEnd: 1, value: 1 });
   });
 
   it('joins one-field frames on a numeric X field when there is no time field', () => {
@@ -745,7 +750,7 @@ describe('frameToBinnedHeatmap - one number field per frame with le labels', () 
     // As in core, the merged rows use the previous series label as the lower bound.
     expect(result!.yBuckets.map((bucket) => bucket.boundLabels?.[0])).toEqual(['0.0', '0', '1', '2', '3', '4']);
     expect(new Set(result!.cells.map((cell) => cell.yStart)).size).toBe(6);
-    expect(findCell(result!.cells, 1, 2)).toMatchObject({ yStart: 2, yEnd: 3, value: 3 });
+    expect(findCell(result!.cells, 0, 2)).toMatchObject({ yStart: 2, yEnd: 3, value: 3 });
   });
 
   it.each<[string, BinnedHeatmapRowsScale]>([

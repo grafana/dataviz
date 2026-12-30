@@ -833,6 +833,91 @@
           "options": { "conversions": [{ "targetField": "time", "destinationType": "time" }], "fields": {} }
         }
       ]
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "The X field has a label, a log scale and a border. Drag on the plot to zoom the axes. Double click to reset them.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {}
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "duration" },
+            "properties": [
+              { "id": "unit", "value": "ms" },
+              { "id": "custom.axisLabel", "value": "Request duration" },
+              { "id": "custom.scaleDistribution", "value": { "type": "log", "log": 10 } },
+              { "id": "custom.axisBorderShow", "value": true }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 54 },
+      "id": 14,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single", "sort": "none" },
+        "mapping": "auto",
+        "series": []
+      },
+      "targets": [
+        {
+          "scenarioId": "csv_content",
+          "csvContent": "duration,size\n1,5\n8,8\n60,30\n400,20\n2500,26",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A"
+        }
+      ],
+      "title": "Core: X axis settings and drag zoom",
+      "type": "xychart",
+      "transformations": []
+    },
+    {
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "trlxrdZVk"
+      },
+      "description": "The X field has a label, a log scale and a border. Drag on the plot to zoom the axes. Double click to reset them.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {}
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "duration" },
+            "properties": [
+              { "id": "unit", "value": "ms" },
+              { "id": "custom.axisLabel", "value": "Request duration" },
+              { "id": "custom.scaleDistribution", "value": { "type": "log", "log": 10 } },
+              { "id": "custom.axisBorderShow", "value": true }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 54 },
+      "id": 15,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single", "sort": "none" },
+        "seriesType": "scatter"
+      },
+      "targets": [
+        {
+          "scenarioId": "csv_content",
+          "csvContent": "duration,size\n1,5\n8,8\n60,30\n400,20\n2500,26",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A"
+        }
+      ],
+      "title": "ECharts: X axis settings and drag zoom",
+      "type": "grafana-echartscartesian-panel",
+      "transformations": []
     }
   ]
 }

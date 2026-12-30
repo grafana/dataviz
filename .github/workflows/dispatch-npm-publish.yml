@@ -1,0 +1,30 @@
+name: Dispatch npm publication
+
+on:
+  workflow_call:
+    inputs:
+      package:
+        description: Fully scoped npm package name
+        type: string
+        required: true
+      tag:
+        description: Release tag to publish
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  dispatch:
+    name: Start npm publication for ${{ inputs.package }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch the workflow trusted by npm
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PACKAGE: ${{ inputs.package }}
+          TAG: ${{ inputs.tag }}
+        run: gh workflow run npm-publish.yml --ref main -f "package=$PACKAGE" -f "tag=${TAG:?}"

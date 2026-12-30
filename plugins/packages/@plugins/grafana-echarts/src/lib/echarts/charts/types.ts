@@ -55,6 +55,7 @@ import {
   type MultiValueSeriesType,
   type SeriesType,
 } from 'editor/types';
+import { type XYZoom } from 'lib/echarts/axes/types';
 import { type BrushSelection } from 'lib/echarts/timeBrush';
 import {
   type PointerTooltip,
@@ -177,7 +178,7 @@ export interface BaseOptionParts {
   plotHeight?: number;
   /**
    * The width in pixels of the grid that the chart drew last, without its axes. ECharts calculates it in its
-   * layout, so the first build has none. Only for a family with `ChartModule.rebuildOnResize` and a grid.
+   * layout, so the first build has none. Only for a family with `ChartModule.measureGridWidth`.
    */
   gridWidth?: number;
   /**
@@ -188,6 +189,8 @@ export interface BaseOptionParts {
   plotTop?: number;
   /** The frame that the user zoomed into, in a chart with `ChartModule.getViewport` (`useFlameGraphZoom`). */
   viewRoot?: string;
+  /** The limits of the axes after a drag zoom (`useXYZoom`). A new value builds the option again. */
+  zoom?: XYZoom;
   /**
    * The time under the pointer, for a family whose tooltip has to find the
    * hovered point itself. The theme river draws one graphic for a whole layer, so
@@ -491,10 +494,15 @@ export interface ChartModule {
 
   /**
    * True when `buildOption` calculates its layout in pixels from the plot size. A panel resize then builds the option again.
-   * A chart with a grid also builds the option again when a draw changes the grid width (`BaseOptionParts.gridWidth`).
    * A function decides for each render, like `singleTooltipOnly`.
    */
   rebuildOnResize?: boolean | ((ctx: ChartContext) => boolean);
+
+  /**
+   * True when `buildOption` reads the grid width of the last draw (`BaseOptionParts.gridWidth`). The first draw
+   * gives that width, so the chart builds its option two times when it opens. Needs `rebuildOnResize`.
+   */
+  measureGridWidth?(ctx: ChartContext): boolean;
 
   /**
    * True when `buildOption` picks the axis ticks from the plot size, and the series do not depend on the axes. A

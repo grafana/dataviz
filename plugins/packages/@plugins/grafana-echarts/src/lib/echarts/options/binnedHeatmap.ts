@@ -442,8 +442,10 @@ export function getBinnedHeatmapSeries(
     renderItem: makeBinnedHeatmapRenderItem(data.cells, getBinnedHeatmapCellEmphasisShadow(tooltipCtx.theme), cellGap),
     // Map tuple dims to axes: x spans dims [0, 2] (xStart..xEnd), y spans [1, 3]
     // (yStart..yEnd), and the tooltip reads the value dim.
+    // The axis tooltip of a cartesian overlay finds the nearest cell by the first x dim, so the time of the sample is
+    // first.
     // See https://echarts.apache.org/en/option.html#series-custom.encode
-    encode: { x: [0, 2], y: [1, 3], tooltip: [HEATMAP_VALUE_DIM] },
+    encode: { x: data.xTimeAtEnd ? [2, 0] : [0, 2], y: [1, 3], tooltip: [HEATMAP_VALUE_DIM] },
     data: encodeBinnedHeatmapData(data.cells),
     // Exclude from the toggle legend; the cell layer isn't a togglable series.
     legendHoverLink: false,

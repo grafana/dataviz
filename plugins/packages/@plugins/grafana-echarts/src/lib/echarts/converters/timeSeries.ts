@@ -1,6 +1,8 @@
 import { type Field, getFieldDisplayName } from '@grafana/data';
 import { BarAlignment, StackingMode } from '@grafana/schema';
 import { type CartesianSingleValueSeriesType, type HeatmapSeriesType, type SeriesType } from 'editor/types';
+import { toSymlog } from 'lib/echarts/axes/symlog';
+import { getSymlogThresholds } from 'lib/echarts/axes/yAxes';
 import { isNumberXScatter } from 'lib/echarts/charts/narrowing';
 import {
   type CartesianContextWithOverlay,
@@ -271,6 +273,12 @@ function getTimeSeriesSources(ctx: CartesianContextWithOverlay) {
   // Cartesian fields share the value, label and bar rules of the category
   // converter; a heatmap-overlay field has no source.
   const drawn = getDrawnSeries(refs, stackAll);
+  // The points are at the symlog positions of their X values when the number x axis is a symlog axis. The X field
+  // of the first series has the settings of the axis (`buildNumberXAxis`).
+  const [xSymlog] =
+    refs.length > 0 && !framesHaveTimeField(frames)
+      ? getSymlogThresholds([refs[0].timeField], StackingMode.None)
+      : [undefined];
   const sources = refs.map(({ frame, field, timeField, type }, i) => {
     const isBar = type === 'bar';
     // The frame rows that the series draws, and the drawn values (see `getDrawnSeries`). The field
@@ -285,7 +293,10 @@ function getTimeSeriesSources(ctx: CartesianContextWithOverlay) {
       rows,
       // No time field: the frames are those of a scatter on a number x axis (see `isNumberXScatter`).
       color: getCartesianSeriesColor(field, frames, theme, !framesHaveTimeField(frames)),
-      xs: rows.map((row) => timeField.values[row]),
+      xs: rows.map((row) => {
+        const x = timeField.values[row];
+        return xSymlog == null || x == null ? x : toSymlog(x, xSymlog);
+      }),
       isBar,
       stacked,
       ...(stacked ? { stackId: getFieldStackId(field, isBar) } : {}),

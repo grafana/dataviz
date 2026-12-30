@@ -24,7 +24,7 @@ on:
         type: boolean
         default: false
       tag:
-        description: Release tag (required for live renderer releases). Leave empty to select main.
+        description: Release tag (required for live releases of all packages except @grafana/table). Leave empty to select main.
         type: string
         required: false
 
@@ -63,7 +63,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           # Keep the dispatch revision's checks even when retrying an older tag.
-          cp .github/scripts/npm-release.sh "$RUNNER_TEMP/"
+          cp .github/scripts/npm-release.sh .github/scripts/npm-packages.json "$RUNNER_TEMP/"
           bash "$RUNNER_TEMP/npm-release.sh" prepare
 
       - name: Set up workspace

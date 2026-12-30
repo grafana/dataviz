@@ -58,6 +58,28 @@ override hides, as core. A series that a legend click hides stays grey in the
 legend. The Renderer lists both, because its user can show each of them with the
 legend.
 
+## Number x axis settings and zoom
+
+As core `scatter.ts`
+([source](https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/scatter.ts)),
+the number x axis reads these settings from the X field of the first series:
+
+- Label. With no label, it is the name of the X field, or the words that the
+  names of all X fields have at the start and at the end.
+- Placement: Hidden removes the axis. Each other placement is the bottom.
+- Scale: Linear, Logarithmic or Symlog.
+- Soft min, Soft max, Centered zero, Min, Max and Decimals.
+- Show grid lines and Show border.
+
+Width and Color do not change the x axis, as core.
+
+A drag on the plot zooms the x axis and the y axes to the dragged rectangle. A
+double click on the plot shows the full range again. The zoom is not saved, and
+a refresh of the data removes it.
+
+Difference: ECharts places the ticks and the ends of the x axis, so they can be
+at other values than in core.
+
 ## Tooltip of a point on the number x axis
 
 As core `XYChartTooltip`
@@ -144,7 +166,7 @@ the registered runtime surface.
 | `xAxis` / `yAxis`                                                                              | Supported       | X follows the data and the series mapping (a time axis, or a `value` axis for a number field); one y-axis per field unit.                      |
 | `tooltip`                                                                                      | Supported       | Rendered by a React `@grafana/ui` `VizTooltip` overlay; mode maps to `trigger` (item / axis / none). Supports pin, data links, ad-hoc filters. |
 | `axisPointer`                                                                                  | Partial         | Crosshair via `tooltip.axisPointer`; shared on the time axis, per-item on category axes.                                                       |
-| `brush`                                                                                        | Partial         | `lineX` drag maps to the dashboard time range; time axis only.                                                                                 |
+| `brush`                                                                                        | Partial         | `lineX` drag maps to the dashboard time range on a time axis, and zooms the axes on a number x axis.                                           |
 | `markLine` / `markArea`                                                                        | Supported       | Threshold lines / regions on the shared value axis.                                                                                            |
 | `legend`                                                                                       | Supported       | Grafana DOM legend (`addLegendOptions`); native legend hidden. Interactive show/hide + color persist as field-config overrides.                |
 | `animation`                                                                                    | Supported       | Off by default for every family; opt in via the Advanced `animation.enabled` switch.                                                           |

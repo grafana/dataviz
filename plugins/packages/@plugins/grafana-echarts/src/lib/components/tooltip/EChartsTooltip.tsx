@@ -111,9 +111,14 @@ function dedupeBy<T>(items: T[], key: (item: T) => string): T[] {
   });
 }
 
+/** The data links of one source: its own links, or the links of its row. */
+function getSourceLinks({ field, rowIndex, getLinks }: TooltipSource): Array<LinkModel<Field>> {
+  return getLinks ? getLinks() : getFieldDisplayLinks(field, rowIndex);
+}
+
 /** The footer's data links across every source field, deduped like core's own. */
 function collectDataLinks(sources: TooltipSource[]): Array<LinkModel<Field>> {
-  const links = sources.flatMap((source) => getFieldDisplayLinks(source.field, source.rowIndex));
+  const links = sources.flatMap(getSourceLinks);
   return dedupeBy(links, (link) => `${link.title}/${link.href}`);
 }
 
@@ -226,7 +231,7 @@ export function resolveOneClickLink(state: EChartsTooltipState): OneClickLink | 
   if (oneClick?.source.field === field && oneClick.source.rowIndex === rowIndex) {
     return oneClick;
   }
-  const link = getFieldDisplayLinks(field, rowIndex).find((link) => link.oneClick && link.origin.values.length > 0);
+  const link = getSourceLinks(source).find((link) => link.oneClick && link.origin.values.length > 0);
   return link && { source, link };
 }
 

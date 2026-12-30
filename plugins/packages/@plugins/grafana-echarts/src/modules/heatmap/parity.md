@@ -99,9 +99,8 @@ Differences from core:
   to the value, so the cells use less of the plot.
 - Rows with no label, for example a series as a row, show no exemplars. Core puts each exemplar at its value on the
   row axis.
-- The cells of heatmap-rows draw one step after the cells of core
-  ([#978](https://github.com/grafana/dataviz/issues/978)). An exemplar is at its time in both panels, so the cell
-  under it is one sample earlier than in core.
+- For heatmap-rows with a number X field, core draws each cell with its center on the X value. This module starts the
+  cell at the X value. With a time X field, each cell ends at the time of its sample in both panels.
 
 ### Tooltip histogram and color scale
 
@@ -208,9 +207,11 @@ the text "Click to open". `heatmap-core-parity-dense-cells.json` has a panel for
 - **Range of the color scale.** The range that the handles select stays with new data. A handle at an end of the scale
   stays at the end of the new scale. All cells show while no part of the range is on the scale, or while the scale is
   hidden. A change of the start or end value resets the range.
-- **Dashboard Graph tooltip.** A time on the bound of two columns is in the later column, because the cells are
-  `[start, end)`. Core Heatmap publishes the x value of the hovered cell. For a frame with the start of each column
-  (`xMin`), the two heatmaps then show the same column. Core Time series publishes the time of its nearest point.
+- **Dashboard Graph tooltip.** For heatmap-rows with a time X field, a time on the bound of two columns is in the
+  earlier column, because the time of a sample is the end of its column. For heatmap-cells, it is in the later column,
+  because the cells are `[start, end)`. Core Heatmap publishes the x value of the hovered cell. For a frame with the
+  start of each column (`xMin`), and for heatmap-rows with a time X field, the two heatmaps then show the same column.
+  Core Time series publishes the time of its nearest point.
   With points on the bounds of the columns, this panel then shows the column after the bound, and core Heatmap, which
   gets the cursor position of uPlot, shows the column before it. With a cartesian overlay, the All tooltip of the panel lists the overlay series at the hovered time,
   and the synced tooltip lists the buckets of the column, as core Heatmap, which has no overlay. The other

@@ -3,6 +3,7 @@ import { type LineSeriesOption } from 'echarts';
 import { type OptionDataValue } from 'echarts/types/src/util/types';
 import { type CategoryAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
 import { type CartesianOption } from 'lib/echarts/charts/types';
+import { type DataLinkSupplier } from 'lib/grafana/dataLinks';
 
 /**
  * The two data-dependent pieces a category-axis cartesian chart needs: the
@@ -57,8 +58,10 @@ export interface PieSliceModel {
    * backing frame column (the "No data" placeholder).
    */
   sourceField?: Field;
-  /** Row index within {@link sourceField} the slice's value came from. */
+  /** Row index within {@link sourceField} the slice's value came from. A calculated slice has no row: 0. */
   sourceRowIndex?: number;
+  /** The data links of the slice, made with the value that the slice shows, as the core Pie chart. */
+  getLinks?: DataLinkSupplier;
 }
 
 /** One series before it becomes ECharts data: its field, its values, and how it draws. */

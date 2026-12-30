@@ -522,6 +522,9 @@ describe('heatmapChartModule.buildOption series composition', () => {
     });
     expect(rebuild(ctx(24))).toBe(true);
     expect(rebuild(ctx(-1))).toBe(false);
+    // The clusters read the grid width of the last draw, so the same charts measure it.
+    expect(heatmapChartModule.measureGridWidth?.(ctx(24))).toBe(true);
+    expect(heatmapChartModule.measureGridWidth?.(ctx(-1))).toBe(false);
   });
 
   it('draws no annotations on a value x axis', () => {

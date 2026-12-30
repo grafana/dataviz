@@ -221,16 +221,16 @@ const boxplot: Case[] = [
 ].map((test) => ({ ...test, seriesType: 'boxplot' }) as Case);
 
 const heatmap: Case[] = [
-  { name: 'columns before', frames: [buckets([-24, -23], [1, 2])], hours: [-24, -22] },
-  { name: 'last column up to the start of the range', frames: [buckets([-2, -1], [1, 2])], hours: [-2, 0] },
-  { name: 'last column over the start of the range', frames: [buckets([-1.5, -0.5], [1, 2])] },
-  { name: 'only null in the range', frames: [buckets([-24, -23, 1], [1, 2, null])], hours: [-24, -22] },
+  { name: 'columns before', frames: [buckets([-24, -23], [1, 2])], hours: [-25, -23] },
+  { name: 'last column up to the start of the range', frames: [buckets([-1, 0], [1, 2])], hours: [-2, 0] },
+  { name: 'last column over the start of the range', frames: [buckets([-0.5, 0.5], [1, 2])] },
+  { name: 'only null in the range', frames: [buckets([-24, -23, 1], [1, 2, null])], hours: [-25, -23] },
   { name: 'only 0 in the range', frames: [buckets([-24, -23, 1], [1, 2, 0])] },
   {
     name: 'only hidden 0 in the range',
     frames: [buckets([-24, -23, 1], [1, 2, 0])],
     options: noZeros,
-    hours: [-24, -22],
+    hours: [-25, -23],
   },
   { name: 'cells after', frames: [cells([7, 8], [1, 2])], hours: [7, 9] },
   { name: 'columns before, and an overlay line in the range', frames: [buckets([-24, -23], [1, 2]), overlay] },

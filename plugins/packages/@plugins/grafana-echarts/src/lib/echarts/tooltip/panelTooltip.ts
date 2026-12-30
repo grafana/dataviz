@@ -17,11 +17,12 @@ import { timeHeader } from './timeHeader';
  * replaced so the header honors the dashboard time zone (core tooltip parity).
  */
 function makeHeaderValueFormatter(timeZone: TimeZone | undefined, multiValueDimensions: string[] | undefined) {
-  return (item: { value?: unknown; name?: string }) => {
+  return (item: { value?: unknown; name?: string; encode?: Record<string, number[]> }) => {
     // A multi-value item's `value` starts with its *data index*, not the x value,
     // so reading `value[0]` would format index 1 as 1970-01-01. Those items carry
     // the x in `name`.
-    const xValue: unknown = Array.isArray(item.value) ? item.value[0] : undefined;
+    // A heatmap cell has two x dims. The first dim in `encode.x` is the time of the sample.
+    const xValue: unknown = Array.isArray(item.value) ? item.value[item.encode?.x?.[0] ?? 0] : undefined;
     const raw: unknown = multiValueDimensions != null ? item.name : xValue;
     const time = typeof raw === 'string' ? Date.parse(raw) : raw;
     return typeof time === 'number' && Number.isFinite(time) ? timeHeader(time, timeZone) : undefined;

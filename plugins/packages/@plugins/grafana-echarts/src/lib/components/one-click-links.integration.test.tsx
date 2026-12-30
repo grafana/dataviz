@@ -19,8 +19,8 @@ const addLinks = (frame: DataFrame, ordinaryLinks: string[]) => {
   for (const field of frame.fields.filter(({ type }) => type === FieldType.string || type === FieldType.number)) {
     const oneClick = !ordinaryLinks.includes(field.name);
     field.config = { ...field.config, links: [{ title: field.name, url: field.name, oneClick }] };
-    field.getLinks = ({ valueRowIndex = 0 }) => {
-      const value = String(field.values[valueRowIndex]);
+    field.getLinks = ({ calculatedValue, valueRowIndex }) => {
+      const value = String(valueRowIndex === undefined ? calculatedValue?.numeric : field.values[valueRowIndex]);
       const href = `/${encodeURIComponent(field.name)}/${value}`;
       return [{ title: `${field.name} ${value}`, href, target: '_blank', origin: field, oneClick }];
     };
@@ -62,7 +62,7 @@ const pointAt = (chart: EChartsType, x: number, y: number) => {
 };
 const laneAt = (chart: EChartsType, lane: number, lanes: number) =>
   pointAt(chart, thirdRow + 5 * MINUTE, (lane + 0.5) / lanes);
-const bucketAt = (chart: EChartsType) => pointAt(chart, leRowsFrame.fields[0].values[1] + 30 * MINUTE, 2.5);
+const bucketAt = (chart: EChartsType) => pointAt(chart, leRowsFrame.fields[0].values[1] - 30 * MINUTE, 2.5);
 
 const start = defaultTimeRange.from.valueOf();
 const linesFrame = toDataFrame({
@@ -78,6 +78,8 @@ const rateLine = toDataFrame({
     { name: 'rate', type: FieldType.number, values: [1, 2, 3], config: { custom: { seriesType: 'line' } } },
   ],
 });
+
+const memoryFrame = toDataFrame({ fields: [{ name: 'mem', type: FieldType.number, values: [25, 40, 41] }] });
 
 describe('one-click links', () => {
   let opened: string[];
@@ -99,6 +101,12 @@ describe('one-click links', () => {
   const history: Panel = { family: 'status-history', seriesType: 'custom', frames: [statusGridFrame()] };
   const heatmap: Panel = { family: 'heatmap', seriesType: 'heatmap', frames: [leRowsFrame] };
   const lines: Panel = { family: 'cartesian', seriesType: 'line', frames: [linesFrame] };
+  const pie: Panel = {
+    family: 'part-to-whole',
+    seriesType: 'pie',
+    frames: [memoryFrame],
+    options: { reduceOptions: { calcs: ['sum'], values: false } },
+  };
   const lane: Point = (chart) => laneAt(chart, 0, 2);
   const historyLane: Point = (chart) => laneAt(chart, 0, 3);
   const highPoint: Point = (chart) => pointAt(chart, linesFrame.fields[0].values[1], 8);
@@ -121,6 +129,7 @@ describe('one-click links', () => {
       'c2',
       '7',
     ],
+    ['Pie, a calculated slice', { ...pie, mode: Single }, () => [200, 100], 'mem', '106'],
   ];
 
   it.each(items)(

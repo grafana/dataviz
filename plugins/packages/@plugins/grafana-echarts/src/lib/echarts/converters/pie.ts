@@ -19,6 +19,7 @@ import { SortOrder } from '@grafana/schema';
 import { PIE_CALC_DEFAULT } from 'editor/pie';
 import { type PieSliceModel } from 'lib/echarts/converters/types';
 import { getPaletteColorByIndex, getValueFormatter } from 'lib/echarts/style';
+import { getDisplayLinks } from 'lib/grafana/dataLinks';
 import { getHiddenSeriesNames, getSeriesColorOverride, isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 
 /**
@@ -147,10 +148,11 @@ function computePieSlices(
       hideFromLegend: hiddenFrom('legend'),
       hideFromTooltip: hiddenFrom('tooltip'),
       field: toSliceField(display, name, value),
-      // The real backing column + row, so the tooltip footer resolves the
-      // slice's data links (the synthetic `field` above carries none).
+      // The real backing column + row, for the tooltip footer (the synthetic
+      // `field` above carries no links).
       sourceField: sourceField(display),
       sourceRowIndex: display.rowIndex ?? 0,
+      getLinks: () => getDisplayLinks(display),
     };
   });
 

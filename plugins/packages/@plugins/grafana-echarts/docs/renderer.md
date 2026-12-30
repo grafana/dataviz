@@ -106,6 +106,30 @@ The last successful preview stays available.
 Use `PORT=4175` before the command to choose another port. Stop with Ctrl-C. No Grafana server is needed.
 Refresh and time-range requests are displayed and acknowledged; fixture data does not change and no datasource is queried.
 
+## Panel playground
+
+Run `pnpm playground` from `plugins/`. Open <http://127.0.0.1:4176>. The private `@tooling/renderer-playground` package builds and unpacks the local npm tarball, then serves the standalone entry on loopback. It imports the standalone entry and icons through package exports. Restart it after changing the source.
+
+Choose an example. Change `panel.options.seriesType` from `line` to `bar` in Service traffic. Press Ctrl+Space for suggestions and Tab to accept one. The editor uses `panel-specs.json` from the npm package for hints. **Copy** copies the panel configuration and `specVersion`. Switching scenarios keeps each draft in memory. Reloading restores the active scenario, theme, time range and edits from the URL. Anyone with the link can read the panel edits and any pasted data.
+
+In Grafana, open **Inspect → JSON → DataFrame JSON (from Query)** and copy the JSON. Choose **Edit or paste data** in the playground, paste over the selected snapshot and click **Apply data**. You can paste the entire array or one frame. The playground groups frames by query refId (default A) and uses the time fields for the range. A single timestamp gets a minute around it. Without timestamps the current range stays in place. You can also edit the full query snapshot.
+
+All examples run offline. Set `PORT` to change the playground port.
+
+### Playground browser tests
+
+From `plugins/`, install Chromium once with `pnpm --filter @tooling/renderer-playground exec playwright install chromium`. Run `pnpm --filter @tooling/renderer-playground run e2e` to build the renderer and test the packed npm entry. Playwright starts a separate server on port 4177. After building, use `pnpm --filter @tooling/renderer-playground exec playwright test` to rerun the tests against the existing build.
+
+### Performance scenarios
+
+Search **Scenario** for a workload such as `100k points` or `500k dense cells`. The browser generates one six-hour snapshot when you select a workload. The bundle contains the generators only. Values repeat across runs and timestamps move with the current time. For snapshots with more than 20,000 values, **Edit or paste data** opens an empty box for replacement data. **Reset example** restores the panel and reloads the scenario data, discarding pasted values from the URL.
+
+- **Line and scatter** reproduce the input sizes in the [performance dashboard](../provisioning/dashboards/performance.json). The 500-series input exercises [series truncation](https://github.com/grafana/viz-contract/blob/main/4-states-and-notices.md#notices). Only the first 50 series draw. Use 20 × 5,000 points or one 100,000-point series for line rendering without truncation. The scatter plot exercises large mode with 5,000 points.
+- **Heatmap** includes 500,000 dense cells and about 100,000 sparse cells with exponential bounds, based on the [heatmap benchmark](../scripts/bench/heatmap-vs-core.mjs). The sparse case skips the second timestamp to reproduce [Grafana’s cell width regression](https://github.com/grafana/grafana/pull/140586). The Prometheus case supplies 64 cumulative buckets in reverse order to exercise [bucket conversion](https://github.com/grafana/viz-contract/blob/main/3-renderer.md#cumulative-heatmap-buckets).
+- **Flame graph** draws a 2,500-level chain from the [deep stack benchmark](../scripts/bench/flame-graph-vs-core.mjs). Scroll through the stack and hover over frames to check interaction latency.
+
+These scenarios exercise the standalone renderer directly. They bypass the tool response size limit and do not measure query or network latency.
+
 ## Build
 
 Run these commands in `plugins/packages/@plugins/grafana-echarts`. Install the workspace first with `pnpm install` in `plugins/`.
@@ -316,6 +340,8 @@ Each release file has an attestation, so step 2 works for each of them.
 The Jest tests are in `src/renderer/`, and `pnpm run test:ci` runs them. They read the fixture sets from the installed contract package. A Renderer set is a fixture set that has a `state.json`. `conformance.integration.test.tsx` draws each Renderer set. It makes sure that the last `onState` value is equal to the `state.json` of the set.
 
 The sandbox test is in `tests-renderer/`. It draws the Renderer in `<iframe sandbox="allow-scripts">` with the default content security policy of MCP Apps, and Playwright blocks all network requests. The test App in `scripts/renderer-harness/app.mjs` bundles the peers with the built Renderer, as the App of mcp-grafana does. Run it with `pnpm run test:renderer-sandbox`. It needs Playwright Chromium (`pnpm exec playwright install chromium`) and no Grafana server.
+
+The offline document test also needs Poppler (`brew install poppler` or `apt-get install poppler-utils`). It checks the page count with `pdfinfo` and renders the PDF with `pdftoppm` at 96 dpi. The monospace rule changes the title and legend. Axis labels and bar values on the canvas use the theme font.
 
 The test App fills the icon cache from `icons.json` before `render`, as the App does. Then the test draws each fixture set in the states of `delivery.8`: with and with no `onRefresh`, 480 px wide, with `toolbarStart` with and with no `onRefresh`, with a tooltip open and pinned, with the color picker of a legend series open, and with the time picker open on the calendar of its Absolute tab. The zoom controls show with no interaction. The test fails on each icon request, and names the icon: add it to `src/renderer/iconList.json`. Two more tests draw a notice of the App and a busy Refresh button. The test finds only the icons of these states.
 

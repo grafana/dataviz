@@ -4,6 +4,7 @@ import { type TooltipOption } from 'echarts/types/dist/shared';
 import { type HeatmapColumn } from 'lib/echarts/converters/heatmapColumn';
 import { type HeatmapColorScale } from 'lib/echarts/options/heatmapVisualMap';
 import { type TimelineMode } from 'lib/grafana/timeline/types';
+import { type DataLinkSupplier } from 'lib/grafana/dataLinks';
 
 /**
  * ECharts tooltip trigger: cartesian time series share an x axis; pie/radar hover per item.
@@ -192,6 +193,8 @@ export interface TooltipHeaderItem {
 export interface TooltipSource {
   field: Field;
   rowIndex: number;
+  /** The data links of a value that is not the value of the row, as a calculated slice. Default: the links of the row. */
+  getLinks?: DataLinkSupplier;
 }
 
 /**
