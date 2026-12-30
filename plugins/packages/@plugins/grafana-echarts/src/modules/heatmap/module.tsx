@@ -9,6 +9,7 @@ import { loadHeatmap } from 'lib/echarts/families/loadHeatmap';
 import { addCartesianAnnotationOptions } from 'lib/grafana/editor/cartesian/annotations';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
+import { ColorScaleWidthEditor } from 'lib/grafana/editor/heatmap/ColorScaleWidthEditor';
 import {
   addCoreHeatmapExemplarOptions,
   addCoreHeatmapOptions,
@@ -113,6 +114,15 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsFieldConfig>(
         ],
       },
       category: [heatmapLegendCategoryName],
+    });
+    builder.addCustomEditor({
+      id: 'heatmapColorScale.width',
+      path: 'heatmapColorScale.width',
+      name: 'Width',
+      description: 'The width of the color scale on the right, in pixels or in percent of the panel width.',
+      category: [heatmapLegendCategoryName],
+      showIf: (options) => (options.heatmapColorScale?.placement ?? 'right') === 'right',
+      editor: ColorScaleWidthEditor,
     });
 
     // @todo We only need this in a somewhat edge-case situation, so it really sucks that we always have to display the

@@ -42,14 +42,16 @@ import { addCartesianSpanNullsFieldConfig } from 'lib/grafana/editor/cartesian/s
 import { addCartesianValueLabelOptions } from 'lib/grafana/editor/cartesian/value-labels';
 import { addCartesianXTickLabelOptions } from 'lib/grafana/editor/cartesian/x-tick-labels';
 import { addCartesianBoxplotOptions } from 'lib/grafana/editor/cartesian/boxplot';
+import { addCartesianCandlestickOptions } from 'lib/grafana/editor/cartesian/candlestick';
 import { addCartesianXTickRotateOptions } from 'lib/grafana/editor/cartesian/x-tick-rotate';
-import { addCartesianXYChartFieldConfig } from 'lib/grafana/editor/cartesian/xy-chart';
+import { addCartesianSeriesMappingOption, addCartesianXYChartFieldConfig } from 'lib/grafana/editor/cartesian/xy-chart';
 import { describeCommonOptions } from 'lib/grafana/editor/common/describe-common-options';
 import { addEditorModeOption } from 'lib/grafana/editor/common/editor-mode';
 import { STANDARD_FIELD_OPTIONS } from 'lib/grafana/editor/common/fieldConfig';
 import { addCommonLegendAndTooltip } from 'lib/grafana/editor/common/legend-and-tooltip';
 import { addPerformanceOptions } from 'lib/grafana/editor/common/performance-options';
 import { type PanelOptions } from 'types';
+import { cartesianPresetsSupplier } from './presets';
 import { cartesianSuggestionsSupplier } from './suggestions';
 import { cartesianPanelChangeHandler } from './panelChange';
 
@@ -246,6 +248,9 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
       },
     });
 
+    // Core XY chart option: Series mapping of a scatter.
+    addCartesianSeriesMappingOption(builder);
+
     // Core Bar chart options: Stacking, Orientation, full-area hover highlight
     // and "Color by field".
     addCartesianBarChartOptions(builder);
@@ -253,6 +258,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
     // Core Histogram options: the bucket options of the `histogram` series type.
     addCartesianHistogramOptions(builder);
     addCartesianBoxplotOptions(builder); // mean marker (boxplot)
+    addCartesianCandlestickOptions(builder); // field pickers (candlestick)
 
     // Value labels — Default-tier "Show values" (Bar-chart parity) + Advanced
     // placement. Rendered by `getCartesianValueLabel`.
@@ -309,9 +315,11 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
   // Advertise fitness for the current data shape (opts in via
   // `"suggestions": true` in plugin.json).
   .setSuggestionsSupplier(cartesianSuggestionsSupplier)
+  // The presets of core Time series and core Bar chart, in the panel editor (`presets.ts`).
+  .setPresetsSupplier(cartesianPresetsSupplier)
   // Receive the dashboard annotations in `data.annotations`. Without this, a Scenes dashboard
   // removes them before the panel renders (`VizPanel` reads `plugin.dataSupport`).
   // https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/panel/PanelPlugin.ts
   .setDataSupport({ annotations: true })
-  // A switch from core Time series keeps its options and field overrides (`panelChange.ts`).
+  // A switch from core Time series, Bar chart or Histogram keeps its options and field overrides (`panelChange.ts`).
   .setPanelChangeHandler(cartesianPanelChangeHandler);

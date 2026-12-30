@@ -45,6 +45,34 @@ describe('scatter on a number x axis', () => {
 
     expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
   });
+
+  // Core XY chart "Series mapping" (#525). Auto draws the same frame on a time axis.
+  it('draws the X and Y fields of each series of the Manual mapping, not the time field', async () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1783140694497, 1783140754497, 1783140814497] },
+        { name: 'size', type: FieldType.number, values: [5, 30, 20] },
+        { name: 'duration', type: FieldType.number, values: [1, 10, 20] },
+        { name: 'count', type: FieldType.number, values: [12, 9, 22] },
+      ],
+    });
+    const series = ['size', 'count'].map((y) => ({
+      frame: { matcher: { id: 'byIndex', options: 0 } },
+      x: { matcher: { id: 'byName', options: 'duration' } },
+      y: { matcher: { id: 'byName', options: y } },
+    }));
+    const { container } = render(
+      getComponent([frame], 'scatter', {
+        zLevel: { series: SERIES_ZLEVEL },
+        animation: { enabled: false },
+        mapping: 'manual',
+        series,
+      })
+    );
+    const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+  });
 });
 
 // Bars on a number x axis (issue #1175): the bar is a field override on a scatter panel, which is the only way a

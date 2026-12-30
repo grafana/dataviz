@@ -114,6 +114,26 @@ Grafana 13.3 and later give the panel options to the field config editor, so the
 (`hideUnreadFieldConfigInHistogram`). In Grafana before 13.3, the three hidden options stay in the editor and do nothing.
 The field Min and Max are the x range, not the range of the count axis (see Field config).
 
+## Change to core Histogram
+
+Core keeps the settings in its own panel change handler
+([`migrations.ts`](https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/histogram/migrations.ts)).
+The handler reads the option names of this panel and the value `histogram` of `seriesType`, so do not rename them.
+We changed a saved panel in the panel editor, saved it, and read the dashboard JSON (2026-12-29):
+
+| Setting                                                                                  | Grafana 13.4.1 | Nightly `13.4.0-52416019446` |
+| ---------------------------------------------------------------------------------------- | -------------- | ---------------------------- |
+| Bucket count, Bucket size, Bucket offset, Combine series, Legend, Tooltip                | Lost           | Kept                         |
+| Stacking, Fill opacity, Line width, Gradient mode, in the field defaults                 | Lost           | Lost                         |
+| Fill opacity in a field override (a standard property of the same override, Unit, stays) | Lost           | Lost                         |
+| The panel options Stacking (`stacking`) and Bar fill opacity (`barFillOpacity`)          | Lost           | Lost                         |
+
+The options of the first row need [grafana/grafana#141239](https://github.com/grafana/grafana/pull/141239). The field settings also need
+[grafana/scenes#1736](https://github.com/grafana/scenes/pull/1736), which is in Scenes 9.5.0. Core uses Scenes 9.3.4.
+The two panel options stay lost with these changes, because core Histogram has only the field settings and its handler
+does not read the panel names.
+There is no e2e test yet: a nightly build has a lower version than 13.4.1, so a version range cannot select it.
+
 ## Known differences
 
 - When each count is a whole number, the count axis has ticks only on whole numbers. Core also draws ticks

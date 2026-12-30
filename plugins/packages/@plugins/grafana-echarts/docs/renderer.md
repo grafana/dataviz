@@ -176,7 +176,7 @@ To add an option to the file:
 
 #### Presets
 
-An entry of `charts` can have `presets` (`delivery.39`). A preset is a named group of option values that the model sets with the `preset` argument. `PRESETS` in `src/renderer/chartOptions.ts` gives the presets of each panel that has a presets supplier (`setPresetsSupplier`): the stat panel, the relations panel and the multivariate panel.
+An entry of `charts` can have `presets` (`delivery.39`). A preset is a named group of option values that the model sets with the `preset` argument. `PRESETS` in `src/renderer/chartOptions.ts` gives the presets of each panel that has a presets supplier (`setPresetsSupplier`): the cartesian panel, the stat panel, the relations panel and the multivariate panel.
 
 - The build has no data, so the file has each preset of the panel, with the values for unknown data. In Grafana, the presets supplier shows only the presets that fit the data.
 - A chart gets the presets of its panel that do not set a different chart. For example, the `sankey` chart gets only the relations preset with `seriesType: "sankey"`.
@@ -220,7 +220,8 @@ The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candl
 - `custom.pointSize`: with no value, the Renderer and core Time series draw points of different sizes. The other core panels do not have it.
 - `custom.barWidthFactor`: with no value, the Renderer draws the bar width of the panel, and core Time series draws 0.6. The other core panels do not have it.
 - The bar options in a `timeseries` and a `candlestick`: `xField`, `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.
-- `barWidth` and `xTickRotate` in a `barchart`: core Bar chart has another unit or another name, and nobody compared them.
+- `barWidth` in a `barchart`: it is a percent of the category, and core Bar chart sets a share of the slot in the group.
+- `xTickRotate` in a `barchart`: core Bar chart has another name (`xTickLabelRotation`) and turns the labels in the opposite direction.
 - `barRadius` in a `barchart`: it is in px, and core Bar chart sets a share of the bar width. See the [Bar chart parity doc](../src/modules/cartesian/parity/barchart.md).
 - `xTickRotate` in a `histogram`: core Histogram does not have it.
 - The line options in a `barchart`, a `histogram` and a `candlestick`: `custom.transform`, `custom.lineStyle`, `custom.spanNulls`, `custom.fillBelowTo`, `custom.lineInterpolation`, `custom.showPoints` and `custom.showValues`. Core Bar chart and core Histogram do not have them, and nobody compared them with core Candlestick.
@@ -230,7 +231,7 @@ The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candl
 The other charts:
 
 - `piechart`: `displayLabels`, because the default is one text and core Pie chart accepts only a list. `reduceOptions.values`, because the preset of the core row sets it.
-- `heatmap`: `heatmapLayout`, `heatmapColorScheme`, `heatmapColorScale.placement` and `rowsFrame.yBucketScale`, because core Heatmap has other options for them or none. Thus a saved heatmap changes its colors: the default of the Renderer is the `spectral` scheme, and core Heatmap with no `color.scheme` uses `Oranges`. `legend.showLegend`, `legend.displayMode`, `legend.placement` and `legend.calcs`, because the legend of core Heatmap is the color scale. `custom.seriesType` and `custom.hideFrom`, because they are for the overlay series, which core Heatmap does not have.
+- `heatmap`: `heatmapLayout`, `heatmapColorScheme`, `heatmapColorScale.placement`, `heatmapColorScale.width` and `rowsFrame.yBucketScale`, because core Heatmap has other options for them or none. Thus a saved heatmap changes its colors: the default of the Renderer is the `spectral` scheme, and core Heatmap with no `color.scheme` uses `Oranges`. `legend.showLegend`, `legend.displayMode`, `legend.placement` and `legend.calcs`, because the legend of core Heatmap is the color scale. `custom.seriesType` and `custom.hideFrom`, because they are for the overlay series, which core Heatmap does not have.
 - `geomap`: `layers`, because nobody compared the `config` of each layer type with core Geomap.
 - `state-timeline`: `custom.spanNulls` and `custom.insertNulls`, because the types of core State timeline in `coreVersion` do not have them.
 - `gauge`: `shape`, `barWidthFactor` and `textMode`, because core Gauge of `coreVersion` does not have them.

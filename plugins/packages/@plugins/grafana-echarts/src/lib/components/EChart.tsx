@@ -7,6 +7,7 @@ import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
 import {
   buildPanelPointerTooltip,
+  buildPanelResizeOption,
   buildPanelSyncedTooltip,
   hasTimeAxis,
   hasTimeBrush,
@@ -134,11 +135,23 @@ export const EChart: React.FC<Props> = ({
       chartModule.getSettledResizeOption?.(chartContext, { plotWidth, plotHeight }),
     [chartContext, chartModule]
   );
+  const resizeOption = useMemo(() => buildPanelResizeOption(chartContext), [chartContext]);
+  const getResizeOption = useCallback(
+    (plotWidth: number, plotHeight: number) => resizeOption?.({ isGrafanaLegend, plotWidth, plotHeight }),
+    [isGrafanaLegend, resizeOption]
+  );
   const rebuildOnResize = useMemo(
     () =>
       typeof chartModule.rebuildOnResize === 'function'
         ? chartModule.rebuildOnResize(chartContext)
         : chartModule.rebuildOnResize === true,
+    [chartContext, chartModule]
+  );
+  const updateAxesOnResize = useMemo(
+    () =>
+      typeof chartModule.updateAxesOnResize === 'function'
+        ? chartModule.updateAxesOnResize(chartContext)
+        : chartModule.updateAxesOnResize === true,
     [chartContext, chartModule]
   );
 
@@ -300,6 +313,8 @@ export const EChart: React.FC<Props> = ({
     rebuildOnResize: rebuildOnResize || viewport !== undefined,
     // Not for a chart with only a viewport (the flame graph): it does not read the grid width.
     measureGrid: rebuildOnResize,
+    // A preview keeps its size (see `useChartResize` below).
+    updateAxesOnResize: updateAxesOnResize && !isPreview,
     viewRoot,
     tooltipSink,
     tooltipPointerTime: getTooltipPointerTime,
@@ -314,6 +329,7 @@ export const EChart: React.FC<Props> = ({
     enabled: !isPreview,
     strategy: resizeStrategy,
     getSettledOption: getSettledResizeOption,
+    getResizeOption,
   });
   const syncedTooltip = useMemo(
     () => (isTimeChart ? buildPanelSyncedTooltip(chartContext) : undefined),

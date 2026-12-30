@@ -15,6 +15,7 @@ import {
 import { FieldColorModeId, SpecialValueMatch } from '@grafana/schema-core';
 import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
 import { PATHS_HIDDEN_IN_HISTOGRAM } from 'lib/grafana/editor/cartesian/histogram';
+import { CARTESIAN_PRESETS } from 'modules/cartesian/presets';
 import { MULTIVARIATE_PRESETS } from 'modules/multivariate/presets';
 import { RELATIONS_PRESETS } from 'modules/relations/presets';
 import { STAT_PRESETS } from 'modules/stat/presets';
@@ -55,6 +56,7 @@ export interface ChartOptionLists {
  * preset of the panel.
  */
 const PRESETS: Record<string, Array<VisualizationSuggestion<Record<string, unknown>>>> = {
+  'grafana-echartscartesian-panel': CARTESIAN_PRESETS,
   'grafana-echartsstat-panel': STAT_PRESETS,
   'grafana-relations-panel': RELATIONS_PRESETS,
   'grafana-echartsmultivariate-panel': MULTIVARIATE_PRESETS,
@@ -77,9 +79,11 @@ export const LEFT_OUT: Record<string, string> = {
     'The panel saves the pan and the zoom in its options, and the Renderer does not change the viz spec.',
   relationsMaxMarks:
     'It replaces the automatic node and mark limits, and a large value on a large graph can freeze the browser tab.',
+  mapping: 'Only a scatter panel reads it, and no chart of the Renderer is one.',
   'custom.show': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
   'custom.pointShape': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
   'custom.pointStrokeWidth': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
+  'fields.volume': 'The candlestick does not draw the volume yet.',
   calculate: 'The calculation uses the heatmap transformation of Grafana, and the Renderer has no Grafana.',
 };
 
@@ -112,6 +116,10 @@ export const SCHEMAS: Record<string, ValueSchema> = {
   // Panel options.
   xField: string,
   colorByField: string,
+  'fields.open': string,
+  'fields.high': string,
+  'fields.low': string,
+  'fields.close': string,
   // The chart uses the first zone: an IANA name, `utc` or `browser` (`resolveTimeZone`).
   timezone: { type: 'array', items: string },
   hierarchyLevels: { type: 'array', items: string },
@@ -126,6 +134,7 @@ export const SCHEMAS: Record<string, ValueSchema> = {
   'rowsFrame.yBucketScale': heatmapScale,
   'yAxis.unit': string,
   'cellValues.unit': string,
+  'heatmapColorScale.width': { anyOf: [{ type: 'number', minimum: 0 }, string] },
   relationsLayout: { enum: ['force', 'circular', 'none'] },
   relationsLinkColor: { enum: ['source', 'target', 'gradient'] },
   // The picker does not offer `break`, but a chart saved with it stays valid. The Renderer draws it as `truncate`.
@@ -287,7 +296,10 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
       'custom.gradientMode',
     ],
   },
-  candlestick: { options: [...LEGEND, 'legend.calcs', ...TOOLTIP], fieldConfig: AXIS },
+  candlestick: {
+    options: ['fields.open', 'fields.high', 'fields.low', 'fields.close', ...LEGEND, 'legend.calcs', ...TOOLTIP],
+    fieldConfig: AXIS,
+  },
   // `reduceOptions.values` has no item: the preset of the core row sets it.
   piechart: {
     options: ['reduceOptions.calcs', 'reduceOptions.fields', 'pieType', 'sort', ...LEGEND, 'legend.values', ...TOOLTIP],
@@ -308,6 +320,7 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
       'color.min',
       'color.max',
       'cellGap',
+      'rowsFrame.layout',
       'rowsFrame.value',
       'cellValues.unit',
       'cellValues.decimals',
@@ -505,7 +518,10 @@ function chartPresets(row: (typeof chartTypes.charts)[number], lists: ChartOptio
       .map(({ name = '', description = '', options = {}, fieldConfig }): ChartPreset => {
         // shortcut: the name comes from the display name, so a new display name is a new preset name. Give each
         // preset a fixed id when Grafana translates the display names.
-        const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const id = name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
         const at = `PRESETS.${row.panel} ${name}`;
         if (id === '' || names.has(id) || description === '') {
           problems.push(`${at}: a preset needs a description and a name that no other preset of the chart has`);
