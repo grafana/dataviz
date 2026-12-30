@@ -17,7 +17,7 @@ import {
   type RelationsViewState,
 } from 'lib/echarts/relations/options/view';
 import { applyForceLayoutHoverFade } from 'lib/echarts/relations/forceHoverFade';
-import { applyTreemapBreadcrumb, restoreTreemapRoot } from 'lib/echarts/treemapDrillDown';
+import { applyTreemapRoot } from 'lib/echarts/treemapDrillDown';
 import { type BrushSelection, DISABLE_TIME_BRUSH_ACTION, ENABLE_BRUSH_ACTIONS } from 'lib/echarts/timeBrush';
 import { getTooltipTrigger } from 'lib/echarts/tooltip/option';
 import { type TooltipSink } from 'lib/echarts/tooltip/types';
@@ -335,7 +335,7 @@ export function useChartOption(
       return;
     }
 
-    applyTreemapBreadcrumb(option, treemapRoot);
+    applyTreemapRoot(option, treemapRoot);
 
     const retained = relationsViewRef.current;
     if (retained != null && retained.variant === variant && retained.view != null) {
@@ -385,10 +385,6 @@ export function useChartOption(
       // `flush` paints in this task, as `setOption` does when it runs the update.
       // https://echarts.apache.org/en/api.html#echartsInstance.dispatchAction
       chart.dispatchAction(brushAction.current, { flush: true });
-    }
-    // `notMerge` also resets the treemap view root, so set the drilled-down root again.
-    if (treemapRoot != null) {
-      restoreTreemapRoot(chart, option, treemapRoot);
     }
     // Tell the tooltip controller the resolved trigger so it hides item tooltips
     // on `mouseout` but keeps axis ("All") tooltips open across the grid.
