@@ -9,7 +9,7 @@ import {
   toDataFrame,
   type ValueFormatter,
 } from '@grafana/data';
-import { GraphGradientMode, GraphThresholdsStyleMode } from '@grafana/schema';
+import { GraphGradientMode, GraphThresholdsStyleMode, StackingMode } from '@grafana/schema';
 import { type CallbackDataParams } from 'echarts/types/dist/shared';
 import { seriesTypePath } from 'editor/constants';
 import { type CartesianShowValues, type CartesianSingleValueSeriesType } from 'editor/types';
@@ -714,5 +714,23 @@ describe('category-axis series/axis/legend alignment', () => {
 
     expect(items.map((item) => item.label)).toEqual(['value', 'markerValue']);
     expect(new Set(items.map((item) => item.getItemKey?.())).size).toBe(items.length);
+  });
+
+  it('has no legend item on the right axis in percent stacking with two units in two frames', () => {
+    const timeFrame = (name: string, unit: string): DataFrame =>
+      toDataFrame({
+        fields: [
+          { name: 'time', type: FieldType.time, values: [1, 2] },
+          { name, type: FieldType.number, values: [1, 2], config: { unit } },
+        ],
+      });
+    const ctx = makeContext([timeFrame('a', 'ppm'), timeFrame('b', 'bytes')]);
+    const yAxes = (stacking: StackingMode) =>
+      cartesianChartModule
+        .buildLegendItems({ ...ctx, options: { ...ctx.options, stacking } }, [])
+        .map((item) => item.yAxis);
+
+    expect(yAxes(StackingMode.None)).toEqual([1, 2]);
+    expect(yAxes(StackingMode.Percent)).toEqual([1, 1]);
   });
 });

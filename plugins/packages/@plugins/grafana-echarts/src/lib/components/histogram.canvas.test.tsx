@@ -72,6 +72,26 @@ describe('cartesian histogram', () => {
     });
   });
 
+  it.each([
+    ['5 buckets with Bucket count 5', [values({ Height: heights })], { bucketCount: 5 }],
+    [
+      'buckets that start at 5 with Bucket offset 5',
+      [values({ Height: heights })],
+      { bucketSize: 10, bucketOffset: 5 },
+    ],
+    [
+      'the values of two fields in one series with Combine series',
+      [values({ Height: heights, Taller: taller })],
+      { bucketSize: 10, combine: true },
+    ],
+  ] as Array<[string, DataFrame[], Partial<PanelOptions>]>)('draws %s', async (_name, frames, options) => {
+    const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram(frames, options);
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
+
   it('stacks the buckets of two fields with Stacking Normal', async () => {
     const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram(
       [values({ Height: heights, Taller: taller })],
@@ -140,6 +160,21 @@ describe('cartesian histogram', () => {
       });
     }
   );
+
+  it('draws the Scheme gradient of a continuous color scheme on the count axis', async () => {
+    const config = {
+      color: { mode: 'continuous-GrYlRd' },
+      custom: { gradientMode: GraphGradientMode.Scheme, fillOpacity: 60, lineWidth: 2 },
+    };
+    const { defaultEvents, axisEvents, seriesEvents } = await renderHistogram(
+      [values({ Height: heights }, undefined, config)],
+      { bucketSize: 5 }
+    );
+    expect(normalizeCanvasEvents([...axisEvents, ...seriesEvents])).toMatchCanvasSnapshot(defaultEvents, {
+      width,
+      height,
+    });
+  });
 
   // The x range includes 0, so a border that ECharts puts where x is 0 would be in the middle of the plot (#411).
   it('draws no Label, no border and no ticks of the count axis with Placement Hidden', async () => {

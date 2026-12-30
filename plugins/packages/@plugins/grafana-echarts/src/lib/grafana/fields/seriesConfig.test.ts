@@ -1,11 +1,23 @@
-import { createTheme, FieldColorModeId, type FieldConfigSource, FieldMatcherID } from '@grafana/data';
+import {
+  ByNamesMatcherMode,
+  type ConfigOverrideRule,
+  createTheme,
+  FieldColorModeId,
+  type FieldConfigSource,
+  FieldMatcherID,
+  FieldType,
+  toDataFrame,
+} from '@grafana/data';
 import { SeriesVisibilityChangeMode } from '@grafana/ui';
 import {
   applyLegendOverrides,
   changeSeriesColorConfig,
+  getConfiguredHideFrom,
+  getFilterableOverrideLookup,
   getHiddenSeriesNames,
   getMarkPositionOverride,
   getSeriesColorOverride,
+  isSeriesHiddenByName,
   type LegendOverrides,
   mergeLegendOverrides,
   readLegendChange,
@@ -157,6 +169,66 @@ describe('getMarkPositionOverride', () => {
   });
 });
 
+describe('getFilterableOverrideLookup', () => {
+  const rule = (matcher: ConfigOverrideRule['matcher'], value?: unknown): ConfigOverrideRule => ({
+    matcher,
+    properties: [{ id: 'filterable', value }],
+  });
+  const byName = (name: string, value?: unknown) => rule({ id: FieldMatcherID.byName, options: name }, value);
+  const lookup = (...overrides: ConfigOverrideRule[]) => getFilterableOverrideLookup({ defaults: {}, overrides });
+
+  it.each([
+    ['byName', { id: FieldMatcherID.byName, options: 'db' }],
+    ['byRegexp', { id: FieldMatcherID.byRegexp, options: '/^d/' }],
+    ['byNames', { id: FieldMatcherID.byNames, options: { mode: ByNamesMatcherMode.include, names: ['db'] } }],
+    [
+      'byNames that excludes',
+      { id: FieldMatcherID.byNames, options: { mode: ByNamesMatcherMode.exclude, names: ['api'] } },
+    ],
+    ['byRegexpOrNames', { id: FieldMatcherID.byRegexpOrNames, options: { pattern: '/^x/', names: ['db'] } }],
+  ])('reads a %s rule for the names that it matches', (_, matcher) => {
+    expect([lookup(rule(matcher, false))('db'), lookup(rule(matcher, true))('db')]).toEqual([false, true]);
+    expect(lookup(rule(matcher, false))('api')).toBeUndefined();
+  });
+
+  it.each([undefined, null])('reads the value %s as off', (value) => {
+    expect(lookup(byName('db', value))('db')).toBe(false);
+  });
+
+  it.each([
+    ['byRegexp', { id: FieldMatcherID.byRegexp, options: '/^SPAN_KIND_/g' }],
+    ['byRegexp, sticky', { id: FieldMatcherID.byRegexp, options: '/SPAN_KIND_/y' }],
+    ['byRegexpOrNames', { id: FieldMatcherID.byRegexpOrNames, options: { pattern: '/^SPAN_KIND_/g', names: [] } }],
+  ])('gives one answer for each name in any order, with %s', (_, matcher) => {
+    const filterable = lookup(rule(matcher, false));
+    const names = ['SPAN_KIND_SERVER', 'SPAN_KIND_CLIENT', 'OLD_SPAN_KIND_SERVER', 'SPAN_KIND_CLIENT'];
+
+    expect(names.map(filterable)).toEqual([false, false, undefined, false]);
+  });
+
+  it('ignores a pattern that is not valid', () => {
+    const notValid = rule({ id: FieldMatcherID.byRegexp, options: '/^d(/g' }, false);
+
+    expect(lookup(byName('db', true), notValid)('db')).toBe(true);
+  });
+
+  it('lets the last rule that matches win', () => {
+    const regexp = rule({ id: FieldMatcherID.byRegexp, options: '/^d/' }, false);
+
+    expect(lookup(regexp, byName('db', true))('db')).toBe(true);
+    expect(lookup(byName('db', true), regexp)('db')).toBe(false);
+  });
+
+  it.each([
+    ['a type', rule({ id: FieldMatcherID.byType, options: 'number' }, false)],
+    ['the name of an annotation field', rule({ id: FieldMatcherID.byName, options: 'db', scope: 'annotation' }, false)],
+    ['another property', { ...byName('db'), properties: [{ id: 'unit', value: 'ms' }] }],
+  ])('ignores a rule for %s', (_, ignored) => {
+    expect(lookup(ignored)('db')).toBeUndefined();
+    expect(lookup(byName('db', true), ignored)('db')).toBe(true);
+  });
+});
+
 describe('getSeriesColorOverride', () => {
   it('returns the fixed color for a name, or undefined', () => {
     const config = changeSeriesColorConfig(emptyConfig(), 'cpu', '#abcdef');
@@ -302,6 +374,43 @@ describe('toggleSeriesVisibilityConfig', () => {
     expect(toggleSeriesVisibilityConfig(hidden, 'mem', AppendToSelection, names)).toEqual(manual);
   });
 
+  it('keeps a series with only the Legend toggle of Hide in area drawn after each legend action', () => {
+    // `disk` draws and has no legend item, so the legend universe is `cpu`, `mem` and `net`.
+    const legendNames = ['cpu', 'mem', 'net'];
+    const config: FieldConfigSource = {
+      defaults: {},
+      overrides: [
+        {
+          matcher: { id: FieldMatcherID.byName, options: 'disk' },
+          properties: [{ id: 'custom.hideFrom', value: { viz: false, legend: true, tooltip: false } }],
+        },
+      ],
+    };
+    const keptOf = (next: FieldConfigSource) => next.overrides.at(-1)?.matcher.options.names;
+    const { ToggleSelection, AppendToSelection, SetExactly } = SeriesVisibilityChangeMode;
+
+    const isolated = toggleSeriesVisibilityConfig(config, 'cpu', ToggleSelection, legendNames);
+    expect(keptOf(isolated)).toEqual(['cpu', 'disk']);
+    expect(keptOf(toggleSeriesVisibilityConfig(config, 'cpu', AppendToSelection, legendNames))).toEqual([
+      'mem',
+      'net',
+      'disk',
+    ]);
+    expect(keptOf(toggleSeriesVisibilityConfig(config, ['mem'], SetExactly, legendNames))).toEqual(['mem', 'disk']);
+
+    // `net` stays hidden when the user adds `mem`, and a second click on `cpu` shows each series again.
+    expect(keptOf(toggleSeriesVisibilityConfig(isolated, 'mem', AppendToSelection, legendNames))).toEqual([
+      'cpu',
+      'disk',
+      'mem',
+    ]);
+    expect(toggleSeriesVisibilityConfig(isolated, 'cpu', ToggleSelection, legendNames)).toEqual(config);
+
+    // A panel JSON that a person wrote can have only the `legend` key.
+    config.overrides[0].properties[0].value = { legend: true };
+    expect(keptOf(toggleSeriesVisibilityConfig(config, 'cpu', ToggleSelection, legendNames))).toEqual(['cpu', 'disk']);
+  });
+
   it('preserves unrelated color overrides when toggling visibility', () => {
     const withColor = changeSeriesColorConfig(emptyConfig(), 'cpu', '#ff0000');
 
@@ -309,6 +418,35 @@ describe('toggleSeriesVisibilityConfig', () => {
 
     expect(getSeriesColorOverride(result, 'cpu', theme)).toBe('#ff0000');
     expect(getHiddenSeriesNames(result, names)).toEqual(new Set(['mem']));
+  });
+});
+
+describe('isSeriesHiddenByName', () => {
+  const rule = (name: string, value: { viz: boolean; legend: boolean; tooltip: boolean }) => ({
+    matcher: { id: FieldMatcherID.byName, options: name },
+    properties: [{ id: 'custom.hideFrom', value }],
+  });
+  const on = { viz: true, legend: true, tooltip: true };
+  const off = { viz: false, legend: false, tooltip: false };
+  const areas = ['viz', 'legend', 'tooltip'] as const;
+
+  // Grafana applies the overrides in order, so the last value of `custom.hideFrom` is the value of the field.
+  it.each(areas)('reads the %s toggle of the last override that names the series', (area) => {
+    const config = (...overrides: Array<ReturnType<typeof rule>>): FieldConfigSource => ({ defaults: {}, overrides });
+
+    expect(isSeriesHiddenByName(config(rule('cpu', on), rule('cpu', off)), 'cpu', area)).toBe(false);
+    expect(isSeriesHiddenByName(config(rule('cpu', off), rule('cpu', on)), 'cpu', area)).toBe(true);
+  });
+
+  it('does not read an override that names another series, or one with no `custom.hideFrom`', () => {
+    const color = {
+      matcher: { id: FieldMatcherID.byName, options: 'cpu' },
+      properties: [{ id: 'color', value: { mode: FieldColorModeId.Fixed, fixedColor: 'red' } }],
+    };
+    const config: FieldConfigSource = { defaults: {}, overrides: [rule('cpu', on), color, rule('mem', off)] };
+
+    expect(isSeriesHiddenByName(config, 'cpu', 'tooltip')).toBe(true);
+    expect(isSeriesHiddenByName(config, 'mem', 'tooltip')).toBe(false);
   });
 });
 
@@ -384,5 +522,73 @@ describe('the legend state', () => {
     expect(applied.overrides.at(-1)?.properties).toEqual([
       { id: 'color', value: { mode: FieldColorModeId.Fixed, fixedColor: '#222222' } },
     ]);
+  });
+});
+
+describe('getConfiguredHideFrom', () => {
+  const frame = toDataFrame({
+    fields: [
+      { name: 'x', type: FieldType.number, values: [1] },
+      { name: 'cpu', type: FieldType.number, values: [2] },
+      { name: 'host', type: FieldType.string, values: ['a'] },
+    ],
+  });
+  const [x, cpu, host] = frame.fields;
+  const hideFrom = (value: object) => [{ id: 'custom.hideFrom', value }];
+  const read = (fieldConfig: FieldConfigSource) => {
+    const resolve = getConfiguredHideFrom(fieldConfig);
+    return [x, cpu, host].map((field) => resolve(field, frame, [frame]));
+  };
+  const off = { viz: false, legend: false, tooltip: false };
+
+  it('reads the defaults and the overrides in order, with any matcher', () => {
+    expect(
+      read({
+        defaults: { custom: { hideFrom: { viz: false, legend: false, tooltip: true } } },
+        overrides: [
+          {
+            matcher: { id: FieldMatcherID.byType, options: FieldType.number },
+            properties: hideFrom({ tooltip: false }),
+          },
+          { matcher: { id: FieldMatcherID.byRegexp, options: 'c.*' }, properties: hideFrom({ viz: true }) },
+        ],
+      })
+    ).toEqual([
+      { viz: false, legend: false, tooltip: false },
+      { viz: true, legend: false, tooltip: false },
+      { viz: false, legend: false, tooltip: true },
+    ]);
+  });
+
+  it.each([
+    ['byRegexp with the g flag', { id: FieldMatcherID.byRegexp, options: '/x|cpu|host/g' }],
+    ['byRegexp with the y flag', { id: FieldMatcherID.byRegexp, options: '/x|cpu|host/y' }],
+    ['byRegexpOrNames', { id: FieldMatcherID.byRegexpOrNames, options: { pattern: '/cpu|host/g', names: ['x'] } }],
+  ])('hides each field that the pattern matches, with %s', (_, matcher) => {
+    const hidden = read({ defaults: {}, overrides: [{ matcher, properties: hideFrom({ tooltip: true }) }] });
+    expect(hidden.map(({ tooltip }) => tooltip)).toEqual([true, true, true]);
+  });
+
+  it('matches a regex with the display name of the field, as Grafana', () => {
+    const renamed = toDataFrame({
+      fields: [{ name: 'Value', type: FieldType.number, values: [1], config: { displayName: 'cpu load' } }],
+    });
+    const tooltipHidden = (options: string) =>
+      getConfiguredHideFrom({
+        defaults: {},
+        overrides: [{ matcher: { id: FieldMatcherID.byRegexp, options }, properties: hideFrom({ tooltip: true }) }],
+      })(renamed.fields[0], renamed, [renamed]).tooltip;
+    expect([tooltipHidden('/^cpu/'), tooltipHidden('/^Value/')]).toEqual([true, false]);
+  });
+
+  it('leaves out the override of a legend click, as core decoupleHideFromState', () => {
+    const legend = toggleSeriesVisibilityConfig(
+      emptyConfig(),
+      'cpu',
+      SeriesVisibilityChangeMode.ToggleSelection,
+      names
+    );
+    expect(legend.overrides).toHaveLength(1);
+    expect(read(legend)).toEqual([off, off, off]);
   });
 });

@@ -1,9 +1,9 @@
-# Publishes @grafana/table to npm with Trusted Publishing: the job logs in to
+# Publishes allowlisted packages to npm with Trusted Publishing: the job logs in to
 # npm with its GitHub OIDC token, so there is no npm token. Design and the
 # one-time setup on GitHub and npmjs.com are in .github/actions/RELEASES.md
 # ("The npm package").
 #
-# The version is public when the job ends. There is no approval step on
+# After a live run the version is public. There is no approval step on
 # npmjs.com: the only maintainer of the package is a shared bot account, so an
 # approval there would need its login for each release.
 #
@@ -14,18 +14,31 @@ name: npm publish
 
 on:
   workflow_dispatch:
+    inputs:
+      package:
+        description: 'Exact npm package name (e.g. @grafana/table)'
+        type: string
+        required: true
+      dry_run:
+        description: Validate the package without publishing
+        type: boolean
+        default: false
+      tag:
+        description: Release tag (required for live renderer releases). Leave empty to select main.
+        type: string
+        required: false
 
 permissions: {}
 
-# One run at a time, never cancelled: a cancelled run could stop in the middle
-# of the upload.
+# GitHub replaces the pending run in a concurrency group. Keep previews in a
+# separate group so they cannot displace a queued release of the same package.
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.workflow }}-${{ inputs.package }}-${{ inputs.dry_run }}
   cancel-in-progress: false
 
 jobs:
   publish:
-    name: Publish @grafana/table to npm
+    name: Publish ${{ inputs.package }} to npm
     # A manual run from another branch would publish the code of that branch.
     # The environment also accepts only main.
     if: github.ref == 'refs/heads/main'
@@ -35,42 +48,39 @@ jobs:
     permissions:
       contents: read # checkout
       id-token: write # the npm login (OIDC) and the provenance statement
+    env:
+      PACKAGE: ${{ inputs.package }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      - name: Select the package and release commit
+        id: release
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          # Keep the dispatch revision's checks even when retrying an older tag.
+          cp .github/scripts/npm-release.sh "$RUNNER_TEMP/"
+          bash "$RUNNER_TEMP/npm-release.sh" prepare
 
       - name: Set up workspace
         uses: $/.github/actions/setup-workspace
         with:
-          package: '@grafana/table'
+          package: ${{ steps.release.outputs.workspace }}
 
-      - name: Test, type-check and build
+      - name: Test, type-check, build and verify the tarball
         working-directory: plugins
-        run: |
-          pnpm --filter @grafana/table run test:ci
-          pnpm --filter @grafana/table run type-check
-          # Not `build`: turbo runs a `build` script before each plugin build
-          # that depends on this package, and the plugins read src/, not dist/.
-          pnpm --filter @grafana/table run build:npm
+        env:
+          EXPECTED_VERSION: ${{ steps.release.outputs.version }}
+        run: bash "$RUNNER_TEMP/npm-release.sh" pack
 
-      # pnpm writes the `publishConfig` entries (`exports`, `types`) into the
-      # package.json of the tarball, so the published package points at dist/
-      # and the workspace keeps reading src/.
-      - name: Pack
-        working-directory: plugins/packages/@grafana/table
-        run: pnpm pack --pack-destination "$RUNNER_TEMP/npm-pack"
+      - name: Preview npm publication
+        if: inputs.dry_run
+        run: npm publish --dry-run --offline --cache "$RUNNER_TEMP/npm-preview" "$RUNNER_TEMP"/npm-pack/*.tgz
 
-      # `pnpm pack` exits 0 when dist/ is missing, and npm never lets a version
-      # number be used again.
-      - name: Check the tarball
-        run: |
-          files=$(tar -tzf "$RUNNER_TEMP"/npm-pack/grafana-table-*.tgz)
-          for file in package/dist/index.js package/dist/index.d.ts; do
-            grep -qxF "$file" <<<"$files" || { echo "::error::$file is not in the tarball"; exit 1; }
-          done
-
-      # Needs npm 11.5.1 or later, which the Node of plugins/.nvmrc has.
-      # npm fails here when package.json has a version that npm already has.
       - name: Publish to npm
-        run: npm publish "$RUNNER_TEMP"/npm-pack/grafana-table-*.tgz
+        if: ${{ !inputs.dry_run }}
+        run: npm publish --provenance "$RUNNER_TEMP"/npm-pack/*.tgz

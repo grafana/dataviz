@@ -1,11 +1,11 @@
 import { type Field, FieldType, type LinkModel, toDataFrame } from '@grafana/data';
 import { TooltipDisplayMode } from '@grafana/schema';
 import { type PanelContext, PanelContextProvider } from '@grafana/ui';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { type TooltipModel } from 'lib/echarts/tooltip/types';
 import React from 'react';
 import { TOOLTIP_MARKER_ATTR } from './constants';
-import { EChartsTooltip } from './EChartsTooltip';
+import { EChartsTooltip, resolveOneClickLink } from './EChartsTooltip';
 import { type EChartsTooltipState } from './types';
 
 const model = (over: Partial<TooltipModel> = {}): TooltipModel => ({
@@ -36,14 +36,19 @@ const renderTooltip = (
   );
 };
 
-const fieldWithLinks = (): Field => {
+const fieldWithLinks = ({ oneClick = false } = {}): Field => {
   const field = toDataFrame({
     fields: [
-      { name: 'v', type: FieldType.number, values: [1], config: { links: [{ title: 'MyLink', url: 'http://x' }] } },
+      {
+        name: 'v',
+        type: FieldType.number,
+        values: [1],
+        config: { links: [{ title: 'MyLink', url: 'http://x', oneClick }] },
+      },
     ],
   }).fields[0];
 
-  field.getLinks = () => [{ title: 'MyLink', href: 'http://x', target: '_self', origin: field } as LinkModel];
+  field.getLinks = () => [{ title: 'MyLink', href: 'http://x', target: '_self', origin: field, oneClick } as LinkModel];
   return field;
 };
 
@@ -81,6 +86,23 @@ describe('EChartsTooltip', () => {
     expect(screen.getByText('42')).toBeInTheDocument();
   });
 
+  it.each([false, true])('shows the histogram and the color scale under the rows, pinned: %s', (pinned) => {
+    const colorScale = { gradient: 'linear-gradient(90deg, red, blue)', min: '1 ms', max: '9 ms', position: 0.25 };
+    renderTooltip(state({ model: model({ histogram: { counts: [1, 2], active: 1 }, colorScale }), pinned }));
+
+    const histogram = screen.getByTestId('tooltip-histogram');
+    const scale = screen.getByTestId('tooltip-color-scale');
+    expect(screen.getByText('42').compareDocumentPosition(histogram)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(histogram.compareDocumentPosition(scale)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(scale).toHaveTextContent('1 ms9 ms');
+    expect(scale.querySelector('[style*="left"]')).toHaveStyle({ left: '25%' });
+  });
+
+  it('shows the color scale with no marker for a cell with no value', () => {
+    renderTooltip(state({ model: model({ colorScale: { gradient: 'none', min: '1', max: '9' } }) }));
+    expect(screen.getByTestId('tooltip-color-scale').querySelector('[style*="left"]')).toBeNull();
+  });
+
   it('shows data links in the footer only when pinned', () => {
     const source = { field: fieldWithLinks(), rowIndex: 0 };
 
@@ -89,6 +111,38 @@ describe('EChartsTooltip', () => {
 
     renderTooltip(state({ model: model({ source }), pinned: true }));
     expect(screen.getByText('MyLink')).toBeInTheDocument();
+  });
+
+  it('shows the color of the header as the round marker of core XY chart, and no marker without a color', () => {
+    const swatches = () =>
+      [...document.querySelectorAll<HTMLElement>(`[${TOOLTIP_MARKER_ATTR}] div`)]
+        .filter((div) => div.style.backgroundColor !== '' && div.childElementCount === 0)
+        .map((div) => `${div.style.backgroundColor} ${getComputedStyle(div).width} ${getComputedStyle(div).height}`);
+    const header = { label: 'size', value: '', color: '#73BF69' };
+
+    const { unmount } = renderTooltip(state({ model: model({ header, rows: [{ label: 'duration', value: '10' }] }) }));
+    expect(screen.getByText('size')).toBeInTheDocument();
+    expect(swatches()).toEqual(['rgb(115, 191, 105) 8px 8px']);
+    unmount();
+
+    renderTooltip(
+      state({ model: model({ header: { label: 'size', value: '' }, rows: [{ label: 'a', value: '1' }] }) })
+    );
+    expect(swatches()).toEqual([]);
+  });
+
+  it('shows a one-click link as text on hover, and as an ordinary link when pinned', () => {
+    const source = { field: fieldWithLinks({ oneClick: true }), rowIndex: 0 };
+    const [link] = source.field.getLinks!({ valueRowIndex: 0 });
+
+    const { unmount } = renderTooltip(state({ model: model({ source }), oneClick: { source, link } }));
+    expect(screen.getByText('Click to open MyLink')).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
+    unmount();
+
+    renderTooltip(state({ model: model({ source }), pinned: true }));
+    expect(screen.getByRole('menuitem', { name: 'MyLink' })).toHaveAttribute('href', 'http://x');
+    expect(screen.queryByText(/Click to open/)).not.toBeInTheDocument();
   });
 
   it('renders ad-hoc filter buttons that call onAddAdHocFilter when pinned', () => {
@@ -330,11 +384,13 @@ describe('EChartsTooltip', () => {
       rows: [
         { label: 'Open', value: '1', seriesIndex: 0 },
         { label: 'Close', value: '2', seriesIndex: 0 },
+        { label: 'Volume', value: '3', seriesIndex: 1 },
       ],
     });
     renderTooltip(state({ model: packed, activeSeriesIndex: 0 }), undefined, TooltipDisplayMode.Multi);
 
     expect(screen.getByText('Open').className).toBe(screen.getByText('Close').className);
+    expect(screen.getByText('Open').className).toBe(screen.getByText('Volume').className);
   });
 
   it('is click-through while hovering and interactive once pinned', () => {
@@ -367,6 +423,37 @@ describe('EChartsTooltip', () => {
     expect(getComputedStyle(wrapper).padding).toBe('');
     // Core positions purely by transform; a transition makes the tooltip lag the cursor.
     expect(getComputedStyle(wrapper).transition).toBe('');
+  });
+
+  it('moves to a new position and does not render the same rows again', () => {
+    const readLabel = jest.fn(() => 'Series A');
+    const rows = [
+      {
+        value: '42',
+        color: '#ff0000',
+        get label() {
+          return readLabel();
+        },
+      },
+    ];
+    const tooltip = (over: Partial<EChartsTooltipState>) => (
+      <EChartsTooltip
+        state={state({ model: model({ rows }), ...over })}
+        dismiss={jest.fn()}
+        mode={TooltipDisplayMode.Multi}
+      />
+    );
+    const { rerender } = render(tooltip({ position: { x: 10, y: 10 } }));
+    const wrapper = document.querySelector<HTMLElement>(`[${TOOLTIP_MARKER_ATTR}]`)!;
+    const { transform } = wrapper.style;
+    expect(readLabel).toHaveBeenCalledTimes(1);
+
+    rerender(tooltip({ position: { x: 10, y: 90 } }));
+    expect(wrapper.style.transform).not.toBe(transform);
+    expect(readLabel).toHaveBeenCalledTimes(1);
+
+    rerender(tooltip({ pinned: true }));
+    expect(readLabel).toHaveBeenCalledTimes(2);
   });
 
   it('shows a close button that dismisses only when pinned', () => {
@@ -407,7 +494,7 @@ describe('EChartsTooltip', () => {
     expect(screen.queryByRole('button', { name: 'Add annotation' })).not.toBeInTheDocument();
   });
 
-  it('shows "Edit" and "Delete" on a pinned saved annotation only when the panel context permits', () => {
+  it('shows "Edit" and "Delete" on a saved annotation only when the panel context permits, also with no pin', () => {
     const saved = { id: '7', dashboardUID: 'dash', from: 1000, to: 1000 };
     const annotation = { title: 'Deploy', text: 'v1', tags: ['release'], saved };
     const editAnnotation = jest.fn();
@@ -428,9 +515,10 @@ describe('EChartsTooltip', () => {
     const allowed = { ...permitted, onAnnotationUpdate: jest.fn(), onAnnotationDelete };
     const buttons = () => ['Edit', 'Delete'].map((name) => screen.queryByRole('button', { name }));
 
-    // Not pinned, no permission, and an annotation with no id: no buttons.
+    // As core, a hover shows the buttons: the pointer can go onto the tooltip of an annotation.
     const { rerender } = render(ui({}, allowed));
-    expect(buttons()).toEqual([null, null]);
+    expect(buttons().map((button) => button != null)).toEqual([true, true]);
+    // No permission, and an annotation with no id: no buttons.
     rerender(ui({ pinned: true }, { onAnnotationDelete }));
     expect(buttons()).toEqual([null, null]);
     rerender(ui({ pinned: true, model: model({ rows: [], annotation: { tags: [] } }) }, allowed));
@@ -451,10 +539,201 @@ describe('EChartsTooltip', () => {
     expect(dismiss).toHaveBeenCalled();
   });
 
+  describe('the tooltip of a cluster, as core `AnnotationTooltipCluster`', () => {
+    const saved = { id: '8', dashboardUID: 'dash', from: 2000, to: 2000 };
+    const cluster = [
+      { time: '04:23:20', title: 'Deploy', tags: ['release'] },
+      { time: '04:28:20', text: 'Restart', tags: [], saved },
+      { time: '04:30:00', text: 'Check', tags: [] },
+    ];
+    const clusterState = state({
+      model: model({ header: { label: '', value: 'range' }, rows: [], annotation: { tags: [], cluster } }),
+    });
+
+    it('has the count at the right of the time range, and each annotation with its number and its time', () => {
+      renderTooltip(clusterState);
+      // The header: the time range, then the count.
+      const range = screen.getByText('range');
+      expect(range.nextElementSibling).toHaveTextContent('3 annotations');
+      // Each annotation: its number, then its time, then its content.
+      for (const [index, time, content] of [
+        ['1', '04:23:20', 'Deploy'],
+        ['2', '04:28:20', 'Restart'],
+        ['3', '04:30:00', 'Check'],
+      ]) {
+        expect(screen.getByText(time).previousElementSibling).toHaveTextContent(index);
+        expect(screen.getByText(time).parentElement?.parentElement).toHaveTextContent(content);
+      }
+      expect(screen.getByText('release')).toBeInTheDocument();
+    });
+
+    it('gives the first and the third annotation a zebra background', () => {
+      renderTooltip(clusterState);
+      const rows = ['04:23:20', '04:28:20', '04:30:00'].map(
+        (time) => screen.getByText(time).parentElement?.parentElement
+      );
+      const [first, second, third] = rows.map((row) => row?.className);
+      expect(first).toBe(third);
+      expect(first).not.toBe(second);
+    });
+
+    it('gives the "Edit" and "Delete" buttons to each saved annotation of the cluster, with no pin', () => {
+      const editAnnotation = jest.fn();
+      const onAnnotationDelete = jest.fn();
+      const can = () => true;
+      const context = {
+        canEditAnnotations: can,
+        canDeleteAnnotations: can,
+        onAnnotationUpdate: jest.fn(),
+        onAnnotationDelete,
+      };
+      render(
+        <PanelContextProvider value={context as unknown as PanelContext}>
+          <EChartsTooltip
+            state={clusterState}
+            dismiss={jest.fn()}
+            editAnnotation={editAnnotation}
+            mode={TooltipDisplayMode.Single}
+          />
+        </PanelContextProvider>
+      );
+      // Only the second annotation is one that Grafana saved.
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      expect(editAnnotation).toHaveBeenCalledWith(cluster[1]);
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      expect(onAnnotationDelete).toHaveBeenCalledWith('8');
+    });
+
+    // Core shows only the links of the first row of the frame for a cluster. Each annotation has its own row.
+    it('shows the data links of each annotation under its content, from its own row of the frame', () => {
+      const field = toDataFrame({
+        fields: [
+          {
+            name: 'title',
+            type: FieldType.string,
+            values: ['Deploy', 'Restart'],
+            config: { links: [{ title: 'Runbook', url: 'http://x' }] },
+          },
+        ],
+      }).fields[0];
+      field.getLinks = ({ valueRowIndex }) => [
+        {
+          title: `Runbook ${valueRowIndex}`,
+          href: `http://x/${valueRowIndex}`,
+          target: '_self',
+          origin: field,
+        } as LinkModel,
+      ];
+      const linked = [
+        { time: '04:23:20', title: 'Deploy', tags: [], sources: [{ field, rowIndex: 0 }] },
+        { time: '04:28:20', title: 'Restart', tags: [], sources: [{ field, rowIndex: 1 }] },
+      ];
+      renderTooltip(
+        state({
+          model: model({ header: { label: '', value: 'range' }, rows: [], annotation: { tags: [], cluster: linked } }),
+        })
+      );
+      for (const [time, title, href] of [
+        ['04:23:20', 'Runbook 0', 'http://x/0'],
+        ['04:28:20', 'Runbook 1', 'http://x/1'],
+      ]) {
+        const row = screen.getByText(time).parentElement!.parentElement!;
+        expect(within(row).getByText(title).closest('a')).toHaveAttribute('href', href);
+      }
+      expect(screen.getAllByRole('menuitem')).toHaveLength(2);
+    });
+
+    // The header of a cluster has a z-index, for its shadow over the list. jsdom has no layout, so the
+    // test reads the stacking order: the button is before the header in the document.
+    it('keeps the close button of a pinned tooltip above the header, so a click reaches it', () => {
+      const dismiss = jest.fn();
+      render(
+        <EChartsTooltip state={{ ...clusterState, pinned: true }} dismiss={dismiss} mode={TooltipDisplayMode.Single} />
+      );
+      const close = screen.getByRole('button', { name: 'Close' });
+      const header = screen.getByText('range').parentElement!;
+      expect(Number(getComputedStyle(close).zIndex)).toBeGreaterThan(Number(getComputedStyle(header).zIndex));
+      fireEvent.click(close);
+      expect(dismiss).toHaveBeenCalled();
+    });
+  });
+
+  it('lets the pointer go onto the tooltip of an annotation with no pin, and tells the controller', () => {
+    const hold = jest.fn();
+    const ui = (tooltipState: EChartsTooltipState) => (
+      <EChartsTooltip state={tooltipState} dismiss={jest.fn()} hold={hold} mode={TooltipDisplayMode.Single} />
+    );
+    const { rerender } = render(ui(state({ model: model({ rows: [], annotation: { title: 'Deploy', tags: [] } }) })));
+    const wrapper = () => document.querySelector<HTMLElement>(`[${TOOLTIP_MARKER_ATTR}]`)!;
+    expect(wrapper().style.pointerEvents).toBe('auto');
+    fireEvent.mouseEnter(wrapper());
+    expect(hold).toHaveBeenLastCalledWith(true);
+    fireEvent.mouseLeave(wrapper());
+    expect(hold).toHaveBeenLastCalledWith(false);
+
+    // A data tooltip follows the cursor, so it stays click-through until a pin.
+    rerender(ui(state()));
+    expect(wrapper().style.pointerEvents).toBe('none');
+  });
+
+  it('shows the time of an annotation in the monospace font at the regular weight, as core', () => {
+    renderTooltip(
+      state({ model: model({ header: { label: '', value: 'MyTime' }, rows: [], annotation: { tags: [] } }) })
+    );
+    const style = getComputedStyle(screen.getByText('MyTime'));
+    expect(style.fontFamily).toContain('Mono');
+    expect(['', 'normal', '400']).toContain(style.fontWeight);
+  });
+
   it('shows the data links of an annotation also when not pinned, as core', () => {
     const annotation = { title: 'Deploy', tags: [], sources: [{ field: fieldWithLinks(), rowIndex: 0 }] };
     renderTooltip(state({ model: model({ rows: [], annotation }) }));
     expect(screen.getByText('MyLink')).toBeInTheDocument();
+  });
+
+  it('shows the data links of an exemplar also when not pinned, and no filters or "Add annotation", as core', () => {
+    const sources = [
+      { field: fieldWithLinks(), rowIndex: 0 },
+      { field: fieldWithLabels(), rowIndex: 0 },
+    ];
+    const ui = (over: Partial<TooltipModel>, pinned: boolean) => (
+      <PanelContextProvider value={{ onAddAdHocFilter: jest.fn() } as unknown as PanelContext}>
+        <EChartsTooltip
+          state={state({ pinned, model: model(over) })}
+          dismiss={jest.fn()}
+          annotate={jest.fn()}
+          mode={TooltipDisplayMode.Single}
+        />
+      </PanelContextProvider>
+    );
+    // A data tooltip of the same field, pinned: the footer has the filters and the "Add annotation" button.
+    const { rerender } = render(ui({ source: sources[1] }, true));
+    expect(screen.getByRole('button', { name: /Filter for/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add annotation' })).toBeInTheDocument();
+
+    rerender(ui({ exemplar: { sources } }, false));
+    expect(screen.getByText('MyLink')).toBeInTheDocument();
+    rerender(ui({ exemplar: { sources } }, true));
+    expect(screen.getByText('MyLink')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Filter for/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add annotation' })).not.toBeInTheDocument();
+  });
+
+  it('scrolls the rows of an exemplar with a max height also in the Single mode, as core', () => {
+    const rowsStyle = () => screen.getByText('Series A').closest<HTMLElement>('[style]')?.style;
+    const ui = (over: Partial<TooltipModel>) => (
+      <EChartsTooltip
+        state={state({ model: model(over) })}
+        dismiss={jest.fn()}
+        mode={TooltipDisplayMode.Single}
+        maxHeight={120}
+      />
+    );
+    // A data tooltip scrolls only in the All mode.
+    const { rerender } = render(ui({}));
+    expect(rowsStyle()?.maxHeight ?? '').toBe('');
+    rerender(ui({ exemplar: { sources: [] } }));
+    expect(rowsStyle()).toMatchObject({ maxHeight: '120px', overflowY: 'auto' });
   });
 
   it('places the tooltip of an annotation under its anchor, and a data tooltip at the cursor', () => {
@@ -485,9 +764,67 @@ describe('EChartsTooltip', () => {
       fonts.push(getComputedStyle(node).fontFamily);
     }
     expect(fonts.find((font) => font !== '')).toContain('Roboto Mono');
-    // `Tag` colors each tag by its name (`getTagColorsFromName`).
-    const colors = ['release', 'api'].map((tag) => getComputedStyle(screen.getByText(tag).closest('span')!).background);
+    // `Tag` colors each tag by its name.
+    const colors = ['release', 'api'].map((tag) =>
+      getComputedStyle(screen.getByText(tag).closest('span')!).getPropertyValue('--tag-background')
+    );
     expect(colors[0]).not.toBe('');
     expect(colors[0]).not.toBe(colors[1]);
+  });
+});
+
+describe('resolveOneClickLink', () => {
+  const oneClickSource = () => ({ field: fieldWithLinks({ oneClick: true }), rowIndex: 0 });
+  const titleOf = (tooltipState: EChartsTooltipState) => resolveOneClickLink(tooltipState)?.link.title;
+
+  it.each<[string, Partial<EChartsTooltipState>, Partial<TooltipModel>]>([
+    ['hidden', { visible: false }, {}],
+    ['pinned', { pinned: true }, {}],
+    ['of another panel', { synced: true }, {}],
+    ['of an annotation', {}, { annotation: { title: 'Deploy', tags: [], sources: [] } }],
+    ['of an exemplar', {}, { exemplar: { sources: [] } }],
+  ])('gives no link for a tooltip that is %s', (_, over, modelOver) => {
+    const source = oneClickSource();
+    expect(titleOf(state({ model: model({ source }) }))).toBe('MyLink');
+    expect(titleOf(state({ ...over, model: model({ source, ...modelOver }) }))).toBeUndefined();
+  });
+
+  it('gives no link for a field with only ordinary links, and does not make them', () => {
+    const field = fieldWithLinks();
+    const getLinks = jest.spyOn(field, 'getLinks');
+    expect(titleOf(state({ model: model({ source: { field, rowIndex: 0 } }) }))).toBeUndefined();
+    expect(getLinks).not.toHaveBeenCalled();
+  });
+
+  it('gives the one-click link of a field that has an ordinary link before it', () => {
+    const source = oneClickSource();
+    const [link] = source.field.getLinks!({ valueRowIndex: 0 });
+    source.field.getLinks = () => [{ ...link, title: 'Ordinary', oneClick: false }, link];
+    expect(titleOf(state({ model: model({ source }) }))).toBe('MyLink');
+  });
+
+  it('reads the row of the hovered series in an All tooltip, and no row when no series is hovered', () => {
+    const rows = [
+      { label: 'A', value: '1', seriesIndex: 0, source: { field: fieldWithLinks(), rowIndex: 0 } },
+      { label: 'B', value: '2', seriesIndex: 1, source: oneClickSource() },
+    ];
+    expect(titleOf(state({ model: model({ rows }), activeSeriesIndex: 1 }))).toBe('MyLink');
+    expect(titleOf(state({ model: model({ rows }), activeSeriesIndex: 0 }))).toBeUndefined();
+    expect(titleOf(state({ model: model({ rows }), activeSeriesIndex: null }))).toBeUndefined();
+  });
+
+  it.each<[string, (field: Field) => Field]>([
+    ['the field of a frame', (field) => field],
+    ['the field of a joined frame', (field) => ({ ...field, values: [...field.values] })],
+  ])('keeps the link of %s when Grafana empties the frame, and makes none from an empty frame', (_, getHovered) => {
+    const { field } = oneClickSource();
+    const source = { field: getHovered(field), rowIndex: 0 };
+    const hovered = state({ model: model({ source }) });
+    const oneClick = resolveOneClickLink(hovered);
+    field.values.length = 0;
+
+    expect(oneClick?.link.title).toBe('MyLink');
+    expect(resolveOneClickLink({ ...hovered, model: model({ source: { ...source } }), oneClick })).toBe(oneClick);
+    expect(resolveOneClickLink(hovered)).toBeUndefined();
   });
 });

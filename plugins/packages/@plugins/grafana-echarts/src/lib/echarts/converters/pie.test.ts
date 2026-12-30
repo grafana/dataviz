@@ -10,6 +10,7 @@ import {
 } from '@grafana/data';
 import { SortOrder } from '@grafana/schema';
 import { formatPieShare, resolvePieSlices } from 'lib/echarts/converters/pie';
+import { applyGrafanaFieldDefaults } from 'test/panel';
 
 const theme = createTheme();
 const emptyConfig: FieldConfigSource = { defaults: {}, overrides: [] };
@@ -264,6 +265,56 @@ describe('resolvePieSlices', () => {
       expect(slices.find((slice) => slice.value === 25)?.hidden).toBe(false);
     });
 
+    // Each toggle of "Hide in area" sets only its own flag, by the display name and by the raw field name.
+    it.each([
+      ['viz', [true, false, false]],
+      ['legend', [false, true, false]],
+      ['tooltip', [false, false, true]],
+    ])('reads the %s toggle of an override that names the slice', (area, flags) => {
+      const config = (name: string): FieldConfigSource => ({
+        defaults: {},
+        overrides: [
+          {
+            matcher: { id: 'byName', options: name },
+            properties: [
+              {
+                id: 'custom.hideFrom',
+                value: { viz: area === 'viz', legend: area === 'legend', tooltip: area === 'tooltip' },
+              },
+            ],
+          },
+        ],
+      });
+      const slicesOf = (fieldConfig: FieldConfigSource) =>
+        resolvePieSlices(distinctNameFrames(), theme, fieldConfig, calculate('sum'), noopReplace);
+      const displayName = slicesOf(emptyConfig).find((slice) => slice.value === 43)!.name;
+
+      for (const name of ['sales_total', displayName]) {
+        const slices = slicesOf(config(name));
+        const sales = slices.find((slice) => slice.value === 43)!;
+        const admin = slices.find((slice) => slice.value === 25)!;
+        expect([sales.hidden, sales.hideFromLegend, sales.hideFromTooltip]).toEqual(flags);
+        expect([admin.hidden, admin.hideFromLegend, admin.hideFromTooltip]).toEqual([false, false, false]);
+      }
+    });
+
+    // A later override with the toggles off shows the tooltip and the legend item of the slice again.
+    it('reads the toggles of the last of two overrides that name the same slice', () => {
+      const rule = (on: boolean) => ({
+        matcher: { id: 'byName', options: 'sales_total' },
+        properties: [{ id: 'custom.hideFrom', value: { viz: false, legend: on, tooltip: on } }],
+      });
+      const sales = (overrides: Array<ReturnType<typeof rule>>) =>
+        resolvePieSlices(distinctNameFrames(), theme, { defaults: {}, overrides }, calculate('sum'), noopReplace).find(
+          (slice) => slice.value === 43
+        )!;
+
+      const restored = sales([rule(true), rule(false)]);
+      expect([restored.hideFromLegend, restored.hideFromTooltip]).toEqual([false, false]);
+      const hidden = sales([rule(false), rule(true)]);
+      expect([hidden.hideFromLegend, hidden.hideFromTooltip]).toEqual([true, true]);
+    });
+
     it('still matches by display name when that is what the override targets', () => {
       const displayName = resolvePieSlices(
         distinctNameFrames(),
@@ -444,5 +495,42 @@ describe('formatPieShare', () => {
     expect(formatPieShare(undefined, 100)).toBe('0%');
     expect(formatPieShare(10, 0)).toBe('0%');
     expect(formatPieShare(10, -5)).toBe('0%');
+  });
+});
+
+describe('resolvePieSlices colors of equal values', () => {
+  // Field overrides give the field its caching display processor, as in a panel.
+  const slices = (config: object, fieldConfig: FieldConfigSource = emptyConfig) =>
+    resolvePieSlices(
+      applyGrafanaFieldDefaults([
+        toDataFrame({
+          fields: [
+            { name: 'name', type: FieldType.string, values: ['one', 'two', 'three', 'four'] },
+            { name: 'value', type: FieldType.number, values: [20, 20, 20, 40], config },
+          ],
+        }),
+      ]),
+      theme,
+      fieldConfig,
+      allValues(),
+      noopReplace
+    ).map((slice) => slice.color);
+
+  const classic = { color: { mode: 'palette-classic' } };
+  const paletteColor = (index: number) => theme.visualization.getColorByName(theme.visualization.palette[index]);
+
+  it('gives each row its own classic palette color', () => {
+    expect(slices(classic)).toEqual([0, 1, 2, 3].map(paletteColor));
+  });
+
+  it('keeps a color override by slice name', () => {
+    const red = theme.visualization.getColorByName('red');
+    expect(slices(classic, colorConfig('two', 'red'))[1]).toBe(red);
+  });
+
+  it('keeps the color of a value mapping', () => {
+    const mappings = [{ type: 'value', options: { '20': { color: 'purple' } } }];
+    const purple = theme.visualization.getColorByName('purple');
+    expect(slices({ ...classic, mappings }).slice(0, 3)).toEqual([purple, purple, purple]);
   });
 });

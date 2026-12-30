@@ -1,5 +1,7 @@
 import { type PanelOptionsEditorBuilder } from '@grafana/data';
-import { HEATMAP_COLOR_STEPS_DEFAULT } from 'lib/echarts/options/constants';
+import { AxisPlacement, HeatmapCellLayout, TooltipDisplayMode } from '@grafana/schema';
+import { HEATMAP_COLOR_STEPS_DEFAULT, HEATMAP_EXEMPLAR_COLOR_DEFAULT } from 'lib/echarts/options/constants';
+import { hasExemplars } from 'lib/grafana/exemplars';
 import { type PanelOptions } from 'types';
 import { ScaleEditor } from './ScaleEditor';
 
@@ -60,6 +62,21 @@ export function addCoreHeatmapOptions(builder: PanelOptionsEditorBuilder<PanelOp
       settings: { placeholder: 'Auto' },
       showIf: isCalculated,
     })
+    .addRadio({
+      path: 'yAxis.axisPlacement',
+      name: 'Placement',
+      description: 'The side of the Y axis. Hidden shows no labels, ticks or grid lines.',
+      defaultValue: AxisPlacement.Left,
+      category: yAxisCategory,
+      settings: {
+        options: [
+          { label: 'Left', value: AxisPlacement.Left },
+          { label: 'Right', value: AxisPlacement.Right },
+          { label: 'Hidden', value: AxisPlacement.Hidden },
+        ],
+      },
+      showIf: isBinned,
+    })
     // No default: core stores "Auto" as an unset scale.
     .addCustomEditor({
       id: 'rowsFrame.yBucketScale',
@@ -102,6 +119,39 @@ export function addCoreHeatmapOptions(builder: PanelOptionsEditorBuilder<PanelOp
       category: yAxisCategory,
       settings: { placeholder: 'Auto' },
       showIf: isBinned,
+    })
+    .addNumberInput({
+      path: 'yAxis.axisWidth',
+      name: 'Axis width',
+      description: 'The width of the Y axis, in pixels. A longer label is cut. Empty fits the labels.',
+      category: yAxisCategory,
+      settings: { placeholder: 'Auto', min: 5 },
+      showIf: isBinned,
+    })
+    .addTextInput({
+      path: 'yAxis.axisLabel',
+      name: 'Axis label',
+      description: 'The text next to the Y axis.',
+      category: yAxisCategory,
+      settings: { placeholder: 'Auto' },
+      showIf: isBinned,
+    })
+    .addRadio({
+      path: 'rowsFrame.layout',
+      name: 'Tick alignment',
+      description:
+        'Where the label is on each bucket: at the top edge (le), in the middle (unknown) or at the bottom edge (ge). Auto reads the le or ge labels of the data.',
+      defaultValue: HeatmapCellLayout.auto,
+      category: yAxisCategory,
+      settings: {
+        options: [
+          { label: 'Auto', value: HeatmapCellLayout.auto },
+          { label: 'Top (LE)', value: HeatmapCellLayout.le },
+          { label: 'Middle', value: HeatmapCellLayout.unknown },
+          { label: 'Bottom (GE)', value: HeatmapCellLayout.ge },
+        ],
+      },
+      showIf: (options) => isBinned(options) && options.calculate !== true && !options.rowsFrame?.yBucketScale,
     })
     .addBooleanSwitch({
       path: 'yAxis.reverse',
@@ -241,4 +291,43 @@ export function addCoreHeatmapOptions(builder: PanelOptionsEditorBuilder<PanelOp
       settings: { placeholder: 'None' },
       showIf: isBinned,
     });
+}
+
+const isSingleTooltip = (options: PanelOptions) =>
+  isBinned(options) && options.tooltip?.mode === TooltipDisplayMode.Single;
+
+export function addCoreHeatmapTooltipOptions(builder: PanelOptionsEditorBuilder<PanelOptions>) {
+  const category = builder.getItems().find(({ path }) => path === 'tooltip.mode')?.category;
+  builder
+    .addBooleanSwitch({
+      path: 'tooltip.yHistogram',
+      name: 'Show histogram (Y axis)',
+      description: 'Show a histogram of the Y buckets of the hovered column in the tooltip.',
+      defaultValue: false,
+      category,
+      showIf: isSingleTooltip,
+    })
+    .addBooleanSwitch({
+      path: 'tooltip.showColorScale',
+      name: 'Show color scale',
+      description: 'Show the color scale in the tooltip, with a marker at the hovered value.',
+      defaultValue: false,
+      category,
+      showIf: isSingleTooltip,
+    });
+}
+
+/**
+ * Register the core "Exemplars" option. As in core, the editor shows it when the data has exemplars.
+ * https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/heatmap/#exemplars
+ */
+export function addCoreHeatmapExemplarOptions(builder: PanelOptionsEditorBuilder<PanelOptions>) {
+  builder.addColorPicker({
+    path: 'exemplars.color',
+    name: 'Color',
+    description: 'The color of the exemplar markers.',
+    defaultValue: HEATMAP_EXEMPLAR_COLOR_DEFAULT,
+    category: ['Exemplars'],
+    showIf: (options, _data, annotations) => isBinned(options) && hasExemplars(annotations),
+  });
 }

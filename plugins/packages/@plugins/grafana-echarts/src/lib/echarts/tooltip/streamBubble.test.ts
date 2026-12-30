@@ -91,6 +91,15 @@ describe('buildStreamBubbleTooltipModel', () => {
     expect(model(params(0, 1, [2000, 2])).source).toBeUndefined();
   });
 
+  it('gives an empty model for a layer with hideFromTooltip, so no tooltip shows', () => {
+    const hidden = layers.map((layer, index) => ({ ...layer, hideFromTooltip: index === 1 }));
+
+    expect(buildStreamBubbleTooltipModel(hidden, ctx)(params(1, 0, [1000, 3]))).toEqual({
+      header: { label: '', value: '' },
+      rows: [],
+    });
+  });
+
   it('survives a seriesIndex with no layer behind it', () => {
     const orphan = model(params(9, 0, [1000, 1]));
 

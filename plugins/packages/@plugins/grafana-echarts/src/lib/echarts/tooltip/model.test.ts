@@ -1,10 +1,11 @@
-import { type Field, FieldType, toDataFrame, type ValueFormatter } from '@grafana/data';
+import { type Field, type FieldConfigSource, FieldType, toDataFrame, type ValueFormatter } from '@grafana/data';
 import { SortOrder } from '@grafana/schema';
 import { type CallbackDataParams, type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import {
   applyTooltipRowOptions,
   buildTooltipModel,
   indexedFormatterResolver,
+  isEmptyTooltipModel,
   toEmittingFormatter,
 } from 'lib/echarts/tooltip/model';
 import { type TooltipFieldResolver, type TooltipModel } from 'lib/echarts/tooltip/types';
@@ -70,6 +71,48 @@ describe('buildTooltipModel', () => {
     expect(model.rows.map((row) => row.label)).toEqual(['A']);
   });
 
+  describe('multi-value items and hideFrom.tooltip', () => {
+    // A legend click sets the toggle on the config of each field that is not in its list, as here.
+    const field = (name: string) =>
+      toDataFrame({
+        fields: [{ name, type: FieldType.number, values: [1], config: { custom: { hideFrom: { tooltip: true } } } }],
+      }).fields[0];
+    const fields = [field('open'), field('close')];
+    const byName = (name: string): FieldConfigSource => ({
+      defaults: {},
+      overrides: [
+        {
+          matcher: { id: 'byName', options: name },
+          properties: [{ id: 'custom.hideFrom', value: { viz: false, legend: false, tooltip: true } }],
+        },
+      ],
+    });
+    const build = (fieldConfig: FieldConfigSource) =>
+      buildTooltipModel(
+        asParams({ seriesName: 'Stock', seriesIndex: 0, dataIndex: 0, value: [0, 5, 7] }),
+        resolveValue,
+        {
+          multiValueDimensions: ['Open', 'Close'],
+          resolveField: ({ dimensionIndex }) => ({ field: fields[dimensionIndex ?? 0], rowIndex: 0 }),
+          fieldConfig,
+        }
+      );
+
+    it('does not read the toggle from the config of the field', () => {
+      expect(build({ defaults: {}, overrides: [] }).rows.map((row) => row.label)).toEqual(['Open', 'Close']);
+    });
+
+    it('drops the dimension row of a field that an override names', () => {
+      expect(build(byName('close')).rows.map((row) => row.label)).toEqual(['Open']);
+    });
+
+    it('gives an empty model for an item that an override names', () => {
+      const model = build(byName('Stock'));
+      expect(model).toEqual({ header: { label: '', value: '' }, rows: [] });
+      expect(isEmptyTooltipModel(model)).toBe(true);
+    });
+  });
+
   it('builds a single-item model with the item name as the header value (core composition)', () => {
     const model = buildTooltipModel(asParams({ seriesName: 'A', name: 'x', value: 5 }), resolveValue);
     // The x value goes in `header.value` with an empty label, like core's
@@ -88,6 +131,14 @@ describe('buildTooltipModel', () => {
     );
     expect(model.header).toEqual({ label: '', value: 'x' });
     expect(model.rows.map((row) => `${row.label}:${row.value}`)).toEqual(['A:10', 'B:30']);
+  });
+
+  it('gives the swatch of an XY chart point its solid stroke color, and other series their fill color', () => {
+    const item = { seriesName: 'A', value: [1, 10], color: 'rgba(255, 0, 0, 0)', borderColor: '#f00' };
+    const color = (seriesType: string) =>
+      buildTooltipModel(asParams({ ...item, seriesType }), resolveValue).rows[0].color;
+    expect(color('scatter')).toBe('#f00');
+    expect(color('pie')).toBe(item.color);
   });
 
   it('formats the header with the supplied time formatter, overriding axisValueLabel', () => {

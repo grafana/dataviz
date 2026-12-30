@@ -1,6 +1,7 @@
 import { colorManipulator, FieldColorModeId } from '@grafana/data';
 import { type CustomSeriesOption } from 'echarts';
 import { type ECElementEvent } from 'echarts/core';
+import { type FlameGraphTextAlign } from 'editor/types';
 import { type ChartViewport } from 'lib/echarts/charts/types';
 import { getDiffShares, type HierarchyData, type HierarchyNode } from 'lib/echarts/converters/hierarchy';
 import { getDiffColor, getPackageColor } from 'lib/echarts/options/flameGraphColors';
@@ -9,10 +10,13 @@ import {
   hierarchyLabel,
   hierarchyTooltip,
   makeHierarchyColorResolver,
+  selectedLabels,
 } from 'lib/echarts/options/hierarchy';
 import { resolveContrastLabelColor } from 'lib/echarts/options/labels';
 import { type HierarchyTreeItem } from 'lib/echarts/tooltip/types';
 import { getSeriesColorOverride } from 'lib/grafana/fields/seriesConfig';
+import { getMeasureContext } from 'lib/grafana/fitFontSize';
+import { type PanelOptions } from 'types';
 
 const FLAME_GRAPH_SERIES_ID = 'flamegraph';
 // The sizes of core Flame graph in CSS px.
@@ -23,12 +27,11 @@ const MIN_FRAME_WIDTH = 0.5;
 const MUTED_FRAME_WIDTH = 10;
 const MIN_LABEL_WIDTH = 20;
 const LABEL_PADDING = 4;
-// The opacity of the frames above the frame that the user zoomed into.
+// The opacity of the ancestors of the frame that the user zoomed into.
 const ANCESTOR_OPACITY = 0.6;
-// A canvas that is larger stays blank: Firefox has sides of 32,767 px or less, and Chrome and Safari an area of
-// 16,384 x 16,384 px or less. https://jhildenbiddle.github.io/canvas-size/#/?id=test-results
-const MAX_CANVAS_SIDE = 32_767;
-const MAX_CANVAS_AREA = 16_384 * 16_384;
+
+const TRUNCATE_RESERVE = 1;
+const IMPORT_PATH = /^(?:[\w.-]+\/)+(?!\s*$)/;
 
 /** A frame with its place in the row, in units of the value. */
 interface FlameFrame {
@@ -47,20 +50,15 @@ interface Bar {
   fill: string;
   opacity: number;
   text?: string;
-}
-
-/** The size of the panel and the zoom, for `getFlameGraphViewport`. */
-export interface FlameGraphView {
-  hiddenRoots?: Set<string>;
-  viewRoot?: string;
-  width: number;
-  pixelRatio: number;
+  align?: FlameGraphTextAlign;
 }
 
 /** The color of a frame. `undefined` keeps the color of the parent. */
 type FrameColor = (node: HierarchyNode, index: number, depth: number) => string | undefined;
 
 const positive = (value: number | null | undefined) => (value != null && value > 0 ? value : 0);
+
+export const isRootAtBottom = (options: PanelOptions) => options.flameGraphDirection === 'rootAtBottom';
 
 /** The frames of `nodes` side by side from `start`, in the order of the data. A root in `hidden` is left out. */
 function placeFrames(nodes: HierarchyNode[] = [], start = 0, parentId = '', hidden?: Set<string>): FlameFrame[] {
@@ -80,13 +78,13 @@ function placeFrames(nodes: HierarchyNode[] = [], start = 0, parentId = '', hidd
   return frames;
 }
 
-/** The frame with the id, found one level at a time along the path. */
-function findFrame(roots: FlameFrame[], id?: string): FlameFrame | undefined {
+/** The frame with the id and the number of frames above it, found one level at a time along the path. */
+function findFrame(roots: FlameFrame[], id?: string): { frame: FlameFrame; depth: number } | undefined {
   let frames = roots;
-  while (id !== undefined && frames.length > 0) {
+  for (let depth = 0; id !== undefined && frames.length > 0; depth++) {
     const frame = frames.find((candidate) => id.startsWith(candidate.id));
     if (!frame || frame.id === id) {
-      return frame;
+      return frame && { frame, depth };
     }
     frames = placeFrames(frame.node.children, frame.start, frame.id);
   }
@@ -101,33 +99,36 @@ function resolveView(data: HierarchyData, hiddenRoots?: Set<string>, viewRoot?: 
   const roots = placeFrames(data.roots, 0, '', hiddenRoots);
   const onlyRoot = roots.length === 1 ? roots[0] : undefined;
   const found = findFrame(roots, viewRoot);
-  const focused = found && found.value > 0 ? found : onlyRoot;
+  const target = found && found.frame.value > 0 ? found : undefined;
+  const focused = target?.frame ?? onlyRoot;
   return {
     roots,
     focused,
+    // The number of frames above `focused`.
+    depth: target?.depth ?? 0,
     isZoomed: focused !== onlyRoot,
     start: focused?.start ?? 0,
     value: focused?.value ?? roots.reduce((sum, root) => sum + root.value, 0),
   };
 }
 
-/** The number of levels that a canvas of this width can show. */
-function getMaxLevels(width: number, pixelRatio: number): number {
-  const canvasWidth = Math.max(1, Math.ceil(width * pixelRatio));
-  const canvasHeight = Math.min(MAX_CANVAS_SIDE, MAX_CANVAS_AREA / canvasWidth);
-  return Math.max(1, Math.floor(canvasHeight / pixelRatio / ROW_HEIGHT));
-}
-
-/** The height of the chart: one row for each level, up to the levels that a canvas can show. */
-export function getFlameGraphViewport(data: HierarchyData, view: FlameGraphView): ChartViewport {
-  const { roots, isZoomed } = resolveView(data, view.hiddenRoots, view.viewRoot);
-  let levels = 0;
-  for (let row = roots.map(({ node }) => node); row.length > 0; row = row.flatMap((node) => node.children ?? [])) {
+/**
+ * The height of the chart: one row for each frame above the frames that fill the width, and one row for each level
+ * from them down. After a zoom, the chart shows only the branch of the focused frame, so a deeper branch next to it
+ * adds no row.
+ */
+export function getFlameGraphViewport(
+  data: HierarchyData,
+  hiddenRoots?: Set<string>,
+  viewRoot?: string
+): ChartViewport {
+  const { roots, focused, depth, isZoomed } = resolveView(data, hiddenRoots, viewRoot);
+  const branch = focused ? [focused] : roots;
+  let levels = depth;
+  for (let row = branch.map(({ node }) => node); row.length > 0; row = row.flatMap((node) => node.children ?? [])) {
     levels++;
   }
-  const shown = Math.min(levels, getMaxLevels(view.width, view.pixelRatio));
-  const text = `The chart shows ${shown} of ${levels} levels. A browser cannot draw a higher chart.`;
-  return { minHeight: shown * ROW_HEIGHT, isZoomed, notices: shown < levels ? [{ severity: 'warning', text }] : [] };
+  return { minHeight: levels * ROW_HEIGHT, isZoomed };
 }
 
 /** The id of a clicked frame, or `undefined` for the frame that fills the width and for other series. */
@@ -168,16 +169,62 @@ export function makeFlameGraphColor(data: HierarchyData, ctx: HierarchySeriesCon
   };
 }
 
+function cutStart(text: string, width: number, font: string): string {
+  const context = getMeasureContext();
+  if (!context) {
+    return text;
+  }
+  context.font = font;
+  const fits = (part: string) => context.measureText(part).width <= width - TRUNCATE_RESERVE;
+  if (fits(text)) {
+    return text;
+  }
+  const characters = [...text];
+  let start = 1;
+  let end = characters.length;
+  while (start < end) {
+    const middle = Math.floor((start + end) / 2);
+    if (fits(characters.slice(middle).join(''))) {
+      end = middle;
+    } else {
+      start = middle + 1;
+    }
+  }
+  return characters.slice(start).join('');
+}
+
+function makeFrameLabel(label: ReturnType<typeof hierarchyLabel>, ctx: HierarchySeriesContext, font: string) {
+  const { flameGraphSymbolLabel, flameGraphTextAlign } = ctx.options;
+  const showsNameEnd = flameGraphTextAlign === 'right' && selectedLabels(ctx).includes('name');
+  return (fullName: string, value: number, width: number): Pick<Bar, 'text' | 'align'> => {
+    const symbol = flameGraphSymbolLabel === 'name' ? fullName.replace(IMPORT_PATH, '') : fullName;
+    if (showsNameEnd) {
+      const name = symbol.replace(/\s+/g, ' ');
+      const nameEnd = cutStart(name, width - 2 * LABEL_PADDING, font);
+      if (nameEnd !== name) {
+        return { text: nameEnd, align: 'right' };
+      }
+    }
+    return { text: (label?.formatter?.({ name: symbol, value }) ?? symbol).replace(/\s+/g, ' ') };
+  };
+}
+
 /**
  * A flame graph as an ECharts `custom` series: one data item for each frame that the user can see. A frame under
- * 0.5 px, each frame below it, and each row below `height` is not an item, so the cost of a draw follows what the
- * user sees and not the size of the profile. `width` and `height` are the size of the plot in px.
+ * 0.5 px, each frame below it, and each row outside the plot is not an item, so the cost of a draw follows what the
+ * user sees and not the size of the profile. `width` and `height` are the size of the plot in px, and `top` is the
+ * first pixel of the chart that the plot shows (`BaseOptionParts.plotTop`).
  * https://echarts.apache.org/en/option.html#series-custom
  */
 export function getFlameGraphSeries(
   data: HierarchyData,
   ctx: HierarchySeriesContext,
-  { width, height = Infinity, viewRoot }: { width: number; height?: number; viewRoot?: string }
+  {
+    width,
+    viewRoot,
+    height = getFlameGraphViewport(data, ctx.hiddenRoots, viewRoot).minHeight,
+    top = 0,
+  }: { width: number; height?: number; top?: number; viewRoot?: string }
 ): CustomSeriesOption {
   const { theme } = ctx;
   const view = resolveView(data, ctx.hiddenRoots, viewRoot);
@@ -185,7 +232,12 @@ export function getFlameGraphSeries(
   const frameColor = makeFlameGraphColor(data, ctx);
   const mutedColor = colorManipulator.emphasize(theme.colors.background.secondary, 0.1);
   const label = hierarchyLabel(data, ctx);
-  const maxDepth = Math.ceil(height / ROW_HEIGHT);
+  const font = `12px ${theme.typography.fontFamily}`;
+  const frameLabel = makeFrameLabel(label, ctx, font);
+  const firstDepth = Math.floor(top / ROW_HEIGHT);
+  const maxDepth = Math.ceil((top + height) / ROW_HEIGHT);
+  const barHeight = ROW_HEIGHT - FRAME_GAP;
+  const rootAtBottom = isRootAtBottom(ctx.options);
   const items: HierarchyTreeItem[] = [];
   const bars: Bar[] = [];
 
@@ -204,27 +256,33 @@ export function getFlameGraphSeries(
       continue;
     }
     const color = frameColor(node, index, depth) ?? parentColor;
-    const muted = visibleWidth <= MUTED_FRAME_WIDTH;
-    const gap = muted ? 0 : FRAME_GAP;
-    const fill = muted ? mutedColor : color;
-    const isViewRoot = id === view.focused?.id;
-    const hasLabel = label?.show !== false && visibleWidth - gap >= MIN_LABEL_WIDTH;
-    bars.push({
-      shape: { x: x + gap / 2, y: depth * ROW_HEIGHT, width: visibleWidth - gap, height: ROW_HEIGHT - FRAME_GAP },
-      fill,
-      opacity: !isViewRoot && view.focused?.id.startsWith(id) ? ANCESTOR_OPACITY : 1,
-      text: hasLabel ? (label?.formatter?.({ name, value }) ?? name).replace(/\s+/g, ' ') : undefined,
-    });
-    // The frame that fills the width has no id, so a click on it pins the tooltip and does not zoom.
-    const itemId = isViewRoot ? undefined : id;
-    const itemStyle = { color: fill };
-    items.push({ id: itemId, name, value, self, valueRight, parentValue, sourceRowIndex, sourceFieldIndex, itemStyle });
     if (depth + 1 < maxDepth) {
       const children = placeFrames(node.children, start, id);
       for (let child = children.length - 1; child >= 0; child--) {
         stack.push({ frame: children[child], depth: depth + 1, parentColor: color, parentValue: value });
       }
     }
+    // A frame between the root and the plot is not an item, but its children can be.
+    if (depth < firstDepth) {
+      continue;
+    }
+    const muted = visibleWidth <= MUTED_FRAME_WIDTH;
+    const gap = muted ? 0 : FRAME_GAP;
+    const fill = muted ? mutedColor : color;
+    const isViewRoot = id === view.focused?.id;
+    const hasLabel = label?.show !== false && visibleWidth - gap >= MIN_LABEL_WIDTH;
+    const fromRoot = depth * ROW_HEIGHT - top;
+    const y = rootAtBottom ? height - fromRoot - barHeight : fromRoot;
+    bars.push({
+      shape: { x: x + gap / 2, y, width: visibleWidth - gap, height: barHeight },
+      fill,
+      opacity: !isViewRoot && view.focused?.id.startsWith(id) ? ANCESTOR_OPACITY : 1,
+      ...(hasLabel && frameLabel(name, value, visibleWidth - gap)),
+    });
+    // The frame that fills the width has no id, so a click on it pins the tooltip and does not zoom.
+    const itemId = isViewRoot ? undefined : id;
+    const itemStyle = { color: fill };
+    items.push({ id: itemId, name, value, self, valueRight, parentValue, sourceRowIndex, sourceFieldIndex, itemStyle });
   }
 
   return {
@@ -238,10 +296,13 @@ export function getFlameGraphSeries(
     data: items,
     // https://echarts.apache.org/en/option.html#series-custom.renderItem
     renderItem: ({ dataIndex }) => {
-      const { shape, fill, opacity, text } = bars[dataIndex];
+      const { shape, fill, opacity, text, align } = bars[dataIndex];
       const rect = { type: 'rect' as const, shape, style: { fill, opacity } };
+      // A frame has no hover state, as in core. Otherwise the `highlight` of a hover changes the state of the frame,
+      // and a state change paints each frame of the canvas again.
+      // https://echarts.apache.org/en/option.html#series-custom.renderItem.return_rect.emphasisDisabled
       if (text === undefined) {
-        return rect;
+        return { ...rect, emphasisDisabled: true };
       }
       // The label is a child of a group, and not the `textContent` of the rect: in ECharts 6.1.0,
       // `textContent: false` does not remove the label of an element, so a frame that became too narrow
@@ -249,6 +310,7 @@ export function getFlameGraphSeries(
       // https://echarts.apache.org/en/option.html#series-custom.renderItem.return_group
       return {
         type: 'group',
+        emphasisDisabled: true,
         children: [
           rect,
           {
@@ -256,12 +318,13 @@ export function getFlameGraphSeries(
             silent: true,
             z2: 1,
             style: {
-              x: shape.x + LABEL_PADDING,
+              x: align === 'right' ? shape.x + shape.width - LABEL_PADDING : shape.x + LABEL_PADDING,
               y: shape.y + shape.height / 2,
               text,
               // The label of a dimmed frame contrasts with the color that the panel shows.
               fill: resolveContrastLabelColor(theme, fill, opacity),
-              font: `12px ${theme.typography.fontFamily}`,
+              font,
+              align,
               verticalAlign: 'middle',
               width: shape.width - 2 * LABEL_PADDING,
               overflow: 'truncate',

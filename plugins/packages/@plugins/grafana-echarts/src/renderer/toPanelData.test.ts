@@ -1,5 +1,7 @@
+import fs from 'fs';
+import path from 'path';
 import { type DataFrameJSON, DataFrameType, DataTopic, FieldType } from '@grafana/data';
-import { fixtureSpec } from 'test/rendererFixtures';
+import { FIXTURES_DIR, fixtureSpec } from 'test/rendererFixtures';
 import { ADAPTERS } from './adapters';
 import { parseSpec } from './parseSpec';
 import { runSystemTransformations, toSpecData } from './toPanelData';
@@ -114,6 +116,110 @@ describe('runSystemTransformations', () => {
   });
 });
 
+const heatmap = ADAPTERS['grafana-echartsheatmap-panel'];
+const fixtureRows = (set: string): unknown =>
+  JSON.parse(fs.readFileSync(path.join(FIXTURES_DIR, set, 'rows.json'), 'utf8'));
+/** The counts of the first frame that the heatmap panel receives, by the `le` label. */
+const bucketCounts = (input: VizSpec) => {
+  const [, ...counts] = preparePanel(input, heatmap).props.data.series[0].fields;
+  return Object.fromEntries(counts.map((field) => [field.labels?.le, field.values]));
+};
+
+// contract-rule: fixtures.53
+it('gives the cell counts of rows.json for the prometheus-heatmap-buckets set', () => {
+  const set = 'prometheus-heatmap-buckets';
+  const input = parse(fixtureSpec(set));
+  expect(bucketCounts(input)).toEqual(fixtureRows(set));
+  expect(preparePanel(input, heatmap).props.options).toMatchObject({
+    filterValues: { le: 1e-9 },
+    yAxis: { unit: 's' },
+  });
+  // The unit of the cells does not set the unit of the y axis.
+  input.panel.fieldConfig.defaults.unit = 'reqps';
+  expect(preparePanel(input, heatmap).props.options.yAxis?.unit).toBe('s');
+});
+
+// contract-rule: fixtures.54
+// contract-rule: renderer.119
+it.each(['prometheus-heatmap-buckets-no-format', 'pick-histogram-buckets-time-series', 'pick-histogram-buckets-type'])(
+  'gives the cell counts of the no-format rows.json for the %s set',
+  (set) => {
+    expect(bucketCounts(parse(fixtureSpec(set)))).toEqual(fixtureRows('prometheus-heatmap-buckets-no-format'));
+  }
+);
+
+// contract-rule: fixtures.55
+// contract-rule: renderer.119
+it('converts no target with no format when the result of one target is not one classic histogram', () => {
+  const input = parse(fixtureSpec('pick-histogram-buckets-mixed-type'));
+  const frames = Object.values(input.data.results).flatMap((result) => result.frames ?? []);
+  const series = preparePanel(input, heatmap).props.data.series;
+  expect(series.map((frame) => frame.fields[1].values)).toEqual(frames.map((frame) => frame.data?.values[1]));
+});
+
+// contract-rule: renderer.119
+it('does not convert a target with a format that is not heatmap', () => {
+  const input = fixtureSpec('prometheus-heatmap-buckets-no-format');
+  input.panel = { ...(input.panel as object), targets: [{ refId: 'A', format: 'time_series' }, { refId: 'B' }] };
+  // `B` has no format and the same frames, so the Renderer converts `B` only.
+  const { results } = input.data as { results: Record<string, unknown> };
+  results.B = results.A;
+  const series = preparePanel(parse(input), heatmap).props.data.series;
+  expect(series.map((frame) => [frame.refId, frame.meta?.type])).toEqual([
+    ['A', DataFrameType.TimeSeriesMulti],
+    ['A', DataFrameType.TimeSeriesMulti],
+    ['A', DataFrameType.TimeSeriesMulti],
+    ['B', DataFrameType.HeatmapRows],
+  ]);
+});
+
+// contract-rule: renderer.119
+it('converts a target with no format next to a result with no target, which does not change', () => {
+  const input = parse(fixtureSpec('prometheus-heatmap-buckets-no-format'));
+  input.data.results.X = { frames: [frame(undefined, 'extra')] };
+  const series = preparePanel(input, heatmap).props.data.series;
+  expect(series.map((f) => [f.refId, f.meta?.type])).toEqual([
+    ['A', DataFrameType.HeatmapRows],
+    ['X', undefined],
+  ]);
+  expect(series[1].fields.map((field) => field.values)).toEqual([[1]]);
+});
+
+// contract-rule: renderer.119
+it('finds the target of a frame by the key of its result, not by the refId of the frame', () => {
+  const input = fixtureSpec('prometheus-heatmap-buckets-no-format');
+  input.panel = { ...(input.panel as object), targets: [{ refId: 'A' }, { refId: 'B' }] };
+  const parsed = parse(input);
+  // The result of the target `B` is not a classic histogram, so `A` keeps its frames.
+  parsed.data.results.B = { frames: [frame('other', 'b')] };
+  const types = () => preparePanel(parsed, heatmap).props.data.series.map((f) => f.meta?.type);
+  expect(types()).toEqual([...Array(3).fill(DataFrameType.TimeSeriesMulti), undefined]);
+  // A target with no frames, or with only annotation frames, does not count.
+  parsed.data.results.B = { frames: [frame('B', 'n', DataTopic.Annotations)] };
+  expect(types()).toEqual([DataFrameType.HeatmapRows]);
+});
+
+// contract-rule: renderer.118
+it.each([
+  ['a_seconds_bucket + b_seconds_bucket', 's'],
+  ['rate(a_bytes_bucket{s3_bucket="x"}[1m])', 'bytes'],
+  ['a_seconds_bucket + b_bytes_bucket', undefined],
+  ['a_seconds_bucket + b_bucket', undefined],
+])('infers the y-axis unit from all bucket metrics of the query %s: %s', (expr, unit) => {
+  const input = parse(fixtureSpec('prometheus-heatmap-buckets-no-format'));
+  for (const { schema } of input.data.results.A.frames) {
+    schema!.meta = { ...schema!.meta, executedQueryString: `Expr: ${expr}\nStep: 15s` };
+    delete schema!.fields[1].labels?.__name__;
+  }
+  const yAxisUnit = () => preparePanel(input, heatmap).props.options.yAxis?.unit;
+  expect(yAxisUnit() || undefined).toBe(unit);
+  input.panel.options = { ...input.panel.options, yAxis: { unit: 'ms' } };
+  expect(yAxisUnit()).toBe('ms');
+});
+
+// contract-rule: renderer.116
+// contract-rule: renderer.117
+// contract-rule: renderer.118
 it('subtracts classic histogram buckets by timestamp only for the heatmap', () => {
   const bucket = (le: string, times: number[], counts: number[]): DataFrameJSON => ({
     schema: {
@@ -143,10 +249,7 @@ it('subtracts classic histogram buckets by timestamp only for the heatmap', () =
     ['A']
   );
   // The ECharts adapter of the heatmap converts the frames in its `prepare` step (`prepareECharts`).
-  const heatmap = ADAPTERS['grafana-echartsheatmap-panel'];
   const seriesOf = (adapter: typeof heatmap) => preparePanel(input, adapter).props.data.series;
-  input.panel.options = {};
-  expect(seriesOf(heatmap)).toHaveLength(3);
   input.panel = parse({ ...input, panel: { ...input.panel, targets: [{ refId: 'A', format: 'heatmap' }] } }).panel;
   input.panel.options = {};
   expect(preparePanel(input, heatmap).props.options).toMatchObject({

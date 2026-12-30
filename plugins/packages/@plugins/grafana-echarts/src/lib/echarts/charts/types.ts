@@ -1,5 +1,7 @@
 import {
+  type AbsoluteTimeRange,
   type DataFrame,
+  type Field,
   type FieldConfigSource,
   type GrafanaTheme2,
   type InterpolateFunction,
@@ -19,6 +21,7 @@ import {
   type FunnelSeriesOption,
   type GaugeSeriesOption,
   type GeoComponentOption,
+  type GraphicComponentOption,
   type GraphSeriesOption,
   type GridComponentOption,
   type HeatmapSeriesOption,
@@ -42,7 +45,7 @@ import {
 // renders on) is declared in ECharts' shared types but not re-exported from the
 // `echarts` barrel, so it is imported from there directly (as `ECBasicOption` and
 // `TooltipOption` are elsewhere in this codebase).
-import { type SingleAxisOption, type TooltipOption } from 'echarts/types/dist/shared';
+import { type CallbackDataParams, type SingleAxisOption, type TooltipOption } from 'echarts/types/dist/shared';
 import { type LineSeriesOption } from 'echarts/types/src/chart/line/LineSeries';
 import {
   type CartesianSingleValueSeriesType,
@@ -52,8 +55,12 @@ import {
   type MultiValueSeriesType,
   type SeriesType,
 } from 'editor/types';
+import { type BrushSelection } from 'lib/echarts/timeBrush';
 import {
+  type PointerTooltip,
+  type SyncedTooltip,
   type TooltipFieldResolver,
+  type TooltipModel,
   type TooltipSink,
   type TooltipValueFormatterResolver,
 } from 'lib/echarts/tooltip/types';
@@ -62,6 +69,7 @@ import { type NavPoints } from 'lib/echarts/touchNav';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { type DataLinkSupplier } from 'lib/grafana/dataLinks';
 import { type MarkerLegend } from 'lib/grafana/geo/legend';
+import { type RouteTrack } from 'lib/grafana/geo/routeTrack';
 import { type RepeaterCell } from 'lib/grafana/repeater/layout';
 import { type EChartsValueType, type FieldTypedDataFrame } from 'lib/grafana/types';
 import { type PanelOptions } from 'types';
@@ -69,6 +77,16 @@ import { type PanelOptions } from 'types';
 /** Shared chart render context passed to chart modules. */
 export interface ChartContext<T = SeriesType, C = EChartsFieldConfig, V = EChartsValueType> {
   frames: Array<FieldTypedDataFrame<V, C>>;
+  /**
+   * The frames before `stripHiddenValueFields` removes the fields that are hidden from the chart. The tooltip of a
+   * point on a number x axis can show such a field. The field objects are the same as in `frames`.
+   */
+  sourceFrames?: DataFrame[];
+  /**
+   * The name to show for each Y field of a scatter (`applySeriesMapping`). The overrides and the legend visibility
+   * match the display name of the field, not this name.
+   */
+  seriesNames?: Map<Field, string>;
   theme: GrafanaTheme2;
   timeZone: TimeZone;
   timeRange: TimeRange;
@@ -157,8 +175,25 @@ export interface BaseOptionParts {
   plotWidth?: number;
   /** Height in pixels that Grafana allocated to the ECharts plot. */
   plotHeight?: number;
+  /**
+   * The width in pixels of the grid that the chart drew last, without its axes. ECharts calculates it in its
+   * layout, so the first build has none. Only for a family with `ChartModule.rebuildOnResize` and a grid.
+   */
+  gridWidth?: number;
+  /**
+   * The first pixel of the chart that the plot shows. A chart that is higher than three panels draws only a window
+   * of three panels around the rows in view (see `ChartModule.getViewport`). 0 for each other chart.
+   * The pixels count from the edge where the chart starts.
+   */
+  plotTop?: number;
   /** The frame that the user zoomed into, in a chart with `ChartModule.getViewport` (`useFlameGraphZoom`). */
   viewRoot?: string;
+  /**
+   * The time under the pointer, for a family whose tooltip has to find the
+   * hovered point itself. The theme river draws one graphic for a whole layer, so
+   * its item params carry the layer index but not the point within it.
+   */
+  tooltipPointerTime?: () => number | null;
 }
 
 /**
@@ -177,6 +212,7 @@ export type EChartBinnedHeatmapOption = ComposeOption<
   | EffectScatterSeriesOption
   | GridComponentOption
   | VisualMapComponentOption
+  | GraphicComponentOption
 >;
 /**
  * The option the matrix heatmap panel builds: the native ECharts `heatmap`
@@ -185,7 +221,7 @@ export type EChartBinnedHeatmapOption = ComposeOption<
  * continuous axes), matrix uses the native heatmap series on two category axes.
  */
 export type EChartMatrixHeatmapOption = ComposeOption<
-  HeatmapSeriesOption | GridComponentOption | VisualMapComponentOption
+  HeatmapSeriesOption | GridComponentOption | VisualMapComponentOption | GraphicComponentOption
 >;
 /**
  * The option the timeline family builds: one `custom` series of state bars on a time
@@ -276,9 +312,10 @@ export type EChartBoxPlotSeriesOption = ComposeOption<BoxplotSeriesOption>;
 export type EChartEffectScatterSeriesOption = ComposeOption<EffectScatterSeriesOption>;
 
 // The line series is the annotation overlay (lib/echarts/options/annotations.ts), and the custom
-// series is the annotation markers (lib/echarts/options/annotationMarkers.ts).
+// series is the annotation markers (lib/echarts/options/annotationMarkers.ts). The scatter series is the
+// outliers and the means of a calculated boxplot (lib/echarts/converters/multiValueCartesian.ts).
 export type EChartMultiValueCartesianSeriesOption = ComposeOption<
-  CandlestickSeriesOption | BoxplotSeriesOption | LineSeriesOption | CustomSeriesOption
+  CandlestickSeriesOption | BoxplotSeriesOption | LineSeriesOption | CustomSeriesOption | ScatterSeriesOption
 >;
 export type EChartCartesianSeriesOption = ComposeOption<
   // The custom series is the annotation markers (lib/echarts/options/annotationMarkers.ts).
@@ -344,12 +381,15 @@ export interface ChartNotice {
  * entry when the series focus already reaches the other marks.
  * https://echarts.apache.org/en/api.html#action.highlight
  */
-export interface LegendHighlightTarget {
-  /** `'node'` / `'edge'` for graph-like series; omit for single-table series. */
-  dataType?: 'node' | 'edge';
-  /** Rows within that table. Batched, since ECharts accepts an array. */
-  dataIndex: number[];
-}
+export type LegendHighlightTarget =
+  | {
+      /** `'node'` / `'edge'` for graph-like series; omit for single-table series. */
+      dataType?: 'node' | 'edge';
+      /** Rows within that table. Batched, since ECharts accepts an array. */
+      dataIndex: number[];
+    }
+  /** All marks of the series, for a chart with one series for each legend row. */
+  | { seriesName: string };
 
 /**
  * How the panel's own zoom buttons reach a family's view — see `ChartZoomControls`.
@@ -393,6 +433,10 @@ export interface SettledResizeDimensions {
   plotHeight: number;
 }
 
+export type ResizeOption = (
+  plot: SettledResizeDimensions & Pick<BaseOptionParts, 'isGrafanaLegend'>
+) => EChartBuildOption | undefined;
+
 /** One cell of the chart as a DOM element: its box in pixels of the chart, and what core gives a DOM cell. */
 export interface ChartCell extends RepeaterCell {
   /** The text of the cell for a screen reader. */
@@ -402,14 +446,13 @@ export interface ChartCell extends RepeaterCell {
   getLinks: DataLinkSupplier;
 }
 
-/** The plot of a chart that can be higher than its panel (see `ChartModule.getViewport`). */
+/** A chart that can be higher than its panel (see `ChartModule.getViewport`). */
 export interface ChartViewport {
-  /** The height of the plot in px. When the panel is lower, the plot scrolls. */
+  /** The height of the chart in px. When the panel is lower, the chart scrolls. */
   minHeight: number;
   /** True after a zoom. `EChart` then shows the Reset zoom button. */
   isZoomed: boolean;
-  /** Notices that the plot gives, for example about the levels that it cannot show. */
-  notices: ChartNotice[];
+  startsAtBottom?: boolean;
 }
 
 export interface ChartModule {
@@ -423,6 +466,8 @@ export interface ChartModule {
 
   /** Return a known data problem before the chart mounts, or nothing when the chart can render. */
   getDataIssue?(ctx: ChartContext): ChartDataIssue | undefined;
+
+  getOutsideDataRange?(ctx: ChartContext): AbsoluteTimeRange | undefined;
 
   /**
    * The data links of each data item of the first series, by `dataIndex`. A click on an item opens its link, or
@@ -444,17 +489,21 @@ export interface ChartModule {
    */
   getCells?(ctx: ChartContext, plot: SettledResizeDimensions): ChartCell[];
 
-  /** True when `buildOption` calculates its layout in pixels from the plot size. A panel resize then builds the option again. */
-  rebuildOnResize?: boolean;
+  /**
+   * True when `buildOption` calculates its layout in pixels from the plot size. A panel resize then builds the option again.
+   * A chart with a grid also builds the option again when a draw changes the grid width (`BaseOptionParts.gridWidth`).
+   * A function decides for each render, like `singleTooltipOnly`.
+   */
+  rebuildOnResize?: boolean | ((ctx: ChartContext) => boolean);
 
   /**
-   * The plot of a chart that can be higher than its panel, or nothing for a chart as high as its panel. `width`
-   * and `pixelRatio` give the largest canvas that the browser can draw. Only the flame graph sets it.
+   * True when `buildOption` picks the axis ticks from the plot size, and the series do not depend on the axes. A
+   * panel resize then replaces only the axes, so ECharts keeps the data of the series.
    */
-  getViewport?(
-    ctx: ChartContext,
-    view: { viewRoot?: string; width: number; pixelRatio: number }
-  ): ChartViewport | undefined;
+  updateAxesOnResize?: boolean | ((ctx: ChartContext) => boolean);
+
+  /** A chart that can be higher than its panel, or nothing for a chart as high as its panel. Only the flame graph sets it. */
+  getViewport?(ctx: ChartContext, viewRoot?: string): ChartViewport | undefined;
 
   /** Return the resize behavior for the current chart context. */
   getResizeStrategy?(ctx: ChartContext): ChartResizeStrategy;
@@ -484,7 +533,8 @@ export interface ChartModule {
   /**
    * Chart items to emphasise while the legend row labelled `label` is hovered —
    * see {@link LegendHighlightTarget}. Optional; families that omit it get no
-   * legend hover emphasis, which is the existing behaviour everywhere else.
+   * legend hover emphasis. Relations, multivariate and cartesian implement it.
+   * A cartesian mark publishes its series only when this gives a target (`useSeriesHover`).
    */
   getLegendHighlightTargets?(ctx: ChartContext, label: string): LegendHighlightTarget[];
 
@@ -497,6 +547,9 @@ export interface ChartModule {
 
   /** The legends of the map layers, in the lower left corner of the chart. Only geo implements it. */
   getMarkerLegends?(ctx: ChartContext): MarkerLegend[];
+
+  /** The rows of the map route layers, for the crosshair of the dashboard hover time. Only geo implements it. */
+  getRouteTracks?(ctx: ChartContext): RouteTrack[];
 
   /**
    * The timestamps this render can be stepped through, or `null` to draw no time slider —
@@ -548,6 +601,13 @@ export interface ChartModule {
   getTooltipFieldResolver?(ctx: ChartContext): TooltipFieldResolver;
 
   /**
+   * The full tooltip of one hovered item, or nothing when the item has the tooltip of `buildTooltipModel`. The
+   * cartesian family gives the tooltip of a point on a number x axis, as core XY chart.
+   * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/XYChartTooltip.tsx
+   */
+  getTooltipItemModel?(ctx: ChartContext): ((item: CallbackDataParams) => TooltipModel | undefined) | undefined;
+
+  /**
    * Labels for the dimensions a multi-value series packs into one item, so the
    * tooltip lists them all instead of just the last. Only families that draw
    * several values per x (candlestick, boxplot) implement this; see
@@ -565,10 +625,21 @@ export interface ChartModule {
   /**
    * The panel `tooltip` of the family, in place of the one of `buildPanelTooltip`. With `undefined`, the panel
    * uses the one of `buildPanelTooltip`. The geo family sets it: its tooltip modes are the core Geomap modes.
-   * The timeline family sets it for the "All" mode, which needs one row per lane at the hovered time.
+   * The families with `getPointerTooltip` set it for the "All" mode (see `getPointerTooltipOption`).
    * https://echarts.apache.org/en/option.html#tooltip
    */
   getTooltipOption?(ctx: ChartContext): TooltipOption | undefined;
+
+  /**
+   * The tooltip at the time of another panel, for the shared crosshair and shared tooltip of the dashboard (see
+   * `useCursorSync`). It has the All rows, also when the panel tooltip is Single, as core. With `undefined`, a panel
+   * with a time axis shows only the crosshair.
+   */
+  getSyncedTooltip?(ctx: ChartContext): SyncedTooltip | undefined;
+
+  getPointerTooltip?(ctx: ChartContext): PointerTooltip | undefined;
+
+  getResizeOption?(ctx: ChartContext): ResizeOption | undefined;
 
   /**
    * The family has no meaningful "All" tooltip, so a persisted
@@ -600,6 +671,7 @@ export interface ChartModule {
    * never resolves to a time range.
    */
   disableTimeBrush?: boolean;
+  getBrushSelection?(ctx: ChartContext): BrushSelection;
   /**
    * The legend lists states, not series, so a click must not hide anything. The
    * panel renders `VizLegend` as `readonly`, as core's state timeline does.

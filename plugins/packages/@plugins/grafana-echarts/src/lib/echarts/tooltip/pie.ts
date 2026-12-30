@@ -65,7 +65,8 @@ export function buildPieTooltipModel(
       slices.forEach((slice, index) => {
         // Skip zero-value slices when hiding zeros; nulls ("No value") are kept.
         // Iterate by original index so `rowValue`/formatters and emphasis stay aligned.
-        if (hideZeros && slice.value === 0) {
+        // A slice with `hideFrom.tooltip` has no row, as the core Pie chart.
+        if ((hideZeros && slice.value === 0) || slice.hideFromTooltip) {
           return;
         }
         rows.push({
@@ -82,6 +83,10 @@ export function buildPieTooltipModel(
 
     // Single: only the hovered slice. Header already shows its name, so the row
     // itself carries just the swatch and value + share (no repeated label).
+    // A hovered slice with `hideFrom.tooltip` shows no tooltip: an empty model draws nothing.
+    if (hoveredIndex >= 0 && slices[hoveredIndex].hideFromTooltip) {
+      return { header: { label: '', value: '' }, rows: [] };
+    }
     if (hoveredIndex >= 0) {
       return {
         header,

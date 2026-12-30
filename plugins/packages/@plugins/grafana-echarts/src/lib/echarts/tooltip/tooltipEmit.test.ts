@@ -20,11 +20,17 @@ import { type SeriesType } from 'editor/types';
 import { type ChartContext } from 'lib/echarts/charts/types';
 
 import { type EChartsType, init } from 'lib/echarts/echarts';
+import { registerTestFamily } from 'test/registerTestFamily';
 import { type TooltipModel } from 'lib/echarts/tooltip/types';
 import { type PanelOptions } from 'types';
-import { buildPanelChartOption } from 'lib/echarts/options/panelOption';
+import { buildPanelChartOption, buildPanelPointerTooltip } from 'lib/echarts/options/panelOption';
 
 import { GRAPH_EDGES_WIDE, GRAPH_NODES_WIDE } from 'lib/echarts/relations/converters/contract';
+
+registerTestFamily('cartesian');
+registerTestFamily('multivariate');
+registerTestFamily('part-to-whole');
+registerTestFamily('relations');
 const timeRange: TimeRange = {
   from: dateTime(1783137094497),
   to: dateTime(1783147894497),
@@ -230,14 +236,13 @@ describe('tooltip emission through a real ECharts instance', () => {
     chart.dispose();
   });
 
-  it('line / All (axis): emits every series with per-row sources for the clicked-row footer', () => {
-    const { emitted, chart } = emitViaShowTip(makeContext([timeFrame()], 'line', TooltipDisplayMode.Multi), {
-      seriesIndex: 0,
-      dataIndex: 1,
-    });
+  it('line / All: the pointer tooltip gives every series with per-row sources for the clicked-row footer', () => {
+    const ctx = makeContext([timeFrame()], 'line', TooltipDisplayMode.Multi);
+    const { emitted, chart } = emitViaShowTip(ctx, { seriesIndex: 0, dataIndex: 1 });
+    // The native tooltip must not replace the rows of the pointer tooltip.
+    expect(emitted).toEqual([]);
 
-    expect(emitted).toHaveLength(1);
-    const [model] = emitted;
+    const model = buildPanelPointerTooltip(ctx)!(1783140694497, 0, Number)!;
     expect(model.header?.value).toMatch(/^2026-07-04 04:51:34$/);
     expect(model.rows.map((row) => row.label)).toEqual(['a', 'b']);
     // No single focused item at the model level...
@@ -248,6 +253,25 @@ describe('tooltip emission through a real ECharts instance', () => {
       { seriesIndex: 1, field: 'b' },
     ]);
     chart.dispose();
+  });
+
+  it('line / All: a row of a frame with the newest row first keeps its frame row for the footer', () => {
+    const times = [1783147000000, 1783144000000, 1783141000000, 1783138000000];
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: times },
+        // The line connects over the null, so it draws the rows 0, 2 and 3 only.
+        { name: 'a', type: FieldType.number, values: [90, null, 55, 20], config: { custom: { spanNulls: 1e9 } } },
+      ],
+    });
+    const tooltip = buildPanelPointerTooltip(makeContext([frame], 'line', TooltipDisplayMode.Multi))!;
+
+    const hovered = times.map((time) =>
+      tooltip(time, 0, Number)?.rows.map(({ value, source }) => [value, source?.rowIndex])
+    );
+    expect(hovered[0]).toEqual([['90', 0]]);
+    expect(hovered[2]).toEqual([['55', 2]]);
+    expect(hovered[3]).toEqual([['20', 3]]);
   });
 
   it('candlestick: lists every packed dimension and a real time header', () => {
@@ -291,6 +315,46 @@ describe('tooltip emission through a real ECharts instance', () => {
     ]);
     expect(model.rows.map((row) => row.color)).toEqual(Array(5).fill('#123456'));
     chart.dispose();
+  });
+
+  describe('boxplot of raw values', () => {
+    // `a` has the outlier 50 and `b` has the outlier 100. The units show that each marker has the formatter of
+    // its field.
+    const rawContext = () => {
+      const frame = toDataFrame({
+        fields: [
+          { name: 'a', type: FieldType.number, values: [1, 2, 3, 4, 50], config: { unit: 'ms' } },
+          { name: 'b', type: FieldType.number, values: [1, 2, 3, 4, 100], config: { unit: 'percent' } },
+        ],
+      });
+      const ctx = makeContext([frame], 'boxplot', TooltipDisplayMode.Single);
+      return { ...ctx, options: { ...ctx.options, boxplotShowMean: true } };
+    };
+    const rowsOf = (seriesIndex: number, dataIndex: number) => {
+      const { emitted, chart } = emitViaShowTip(rawContext(), { seriesIndex, dataIndex });
+      chart.dispose();
+      return emitted.map((model) => [model.header, model.rows.map((row) => [row.label, row.value])]);
+    };
+
+    it('names the whiskers of a box, which stop before the outlier', () => {
+      expect(rowsOf(0, 1)[0][1]).toEqual([
+        ['Lower whisker', '1%'],
+        ['Q1', '2%'],
+        ['Median', '3%'],
+        ['Q3', '4%'],
+        ['Upper whisker', '4%'],
+      ]);
+    });
+
+    it('shows the value of an outlier under the category of its box, with the unit of its field', () => {
+      expect(rowsOf(1, 0)).toEqual([[{ label: '', value: 'a' }, [['Outlier', '50 ms']]]]);
+      expect(rowsOf(1, 1)).toEqual([[{ label: '', value: 'b' }, [['Outlier', '100%']]]]);
+    });
+
+    it('shows the mean of a box, with the unit of its field', () => {
+      expect(rowsOf(2, 0)).toEqual([[{ label: '', value: 'a' }, [['Mean', '12 ms']]]]);
+      expect(rowsOf(2, 1)).toEqual([[{ label: '', value: 'b' }, [['Mean', '22%']]]]);
+    });
   });
 
   it('radar: emits the hovered polygon and resolves its field for the footer', () => {

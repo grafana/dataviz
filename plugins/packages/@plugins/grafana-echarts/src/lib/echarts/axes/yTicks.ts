@@ -20,10 +20,20 @@ export function getYTickSpace(axisLength: number): number {
   return axisLength <= Y_TICK_SPACE_SMALL_AXIS ? Y_TICK_SPACE_SMALL : Y_TICK_SPACE_NORMAL;
 }
 
-/** Removes the float error of a multiple, for example 0.30000000000000004. */
+/** An axis has no space for more ticks. */
+const MAX_TICKS = 1000;
+
+/** Removes the float error of a ratio, for example 2.9999999999999996. */
 const fixFloat = (value: number) => Math.round(value * 1e12) / 1e12;
-const roundDown = (value: number, incr: number) => fixFloat(Math.floor(fixFloat(value / incr)) * incr);
-const roundUp = (value: number, incr: number) => fixFloat(Math.ceil(fixFloat(value / incr)) * incr);
+/** The decimals of a step, without its float error: 0.25 has 2, 1e-13 has 13 and 10 has 0. */
+const stepDecimals = (incr: number) => {
+  const [mantissa, exponent] = Number(incr.toPrecision(12)).toExponential().split('e');
+  return Math.min(100, Math.max(0, (mantissa.split('.')[1] ?? '').length - Number(exponent)));
+};
+/** Rounds a multiple of `incr` to the decimals of `incr`. A fixed number of decimals rounds a small step to 0. */
+const toStep = (value: number, incr: number) => Number(value.toFixed(stepDecimals(incr)));
+const roundDown = (value: number, incr: number) => toStep(Math.floor(fixFloat(value / incr)) * incr, incr);
+const roundUp = (value: number, incr: number) => toStep(Math.ceil(fixFloat(value / incr)) * incr, incr);
 
 /** `uPlot.rangeNum` for one side: soft mode 3 (no soft limit) or 1 (a soft limit), with a hard limit. */
 function rangeNum(
@@ -119,7 +129,7 @@ export function getCoreYTickIncrement(min: number, max: number, axisLength: numb
 
 /** The decimals of the tick labels: the decimals of the step, as core (`guessDecimals`), or none. */
 export function getYTickDecimals(incr: number): number | undefined {
-  const decimals = (String(fixFloat(incr)).split('.')[1] ?? '').length;
+  const decimals = stepDecimals(incr);
   return decimals > 0 ? decimals : undefined;
 }
 
@@ -139,11 +149,26 @@ export function getCoreYAxisTicks(
   if (incr == null) {
     return { min, max };
   }
-  const ticks: number[] = [];
-  for (let tick = roundUp(min, incr); tick <= max; tick = fixFloat(tick + incr)) {
-    ticks.push(tick === 0 ? 0 : tick);
+  return { min, max, ticks: getTicksInRange(min, max, incr), decimals: getYTickDecimals(incr) };
+}
+
+/**
+ * The multiples of `incr` from `min` to `max`. The number of ticks is known before the loop, so the loop ends for
+ * each step. A step that is not positive, or that gives more than `MAX_TICKS` ticks, gives no ticks.
+ */
+export function getTicksInRange(min: number, max: number, incr: number): number[] {
+  if (!(incr > 0)) {
+    return [];
   }
-  return { min, max, ticks, decimals: getYTickDecimals(incr) };
+  const start = roundUp(min, incr);
+  const last = Math.floor(fixFloat((max - start) / incr));
+  if (!(last >= 0) || last >= MAX_TICKS) {
+    return [];
+  }
+  return Array.from({ length: last + 1 }, (_, i) => {
+    const tick = toStep(start + i * incr, incr);
+    return tick === 0 ? 0 : tick;
+  });
 }
 
 /** The value of an ECharts data item: the last dimension of `[x, value]`, or of `{ value: [x, value] }`. */

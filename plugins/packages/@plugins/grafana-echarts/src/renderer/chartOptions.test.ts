@@ -8,6 +8,7 @@ import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
 import Ajv2020 from 'ajv/dist/2020';
 import { type SeriesType } from 'editor/types';
 import { applyEditorModeDefaults } from 'lib/echarts/options/editorMode';
+import { PATHS_HIDDEN_IN_HISTOGRAM } from 'lib/grafana/editor/cartesian/histogram';
 import { heatmapAdapter } from 'lib/grafana/panelChange/heatmap';
 import { fixtureSpec } from 'test/rendererFixtures';
 import {
@@ -41,6 +42,42 @@ describe('chartOptions.json', () => {
   it('is the output of the options builder', () => {
     // As JSON: a default of `-Infinity`, for example the first step of `thresholds`, is `null` in the file.
     expect(charts).toEqual(JSON.parse(JSON.stringify(chartOptions())));
+  });
+
+  // contract-rule: delivery.39. A chart has the presets of its panel that do not set a different chart, with
+  // only the values of its lists.
+  it('gives each chart the presets of its panel', () => {
+    const names = (chart: string) => charts[chart].presets?.map((preset) => preset.name);
+    // No `time-network`: it needs `relationsTimeSlider`, which the builder hides with no data.
+    expect(names('nodeGraph')).toEqual(['service-topology', 'circular-network']);
+    expect(names('sankey')).toEqual(['weighted-flow']);
+    expect(names('chord')).toEqual(['mutual-relations']);
+    // No `list`: it needs `wideLayout`, which the builder hides for the default text mode.
+    expect(names('stat')).toHaveLength(7);
+    expect(names('stat')).not.toContain('list');
+    expect(names('timeseries')).toEqual([
+      'single-fill',
+      'smooth-scheme',
+      'dashed-threshold',
+      'step-fill',
+      'line-fill',
+      'line-hue',
+      'line-scheme',
+      'threshold-scheme',
+      'lines-with-points',
+      'stacked-lines',
+      'stacked-100',
+    ]);
+    expect(names('barchart')).toEqual(['stacked-bars', 'palette-classic', 'palette-classic-stacked']);
+    expect(names('histogram')).toBeUndefined();
+    expect(charts.parallel.presets).toEqual([
+      {
+        name: 'parallel',
+        description: 'One smooth line for each row',
+        options: { parallelSmooth: true, parallelLayout: 'horizontal', parallelLineOpacity: 100 },
+      },
+    ]);
+    expect(charts.stat.presets?.[4].fieldConfig).toEqual({ color: { mode: 'fixed', fixedColor: 'blue' } });
   });
 
   // contract-rule: delivery.18. Grafana draws an unknown color mode with the thresholds colors, and ignores a
@@ -84,10 +121,12 @@ describe('chartOptions.json', () => {
     });
 
     // contract-rule: delivery.19. A path of the `fieldConfig` list is the id of a registered field option.
-    it('has each registered field option, by its id', () => {
-      const ids = registeredFieldOptions(row)
-        .map((item) => item.id)
-        .filter((id) => !(id in LEFT_OUT));
+    // contract-rule: delivery.17. Only the histogram leaves out the field options that its editor hides.
+    it('has each registered field option that the chart reads, by its id', () => {
+      const unread = row.name === 'histogram' ? PATHS_HIDDEN_IN_HISTOGRAM.map((path) => `custom.${path}`) : [];
+      const registeredIds = registeredFieldOptions(row).map((item) => item.id);
+      expect(registeredIds).toEqual(expect.arrayContaining(unread));
+      const ids = registeredIds.filter((id) => !(id in LEFT_OUT) && !unread.includes(id));
       expect(fieldConfig.map((option) => option.path)).toEqual(ids);
     });
 

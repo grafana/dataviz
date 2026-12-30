@@ -48,8 +48,13 @@ The module has three exports. Their types are in `renderer-api.d.ts` of the cont
 
 Drag across the plot to zoom in. Double-click the plot to zoom out. Drag the time axis labels to pan. The time axis moves during the drag. Pan sends one request when the drag ends. If the request fails, the time axis goes back. The Renderer ignores time range actions while a request runs.
 
+On a cartesian chart, drag the labels of a y axis to pan that axis. The pan sends no request. Double-click the labels to put the range back. New data also puts the range back.
+
 The renderer omits Reset time range in both toolbar and chart-only views. Without `onRefresh`, zoom and pan
 stay within the supplied data; double-click zooms out within that data.
+
+When all the data is outside the visible time range, a chart with a time axis shows "Data outside time range" and a
+"Zoom to data" button. Without `onRefresh`, the button shows only when the supplied time range has data.
 
 Contract 1.17.0 permits these omissions. The renderer exports `optionalControls = []`.
 Reset-only rules (`renderer.76`, `renderer.77`) and the reset use of `spec.17` do not apply.
@@ -59,7 +64,7 @@ The user can hide, show and color the items of the legend. The Renderer keeps th
 
 `toImage()` gives a promise of a PNG image of the title, the chart, the legend and the notices, as the user sees them (`renderer.90` to `renderer.95`). The image does not show the toolbar. After a refresh that fails, it shows the message of the toolbar at the top of the chart. The size is the size on screen times `imageScale`, and no side is longer than `maxImageSidePx`. The promise rejects when the state is not `ready`, after `destroy`, and when `update` or `destroy` comes before it settles. `src/renderer/toImage.ts` puts a copy of the DOM into an SVG `foreignObject` and draws it on a canvas, so it needs no network and no library. These are its limits:
 
-- The image has no scrollbars. A part that has a scrollbar on screen, for example a long legend, keeps the space of the scrollbar, and the image shows that part from its start.
+- The image has no scrollbars. A part that has a scrollbar on screen, for example a long legend, keeps the space of the scrollbar, and the image shows that part at its scroll position.
 - If the pointer is on the chart, the image does not show the tooltip, but it shows the crosshair and the highlighted point.
 - An SVG image cannot load a font from a URL. If the font of the App is not a `data:` URL and is not installed, the text of the image has the fallback font.
 - If the browser does not let a page read a canvas that has an SVG `foreignObject`, the promise rejects.
@@ -104,10 +109,10 @@ Refresh and time-range requests are displayed and acknowledged; fixture data doe
 
 Run these commands in `plugins/packages/@plugins/grafana-echarts`. Install the workspace first with `pnpm install` in `plugins/`.
 
-1. Run `pnpm run build:renderer`. Webpack writes `dist-renderer/renderer.js` and `renderer.js.LICENSE.txt`. Then `scripts/renderer-manifest.mjs` writes `chart-options.json`, `renderer.manifest.json` and `package.json` next to them, and copies `renderer.d.ts` and `LICENSE`. Last, `scripts/renderer-icons.mjs` writes `icons.json`.
+1. Run `pnpm run build:renderer`. Webpack writes `dist-renderer/renderer.js` and `renderer.js.LICENSE.txt`. Then `scripts/renderer-manifest.mjs` writes `chart-options.json`, `panel-specs.json`, `renderer.manifest.json` and `package.json` next to them, and copies `renderer.d.ts` and `LICENSE`. Last, `scripts/renderer-icons.mjs` writes `icons.json`.
 2. Run `pnpm run check:renderer`. The script builds the bundle again with webpack stats, and then makes sure that the bundle and the manifest obey the contract.
 
-`dist-renderer/` has the eight files of a release, and no other file. A consumer needs no file from another place.
+`dist-renderer/` has the nine files of a release, and no other file. A consumer needs no file from another place.
 
 | File                      | Content                                                                             |
 | ------------------------- | ----------------------------------------------------------------------------------- |
@@ -117,15 +122,17 @@ Run these commands in `plugins/packages/@plugins/grafana-echarts`. Install the w
 | `package.json`            | The `peerDependencies` and the version.                                             |
 | `icons.json`              | The SVG of each icon. See Icons.                                                    |
 | `chart-options.json`      | The options of each chart that the model can set. See Chart options.                |
+| `panel-specs.json`        | The JSON Schema of the saved panel object of each panel. See Panel specs.           |
 | `renderer.d.ts`           | The types of the module: a copy of `renderer-api.d.ts` of the installed contract.   |
 | `LICENSE`                 | The license of this package.                                                        |
 
 The bundle is one file with no chunks, because the sandbox iframe cannot load a second file. `webpack.renderer.config.ts` is the webpack configuration. It does not extend `.config/webpack`, because that configuration makes an AMD plugin bundle.
 
-The manifest has `version`, `sha256` (the hash of `renderer.js`), `chartOptionsSha256` (the hash of `chart-options.json`), `contractVersion` and `specVersions`. `check:renderer` makes sure of these facts:
+The manifest has `version`, `sha256` (the hash of `renderer.js`), `chartOptionsSha256` (the hash of `chart-options.json`), `panelSpecsSha256` (the hash of `panel-specs.json`), `contractVersion` and `specVersions`. `check:renderer` makes sure of these facts:
 
-- The `sha256` of the manifest is the hash of the bundle, and `chartOptionsSha256` is the hash of `chart-options.json`.
+- The `sha256` of the manifest is the hash of the bundle, `chartOptionsSha256` is the hash of `chart-options.json`, and `panelSpecsSha256` is the hash of `panel-specs.json`.
 - `chart-options.json` obeys the contract. See Chart options.
+- `panel-specs.json` obeys the contract. See Panel specs.
 - The fields of the manifest have the values of their sources.
 - Each bare import is a peer, and the bundle has no copy of a peer.
 - The bundle has no `eval` and no dynamic `import()`.
@@ -165,7 +172,7 @@ To add an icon:
 The `charts` come from the checked-in `src/renderer/chartOptions.json`. `src/renderer/chartOptions.ts` makes that content from the options builder of each panel:
 
 - The `options` list has each panel option that the builder shows when the panel has its default options and the `options` of the chart row. An option that shows only in the Advanced editor mode has the `tier` `advanced`, and each other option has the `tier` `default`. The Renderer applies the options of each tier: it draws each panel in the Advanced editor mode, and ignores the `editorMode` of the viz spec (`renderer.68`). An option that shows only after a change of another option is not in the list.
-- The `fieldConfig` list has each registered field option, with its id as the `path`.
+- The `fieldConfig` list has each registered field option, with its id as the `path`. The `histogram` chart leaves out the field options that Histogram mode does not read (`PATHS_HIDDEN_IN_HISTOGRAM`, the list that also hides them in the panel editor).
 - The `schema` comes from the editor of the option: a switch is a `boolean`, a select or a radio is an `enum` of its values, and a number input or a slider is a number with its limits.
 - The `description` is the description of the option in the editor. An option with no description gets its category and its name.
 - `LEFT_OUT` lists each registered option that the file leaves out, with the reason (`delivery.17`). The file also leaves out the options that the chart row sets.
@@ -178,7 +185,23 @@ To add an option to the file:
 1. Register the option in the options builder of the panel.
 2. If the option has a custom editor, or a select with no fixed values, add its schema to `SCHEMAS` in `src/renderer/chartOptions.ts`. The schema must accept only the values that the Renderer applies (`delivery.18`). If the Renderer does not apply the option, or only the panel editor reads it, add it to `LEFT_OUT` with the reason.
 3. Run `UPDATE_CHART_OPTIONS=1 pnpm exec jest src/renderer/chartOptions.test.ts`. It writes `chartOptions.json`.
-4. Read the changes of `chartOptions.json`, then run `pnpm run check:renderer`.
+4. Run `UPDATE_PANEL_SPECS=1 pnpm exec jest src/spec/panelSpec.test.ts`. It writes the spec of each panel in `src/spec/`. If the panel reads or saves an option that no builder registers, first add the option to `SAVED_OPTIONS` in `src/spec/panelSpec.ts`.
+5. Read the changes of the JSON files, then run `pnpm run check:renderer`.
+
+#### Presets
+
+An entry of `charts` can have `presets` (`delivery.39`). A preset is a named group of option values that the model sets with the `preset` argument. `PRESETS` in `src/renderer/chartOptions.ts` gives the presets of each panel that has a presets supplier (`setPresetsSupplier`): the cartesian panel, the stat panel, the relations panel and the multivariate panel.
+
+- The build has no data, so the file has each preset of the panel, with the values for unknown data. In Grafana, the presets supplier shows only the presets that fit the data.
+- A chart gets the presets of its panel that do not set a different chart. For example, the `sankey` chart gets only the relations preset with `seriesType: "sankey"`.
+- The `name` is the display name of the preset in lower case, with `-` between the words, for example `threshold-value`. Do not change the display name of a preset: the model sends the `name`.
+- A preset keeps only the values of the options that the lists of the chart have. So a preset has no option of the chart row, of `LEFT_OUT`, or of a different chart of the panel.
+- A chart does not get a preset that changes an option that the builder hides for the chart row, because the model cannot set that option. For example, the stat preset `list` sets `wideLayout: false`, and the builder shows `wideLayout` only for some text modes. The relations preset `time-network` sets `relationsTimeSlider: true`, and the builder shows that option only for data with a time range. A hidden option that the preset sets to its default changes nothing, so the preset stays.
+- `chartOptions.ts` fails for a preset value that is not a registered option of the panel, and for a preset with a field override. The file cannot give such a value.
+
+`check:renderer` fails for a preset name that is not unique in the chart, for a key that is not a `path` of the list, and for a value that does not validate against the `schema` of its entry.
+
+To add a preset, add it to the list of presets of its panel, for example `STAT_PRESETS`, then write `chartOptions.json` again (step 3 above).
 
 #### The place of an option in the core panel
 
@@ -210,17 +233,19 @@ The charts of the cartesian panel (`timeseries`, `barchart`, `histogram`, `candl
 - `custom.thresholdsStyle.mode`: the core option is `custom.thresholdsStyle`, an object.
 - `custom.pointSize`: with no value, the Renderer and core Time series draw points of different sizes. The other core panels do not have it.
 - `custom.barWidthFactor`: with no value, the Renderer draws the bar width of the panel, and core Time series draws 0.6. The other core panels do not have it.
-- The bar options in a `timeseries` and a `candlestick`: `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.
-- `barWidth`, `barRadius` and `xTickRotate` in a `barchart`: core Bar chart has other units or another name, and nobody compared them.
+- The bar options in a `timeseries` and a `candlestick`: `xField`, `orientation`, `fullHighlight`, `colorByField`, `showValues`, `barWidth`, `barRadius`, `xTickRotate`, `xTickLabelSpacing` and `text.valueSize`. The two core panels do not draw bars from these options.
+- `barWidth` in a `barchart`: it is a percent of the category, and core Bar chart sets a share of the slot in the group.
+- `xTickRotate` in a `barchart`: core Bar chart has another name (`xTickLabelRotation`) and turns the labels in the opposite direction.
+- `barRadius` in a `barchart`: it is in px, and core Bar chart sets a share of the bar width. See the [Bar chart parity doc](../src/modules/cartesian/parity/barchart.md).
 - `xTickRotate` in a `histogram`: core Histogram does not have it.
 - The line options in a `barchart`, a `histogram` and a `candlestick`: `custom.transform`, `custom.lineStyle`, `custom.spanNulls`, `custom.fillBelowTo`, `custom.lineInterpolation`, `custom.showPoints` and `custom.showValues`. Core Bar chart and core Histogram do not have them, and nobody compared them with core Candlestick.
 - `custom.barAlignment` in a `barchart`, a `histogram` and a `candlestick`: the cartesian panel reads it only for bars on a time axis, and the three core panels do not have it.
-- `custom.lineWidth`, `custom.fillOpacity` and `custom.gradientMode` in a `barchart` and a `candlestick`: the cartesian panel applies them to lines, and core Bar chart applies them to bars.
+- `custom.lineWidth`, `custom.fillOpacity` and `custom.gradientMode` in a `barchart` and a `candlestick`: the cartesian panel applies `custom.lineWidth` and `custom.fillOpacity` to lines and bars, and `custom.gradientMode` only to lines. Core Bar chart applies them to bars.
 
 The other charts:
 
 - `piechart`: `displayLabels`, because the default is one text and core Pie chart accepts only a list. `reduceOptions.values`, because the preset of the core row sets it.
-- `heatmap`: `heatmapLayout`, `heatmapColorScheme`, `heatmapColorScale.placement` and `rowsFrame.yBucketScale`, because core Heatmap has other options for them or none. Thus a saved heatmap changes its colors: the default of the Renderer is the `spectral` scheme, and core Heatmap with no `color.scheme` uses `Oranges`. `legend.showLegend`, `legend.displayMode`, `legend.placement` and `legend.calcs`, because the legend of core Heatmap is the color scale. `custom.seriesType` and `custom.hideFrom`, because they are for the overlay series, which core Heatmap does not have.
+- `heatmap`: `heatmapLayout`, `heatmapColorScheme`, `heatmapColorScale.placement`, `heatmapColorScale.width` and `rowsFrame.yBucketScale`, because core Heatmap has other options for them or none. Thus a saved heatmap changes its colors: the default of the Renderer is the `spectral` scheme, and core Heatmap with no `color.scheme` uses `Oranges`. `legend.showLegend`, `legend.displayMode`, `legend.placement` and `legend.calcs`, because the legend of core Heatmap is the color scale. `custom.seriesType` and `custom.hideFrom`, because they are for the overlay series, which core Heatmap does not have.
 - `geomap`: `layers`, because nobody compared the `config` of each layer type with core Geomap.
 - `state-timeline`: `custom.spanNulls` and `custom.insertNulls`, because the types of core State timeline in `coreVersion` do not have them.
 - `gauge`: `shape`, `barWidthFactor` and `textMode`, because core Gauge of `coreVersion` does not have them.
@@ -228,9 +253,34 @@ The other charts:
 
 The version of a panel is the `info.version` that the plugin build writes to its `plugin.json`: the version of the package `package.json`, or the version of `src/modules/<panel>/package.json` for a panel that is released on its own. The Renderer build reads these two sources. `scripts/check-panel-versions.mjs` compares them with the built `plugin.json` files in `dist/` (`delivery.24`). The `Plugin CI` workflow runs it after each plugin build: the app build, and the standalone build of the relations panel.
 
+## Panel specs
+
+`src/spec/` has one spec for each panel: a JSON Schema of the panel JSON in a dashboard. The specs share the definitions of `grafana-common.json`, and they have no version, so a release does not change them.
+
+`scripts/panel-specs.mjs` makes one complete file from them. It adds the version of the panel as `x-panel.version`, and it puts `grafana-common.json` in `$defs`. It adds the version of Grafana that the options come from as `x-panel.grafanaVersion`. An older Grafana that `x-panel.grafanaDependency` permits can ignore some of these options: for example, Grafana 13.3 does not have `varMappings`. It also sets the ID of the released plugin in `x-panel.id` and in the `type`: the pie panel is released as `piechart`.
+
+Two kinds of release have specs. A release that is older than the script has none.
+
+- Each Renderer release has the specs of all panels in `panel-specs.json` (`delivery.45`): `{ "panels": { "<panel ID>": <spec> } }`. In this file, the pie panel has the ID of its source, `grafana-echartsparttowhole-panel`, as in `chart-options.json`. A panel that has no release of its own has the version of the package `package.json`.
+- Each release of the relations panel and of the pie panel has its spec as `<plugin id>-<version>.spec.json`.
+
+`check:renderer` makes sure that `panel-specs.json` obeys the contract (`delivery.46`): each spec is a complete and valid JSON Schema, it accepts only the type of its panel, and it accepts the options of `chart-options.json`. For each option, the check tries each value of an enum, the limits of a number, and each property of an object. If it fails for an option, correct the spec or the schema of the option.
+
+To download the spec of a version of a panel:
+
+```bash
+gh release download <plugin id>/v<version> --repo grafana/dataViz --pattern '*.spec.json'
+```
+
+To make the same file from the sources, run this command in the package directory:
+
+```bash
+node scripts/panel-specs.mjs piechart <output directory>
+```
+
 ## Releases
 
-The `Release Please` workflow of the repository releases the Renderer as `grafana-echarts-renderer`. A release PR changes `src/renderer/version.txt` and `src/renderer/CHANGELOG.md`. When a maintainer merges it, the workflow makes the tag `grafana-echarts-renderer/v<version>` and a draft GitHub release. Then it runs `check:renderer` at the tag, and attaches the eight files of `dist-renderer/` to the release. `.github/actions/RELEASES.md` gives the design, and tells which commits open a release.
+The `Release Please` workflow of the repository releases the Renderer as `grafana-echarts-renderer`. A release PR changes `src/renderer/version.txt` and `src/renderer/CHANGELOG.md`. When a maintainer merges it, the workflow makes the tag `grafana-echarts-renderer/v<version>` and a draft GitHub release. Then it runs `check:renderer` at the tag, and attaches the nine files of `dist-renderer/` to the release. `.github/actions/RELEASES.md` gives the design, and tells which commits open a release.
 
 Do not change `version.txt` by hand. If a release must have a specified version, add a `Release-As: x.y.z` footer to a commit.
 
@@ -309,7 +359,6 @@ The Renderer does not obey all of the contract yet.
 These are the rules of the `pending` list of `contractRules.json`:
 
 - The log (`renderer.96` to `renderer.101`, `delivery.35`): the Renderer reads no `onLog` and no `logLevel`, and it makes no log entry. The App gets no entry of the Renderer.
-- Presets (`delivery.39`): `chart-options.json` gives no `presets`, so no chart has a preset.
 
 These differences are not rules of the `pending` list:
 
@@ -317,12 +366,15 @@ These differences are not rules of the `pending` list:
 
 - Add annotation on a streamgraph (`renderer.49`): the stream panel has a time axis, but it has no Add annotation UI. The Ctrl and Cmd gestures use the time brush of the chart, and the stream chart has none (`disableTimeBrush` in `src/lib/echarts/charts/stream.ts`). `annotate.integration.test.tsx` has the test.
 
+- `custom.axisReverse` on a radar (`delivery.17`): the `radar` row lists the option, but the Renderer does not apply it to a radar. `LEFT_OUT` leaves out a path for all charts, so it cannot leave the option out of one row.
+
+- `xField` in a `barchart` (`delivery.25`): the entry has a `core`, but with no value the two panels can draw different x-axes. If a frame has a time field and a string field, the Renderer draws the time axis and core Bar chart draws the string field. With a value, the two draw the same categories.
+
 - The check of the core panels (`delivery.27`) reads the types of `@grafana/schema` of `coreVersion`. The types do not give the standard field options that a core panel registers, so the check does not compare them with the `fieldOptions` of a row of `core-panels.json` ([grafana/viz-contract#139](https://github.com/grafana/viz-contract/issues/139)). The `FieldConfig` type also has no `fieldMinMax`: the check reads that option as a boolean. The check does not read the parts of an object schema that lists no parts, for example the `options` of a value map in `mappings`. The check also does not fail when an object schema has a key that the core type does not have, because TypeScript accepts an object with more keys. No schema has such a key now.
 
 - The version of a panel (`delivery.23`): the Renderer build reads the version from the sources of the plugin build, not from a built `plugin.json`, because it does not build the plugins. The check of `delivery.24` reads the built files. For a panel that is released on its own, the version is the version of its standalone build, not of its copy in the app build. `delivery.23` does not say which build to read.
-- The `error-unsupported-panel-type` set of contract 1.38.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
-
-- For heatmap panels (`spec.10`, `spec.11`), the Renderer converts each target with format `heatmap` separately. For one set of cumulative Prometheus buckets, it aligns samples by time and subtracts adjacent buckets to form heatmap rows. A missing sample gives a null cell. The bucket metric supplies a default axis unit of seconds or bytes when identifiable. An explicit axis unit takes precedence. [grafana/viz-contract#191](https://github.com/grafana/viz-contract/issues/191).
+- The check of the panel specs (`delivery.46`) does not try a key that the schema of an option does not list. The contract permits no schema for such a key in `chart-options.json`, so the schema of a value map in `mappings` accepts each key with each value. The schema of `layers` accepts other keys too. The specs do not accept these values, because they find a wrong name in a saved panel.
+- The `error-unsupported-panel-type` set of contract 1.41.0 lists the panel types of contract 1.7.0 in its message, with no gauge and no stat ([grafana/viz-contract#94](https://github.com/grafana/viz-contract/issues/94)). `fixtureState` in `src/test/rendererFixtures.ts` puts the panel types that the Renderer draws in that message.
 
 This difference has a test that fails when the difference is fixed:
 

@@ -6,6 +6,8 @@ import {
   type FieldDisplay,
   FieldType,
   formattedValueToString,
+  getDisplayProcessor,
+  getFieldColorModeForField,
   getFieldDisplayValues,
   getValueFormat,
   type GrafanaTheme2,
@@ -124,19 +126,26 @@ function computePieSlices(
     const alias = aliasFor(index);
     const numeric = display.display.numeric;
     const value = typeof numeric === 'number' && Number.isFinite(numeric) ? numeric : undefined;
+    // The legend and tooltip toggles match the same names as the viz toggle: the display name, then the alias.
+    const hiddenFrom = (area: 'legend' | 'tooltip') =>
+      isSeriesHiddenByName(fieldConfig, name, area) ||
+      (alias !== undefined && isSeriesHiddenByName(fieldConfig, alias, area));
     // A fixed-color override (matched by display name, then the raw field-name
     // alias) always wins. It is already a CSS color.
     const override =
       getSeriesColorOverride(fieldConfig, name, theme) ??
       (alias ? getSeriesColorOverride(fieldConfig, alias, theme) : undefined);
+    const rowColor = reduceOptions?.values ? getRowPaletteColor(display, index, theme) : undefined;
     return {
       name,
       value,
       // Override, else the display processor's color (the field's Color scheme /
       // palette, already theme-resolved), falling back to the classic palette by
       // slice position so slices stay distinct and stable.
-      color: override ?? (display.display.color || getPaletteColorByIndex(index, theme)),
+      color: override ?? rowColor ?? (display.display.color || getPaletteColorByIndex(index, theme)),
       hidden: hidden.has(name) || (alias !== undefined && isSeriesHiddenByName(fieldConfig, alias)),
+      hideFromLegend: hiddenFrom('legend'),
+      hideFromTooltip: hiddenFrom('tooltip'),
       field: toSliceField(display, name, value),
       // The real backing column + row, so the tooltip footer resolves the
       // slice's data links (the synthetic `field` above carries none).
@@ -148,6 +157,23 @@ function computePieSlices(
   // Order the whole set (hidden included, matching core) by value. `Array.sort` is
   // stable, so `none` keeps data order and equal values keep their relative order.
   return slices.sort(comparePieSlicesByValue(sort));
+}
+
+/**
+ * The palette color of one "All values" row. Grafana caches the display result of
+ * a field by value, so rows with an equal value get the color of the first one.
+ * A value mapping color still wins. Returns `undefined` when the color scheme
+ * colors by value (thresholds, gradients), so equal values share a color.
+ */
+function getRowPaletteColor(display: FieldDisplay, index: number, theme: GrafanaTheme2): string | undefined {
+  const field = sourceField(display);
+  if (!field || getFieldColorModeForField(field).isByValue) {
+    return undefined;
+  }
+  // A new processor has no cache, and reads the palette position of this row.
+  const process = getDisplayProcessor({ field: { ...field, state: { ...field.state, seriesIndex: index } }, theme });
+  const { color } = process(field.values[display.rowIndex ?? 0]);
+  return color && theme.visualization.getColorByName(color);
 }
 
 /**

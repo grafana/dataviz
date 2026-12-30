@@ -2,6 +2,8 @@
 
 Manual benchmarks for the ECharts render path. **Not wired into CI** — they need a
 real browser, take a few minutes, and their absolute numbers are machine-specific.
+The one exception is `bench:heatmap`, which a workflow runs on some PRs: see
+"The budget check" below.
 Run them when you are changing how data reaches ECharts, or re-litigating one of
 the decisions in [docs/performance.md](../../docs/performance.md) or
 [docs/dataset.md](../../docs/dataset.md).
@@ -17,19 +19,21 @@ pnpm run bench:dirty-rect       # why useDirtyRect is off: the artifact + the no
 pnpm run bench:force-resize     # compare force-graph resize paths
 pnpm run bench:relations-refresh # measure full Relations data refreshes
 pnpm run bench:heatmap-vs-core  # compare the ECharts Heatmap with the core Heatmap (needs a running Grafana)
+pnpm run bench:heatmap          # the same, and fail when a measure is over its budget
+pnpm run bench:flame-graph-vs-core # compare the ECharts flame graph with core Flame graph (needs a running Grafana)
 ```
 
 ## `bench:heatmap-vs-core`
 
-This benchmark compares the ECharts Heatmap panel with the core Heatmap panel in a running Grafana. It is the only
-benchmark that needs Grafana, because the core panel does not exist outside Grafana.
+This benchmark compares the ECharts Heatmap panel with the core Heatmap panel in a running Grafana. It needs
+Grafana, because the core panel does not exist outside Grafana. `bench:flame-graph-vs-core` uses the same method.
 
 1. Run `pnpm run build`.
 2. Start Grafana: `GRAFANA_PORT=<port> GRAFANA_CONTAINER_NAME=echarts-<task>-<port> pnpm run server`.
 3. Run `GRAFANA_PORT=<port> pnpm run bench:heatmap-vs-core`.
 
-The dense cases and the sparse cases take approximately 40 minutes. The time of the calculate cases above 1k cells
-is not known. To measure only some cases, give a regular expression for the case name. For example,
+The dense cases and the sparse cases take approximately 40 minutes. The calculate cases take approximately
+20 minutes. To measure only some cases, give a regular expression for the case name. For example,
 `pnpm run bench:heatmap-vs-core 'dense-(1000|10000|100000)$'` takes approximately 10 minutes.
 
 The command saves one temporary dashboard through the Grafana HTTP API and deletes it at the end. The dashboard has a
@@ -60,6 +64,50 @@ Read the results with these limits:
 The command writes the result table to stdout, and `results.json` and one PNG for each panel to a new
 `echarts-heatmap-vs-core-*` directory in the system temporary directory. Look at the PNG files to make sure that each
 panel shows the data.
+
+### The budget check
+
+`pnpm run bench:heatmap` is `bench:heatmap-vs-core --check`. It takes the same optional regular expression. After the
+result table, it compares each measure with its budget in [docs/performance.md](../../docs/performance.md#budgets).
+The exit code is 1 when a measure is over its budget by a margin of 1.5x (`CHECK_MARGIN`), or when a measure has no
+result. Thus a time fails when it is more than 3x the core time and more than 75 ms longer than the core time. The
+heap fails when it is more than 3x the core heap. The margin is there because the times of a shared CI runner
+change between runs.
+
+The workflow `.github/workflows/heatmap-bench.yml` runs the check for the dense shape at 1,000 and 100,000 cells.
+It runs on a PR that changes `src/modules/heatmap`, the shared code (`src/lib`, `src/editor`, `src/development.ts`,
+`src/types.ts`), `package.json`, the benchmark, or the workflow.
+It also runs on each release PR of `grafana-echarts-renderer`, which is the release that contains the heatmap.
+A change to only tests or Markdown files does not start it. A
+change to another module, for example the pie chart module or the renderer, does not start it. Each run keeps `results.json` and the PNG files for seven days as the
+artifact `heatmap-bench`.
+
+The check is not a required check. If it fails on a PR that cannot change the speed of the heatmap, run it again.
+
+## `bench:flame-graph-vs-core`
+
+This benchmark compares the flame graph chart type of the ECharts Hierarchy panel with core Flame graph in a running
+Grafana (grafana/dataviz#711). It uses the steps, the temporary dashboard, the generated query response, the pages and
+the medians of `bench:heatmap-vs-core`. Run it with `GRAFANA_PORT=<port> pnpm run bench:flame-graph-vs-core`.
+It takes approximately 15 minutes.
+
+The `rows-*` cases are profiles of 1k, 10k and 100k rows with the shape of a CPU profile, 29 to 49 levels deep. The
+`levels-*` cases are chains of 50, 800 and 2,500 levels, as in the issue. The measures of `bench:heatmap-vs-core`
+apply, with these changes:
+
+| Measure | Start                                                       | End                                                            |
+| ------- | ----------------------------------------------------------- | -------------------------------------------------------------- |
+| Hover   | The pointer moves from outside the chart to the first row   | The first animation frame where the tooltip text is different |
+| Zoom    | The click on a frame in the second row                      | The last animation frame that has a canvas draw call           |
+| Scroll  | A scroll of 3,000 px in 25 wheel events, one in each frame  | The result is the longest animation frame                      |
+| Canvas  |                                                             | The memory of the canvases, 4 bytes for each pixel             |
+
+- Core zooms with "Focus block" in the menu of a frame. The time starts at the click on that item.
+- By default, core draws a chain of frames with one value as one bar, a collapsed group. Thus a chain has no frame in
+  the second row of core, and no core zoom sample (`n/a`).
+- Core shows the top table next to the flame graph, so its flame graph is about half as wide as the ECharts flame
+  graph: 571 px and 1,150 px in a viewport of 1,200 px.
+- The canvas memory is not in the heap.
 
 ## `bench:relations-refresh`
 
@@ -181,6 +229,7 @@ from the same benchmark operation.
 | `dirty-rect.mjs`            | Self-contained: `useDirtyRect` artifact repro + timing               |
 | `force-resize.mjs`          | Force-graph resize paths, timing, bounds, hashes, and PNG files       |
 | `heatmap-vs-core.mjs`       | ECharts Heatmap against core Heatmap in a running Grafana             |
+| `flame-graph-vs-core.mjs`   | ECharts flame graph against core Flame graph in a running Grafana     |
 
 `bench.html` builds the option shapes by hand rather than importing the plugin's
 converter, so it has no build step. That is a deliberate trade: it measures the

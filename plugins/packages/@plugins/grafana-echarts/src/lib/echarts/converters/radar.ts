@@ -1,4 +1,4 @@
-import { type DataFrame, type FieldConfigSource, type GrafanaTheme2 } from '@grafana/data';
+import { type DataFrame, type Field, type FieldConfigSource, type GrafanaTheme2 } from '@grafana/data';
 import { clampToAxis, frameToMultivariate, type MultivariateItem } from 'lib/echarts/converters/multivariate';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 
@@ -20,8 +20,9 @@ export interface RadarIndicator {
 /**
  * A single radar polygon (one closed shape on the chart).
  *
- * `value` is positional: `value[i]` corresponds to `indicator[i]`. A `null`
- * entry leaves a gap on that axis rather than plotting a zero.
+ * `value` is positional: `value[i]` corresponds to `indicator[i]`. ECharts draws
+ * a `null` entry at the center of the web, the same place as the lowest value of
+ * the axis.
  *
  * See https://echarts.apache.org/en/option.html#series-radar.data
  */
@@ -41,6 +42,8 @@ export interface RadarData {
   indicator: RadarIndicator[];
   data: RadarPolygon[];
   items: MultivariateItem[];
+  /** The field of each indicator, in the same order. The tick labels format with it. */
+  fields: Field[];
 }
 
 /**
@@ -63,9 +66,10 @@ export interface RadarData {
 export function radarToEChartsOption(
   series: DataFrame[],
   theme: GrafanaTheme2,
-  fieldConfig?: FieldConfigSource
+  fieldConfig?: FieldConfigSource,
+  colorByField?: string
 ): RadarData | null {
-  const model = frameToMultivariate(series, theme, fieldConfig);
+  const model = frameToMultivariate(series, theme, fieldConfig, colorByField);
 
   if (!model) {
     return null;
@@ -98,5 +102,5 @@ export function radarToEChartsOption(
     itemStyle: { color: item.color },
   }));
 
-  return { indicator, data, items };
+  return { indicator, data, items, fields: model.axes.map(({ field }) => field) };
 }

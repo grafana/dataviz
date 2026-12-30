@@ -9,12 +9,19 @@ import {
   fieldReducers,
   PanelOptionsEditorBuilder,
   type PanelOptionsEditorItem,
+  type VisualizationSuggestion,
 } from '@grafana/data';
 // `@grafana/schema` of `coreVersion`: the values that the core panels accept.
 import { FieldColorModeId, SpecialValueMatch } from '@grafana/schema-core';
 import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
+import { PATHS_HIDDEN_IN_HISTOGRAM } from 'lib/grafana/editor/cartesian/histogram';
+import { CARTESIAN_PRESETS } from 'modules/cartesian/presets';
+import { MULTIVARIATE_PRESETS } from 'modules/multivariate/presets';
+import { RELATIONS_PRESETS } from 'modules/relations/presets';
+import { STAT_PRESETS } from 'modules/stat/presets';
 import { ADAPTERS } from './adapters';
 import { migrateHistogramOption } from './adapters/echarts/histogramOption';
+import { isObject } from './parseSpec';
 
 /** The JSON Schema of an option value, with the keywords of `valueSchema` in `chart-options.schema.json` only. */
 export type ValueSchema = Record<string, unknown>;
@@ -29,10 +36,31 @@ export interface ChartOption {
   core?: { root: 'options' | 'fieldConfig'; path: string };
 }
 
+/** A preset of a chart (`delivery.39`). A key of `options` and of `fieldConfig` is the `path` of a `ChartOption`. */
+export interface ChartPreset {
+  name: string;
+  description: string;
+  options?: Record<string, unknown>;
+  fieldConfig?: Record<string, unknown>;
+}
+
 export interface ChartOptionLists {
   options: ChartOption[];
   fieldConfig: ChartOption[];
+  presets?: ChartPreset[];
 }
+
+/**
+ * The presets of each panel that has them, by panel id: the same presets as the presets supplier of the panel
+ * (`setPresetsSupplier`). The supplier picks presets for the data, and the build has no data, so a list has each
+ * preset of the panel.
+ */
+const PRESETS: Record<string, Array<VisualizationSuggestion<Record<string, unknown>>>> = {
+  'grafana-echartscartesian-panel': CARTESIAN_PRESETS,
+  'grafana-echartsstat-panel': STAT_PRESETS,
+  'grafana-relations-panel': RELATIONS_PRESETS,
+  'grafana-echartsmultivariate-panel': MULTIVARIATE_PRESETS,
+};
 
 /**
  * The registered options that the file leaves out, with the reason for each (`delivery.17`, `delivery.19`). A key is
@@ -51,13 +79,18 @@ export const LEFT_OUT: Record<string, string> = {
     'The panel saves the pan and the zoom in its options, and the Renderer does not change the viz spec.',
   relationsMaxMarks:
     'It replaces the automatic node and mark limits, and a large value on a large graph can freeze the browser tab.',
+  mapping: 'Only a scatter panel reads it, and no chart of the Renderer is one.',
+  'custom.show': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
+  'custom.pointShape': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
+  'custom.pointStrokeWidth': 'Only a scatter on a number x axis reads it, and no chart of the Renderer is one.',
+  'fields.volume': 'The candlestick does not draw the volume yet.',
   calculate: 'The calculation uses the heatmap transformation of Grafana, and the Renderer has no Grafana.',
 };
 
 const string: ValueSchema = { type: 'string' };
 const number: ValueSchema = { type: 'number' };
 const boolean: ValueSchema = { type: 'boolean' };
-const object = (properties: Record<string, ValueSchema>, required: string[] = []): ValueSchema => ({
+export const object = (properties: Record<string, ValueSchema>, required: string[] = []): ValueSchema => ({
   type: 'object',
   properties,
   ...(required.length > 0 && { required }),
@@ -81,7 +114,12 @@ const heatmapScale = object({ type: { enum: ['linear', 'log'] }, log: { enum: [2
  */
 export const SCHEMAS: Record<string, ValueSchema> = {
   // Panel options.
+  xField: string,
   colorByField: string,
+  'fields.open': string,
+  'fields.high': string,
+  'fields.low': string,
+  'fields.close': string,
   // The chart uses the first zone: an IANA name, `utc` or `browser` (`resolveTimeZone`).
   timezone: { type: 'array', items: string },
   hierarchyLevels: { type: 'array', items: string },
@@ -96,6 +134,7 @@ export const SCHEMAS: Record<string, ValueSchema> = {
   'rowsFrame.yBucketScale': heatmapScale,
   'yAxis.unit': string,
   'cellValues.unit': string,
+  'heatmapColorScale.width': { anyOf: [{ type: 'number', minimum: 0 }, string] },
   relationsLayout: { enum: ['force', 'circular', 'none'] },
   relationsLinkColor: { enum: ['source', 'target', 'gradient'] },
   // The picker does not offer `break`, but a chart saved with it stays valid. The Renderer draws it as `truncate`.
@@ -198,6 +237,8 @@ const AXIS = [
   'custom.axisSoftMax',
   'custom.hideFrom',
 ];
+/** The ids of the field options that the `histogram` chart does not read (`delivery.17`). */
+const UNREAD_IN_HISTOGRAM = PATHS_HIDDEN_IN_HISTOGRAM.map((path) => `custom.${path}`);
 
 /**
  * The options of each chart that its core panel has too, in Grafana of `coreVersion` (`delivery.25`). An item is
@@ -229,10 +270,12 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
   },
   barchart: {
     options: [
+      'xField',
       'stacking',
       'orientation',
       'fullHighlight',
       'colorByField',
+      'groupWidth',
       'showValues > showValue',
       'xTickLabelSpacing',
       ...LEGEND,
@@ -245,9 +288,18 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
   // `lib/grafana/fields/histogramStyle.ts` reads the field options as core Histogram does.
   histogram: {
     options: ['bucketCount', 'bucketSize', 'bucketOffset', 'combine', ...LEGEND, 'legend.calcs', ...TOOLTIP],
-    fieldConfig: [...AXIS, 'custom.stacking', 'custom.lineWidth', 'custom.fillOpacity', 'custom.gradientMode'],
+    fieldConfig: [
+      ...AXIS.filter((id) => !UNREAD_IN_HISTOGRAM.includes(id)),
+      'custom.stacking',
+      'custom.lineWidth',
+      'custom.fillOpacity',
+      'custom.gradientMode',
+    ],
   },
-  candlestick: { options: [...LEGEND, 'legend.calcs', ...TOOLTIP], fieldConfig: AXIS },
+  candlestick: {
+    options: ['fields.open', 'fields.high', 'fields.low', 'fields.close', ...LEGEND, 'legend.calcs', ...TOOLTIP],
+    fieldConfig: AXIS,
+  },
   // `reduceOptions.values` has no item: the preset of the core row sets it.
   piechart: {
     options: ['reduceOptions.calcs', 'reduceOptions.fields', 'pieType', 'sort', ...LEGEND, 'legend.values', ...TOOLTIP],
@@ -256,31 +308,37 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
   // The same options as the adapter of core Heatmap (`lib/grafana/panelChange/heatmap.ts`).
   heatmap: {
     options: [
+      'yAxis.axisPlacement',
       'yAxis.unit',
       'yAxis.decimals',
       'yAxis.min',
       'yAxis.max',
+      'yAxis.axisWidth',
+      'yAxis.axisLabel',
       'yAxis.reverse',
       'color.mode',
       'color.min',
       'color.max',
       'cellGap',
+      'rowsFrame.layout',
       'rowsFrame.value',
       'cellValues.unit',
       'cellValues.decimals',
       'filterValues.le',
       'filterValues.ge',
       ...TOOLTIP,
+      'tooltip.yHistogram',
+      'tooltip.showColorScale',
     ],
     fieldConfig: [],
   },
   geomap: { options: ['view', 'controls.showZoom', 'controls.mouseWheelZoom', 'tooltip.mode'], fieldConfig: [] },
   'state-timeline': {
-    options: ['mergeValues', 'showValue', 'alignValue', 'rowHeight', ...LEGEND, ...TOOLTIP],
+    options: ['mergeValues', 'showValue', 'alignValue', 'rowHeight', 'perPage', ...LEGEND, ...TOOLTIP],
     fieldConfig: ['custom.lineWidth', 'custom.fillOpacity'],
   },
   'status-history': {
-    options: ['showValue', 'rowHeight', 'colWidth', ...LEGEND, ...TOOLTIP],
+    options: ['showValue', 'rowHeight', 'colWidth', 'perPage', ...LEGEND, ...TOOLTIP],
     fieldConfig: ['custom.lineWidth', 'custom.fillOpacity'],
   },
   gauge: { options: [...REDUCE, 'showThresholdMarkers'], fieldConfig: [] },
@@ -316,7 +374,7 @@ type Item = Pick<PanelOptionsEditorItem, 'name' | 'description' | 'category'> & 
 };
 
 /** The schema that the standard editor of an option gives, or `undefined` for an editor with no known values. */
-function editorSchema({ editor, settings = {} }: Item): ValueSchema | undefined {
+export function editorSchema({ editor, settings = {} }: Item): ValueSchema | undefined {
   // `fillStandardRegistries` gives each standard editor its id as the `displayName`.
   const kind = typeof editor === 'function' && 'displayName' in editor ? editor.displayName : undefined;
   switch (kind) {
@@ -373,7 +431,7 @@ function toOption(
 export const isAtOrInside = (path: string, start: string) => path === start || path.startsWith(`${start}.`);
 
 /**
- * The options of a chart row, as the panel reads them. The `histogram` row of the contract 1.38.0 has the
+ * The options of a chart row, as the panel reads them. The `histogram` row of the contract 1.41.0 has the
  * `histogram` switch, and the Renderer draws it as the `histogram` series type (`prepareECharts`).
  */
 export const rowOptions = (row: (typeof chartTypes.charts)[number]): Record<string, unknown> =>
@@ -398,6 +456,103 @@ export function registeredPanelOptions(row: (typeof chartTypes.charts)[number]) 
 export const registeredFieldOptions = (row: (typeof chartTypes.charts)[number]): FieldConfigPropertyItem[] =>
   ADAPTERS[row.panel].plugin.fieldConfigRegistry.list();
 
+/**
+ * The leaf paths of an object that set a value, for example `legend.placement`. A list is a leaf. `undefined` and
+ * an empty list set nothing: the relations presets have `legend.calcs: []`, and the panel has no such option.
+ */
+const leafPaths = (value: unknown, prefix = ''): string[] =>
+  Object.entries(isObject(value) ? value : {}).flatMap(([key, part]) =>
+    isObject(part)
+      ? leafPaths(part, `${prefix}${key}.`)
+      : part === undefined || (Array.isArray(part) && part.length === 0)
+        ? []
+        : [`${prefix}${key}`]
+  );
+
+/** The value at `path` in `object`, or `undefined`. */
+const valueAt = (object: unknown, path: string) =>
+  path.split('.').reduce<unknown>((value, key) => (isObject(value) ? value[key] : undefined), object);
+
+/** The values of `source` that the options of `list` have, by option path, or `undefined` when there are none. */
+function presetValues(source: unknown, list: ChartOption[]) {
+  const values = list.flatMap(({ path }) => {
+    const value = valueAt(source, path);
+    return value === undefined ? [] : [[path, value] as const];
+  });
+  return values.length > 0 ? Object.fromEntries(values) : undefined;
+}
+
+/**
+ * The presets of a chart row (`delivery.39`): the presets of its panel that do not set a different chart. For
+ * example, a relations preset with `seriesType: 'sankey'` is a preset of the `sankey` chart only.
+ * A preset keeps only the values of the options of the lists. The other values are options of the row, of
+ * `LEFT_OUT`, or of a different chart of the panel. Each other value is a problem, because the model then gets a
+ * preset that is not the preset of the panel.
+ */
+function chartPresets(row: (typeof chartTypes.charts)[number], lists: ChartOptionLists, problems: string[]) {
+  const rowValues = rowOptions(row);
+  const items = registeredPanelOptions(row);
+  const registered = items.map(({ item }) => item.path);
+  const fieldIds = registeredFieldOptions(row).map((item) => item.id);
+  const names = new Set<string>();
+  // An option that the builder hides for the chart row is not in the list, so the model cannot set it.
+  const hidden = items.filter(
+    ({ item, tier }) =>
+      tier === undefined && !(item.path in LEFT_OUT) && !Object.keys(rowValues).some((key) => item.path === key)
+  );
+  return (
+    (PRESETS[row.panel] ?? [])
+      .filter(({ options = {} }) =>
+        Object.entries(rowValues).every(([key, value]) => options[key] === undefined || options[key] === value)
+      )
+      // A preset that changes a hidden option needs a value that the file cannot give. Without the value it is a
+      // different preset, so the chart does not get it. A hidden option at its default changes nothing. A switch
+      // with no default is off, so `false` is its default.
+      .filter(({ options = {} }) =>
+        hidden.every(({ item }) => {
+          const value = valueAt(options, item.path);
+          const unchanged = JSON.stringify(value) === JSON.stringify(item.defaultValue ?? false);
+          return value === undefined || unchanged;
+        })
+      )
+      .map(({ name = '', description = '', options = {}, fieldConfig }): ChartPreset => {
+        // shortcut: the name comes from the display name, so a new display name is a new preset name. Give each
+        // preset a fixed id when Grafana translates the display names.
+        const id = name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+        const at = `PRESETS.${row.panel} ${name}`;
+        if (id === '' || names.has(id) || description === '') {
+          problems.push(`${at}: a preset needs a description and a name that no other preset of the chart has`);
+        }
+        names.add(id);
+        for (const path of leafPaths(options)) {
+          if (![...registered, ...Object.keys(rowValues)].some((start) => isAtOrInside(path, start))) {
+            problems.push(`${at}: ${path} is not a registered panel option`);
+          }
+        }
+        // A field option of the panel is a standard option, or a custom option (`custom.<id>`).
+        for (const path of leafPaths(fieldConfig?.defaults)) {
+          if (!fieldIds.some((fieldId) => isAtOrInside(path, fieldId))) {
+            problems.push(`${at}: ${path} is not a registered field option`);
+          }
+        }
+        if (fieldConfig?.overrides.length) {
+          problems.push(`${at}: a preset of chart-options.json cannot have a field override`);
+        }
+        const values = presetValues(options, lists.options);
+        const fieldValues = presetValues(fieldConfig?.defaults, lists.fieldConfig);
+        return {
+          name: id,
+          description: description.replace(/\s+/g, ' ').trim(),
+          ...(values && { options: values }),
+          ...(fieldValues && { fieldConfig: fieldValues }),
+        };
+      })
+  );
+}
+
 /** The `charts` of `chart-options.json`. It throws when a registered option has no schema. */
 export function chartOptions(): Record<string, ChartOptionLists> {
   const problems: string[] = [];
@@ -412,7 +567,7 @@ export function chartOptions(): Record<string, ChartOptionLists> {
           : [toOption(item.path, item, tier, problems, coreOf('options', item.path, row.name))]
       );
       const fieldConfig = registeredFieldOptions(row).flatMap((item) =>
-        item.id in LEFT_OUT
+        item.id in LEFT_OUT || (row.name === 'histogram' && UNREAD_IN_HISTOGRAM.includes(item.id))
           ? []
           : [toOption(item.id, item, 'default', problems, coreOf('fieldConfig', item.id, row.name))]
       );
@@ -425,7 +580,8 @@ export function chartOptions(): Record<string, ChartOptionLists> {
           }
         }
       }
-      return [row.name, { options, fieldConfig }];
+      const presets = chartPresets(row, { options, fieldConfig }, problems);
+      return [row.name, { options, fieldConfig, ...(presets.length > 0 && { presets }) }];
     })
   );
   if (problems.length > 0) {

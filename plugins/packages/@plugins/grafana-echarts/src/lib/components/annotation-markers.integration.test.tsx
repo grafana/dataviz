@@ -219,6 +219,53 @@ describe('candlestick annotation markers', () => {
   });
 });
 
+describe('candlestick annotation marker tooltip', () => {
+  // Two points 5 min from each other. The two are nearest to the second candle (04:51:34), so their markers
+  // are at that candle.
+  const pointsFrame = toDataFrame({
+    meta: { dataTopic: DataTopic.Annotations },
+    fields: [
+      { name: 'time', type: FieldType.time, values: [1783139000000, 1783139300000] },
+      { name: 'title', type: FieldType.string, values: ['Deploy', 'Restart'] },
+    ],
+  });
+  const renderCandles = (clustering: number) =>
+    renderTooltipPanel({
+      frames: [ohlcFrame],
+      seriesType: 'candlestick',
+      family: 'cartesian',
+      annotations: [pointsFrame],
+      options: {
+        ...panelOptions,
+        tooltip: { mode: TooltipDisplayMode.Single, sort: SortOrder.None },
+        annotations: { clustering },
+      },
+    });
+
+  it('shows the annotation of a marker with the time of the event, not the time of its candle', async () => {
+    const chart = await renderCandles(-1);
+    await dispatch(chart, 'mousemove', ...markerCenter(chart, 0));
+    expect(tooltipText()).toMatch(/2026-07-04 04:2[38]:20/);
+    expect(tooltipText()).toMatch(/Deploy|Restart/);
+    expect(tooltipText()).not.toContain('04:51');
+  });
+
+  it('shows each annotation of a cluster with its own time ("Enable annotation clustering")', async () => {
+    const chart = await renderCandles(24);
+    await dispatch(chart, 'mousemove', ...markerCenter(chart, 0));
+    for (const text of [
+      '2026-07-04 04:23:20 - 2026-07-04 04:28:20',
+      '2 annotations',
+      'Deploy',
+      'Restart',
+      '2026-07-04 04:28:20',
+    ]) {
+      expect(tooltipText()).toContain(text);
+    }
+    expect(tooltipText()).not.toContain('04:51');
+  });
+});
+
 describe('annotation marker tooltip', () => {
   it.each([TooltipDisplayMode.Single, TooltipDisplayMode.Multi])(
     'shows the time, title, text and tags of a point in %s mode',
@@ -277,18 +324,34 @@ describe('annotation marker tooltip', () => {
     }
   );
 
-  it('pins the marker tooltip on a click, as core', async () => {
-    const chart = await renderPanel(TooltipDisplayMode.Single);
-    const [x, y] = markerCenter(chart, 0);
-    await dispatch(chart, 'mousemove', x, y);
-    await clickAt(chart, x, y);
-    // A pinned tooltip has a close button, and a move off the marker keeps it.
-    await dispatch(chart, 'mousemove', x + 40, y);
-    await dispatch(chart, 'mousemove', x + 41, y);
-    await dispatch(chart, 'mousemove', x + 42, y);
-    expect(tooltipText()).toContain('Deploy');
-    expect(tooltipEl()?.querySelector('[aria-label="Close"]')).not.toBeNull();
-  });
+  it.each([TooltipDisplayMode.Single, TooltipDisplayMode.Multi])(
+    'pins the marker tooltip on a click in %s mode, as core',
+    async (mode) => {
+      const chart = await renderPanel(mode);
+      const [x, y] = markerCenter(chart, 0);
+      await dispatch(chart, 'mousemove', x, y);
+      // The second click dismisses the first pin and pins again.
+      await clickAt(chart, x, y);
+      await clickAt(chart, x, y);
+      // A pinned tooltip has a close button, and a move off the marker keeps it.
+      await dispatch(chart, 'mousemove', x + 40, y);
+      await dispatch(chart, 'mousemove', x + 41, y);
+      await dispatch(chart, 'mousemove', x + 42, y);
+      expect(tooltipText()).toContain('Deploy');
+      expect(tooltipEl()?.querySelector('[aria-label="Close"]')).not.toBeNull();
+    }
+  );
+
+  it.each([TooltipDisplayMode.Single, TooltipDisplayMode.Multi])(
+    'keeps the marker tooltip for a short time after the pointer leaves the marker in %s mode',
+    async (mode) => {
+      const chart = await renderPanel(mode);
+      const [x, y] = markerCenter(chart, 0);
+      await dispatch(chart, 'mousemove', x, y);
+      await dispatch(chart, 'mousemove', x + 40, y);
+      expect(tooltipText()).toContain('Deploy');
+    }
+  );
 
   it('opens the editor with the text of a saved annotation on a click on Edit', async () => {
     const saved = toDataFrame({
@@ -446,7 +509,7 @@ describe('annotation marker tooltip', () => {
     ];
     const chart = await renderPanel(TooltipDisplayMode.None, [withLinks]);
     await dispatch(chart, 'mousemove', ...markerCenter(chart, 1));
-    expect(screen.getByRole('link', { name: /Runbook 1/ })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /Runbook 1/ })).toHaveAttribute('href', 'http://example.com');
     expect(tooltipText()).not.toContain('Runbook 0');
   });
 

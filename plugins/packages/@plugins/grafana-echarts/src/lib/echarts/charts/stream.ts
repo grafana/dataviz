@@ -3,9 +3,10 @@ import { type VizLegendItem } from '@grafana/ui';
 import { resolveStreamChartType, STREAM_LAYER_SOURCE_DEFAULT, streamLayerSourcePath } from 'editor/stream';
 import { frameToStream, type StreamData, visibleStreamLayers } from 'lib/echarts/converters/stream';
 import { DEFAULT_CHART_LEGEND } from 'lib/echarts/options/legend';
-import { getCalcDisplayValues } from 'lib/echarts/options/legendItems';
+import { getCalcDisplayValues, unlistedIf } from 'lib/echarts/options/legendItems';
 import { getStreamSingleAxis, getThemeRiverSeries, streamDefaultOptions } from 'lib/echarts/options/stream';
 import { getStreamBubbleAxes, getStreamBubbleSeries } from 'lib/echarts/options/streamBubble';
+import { findOutsideDataRange, type TimeSpan } from 'lib/grafana/time/outsideRange';
 import {
   type BaseOptionParts,
   type ChartContext,
@@ -40,6 +41,7 @@ function buildStreamData(ctx: ChartContext): StreamData | null {
 
 export const streamChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
+  updateAxesOnResize: true,
 
   getDataIssue(ctx) {
     return getStreamIssue(ctx.frames, () => buildStreamData(ctx), resolveStreamChartType(ctx.options) !== 'bubble');
@@ -63,7 +65,16 @@ export const streamChartModule: ChartModule = {
    */
   disableTimeBrush: true,
 
-  buildOption(ctx: ChartContext, { isGrafanaLegend, plotWidth }: BaseOptionParts): EChartStreamSeriesOption | null {
+  getOutsideDataRange(ctx) {
+    const layers = visibleStreamLayers(buildStreamData(ctx) ?? { layers: [] });
+    const spans = layers.flatMap(({ points }) => points.map(([time]): TimeSpan => [time, time]));
+    return findOutsideDataRange(spans, ctx.timeRange);
+  },
+
+  buildOption(
+    ctx: ChartContext,
+    { isGrafanaLegend, plotWidth, tooltipPointerTime }: BaseOptionParts
+  ): EChartStreamSeriesOption | null {
     const data = buildStreamData(ctx);
     if (!data) {
       return null;
@@ -97,7 +108,7 @@ export const streamChartModule: ChartModule = {
         isGrafanaLegend ? undefined : ctx.options.legend,
         plotWidth
       ),
-      series: [getThemeRiverSeries(data, streamCtx)],
+      series: [getThemeRiverSeries(data, streamCtx, tooltipPointerTime)],
     };
   },
 
@@ -116,6 +127,7 @@ export const streamChartModule: ChartModule = {
       color: layer.color,
       yAxis: 1,
       disabled: layer.hidden,
+      data: unlistedIf(layer.hideFromLegend),
       getItemKey: () => `stream-${index}`,
       // Calc columns need the source column; long-path layers have no field, so
       // they show names only (a table legend renders empty cells for them).

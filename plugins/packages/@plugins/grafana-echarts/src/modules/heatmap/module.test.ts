@@ -43,6 +43,15 @@ describe('heatmap module', () => {
     expect(showIf(options('matrix', 'scheme'))).toBe(true);
   });
 
+  it('shows the tick alignment only for bucket rows on the Auto scale, as core', async () => {
+    const showIf = await showIfOf('rowsFrame.layout');
+    const binned = options('binned', 'scheme');
+    expect(showIf(binned)).toBe(true);
+    expect(showIf({ ...binned, calculate: true })).toBe(false);
+    expect(showIf({ ...binned, rowsFrame: { yBucketScale: { type: 'linear' } } })).toBe(false);
+    expect(showIf(options('matrix', 'scheme'))).toBe(false);
+  });
+
   it('asks for the dashboard annotations, as core Heatmap', async () => {
     const { plugin } = await import('./module');
     // A Scenes dashboard removes `data.annotations` for a panel plugin with no annotation support.
@@ -82,6 +91,29 @@ describe('heatmap module', () => {
     expect(showIf(options('binned', 'scheme'), cells(FieldType.time), annotations)).toBe(true);
     expect(showIf(options('binned', 'scheme'), cells(FieldType.number), annotations)).toBe(false);
   });
+
+  // As core, the editor shows the exemplar color when an annotation frame has the exemplar result type.
+  it('shows the exemplar color only with exemplars, in the Binned layout', async () => {
+    const showIf = await showIfOf('exemplars.color');
+    const frame = (resultType: string) => [toDataFrame({ meta: { custom: { resultType } }, fields: [] })];
+    expect(showIf(options('binned', 'scheme'), [], frame('exemplar'))).toBe(true);
+    expect(showIf(options('matrix', 'scheme'), [], frame('exemplar'))).toBe(false);
+    expect(showIf(options('binned', 'scheme'), [], frame('matrix'))).toBe(false);
+    expect(showIf(options('binned', 'scheme'), [])).toBe(false);
+  });
+
+  it.each(['tooltip.yHistogram', 'tooltip.showColorScale'])(
+    'shows %s only for the Single tooltip of the Binned layout',
+    async (path) => {
+      const showIf = await showIfOf(path);
+      const withTooltip = (layout: string, mode: string) =>
+        ({ ...options(layout, 'scheme'), tooltip: { mode } }) as PanelOptions;
+      expect(showIf(withTooltip('binned', 'single'))).toBe(true);
+      expect(showIf(withTooltip('binned', 'multi'))).toBe(false);
+      expect(showIf(withTooltip('binned', 'none'))).toBe(false);
+      expect(showIf(withTooltip('matrix', 'single'))).toBe(false);
+    }
+  );
 
   it('hides the heatmap color scheme in the Binned layout with the opacity mode', async () => {
     const showIf = await showIfOf('heatmapColorScheme');

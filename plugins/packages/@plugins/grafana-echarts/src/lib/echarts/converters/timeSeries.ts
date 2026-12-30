@@ -1,7 +1,12 @@
 import { type Field, getFieldDisplayName } from '@grafana/data';
 import { BarAlignment, StackingMode } from '@grafana/schema';
 import { type CartesianSingleValueSeriesType, type HeatmapSeriesType, type SeriesType } from 'editor/types';
-import { type CartesianContextWithOverlay, type EChartSingleValueCartesianSeries } from 'lib/echarts/charts/types';
+import { isNumberXScatter } from 'lib/echarts/charts/narrowing';
+import {
+  type CartesianContextWithOverlay,
+  type ChartContext,
+  type EChartSingleValueCartesianSeries,
+} from 'lib/echarts/charts/types';
 import {
   getFieldStackId,
   resolveFieldBarAlignment,
@@ -12,6 +17,7 @@ import {
   resolveFieldSpanNulls,
   resolveFieldStack,
   resolveFieldStyleOptions,
+  resolveFieldXYStyle,
 } from 'lib/echarts/converters/fieldOverrides';
 import {
   findColorByField,
@@ -20,7 +26,7 @@ import {
   resolveDrawnPositions,
   resolveSeriesValues,
 } from 'lib/echarts/converters/cartesianValues';
-import { forEachTimeSeriesField, type TimeSeriesFieldRef } from 'lib/echarts/converters/frames';
+import { forEachTimeSeriesField, framesHaveTimeField, type TimeSeriesFieldRef } from 'lib/echarts/converters/frames';
 import { isSpanNullsThreshold, spannedRows } from 'lib/echarts/converters/spanNulls';
 import { type DrawnSeries, stackedLineSeries } from 'lib/echarts/converters/stackedLines';
 import { type CartesianLayout } from 'lib/echarts/converters/types';
@@ -29,7 +35,10 @@ import { buildCartesianSeries } from 'lib/echarts/options/cartesian';
 import { getSeriesDensity, getSeriesPerfOptions } from 'lib/echarts/performance/resolvers';
 import { getCartesianSeriesColor, getValueFormatter } from 'lib/echarts/style';
 import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
+import { type SyncedSeries } from 'lib/echarts/tooltip/synced';
 import { getSchemeGradient } from 'lib/grafana/fields/gradientColors';
+import { isTimeField } from 'lib/grafana/narrowing';
+import { type TimeSpan } from 'lib/grafana/time/outsideRange';
 
 /**
  * Convert Grafana time series DataFrames into ECharts series data.
@@ -57,10 +66,10 @@ export function timeSeriesToEChartsOption(
     return null;
   }
   const cartesian = sources.filter((_, i) => refs[i].type !== 'heatmap');
-  const bandCount = getTimeBandCount(
-    cartesian.filter((source) => source.isBar).map((source) => source.xs),
-    timeRange.to.valueOf() - timeRange.from.valueOf()
-  );
+  const hasTimeField = framesHaveTimeField(frames);
+  const barXs = cartesian.filter((source) => source.isBar).map((source) => source.xs);
+  const axisXs = cartesian.map((source) => source.xs);
+  const bandCount = getBarBandCount(barXs, axisXs, timeRange.to.valueOf() - timeRange.from.valueOf(), hasTimeField);
   const resolved = resolveSeriesValues(
     cartesian,
     { horizontal: false, bandCount, plotLength: layout.plotLength, overlapBars: true },
@@ -71,7 +80,7 @@ export function timeSeriesToEChartsOption(
   let cartesianIndex = 0;
   return refs.map(({ frame, field, timeField, type }, i) => {
     const { color } = sources[i];
-    const name = getFieldDisplayName(field, frame, frames);
+    const name = ctx.seriesNames?.get(field) ?? getFieldDisplayName(field, frame, frames);
     const zlevel = options.zLevel?.series;
 
     // A heatmap-overlay field is not a cartesian series type (`series.type` is
@@ -99,6 +108,7 @@ export function timeSeriesToEChartsOption(
     const drawnValues = sources[i].drawnValues ?? sources[i].values;
     // The field style (line width, fill opacity, point size and show points) wins over the panel option.
     const seriesOptions = resolveFieldStyleOptions(field, options);
+    const xyStyle = isNumberXScatter(type, hasTimeField) ? resolveFieldXYStyle(field) : undefined;
     const perf = getSeriesPerfOptions({
       type,
       density,
@@ -118,7 +128,8 @@ export function timeSeriesToEChartsOption(
         ...(sources[i].stackId ? { stack: sources[i].stackId } : {}),
         ...(connectNulls ? { connectNulls } : {}),
         lineInterpolation: resolveFieldLineInterpolation(field),
-        ...(type === 'line' ? resolveFieldLineDash(field) : undefined),
+        ...(type === 'line' || xyStyle ? resolveFieldLineDash(field) : undefined),
+        xyStyle,
         gradientMode: resolveFieldGradientMode(field),
         schemeGradient: getSchemeGradient(field, theme),
       },
@@ -193,6 +204,62 @@ export function timeSeriesHoverPoints(ctx: CartesianContextWithOverlay): SeriesP
   });
 }
 
+export function timeSeriesSyncedSeries(ctx: CartesianContextWithOverlay): SyncedSeries[] {
+  const { refs, sources } = getTimeSeriesSources(ctx);
+  // The times where a series of each stack has a value.
+  const stackTimes = new Map<string, Set<number>>();
+  for (const { stackId, xs, values } of sources) {
+    if (stackId !== undefined) {
+      const times = stackTimes.get(stackId) ?? new Set();
+      values.forEach((value, point) => value != null && times.add(xs[point]));
+      stackTimes.set(stackId, times);
+    }
+  }
+  return refs.map(({ frame, field, timeField }, i) => {
+    const { color, xs, rows, isBar, stackId } = sources[i];
+    // A frame can have its newest row first. Core sorts it by time (`maybeSortFrame`).
+    const dataIndexes = Array.from(xs.keys()).sort((a, b) => xs[a] - xs[b]);
+    const x = dataIndexes.map((index) => xs[index]);
+    // The drawn values have `null` for an `undefined` cell, and `seriesAtTime` needs the difference.
+    const values = dataIndexes.map(
+      (index): number | null | undefined => sources[i].values[index] ?? field.values[rows[index]]
+    );
+    const times = stackId === undefined ? undefined : stackTimes.get(stackId);
+    return {
+      name: ctx.seriesNames?.get(field) ?? getFieldDisplayName(field, frame, ctx.frames),
+      color,
+      x,
+      dataIndexes,
+      frameTimes: timeField.values,
+      values,
+      stackedValues: times && values.map((value, point) => value ?? (times.has(x[point]) ? 0 : value)),
+      nulls: isBar ? 'retain' : resolveFieldSpanNulls(field) === true ? 'remove' : 'expand',
+    };
+  });
+}
+
+export function timeSeriesSpans({ frames, seriesType }: Pick<ChartContext, 'frames' | 'seriesType'>): TimeSpan[] {
+  const spans: TimeSpan[] = [];
+  forEachTimeSeriesField(frames, ({ field, timeField }) => {
+    if (!isTimeField(timeField) || isConstant(field, resolveFieldSeriesType(field, seriesType) === 'bar')) {
+      return;
+    }
+    let first = Infinity;
+    let last = -Infinity;
+    for (let row = 0; row < field.values.length; row++) {
+      const time = timeField.values[row];
+      if (Number.isFinite(time) && Number.isFinite(field.values[row])) {
+        first = Math.min(first, time);
+        last = Math.max(last, time);
+      }
+    }
+    if (first <= last) {
+      spans.push([first, first], [last, last]);
+    }
+  });
+  return spans;
+}
+
 /** The fields of the time-axis series, in series order, and the value source of each of them. */
 function getTimeSeriesSources(ctx: CartesianContextWithOverlay) {
   const { frames, theme, options, seriesType, timeZone } = ctx;
@@ -216,7 +283,8 @@ function getTimeSeriesSources(ctx: CartesianContextWithOverlay) {
       drawnValues,
       connected,
       rows,
-      color: getCartesianSeriesColor(field, frames, theme),
+      // No time field: the frames are those of a scatter on a number x axis (see `isNumberXScatter`).
+      color: getCartesianSeriesColor(field, frames, theme, !framesHaveTimeField(frames)),
       xs: rows.map((row) => timeField.values[row]),
       isBar,
       stacked,
@@ -288,10 +356,85 @@ export function getDrawnSeries(
 }
 
 /**
- * Bar bands on a time axis: ECharts sizes a time-axis bar from the smallest gap
- * between two points, so the axis span holds `span / gap` bands.
- * https://echarts.apache.org/en/option.html#series-bar.barWidth
+ * The bands on the x axis of a chart: the distance the axis shows divided by the smallest gap between two bars,
+ * plus one, because the axis adds about half a bar at each end. A time axis shows the dashboard range. A number
+ * x axis shows the X values of every series, and the bars are counted from the X values of every bar series at
+ * once, sorted, because the axis puts them all on one scale and a number X field arrives in any row order
+ * (issue #1175).
  */
+export function getBarBandCount(
+  barXs: Array<ArrayLike<unknown>>,
+  axisXs: Array<ArrayLike<unknown>>,
+  timeSpan: number,
+  hasTimeField: boolean
+): number {
+  if (hasTimeField) {
+    return getTimeBandCount(barXs, timeSpan);
+  }
+  const span = getNumberSpan(axisXs);
+  const { gap, count } = getBarGaps(barXs);
+  if (count === 0) {
+    return 0;
+  }
+  if (!(span > 0)) {
+    // One X value: the axis holds the bar and the room of a bar at each end.
+    return 1;
+  }
+  if (!Number.isFinite(gap) || gap <= 0) {
+    return 0;
+  }
+  return Math.round(span / gap) + 1;
+}
+
+/**
+ * The span of the X values of a number x axis: the largest value less the smallest, over every series, because
+ * the axis spans all of them. A null cell is skipped rather than read as zero.
+ */
+export function getNumberSpan(seriesXs: Array<ArrayLike<unknown>>): number {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const values of seriesXs) {
+    for (const value of Array.from(values)) {
+      if (value == null) {
+        continue;
+      }
+      const number = Number(value);
+      if (Number.isFinite(number)) {
+        min = Math.min(min, number);
+        max = Math.max(max, number);
+      }
+    }
+  }
+  return Number.isFinite(min) ? max - min : 0;
+}
+
+/** The smallest gap between two bars of a number x axis, over every bar series at once, and how many bar X
+ * values there are. ECharts puts the X values of all the bar series on one axis, so the gap between a bar of one
+ * series and a bar of another counts too. The X values arrive in any row order, so they are sorted first. */
+function getBarGaps(seriesXs: Array<ArrayLike<unknown>>): { gap: number; count: number } {
+  const values: number[] = [];
+  for (const series of seriesXs) {
+    for (const value of Array.from(series)) {
+      if (value == null) {
+        continue;
+      }
+      const number = Number(value);
+      if (Number.isFinite(number)) {
+        values.push(number);
+      }
+    }
+  }
+  values.sort((a, b) => a - b);
+  let gap = Infinity;
+  for (let i = 1; i < values.length; i++) {
+    const step = values[i] - values[i - 1];
+    if (step > 0 && step < gap) {
+      gap = step;
+    }
+  }
+  return { gap, count: values.length };
+}
+
 export function getTimeBandCount(times: Array<ArrayLike<unknown>>, span: number): number {
   let gap = Infinity;
   for (const values of times) {

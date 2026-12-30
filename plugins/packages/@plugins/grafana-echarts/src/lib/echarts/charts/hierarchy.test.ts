@@ -15,6 +15,7 @@ import { seriesTypePath } from 'editor/constants';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { frameToHierarchy } from 'lib/echarts/converters/hierarchy';
 import { getPackageColor } from 'lib/echarts/options/flameGraphColors';
+import { listedLegendItems } from 'lib/echarts/options/legendItems';
 import { getPaletteColorByIndex } from 'lib/echarts/style';
 import { type TooltipModel } from 'lib/echarts/tooltip/types';
 import { type PanelOptions } from 'types';
@@ -106,7 +107,7 @@ describe('hierarchyChartModule flame graph', () => {
   it('makes the tree of the frames one time for the viewport, the option and the legend', () => {
     const chartCtx = flameCtx();
     jest.mocked(frameToHierarchy).mockClear();
-    hierarchyChartModule.getViewport?.(chartCtx, { width: 400, pixelRatio: 2 });
+    hierarchyChartModule.getViewport?.(chartCtx);
     hierarchyChartModule.buildOption(chartCtx, { isGrafanaLegend: true, plotWidth: 400, plotHeight: 300 });
     hierarchyChartModule.buildLegendItems(chartCtx, []);
     expect(frameToHierarchy).toHaveBeenCalledTimes(1);
@@ -175,6 +176,50 @@ describe('hierarchyChartModule.buildLegendItems visibility', () => {
       ['Admin', true],
       ['IT', false],
     ]);
+  });
+});
+
+describe('hierarchyChartModule Hide in area by name', () => {
+  const hideAdmin = (value: { viz: boolean; legend: boolean; tooltip: boolean }): FieldConfigSource => ({
+    defaults: {},
+    overrides: [{ matcher: { id: 'byName', options: 'Admin' }, properties: [{ id: 'custom.hideFrom', value }] }],
+  });
+
+  it('drops the legend item of a node with the legend toggle; the node still draws', () => {
+    const items = hierarchyChartModule.buildLegendItems(
+      ctx(hideAdmin({ viz: false, legend: true, tooltip: false })),
+      []
+    );
+
+    // The builder keeps the item for the visibility toggle. The legend shows the listed items.
+    expect(items.map((item) => item.label)).toEqual(['Sales', 'Admin', 'IT']);
+    expect(listedLegendItems(items).map((item) => [item.label, item.getItemKey?.(), item.disabled])).toEqual([
+      ['Sales', 'hierarchy-0', false],
+      ['IT', 'hierarchy-2', false],
+    ]);
+  });
+
+  it('gives an empty tooltip model for a node with the tooltip toggle', () => {
+    let model: TooltipModel | undefined;
+    const option = hierarchyChartModule.buildOption(
+      {
+        ...ctx(hideAdmin({ viz: false, legend: false, tooltip: true })),
+        tooltipSink: (emitted) => {
+          model = emitted;
+        },
+      },
+      { isGrafanaLegend: true }
+    );
+    const [series] = (option?.series ?? []) as Array<{
+      data: Array<{ name: string }>;
+      tooltip: { formatter: (param: unknown) => unknown };
+    }>;
+    const hover = (name: string) => series.tooltip.formatter({ name, data: series.data.find((n) => n.name === name) });
+
+    hover('Admin');
+    expect(model).toEqual({ header: { label: '', value: '' }, rows: [] });
+    hover('Sales');
+    expect(model?.header.label).toBe('Sales');
   });
 });
 

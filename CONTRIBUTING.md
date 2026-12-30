@@ -27,6 +27,32 @@ package exceptions, and E2E checks. Build and inspect the affected plugin before
 Follow the [Grafana CLA process](https://grafana.com/docs/grafana/latest/developers/cla/)
 when prompted on your PR. Preserve each imported package's license and attribution.
 
+### Git hooks
+
+Enable the hooks one time for each clone. Worktrees of the clone use the same setting.
+
+```bash
+git config core.hooksPath .githooks
+```
+
+The pre-commit hook does these checks:
+
+- When a TypeScript file or a `tsconfig` file is staged, added, changed, renamed or deleted, it runs
+  the type check of each changed package and of the packages that depend on it.
+- For each directory `plugins/packages/@<scope>/<name>/` that has staged files and an executable
+  `.githooks/pre-commit` file, it runs that file with the staged files of the directory. It does not
+  match a package without a scope, a file outside a package such as `plugins/biome.json`, or a hook
+  file deeper in a package. The files of a nested package go to the hook of the outer package.
+- It stops the commit when a staged file of such a directory has more changes that are not staged.
+  The checks read the files on disk. Stage the changes, or run `git stash push --keep-index`.
+
+In `grafana-echarts`, the package hook runs Prettier and ESLint on the staged files. It runs the Jest
+tests (unit, canvas and integration) that import a staged file when a file in `src/` is staged, the
+script tests when a file in `scripts/` is staged, and the contract rules check when one of its inputs
+is staged. To add checks for a different package, add an executable `.githooks/pre-commit` file to it.
+
+The post-commit hook prints a warning when the new commit has no signature. It cannot stop the commit.
+
 ## Signed commits
 
 Every contributed commit must have a signature that GitHub verifies, including commits authored

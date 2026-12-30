@@ -17,6 +17,7 @@ import {
   buildRadarLegendItems,
   buildTimeSeriesLegendItems,
   getCalcDisplayValues,
+  listedLegendItems,
 } from 'lib/echarts/options/legendItems';
 import { type PanelOptions } from 'types';
 
@@ -49,6 +50,17 @@ const hiddenConfig = (hiddenName: string, allNames: string[]): FieldConfigSource
   };
   return { defaults: {}, overrides: [override] };
 };
+
+/** A "Fields with name" override that sets only the legend toggle of "Hide in area". */
+const hideFromLegendConfig = (name: string): FieldConfigSource => ({
+  defaults: {},
+  overrides: [
+    {
+      matcher: { id: 'byName', options: name },
+      properties: [{ id: 'custom.hideFrom', value: { viz: false, legend: true, tooltip: false } }],
+    },
+  ],
+});
 
 const wideFrame = (): DataFrame =>
   toDataFrame({
@@ -166,6 +178,36 @@ describe('buildTimeSeriesLegendItems', () => {
     expect(items.map((item) => item.yAxis)).toEqual([1, 2, 2, 1]);
   });
 
+  it('keeps the stacked fields of two units on y axis 1 in percent stacking: they share the percent axis', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1, 2] },
+        { name: 'a', type: FieldType.number, values: [1, 2] },
+        { name: 'b', type: FieldType.number, values: [1, 2], config: { unit: 'ms' } },
+      ],
+    });
+    const yAxes = (percentFields?: Set<Field>) =>
+      buildTimeSeriesLegendItems([frame], theme, [], fieldConfig, undefined, percentFields).map((item) => item.yAxis);
+
+    expect(yAxes()).toEqual([1, 2]);
+    expect(yAxes(new Set(frame.fields.slice(1)))).toEqual([1, 1]);
+
+    // A first field with a third unit that does not stack has the left axis: the percent axis goes to the right.
+    const first = { name: 'first', type: FieldType.number, values: [1, 2], config: { unit: 'bytes' } };
+    const [time, a, b] = frame.fields;
+    const withFirst = toDataFrame({ fields: [time, first, a, b] });
+    expect(
+      buildTimeSeriesLegendItems(
+        [withFirst],
+        theme,
+        [],
+        fieldConfig,
+        undefined,
+        new Set(withFirst.fields.slice(2))
+      ).map((item) => item.yAxis)
+    ).toEqual([1, 2, 2]);
+  });
+
   it('gives each item a stable, unique key', () => {
     const items = buildTimeSeriesLegendItems([wideFrame()], theme, [], fieldConfig);
 
@@ -183,7 +225,10 @@ describe('buildTimeSeriesLegendItems', () => {
   it('drops the item of a field with hideFrom.legend, as core', () => {
     const frame = wideFrame();
     frame.fields[2].config = { ...frame.fields[2].config, custom: { hideFrom: { legend: true } } };
-    expect(buildTimeSeriesLegendItems([frame], theme, [], fieldConfig).map((item) => item.label)).toEqual(['cpu']);
+    const items = buildTimeSeriesLegendItems([frame], theme, [], fieldConfig);
+    // The builder keeps the item for the visibility toggle. The legend shows the listed items.
+    expect(items).toHaveLength(2);
+    expect(listedLegendItems(items).map((item) => item.label)).toEqual(['cpu']);
   });
 
   it('skips frames that have no time field', () => {
@@ -223,6 +268,17 @@ describe('buildRadarLegendItems', () => {
   it('returns nothing when no frame has a numeric field', () => {
     const stringsOnly = toDataFrame({ fields: [{ name: 'category', type: FieldType.string, values: ['a'] }] });
     expect(buildRadarLegendItems([stringsOnly], theme, fieldConfig)).toHaveLength(0);
+  });
+
+  it('drops the item of a row that an override hides from the legend, and keeps the keys of the others', () => {
+    const items = buildRadarLegendItems([categoricalFrame()], theme, hideFromLegendConfig('south'));
+
+    // The builder keeps the item for the visibility toggle. The legend shows the listed items.
+    expect(items).toHaveLength(3);
+    expect(listedLegendItems(items).map((item) => [item.label, item.getItemKey?.()])).toEqual([
+      ['north', 'polygon-0'],
+      ['east', 'polygon-2'],
+    ]);
   });
 });
 
@@ -296,6 +352,22 @@ describe('buildPieLegendItems', () => {
     // q1 is the only visible slice, so its share is 100%; the hidden q2 shows "-".
     expect(items[0].getDisplayValues?.()).toEqual([expect.objectContaining({ text: '100%' })]);
     expect(items[1].getDisplayValues?.()).toEqual([expect.objectContaining({ text: '-' })]);
+  });
+
+  it('drops the item of a slice that an override hides from the legend; the slice stays in the total', () => {
+    const items = buildPieLegendItems(
+      [categoricalFrame()],
+      theme,
+      ['percent'],
+      hideFromLegendConfig('q1'),
+      reduce('sum'),
+      noopReplace
+    );
+
+    const listed = listedLegendItems(items);
+    expect(items).toHaveLength(2);
+    expect(listed.map((item) => [item.label, item.getItemKey?.(), item.disabled])).toEqual([['q2', 'slice-1', false]]);
+    expect(listed[0].getDisplayValues?.()).toEqual([expect.objectContaining({ text: '71%' })]);
   });
 });
 

@@ -95,6 +95,18 @@ describe('bar value axis', () => {
     expect(Math.min(...values)).toBe(-Math.max(...values));
   });
 
+  // Core `prepConfig` sets the soft min of 0 only when "Soft min" is not set.
+  it('starts a bar axis at the soft min, not at zero, as core Bar chart', async () => {
+    expect(Math.min(...ticks((await renderBars([frame(custom({ axisSoftMin: 50 }))])).axis))).toBe(50);
+  });
+
+  it('extends only the max end of a centered bar axis to the soft max, as core (#916)', async () => {
+    const values = ticks((await renderBars([frame(custom({ axisCenteredZero: true, axisSoftMax: 300 }))])).axis);
+    expect(Math.max(...values)).toBe(300);
+    expect(Math.min(...values)).toBeGreaterThan(-300);
+    expect(Math.min(...values)).toBeLessThan(0);
+  });
+
   it('draws the axis label', async () => {
     expect(
       drawnTexts((await renderBars([frame(custom({ axisLabel: 'Spend' }))])).axis).map(({ text }) => text)
@@ -130,7 +142,7 @@ describe('bar value axis', () => {
 
   it('cuts long tick labels to the "Width"', async () => {
     const wide = categoryFrame([
-      { name: 'A', values: [1000000, 2000000, 3000000, 4000000], config: custom({ axisWidth: 20 }) },
+      { name: 'A', values: [1000000, 2000000, 3000000, 4000000], config: custom({ axisWidth: 50 }) },
     ]);
     const labels = drawnTexts((await renderBars([wide])).axis).map(({ text }) => text);
     expect(labels.some((label) => label.endsWith('...') || label.endsWith('…'))).toBe(true);

@@ -4,7 +4,7 @@ import { type ChartContext } from 'lib/echarts/charts/types';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { buildPanelChartOption } from 'lib/echarts/options/panelOption';
 import { type InteractedRelationsView } from 'lib/echarts/relations/options/view';
-import { ENABLE_TIME_BRUSH_ACTION } from 'lib/echarts/timeBrush';
+import { type BrushSelection, ENABLE_TIME_BRUSH_ACTION } from 'lib/echarts/timeBrush';
 import { NOOP_TOOLTIP_SINK } from 'lib/echarts/tooltip/model';
 import { type RefObject } from 'react';
 import { useChartOption } from './useChartOption';
@@ -60,6 +60,7 @@ const options = {
   tooltipSink: NOOP_TOOLTIP_SINK,
   reportTooltipTrigger: () => undefined,
   relationsViewRef,
+  heatmapRangeRef: { current: undefined },
 };
 
 describe('useChartOption', () => {
@@ -88,6 +89,17 @@ describe('useChartOption', () => {
     expect(reportTooltipTrigger).toHaveBeenCalledWith('axis');
   });
 
+  it('reports the tooltip trigger after the option and the brush update are applied', () => {
+    buildOption.mockReturnValue({ tooltip: { trigger: 'axis' }, brush: {} });
+    const { chart, dispatched, setOptionCalls } = createFakeChart();
+    const appliedWhenReported: number[] = [];
+    const reportTooltipTrigger = jest.fn(() => appliedWhenReported.push(setOptionCalls.length, dispatched.length));
+
+    renderHook(() => useChartOption(chart, ctx, { ...options, reportTooltipTrigger }));
+
+    expect(appliedWhenReported).toEqual([1, 1]);
+  });
+
   it('arms the time-brush cursor when the option carries a brush', () => {
     buildOption.mockReturnValue({ brush: {} });
     const { chart, dispatched, setOptionCalls } = createFakeChart();
@@ -98,6 +110,22 @@ describe('useChartOption', () => {
     expect(dispatched).toEqual([ENABLE_TIME_BRUSH_ACTION]);
     // The brush action runs the update, so `setOption` does not: the chart draws one time.
     expect(setOptionCalls[0].opts).toEqual({ notMerge: true, lazyUpdate: true });
+  });
+
+  it('arms the brush of the selection mode, also when only the mode changes', () => {
+    buildOption.mockReturnValue({ brush: {} });
+    const { chart, dispatched, setOptionCalls } = createFakeChart();
+    const { rerender } = renderHook(({ brushType }) => useChartOption(chart, ctx, { ...options, brushType }), {
+      initialProps: { brushType: 'lineY' as BrushSelection['brushType'] },
+    });
+
+    rerender({ brushType: 'rect' });
+
+    expect(dispatched).toEqual([
+      { type: 'takeGlobalCursor', key: 'brush', brushOption: { brushType: 'lineY', brushMode: 'single' } },
+      { type: 'takeGlobalCursor', key: 'brush', brushOption: { brushType: 'rect', brushMode: 'single' } },
+    ]);
+    expect(setOptionCalls).toHaveLength(1);
   });
 
   it('does not dispatch a cursor action for a graph-like option', () => {
@@ -202,6 +230,28 @@ describe('useChartOption', () => {
     rerender({ plotWidth: 240 });
     expect(buildOption).toHaveBeenCalledTimes(2);
     expect(buildOption).toHaveBeenLastCalledWith(ctx, expect.objectContaining({ plotWidth: 240, plotHeight: 300 }));
+  });
+
+  it('replaces only the axes for a panel resize when the family picks its ticks from the size', () => {
+    const { chart, setOptionCalls } = createFakeChart();
+    const [first, second] = [{ min: 0 }, { min: 1 }];
+    buildOption.mockReturnValueOnce({ series: [], xAxis: {}, yAxis: [first] });
+    buildOption.mockReturnValueOnce({ series: [], xAxis: {}, yAxis: [second] });
+    const yAxesRef = { current: [] };
+    const { rerender } = renderHook(
+      ({ plotHeight }) => useChartOption(chart, ctx, { ...options, plotHeight, updateAxesOnResize: true, yAxesRef }),
+      { initialProps: { plotHeight: 300 } }
+    );
+    expect(setOptionCalls).toHaveLength(1);
+
+    rerender({ plotHeight: 240 });
+    expect(buildOption).toHaveBeenLastCalledWith(ctx, expect.objectContaining({ plotWidth: 400, plotHeight: 240 }));
+    expect(setOptionCalls).toHaveLength(2);
+    expect(setOptionCalls[1]).toEqual({
+      option: { xAxis: {}, yAxis: [second] },
+      opts: { replaceMerge: ['xAxis', 'yAxis'], lazyUpdate: true },
+    });
+    expect(yAxesRef.current).toEqual([second]);
   });
 
   it('rebuilds a changed context with the latest plot size', () => {
@@ -312,5 +362,23 @@ describe('useChartOption', () => {
     expect(fake.setOptionCalls[1].option.series).toEqual([
       expect.objectContaining({ type: 'graph', zoom: 2, center: [10, 20] }),
     ]);
+  });
+
+  it('rebuilds when the document loads a font', () => {
+    const fontSet = new EventTarget();
+    Object.defineProperty(document, 'fonts', { value: fontSet, configurable: true });
+    try {
+      buildOption.mockReturnValue({ series: [] });
+      const { chart, setOptionCalls } = createFakeChart();
+      renderHook(() => useChartOption(chart, ctx, options));
+
+      act(() => {
+        fontSet.dispatchEvent(new Event('loadingdone'));
+      });
+
+      expect(setOptionCalls).toHaveLength(2);
+    } finally {
+      Reflect.deleteProperty(document, 'fonts');
+    }
   });
 });

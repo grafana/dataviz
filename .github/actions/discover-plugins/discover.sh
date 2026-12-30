@@ -180,8 +180,8 @@ for pkg_json in "$root"/*/package.json; do
 			continue
 		fi
 
-		targets="$(jq -c --arg dir "$dir" --arg pkg "$pkg" --arg id "$id" --arg script "$script" --arg pj "$plugin_json" --argjson args "$args" \
-			'. + [{dir: $dir, pkg: $pkg, id: $id, script: $script, plugin_json: $pj, touched: true} + (if $args == [] then {} else {args: $args} end)]' <<<"$targets")"
+		targets="$(jq -c --arg dir "$dir" --arg pkg "$pkg" --arg id "$id" --arg script "$script" --arg pj "$plugin_json" --argjson args "$args" --argjson publish "$(jq -c ".[$i].publish // null" <<<"$declared")" \
+			'. + [{dir: $dir, pkg: $pkg, id: $id, script: $script, plugin_json: $pj, touched: true} + (if $args == [] then {} else {args: $args} end) + (if $publish == null then {} else {publish: $publish} end)]' <<<"$targets")"
 	done
 
 	if jq -e 'has("releases")' <<<"$config" >/dev/null; then

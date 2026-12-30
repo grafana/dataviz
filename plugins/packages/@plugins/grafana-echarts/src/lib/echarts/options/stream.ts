@@ -250,7 +250,11 @@ export function getStreamEmphasis(focus: StreamEmphasisFocus | undefined): { foc
  * each ribbon with its Grafana color. (`itemStyle.color` is deliberately not set:
  * that would clear `colorFromPalette` and paint every ribbon alike.)
  */
-export function getThemeRiverSeries(data: StreamData, ctx: StreamChartContext): ThemeRiverSeriesOption {
+export function getThemeRiverSeries(
+  data: StreamData,
+  ctx: StreamChartContext,
+  tooltipPointerTime?: () => number | null
+): ThemeRiverSeriesOption {
   // Every surface keyed to the emitted data derives from this one list, so the
   // palette, the triples, and the tooltip's index map stay aligned when the legend
   // hides a layer.
@@ -259,17 +263,24 @@ export function getThemeRiverSeries(data: StreamData, ctx: StreamChartContext): 
 
   const boundaryGap = getStreamBoundaryGap(options.streamBoundaryGap);
   const itemStyle = getStreamItemStyle(options.streamFillOpacity, options.streamBorderWidth, options.streamBorderColor);
-  const emphasis = getStreamEmphasis(options.streamEmphasisFocus);
+  const label = getStreamLabel(theme, options.streamShowLabels, options.streamLabelMargin, options.streamLabelFontSize);
+  // `ThemeRiverSeriesModel.defaultOption` also shows the label in the `emphasis` state, so a hidden label must be
+  // hidden there too. Without this, a hover draws the layer name at the start of the ribbon.
+  // https://echarts.apache.org/en/option.html#series-themeRiver.emphasis.label.show
+  const emphasis: ThemeRiverSeriesOption['emphasis'] = {
+    ...getStreamEmphasis(options.streamEmphasisFocus),
+    ...(label?.show ? {} : { label: { show: false } }),
+  };
 
   return {
     type: 'themeRiver',
     color: layers.map((layer) => layer.color),
-    label: getStreamLabel(theme, options.streamShowLabels, options.streamLabelMargin, options.streamLabelFontSize),
+    label,
     // Spread rather than assign: an `undefined` value would keep the key and so
     // block `defaultOption` from merging (see the note above the builders).
     ...(boundaryGap ? { boundaryGap } : {}),
     ...(itemStyle ? { itemStyle } : {}),
-    ...(emphasis ? { emphasis } : {}),
+    ...(Object.keys(emphasis).length > 0 ? { emphasis } : {}),
     // Place the series on its own canvas layer (see the panel's `zLevel.series`)
     // so layered canvas capture can isolate it, matching the other families.
     zlevel: options.zLevel?.series,
@@ -277,7 +288,7 @@ export function getThemeRiverSeries(data: StreamData, ctx: StreamChartContext): 
     // A hovered ribbon carries `[time, value, name]`, so the generic tooltip model
     // (which reads the last element as the magnitude) would print the layer name
     // as the value. The family builds its own model instead, the pie/hierarchy route.
-    tooltip: seriesTooltip(buildStreamTooltipModel(layers, ctx), ctx.tooltipSink),
+    tooltip: seriesTooltip(buildStreamTooltipModel(layers, { ...ctx, tooltipPointerTime }), ctx.tooltipSink),
   };
 }
 

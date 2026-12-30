@@ -32,10 +32,21 @@ import {
  * `modules/multivariate/parity.md`.
  */
 
+/**
+ * A hover on one row dims the other rows, so the row of the tooltip is clear.
+ * https://echarts.apache.org/en/option.html#series-radar.emphasis.focus
+ */
+const ROW_FOCUS = { focus: 'self' } as const;
+
 /** Radar render: one indicator for each number field, one polygon for each visible row. */
-function buildRadarOption(ctx: ChartContext, isGrafanaLegend: boolean): EChartRadarSeriesOption | null {
+function buildRadarOption(
+  ctx: ChartContext,
+  isGrafanaLegend: boolean,
+  plotWidth?: number,
+  plotHeight?: number
+): EChartRadarSeriesOption | null {
   const { frames, theme, options, fieldConfig } = ctx;
-  const radar = radarToEChartsOption(frames, theme, fieldConfig);
+  const radar = radarToEChartsOption(frames, theme, fieldConfig, options.colorByField);
 
   if (!radar) {
     return null;
@@ -64,7 +75,11 @@ function buildRadarOption(ctx: ChartContext, isGrafanaLegend: boolean): EChartRa
       options.radarShape,
       options.radarSplitNumber,
       theme,
-      isGrafanaLegend ? undefined : options.legend
+      isGrafanaLegend ? undefined : options.legend,
+      plotWidth,
+      plotHeight,
+      // Advanced tick labels: the maximum of each axis formats with its own field (unit, decimals).
+      options.radarTickLabels ? getFieldValueFormatters(radar.fields, theme, ctx.timeZone) : undefined
     ),
     series: [
       {
@@ -73,6 +88,7 @@ function buildRadarOption(ctx: ChartContext, isGrafanaLegend: boolean): EChartRa
         ...(areaStyle ? { areaStyle } : {}),
         ...(lineStyle ? { lineStyle } : {}),
         ...symbol,
+        emphasis: ROW_FOCUS,
         // The series canvas layer (`zLevel.series` of the panel), as for parallel. The canvas tests read it.
         zlevel: options.zLevel?.series,
       },
@@ -87,7 +103,7 @@ function buildRadarOption(ctx: ChartContext, isGrafanaLegend: boolean): EChartRa
  */
 function buildParallelOption(ctx: ChartContext, isGrafanaLegend: boolean): EChartParallelSeriesOption | null {
   const { frames, theme, options, fieldConfig } = ctx;
-  const parallel = parallelToEChartsOption(frames, theme, fieldConfig);
+  const parallel = parallelToEChartsOption(frames, theme, fieldConfig, options.colorByField);
 
   if (!parallel) {
     return null;
@@ -119,7 +135,15 @@ function buildParallelOption(ctx: ChartContext, isGrafanaLegend: boolean): EChar
       isGrafanaLegend ? undefined : options.legend,
       parallel.axes.map((axis) => axis.name)
     ),
-    parallelAxis: parallel.axes.map((axis, dim) => ({ ...axis, dim, type: 'value' })),
+    // ECharts draws the name at the end of the axis. A reversed axis ends at the other side, so its name
+    // goes to the start, in the row that the layout box keeps for the names.
+    // https://echarts.apache.org/en/option.html#parallelAxis.nameLocation
+    parallelAxis: parallel.axes.map((axis, dim) => ({
+      ...axis,
+      dim,
+      type: 'value',
+      ...(axis.inverse && { nameLocation: 'start' as const }),
+    })),
     series: [
       {
         type: 'parallel',
@@ -134,6 +158,7 @@ function buildParallelOption(ctx: ChartContext, isGrafanaLegend: boolean): EChar
         })),
         ...(smooth ? { smooth: true } : {}),
         ...(lineStyle ? { lineStyle } : {}),
+        emphasis: ROW_FOCUS,
         // Place the series on its own canvas layer (see the panel's
         // `zLevel.series`), matching the other families so layered canvas capture
         // can isolate it (also what the canvas tests read).
@@ -145,6 +170,11 @@ function buildParallelOption(ctx: ChartContext, isGrafanaLegend: boolean): EChar
 
 export const multivariateChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
+
+  // The radar radius is in pixels when a long indicator name needs room in a
+  // narrow panel. Parallel keeps ECharts' own resize layout, so a rebuild would
+  // drop its axis selection.
+  rebuildOnResize: (ctx) => ctx.seriesType !== 'parallel',
 
   getDataIssue(ctx) {
     return getMultivariateIssue(ctx.frames, ctx.theme, ctx.seriesType === 'parallel' ? 'parallel' : 'radar');
@@ -188,22 +218,35 @@ export const multivariateChartModule: ChartModule = {
 
   buildOption(
     ctx: ChartContext,
-    { isGrafanaLegend }: BaseOptionParts
+    { isGrafanaLegend, plotWidth, plotHeight }: BaseOptionParts
   ): EChartRadarSeriesOption | EChartParallelSeriesOption | null {
     if (ctx.seriesType === 'parallel') {
       return buildParallelOption(ctx, isGrafanaLegend);
     }
     // Radar is the family default: an unset/`'Auto'` seriesType resolves to radar
     // upstream (see `resolveAutoSeriesType`), so anything not `parallel` is radar.
-    return buildRadarOption(ctx, isGrafanaLegend);
+    return buildRadarOption(ctx, isGrafanaLegend, plotWidth, plotHeight);
+  },
+
+  /**
+   * Each visible row with the name of the legend row. The series focus (`ROW_FOCUS`) dims the other rows.
+   * Rows can have the same name, and the legend hover gives only the name.
+   */
+  getLegendHighlightTargets(ctx, label) {
+    const visible = multivariateModel(ctx)?.items.filter((item) => !item.hidden) ?? [];
+    const dataIndex = visible.flatMap((item, index) => (item.name === label ? [index] : []));
+    return dataIndex.length === 0 ? [] : [{ dataIndex }];
   },
 
   buildLegendItems(ctx) {
-    return buildRadarLegendItems(ctx.frames, ctx.theme, ctx.fieldConfig);
+    return buildRadarLegendItems(ctx.frames, ctx.theme, ctx.fieldConfig, ctx.options.colorByField);
   },
 };
 
-/** The multivariate model of the panel data, which the tooltip resolvers index into. */
+/**
+ * The multivariate model of the panel data, which the tooltip resolvers index into. They read the axes and the
+ * values, not the row colors, so the model needs no Color by option.
+ */
 function multivariateModel(ctx: ChartContext): MultivariateModel | null {
   return frameToMultivariate(ctx.frames, ctx.theme, ctx.fieldConfig);
 }

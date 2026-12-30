@@ -241,6 +241,32 @@ describe('frameToStream', () => {
       expect(visibleStreamLayers(data!).map((layer) => layer.name)).toEqual(['error']);
     });
 
+    // Each toggle of "Hide in area" sets only its own flag.
+    it.each([
+      ['viz', [true, false, false]],
+      ['legend', [false, true, false]],
+      ['tooltip', [false, false, true]],
+    ])('reads the %s toggle of an override that names the layer', (area, flags) => {
+      const fieldConfig: FieldConfigSource = {
+        defaults: {},
+        overrides: [
+          {
+            matcher: { id: FieldMatcherID.byName, options: 'warn' },
+            properties: [
+              {
+                id: 'custom.hideFrom',
+                value: { viz: area === 'viz', legend: area === 'legend', tooltip: area === 'tooltip' },
+              },
+            ],
+          },
+        ],
+      };
+      const [error, warn] = frameToStream([longFrame()], theme, fieldConfig)!.layers;
+
+      expect([warn.hidden, warn.hideFromLegend, warn.hideFromTooltip]).toEqual(flags);
+      expect([error.hidden, error.hideFromLegend, error.hideFromTooltip]).toEqual([false, false, false]);
+    });
+
     it('applies a byName fixed-color override to a label-path layer', () => {
       const fieldConfig: FieldConfigSource = {
         defaults: {},

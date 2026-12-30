@@ -203,8 +203,10 @@ describe('webpack configuration', () => {
     expect(jsonPattern.globOptions.ignore).toEqual([
       'modules/relations/package.json',
       'modules/relations/dist/**',
+      'modules/relations/src/**',
       'modules/part-to-whole/package.json',
       'modules/part-to-whole/dist/**',
+      'modules/part-to-whole/src/**',
     ]);
   });
 
@@ -219,6 +221,8 @@ describe('webpack configuration', () => {
 
     expect(test(echartsModule, usedBy(GEO_BASEMAP_CHUNK))).toBe(false);
     expect(test(echartsModule, usedBy(GEO_BASEMAP_CHUNK, undefined))).toBe(true);
+    expect(test(echartsModule, usedBy('family-heatmap', 'family-geo'))).toBe(false);
+    expect(test(echartsModule, usedBy('family-cartesian', undefined))).toBe(true);
     expect(test(echartsModule, usedBy(undefined))).toBe(true);
     expect(test(ownModule, usedBy(undefined))).toBe(false);
     // The chunk name of the basemap import must be the name that the test skips.

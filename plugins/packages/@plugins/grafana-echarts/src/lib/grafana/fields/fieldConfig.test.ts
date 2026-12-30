@@ -6,6 +6,8 @@ import {
   FieldType,
   toDataFrame,
 } from '@grafana/data';
+import { SeriesVisibilityChangeMode } from '@grafana/ui';
+import { toggleSeriesVisibilityConfig } from 'lib/grafana/fields/seriesConfig';
 import {
   getDefaultShortValueFieldConfig,
   isFieldHiddenFromViz,
@@ -97,6 +99,26 @@ describe('stripHiddenValueFields', () => {
     const [stripped] = stripHiddenValueFields([frame()], { defaults: {}, overrides: [] });
 
     expect(stripped.fields.map((f) => f.name)).toEqual(['time', 'cpu', 'mem']);
+  });
+
+  it('keeps a renamed field when the kept names of the legend hold its field name', () => {
+    const renamed = frame();
+    renamed.fields[2].config = { displayName: 'Memory' };
+    // The `hideSeriesFrom` override with the given kept names, as a legend action writes it.
+    const keep = (names: string[]): FieldConfigSource =>
+      toggleSeriesVisibilityConfig({ defaults: {}, overrides: [] }, names, SeriesVisibilityChangeMode.SetExactly, []);
+    const namesOf = (config: FieldConfigSource) =>
+      stripHiddenValueFields([renamed], config)[0].fields.map((f) => f.name);
+
+    expect(namesOf(keep(['cpu', 'mem']))).toEqual(['time', 'cpu', 'mem']);
+    expect(namesOf(keep(['cpu']))).toEqual(['time', 'cpu']);
+    // A `byName` rule on the display name still hides the field.
+    const manual = keep(['cpu', 'mem']);
+    manual.overrides.push({
+      matcher: { id: FieldMatcherID.byName, options: 'Memory' },
+      properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } }],
+    });
+    expect(namesOf(manual)).toEqual(['time', 'cpu']);
   });
 
   it('does not mutate the input frames', () => {

@@ -16,12 +16,12 @@ import {
   getTimelineYAxis,
   timelineValueFont,
 } from 'lib/echarts/options/timeline';
+import { findOutsideDataRange, type TimeSpan } from 'lib/grafana/time/outsideRange';
 import { prepareTimeline } from 'lib/grafana/timeline/prepareTimeline';
 import { type TimelineMode, type TimelineModel, type TimelinePrepareResult } from 'lib/grafana/timeline/types';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
-import { NOOP_TOOLTIP_SINK } from 'lib/echarts/tooltip/model';
-import { getSilentTooltipOption } from 'lib/echarts/tooltip/option';
-import { buildTimelineMultiTooltipModel } from 'lib/echarts/tooltip/timeline';
+import { getPointerTooltipOption } from 'lib/echarts/tooltip/option';
+import { buildTimelineMultiTooltipModel, buildTimelineSyncedTooltipModel } from 'lib/echarts/tooltip/timeline';
 import { type ChartContext, type ChartModule, type EChartTimelineOption } from './types';
 
 /**
@@ -110,21 +110,44 @@ function getSampleAxisBounds(model: TimelineModel, timeRange: TimeRange): { min:
 
 export const timelineChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
+  updateAxesOnResize: true,
 
-  // "All" uses the `axis` trigger, which gives the hovered time; each lane is then
-  // searched for its state at that time. Single and Hidden use the panel tooltip.
-  // https://echarts.apache.org/en/option.html#tooltip.trigger
+  // Single and Hidden use the panel tooltip.
   getTooltipOption(ctx) {
-    const { model } = prepare(ctx);
-    if (ctx.options.tooltip?.mode !== TooltipDisplayMode.Multi || !model) {
+    return ctx.options.tooltip?.mode === TooltipDisplayMode.Multi ? getPointerTooltipOption() : undefined;
+  },
+
+  getPointerTooltip(ctx) {
+    if (ctx.options.tooltip?.mode !== TooltipDisplayMode.Multi) {
       return undefined;
     }
-    const cellWidth =
-      timelineMode(ctx) === 'samples'
-        ? getSampleCellWidth(model, resolveTimelineOptions(ctx.options).colWidth)
-        : undefined;
+    const { model } = prepare(ctx);
+    if (!model) {
+      return undefined;
+    }
+    const { rowHeight, colWidth } = resolveTimelineOptions(ctx.options);
+    const cellWidth = timelineMode(ctx) === 'samples' ? getSampleCellWidth(model, colWidth) : undefined;
+    const bands = getTimelineLaneBands(model.lanes.length, rowHeight);
+    const laneAt = (y: number) => bands.findIndex(({ top, bottom }) => top <= y && y <= bottom);
     const produce = buildTimelineMultiTooltipModel(model, { timeZone: ctx.timeZone }, cellWidth);
-    return getSilentTooltipOption('axis', TooltipDisplayMode.Multi, produce, ctx.tooltipSink ?? NOOP_TOOLTIP_SINK);
+    return (time, y) => produce(time, laneAt(y));
+  },
+
+  getSyncedTooltip(ctx) {
+    const { timeZone, timeRange } = ctx;
+    const rangeEnd = timeRange.to.valueOf();
+    return (time) => {
+      const { model } = prepare(ctx);
+      return model ? buildTimelineSyncedTooltipModel(model, time, { timeZone, rangeEnd }) : null;
+    };
+  },
+
+  getOutsideDataRange(ctx) {
+    const segments = prepare(ctx).model?.lanes.flatMap((lane) => lane.segments) ?? [];
+    return findOutsideDataRange(
+      segments.map(({ start, end }): TimeSpan => [start, end]),
+      ctx.timeRange
+    );
   },
 
   legendReadonly: true,
@@ -148,6 +171,7 @@ export const timelineChartModule: ChartModule = {
     const xAxis = mergeAxisStyle<XAXisOption>(cartesianTimeDefaultOptions.xAxis, axisStyle, {
       ...(mode === 'samples' ? getSampleAxisBounds(model, timeRange) : getTimeAxisBounds(timeRange)),
       ...getTimeXTicks(timeRange, timeZone, plotWidth),
+      axisPointer: { snap: false },
       zlevel: options.zLevel?.axis,
     });
     const yAxis = getTimelineYAxis(model, bands, axisStyle.axisLabel, options.zLevel?.axis);

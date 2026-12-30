@@ -2,7 +2,10 @@ import { globSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const repoFile = (path: string) => resolve(process.cwd(), path);
-const manifest = JSON.parse(readFileSync(repoFile('src/modules/relations/plugin.json'), 'utf8')) as { id: string };
+const manifest = JSON.parse(readFileSync(repoFile('src/modules/relations/plugin.json'), 'utf8')) as {
+  id: string;
+  dependencies: { grafanaDependency: string };
+};
 const approvedPluginId = 'grafana-relations-panel';
 
 const dashboardFiles = [
@@ -43,5 +46,12 @@ describe('Relations plugin ID', () => {
 
     expect(relationsPanelTypes.length).toBeGreaterThan(0);
     expect(new Set(relationsPanelTypes)).toEqual(new Set([manifest.id]));
+  });
+});
+
+describe('Relations Grafana range', () => {
+  // The plugin catalog refuses a Grafana-owned plugin whose range excludes pre-release builds.
+  it('includes pre-release builds', () => {
+    expect(manifest.dependencies.grafanaDependency).toMatch(/-0$/);
   });
 });

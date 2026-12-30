@@ -14,6 +14,7 @@ import { type OptionDataValue } from 'echarts/types/src/util/types';
 import { toSymlog } from 'lib/echarts/axes/symlog';
 import { getSymlogThresholds } from 'lib/echarts/axes/yAxes';
 import { getBarRadius } from 'lib/echarts/options/cartesian';
+import { resolveFieldStyleOptions } from 'lib/echarts/converters/fieldOverrides';
 import { connectStackedLines, stackTop } from 'lib/echarts/converters/stackedLines';
 import {
   estimateBarThickness,
@@ -301,13 +302,23 @@ export function resolveSeriesValues(
   const slots = layout.overlapBars
     ? Math.min(1, sources.filter((source) => source.isBar).length)
     : sources.filter((source) => source.isBar && !source.stacked).length + barStacks.length;
-  const barGaps = layout.overlapBars ? getOverlapBarGaps() : getBarGaps(slots);
+  const barGaps = layout.overlapBars ? getOverlapBarGaps() : getBarGaps(slots, options.groupWidth);
 
   const labelTexts = sources.map((source, i) =>
     source.isBar ? getBarLabelTexts(source, drawn[i], percent, source.formatValue, theme) : undefined
   );
-  const thickness = estimateBarThickness(layout.plotLength ?? 0, layout.bandCount, slots);
-  const barTexts = labelTexts.flatMap((texts) => texts ?? []).filter((text) => text !== '');
+  // A "Bar width" of the panel or of the field fixes the bar thickness, so "Group width" does not make the bars
+  // thinner. A bar with no width still becomes thinner, and the labels of all bars have one size.
+  const fixedWidths = sources.every(
+    (source) => !source.isBar || resolveFieldStyleOptions(source.field, options).barWidth
+  );
+  const labelGroupWidth = fixedWidths ? undefined : options.groupWidth;
+  const thickness = estimateBarThickness(layout.plotLength ?? 0, layout.bandCount, slots, labelGroupWidth);
+  // Only a bar that draws a label may set the label size. A NaN bar draws nothing, so its
+  // "No value" text must not shrink the labels of the other bars.
+  const barTexts = labelTexts.flatMap((texts, i) =>
+    (texts ?? []).filter((text, point) => text !== '' && isDrawnValue(drawn[i][point]))
+  );
   const labelFontSize =
     layout.plotLength == null && options.text?.valueSize == null
       ? undefined
@@ -322,7 +333,7 @@ export function resolveSeriesValues(
       horizontal: layout.horizontal,
       colors: getPerBarColors(source, source.colorField, source.rows, theme),
       radius: source.isBar && (!source.stacked || topStacked.has(i)) ? radius : 0,
-      barFillOpacity: options.barFillOpacity,
+      barFillOpacity: resolveFieldStyleOptions(source.field, options).barFillOpacity,
       connected: source.connected,
     });
     if (!source.isBar) {
@@ -334,4 +345,9 @@ export function resolveSeriesValues(
     }
     return { data, labelTexts: labelTexts[i], labelFontSize, barGaps };
   });
+}
+
+/** A value that a bar can draw: not missing and not NaN. */
+function isDrawnValue(value: number | null | undefined): value is number {
+  return value != null && !Number.isNaN(value);
 }

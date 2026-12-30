@@ -1,6 +1,7 @@
+import { type Field, FieldType, toDataFrame } from '@grafana/data';
 import { act, fireEvent, renderHook } from '@testing-library/react';
 import { type EChartsType } from 'lib/echarts/echarts';
-import { type TooltipModel } from 'lib/echarts/tooltip/types';
+import { type PointerTooltip, type TooltipModel } from 'lib/echarts/tooltip/types';
 import { type RefObject } from 'react';
 import { useEChartsTooltip } from './useEChartsTooltip';
 
@@ -28,6 +29,7 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
   const zrHandlers: Record<string, Array<(arg: unknown) => void>> = {};
   const chartHandlers: Record<string, Array<(arg: unknown) => void>> = {};
   const dispatched: Dispatched[] = [];
+  let inPlot = true;
   const zr = {
     on: (event: string, handler: (arg: unknown) => void) => void (zrHandlers[event] ??= []).push(handler),
     off: (event: string, handler: (arg: unknown) => void) => {
@@ -49,7 +51,7 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
       }
       dispatched.push(payload);
     },
-    containPixel: () => true,
+    containPixel: () => inPlot,
     convertFromPixel: (_finder: unknown, point: number[]) => point,
     convertToPixel: (finder: { seriesIndex: number }, value: number[]) => [
       value[0],
@@ -61,6 +63,9 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
     dispatched,
     emitZr: (event: string, arg?: unknown) => (zrHandlers[event] ?? []).forEach((h) => h(arg)),
     emit: (event: string, arg?: unknown) => (chartHandlers[event] ?? []).forEach((h) => h(arg)),
+    setInPlot: (value: boolean) => {
+      inPlot = value;
+    },
   };
 }
 
@@ -133,6 +138,73 @@ describe('useEChartsTooltip', () => {
       fake.emitZr('globalout');
     });
     expect(result.current.state.visible).toBe(false);
+  });
+
+  // As core `AnnotationMarker`: the tooltip of an annotation is under its marker, and the pointer can go onto it.
+  describe('the tooltip of an annotation', () => {
+    const annotationModel: TooltipModel = { ...model, annotation: { tags: [] } };
+
+    it('stays open while the pointer is on it, and hides a short delay after the pointer leaves it', () => {
+      const fake = createFakeChart();
+      const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+      act(() => {
+        result.current.sink(annotationModel);
+        // The tooltip is over the canvas, so the pointer leaves the canvas when it goes onto the tooltip.
+        fake.emitZr('globalout');
+        result.current.hold(true);
+        jest.advanceTimersByTime(1000);
+      });
+      expect(result.current.state.visible).toBe(true);
+
+      act(() => {
+        result.current.hold(false);
+      });
+      expect(result.current.state.visible).toBe(true);
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+      expect(result.current.state.visible).toBe(false);
+    });
+
+    it('hides a short delay after the pointer leaves the canvas or the marker, with no pointer on it', () => {
+      const leave: Array<(fake: ReturnType<typeof createFakeChart>) => void> = [
+        (fake) => fake.emitZr('globalout'),
+        // In proximity mode, a move to a point with no series near it hides a data tooltip at once.
+        (fake) => fake.emitZr('mousemove', { offsetX: 10, offsetY: 500 }),
+      ];
+      for (const event of leave) {
+        const fake = createFakeChart();
+        const { result } = renderHook(() =>
+          useEChartsTooltip(fake.chart, containerRef, { series: proximitySeries, hoverProximity: 20 })
+        );
+        act(() => {
+          result.current.reportTrigger('item');
+          result.current.sink(annotationModel);
+          event(fake);
+        });
+        expect(result.current.state.visible).toBe(true);
+        act(() => {
+          jest.advanceTimersByTime(200);
+        });
+        expect(result.current.state.visible).toBe(false);
+      }
+    });
+
+    it('keeps a pinned tooltip when the pointer leaves it', () => {
+      const fake = createFakeChart();
+      const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+      act(() => {
+        result.current.sink(annotationModel);
+        fake.emitZr('click', { offsetX: 5, offsetY: 5 });
+      });
+      expect(result.current.state.pinned).toBe(true);
+      act(() => {
+        result.current.hold(false);
+        jest.advanceTimersByTime(200);
+      });
+      expect(result.current.state.visible).toBe(true);
+    });
   });
 
   it('hides an item-triggered tooltip a short delay after mouseout', () => {
@@ -555,6 +627,120 @@ describe('useEChartsTooltip', () => {
     });
   });
 
+  describe('one-click links', () => {
+    let opened: string[];
+    const recordLink = (event: MouseEvent) => {
+      if (event.target instanceof HTMLAnchorElement) {
+        opened.push(event.target.pathname);
+        event.preventDefault();
+      }
+    };
+    beforeEach(() => {
+      opened = [];
+      document.addEventListener('click', recordLink);
+    });
+    afterEach(() => document.removeEventListener('click', recordLink));
+
+    const oneClickField = (name: string): Field => {
+      const [field] = toDataFrame({ fields: [{ name, type: FieldType.number, values: [1] }] }).fields;
+      field.config = { links: [{ title: name, url: name, oneClick: true }] };
+      field.getLinks = () => [{ title: name, href: `/${name}`, target: undefined, origin: field, oneClick: true }];
+      return field;
+    };
+    const source = { field: oneClickField('a'), rowIndex: 0 };
+    const press = (fake: ReturnType<typeof createFakeChart>) => {
+      fake.emitZr('mousedown');
+      fake.emitZr('click');
+    };
+
+    it('opens the link that the tooltip showed at the press, once for the two click events, and does not pin', () => {
+      const fake = createFakeChart();
+      const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+      act(() => result.current.sink({ ...model, source }));
+      act(() => {
+        fake.emitZr('mousedown');
+        result.current.sink(model);
+        fake.emit('click', { seriesIndex: 0, dataIndex: 0 });
+        fake.emitZr('click');
+      });
+      expect(opened).toEqual(['/a']);
+      expect(result.current.state.pinned).toBe(false);
+    });
+
+    it('opens nothing for a press after the pointer left the item, and the tooltip still hides', () => {
+      const fake = createFakeChart();
+      const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+      act(() => {
+        result.current.reportTrigger('item');
+        result.current.sink({ ...model, source });
+        fake.emit('mouseout');
+      });
+      act(() => press(fake));
+      expect(result.current.state.visible).toBe(true);
+      act(() => jest.runAllTimers());
+      expect(result.current.state).toMatchObject({ visible: false, pinned: false });
+      expect(opened).toEqual([]);
+    });
+
+    it('takes the item under the pointer in an All tooltip, and none between the items', () => {
+      const fake = createFakeChart();
+      const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+      act(() => {
+        result.current.reportTrigger('axis');
+        result.current.sink(model);
+        fake.emit('mousemove', { info: source });
+      });
+      expect(result.current.state.oneClick?.link.title).toBe('a');
+      act(() => fake.emit('mouseout'));
+      expect(result.current.state.visible).toBe(true);
+      expect(result.current.state.oneClick).toBeUndefined();
+    });
+
+    it('keeps the item of a pin when the pointer moves on, and takes the item under the pointer after the pin', () => {
+      const fake = createFakeChart();
+      const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+      act(() => {
+        result.current.reportTrigger('axis');
+        result.current.sink(model);
+        press(fake);
+        fake.emit('mousemove', { info: source });
+      });
+      expect(result.current.state.pinned).toBe(true);
+      expect(result.current.state.itemSource).toBeUndefined();
+      act(() => {
+        result.current.dismiss();
+        result.current.sink(model);
+      });
+      expect(result.current.state.oneClick?.link.title).toBe('a');
+      act(() => fake.emit('mousedown', { info: { field: oneClickField('b'), rowIndex: 0 } }));
+      expect(result.current.state.oneClick?.link.title).toBe('b');
+    });
+
+    it('shows no link on a treemap parent, where a click drills down', () => {
+      const fake = createFakeChart();
+      const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+      const leaf = { seriesType: 'treemap', seriesIndex: 0, data: { id: 'leaf' } };
+      act(() => {
+        result.current.sink({ ...model, source });
+        fake.emit('mouseover', leaf);
+      });
+      expect(result.current.state.oneClick?.link.title).toBe('a');
+      act(() => fake.emit('mouseover', { ...leaf, data: { id: 'parent', children: [leaf.data] } }));
+      expect(result.current.state.oneClick).toBeUndefined();
+    });
+
+    it('opens the link for a tap, and pins an item of a touch as before', () => {
+      const fake = createFakeChart();
+      const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+      expect(result.current.openOneClickLink()).toBe(false);
+      act(() => result.current.sink({ ...model, source }));
+      expect(result.current.openOneClickLink()).toBe(true);
+      expect(opened).toEqual(['/a']);
+      act(() => result.current.pinAt(null, [5, 5]));
+      expect(result.current.state.pinned).toBe(true);
+    });
+  });
+
   describe('proximity mode', () => {
     const renderProximity = (fake: ReturnType<typeof createFakeChart>) =>
       renderHook(() => useEChartsTooltip(fake.chart, containerRef, { series: proximitySeries }));
@@ -599,6 +785,91 @@ describe('useEChartsTooltip', () => {
       act(() => moveTo(fake, 10, 12));
       fake.dispatched.length = 0;
       act(() => moveTo(fake, 11, 14));
+
+      expect(fake.dispatched).toEqual([]);
+    });
+
+    it('shows the same point again after new data, and ends its emphasis when the cursor leaves', () => {
+      const fake = createFakeChart();
+      const view = renderHook(({ series }) => useEChartsTooltip(fake.chart, containerRef, { series }), {
+        initialProps: { series: proximitySeries },
+      });
+      act(() => fake.emitZr('mousemove', { offsetX: 10, offsetY: 12 }));
+      view.rerender({ series: [...proximitySeries] });
+      fake.dispatched.length = 0;
+      act(() => fake.emitZr('mousemove', { offsetX: 10, offsetY: 12 }));
+      expect(fake.dispatched).toContainEqual({ type: 'showTip', seriesIndex: 0, dataIndex: 1 });
+
+      view.rerender({ series: [...proximitySeries] });
+      fake.dispatched.length = 0;
+      act(() => fake.emitZr('globalout'));
+      expect(fake.dispatched).toEqual([{ type: 'downplay', seriesIndex: 0, dataIndex: 1 }]);
+    });
+
+    it('keeps the emphasis on the focused point when the cursor leaves its line', () => {
+      const fake = createFakeChart();
+      renderProximity(fake);
+
+      act(() => {
+        moveTo(fake, 10, 12);
+        fake.emit('mouseover', { seriesIndex: 0 });
+        settle();
+      });
+      fake.dispatched.length = 0;
+      act(() => {
+        fake.emit('mouseout', { seriesIndex: 0 });
+        settle();
+      });
+
+      expect(fake.dispatched).toEqual([{ type: 'highlight', seriesIndex: 0, dataIndex: 1 }]);
+    });
+
+    it('keeps the emphasis when the cursor goes from the line to the focused point', () => {
+      const fake = createFakeChart();
+      renderProximity(fake);
+
+      act(() => {
+        moveTo(fake, 10, 12);
+        fake.emit('mouseover', { seriesIndex: 0 });
+        settle();
+      });
+      fake.dispatched.length = 0;
+      act(() => {
+        fake.emit('mouseout', { seriesIndex: 0 });
+        fake.emit('mouseover', { seriesIndex: 0, dataIndex: 1 });
+        settle();
+      });
+
+      expect(fake.dispatched).toEqual([{ type: 'highlight', seriesIndex: 0, dataIndex: 1 }]);
+    });
+
+    it('takes the emphasis from another line under the cursor, because the tooltip shows the focused point', () => {
+      const fake = createFakeChart();
+      renderProximity(fake);
+
+      act(() => moveTo(fake, 10, 12));
+      fake.dispatched.length = 0;
+      act(() => {
+        fake.emit('mouseover', { seriesIndex: 1 });
+        settle();
+      });
+
+      expect(fake.dispatched).toEqual([
+        { type: 'downplay', seriesIndex: 1 },
+        { type: 'highlight', seriesIndex: 0, dataIndex: 1 },
+      ]);
+    });
+
+    it('leaves the emphasis to ECharts when the cursor is on a point of another series', () => {
+      const fake = createFakeChart();
+      renderProximity(fake);
+
+      act(() => moveTo(fake, 10, 12));
+      fake.dispatched.length = 0;
+      act(() => {
+        fake.emit('mouseover', { seriesIndex: 1, dataIndex: 2 });
+        settle();
+      });
 
       expect(fake.dispatched).toEqual([]);
     });
@@ -675,6 +946,189 @@ describe('useEChartsTooltip', () => {
       act(() => moveTo(fake, 10, 60));
       expect(result.current.state.activeSeriesIndex).toBeNull();
       expect(result.current.state.visible).toBe(true);
+    });
+  });
+
+  describe('pointer tooltip', () => {
+    const modelAt = (x: number, y: number): TooltipModel => ({
+      header: { label: '', value: `${x}` },
+      rows: [{ label: 'lane', value: `${y}` }],
+    });
+
+    const renderPointer = (fake: ReturnType<typeof createFakeChart>, pointerTooltip: PointerTooltip) =>
+      renderHook((props: { pointerTooltip: PointerTooltip }) => useEChartsTooltip(fake.chart, containerRef, props), {
+        initialProps: { pointerTooltip },
+      });
+
+    const moveTo = (fake: ReturnType<typeof createFakeChart>, x: number, y: number) =>
+      fake.emitZr('mousemove', { offsetX: x, offsetY: y });
+
+    it('shows the content at the pointer on each move', () => {
+      const fake = createFakeChart();
+      const pointerTooltip = jest.fn(modelAt);
+      const { result } = renderPointer(fake, pointerTooltip);
+
+      act(() => moveTo(fake, 10, 20));
+      expect(pointerTooltip).toHaveBeenLastCalledWith(10, 20, expect.any(Function));
+      expect(result.current.state).toMatchObject({
+        visible: true,
+        model: modelAt(10, 20),
+        position: { x: 110, y: 70 },
+      });
+
+      act(() => moveTo(fake, 11, 20));
+      expect(result.current.state.model).toEqual(modelAt(11, 20));
+    });
+
+    it('hides the tooltip where the pointer tooltip has no content', () => {
+      const fake = createFakeChart();
+      const { result } = renderPointer(fake, (x, y) => (x < 50 ? modelAt(x, y) : null));
+
+      act(() => moveTo(fake, 10, 20));
+      expect(result.current.state.visible).toBe(true);
+      act(() => moveTo(fake, 60, 20));
+
+      expect(result.current.state.visible).toBe(false);
+    });
+
+    it('hides the tooltip outside the plot', () => {
+      const fake = createFakeChart();
+      const pointerTooltip = jest.fn(modelAt);
+      const { result } = renderPointer(fake, pointerTooltip);
+
+      act(() => moveTo(fake, 10, 20));
+      expect(result.current.state.visible).toBe(true);
+      fake.setInPlot(false);
+      pointerTooltip.mockClear();
+      act(() => moveTo(fake, 2, 20));
+
+      expect(pointerTooltip).not.toHaveBeenCalled();
+      expect(result.current.state.visible).toBe(false);
+    });
+
+    it('pins the content at the pointer and replays no point into ECharts', () => {
+      const fake = createFakeChart();
+      const { result } = renderPointer(fake, modelAt);
+
+      act(() => moveTo(fake, 10, 20));
+      act(() => {
+        fake.emitZr('click');
+        fake.emit('click', { seriesIndex: 0, dataIndex: 3 });
+      });
+
+      expect(result.current.state).toMatchObject({ pinned: true, model: modelAt(10, 20) });
+      expect(fake.dispatched.filter(({ type }) => type === 'showTip')).toEqual([]);
+
+      act(() => moveTo(fake, 30, 20));
+      expect(result.current.state.model).toEqual(modelAt(10, 20));
+    });
+
+    it('pins the content at the offset of a touch', () => {
+      const fake = createFakeChart();
+      const { result } = renderPointer(fake, modelAt);
+
+      act(() => result.current.pinAt(null, [30, 40]));
+
+      expect(result.current.state).toMatchObject({
+        pinned: true,
+        model: modelAt(30, 40),
+        position: { x: 130, y: 90 },
+      });
+    });
+
+    it('builds the content again at the pointer when a new option is applied', () => {
+      const fake = createFakeChart();
+      const { result, rerender } = renderPointer(fake, modelAt);
+
+      act(() => moveTo(fake, 10, 20));
+      rerender({ pointerTooltip: (x, y) => modelAt(x + 100, y) });
+      act(() => result.current.reportTrigger('axis'));
+
+      expect(result.current.state).toMatchObject({ visible: true, model: modelAt(110, 20) });
+    });
+
+    it('keeps a pinned tooltip when a new option is applied', () => {
+      const fake = createFakeChart();
+      const { result, rerender } = renderPointer(fake, modelAt);
+
+      act(() => moveTo(fake, 10, 20));
+      act(() => fake.emitZr('click'));
+      rerender({ pointerTooltip: (x, y) => modelAt(x + 100, y) });
+      act(() => result.current.reportTrigger('axis'));
+
+      expect(result.current.state).toMatchObject({ pinned: true, model: modelAt(10, 20) });
+    });
+
+    it('shows no tooltip for a new option after the pointer leaves the chart', () => {
+      const fake = createFakeChart();
+      const pointerTooltip = jest.fn(modelAt);
+      const { result } = renderPointer(fake, pointerTooltip);
+
+      act(() => moveTo(fake, 10, 20));
+      expect(result.current.state.visible).toBe(true);
+      act(() => fake.emitZr('globalout'));
+      pointerTooltip.mockClear();
+      act(() => result.current.reportTrigger('axis'));
+
+      expect(pointerTooltip).not.toHaveBeenCalled();
+      expect(result.current.state.visible).toBe(false);
+    });
+
+    it('shows no tooltip for a new option after a dismissed touch pin', () => {
+      const fake = createFakeChart();
+      const { result } = renderPointer(fake, modelAt);
+
+      act(() => result.current.pinAt(null, [30, 40]));
+      expect(result.current.state.pinned).toBe(true);
+      act(() => result.current.dismiss());
+      act(() => result.current.reportTrigger('axis'));
+
+      expect(result.current.state.visible).toBe(false);
+    });
+
+    it('shows no tooltip for a new option after a touch on a place with no content', () => {
+      const fake = createFakeChart();
+      const { result, rerender } = renderPointer(fake, () => null);
+
+      act(() => {
+        moveTo(fake, 30, 40);
+        result.current.pinAt(null, [30, 40]);
+      });
+      rerender({ pointerTooltip: modelAt });
+      act(() => result.current.reportTrigger('axis'));
+
+      expect(result.current.state.visible).toBe(false);
+    });
+
+    it('follows new options again from the first move after a dismiss', () => {
+      const fake = createFakeChart();
+      const { result, rerender } = renderPointer(fake, modelAt);
+
+      act(() => moveTo(fake, 10, 20));
+      act(() => fake.emitZr('click'));
+      act(() => result.current.dismiss());
+      act(() => result.current.reportTrigger('axis'));
+      expect(result.current.state.visible).toBe(false);
+
+      act(() => moveTo(fake, 11, 20));
+      rerender({ pointerTooltip: (x, y) => modelAt(x + 100, y) });
+      act(() => result.current.reportTrigger('axis'));
+
+      expect(result.current.state).toMatchObject({ visible: true, model: modelAt(111, 20) });
+    });
+
+    it('pins at the pointer from a click that dismisses the previous pin', () => {
+      const fake = createFakeChart();
+      const { result } = renderPointer(fake, modelAt);
+
+      act(() => moveTo(fake, 10, 20));
+      act(() => fake.emitZr('click'));
+      act(() => moveTo(fake, 50, 60));
+      act(() => void fireEvent.mouseDown(document.body));
+      expect(result.current.state.pinned).toBe(false);
+      act(() => fake.emitZr('click'));
+
+      expect(result.current.state).toMatchObject({ pinned: true, model: modelAt(50, 60) });
     });
   });
 });

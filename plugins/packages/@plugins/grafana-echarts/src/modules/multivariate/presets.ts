@@ -11,6 +11,7 @@ import {
   RADAR_LINE_WIDTH_DEFAULT,
   RADAR_SHAPE_DEFAULT,
   RADAR_SPLIT_NUMBER_DEFAULT,
+  RADAR_TICK_LABELS_DEFAULT,
   RADAR_SYMBOL_SIZE_DEFAULT,
 } from 'editor/radar';
 import { type EChartsFieldConfig } from 'editor/types';
@@ -53,6 +54,7 @@ const BASE_OPTIONS = {
   radarLineWidth: RADAR_LINE_WIDTH_DEFAULT,
   radarSymbolSize: RADAR_SYMBOL_SIZE_DEFAULT,
   radarSplitNumber: RADAR_SPLIT_NUMBER_DEFAULT,
+  radarTickLabels: RADAR_TICK_LABELS_DEFAULT,
   parallelSmooth: PARALLEL_SMOOTH_DEFAULT,
   parallelLayout: PARALLEL_LAYOUT_DEFAULT,
   parallelLineWidth: PARALLEL_LINE_WIDTH_DEFAULT,
@@ -83,6 +85,12 @@ const parallel = (rows: number) =>
       ? { editorMode: 'advanced', parallelLineOpacity: MULTIVARIATE_DENSE_LINE_OPACITY }
       : {}),
   });
+
+/**
+ * Each preset, with the values for few rows. `chart-options.json` of the Renderer lists them, because its build
+ * has no data (`delivery.39`).
+ */
+export const MULTIVARIATE_PRESETS = [radar(0), parallel(0)];
 
 export const multivariatePresetsSupplier: VisualizationPresetsSupplier<PanelOptions, EChartsFieldConfig> = ({
   dataSummary,

@@ -21,6 +21,7 @@ import {
   type TimeRange,
 } from '@grafana/data';
 import { MappingType } from '@grafana/schema';
+import { withSourceRowLinks } from 'lib/grafana/sourceRowLinks';
 import { getThresholdItems, getTimelineLegendItems } from './legend';
 import {
   type TimelineIssue,
@@ -206,6 +207,14 @@ function joinEndTimes(frame: DataFrame, endFieldIdx: number): DataFrame {
   });
   return joined;
 }
+
+/** The field types that make a lane. Keep in step with the cases of `graphableFields`. */
+export const TIMELINE_VALUE_FIELD_TYPES: FieldType[] = [
+  FieldType.enum,
+  FieldType.number,
+  FieldType.boolean,
+  FieldType.string,
+];
 
 /** Keep the time field and the value fields a timeline can draw. */
 function graphableFields(frame: DataFrame, mergeValues: boolean, theme: GrafanaTheme2): Field[] {
@@ -397,7 +406,11 @@ export function prepareTimeline(series: DataFrame[], options: PrepareTimelineOpt
   // Outer join on the first time field. Rows one frame does not have are `undefined`,
   // which continues that frame's state (core's GraphNG join with `NULL_RETAIN`).
   // https://grafana.com/developers/plugin-tools/key-concepts/data-frames
-  const joined = outerJoinDataFrames({ frames, keepDisplayNames: true, nullMode: () => NULL_RETAIN }) ?? frames[0];
+  const joined = withSourceRowLinks(
+    outerJoinDataFrames({ frames, keepDisplayNames: true, nullMode: () => NULL_RETAIN }) ?? frames[0],
+    series,
+    (frame) => frame.fields.find(isNumericTimeField)
+  );
   const timeField = joined.fields.find((field) => field.type === FieldType.time);
   const timeValues: unknown[] = timeField?.values ?? [];
   const times = timeValues.map(Number);

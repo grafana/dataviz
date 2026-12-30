@@ -1,9 +1,18 @@
 import { type Field } from '@grafana/data';
 import { BarAlignment, GraphGradientMode, LineInterpolation } from '@grafana/schema';
-import { LINE_STACK_GROUP_ID, STACK_GROUP_ID } from 'editor/cartesian';
+import {
+  LINE_STACK_GROUP_ID,
+  pointShapeOptions,
+  STACK_GROUP_ID,
+  XY_FILL_OPACITY_DEFAULT,
+  XY_LINE_WIDTH_DEFAULT,
+  XY_POINT_STROKE_WIDTH_DEFAULT,
+  xyShowOptions,
+} from 'editor/cartesian';
 import { type CartesianSingleValueSeriesType, type PerformanceMode } from 'editor/types';
 import { isCartesianSingleValueSeriesType } from 'lib/echarts/charts/narrowing';
 import { type SpanNulls } from 'lib/echarts/converters/spanNulls';
+import { type XYStyle } from 'lib/echarts/options/types';
 import { getAxisGroupKey, getFieldConfigFromField } from 'lib/grafana/fields/fieldConfig';
 import { type PanelOptions } from 'types';
 
@@ -154,7 +163,8 @@ export function resolveFieldStyleOptions(field: Field, options: PanelOptions): P
     ...(barWidth !== undefined ? { barWidth } : {}),
     ...(showValues !== undefined ? { showValues: showValues ? ('always' as const) : ('never' as const) } : {}),
     ...(lineWidth !== undefined ? { lineWidth } : {}),
-    ...(fillOpacity !== undefined ? { fillOpacity } : {}),
+    // Core Time series has one Fill opacity for lines and bars.
+    ...(fillOpacity !== undefined ? { fillOpacity, barFillOpacity: fillOpacity } : {}),
     ...(pointSize !== undefined ? { pointSize } : {}),
     ...(showPoints !== undefined ? { performance: { ...options.performance, showPoints } } : {}),
   };
@@ -162,3 +172,21 @@ export function resolveFieldStyleOptions(field: Field, options: PanelOptions): P
 
 /** The core `showPoints` values (`VisibilityMode`). They are the same as the panel `performance.showPoints`. */
 const SHOW_POINTS: PerformanceMode[] = ['auto', 'always', 'never'];
+
+/**
+ * The core XY chart style of a scatter on a number x axis. A value that is not set or not valid reads as the core
+ * default. The panel Line width and Fill opacity are for other series types, so this style does not read them.
+ * Core: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/config.ts
+ */
+export function resolveFieldXYStyle(field: Field): XYStyle {
+  const custom: Record<string, unknown> = { ...getFieldConfigFromField(field).custom };
+  const number = (value: unknown, fallback: number) =>
+    typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  return {
+    show: xyShowOptions.find(({ value }) => value === custom.show)?.value ?? 'points',
+    pointShape: pointShapeOptions.find(({ value }) => value === custom.pointShape)?.value ?? 'circle',
+    pointStrokeWidth: number(custom.pointStrokeWidth, XY_POINT_STROKE_WIDTH_DEFAULT),
+    fillOpacity: number(custom.fillOpacity, XY_FILL_OPACITY_DEFAULT),
+    lineWidth: number(custom.lineWidth, XY_LINE_WIDTH_DEFAULT),
+  };
+}

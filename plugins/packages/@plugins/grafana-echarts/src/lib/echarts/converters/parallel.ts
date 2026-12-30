@@ -1,6 +1,6 @@
 import { type DataFrame, type FieldConfigSource, type GrafanaTheme2 } from '@grafana/data';
 import { clampToAxis, frameToMultivariate, type MultivariateItem } from 'lib/echarts/converters/multivariate';
-import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
+import { getFieldConfigFromField, getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 
 /**
  * A single parallel-coordinates axis.
@@ -8,20 +8,25 @@ import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
  * `name` is the label drawn at the axis. `min` and `max` (optional) are the
  * standard Min and Max options of the field. When one is omitted, the axis
  * auto-scales that side from its own data range (the caller sets `type: 'value'`).
+ * `inverse` is the "Reverse" option of the field (`custom.axisReverse`): the axis
+ * runs in the opposite direction.
  *
- * See https://echarts.apache.org/en/option.html#parallelAxis.min
+ * See https://echarts.apache.org/en/option.html#parallelAxis.min and
+ * https://echarts.apache.org/en/option.html#parallelAxis.inverse
  */
 export interface ParallelAxis {
   name: string;
   min?: number;
   max?: number;
+  inverse?: true;
 }
 
 /**
  * A single parallel-coordinates polyline (one line crossing every axis).
  *
  * `value` is positional: `value[i]` corresponds to `axes[i]` (dimension `i`). A
- * `null` entry leaves a gap on that axis rather than plotting a zero.
+ * `null` entry skips that axis: the line goes straight from the axis before to
+ * the axis after.
  *
  * Parallel colors the line through its data item's `lineStyle` (where radar
  * colors the polygon through `itemStyle`).
@@ -67,9 +72,10 @@ export interface ParallelData {
 export function parallelToEChartsOption(
   series: DataFrame[],
   theme: GrafanaTheme2,
-  fieldConfig?: FieldConfigSource
+  fieldConfig?: FieldConfigSource,
+  colorByField?: string
 ): ParallelData | null {
-  const model = frameToMultivariate(series, theme, fieldConfig);
+  const model = frameToMultivariate(series, theme, fieldConfig, colorByField);
 
   if (!model) {
     return null;
@@ -79,7 +85,12 @@ export function parallelToEChartsOption(
 
   const axes: ParallelAxis[] = model.axes.map(({ name, field }) => {
     const { min, max } = getFieldMinMax(field);
-    return { name, ...(min !== undefined && { min }), ...(max !== undefined && { max }) };
+    return {
+      name,
+      ...(min !== undefined && { min }),
+      ...(max !== undefined && { max }),
+      ...(getFieldConfigFromField(field).custom?.axisReverse && { inverse: true }),
+    };
   });
 
   // A value outside the Min and Max of its field draws at the nearest bound (see `clampToAxis`).

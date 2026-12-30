@@ -105,6 +105,9 @@ export const isCoreHeatmapScheme = (scheme: unknown): scheme is CoreHeatmapSchem
 /** The default of core `color.steps`. */
 export const HEATMAP_COLOR_STEPS_DEFAULT = 64;
 
+/** The default of core `exemplars.color`. */
+export const HEATMAP_EXEMPLAR_COLOR_DEFAULT = 'rgba(255,0,255,0.7)';
+
 /**
  * The colors of a core scheme, low value -> high value: `steps` samples of the d3 scheme, as `quantizeScheme`
  * of core makes them (see the core file above).
@@ -134,14 +137,6 @@ export const HEATMAP_VALUE_DIM = 4;
  */
 export const HEATMAP_LARGE_THRESHOLD = 3000;
 /** The name of the registered shape that draws the cells of one color. See `registerHeatmapCellsShape`. */
-export const HEATMAP_CELLS_SHAPE = 'heatmapCells';
+export { HEATMAP_CELLS_SHAPE } from 'lib/echarts/extensions/heatmapCellsShape';
 /** Dimension index of the value within a matrix cell tuple `[xIndex, yIndex, value]`. */
 export const MATRIX_VALUE_DIM = 2;
-/** Reserved width (px) for the vertical visualMap color scale on the right. */
-export const HEATMAP_VISUALMAP_WIDTH = 82;
-/**
- * Reserved height (px) for the horizontal visualMap color scale on the bottom.
- * Sized to hold the x-axis labels AND the color bar in a dedicated band below
- * them, so the bar clears the labels instead of overlapping them.
- */
-export const HEATMAP_VISUALMAP_HEIGHT = 60;

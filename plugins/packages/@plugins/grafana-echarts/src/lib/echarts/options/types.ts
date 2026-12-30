@@ -5,6 +5,8 @@ import {
   type CartesianShowValues,
   type CartesianSingleValueSeriesType,
   type CartesianValueLabelPosition,
+  type PointShape,
+  type XYShowMode,
 } from 'editor/types';
 import { type CoreHeatmapScheme } from 'lib/echarts/options/constants';
 import { type PerfSeriesOptions } from 'lib/echarts/performance/types';
@@ -31,6 +33,8 @@ export type HeatmapLayout = 'binned' | 'matrix';
  * relative to the cell grid.
  */
 export type HeatmapColorScalePlacement = 'right' | 'bottom' | 'none';
+
+export type HeatmapColorScaleWidth = number | string;
 
 /** Inputs of {@link getCartesianValueLabel}. */
 export interface CartesianValueLabelInput {
@@ -92,4 +96,15 @@ export interface CartesianSeriesInput {
   gradientMode?: GraphGradientMode;
   /** Line series: the colors of the gradient mode Scheme. See `getSchemeGradient`. */
   schemeGradient?: SchemeGradient;
+  /** Scatter on a number x axis: the core XY chart style. See `resolveFieldXYStyle`. */
+  xyStyle?: XYStyle;
+}
+
+/** The core XY chart style of one series. */
+export interface XYStyle {
+  show: XYShowMode;
+  pointShape: PointShape;
+  pointStrokeWidth: number;
+  fillOpacity: number;
+  lineWidth: number;
 }

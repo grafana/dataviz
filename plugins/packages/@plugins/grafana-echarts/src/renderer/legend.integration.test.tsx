@@ -2,7 +2,7 @@ import { type RenderHandle, type RenderOptions, type RenderState } from '@grafan
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getInstanceByDom } from 'lib/echarts/echarts';
-import { fixtureSpec } from 'test/rendererFixtures';
+import { fixturePickedSpec, fixtureSpec } from 'test/rendererFixtures';
 import { render } from './index';
 import { themeOf } from './toPanelProps';
 
@@ -52,6 +52,7 @@ afterEach(() => {
   act(() => handles.splice(0).forEach((handle) => handle.destroy()));
   consoleError.mockRestore();
   document.body.innerHTML = '';
+  document.body.style.width = '';
   localStorage.clear();
 });
 
@@ -212,6 +213,40 @@ describe('the legend overrides and the overrides of the viz spec', () => {
     await waitFor(() => expect(seriesNames(el)).toEqual([KEPT]));
   });
 
+  // contract-rule: renderer.69
+  it('lists a scatter field that an override of the viz spec hides, before and after each legend click', async () => {
+    const scatter: any = fixturePickedSpec('pick-numeric-only');
+    const [frame] = scatter.data.results.A.frames;
+    frame.schema.fields = ['duration', 'size', 'cost'].map((name) => ({ name, type: 'number' }));
+    frame.data.values = [
+      [1, 2],
+      [3, 4],
+      [5, 6],
+    ];
+    const hideCost = {
+      matcher: { id: 'byName', options: 'cost' },
+      properties: [{ id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } }],
+    };
+    scatter.panel.options = { seriesType: 'scatter' };
+    scatter.panel.fieldConfig = { defaults: {}, overrides: [hideCost] };
+    const { el } = draw(scatter);
+    await waitForState(el, 'ready');
+    const expectChart = (drawn: string[]) =>
+      waitFor(() => {
+        expect(seriesNames(el)).toEqual(drawn);
+        expect(within(el).getByText('size')).toBeInTheDocument();
+        expect(within(el).getByText('cost')).toBeInTheDocument();
+      });
+    await expectChart(['size']);
+    await userEvent.click(within(el).getByText('cost'));
+    await expectChart(['cost']);
+    await userEvent.click(within(el).getByText('size'));
+    await expectChart(['size']);
+    // The second click on the only shown series shows each series, as in Grafana.
+    await userEvent.click(within(el).getByText('size'));
+    await expectChart(['size', 'cost']);
+  });
+
   // contract-rule: renderer.70
   it('shows no legend when an option hides it, and keeps the legend overrides', async () => {
     const { el, handle } = draw(spec());
@@ -223,5 +258,45 @@ describe('the legend overrides and the overrides of the viz spec', () => {
     // No legend item, so the user cannot make a legend override.
     expect(within(el).queryByTestId(/VizLegend series/)).toBeNull();
     expect(seriesNames(el)).toEqual([KEPT]);
+  });
+});
+
+describe('a right legend in a narrow frame', () => {
+  const right = () => {
+    const input: any = spec();
+    input.panel = {
+      ...input.panel,
+      options: {
+        ...input.panel.options,
+        legend: { showLegend: true, displayMode: 'list', placement: 'right', calcs: [] },
+      },
+    };
+    return input;
+  };
+  const wrapsInline = (el: HTMLElement, label: string) => {
+    let node: HTMLElement | null = within(el).getByText(label).parentElement;
+    while (node !== null && !node.querySelector('[_echarts_instance_]')) {
+      if (getComputedStyle(node).flexWrap === 'wrap') {
+        return true;
+      }
+      node = node.parentElement;
+    }
+    return false;
+  };
+
+  it('lays the entries out inline and wrapping, like a bottom legend', async () => {
+    document.body.style.width = '784px';
+    const { el } = draw(right());
+    await waitForState(el, 'ready');
+
+    expect(wrapsInline(el, KEPT)).toBe(true);
+  });
+
+  it('keeps the stacked right legend on a wide page', async () => {
+    document.body.style.width = '1400px';
+    const { el } = draw(right());
+    await waitForState(el, 'ready');
+
+    expect(wrapsInline(el, KEPT)).toBe(false);
   });
 });

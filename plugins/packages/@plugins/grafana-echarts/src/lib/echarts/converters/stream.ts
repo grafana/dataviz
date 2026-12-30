@@ -9,7 +9,7 @@ import { STREAM_LAYER_SOURCE_DEFAULT } from 'editor/stream';
 import { type EChartsFieldConfig, type StreamLayerSource } from 'editor/types';
 import { forEachTimeSeriesField } from 'lib/echarts/converters/frames';
 import { getPaletteColorByIndex, getSeriesColor } from 'lib/echarts/style';
-import { getSeriesColorOverride, getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
+import { getSeriesColorOverride, getHiddenSeriesNames, isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 import { isNumberField, isStringField, isTimeField } from 'lib/grafana/narrowing';
 import { type FieldTypedDataFrame } from 'lib/grafana/types';
 
@@ -38,6 +38,10 @@ export interface StreamLayer {
    * `visibleStreamLayers`.
    */
   hidden: boolean;
+  /** `custom.hideFrom.legend` of a "Fields with name" override that names the layer: no legend item. */
+  hideFromLegend?: boolean;
+  /** `custom.hideFrom.tooltip` of a "Fields with name" override that names the layer: no tooltip. */
+  hideFromTooltip?: boolean;
   /**
    * The numeric field behind this layer, present only on the fields path — a
    * long-path layer is a slice of *rows*, not a column. Carries the field's
@@ -207,6 +211,8 @@ export function frameToStream(
     layers: layers.map((layer) => ({
       ...layer,
       hidden: hidden.has(layer.name),
+      hideFromLegend: isSeriesHiddenByName(fieldConfig, layer.name, 'legend'),
+      hideFromTooltip: isSeriesHiddenByName(fieldConfig, layer.name, 'tooltip'),
       // A legend color-picker override wins over both color sources above; it is
       // stored as a `byName` override, which Grafana can only apply to a field —
       // so a long-path layer has to read it here (as hierarchy nodes do).

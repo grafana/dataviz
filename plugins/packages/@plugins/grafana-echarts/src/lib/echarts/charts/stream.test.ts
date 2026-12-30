@@ -9,6 +9,7 @@ import {
   type ValueFormatter,
 } from '@grafana/data';
 import { type ChartContext } from 'lib/echarts/charts/types';
+import { listedLegendItems } from 'lib/echarts/options/legendItems';
 import { type PanelOptions } from 'types';
 import { streamChartModule } from './stream';
 
@@ -140,6 +141,25 @@ describe('streamChartModule', () => {
       expect(items.map((item) => [item.label, item.disabled])).toEqual([
         ['debug', false],
         ['error', true],
+      ]);
+    });
+
+    it('drops the item of a layer that an override hides from the legend; the layer still draws', () => {
+      const fieldConfig: FieldConfigSource = {
+        defaults: {},
+        overrides: [
+          {
+            matcher: { id: FieldMatcherID.byName, options: 'debug' },
+            properties: [{ id: 'custom.hideFrom', value: { viz: false, legend: true, tooltip: false } }],
+          },
+        ],
+      };
+      const items = streamChartModule.buildLegendItems(makeContext([wideFrame()], fieldConfig), []);
+
+      // The builder keeps the item for the visibility toggle. The legend shows the listed items.
+      expect(items.map((item) => item.label)).toEqual(['debug', 'error']);
+      expect(listedLegendItems(items).map((item) => [item.label, item.getItemKey?.(), item.disabled])).toEqual([
+        ['error', 'stream-1', false],
       ]);
     });
 

@@ -228,6 +228,23 @@ describe('buildCartesianYAxes', () => {
     expect(getAxisGridSpacing({ leftAxisCount, rightAxisCount: 0 }).left).toBe(AXIS_OFFSET_STEP);
   });
 
+  it.each([
+    { near: AxisPlacement.Left, far: AxisPlacement.Right, initialLeftCount: 1 },
+    { near: AxisPlacement.Right, far: AxisPlacement.Left, initialRightCount: 1 },
+  ])('starts the axes on the $near after the size of its initial axis', ({ near, far, ...initial }) => {
+    const { yAxis } = buildCartesianYAxes({
+      fields: [field('a', 'bytes', near), field('b', 'percent', near), field('c', 'watt', far)],
+      baseYAxis,
+      axisStyle,
+      theme,
+      fallbackFormatter: fallback,
+      ...initial,
+      initialAxisSize: 120,
+    });
+
+    expect(yAxis.map((axis) => axis.offset)).toEqual([120, 120 + AXIS_OFFSET_STEP, 0]);
+  });
+
   it('does not draw split lines when a side is pre-occupied by an initial axis', () => {
     // The reserved (bucket) axis owns the grid split lines, so overlay axes stay
     // clear to avoid a doubled grid.
@@ -314,6 +331,33 @@ describe('buildCartesianYAxes: core axis options', () => {
     expect(getAxisGridSpacing({ leftAxisCount: 1, rightAxisCount: 0, leftNameCount: 1 }).left).toBeGreaterThan(0);
   });
 
+  it('gives the labels a box for "Width" on a vertical axis, and only cuts them on horizontal bars', () => {
+    const labelOf = (horizontal: boolean) =>
+      buildCartesianYAxes({
+        fields: [withCustom('a', { axisWidth: 80 })],
+        baseYAxis,
+        axisStyle,
+        theme,
+        fallbackFormatter: fallback,
+        horizontal,
+      }).yAxis[0].axisLabel;
+    // The box is smaller than the width by the space that ECharts adds, so the axis has the size of core.
+    expect(labelOf(false)).toMatchObject({ width: 61, overflow: 'truncate', backgroundColor: 'transparent' });
+    // On horizontal bars the labels are along x: a box of this width for each label would hide labels.
+    expect(labelOf(true)).toMatchObject({ width: 80, overflow: 'truncate' });
+    expect(labelOf(true)).not.toHaveProperty('backgroundColor');
+  });
+
+  it('makes the label box of "Width" smaller for an axis with a name, which takes more space than in core', () => {
+    const { yAxis } = build([withCustom('a', { axisWidth: 80, axisLabel: 'Requests' })]);
+    expect(yAxis[0].axisLabel).toMatchObject({ width: 53 });
+  });
+
+  it('keeps a label box of 1 px or more for a small "Width"', () => {
+    const { yAxis } = build([withCustom('a', { axisWidth: 10 })]);
+    expect(yAxis[0].axisLabel).toMatchObject({ width: 1 });
+  });
+
   it('hides the grid lines with "Show grid lines: Off"', () => {
     const { yAxis } = build([withCustom('a', { axisGridShow: false })]);
     expect(yAxis[0].splitLine).toMatchObject({ show: false });
@@ -382,6 +426,19 @@ describe('getAxisRange', () => {
   it('centers zero', () => {
     const range = getAxisRange({ custom: { axisCenteredZero: true }, includeZero: false, percent: false });
     expect([end(range.min), end(range.max)]).toEqual([-50, 50]);
+  });
+
+  // Core `UPlotScaleBuilder`: the soft limits apply after the symmetric extent. A soft min of 20 is in the range.
+  it('applies the soft limits after centered zero, as core', () => {
+    const custom = { axisCenteredZero: true, axisSoftMin: 20, axisSoftMax: 100 };
+    const range = getAxisRange({ custom, includeZero: true, percent: false });
+    expect([end(range.min), end(range.max)]).toEqual([-50, 100]);
+  });
+
+  it('extends only the min end of a centered axis to a soft min below the data, as core', () => {
+    const custom = { axisCenteredZero: true, axisSoftMin: -100 };
+    const range = getAxisRange({ custom, includeZero: true, percent: false });
+    expect([end(range.min), end(range.max)]).toEqual([-100, 50]);
   });
 
   it('draws a log axis, which never includes zero', () => {

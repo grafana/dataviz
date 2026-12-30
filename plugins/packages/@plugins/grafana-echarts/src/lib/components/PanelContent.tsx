@@ -4,8 +4,12 @@ import { seriesTypePath } from 'editor/constants';
 import { resolveSeriesType } from 'lib/echarts/charts/autoSeriesType';
 import { resolveChartModule } from 'lib/echarts/charts/registry';
 import { type ChartContext } from 'lib/echarts/charts/types';
+import { type PickedHeatmapRange } from 'lib/echarts/options/heatmapRange';
 import { isLegendVisible, resolveLegendOptions } from 'lib/echarts/options/legend';
 import { resolveTimeZone } from 'lib/grafana/editor/cartesian/TimeZoneEditor';
+import { isSeriesTypesOptionShown } from 'lib/grafana/editor/cartesian/series-types';
+import { applySeriesMapping } from 'lib/grafana/fields/seriesMapping';
+import { applyXField } from 'lib/grafana/fields/xField';
 import { getRepresentativeFormatter } from 'lib/grafana/formatter';
 import { insertNullRows } from 'lib/grafana/insertNulls';
 import React, { type RefObject, useMemo, useState } from 'react';
@@ -13,10 +17,12 @@ import { type InteractedRelationsView } from 'lib/echarts/relations/options/view
 import { ChartContent } from './ChartContent';
 import { DataIssueView } from './DataIssueView';
 import { resolveTimelineIndex } from './ChartTimeSlider';
+import { usePagination } from './hooks/usePagination';
 import { type PanelComponentProps } from './types';
 
 interface Props extends PanelComponentProps {
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
+  heatmapRangeRef: RefObject<PickedHeatmapRange | undefined>;
 }
 
 export const PanelContent: React.FC<Props> = ({
@@ -36,6 +42,7 @@ export const PanelContent: React.FC<Props> = ({
   id,
   title,
   relationsViewRef,
+  heatmapRangeRef,
 }) => {
   const theme = useTheme2();
   // The "Time zone" option of the cartesian panel replaces the dashboard time zone for the axis and the tooltip.
@@ -69,14 +76,31 @@ export const PanelContent: React.FC<Props> = ({
   // against the timeline below, so a context carrying both would be circular — and would
   // rebuild the whole stop list on every scrub.
   // "Disconnect values" of the cartesian panel. The timeline panels apply theirs in `prepareTimeline`.
-  const frames = useMemo(
-    () => (family === 'cartesian' ? insertNullRows(data.series) : data.series),
-    [family, data.series]
+  // "X Axis" applies when the editor shows it: a bar panel, or a bar field override.
+  const xField = isSeriesTypesOptionShown(options, ['bar'], { fieldConfig }) ? options.xField : undefined;
+  // "Series mapping" applies to a scatter panel.
+  const { mapping, series } = options;
+  const { frames, seriesNames } = useMemo(
+    () =>
+      family === 'cartesian'
+        ? applySeriesMapping(
+            insertNullRows(applyXField(data.series, xField, theme, timeZone)),
+            seriesType,
+            { mapping, series },
+            fieldConfig
+          )
+        : { frames: data.series },
+    [family, data.series, xField, theme, timeZone, seriesType, mapping, series, fieldConfig]
   );
+
+  // "Page size" of the timeline panels: the frames of the selected page, and the page buttons.
+  const isTimeline = family === 'timeline' || family === 'status-history';
+  const pagination = usePagination(frames, isTimeline ? options.perPage : undefined);
 
   const baseContext: ChartContext = useMemo(
     () => ({
-      frames,
+      frames: pagination.frames,
+      seriesNames,
       annotations: data.annotations,
       queryRefIds,
       theme,
@@ -91,7 +115,8 @@ export const PanelContent: React.FC<Props> = ({
       replaceVariables,
     }),
     [
-      frames,
+      pagination.frames,
+      seriesNames,
       data.annotations,
       queryRefIds,
       theme,
@@ -135,28 +160,43 @@ export const PanelContent: React.FC<Props> = ({
   }, [chartModule, chartContext, data.state, hasQueryError]);
 
   if (dataIssue != null) {
-    return <DataIssueView data={data} panelId={id} fieldConfig={fieldConfig} message={dataIssue.message} />;
+    const issueView = <DataIssueView data={data} panelId={id} fieldConfig={fieldConfig} message={dataIssue.message} />;
+    // The issue can be of one page only, for example a lane with only null values. The page buttons stay, so
+    // the user can go to a page that has data.
+    return pagination.element ? (
+      <>
+        <div style={{ width, height: height - pagination.height }}>{issueView}</div>
+        {pagination.element}
+      </>
+    ) : (
+      issueView
+    );
   }
 
   return (
-    <ChartContent
-      chartModule={chartModule}
-      chartContext={chartContext}
-      resolvedLegend={resolvedLegend}
-      isVizLegend={isVizLegend}
-      seriesType={seriesType}
-      timeline={timeline}
-      selectedTime={selectedTime}
-      onSelectTime={setPickedTime}
-      width={width}
-      height={height}
-      fieldConfig={fieldConfig}
-      timeZone={timeZone}
-      eventBus={eventBus}
-      onChangeTimeRange={onChangeTimeRange}
-      onFieldConfigChange={onFieldConfigChange}
-      onOptionsChange={onOptionsChange}
-      relationsViewRef={relationsViewRef}
-    />
+    <>
+      <ChartContent
+        chartModule={chartModule}
+        chartContext={chartContext}
+        resolvedLegend={resolvedLegend}
+        isVizLegend={isVizLegend}
+        seriesType={seriesType}
+        timeline={timeline}
+        selectedTime={selectedTime}
+        onSelectTime={setPickedTime}
+        width={width}
+        // The page buttons are below the chart and take their height from it, as core.
+        height={height - pagination.height}
+        fieldConfig={fieldConfig}
+        timeZone={timeZone}
+        eventBus={eventBus}
+        onChangeTimeRange={onChangeTimeRange}
+        onFieldConfigChange={onFieldConfigChange}
+        onOptionsChange={onOptionsChange}
+        relationsViewRef={relationsViewRef}
+        heatmapRangeRef={heatmapRangeRef}
+      />
+      {pagination.element}
+    </>
   );
 };

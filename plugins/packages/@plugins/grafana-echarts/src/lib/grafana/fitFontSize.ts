@@ -22,7 +22,7 @@ let watchesFontLoads = false;
 const widthCache = new Map<string, number>();
 
 /** The 2D context that measures the text. `null` when the host has no document or no 2D canvas. */
-function getContext(): CanvasRenderingContext2D | null {
+export function getMeasureContext(): CanvasRenderingContext2D | null {
   if (context === undefined) {
     context = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
   }
@@ -31,11 +31,11 @@ function getContext(): CanvasRenderingContext2D | null {
 
 /**
  * A width that was measured before its font loaded is the width of a fallback font. When the document loads a
- * font, the cache is cleared, so the next fit measures again.
+ * font, the cache is cleared, so the next fit measures again. `useChartOption` draws the panel again on the same
+ * event, so a panel that fitted a text before its font loaded gets the size for the loaded font.
  *
- * This function does not draw the panel again. A panel that fitted a text before its font loaded keeps that size
- * until its next render. Grafana 13.4 loads the Inter weights 400 and 500 when it starts. A different weight loads
- * when a text is measured or drawn with it for the first time, so its first fit uses the fallback font.
+ * Grafana 13.4 loads the Inter weights 400 and 500 when it starts. A different weight loads when a text is
+ * measured or drawn with it for the first time, so its first fit uses the fallback font.
  * https://developer.mozilla.org/en-US/docs/Web/API/FontFaceSet/loadingdone_event
  */
 function watchFontLoads() {
@@ -54,7 +54,7 @@ function measureWidth(text: string, fontFamily: string, fontWeight: number): num
   if (cached !== undefined) {
     return cached;
   }
-  const ctx = getContext();
+  const ctx = getMeasureContext();
   if (!ctx) {
     return undefined;
   }

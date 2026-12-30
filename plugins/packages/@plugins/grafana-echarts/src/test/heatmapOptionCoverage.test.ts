@@ -2,7 +2,7 @@ import { PanelOptionsEditorBuilder, type StandardEditorContext } from '@grafana/
 import path from 'node:path';
 import 'test/standardRegistries';
 import { HEATMAP_OPTION_BASELINES, type Layout } from 'test/heatmapOptionBaselines';
-import { parseTests } from 'test/testSource';
+import { parseRunningTests } from 'test/testSource';
 import { type PanelOptions } from 'types';
 
 jest.mock('@grafana/i18n', () => ({ initPluginTranslations: jest.fn(), t: (key: string) => key }));
@@ -52,7 +52,8 @@ describe('heatmap option baselines', () => {
   it.each(entries.flatMap(([name, entry]) => ('existing' in entry ? [[name, ...entry.existing] as const] : [])))(
     '%s cites a canvas test that exists',
     (_name, file, testName) => {
-      expect(parseTests(path.join(COMPONENTS, file)).map((test) => test.fullName)).toContain(testName);
+      const tests = parseRunningTests(path.join(COMPONENTS, file));
+      expect(tests.map((test) => test.fullName)).toContain(testName);
     }
   );
 

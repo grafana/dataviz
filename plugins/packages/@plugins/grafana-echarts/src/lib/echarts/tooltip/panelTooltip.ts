@@ -69,18 +69,21 @@ export function buildPanelTooltip(
   // per item, so the tooltip lists each dimension instead of just the last.
   const multiValueDimensions = chartModule.getTooltipDimensions?.(ctx);
   const formatHeader = axisType === 'time' ? makeHeaderValueFormatter(ctx.timeZone, multiValueDimensions) : undefined;
+  const itemModel = chartModule.getTooltipItemModel?.(ctx);
 
   const sharedCategoryAxis = axisType === 'category' && chartModule.sharedCategoryAxis === true;
   const option = getSilentTooltipOption(
     grafanaTooltipModeToEChartsTrigger(axisType, mode, chartModule.sharedCategoryAxis),
     mode,
     (params) =>
+      (Array.isArray(params) ? undefined : itemModel?.(params)) ??
       buildTooltipModel(params, resolveValueFormatter, {
         rowOptions,
         resolveField,
         formatHeader,
         multiValueDimensions,
         multiValueOffset: chartModule.tooltipDimensionOffset,
+        fieldConfig: ctx.fieldConfig,
       }),
     ctx.tooltipSink ?? NOOP_TOOLTIP_SINK,
     // A band over the hovered category; the default is the time crosshair.

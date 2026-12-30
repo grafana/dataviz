@@ -39,6 +39,10 @@ export function buildStreamBubbleTooltipModel(
     const layerIndex = param?.seriesIndex ?? -1;
     const layer = layerIndex >= 0 ? layers[layerIndex] : undefined;
     const formatValue = formatters[layerIndex] ?? ctx.formatValue;
+    // Core `custom.hideFrom.tooltip`: the layer draws, but has no tooltip.
+    if (layer?.hideFromTooltip) {
+      return { header: { label: '', value: '' }, rows: [] };
+    }
 
     // Links come from the layer's own field at the hovered row; only the fields
     // path has one (see `StreamLayer.field`).

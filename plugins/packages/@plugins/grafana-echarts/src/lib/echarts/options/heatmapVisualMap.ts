@@ -1,16 +1,36 @@
 import { colorManipulator, type DisplayProcessor, formattedValueToString, type GrafanaTheme2 } from '@grafana/data';
-import { type ContinuousVisualMapOption, type VisualMapComponentOption } from 'echarts/types/dist/shared';
+import { type GraphicComponentOption } from 'echarts';
+import {
+  type ContinuousVisualMapOption,
+  type PiecewiseVisualMapOption,
+  type VisualMapComponentOption,
+} from 'echarts/types/dist/shared';
 import { getThemeTextStyle } from 'lib/echarts/options/base';
 import { getCoreHeatmapColors, getHeatmapColors, isCoreHeatmapScheme } from 'lib/echarts/options/constants';
-import { type HeatmapColorScalePlacement, type HeatmapColorScheme } from 'lib/echarts/options/types';
+import {
+  COLOR_SCALE_THICKNESS,
+  getHeatmapColorScaleBarPosition,
+  getHeatmapColorScaleLabels,
+  getHeatmapColorScaleLayout,
+} from 'lib/echarts/options/heatmapColorScale';
+import {
+  type HeatmapColorScalePlacement,
+  type HeatmapColorScaleWidth,
+  type HeatmapColorScheme,
+} from 'lib/echarts/options/types';
 import { type CoreHeatmapOptions } from 'types';
 
-/** Bar thickness (px), shared by both orientations (ECharts `itemWidth`). */
-const VISUALMAP_ITEM_THICKNESS = 12;
-/** Bar length (px) along the gradient; ECharts uses `itemHeight` in both orientations. */
-const VISUALMAP_ITEM_LENGTH = 120;
-const VISUALMAP_RIGHT_INSET = 0;
-const VISUALMAP_BOTTOM_INSET = 0;
+// ECharts positions the bar and its two handles as one box. This is how far a handle goes out of the 9 px bar.
+// `handleSize` is 120%, the border is 1 px and `handleIcon` is 29 by 7. A side is 10.8 / 2 + 1 - 9 / 2 = 1.9 px, and an
+// end is 10.8 * (7 / 29) / 2 + 1 = 2.3 px.
+// https://echarts.apache.org/en/option.html#visualMap-continuous.handleSize
+const HANDLE_OVERHANG = { side: 1.9, end: 2.3 };
+const NO_LABEL = () => '';
+/**
+ * The least count of color stops for the bar of a core scheme. ECharts blends two adjacent stops, so each step
+ * color is repeated. With 1,024 stops, the blend between two steps is at most 0.3 px of the 300 px bar.
+ */
+const MIN_STEPPED_BAR_STOPS = 1024;
 
 /** Inputs for the shared heatmap color scale, decoupled from the binned/matrix data shapes. */
 export interface HeatmapVisualMapParams {
@@ -25,6 +45,16 @@ export interface HeatmapVisualMapParams {
   /** Core heatmap color options: opacity mode and a fixed value range. */
   color?: CoreHeatmapOptions['color'];
   formatDisplayValue: DisplayProcessor;
+  width?: HeatmapColorScaleWidth;
+  plotWidth?: number;
+  plotHeight?: number;
+}
+
+export interface HeatmapColorScaleLegend {
+  visualMap: VisualMapComponentOption[];
+  labels?: GraphicComponentOption;
+  right: number;
+  bottom: number;
 }
 
 /** Color stops for opacity mode. Enough stops to follow the exponential curve. */
@@ -52,13 +82,13 @@ export function getOpacityColorStops(color: NonNullable<CoreHeatmapOptions['colo
  * https://echarts.apache.org/en/option.html#visualMap-piecewise.pieces
  * https://echarts.apache.org/en/option.html#visualMap-continuous.inRange
  */
-export function getHeatmapColorAt(visualMap: VisualMapComponentOption, value: number): string | undefined {
+export function getHeatmapColorAt([visualMap]: VisualMapComponentOption[], value: number): string | undefined {
   if (!Number.isFinite(value)) {
     return undefined;
   }
-  if ('pieces' in visualMap) {
-    const piece = visualMap.pieces?.find(({ gte, lt }) => (gte == null || value >= gte) && (lt == null || value < lt));
-    return typeof piece?.color === 'string' ? piece.color : undefined;
+  if ('pieces' in visualMap && visualMap.pieces) {
+    const { color } = visualMap.pieces[getPieceIndex(visualMap.pieces, value)];
+    return typeof color === 'string' ? color : undefined;
   }
   const stops: unknown = visualMap.inRange?.color;
   const { min, max } = visualMap;
@@ -90,16 +120,32 @@ const CONTINUOUS_COLOR_GROUPS = 256;
  * piecewise scale, and almost one color on a continuous scale. The large mode of the binned heatmap draws
  * the cells of one group as one path, with the color of the first cell.
  */
-export function getHeatmapColorGroup(visualMap: VisualMapComponentOption, value: number | null): number {
+export function getHeatmapColorGroup(visualMap: VisualMapComponentOption[], value: number | null): number {
   if (value == null || !Number.isFinite(value)) {
     return -1;
   }
-  if ('pieces' in visualMap) {
-    return (visualMap.pieces ?? []).findIndex(
-      ({ gte, lt }) => (gte == null || value >= gte) && (lt == null || value < lt)
-    );
+  const [cells] = visualMap;
+  const level = getColorLevel(visualMap[visualMap.length - 1], value);
+  if (!('pieces' in cells) || !cells.pieces) {
+    return level;
   }
-  const { min, max } = visualMap;
+  return level * cells.pieces.length + getPieceIndex(cells.pieces, value);
+}
+
+function getPieceIndex(pieces: NonNullable<PiecewiseVisualMapOption['pieces']>, value: number): number {
+  let [first, last] = [0, pieces.length - 1];
+  while (first < last) {
+    const middle = Math.ceil((first + last) / 2);
+    if (value >= (pieces[middle].gte ?? -Infinity)) {
+      first = middle;
+    } else {
+      last = middle - 1;
+    }
+  }
+  return first;
+}
+
+function getColorLevel({ min, max }: VisualMapComponentOption, value: number): number {
   if (min == null || max == null || max <= min) {
     return 0;
   }
@@ -111,10 +157,43 @@ export function getHeatmapColorGroup(visualMap: VisualMapComponentOption, value:
   return Math.min(Math.floor(position * CONTINUOUS_COLOR_GROUPS), CONTINUOUS_COLOR_GROUPS - 1);
 }
 
+export interface HeatmapColorScale {
+  gradient: string;
+  min: number;
+  max: number;
+}
+
+function getColorGradient(visualMap: VisualMapComponentOption): string {
+  if (!('pieces' in visualMap)) {
+    const stops: unknown = visualMap.inRange?.color;
+    return `linear-gradient(90deg, ${Array.isArray(stops) ? stops.join(', ') : ''})`;
+  }
+  const pieces = [...(visualMap.pieces ?? [])].sort((a, b) => (a.gte ?? -Infinity) - (b.gte ?? -Infinity));
+  const width = 100 / pieces.length;
+  const stops = pieces.map(({ color }, i) => `${String(color)} ${i * width}% ${(i + 1) * width}%`);
+  return `linear-gradient(90deg, ${stops.join(', ')})`;
+}
+
+export function getHeatmapColorScale(
+  visualMap: VisualMapComponentOption,
+  range: Pick<HeatmapVisualMapParams, 'valueMin' | 'valueMax' | 'color'>
+): HeatmapColorScale {
+  return { gradient: getColorGradient(visualMap), ...getColorRange(range) };
+}
+
+function getColorRange({ valueMin, valueMax, color }: Pick<HeatmapVisualMapParams, 'valueMin' | 'valueMax' | 'color'>) {
+  // A fixed color range (core's "Start/End color from value") overrides the data range.
+  const min = color?.min ?? valueMin;
+  const max = color?.max ?? valueMax;
+  // Widen a degenerate single-value range so the scale still renders.
+  return { min, max: max === min ? min + 1 : max };
+}
+
 /**
  * Continuous visualMap (the heatmap color scale) shared by the binned and matrix
- * layouts. Placed on the right (vertical) or bottom (horizontal) per `placement`,
- * inset from the panel edge and kept thin so it sits within the grid margin the
+ * layouts, after a hidden piecewise visualMap that gives the cells of a core scheme
+ * their step colors. Placed on the right (vertical) or bottom (horizontal) per `placement`,
+ * so it sits within the grid margin the
  * heatmap reserves (see `getHeatmapGrid`) instead of overlapping the cells, axis,
  * or legend. `hoverLink` highlights the cells in a hovered value range.
  *
@@ -122,7 +201,7 @@ export function getHeatmapColorGroup(visualMap: VisualMapComponentOption, value:
  * orientations, so the same sizes apply to horizontal and vertical.
  * See https://echarts.apache.org/en/option.html#visualMap-continuous
  */
-export function getHeatmapVisualMap({
+export function getHeatmapColorScaleLegend({
   valueMin,
   valueMax,
   dimension,
@@ -132,87 +211,97 @@ export function getHeatmapVisualMap({
   placement = 'right',
   color,
   formatDisplayValue,
-}: HeatmapVisualMapParams): VisualMapComponentOption {
-  // A fixed color range (core's "Start/End color from value") overrides the data range.
-  const min = color?.min ?? valueMin;
+  width,
+  plotWidth,
+  plotHeight,
+}: HeatmapVisualMapParams): HeatmapColorScaleLegend {
+  const { min, max: top } = getColorRange({ valueMin, valueMax, color });
   const max = color?.max ?? valueMax;
-  // Position/size the bar per placement. ECharts positions accept a number (px)
-  // or a percent/keyword string, so plain px numbers are used here.
-  const orientation: Pick<
-    ContinuousVisualMapOption,
-    'orient' | 'left' | 'right' | 'top' | 'bottom' | 'itemWidth' | 'itemHeight'
-  > =
-    placement === 'bottom'
-      ? {
-          orient: 'horizontal',
-          bottom: VISUALMAP_BOTTOM_INSET,
-          left: 'center',
-          itemWidth: VISUALMAP_ITEM_THICKNESS,
-          itemHeight: VISUALMAP_ITEM_LENGTH,
-        }
-      : {
-          orient: 'vertical',
-          right: VISUALMAP_RIGHT_INSET,
-          top: 'middle',
-          itemWidth: VISUALMAP_ITEM_THICKNESS,
-          itemHeight: VISUALMAP_ITEM_LENGTH,
-        };
+  const format = (value: number) => formattedValueToString(formatDisplayValue(value));
+  const layout = getHeatmapColorScaleLayout({ placement, width, min, max, format, plotWidth, plotHeight });
 
-  // Widen a degenerate single-value range so the scale still renders.
-  const top = max === min ? min + 1 : max;
   // `none` hides the color scale legend but still maps cell values to colors,
   // so the heatmap stays colored without the scale taking up panel space.
   // https://echarts.apache.org/en/option.html#visualMap-continuous.show
-  const shared = {
-    show: placement !== 'none',
+  const scale: ContinuousVisualMapOption = {
+    type: 'continuous',
+    show: layout != null,
+    orient: layout?.orient ?? 'vertical',
     dimension,
     seriesIndex,
     hoverLink: true,
+    padding: 0,
     textStyle: getThemeTextStyle(theme),
+    min,
+    max: top,
+    calculable: true,
+    formatter: NO_LABEL,
+    ...(layout && {
+      ...getHeatmapColorScaleBarPosition(layout, HANDLE_OVERHANG),
+      itemWidth: COLOR_SCALE_THICKNESS,
+      itemHeight: layout.length,
+    }),
   };
-  const format = (value: number) => formattedValueToString(formatDisplayValue(value));
+  const legend = {
+    labels: layout && getHeatmapColorScaleLabels(layout, theme),
+    right: layout?.right ?? 0,
+    bottom: layout?.bottom ?? 0,
+  };
 
   if (color?.mode !== 'opacity' && isCoreHeatmapScheme(scheme)) {
     // A core scheme has `steps` colors, and each color is for a value range of the same width. The first and
     // the last range have no outer limit, because core gives the end colors to the values out of the range.
-    // The legend is a bar of one item for each color, highest value first, with a label at each end only.
     // https://echarts.apache.org/en/option.html#visualMap-piecewise.pieces
     const colors = getCoreHeatmapColors(scheme, theme.isDark, color?.steps, color?.reverse);
-    const width = (top - min) / colors.length;
+    const pieceWidth = (top - min) / colors.length;
     const pieces = colors.map((pieceColor, i) => ({
-      ...(i > 0 && { gte: min + i * width }),
-      ...(i < colors.length - 1 && { lt: min + (i + 1) * width }),
+      ...(i > 0 && { gte: min + i * pieceWidth }),
+      ...(i < colors.length - 1 && { lt: min + (i + 1) * pieceWidth }),
       color: pieceColor,
     }));
-    const horizontal = placement === 'bottom';
-    const itemLength = VISUALMAP_ITEM_LENGTH / colors.length;
+    // ECharts blends the steps when one continuous visualMap colors the cells. Thus a hidden piecewise visualMap
+    // colors the cells, and the continuous one has the bar with the handles (`controller`) and hides the cells
+    // out of the range (`target`). The continuous one must be last: ECharts applies the visualMaps in sequence,
+    // and the color of a step must not replace the transparent color.
+    // https://echarts.apache.org/en/option.html#visualMap-continuous.controller
+    // `target` is in this section: https://echarts.apache.org/en/option.html#visualMap-continuous.inRange
     return {
-      type: 'piecewise',
-      ...shared,
-      ...orientation,
-      pieces: horizontal ? pieces : pieces.reverse(),
-      // ECharts puts the first text after the last item of a horizontal bar, and before the first item of a
-      // vertical bar. https://echarts.apache.org/en/option.html#visualMap-piecewise.text
-      text: [format(top), format(min)],
-      itemSymbol: 'rect',
-      itemGap: 0,
-      // A click on an item must not hide its cells: the color scale of core has no click.
-      // https://echarts.apache.org/en/option.html#visualMap-piecewise.selectedMode
-      selectedMode: false,
-      itemWidth: horizontal ? itemLength : VISUALMAP_ITEM_THICKNESS,
-      itemHeight: horizontal ? VISUALMAP_ITEM_THICKNESS : itemLength,
+      ...legend,
+      visualMap: [
+        { type: 'piecewise', show: false, dimension, seriesIndex, pieces },
+        {
+          ...scale,
+          controller: { inRange: { color: getSteppedBarStops(colors) } },
+          target: { inRange: {}, outOfRange: { color: 'transparent' } },
+        },
+      ],
     };
   }
 
   const gradient = color?.mode === 'opacity' ? getOpacityColorStops(color, theme) : getHeatmapColors(scheme);
   return {
-    type: 'continuous',
-    ...shared,
-    min,
-    max: top,
-    calculable: true,
-    ...orientation,
-    formatter: (value) => format(Number(value)),
-    inRange: { color: color?.mode !== 'opacity' && color?.reverse ? [...gradient].reverse() : gradient },
+    ...legend,
+    visualMap: [
+      {
+        ...scale,
+        inRange: { color: color?.mode !== 'opacity' && color?.reverse ? [...gradient].reverse() : gradient },
+      },
+    ],
   };
+}
+
+function getSteppedBarStops(colors: string[]): string[] {
+  const stopsPerStep = Math.ceil(MIN_STEPPED_BAR_STOPS / colors.length);
+  return [...colors.flatMap((color) => Array<string>(stopsPerStep).fill(color)), colors[colors.length - 1]];
+}
+
+export function getHeatmapVisualMap(params: HeatmapVisualMapParams): VisualMapComponentOption[] {
+  return getHeatmapColorScaleLegend(params).visualMap;
+}
+
+export function getHeatmapColorScaleOption({ visualMap, labels }: HeatmapColorScaleLegend): {
+  visualMap: VisualMapComponentOption[];
+  graphic?: GraphicComponentOption;
+} {
+  return { visualMap, ...(labels && { graphic: labels }) };
 }

@@ -6,6 +6,7 @@ import { doubleClickPlot } from 'test/doubleClick';
 import { withLayout } from 'test/layout';
 import { fixtureSets, fixtureSpec } from 'test/rendererFixtures';
 import { dragXAxis } from 'test/xAxisDrag';
+import { dragYAxis } from 'test/yAxisDrag';
 import { render } from './index';
 import { TITLE_HEIGHT_PX, TOOLBAR_HEIGHT_PX } from './layout';
 import { FIRST_SHRINK } from './ToolbarSlot';
@@ -258,6 +259,21 @@ describe('the handle', () => {
     expect(axis()).toEqual(expect.objectContaining({ min: from, max: to }));
   });
 
+  // Issue #559: the y-axis pan is a local view of the chart.
+  it('moves the y axis with a drag of its labels, and does not ask the App', async () => {
+    const onRefresh = jest.fn();
+    const { el } = draw(fixtureSpec('prometheus-line'), { onRefresh });
+    await waitForState(el, 'ready');
+    const chart = chartOf(el);
+    const axis = () => (chart.getOption().yAxis as Array<{ min: number; max: number }>)[0];
+    const before = axis();
+
+    dragYAxis(chart, 60);
+    expect(axis().min).toBeGreaterThan(before.min);
+    expect(axis().max - axis().min).toBeCloseTo(before.max - before.min, 6);
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+
   // The busy state and its end are in one render, so the chart never sees the busy state.
   it.each<[string, (handle: RenderHandle, id: string) => void]>([
     [
@@ -318,6 +334,53 @@ describe('the handle', () => {
     expect(chart.getOption().xAxis).toEqual([expect.objectContaining({ min: from, max: to - 180_000 })]);
     expect(doubleClickPlot(chart)).toBe(true);
     expect(chart.getOption().xAxis).toEqual([expect.objectContaining({ min: from, max: to - 180_000 })]);
+  });
+
+  describe('data outside the time range', () => {
+    const first = 1790352600000;
+    const last = 1790353440000;
+    const zoomButton = (el: HTMLElement) => within(el).queryByRole('button', { name: 'Zoom to data' });
+    const specOf = (from: number, to: number) => {
+      const spec = fixtureSpec('prometheus-line');
+      return { ...spec, data: { ...(spec.data as object), range: { from, to } } };
+    };
+    const nextDay = () => specOf(first + 24 * 3_600_000, last + 24 * 3_600_000);
+
+    it('zooms from an empty part of the supplied range to the data in that range', async () => {
+      const { el } = draw(specOf(first + 60_000, last + 60_000));
+      await waitForState(el, 'ready');
+      const chart = chartOf(el);
+      expect(zoomButton(el)).not.toBeInTheDocument();
+
+      act(() => chart.trigger('brushend', { areas: [{ coordRange: [last + 1000, last + 30_000] }] }));
+      await userEvent.click(zoomButton(el)!);
+
+      expect(chart.getOption().xAxis).toEqual([expect.objectContaining({ min: first + 60_000, max: last })]);
+      expect(zoomButton(el)).not.toBeInTheDocument();
+    });
+
+    it('shows only the message when the supplied range has no data, because the zoom stops at its ends', async () => {
+      const { el } = draw(nextDay());
+      await waitForState(el, 'ready');
+
+      expect(within(el).getByText('Data outside time range')).toBeVisible();
+      expect(zoomButton(el)).not.toBeInTheDocument();
+    });
+
+    it('asks the App for the range of the data, and disables the button while the App is busy', async () => {
+      const onRefresh = jest.fn();
+      const { el, handle } = draw(nextDay(), { onRefresh });
+      await waitForState(el, 'ready');
+
+      await userEvent.click(zoomButton(el)!);
+      expect(onRefresh.mock.calls).toEqual([
+        [{ id: expect.any(String), cause: 'timeRange', from: String(first), to: String(last) }],
+      ]);
+      expect(zoomButton(el)).toBeDisabled();
+
+      act(() => handle.setRefreshed(onRefresh.mock.calls[0][0].id, false, 'bad_data: parse error'));
+      expect(zoomButton(el)).toBeEnabled();
+    });
   });
 
   // contract-rule: renderer.13

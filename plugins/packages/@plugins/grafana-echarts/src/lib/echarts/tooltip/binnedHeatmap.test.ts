@@ -1,13 +1,14 @@
 import { createTheme, type Field, FieldType, type ValueFormatter } from '@grafana/data';
 import { type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { type BinnedHeatmapCell, type BinnedHeatmapData } from 'lib/echarts/converters/binnedHeatmap';
-import { buildBinnedHeatmapTooltipModel } from 'lib/echarts/tooltip/binnedHeatmap';
+import { buildBinnedHeatmapSyncedTooltip, buildBinnedHeatmapTooltipModel } from 'lib/echarts/tooltip/binnedHeatmap';
 import { type BinnedHeatmapTooltipContext } from 'lib/echarts/tooltip/types';
 
 const valueField: Field<number> = { name: 'value', type: FieldType.number, values: [], config: {} };
 
 const baseData = (overrides: Partial<BinnedHeatmapData>): BinnedHeatmapData => ({
   cells: [],
+  ordinalRows: false,
   valueMin: 0,
   valueMax: 1,
   yMin: 0,
@@ -65,9 +66,23 @@ describe('buildBinnedHeatmapTooltipModel', () => {
   });
 
   it('shows the labels of the bounds of an ordinal bucket', () => {
-    const data = baseData({ yBuckets: [{ start: 1, end: 2, label: '0.5', lowerLabel: '0.1' }] });
+    const data = baseData({ yBuckets: [{ start: 1, end: 2, label: '0.5', boundLabels: ['0.1', '0.5'] }] });
 
     expect(rowsOf(data, asParams([0, 1, 60000, 2, 7]))).toContainEqual(['Bucket', '0.1-0.5']);
+  });
+
+  it('shows only the label of a bucket with its label at the center', () => {
+    const data = baseData({
+      cells: [{ xStart: 0, xEnd: 60000, yStart: 1, yEnd: 2, value: 7, field: valueField, rowIndex: 0 }],
+      yBuckets: [{ start: 1, end: 2, label: '0.5', boundLabels: ['0.5'] }],
+    });
+    const params = asParams([0, 1, 60000, 2, 7], { dataIndex: 0 });
+
+    expect(rowsOf(data, params)).toEqual([
+      ['Value', '7'],
+      ['', '0.5'],
+    ]);
+    expect(rowsOf(data, params, { ...ctx, allBuckets: true })).toEqual([['0.5', '7']]);
   });
 
   it('shows the name of a row that a field name labels', () => {
@@ -94,6 +109,65 @@ describe('buildBinnedHeatmapTooltipModel', () => {
     // The representative formatter (stub) emits the field's No value text; in
     // production this is `config.noValue` (default '-'). See getValueFormatter.
     expect(rowsOf(baseData({ xIsTime: false }), asParams([0, 0, 1, 1, null]))[0]).toEqual(['Value', 'null']);
+  });
+
+  describe('histogram and color scale', () => {
+    const colorScale = { gradient: 'linear-gradient(90deg, red, blue)', min: 10, max: 20 };
+    const cell: BinnedHeatmapCell = {
+      xStart: 0,
+      xEnd: 10,
+      yStart: 1,
+      yEnd: 2,
+      value: 7,
+      field: valueField,
+      rowIndex: 4,
+    };
+    const hover = (value: number | null) => asParams([0, 1, 10, 2, value], { dataIndex: 0 });
+    const build = (context: Partial<BinnedHeatmapTooltipContext>, value: number | null = 7) => {
+      const read = jest.fn((rowIndex: number) => ({ counts: [rowIndex, 7], active: 1 }));
+      const data = baseData({ cells: [cell], columns: new Map([[valueField, read]]) });
+      return { model: buildBinnedHeatmapTooltipModel(data, { ...ctx, ...context })(hover(value)), read };
+    };
+
+    it('gives the column of the hovered cell to the histogram', () => {
+      expect(build({ showHistogram: true }).model.histogram).toEqual({ counts: [4, 7], active: 1 });
+    });
+
+    it('reads no column and gives no scale when the options are off', () => {
+      const { model, read } = build({});
+      expect(model).not.toHaveProperty('histogram');
+      expect(model).not.toHaveProperty('colorScale');
+      expect(read).not.toHaveBeenCalled();
+    });
+
+    it('gives no histogram for a frame with no columns', () => {
+      const data = baseData({ cells: [cell] });
+      const model = buildBinnedHeatmapTooltipModel(data, { ...ctx, showHistogram: true })(hover(7));
+      expect(model).not.toHaveProperty('histogram');
+    });
+
+    it.each([
+      [10, 0],
+      [12.5, 0.25],
+      [20, 1],
+      [3, 0],
+      [900, 1],
+    ])('puts the marker of the value %s at %s of the scale', (value, position) => {
+      expect(build({ colorScale }, value).model.colorScale).toEqual({
+        gradient: colorScale.gradient,
+        min: '10',
+        max: '20',
+        position,
+      });
+    });
+
+    it.each([null, NaN])('gives the scale with no marker for a cell with the value %s', (value) => {
+      expect(build({ colorScale }, value).model.colorScale).toEqual({
+        gradient: colorScale.gradient,
+        min: '10',
+        max: '20',
+      });
+    });
   });
 
   describe('All mode', () => {
@@ -139,5 +213,53 @@ describe('buildBinnedHeatmapTooltipModel', () => {
       // Single mode has one set of rows.
       expect(buildBinnedHeatmapTooltipModel(data, ctx)(hover).pinnedRows).toBeUndefined();
     });
+  });
+});
+
+describe('buildBinnedHeatmapSyncedTooltip', () => {
+  const theme = createTheme();
+  const formatValue: ValueFormatter = (value) => ({ text: `${value}` });
+  const ctx = { theme, timeZone: 'utc', formatValue, colorOf: (value: number) => `color-${value}` };
+  const cell = (xStart: number, yStart: number, value: number | null): BinnedHeatmapCell => ({
+    xStart,
+    xEnd: xStart + 10,
+    yStart,
+    yEnd: yStart + 1,
+    value,
+    field: valueField,
+    rowIndex: 0,
+  });
+  const data = baseData({
+    xIsTime: false,
+    cells: [cell(10, 1, 4), cell(0, 1, 5), cell(0, 0, 3), cell(10, 0, 0), cell(0, 2, null)],
+  });
+  const rowsAt = (time: number, from = data) =>
+    buildBinnedHeatmapSyncedTooltip(from, ctx)(time, Number)?.rows.map(({ label, value, color, emphasis }) => [
+      label,
+      value,
+      color,
+      emphasis,
+    ]);
+
+  it('shows each bucket with a value of the column at the time, lowest bucket first, as the All tooltip', () => {
+    expect(rowsAt(4)).toEqual([
+      ['Bucket 0-1', '3', 'color-3', false],
+      ['Bucket 1-2', '5', 'color-5', false],
+    ]);
+  });
+
+  it('takes the column that starts at the time, because a cell is [start, end)', () => {
+    expect(rowsAt(10)).toEqual([['Bucket 1-2', '4', 'color-4', false]]);
+  });
+
+  it('shows the start of the column in the header, and the end for a heatmap-cells frame', () => {
+    expect(buildBinnedHeatmapSyncedTooltip(data, ctx)(4, Number)?.header.value).toBe('0');
+    expect(buildBinnedHeatmapSyncedTooltip({ ...data, xHeaderAtEnd: true }, ctx)(4, Number)?.header.value).toBe('10');
+  });
+
+  it('gives no tooltip out of the columns, or in a column with no value', () => {
+    expect(rowsAt(-1)).toBeUndefined();
+    expect(rowsAt(20)).toBeUndefined();
+    expect(rowsAt(4, baseData({ cells: [cell(0, 0, 0)] }))).toBeUndefined();
   });
 });

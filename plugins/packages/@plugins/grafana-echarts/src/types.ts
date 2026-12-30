@@ -1,11 +1,13 @@
 import { type ReduceDataOptions, type StandardOptionConfig } from '@grafana/data';
 import {
+  type AxisPlacement,
   type BigValueColorMode,
   type BigValueGraphMode,
   type BigValueJustifyMode,
   type BigValueTextMode,
   type PercentChangeColorMode,
   type HeatmapCalculationOptions,
+  type HeatmapCellLayout,
   type OptionsWithLegend,
   type OptionsWithTooltip,
   type SortOrder,
@@ -16,11 +18,15 @@ import {
   type VizLegendOptions,
   type VizOrientation,
   type VizTextDisplayOptions,
+  type VizTooltipOptions,
 } from '@grafana/schema';
 // The core Histogram panel options. https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/histogram/
 import { type Options as CoreHistogramOptions } from '@grafana/schema/dist/esm/raw/composable/histogram/panelcfg/x/HistogramPanelCfg_types.gen';
 // The core Geomap panel options. https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/geomap/
 import { type Options as GeomapOptions } from '@grafana/schema/dist/esm/raw/composable/geomap/panelcfg/x/GeomapPanelCfg_types.gen';
+// The core XY chart panel options. https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/xy-chart/
+import { type Options as CoreXYChartOptions } from '@grafana/schema/dist/esm/raw/composable/xychart/panelcfg/x/XYChartPanelCfg_types.gen';
+import { type HeatmapTooltip } from '@grafana/schema/dist/esm/raw/composable/heatmap/panelcfg/x/HeatmapPanelCfg_types.gen';
 import { type editorModePath, type seriesTypePath } from 'editor/constants';
 import {
   type gaugeBarWidthFactorPath,
@@ -46,6 +52,9 @@ import {
   type CartesianShowValues,
   type CartesianValueLabelPosition,
   type EditorMode,
+  type FlameGraphDirection,
+  type FlameGraphSymbolLabel,
+  type FlameGraphTextAlign,
   type FunnelAlign,
   type FunnelLabelPosition,
   type FunnelOrient,
@@ -69,6 +78,7 @@ import {
 } from 'editor/types';
 import {
   type HeatmapColorScalePlacement,
+  type HeatmapColorScaleWidth,
   type HeatmapColorScheme,
   type HeatmapLayout,
 } from 'lib/echarts/options/types';
@@ -107,10 +117,13 @@ export interface CoreHeatmapOptions {
   calculate?: boolean;
   calculation?: HeatmapCalculationOptions;
   yAxis?: {
+    axisPlacement?: AxisPlacement;
     unit?: string;
     decimals?: number;
     min?: number | string;
     max?: number | string;
+    axisWidth?: number;
+    axisLabel?: string;
     reverse?: boolean;
   };
   color?: {
@@ -129,13 +142,16 @@ export interface CoreHeatmapOptions {
   };
   /** Heatmap-rows input. `yBucketScale` unset is core's "Auto" (ordinal rows). */
   /** `value` is the name of the cell value in the tooltip. */
-  rowsFrame?: { layout?: string; yBucketScale?: HeatmapYBucketScale; value?: string };
+  rowsFrame?: { layout?: HeatmapCellLayout; yBucketScale?: HeatmapYBucketScale; value?: string };
   /** The unit and the decimals of the cell values. Unset keeps the field config. */
   cellValues?: { unit?: string; decimals?: number };
   /** Gap between cells, in pixels. */
   cellGap?: number;
   /** Hide cells with values `<= le` or `>= ge`. */
   filterValues?: { le?: number; ge?: number };
+  /** The color of the exemplar markers: a color name of the theme or a CSS color. */
+  exemplars?: { color?: string };
+  selectionMode?: 'x' | 'y' | 'xy';
 }
 
 /**
@@ -155,6 +171,8 @@ export interface CoreTimelineOptions {
   alignValue?: TimelineValueAlignment;
   /** Status history: cell width as a part of the time between samples, 0 to 1. */
   colWidth?: number;
+  /** Lanes for each page, 1 or more. Unset shows all the lanes with no page buttons. */
+  perPage?: number;
 }
 
 /**
@@ -179,8 +197,19 @@ export interface PanelOptions
   /** True only on Grafana's throwaway suggestion-card clone. */
   isPreview?: boolean;
 
+  /** True only in the Renderer: its user can show a field that an override hides, with the legend (`renderer.69`). */
+  legendListsHiddenFields?: boolean;
+
+  /**
+   * The options of a clicked cartesian suggestion card. Only `cartesianPanelChangeHandler` reads it, and removes it:
+   * without it, the options of a card look the same as the options that Grafana cached for the panel.
+   */
+  suggestedOptions?: Partial<PanelOptions>;
+
   // Widen the inherited `legend` (`VizLegendOptions`) with the pie's `values`.
   legend: PieChartLegendOptions;
+
+  tooltip: VizTooltipOptions & Pick<HeatmapTooltip, 'yHistogram' | 'showColorScale'>;
 
   // Optional, and may be `'Auto'`: set by the cartesian panel's Series type
   // picker (default `'Auto'`), a Visualization Suggestion, or persisted dashboard
@@ -217,8 +246,8 @@ export interface PanelOptions
    */
   heatmapLayout?: HeatmapLayout;
 
-  /** Placement of the heatmap color scale (ECharts `visualMap`). */
-  heatmapColorScale?: { placement: HeatmapColorScalePlacement };
+  /** Placement and width of the heatmap color scale (ECharts `visualMap`). */
+  heatmapColorScale?: { placement: HeatmapColorScalePlacement; width?: HeatmapColorScaleWidth };
 
   /** Heatmap: bin raw time series into buckets (core's "Calculate from data"). */
   calculate?: CoreHeatmapOptions['calculate'];
@@ -229,6 +258,8 @@ export interface PanelOptions
   cellValues?: CoreHeatmapOptions['cellValues'];
   cellGap?: CoreHeatmapOptions['cellGap'];
   filterValues?: CoreHeatmapOptions['filterValues'];
+  exemplars?: CoreHeatmapOptions['exemplars'];
+  selectionMode?: CoreHeatmapOptions['selectionMode'];
 
   /** Timeline: core's state timeline options (`CoreTimelineOptions`). */
   showValue?: CoreTimelineOptions['showValue'];
@@ -236,6 +267,7 @@ export interface PanelOptions
   mergeValues?: CoreTimelineOptions['mergeValues'];
   alignValue?: CoreTimelineOptions['alignValue'];
   colWidth?: CoreTimelineOptions['colWidth'];
+  perPage?: CoreTimelineOptions['perPage'];
 
   /**
    * Legacy bar stacking switch. `true` reads as `stacking: 'normal'` when
@@ -261,7 +293,13 @@ export interface PanelOptions
   /** Cartesian bar fill opacity, 0 to 100 (core Bar chart `fillOpacity`, default 80). */
   barFillOpacity?: number;
 
-  /** Name of the field whose display color colors each bar (core Bar chart `colorByField`). */
+  /** Name of the field that gives the categories of the x-axis (core Bar chart `xField`). See `applyXField`. */
+  xField?: string;
+
+  /**
+   * Name of the field whose display color colors each bar (core Bar chart `colorByField`). On the multivariate
+   * panel, the name of the axis whose value colors each row (see `frameToMultivariate`).
+   */
   colorByField?: string;
 
   /** Highlight the full category on hover (core Bar chart `fullHighlight`). */
@@ -275,6 +313,10 @@ export interface PanelOptions
   bucketSize?: CoreHistogramOptions['bucketSize'];
   bucketOffset?: CoreHistogramOptions['bucketOffset'];
   combine?: CoreHistogramOptions['combine'];
+
+  /** Cartesian, scatter: the series mapping, with the paths of core XY chart `Options`. See `applySeriesMapping`. */
+  mapping?: `${CoreXYChartOptions['mapping']}`;
+  series?: CoreXYChartOptions['series'];
 
   /** Maximum length of an x tick label, in characters (core Bar chart `xTickLabelMaxLength`). */
   xTickLabelMaxLength?: number;
@@ -561,6 +603,12 @@ export interface PanelOptions
   barWidth?: number;
 
   /**
+   * Share of a category that a group of two or more bars fills, 0 to 1 (default 0.7, as core Bar chart
+   * `groupWidth`). See `getBarGaps`.
+   */
+  groupWidth?: number;
+
+  /**
    * Cartesian bar value axes include zero (default `true`, as core Bar chart). `false` fits the axis to the
    * data, as core Time series (`uPlot.rangeNum`). The Time series import sets `false`. See `getBarFieldSets`.
    */
@@ -601,6 +649,18 @@ export interface PanelOptions
   xTickRotate?: number;
 
   /**
+   * Candlestick: the name of the field for each value, with the paths of core `CandlestickFieldMap`. An unset value
+   * uses the default names. The panel saves `volume` and does not draw it. See `findCandlestickFields`.
+   */
+  fields?: { open?: string; high?: string; low?: string; close?: string; volume?: string };
+
+  /**
+   * Boxplot: draw the mean of each calculated box as a marker (a scatter series). Off/unset draws none. A
+   * five-number frame has no raw values, so it has no mean. See `buildBoxplots`.
+   */
+  boxplotShowMean?: boolean;
+
+  /**
    * Radar (multivariate) fill area (Default tier; ECharts `series.areaStyle`):
    * fill each polygon with a uniform-opacity tint. Off/unset outlines only
    * (unchanged). See `getRadarAreaStyle`.
@@ -630,6 +690,14 @@ export interface PanelOptions
    * default (5 rings). See `getRadarComponent`.
    */
   radarSplitNumber?: number;
+
+  /**
+   * Radar tick labels (Advanced; ECharts `radar.indicator.name`): the maximum
+   * of each axis, with the unit of its field, as a second line of the axis name.
+   * Off/unset shows none. See
+   * `getRadarComponent`.
+   */
+  radarTickLabels?: boolean;
 
   /**
    * Parallel (multivariate) smooth lines (Default tier; ECharts `series.smooth`):
@@ -721,6 +789,12 @@ export interface PanelOptions
    * and `sort` (see `getTreemapSeries`).
    */
   hierarchyLeafDepth?: number;
+
+  flameGraphDirection?: FlameGraphDirection;
+
+  flameGraphSymbolLabel?: FlameGraphSymbolLabel;
+
+  flameGraphTextAlign?: FlameGraphTextAlign;
 
   /**
    * Stream (single-axis) render variant ("Stream" category): `river` (stacked

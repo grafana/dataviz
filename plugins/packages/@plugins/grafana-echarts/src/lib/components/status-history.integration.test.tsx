@@ -1,3 +1,5 @@
+import { fireEvent, render as renderPanel, screen } from '@testing-library/react';
+import { getAxisCanvasEvents, getComponent } from 'test/panel';
 import {
   type BarRect,
   barRects,
@@ -5,6 +7,7 @@ import {
   renderStatusHistory,
   statusGridFrame,
   stringsFrame,
+  timelineCanvasOptions,
 } from 'test/timelineCanvas';
 
 // Status history core-parity claims, stated as counts and as differences between two
@@ -51,5 +54,28 @@ describe('status history cells', () => {
 
   it('draws the value text of each sample, not merged step labels', async () => {
     expect(barTexts(await render([statusGridFrame()]))).toContain('65');
+  });
+});
+
+describe('status history pages', () => {
+  it('shows the lanes of the selected page after a change of page', async () => {
+    const { container } = renderPanel(
+      getComponent(
+        [statusGridFrame()],
+        'custom',
+        timelineCanvasOptions({ perPage: 2 }),
+        undefined,
+        undefined,
+        'status-history'
+      )
+    );
+    const laneNames = async () =>
+      barTexts((await getAxisCanvasEvents(container)).axisEvents).filter((text) =>
+        ['api', 'db', 'cache'].includes(text)
+      );
+    expect(await laneNames()).toEqual(expect.arrayContaining(['api', 'db']));
+    expect(await laneNames()).not.toContain('cache');
+    fireEvent.click(screen.getByRole('button', { name: '2' }));
+    expect(await laneNames()).toEqual(['cache']);
   });
 });

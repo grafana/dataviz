@@ -1,0 +1,79 @@
+# Fails when the ECharts Heatmap is over a budget against the core Heatmap. The budgets are in
+# plugins/packages/@plugins/grafana-echarts/docs/performance.md.
+# Runs only for a PR that changes code that the heatmap loads: the heatmap module, the shared code
+# (src/lib, src/editor, src/development.ts, src/types.ts), the dependencies of the package, the
+# benchmark, and this file. Not a required check, so it can have a `paths` filter.
+name: Heatmap performance
+on:
+  pull_request:
+    paths:
+      - plugins/packages/@plugins/grafana-echarts/src/modules/heatmap/**
+      # All of src/lib: the chart registry imports each chart type, so the heatmap loads the relations and geo code too.
+      - plugins/packages/@plugins/grafana-echarts/src/lib/**
+      - plugins/packages/@plugins/grafana-echarts/src/editor/**
+      - plugins/packages/@plugins/grafana-echarts/src/development.ts
+      - plugins/packages/@plugins/grafana-echarts/src/types.ts
+      - plugins/packages/@plugins/grafana-echarts/package.json
+      - plugins/packages/@plugins/grafana-echarts/scripts/bench/heatmap-vs-core.mjs
+      - .github/workflows/heatmap-bench.yml
+      # Each release PR of grafana-echarts-renderer changes this file. That release contains the heatmap.
+      # The other releases have their own manifest files (.release-please-manifest.<name>.json).
+      - .release-please-manifest.json
+      # Tests and docs do not change the build.
+      - '!**/*.test.*'
+      - '!**/__snapshots__/**'
+      - '!**/*.md'
+  workflow_dispatch:
+permissions: {}
+# A new push to a PR cancels the older run of that PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: plugins/packages/@plugins/grafana-echarts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up workspace
+        uses: $/.github/actions/setup-workspace
+        with:
+          package: '@plugins/grafana-echarts'
+      - name: Build
+        working-directory: plugins
+        env:
+          PKG: '@plugins/grafana-echarts'
+          SCRIPT: build
+          DIR: plugins/packages/@plugins/grafana-echarts
+          ID: grafana-echarts-app
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/build-target.sh"
+      # The default anonymous Admin stays on: the benchmark saves its dashboard without a login.
+      - name: Start Grafana
+        run: docker compose up -d --build
+      - name: Wait for grafana server
+        uses: grafana/plugin-actions/wait-for-grafana@4205a0824a13b71fdb9b9b49f28f5f72b754f81f # wait-for-grafana/v1.0.5
+        with:
+          url: http://127.0.0.1:3020/login
+      - name: Install Playwright Browsers
+        run: pnpm exec playwright install chromium --with-deps
+      # The 1,000-cell case draws one element for each cell. The 100,000-cell case draws in large mode.
+      # The other sizes and the sparse shape are not here, to keep the run short.
+      - name: Check the heatmap budgets
+        env:
+          # The benchmark writes results.json and the screenshots below the temporary directory.
+          TMPDIR: ${{ runner.temp }}
+        run: pnpm run bench:heatmap 'dense-(1000|100000)$'
+      - name: Upload the results and screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: heatmap-bench
+          path: ${{ runner.temp }}/echarts-heatmap-vs-core-*
+          retention-days: 7

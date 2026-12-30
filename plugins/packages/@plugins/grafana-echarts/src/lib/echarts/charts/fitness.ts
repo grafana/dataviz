@@ -114,7 +114,7 @@ export const scoreHeatmap = (summary: PanelDataSummary): VisualizationSuggestion
  * `10-20`, `0.5..1.5`. Not a Prometheus convention, but it is what a pivoted SQL
  * histogram and this plugin's own `heatmap-overlay.json` fixture look like, and
  * `frameToBinnedHeatmap` renders such names as ordinal row labels
- * (`labelsAtBounds: false`). Accepts `-`, an en dash, or `..` as the separator, and
+ * (`yLabelPlacement: 'center'`). Accepts `-`, an en dash, or `..` as the separator, and
  * signed bounds on either side.
  */
 const BUCKET_RANGE_NAME = /^-?\d+(?:\.\d+)?\s*(?:-|–|\.\.)\s*-?\d+(?:\.\d+)?$/;
@@ -285,18 +285,19 @@ export const scoreCategoryCartesian = (summary: PanelDataSummary): Visualization
 };
 
 /**
- * Cartesian scatter over two numeric axes: no time field, so the first numeric
- * field becomes the X axis — matching `resolveTimeField`'s numeric fallback, which
- * is what the converter actually does with such a frame.
+ * Cartesian scatter on a number x axis. The frames have no time field, so the first
+ * number field of each frame is X and each other number field is one series, as the
+ * Auto series mapping of core XY chart (see `isNumberXScatter`). Thus the scatter
+ * needs two number fields in one frame. A string field does not change the rule.
  *
- * Deliberately not row-bounded like `scoreCategoryCartesian`: a scatter draws on a
- * *value* axis, where more points is the point. The preview cost is bounded by
- * `PREVIEW_MAX_ROWS` instead.
+ * There is no row limit, as `scoreCategoryCartesian` has: a value axis has space
+ * for many points. `PREVIEW_MAX_ROWS` is the limit of the preview.
  */
 export const scoreScatter = (summary: PanelDataSummary): VisualizationSuggestionScore | undefined => {
   if (
     summary.hasFieldType(FieldType.time) ||
-    summary.fieldCountByType(FieldType.number) < 2 ||
+    // X and one series are in one frame: two frames with one number field each draw no series.
+    !framesOf(summary).some((frame) => frame.fields.filter(isNumberField).length >= 2) ||
     summary.rowCountMax < 2
   ) {
     return undefined;
@@ -313,9 +314,9 @@ export const scoreScatter = (summary: PanelDataSummary): VisualizationSuggestion
  * `resolveMultiValueSeriesType`, the same strictly name-based detector
  * `resolveAutoSeriesType` routes on, which is what guarantees four arbitrary
  * numeric columns are never mistaken for a candlestick. Note it is deliberately
- * stricter than `resolveMultiValueFields`, whose boxplot path falls back to "the
- * first five numeric fields" at *render* time: a fallback is right once the user
- * has chosen the chart, and wrong when deciding whether to offer it.
+ * stricter than the boxplot converter, which calculates the five values from raw
+ * number fields at *render* time: that is right once the user has chosen the
+ * chart, and wrong when deciding whether to offer it.
  */
 export interface MultiValueSuggestion {
   seriesType: MultiValueSeriesType;
@@ -403,22 +404,26 @@ export const scorePartToWhole = (summary: PanelDataSummary): VisualizationSugges
 };
 
 /**
- * Hierarchy (treemap/sunburst): a flame graph is the ideal fit and is detected
- * outright; otherwise the family reads a flat categorical shape, sharing
+ * Both flame-graph signals are checked. `meta.preferredVisualisationType` is
+ * Grafana's canonical one and the summary surfaces it directly; the nested-set
+ * field shape (`isFlameGraphFrame`) is the fallback that lets provisioned TestData
+ * CSV — which cannot set frame metadata — be recognised.
+ */
+export const hasFlameGraphFrame = (summary: PanelDataSummary): boolean =>
+  summary.hasPreferredVisualisationType('flamegraph') || framesOf(summary).some(isFlameGraphFrame);
+
+/**
+ * Hierarchy (treemap/sunburst/flame graph): a flame graph is the ideal fit and is
+ * detected outright; otherwise the family reads a flat categorical shape, sharing
  * part-to-whole's slice bounds rather than restating them (which is what the
  * supplier used to do, in a copy that had already drifted).
  *
  * It shares part-to-whole's shape tolerance too: the panel has the standard Value
  * options, so the flat path of `frameToHierarchy` reduces each time series to one
  * node with the selected calculation.
- *
- * Both flame-graph signals are checked. `meta.preferredVisualisationType` is
- * Grafana's canonical one and the summary surfaces it directly; the nested-set
- * field shape (`isFlameGraphFrame`) is the fallback that lets provisioned TestData
- * CSV — which cannot set frame metadata — be recognised.
  */
 export const scoreHierarchy = (summary: PanelDataSummary): VisualizationSuggestionScore | undefined => {
-  if (summary.hasPreferredVisualisationType('flamegraph') || framesOf(summary).some(isFlameGraphFrame)) {
+  if (hasFlameGraphFrame(summary)) {
     return VisualizationSuggestionScore.Best;
   }
   return scorePartToWhole(summary);

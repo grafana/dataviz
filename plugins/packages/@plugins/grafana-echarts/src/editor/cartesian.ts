@@ -6,8 +6,10 @@ import {
   type CartesianSingleValueSeriesType,
   type CartesianValueLabelPosition,
   type MultiValueSeriesType,
+  type PointShape,
   type SeriesType,
   type SeriesTypeOption,
+  type XYShowMode,
 } from 'editor/types';
 
 /**
@@ -234,6 +236,30 @@ export const xTickRotatePath = 'xTickRotate';
 /** Default x tick rotation: 0 (horizontal labels; omitted). */
 export const CARTESIAN_X_TICK_ROTATE_DEFAULT = 0;
 
+/* --- Core XY chart parity: the style of a scatter on a number x axis --------- */
+
+export const cartesianXYChartCategoryName = 'XY Chart';
+/** "Series mapping" options, with the core `SeriesMapping` values. */
+export const seriesMappingOptions: Array<SelectableValue<'auto' | 'manual'>> = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'manual', label: 'Manual' },
+];
+/** "Show" options, with the core `XYShowMode` values. */
+export const xyShowOptions: Array<SelectableValue<XYShowMode>> = [
+  { value: 'points', label: 'Points' },
+  { value: 'lines', label: 'Lines' },
+  { value: 'points+lines', label: 'Both' },
+];
+/** "Point shape" options, with the core `PointShape` values. */
+export const pointShapeOptions: Array<SelectableValue<PointShape>> = [
+  { value: 'circle', label: 'Circle' },
+  { value: 'square', label: 'Square' },
+];
+/** The core XY chart defaults: stroke width and line width in px, fill opacity from 0 to 100. */
+export const XY_POINT_STROKE_WIDTH_DEFAULT = 1;
+export const XY_FILL_OPACITY_DEFAULT = 50;
+export const XY_LINE_WIDTH_DEFAULT = 2;
+
 /* --- Core Bar chart parity: stacking, orientation, bar style and x ticks ----- */
 
 /** Panel option path for the bar stacking mode (core Bar chart `stacking`). */
@@ -264,11 +290,25 @@ export const CARTESIAN_BAR_BORDER_WIDTH_DEFAULT = 1;
 
 /** Share of a category that a group of bars fills: 0.7, the core Bar chart `groupWidth` default. */
 export const CARTESIAN_GROUP_WIDTH = 0.7;
+/** Panel option path for "Group width", 0 to 1 (core Bar chart `groupWidth`). */
+export const groupWidthPath = 'groupWidth';
 /** Share of its slot that one bar (or one stack) fills: 0.97, the core Bar chart `barWidth` default. */
 export const CARTESIAN_SLOT_WIDTH = 0.97;
 
+/** Panel option path for "X Axis" (core Bar chart `xField`). */
+export const xFieldPath = 'xField';
+
 /** Panel option path for "Color by field" (core Bar chart `colorByField`). */
 export const colorByFieldPath = 'colorByField';
+
+/** The names that find each candlestick field when its field picker is empty (core `getCandlestickFieldsInfo`). */
+export const candlestickDefaultNames = {
+  open: ['open', 'o'],
+  high: ['high', 'h', 'max'],
+  low: ['low', 'l', 'min'],
+  close: ['close', 'c'],
+  volume: ['volume', 'v'],
+};
 
 /** Panel option path for "Highlight full area on hover" (core Bar chart `fullHighlight`). */
 export const fullHighlightPath = 'fullHighlight';

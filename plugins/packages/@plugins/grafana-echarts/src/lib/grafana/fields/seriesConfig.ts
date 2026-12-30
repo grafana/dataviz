@@ -1,12 +1,21 @@
 import {
   ByNamesMatcherMode,
   type ConfigOverrideRule,
+  type DataFrame,
   type DynamicConfigValue,
+  type Field,
   type FieldColor,
   FieldColorModeId,
   type FieldConfigSource,
+  type FieldMatcher,
   FieldMatcherID,
+  FieldType,
+  getFieldDisplayName,
+  getFieldMatcher,
+  isSystemOverride,
   isSystemOverrideWithRef,
+  type MatcherConfig,
+  stringToJsRegex,
   type SystemConfigOverrideRule,
   type GrafanaTheme2,
 } from '@grafana/data';
@@ -39,6 +48,14 @@ const HIDE_FROM_PROP_ID = 'custom.hideFrom';
 /** Per-mark pinned coordinates (registered via `addRelationsCustomConfig`). */
 const FIXED_X_PROP_ID = 'custom.fixedX';
 const FIXED_Y_PROP_ID = 'custom.fixedY';
+const FILTERABLE_PROP_ID = 'filterable';
+
+const NAME_MATCHER_IDS: ReadonlySet<string> = new Set([
+  FieldMatcherID.byName,
+  FieldMatcherID.byNames,
+  FieldMatcherID.byRegexp,
+  FieldMatcherID.byRegexpOrNames,
+]);
 
 /** System-override ref core uses for the legend visibility toggle. */
 const HIDE_SERIES_REF = 'hideSeriesFrom';
@@ -68,6 +85,15 @@ function isByNamesOptions(value: unknown): value is ByNamesOptions {
     return false;
   }
   return Array.isArray(value.names);
+}
+
+interface RegexpOrNamesOptions {
+  pattern?: string;
+  names?: string[];
+}
+
+function isRegexpOrNamesOptions(value: unknown): value is RegexpOrNamesOptions {
+  return typeof value === 'object' && value !== null;
 }
 
 /** The series name a `byName` override targets, or `undefined` for other matchers. */
@@ -175,6 +201,55 @@ export function getMarkPositionOverride(fieldConfig: FieldConfigSource, name: st
   // Both or neither: a node with one coordinate lays out at `[NaN, NaN]` under
   // `layout: 'none'` and takes every link touching it with it. See `resolveFixedPositions`.
   return x != null && y != null ? { x, y } : undefined;
+}
+
+/** Grafana logs a pattern that is not valid when it applies the overrides. Here it matches no name. */
+function toRegExp(pattern: unknown): RegExp | undefined {
+  try {
+    return typeof pattern === 'string' ? stringToJsRegex(pattern) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The matcher of an override rule. `getFieldMatcher` tests each name with the same regular expression, and one with
+ * the `g` or `y` flag starts where the last match ended. `search` always starts at index 0. As in Grafana, the
+ * pattern is for the display name.
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/transformations/matchers/nameMatcher.ts
+ * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/search
+ */
+function getOverrideMatcher({ id, options }: MatcherConfig<unknown>): FieldMatcher {
+  if (id === FieldMatcherID.byRegexp) {
+    const regexp = toRegExp(options);
+    return (...args) => regexp !== undefined && getFieldDisplayName(...args).search(regexp) >= 0;
+  }
+  if (id === FieldMatcherID.byRegexpOrNames && isRegexpOrNamesOptions(options)) {
+    const { pattern, names } = options;
+    const matchers = [
+      getOverrideMatcher({ id: FieldMatcherID.byRegexp, options: pattern }),
+      getFieldMatcher({ id: FieldMatcherID.byNames, options: { names } }),
+    ];
+    return (...args) => matchers.some((matches) => matches(...args));
+  }
+  return getFieldMatcher({ id, options });
+}
+
+export function getFilterableOverrideLookup(fieldConfig: FieldConfigSource): (name: string) => boolean | undefined {
+  const lastRuleFirst = fieldConfig.overrides
+    .filter(({ matcher }) => NAME_MATCHER_IDS.has(matcher.id) && (matcher.scope ?? 'series') === 'series')
+    .flatMap(({ matcher, properties }) =>
+      properties
+        .filter(({ id }) => id === FILTERABLE_PROP_ID)
+        .map(({ value }) => ({ matches: getOverrideMatcher(matcher), filterable: value === true }))
+    )
+    .reverse();
+
+  return (name) => {
+    const field: Field = { name, type: FieldType.number, config: {}, values: [] };
+    const frame: DataFrame = { fields: [field], length: 0 };
+    return lastRuleFirst.find(({ matches }) => matches(field, frame, [frame]))?.filterable;
+  };
 }
 
 /**
@@ -315,6 +390,26 @@ function createHideOverride(keptNames: string[]): SystemConfigOverrideRule {
   };
 }
 
+/**
+ * Names with only the Legend toggle of "Hide in area": the series draws and has no legend item. A legend action
+ * keeps them in the kept names, because the user cannot show them again from the legend.
+ */
+// shortcut: reads `byName` rules only, read the fields when a `byRegexp` or `byType` rule must also keep its series.
+function getLegendOnlyHiddenNames(fieldConfig: FieldConfigSource): string[] {
+  const names = new Set<string>();
+  for (const rule of fieldConfig.overrides) {
+    const name = matcherName(rule);
+    const value: unknown = rule.properties.find((p) => p.id === HIDE_FROM_PROP_ID)?.value;
+    // Not `isHideSeriesConfig`: a panel JSON that a person wrote can have only the `legend` key.
+    if (name !== undefined && typeof value === 'object' && value !== null) {
+      const legendOnly = 'legend' in value && value.legend === true && !('viz' in value && value.viz);
+      // A rule at the end wins, as in Grafana.
+      legendOnly ? names.add(name) : names.delete(name);
+    }
+  }
+  return [...names];
+}
+
 /** Names the `hideSeriesFrom` override keeps visible (its `byNames` list). */
 function getKeptNames(rule: ConfigOverrideRule): string[] {
   const options: unknown = rule.matcher.options;
@@ -326,8 +421,13 @@ function getKeptNames(rule: ConfigOverrideRule): string[] {
 
 /** Whether the `hideSeriesFrom` override actually hides from the viz. */
 function overrideHidesViz(rule: ConfigOverrideRule): boolean {
+  return overrideHidesFrom(rule, 'viz');
+}
+
+/** Whether the `custom.hideFrom` property of `rule` sets the toggle of `area`. */
+function overrideHidesFrom(rule: ConfigOverrideRule, area: keyof HideSeriesConfig): boolean {
   const value: unknown = rule.properties.find((p) => p.id === HIDE_FROM_PROP_ID)?.value;
-  return isHideSeriesConfig(value) && value.viz;
+  return isHideSeriesConfig(value) && value[area] === true;
 }
 
 /** Whether the saved `hideSeriesFrom` override (a legend click or the legend filter) hides series from the viz. */
@@ -341,8 +441,52 @@ export function hasHideSeriesOverride(fieldConfig: FieldConfigSource): boolean {
  * field name (mirroring Grafana's `byName` matcher, which matches the field name
  * or its display name), not just the display title.
  */
-export function isSeriesHiddenByName(fieldConfig: FieldConfigSource, name: string): boolean {
-  return fieldConfig.overrides.some((rule) => matcherName(rule) === name && overrideHidesViz(rule));
+export function isSeriesHiddenByName(
+  fieldConfig: FieldConfigSource,
+  name: string,
+  // Row/series families read `legend` and `tooltip` here too: a row has no field for Grafana to set the toggle on.
+  area: keyof HideSeriesConfig = 'viz'
+): boolean {
+  // The last override that names the series and has `custom.hideFrom` gives the value: Grafana applies the
+  // overrides in order, and each one replaces the whole value. A later one with the toggle off shows the series again.
+  let hidden = false;
+  for (const rule of fieldConfig.overrides) {
+    if (matcherName(rule) === name && rule.properties.some((p) => p.id === HIDE_FROM_PROP_ID)) {
+      hidden = overrideHidesFrom(rule, area);
+    }
+  }
+  return hidden;
+}
+
+/**
+ * The "Hide in area" value that the user configured for a field: the defaults, then each override that matches. The
+ * override of a legend click is left out. It sets `tooltip: true`, and its matcher also matches the X field and the
+ * string fields, so one legend click would remove their rows from the tooltip. Core `decoupleHideFromState` leaves
+ * it out too, but that function changes the frames.
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/field/decoupleHideFromState.ts
+ */
+export function getConfiguredHideFrom(
+  fieldConfig: FieldConfigSource
+): (field: Field, frame: DataFrame, frames: DataFrame[]) => HideSeriesConfig {
+  const custom: unknown = fieldConfig.defaults.custom;
+  const defaults = typeof custom === 'object' && custom !== null && 'hideFrom' in custom ? custom.hideFrom : undefined;
+  const rules = fieldConfig.overrides.flatMap((rule) => {
+    const values = rule.properties.flatMap((property) => {
+      const value: unknown = property.value;
+      return property.id === HIDE_FROM_PROP_ID && typeof value === 'object' && value !== null ? [value] : [];
+    });
+    return isSystemOverride(rule) || values.length === 0 ? [] : [{ matches: getOverrideMatcher(rule.matcher), values }];
+  });
+  return (field, frame, frames) => {
+    const hideFrom: HideSeriesConfig = { legend: false, tooltip: false, viz: false };
+    Object.assign(hideFrom, typeof defaults === 'object' ? defaults : undefined);
+    for (const rule of rules) {
+      if (rule.matches(field, frame, frames)) {
+        Object.assign(hideFrom, ...rule.values);
+      }
+    }
+    return hideFrom;
+  };
 }
 
 /**
@@ -419,9 +563,12 @@ export function toggleSeriesVisibilityConfig(
   seriesNames: string[]
 ): FieldConfigSource {
   // SetExactly (the legend filter): `label` is the full list of visible series, or `null` to show each series.
+  const legendOnly = getLegendOnlyHiddenNames(fieldConfig);
+  const hideAllExcept = (kept: string[]) => createHideOverride([...new Set([...kept, ...legendOnly])]);
+
   if (mode === SeriesVisibilityChangeMode.SetExactly) {
     const rest = fieldConfig.overrides.filter((rule) => !isHideSeriesOverride(rule));
-    return { ...fieldConfig, overrides: label === null ? rest : [...rest, createHideOverride([label].flat())] };
+    return { ...fieldConfig, overrides: label === null ? rest : [...rest, hideAllExcept([label].flat())] };
   }
 
   // A legend item click always sends a single series name; ignore anything else.
@@ -441,20 +588,20 @@ export function toggleSeriesVisibilityConfig(
       mode === SeriesVisibilityChangeMode.ToggleSelection
         ? [label]
         : seriesNames.filter((name) => (name === label) === hidden.has(name));
-    return { ...fieldConfig, overrides: [...overrides, createHideOverride(kept)] };
+    return { ...fieldConfig, overrides: [...overrides, hideAllExcept(kept)] };
   }
 
   const overridesCopy = [...overrides];
   const [current] = overridesCopy.splice(currentIndex, 1);
 
   if (mode === SeriesVisibilityChangeMode.ToggleSelection) {
-    const existing = getKeptNames(current);
+    const existing = getKeptNames(current).filter((name) => !legendOnly.includes(name));
     // Clicking the already-isolated series restores all series.
     if (existing.length === 1 && existing[0] === label) {
       return { ...fieldConfig, overrides: overridesCopy };
     }
 
-    return { ...fieldConfig, overrides: [...overridesCopy, createHideOverride([label])] };
+    return { ...fieldConfig, overrides: [...overridesCopy, hideAllExcept([label])] };
   }
 
   // AppendToSelection: flip the clicked series in/out of the kept set.
@@ -463,9 +610,10 @@ export function toggleSeriesVisibilityConfig(
   // Everything kept again => nothing hidden => drop the override. A series that a manual `byName` override hides
   // is never in the kept names (see above), so it does not hold the override.
   const hidesNothing = seriesNames.every((name) => next.includes(name) || isSeriesHiddenByName(fieldConfig, name));
-  if (next.length >= seriesNames.length || hidesNothing) {
+  // No compare of lengths: the kept names can hold a series with no legend item, which is not in `seriesNames`.
+  if (hidesNothing) {
     return { ...fieldConfig, overrides: overridesCopy };
   }
 
-  return { ...fieldConfig, overrides: [...overridesCopy, createHideOverride(next)] };
+  return { ...fieldConfig, overrides: [...overridesCopy, hideAllExcept(next)] };
 }

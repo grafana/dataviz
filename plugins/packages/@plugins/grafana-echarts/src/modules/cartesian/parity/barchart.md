@@ -21,26 +21,27 @@ The rendered tests of each option are in
 
 ## Panel options
 
-| Core Grafana option                    | ECharts equivalent                                                                                                              | Status        |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| X Axis field picker                    | none (x is the time field, else the first string field)                                                                         | Not supported |
-| Orientation (auto/horizontal/vertical) | `orientation`: category y-axis with `inverse`, value axes on x. Category x-axis and bar panels only                             | Supported     |
-| Rotate x tick labels                   | `xAxis.axisLabel.rotate` (`xTickRotate`)                                                                                        | Supported     |
-| X tick label max length                | `xTickLabelMaxLength`: label formatter cuts rotated labels, as core                                                             | Supported     |
-| X-axis labels minimum spacing          | `xTickLabelSpacing`: `axisLabel.interval` from the category width. Category x-axis only                                         | Supported     |
-| Show values (auto/always/never)        | `series.label` with the field display text. Auto labels bars only, with `labelLayout.hideOverlap`                               | Supported     |
-| Stacking (none/normal/percent)         | `stacking`; percent draws each stack as shares of its total. A per-field `stackSeries` override opts out                        | Supported     |
-| Group width, bar width                 | core defaults as `barCategoryGap` / `barGap`; `barWidth` sets a width in % of the category                                      | Partial       |
-| Bar radius                             | `barRadius` in px, on the value end of unstacked bars and of the top stacked bar                                                | Partial       |
-| Highlight full area on hover           | `fullHighlight`: a `shadow` axis pointer on the category axis                                                                   | Supported     |
-| Color by field                         | `colorByField`: each bar takes the display color of that field in the same row                                                  | Supported     |
-| Tooltip: mode                          | `tooltip.mode`; All uses the `axis` trigger on the category axis too                                                            | Supported     |
-| Legend                                 | Grafana legend via `addLegendOptions`                                                                                           | Supported     |
-| —                                      | Annotations on the time x-axis (core Bar chart has none)                                                                        | ECharts-only  |
-| Animation                              | `animation.enabled` (Advanced, **off by default** for every family)                                                             | Supported     |
-| Text size: value                       | `text.valueSize`; unset fits the label in 65% of the bar thickness, 8 px to 14 px                                               | Supported     |
-| —                                      | `editorMode` radio (Default / Advanced editor tiers)                                                                            | ECharts-only  |
-| —                                      | Advanced: `performance.downsampling` (line-only). Bar uses `large` at 2,000+ points. Show points is Default tier (Graph styles) | Advanced      |
+| Core Grafana option                    | ECharts equivalent                                                                                                              | Status       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| X Axis field picker                    | `xField`: the field gives the categories. Unset, x is the time field, else the first string field                               | Supported    |
+| Orientation (auto/horizontal/vertical) | `orientation`: category y-axis with `inverse`, value axes on x. Category x-axis and bar panels only                             | Supported    |
+| Rotate x tick labels                   | `xAxis.axisLabel.rotate` (`xTickRotate`)                                                                                        | Supported    |
+| X tick label max length                | `xTickLabelMaxLength`: label formatter cuts rotated labels, as core                                                             | Supported    |
+| X-axis labels minimum spacing          | `xTickLabelSpacing`: `axisLabel.interval` from the category width. Category x-axis only                                         | Supported    |
+| Show values (auto/always/never)        | `series.label` with the field display text. Auto labels bars only, with `labelLayout.hideOverlap`                               | Supported    |
+| Stacking (none/normal/percent)         | `stacking`; percent draws each stack as shares of its total. A per-field `stackSeries` override opts out                        | Supported    |
+| Group width                            | `groupWidth` as `barCategoryGap`, for two or more bars. No effect with `barWidth`, a field `barWidthFactor` or a time axis      | Supported    |
+| Bar width                              | core default as `barGap`; `barWidth` sets a width in % of the category, not of the slot in the group                            | Partial      |
+| Bar radius                             | `barRadius` in px, on the value end of unstacked bars and of the top stacked bar                                                | Partial      |
+| Highlight full area on hover           | `fullHighlight`: a `shadow` axis pointer on the category axis                                                                   | Supported    |
+| Color by field                         | `colorByField`: each bar takes the display color of that field in the same row                                                  | Supported    |
+| Tooltip: mode                          | `tooltip.mode`; All uses the `axis` trigger on the category axis too                                                            | Supported    |
+| Legend                                 | Grafana legend via `addLegendOptions`                                                                                           | Supported    |
+| —                                      | Annotations and exemplars on the time x-axis (core Bar chart has none), see [timeseries.md](./timeseries.md)                    | ECharts-only |
+| Animation                              | `animation.enabled` (Advanced, **off by default** for every family)                                                             | Supported    |
+| Text size: value                       | `text.valueSize`; unset fits the label in 65% of the bar thickness, 8 px to 14 px                                               | Supported    |
+| —                                      | `editorMode` radio (Default / Advanced editor tiers)                                                                            | ECharts-only |
+| —                                      | Advanced: `performance.downsampling` (line-only). Bar uses `large` at 2,000+ points. Show points is Default tier (Graph styles) | Advanced     |
 
 ## Graph styles (core custom field config)
 
@@ -56,6 +57,17 @@ The rendered tests of each option are in
 | Axis: label, width, grid, color, border | `addAxisConfig`: axis `name`, label `width`, `splitLine`, series color, `axisLine`    | Supported     |
 | Axis: scale, centered zero, soft limits | log axis, symlog positions on a value axis, symmetric range, `min`/`max` functions    | Supported     |
 | Hide in area                            | `custom.hideFrom`: `viz`, `legend` and `tooltip` each hide the series from that area  | Supported     |
+
+## Presets
+
+Data with a string field and no time field gets the core Bar chart preset Palette classic, and with two or more number
+fields also Palette classic stacked ([presets.ts](../presets.ts)). Data with a time field gets the
+[Time series presets](./timeseries.md#presets). The differences from core are:
+
+- Fixed purple hue and Viridis hue are left out: they set a gradient, and a bar series draws none.
+- `barRadius` is 2 px. Core sets 0.05 of the bar width.
+- The presets do not set the bar width, because `barWidth` is a percent of the category and not of the slot in the group.
+- The presets do not set the X axis field. Core sets a field named `time`.
 
 ## Standard (field-config) options
 
@@ -86,10 +98,34 @@ Right fields of its unit, because a stack is on one axis.
 The status stays Partial because of the three accepted differences. The Auto rule is deliberate: this panel is
 also the Time series panel, and a second unit on the right keeps the tick labels of the two units apart.
 
+## Change of the panel type
+
+From core Bar chart, the panel change handler ([panelChange.ts](../panelChange.ts)) keeps the options, the field
+settings and the overrides. Test: [panelChange.test.ts](../panelChange.test.ts). These options are different:
+
+- `showValue` goes to `showValues`.
+- `xTickLabelRotation` goes to `xTickRotate` with the opposite sign: core turns a positive angle clockwise, and
+  ECharts turns it counterclockwise. With the orientation Horizontal, `xTickRotate` is 0: core rotates the labels of the
+  value axis, and this panel rotates the category names. The names then have no max length, because this panel cuts
+  only rotated labels. With the orientation Auto, the handler does not know the direction of the bars, so it keeps the
+  angle. In a panel taller than wide, the category names are then rotated.
+- With a time field on the x-axis, core draws the bars of the series side by side. This panel draws them on top of each
+  other, as core Time series.
+- `barWidth` and `barRadius` are not copied, because the units are different (see "Panel options").
+
+To core Bar chart, no panel option and no custom field setting goes to core: Grafana clears them, and the handler of
+core Bar chart reads only the old Graph panel. The standard field options stay.
+
 ## Notes / gaps
 
 - A bar axis includes zero unless Min or Max is set, as core. A line-only axis
   fits the data, as core Time series.
+- "Soft min" and "Soft max" replace the zero of a bar axis on their end, as core
+  `prepConfig`. "Centered zero" makes the data range symmetric first, then the soft
+  limits apply, as core `UPlotScaleBuilder`: a soft limit farther from zero than
+  the data moves only its own end. Accepted difference: core adds 10% of padding
+  to an end that fits the data. Here that end is the data value or the ECharts
+  tick fit.
 - The classic palette counts only the value fields, as core
   `setClassicPaletteIdxs`. A label column does not move the series colors.
 - Stacked bars from several time frames join on time first, as core, so each
@@ -98,7 +134,17 @@ also the Time series panel, and a second unit on the right keeps the tick labels
   a time x-axis stays continuous (core Bar chart makes it ordinal), a time field
   is the x-axis before a string field, and a second unit draws its axis on the
   right (core Bar chart draws all Auto axes on the left).
-- Bar radius is in px: ECharts has no radius relative to the bar width.
+- Accepted difference (#911): bar radius is in px. Core sets it as a share of the
+  bar width, 0 to 0.5. ECharts `itemStyle.borderRadius` of a bar takes only px,
+  and the panel has only an estimate of the bar width before layout. The drawn
+  radius is the smallest of `barRadius`, half the bar width and the bar length.
+  Thus a bar narrower than twice the radius, and not shorter than half its width,
+  has the same half circle as core 0.5. With percent stacking, core draws square
+  bars and this panel rounds the top bar. A relative radius can come later and
+  keep the px values of saved dashboards: a second option for the share, or a
+  unit that `setMigrationHandler` sets to px for saved values. The work that
+  stays is to calculate the radius from the drawn bar width after layout and
+  after each resize.
 - Auto label size cannot measure the space above the tallest bar before layout,
   so the grid keeps one label row above the bars. Core hides the labels when no
   space is left.
@@ -122,7 +168,7 @@ also the Time series panel, and a second unit on the right keeps the tick labels
 ## ECharts API support
 
 High-level [ECharts option](https://echarts.apache.org/en/option.html) components
-used by this render path. See [echarts.ts](../../../lib/echarts/echarts.ts) for
+used by this render path. See [cartesian.ts](../../../lib/echarts/families/cartesian.ts) for
 the registered runtime surface.
 
 | ECharts API                                                                                    | Status          | Notes                                                                                                                                                                                                |

@@ -2,7 +2,12 @@ import { getHierarchyIssue } from './hierarchyIssue';
 import { type VizLegendItem } from '@grafana/ui';
 import { type FieldConfigSource } from '@grafana/data';
 import { frameToHierarchy, getHierarchyValueFields, type HierarchyData } from 'lib/echarts/converters/hierarchy';
-import { getFlameGraphSeries, getFlameGraphViewport, makeFlameGraphColor } from 'lib/echarts/options/flameGraph';
+import {
+  getFlameGraphSeries,
+  getFlameGraphViewport,
+  isRootAtBottom,
+  makeFlameGraphColor,
+} from 'lib/echarts/options/flameGraph';
 import {
   getSunburstSeries,
   getTreemapSeries,
@@ -11,8 +16,9 @@ import {
   makeHierarchyColorResolver,
 } from 'lib/echarts/options/hierarchy';
 import { DEFAULT_CHART_LEGEND } from 'lib/echarts/options/legend';
+import { unlistedIf } from 'lib/echarts/options/legendItems';
 import { getValueFormatter } from 'lib/echarts/style';
-import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
+import { getHiddenSeriesNames, isSeriesHiddenByName } from 'lib/grafana/fields/seriesConfig';
 import {
   type ChartContext,
   type ChartModule,
@@ -67,17 +73,22 @@ export const hierarchyChartModule: ChartModule = {
     return getHierarchyIssue(ctx.frames, ctx.options.reduceOptions);
   },
 
+  // The sunburst labels depend on the size of the arcs in pixels.
+  rebuildOnResize: (ctx) => ctx.seriesType === 'sunburst',
+
   // The flame graph is one row for each level, so it can be higher than the panel.
-  getViewport(ctx, view) {
+  getViewport(ctx, viewRoot) {
     const data = ctx.seriesType === 'flamegraph' ? getHierarchyData(ctx) : null;
-    return data
-      ? getFlameGraphViewport(data, { ...view, hiddenRoots: getHiddenRootNames(data, ctx.fieldConfig) })
-      : undefined;
+    if (!data) {
+      return undefined;
+    }
+    const viewport = getFlameGraphViewport(data, getHiddenRootNames(data, ctx.fieldConfig), viewRoot);
+    return { ...viewport, startsAtBottom: isRootAtBottom(ctx.options) };
   },
 
   buildOption(
     ctx: HierarchyChartContext,
-    { plotWidth = 0, plotHeight, viewRoot }
+    { plotWidth = 0, plotHeight, plotTop, viewRoot }
   ): EChartTreemapSeriesOption | EChartSunburstSeriesOption | EChartFlameGraphOption | null {
     const data = getHierarchyData(ctx);
     if (!data) {
@@ -94,11 +105,12 @@ export const hierarchyChartModule: ChartModule = {
     };
 
     if (ctx.seriesType === 'flamegraph') {
-      const plot = { width: plotWidth, height: plotHeight, viewRoot };
+      const plot = { width: plotWidth, height: plotHeight, top: plotTop, viewRoot };
       return { ...hierarchyDefaultOptions, series: [getFlameGraphSeries(data, seriesCtx, plot)] };
     }
     if (ctx.seriesType === 'sunburst') {
-      return { ...hierarchyDefaultOptions, series: [getSunburstSeries(data, seriesCtx)] };
+      const plot = { width: plotWidth, height: plotHeight ?? 0 };
+      return { ...hierarchyDefaultOptions, series: [getSunburstSeries(data, seriesCtx, plot)] };
     }
     return { ...hierarchyDefaultOptions, series: [getTreemapSeries(data, seriesCtx)] };
   },
@@ -125,6 +137,8 @@ export const hierarchyChartModule: ChartModule = {
       color: frameColor ? frameColor(root, index, 0) : resolveColor(root.name, root.value, index, 0),
       yAxis: 1,
       disabled: hidden.has(root.name),
+      // A "Fields with name" override that names the node sets `hideFrom.legend`.
+      data: unlistedIf(isSeriesHiddenByName(ctx.fieldConfig, root.name, 'legend')),
       getItemKey: () => `hierarchy-${index}`,
       getDisplayValues: () => [],
     }));

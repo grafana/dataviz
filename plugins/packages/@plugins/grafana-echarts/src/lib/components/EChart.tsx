@@ -1,11 +1,18 @@
 import { type AbsoluteTimeRange, type FieldConfigSource } from '@grafana/data';
 import { TooltipDisplayMode } from '@grafana/schema';
 import { usePanelContext } from '@grafana/ui';
-import { timeAtPixel } from 'lib/echarts/annotationGestures';
+import { timeAtPixel, timeAtSingleAxisPixel } from 'lib/echarts/annotationGestures';
 import { isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
-import { type ChartContext, type ChartModule, type ChartNotice } from 'lib/echarts/charts/types';
+import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
-import { hasTimeAxis, hasTimeBrush } from 'lib/echarts/options/panelOption';
+import { type PickedHeatmapRange } from 'lib/echarts/options/heatmapRange';
+import {
+  buildPanelPointerTooltip,
+  buildPanelResizeOption,
+  buildPanelSyncedTooltip,
+  hasTimeAxis,
+  hasTimeBrush,
+} from 'lib/echarts/options/panelOption';
 import { shouldUseProximity } from 'lib/echarts/tooltip/proximity';
 import { type AnnotationTooltipContent } from 'lib/echarts/tooltip/types';
 import { type NavPoints } from 'lib/echarts/touchNav';
@@ -33,13 +40,21 @@ import { useBrushTimeZoom } from './hooks/useBrushTimeZoom';
 import { useTimeAxisPan } from './hooks/useTimeAxisPan';
 import { useDoubleClickZoomOut } from './hooks/useDoubleClickZoomOut';
 import { useTouchGestures } from './hooks/useTouchGestures';
+import { useValueAxisPan } from './hooks/useValueAxisPan';
+import type { YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
+import { getAnnotationLaneOffset } from 'lib/echarts/charts/annotations';
+import { X_AXIS_LABEL_BAND, yAxisAt } from 'lib/echarts/timePan';
 import { TimeDragContext } from './TimeDragContext';
 import { TimeZoomOutContext } from './TimeZoomOutContext';
 import { ChartInitContext } from './chartInitContext';
 import { type ReplacedChartState, readReplacedChartState, useChartOption } from './hooks/useChartOption';
 import { useChartResize } from './hooks/useChartResize';
+import { CURSOR_SYNC_LINE_STYLE, CURSOR_SYNC_LINE_Y_STYLE, useCursorSync } from './hooks/useCursorSync';
+import { useGutterSync } from './hooks/useGutterSync';
+import { useSeriesHover } from './hooks/useSeriesHover';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useRelationsPersistence } from './hooks/useRelationsPersistence';
+import { GeoRouteCrosshair } from './GeoRouteCrosshair';
 import { ResetZoomButton } from './ResetZoomButton';
 import { EChartsTooltip } from './tooltip/EChartsTooltip';
 import { useEChartsTooltip } from './tooltip/useEChartsTooltip';
@@ -63,6 +78,8 @@ interface Props {
   /** Chart-area size allocated by VizLayout. */
   width: number;
   height: number;
+  /** Width of the panel: the chart area, and a legend on its right. */
+  panelWidth: number;
   /**
    * Filled with the ECharts instance for the panel's siblings — the Grafana DOM
    * legend is rendered by `VizLayout`, outside this component, and its hover
@@ -71,8 +88,21 @@ interface Props {
   instanceRef?: RefObject<EChartsType | null>;
   /** Keeps an interacted Relations view while empty states replace this chart. */
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
-  /** Receives the notices of the plot (`ChartViewport.notices`), which depend on the size of the panel. */
-  onViewportNotices?: (notices: ChartNotice[]) => void;
+  /** Keeps the picked range of the heatmap color scale while empty states replace this chart. */
+  heatmapRangeRef: RefObject<PickedHeatmapRange | undefined>;
+}
+
+/**
+ * The first pixel of the chart that a window of `plotHeight` shows, for a box of `height` that is scrolled to
+ * `scrollTop`, both from the edge where the chart starts. The window moves when the rows in view come to less than
+ * half a panel from its edge, and then has them in its middle. Thus a scroll draws the chart again after each half
+ * panel, and not at each scroll step.
+ */
+function getPlotTop(top: number, scrollTop: number, height: number, plotHeight: number, chartHeight: number): number {
+  const last = chartHeight - plotHeight;
+  const nearEdge = scrollTop < top + height / 2 || scrollTop + height > top + plotHeight - height / 2;
+  const centered = Math.round(Math.min(Math.max(scrollTop - (plotHeight - height) / 2, 0), last));
+  return nearEdge ? centered : Math.min(top, last);
 }
 
 /**
@@ -89,9 +119,10 @@ export const EChart: React.FC<Props> = ({
   onOptionsChange,
   width,
   height,
+  panelWidth,
   instanceRef,
   relationsViewRef,
-  onViewportNotices,
+  heatmapRangeRef,
 }) => {
   const panelDOMRef = useRef<HTMLDivElement>(null);
   const isPreview = chartContext.options.isPreview === true;
@@ -109,6 +140,25 @@ export const EChart: React.FC<Props> = ({
       chartModule.getSettledResizeOption?.(chartContext, { plotWidth, plotHeight }),
     [chartContext, chartModule]
   );
+  const resizeOption = useMemo(() => buildPanelResizeOption(chartContext), [chartContext]);
+  const getResizeOption = useCallback(
+    (plotWidth: number, plotHeight: number) => resizeOption?.({ isGrafanaLegend, plotWidth, plotHeight }),
+    [isGrafanaLegend, resizeOption]
+  );
+  const rebuildOnResize = useMemo(
+    () =>
+      typeof chartModule.rebuildOnResize === 'function'
+        ? chartModule.rebuildOnResize(chartContext)
+        : chartModule.rebuildOnResize === true,
+    [chartContext, chartModule]
+  );
+  const updateAxesOnResize = useMemo(
+    () =>
+      typeof chartModule.updateAxesOnResize === 'function'
+        ? chartModule.updateAxesOnResize(chartContext)
+        : chartModule.updateAxesOnResize === true,
+    [chartContext, chartModule]
+  );
 
   const tooltipMode = chartContext.options.tooltip?.mode ?? TooltipDisplayMode.Single;
 
@@ -122,18 +172,51 @@ export const EChart: React.FC<Props> = ({
     [chartContext, chartModule, isPreview, tooltipMode]
   );
 
+  const pointerTooltip = useMemo(
+    () => (isPreview ? undefined : buildPanelPointerTooltip(chartContext)),
+    [chartContext, isPreview]
+  );
+
   // React tooltip overlay: ECharts' (invisible) tooltip formatter feeds hovered
   // content to this controller's `sink`; the controller tracks cursor/show/hide
   // and the `EChartsTooltip` renders it with `@grafana/ui`'s VizTooltip. The
   // chart mount node doubles as the coordinate origin for cursor positions.
   // `tooltipSink`/`reportTooltipTrigger` are stable across renders.
+  // The y-axis pan is for a cartesian chart (issue #559). The labels of a y axis are for the pan: a click on them
+  // pins no tooltip.
+  const yAxesRef = useRef<YAXisOption[]>([]);
+  const valuePanChart = !isPreview && chartContext.family === 'cartesian' ? chart : null;
+  const onYAxisLabels = useCallback(
+    (x: number, y: number) => valuePanChart !== null && yAxisAt(valuePanChart, yAxesRef.current, x, y) !== null,
+    [valuePanChart]
+  );
   const {
     sink: tooltipSink,
     reportTrigger: reportTooltipTrigger,
     state: tooltipState,
     dismiss: dismissTooltip,
+    hold: holdTooltip,
+    openOneClickLink,
+    getPointerOffset,
     pinAt: pinTooltipAt,
-  } = useEChartsTooltip(isPreview ? null : chart, panelDOMRef, { series: proximitySeries });
+    showSynced,
+    hideSynced,
+  } = useEChartsTooltip(isPreview ? null : chart, panelDOMRef, {
+    series: proximitySeries,
+    noPinAt: onYAxisLabels,
+    pointerTooltip,
+  });
+  // A theme river hovers a whole layer, so the item params cannot say which point
+  // is under the cursor. Give its formatter the pointer's time instead.
+  const getTooltipPointerTime = useMemo(() => {
+    if (chart == null || chartContext.seriesType !== 'themeRiver') {
+      return undefined;
+    }
+    return () => {
+      const offset = getPointerOffset();
+      return offset == null ? null : timeAtSingleAxisPixel(chart, offset.x, offset.y);
+    };
+  }, [chart, chartContext.seriesType, getPointerOffset]);
 
   const onChartInit = useContext(ChartInitContext);
   const devicePixelRatio = useDevicePixelRatio();
@@ -176,23 +259,34 @@ export const EChart: React.FC<Props> = ({
   const { viewRoot, resetZoom } = useFlameGraphZoom(isPreview ? null : chart);
   // A plot that is higher than the panel (`ChartModule.getViewport`) scrolls in a box as large as the panel.
   const viewport = useMemo(
-    () => chartModule.getViewport?.(chartContext, { viewRoot, width, pixelRatio: devicePixelRatio }),
-    [chartContext, chartModule, viewRoot, width, devicePixelRatio]
+    () => chartModule.getViewport?.(chartContext, viewRoot),
+    [chartContext, chartModule, viewRoot]
   );
-  const viewportNotices = viewport?.notices;
-  useEffect(() => {
-    if (viewportNotices?.length) {
-      onViewportNotices?.(viewportNotices);
-      return () => onViewportNotices?.([]);
-    }
-    return undefined;
-  }, [onViewportNotices, viewportNotices]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollbarWidth, setScrollbarWidth] = useState(0);
+  // The padding that aligns the plot with the plots of the other panels of the dashboard.
+  const gutter = useGutterSync(isPreview ? null : chart, scrollRef, { chartContext, width, height, panelWidth });
   // A classic scrollbar takes space in the box, so the plot is narrower by its width and the bars stay visible.
-  const plotWidth = width - scrollbarWidth;
-  const plotHeight = Math.max(height, viewport?.minHeight ?? 0);
-  const scrolls = plotHeight > height;
+  const plotWidth = Math.max(0, width - scrollbarWidth - gutter.left - gutter.right);
+  const startsAtBottom = viewport?.startsAtBottom === true;
+  // With a fractional height, Chromium can scroll a `column-reverse` box 1 px past the root. The first step of the
+  // mouse wheel then moves the chart and not the page.
+  const boxHeight = startsAtBottom ? Math.floor(height) : height;
+  const chartHeight = isPreview ? boxHeight : Math.max(boxHeight, viewport?.minHeight ?? 0);
+  const scrolls = chartHeight > boxHeight;
+  // A chart that is higher than three panels draws only a window of three panels around the rows in view, so the
+  // size of the canvas and the frames that a draw paints do not grow with the depth of a profile. The box scrolls
+  // the window, and a scroll near the edge of the window moves it.
+  const plotHeight = Math.min(chartHeight, 3 * boxHeight);
+  const [plotTop, setPlotTop] = useState(0);
+  const plotRest = chartHeight - plotTop - plotHeight;
+  const moveWindow = useCallback(() => {
+    const scrollTop = scrollRef.current?.scrollTop ?? 0;
+    const fromStart = startsAtBottom ? -scrollTop : scrollTop;
+    setPlotTop((top) => getPlotTop(top, fromStart, boxHeight, plotHeight, chartHeight));
+  }, [startsAtBottom, boxHeight, plotHeight, chartHeight]);
+  // A new size or a new chart height can leave the rows in view outside the window.
+  useLayoutEffect(moveWindow, [moveWindow]);
   useLayoutEffect(() => {
     const box = scrollRef.current;
     setScrollbarWidth(scrolls && box ? Math.max(0, box.offsetWidth - box.clientWidth) : 0);
@@ -202,31 +296,76 @@ export const EChart: React.FC<Props> = ({
   // tooltip's "Add annotation" button. Only when the dashboard lets the user add annotations
   // and the x-axis is a time axis (candlestick and boxplot use a category axis).
   // https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/annotate-visualizations/#add-annotations
-  const { canAddAnnotations } = usePanelContext();
+  const { canAddAnnotations, onSelectRange } = usePanelContext();
   const timeAxis = useMemo(
     () => !isPreview && hasTimeBrush(chartContext, chartModule) && !isMultiValueSeriesType(chartContext.seriesType),
     [chartContext, chartModule, isPreview]
   );
+  // The stream family has a time axis but no time brush.
+  const isTimeChart = useMemo(
+    () => !isPreview && hasTimeAxis(chartContext) && !isMultiValueSeriesType(chartContext.seriesType),
+    [chartContext, isPreview]
+  );
   const canAnnotate = timeAxis && canAddAnnotations?.() === true;
+  const selection = useMemo(() => chartModule.getBrushSelection?.(chartContext), [chartContext, chartModule]);
   useChartOption(chart, chartContext, {
     // With no pan (a busy host), the brush stays for the ctrl/cmd drag of an annotation.
     brushEnabled: pan !== null || canAnnotate,
+    brushType: selection?.brushType,
     isGrafanaLegend,
     plotWidth,
     plotHeight,
-    rebuildOnResize: chartModule.rebuildOnResize || viewport !== undefined,
+    plotTop,
+    rebuildOnResize: rebuildOnResize || viewport !== undefined,
+    // Not for a chart with only a viewport (the flame graph): it does not read the grid width.
+    measureGrid: rebuildOnResize,
+    // A preview keeps its size (see `useChartResize` below).
+    updateAxesOnResize: updateAxesOnResize && !isPreview,
     viewRoot,
     tooltipSink,
+    tooltipPointerTime: getTooltipPointerTime,
     reportTooltipTrigger,
     relationsViewRef,
+    heatmapRangeRef,
     treemapRoot,
     replacedStateRef,
+    yAxesRef,
   });
 
   useChartResize(chart, plotWidth, plotHeight, {
     enabled: !isPreview,
     strategy: resizeStrategy,
     getSettledOption: getSettledResizeOption,
+    getResizeOption,
+  });
+  const syncedTooltip = useMemo(
+    () => (isTimeChart ? buildPanelSyncedTooltip(chartContext) : undefined),
+    [chartContext, isTimeChart]
+  );
+  const cursorSyncLineRef = useRef<HTMLDivElement>(null);
+  const cursorSyncLineYRef = useRef<HTMLDivElement>(null);
+  // Core State timeline and Status history have no horizontal cursor (`cursor.y: false`).
+  // https://github.com/grafana/grafana/blob/main/public/app/core/components/TimelineChart/timeline.ts
+  const hasCursorSyncLineY = chartContext.family === 'cartesian' || chartContext.family === 'heatmap';
+  useCursorSync(isTimeChart ? chart : null, panelDOMRef, cursorSyncLineRef, cursorSyncLineYRef, {
+    chartContext,
+    tooltip: { state: tooltipState, showSynced, hideSynced },
+    syncedTooltip,
+    showTooltip: tooltipMode !== TooltipDisplayMode.None,
+    chartLeft: gutter.left,
+    width: plotWidth,
+    height: plotHeight,
+  });
+  // The rows of the geo route layers, for the crosshair of the dashboard hover time. Other families supply none.
+  const routeTracks = useMemo(
+    () => (isPreview ? [] : (chartModule.getRouteTracks?.(chartContext) ?? [])),
+    [chartModule, chartContext, isPreview]
+  );
+  // Only a cartesian chart publishes the hovered series. Relations and multivariate only react (`useLegendHighlight`).
+  useSeriesHover(!isPreview && chartContext.family === 'cartesian' ? chart : null, panelDOMRef, {
+    chartModule,
+    chartContext,
+    pinned: tooltipState.pinned,
   });
   const [annotationDraft, setAnnotationDraft] = useState<PlacedAnnotationDraft | null>(null);
   // A chart that cannot add an annotation closes the form, for example a new chart with no time axis.
@@ -285,29 +424,33 @@ export const EChart: React.FC<Props> = ({
   useBrushTimeZoom(
     isPreview || (pan === null && !canAnnotate) ? null : chart,
     pan === null ? ignoreTimeRange : onChangeTimeRange,
-    annotationGestureRef
+    annotationGestureRef,
+    selection,
+    pan === null ? undefined : onSelectRange
   );
   // Pan with a drag of the x-axis labels, on the same time axes as the annotations (viz contract 26.2, rule 1).
   const axisRange = useMemo(
     () => ({ from: chartContext.timeRange.from.valueOf(), to: chartContext.timeRange.to.valueOf() }),
     [chartContext.timeRange]
   );
+  // Multi-lane markers push the time labels down by a lane for each annotation frame, so the band that counts as
+  // the labels has to grow with them, or a drag of the labels does not pan (issue #1081).
+  const xAxisLabelBand = X_AXIS_LABEL_BAND + getAnnotationLaneOffset(chartContext);
   useTimeAxisPan(
     timeAxis && pan !== null ? chart : null,
     axisRange,
     onChangeTimeRange,
     chartContext.timeZone,
-    width,
-    pan ?? undefined
+    plotWidth,
+    pan ?? undefined,
+    xAxisLabelBand
   );
-  // A double click zooms the time range out, as core. The stream family has a time axis but no time brush.
+  // Pan of a y axis with a drag of its labels (issue #559). The pan does not change the time range.
+  useValueAxisPan(valuePanChart, yAxesRef, dismissTooltip);
+  // A double click zooms the time range out, as core.
   const zoomOut = useContext(TimeZoomOutContext);
-  const zoomOutAxis = useMemo(
-    () => !isPreview && hasTimeAxis(chartContext) && !isMultiValueSeriesType(chartContext.seriesType),
-    [chartContext, isPreview]
-  );
   useDoubleClickZoomOut(
-    zoomOutAxis && zoomOut !== null ? chart : null,
+    isTimeChart && zoomOut !== null ? chart : null,
     axisRange,
     onChangeTimeRange,
     zoomOut ?? undefined
@@ -321,15 +464,15 @@ export const EChart: React.FC<Props> = ({
   // The pin navigation and the y range select are for a cartesian chart with one value for each point.
   const touchNav = cartesian && !isMultiValueSeriesType(chartContext.seriesType);
   const touchTooltip = useMemo(
-    () => ({ state: tooltipState, pinAt: pinTooltipAt, dismiss: dismissTooltip }),
-    [tooltipState, pinTooltipAt, dismissTooltip]
+    () => ({ state: tooltipState, pinAt: pinTooltipAt, dismiss: dismissTooltip, openOneClickLink }),
+    [tooltipState, pinTooltipAt, dismissTooltip, openOneClickLink]
   );
   const touchTime = useMemo(
     () =>
       timeAxis && pan !== null
-        ? { range: axisRange, onChangeTimeRange, timeZone: chartContext.timeZone, plotWidth: width, zoomOut, host: pan }
+        ? { range: axisRange, onChangeTimeRange, timeZone: chartContext.timeZone, plotWidth, zoomOut, host: pan }
         : null,
-    [timeAxis, pan, axisRange, onChangeTimeRange, chartContext.timeZone, width, zoomOut]
+    [timeAxis, pan, axisRange, onChangeTimeRange, chartContext.timeZone, plotWidth, zoomOut]
   );
   // The points of the touch navigation, made on the first touch after the data changes.
   const getTouchPoints = useMemo(() => {
@@ -343,7 +486,8 @@ export const EChart: React.FC<Props> = ({
     touchTime,
     chartContext.theme,
     getTouchPoints,
-    touchNav
+    touchNav,
+    xAxisLabelBand
   );
   useRelationsPersistence(isPreview ? null : chart, { chartContext, onFieldConfigChange, onOptionsChange });
   // Data links on a click of a value, for a family with no tooltip (gauge).
@@ -365,8 +509,19 @@ export const EChart: React.FC<Props> = ({
       {/* A scroll moves the chart under the tooltip, so the tooltip closes. */}
       <div
         ref={scrollRef}
-        style={{ width, height, overflow: scrolls ? 'hidden auto' : undefined }}
-        onScroll={dismissTooltip}
+        style={{
+          width,
+          height: boxHeight,
+          overflow: scrolls ? 'hidden auto' : undefined,
+          ...(startsAtBottom && { display: 'flex', flexDirection: 'column-reverse' }),
+          boxSizing: 'border-box',
+          paddingLeft: gutter.left,
+          paddingRight: gutter.right,
+        }}
+        onScroll={() => {
+          dismissTooltip();
+          moveWindow();
+        }}
       >
         <div
           ref={panelDOMRef}
@@ -375,7 +530,13 @@ export const EChart: React.FC<Props> = ({
           style={{
             width: plotWidth,
             height: plotHeight,
+            // Without this, a resize near the deepest level can move the rows in view in WebKit.
+            flexShrink: 0,
+            // The window is at its place in the chart, and the margins make the box as high as the chart.
+            marginTop: startsAtBottom ? plotRest : plotTop,
+            marginBottom: startsAtBottom ? plotTop : plotRest,
             touchAction: touch ? (tooltipState.pinned && touchNav ? 'none' : 'pan-y') : undefined,
+            letterSpacing: viewport && 'normal',
           }}
           role={accessibleText === undefined ? undefined : 'img'}
           aria-label={accessibleText}
@@ -383,12 +544,31 @@ export const EChart: React.FC<Props> = ({
       </div>
       {cells && <ChartCells cells={cells} />}
       {viewport?.isZoomed && <ResetZoomButton onClick={resetZoom} />}
+      {/* Not in the scroll box, so the lines start after the padding of the box, where the chart starts. */}
+      {isTimeChart && (
+        <>
+          <div
+            ref={cursorSyncLineRef}
+            style={{ ...CURSOR_SYNC_LINE_STYLE, left: gutter.left }}
+            data-testid="cursor-sync-line"
+          />
+          {hasCursorSyncLineY && (
+            <div
+              ref={cursorSyncLineYRef}
+              style={{ ...CURSOR_SYNC_LINE_Y_STYLE, left: gutter.left }}
+              data-testid="cursor-sync-line-y"
+            />
+          )}
+        </>
+      )}
+      <GeoRouteCrosshair tracks={routeTracks} chart={chart} />
       {!isPreview && (
         <EChartsTooltip
           state={tooltipState}
           dismiss={dismissTooltip}
           annotate={canAnnotate ? annotateFromTooltip : undefined}
           editAnnotation={editAnnotationFromTooltip}
+          hold={holdTooltip}
           mode={tooltipMode}
           maxWidth={chartContext.options.tooltip?.maxWidth}
           maxHeight={chartContext.options.tooltip?.maxHeight}

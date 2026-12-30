@@ -4,7 +4,7 @@ import { getGeoChartParts } from './geoParts';
 import { type ChartModule } from './types';
 
 /**
- * Geo chart family: markers of one fixed style on the vector basemap (epic #29). The geo panel registers the
+ * Geo chart family: markers of one fixed style on the vector basemap (epic #511). The geo panel registers the
  * builder (see `geoParts.ts`). Before that, a null option is the generic "no chart" fallback of
  * `ChartModule.buildOption`.
  */
@@ -12,12 +12,13 @@ export const geoChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
   buildOption: (ctx, base) => getGeoChartParts()?.buildOption(ctx, base) ?? null,
   buildLegendItems: () => [],
-  // A frame with no location field shows the Grafana error view (#864).
+  // A frame with no location field shows the Grafana error view.
   getDataIssue: (ctx) => getGeoChartParts()?.getDataIssue?.(ctx),
   // The core Geomap `tooltip.mode`: `details` (the default) or `none`.
   getTooltipOption: (ctx) => buildGeoTooltipOption(ctx.options.tooltip?.mode),
   getSettledResizeOption: (ctx, dimensions) => getGeoChartParts()?.getSettledResizeOption?.(ctx, dimensions),
   getMarkerLegends: (ctx) => getGeoChartParts()?.getMarkerLegends?.(ctx) ?? [],
+  getRouteTracks: (ctx) => getGeoChartParts()?.getRouteTracks?.(ctx) ?? [],
   // The core `controls.showZoom` (on when unset). The buttons scale the `geo` component, and the reset
   // writes the start view of the panel options again.
   // https://echarts.apache.org/en/api.html#action.geo.geoRoam

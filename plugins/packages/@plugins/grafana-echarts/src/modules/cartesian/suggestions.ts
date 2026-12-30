@@ -31,7 +31,11 @@ export const cartesianSuggestionsSupplier: VisualizationSuggestionsSupplier<Pane
   const cardOptions = previewCardOptions({ maxRows: PREVIEW_MAX_ROWS });
   const card = (
     suggestion: VisualizationSuggestion<PanelOptions, EChartsGraphFieldConfig>
-  ): VisualizationSuggestion<PanelOptions, EChartsGraphFieldConfig> => ({ cardOptions, ...suggestion });
+  ): VisualizationSuggestion<PanelOptions, EChartsGraphFieldConfig> => ({
+    cardOptions,
+    ...suggestion,
+    options: { ...suggestion.options, suggestedOptions: suggestion.options },
+  });
 
   // Multi-value first: the field names are a strong, unambiguous signal, and the
   // frame draws as one series rather than as a line per column.
@@ -64,13 +68,15 @@ export const cartesianSuggestionsSupplier: VisualizationSuggestionsSupplier<Pane
         score: categoryScore,
         options: { [seriesTypePath]: 'bar', stacking: StackingMode.Normal },
       }),
-      card({ name: 'Scatter', score: categoryScore, options: { [seriesTypePath]: 'scatter' } }),
+      // A scatter draws the second number field against the first, so it needs two (see `scoreScatter`).
+      ...(scoreScatter(dataSummary) != null
+        ? [card({ name: 'Scatter', score: categoryScore, options: { [seriesTypePath]: 'scatter' } })]
+        : []),
       histogram(categoryScore),
     ];
   }
 
-  // Numeric columns with no labels at all: the first becomes the x axis, matching
-  // `resolveTimeField`'s numeric fallback.
+  // Number columns with no labels: the first is the number x axis of the scatter (see `isNumberXScatter`).
   const scatterScore = scoreScatter(dataSummary);
   if (scatterScore != null) {
     return [

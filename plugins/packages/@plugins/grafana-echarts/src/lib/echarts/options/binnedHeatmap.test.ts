@@ -1,10 +1,23 @@
-import { FieldType } from '@grafana/data';
-import { type BinnedHeatmapData } from 'lib/echarts/converters/binnedHeatmap';
+import { createTheme, DataFrameType, FieldType, toDataFrame } from '@grafana/data';
+import { AxisPlacement } from '@grafana/schema';
+import { type BinnedHeatmapData, frameToBinnedHeatmap } from 'lib/echarts/converters/binnedHeatmap';
 import {
   getBinnedHeatmapBucketAxis,
   getBinnedHeatmapYAxis,
+  getBinnedHeatmapYAxisLayout,
   getBinnedHeatmapYFormatter,
 } from 'lib/echarts/options/binnedHeatmap';
+
+const leRowsFrame = () =>
+  toDataFrame({
+    meta: { type: DataFrameType.HeatmapRows },
+    fields: [
+      { name: 'time', type: FieldType.time, values: [1, 2] },
+      { name: 'b1', type: FieldType.number, values: [5, 6], labels: { le: '10' } },
+      { name: 'b2', type: FieldType.number, values: [7, 8], labels: { le: '20' } },
+      { name: 'b3', type: FieldType.number, values: [9, 10], labels: { le: '+Inf' } },
+    ],
+  });
 
 const baseData = (overrides: Partial<BinnedHeatmapData>): BinnedHeatmapData => ({
   cells: [],
@@ -15,6 +28,7 @@ const baseData = (overrides: Partial<BinnedHeatmapData>): BinnedHeatmapData => (
   xIsTime: true,
   yBuckets: [],
   yLabelPlacement: 'bound',
+  ordinalRows: true,
   valueField: { name: 'value', type: FieldType.number, values: [], config: {} },
   valueName: 'Value',
   ...overrides,
@@ -74,6 +88,32 @@ describe('getBinnedHeatmapBucketAxis', () => {
     expect(formatter(1.5)).toBe('b');
   });
 
+  it('places labels at bucket lower bounds for "lowerBound" placement, and a tick at the top edge too', () => {
+    const axis = getBinnedHeatmapBucketAxis(
+      baseData({
+        yLabelPlacement: 'lowerBound',
+        yBuckets: [
+          { start: 0, end: 1, label: '10' },
+          { start: 1, end: 2, label: '20' },
+        ],
+      })
+    );
+
+    expect(axis).toMatchObject({ axisLabel: { customValues: [0, 1] }, axisTick: { customValues: [0, 1, 2] } });
+    const formatter = (axis.axisLabel as { formatter: (v: number) => string }).formatter;
+    expect(formatter(0)).toBe('10');
+    expect(formatter(1)).toBe('20');
+  });
+
+  it.each([
+    ['a named row', { start: 0, end: 1, label: 'pod-a', isName: true }],
+    ['a row with no lower bound', { start: 0, end: 1, label: '10', boundLabels: ['-Inf', '10'] }],
+  ])('draws a tick with no label at the bottom edge of %s', (_name, bucket) => {
+    const axis = getBinnedHeatmapBucketAxis(baseData({ yLabelPlacement: 'bound', yBuckets: [bucket] }));
+
+    expect(axis).toMatchObject({ axisLabel: { customValues: [1] }, axisTick: { customValues: [0, 1] } });
+  });
+
   it('hides labels that overlap, but keeps the first and the last label', () => {
     const axis = getBinnedHeatmapBucketAxis(baseData({ yBuckets: [{ start: 0, end: 1, label: '1' }] }));
     expect(axis.axisLabel).toMatchObject({ hideOverlap: true, showMinLabel: true, showMaxLabel: true });
@@ -96,6 +136,32 @@ describe('getBinnedHeatmapYAxis', () => {
     });
     expect(labelFormatter(axis)(1.5)).toBe('512.0 kW');
     expect(axis).toMatchObject({ inverse: true });
+  });
+
+  it('ignores Y min and max on bucket rows, as core does', () => {
+    // On a category axis ECharts reads min and max as row numbers, so a rule for a
+    // numeric Y axis cut the lowest buckets or squeezed the rows into part of the plot.
+    const axis = getBinnedHeatmapYAxis(baseData({ yBuckets: buckets }), { min: 2, max: 10 });
+    expect(axis).not.toHaveProperty('min');
+    expect(axis).not.toHaveProperty('max');
+  });
+
+  it('keeps Y min and max on rows that sit at real numbers', () => {
+    // A linear bucket scale places row r at its real bounds, not at r, so a bound
+    // names a value and core applies it.
+    const axis = getBinnedHeatmapYAxis(baseData({ ordinalRows: false, yBuckets: buckets }), { min: 2, max: 10 });
+    expect(axis).toMatchObject({ min: 2, max: 10 });
+  });
+
+  it('keeps Y min and max on le rows drawn on a linear bucket scale', () => {
+    const data = frameToBinnedHeatmap([leRowsFrame()], undefined, { rowsScale: { type: 'linear' } })!;
+    const axis = getBinnedHeatmapYAxis(data, { min: 15, max: 100 });
+    expect(axis).toMatchObject({ min: 15, max: 100 });
+  });
+
+  it('sets Y min and max on a numeric Y axis', () => {
+    const axis = getBinnedHeatmapYAxis(baseData({ yScale: { type: 'linear' } }), { min: 2, max: 10 });
+    expect(axis).toMatchObject({ type: 'value', min: 2, max: 10 });
   });
 
   it('uses a log axis snapped to whole magnitudes for a log Y scale', () => {
@@ -151,5 +217,96 @@ describe('getBinnedHeatmapYFormatter', () => {
   it('formats numbers and numeric labels with the unit and the decimals', () => {
     const format = getBinnedHeatmapYFormatter({ unit: 's', decimals: 1 });
     expect([format(0.01), format('0.005'), format('+Inf')]).toEqual(['10.0 ms', '5.0 ms', '+Inf']);
+  });
+});
+
+describe('getBinnedHeatmapYAxisLayout', () => {
+  const theme = createTheme();
+  const layout = (yAxis: Parameters<typeof getBinnedHeatmapYAxisLayout>[0]) =>
+    getBinnedHeatmapYAxisLayout(yAxis, theme);
+
+  it('keeps the axis on the left with no option, and with Left', () => {
+    expect(layout(undefined)).toEqual({ side: 'left', axis: {}, space: { left: 20, right: 0 }, size: 50 });
+    expect(layout({ axisPlacement: AxisPlacement.Left })).toEqual(layout(undefined));
+  });
+
+  it('puts the axis on the right, with the padding of core on the left', () => {
+    expect(layout({ axisPlacement: AxisPlacement.Right })).toEqual({
+      side: 'right',
+      axis: { position: 'right' },
+      space: { left: 8, right: 0 },
+      size: 50,
+    });
+  });
+
+  it('draws no labels, ticks or grid lines when hidden, and ignores the width and the label', () => {
+    expect(layout({ axisPlacement: AxisPlacement.Hidden, axisWidth: 80, axisLabel: 'Requests' })).toEqual({
+      side: 'hidden',
+      axis: { axisLabel: { show: false }, axisTick: { show: false }, splitLine: { show: false } },
+      space: { left: 8, right: 0 },
+      size: 0,
+    });
+  });
+
+  it('cuts a longer label, and measures the box of each label', () => {
+    expect(layout({ axisWidth: 80 }).axis.axisLabel).toEqual({
+      margin: 8,
+      width: 72,
+      overflow: 'truncate',
+      lineHeight: 12,
+    });
+  });
+
+  it.each([80, 9, 5, 1])('fits the labels and their margin into a width of %i px', (axisWidth) => {
+    const { axis, space } = layout({ axisWidth });
+    const { width, margin } = axis.axisLabel as { width: number; margin: number };
+    expect(space.left + width + margin).toBe(axisWidth);
+  });
+
+  it('keeps the width on the right side', () => {
+    const { axis, space } = layout({ axisPlacement: AxisPlacement.Right, axisWidth: 80 });
+    expect(axis).toMatchObject({ position: 'right', axisLabel: { margin: 8, width: 72 } });
+    expect(space).toEqual({ left: 8, right: 0 });
+  });
+
+  it.each([0, -10])('fits the labels for a width of %i', (axisWidth) => {
+    expect(layout({ axisWidth })).toEqual(layout(undefined));
+  });
+
+  it('puts the label 8 px out of a fixed width, in 20 px, as core', () => {
+    const { axis, space } = layout({ axisWidth: 80, axisLabel: 'Requests' });
+    expect(axis).toMatchObject({
+      name: 'Requests',
+      nameLocation: 'middle',
+      nameGap: 88,
+      nameMoveOverlap: false,
+      nameRotate: 90,
+    });
+    expect(space).toEqual({ left: 20, right: 0 });
+  });
+
+  it('moves the label out of the labels of an Auto width, in 28 px, as core', () => {
+    const { axis, space } = layout({ axisLabel: 'Requests' });
+    expect(axis).toMatchObject({ name: 'Requests', nameGap: 8, nameMoveOverlap: true, nameRotate: 90 });
+    expect(space).toEqual({ left: 20 + 28, right: 0 });
+  });
+
+  it('turns the label of a right axis the other way', () => {
+    const { axis, space } = layout({ axisPlacement: AxisPlacement.Right, axisLabel: 'Requests' });
+    expect(axis).toMatchObject({ position: 'right', nameRotate: -90 });
+    expect(space).toEqual({ left: 8, right: 28 });
+  });
+
+  it.each([
+    [{ axisWidth: 100 }, 100],
+    [{ axisWidth: 100, axisLabel: 'Requests' }, 100 + 20],
+    [{ axisLabel: 'Requests' }, 50 + 28],
+  ])('gives an overlay axis the space of the width and the label for %j', (yAxis, size) => {
+    expect(layout(yAxis).size).toBe(size);
+    expect(layout({ ...yAxis, axisPlacement: AxisPlacement.Right }).size).toBe(size);
+  });
+
+  it('shows no label for an empty text', () => {
+    expect(layout({ axisLabel: '' })).toEqual(layout(undefined));
   });
 });

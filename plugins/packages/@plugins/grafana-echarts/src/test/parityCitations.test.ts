@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { parseTests } from 'test/testSource';
+import { parseRunningTests } from 'test/testSource';
 
 /**
  * Every `[canvas: …]` / `[integration: …]` citation in a module's `parity.md` must name
@@ -166,7 +166,7 @@ describe.each(PARITY_DOCS)('$doc citations', (policy) => {
         continue; // reported by the case above
       }
       const file = path.join(path.dirname(doc), target);
-      const names = new Set(parseTests(file).flatMap((test) => [test.name, test.fullName]));
+      const names = new Set(parseRunningTests(file).flatMap((test) => [test.name, test.fullName]));
       if (!names.has(name)) {
         missing.push(`${kind}: ${name} -> ${path.basename(file)}`);
       }

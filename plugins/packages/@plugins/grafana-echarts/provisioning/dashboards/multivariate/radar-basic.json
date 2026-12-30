@@ -158,6 +158,45 @@
       ],
       "title": "Max override on one axis (Speed)",
       "type": "grafana-echartsmultivariate-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Narrow four-column radar with long indicator names. The web keeps its lower radius limit and the names are cut to the room left at that radius.",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 4, "x": 16, "y": 0 },
+      "id": 3,
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single" },
+        "seriesType": "radar"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "team,Error rate percent,Saturation percent,node_filesystem_avail_bytes,node_filesystem_read_bytes_total\nTeam A,72,61,84,58\nTeam B,55,78,66,91\nTeam C,81,52,73,69"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": {
+            "fields": {},
+            "conversions": [
+              { "targetField": "Error rate percent", "destinationType": "number" },
+              { "targetField": "Saturation percent", "destinationType": "number" },
+              { "targetField": "node_filesystem_avail_bytes", "destinationType": "number" },
+              { "targetField": "node_filesystem_read_bytes_total", "destinationType": "number" }
+            ]
+          }
+        }
+      ],
+      "title": "Narrow radar with long names",
+      "type": "grafana-echartsmultivariate-panel"
     }
   ]
 }

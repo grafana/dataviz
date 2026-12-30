@@ -91,6 +91,43 @@ describe('useLegend', () => {
     expect(props.isSortable).toBe(true);
   });
 
+  it('moves a right legend to the bottom when VizLayout does, on a narrow page', () => {
+    document.body.style.width = '784px';
+    const { result } = renderHook(() =>
+      useLegend(options({ resolvedLegend: { ...resolvedLegend, placement: 'right' } as VizLegendOptions }))
+    );
+
+    expect(legendProps(result.current.renderLegend()).placement).toBe('bottom');
+    document.body.style.width = '';
+  });
+
+  it('keeps a right legend on the right on a wide page', () => {
+    document.body.style.width = '1400px';
+    const { result } = renderHook(() =>
+      useLegend(options({ resolvedLegend: { ...resolvedLegend, placement: 'right' } as VizLegendOptions }))
+    );
+
+    expect(legendProps(result.current.renderLegend()).placement).toBe('right');
+    document.body.style.width = '';
+  });
+
+  it('updates a right legend placement when the page width changes', () => {
+    document.body.style.width = '784px';
+    const opts = options({ resolvedLegend: { ...resolvedLegend, placement: 'right' } as VizLegendOptions });
+    const { result, rerender } = renderHook(() => useLegend(opts));
+
+    expect(legendProps(result.current.renderLegend()).placement).toBe('bottom');
+
+    document.body.style.width = '1400px';
+    rerender();
+    expect(legendProps(result.current.renderLegend()).placement).toBe('right');
+
+    document.body.style.width = '784px';
+    rerender();
+    expect(legendProps(result.current.renderLegend()).placement).toBe('bottom');
+    document.body.style.width = '';
+  });
+
   it('isolates other series on click for per-field families', () => {
     const { result } = renderHook(() => useLegend(options()));
 

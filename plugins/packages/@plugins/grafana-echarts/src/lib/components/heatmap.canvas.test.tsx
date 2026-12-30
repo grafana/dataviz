@@ -1,7 +1,10 @@
 import { DataTopic, FieldType, toDataFrame } from '@grafana/data';
+import { AxisPlacement, HeatmapCellLayout } from '@grafana/schema';
 import { normalizeCanvasEvents } from 'test/canvas';
 import {
   denseCellsFrame,
+  geRowsFrame,
+  leExemplarFrame,
   leRowsFrame,
   namedRowsFrame,
   oneFieldFrames,
@@ -86,6 +89,18 @@ describe('heatmap core parity canvas', () => {
     });
   });
 
+  // The bounds are dropped only where the rows sit at row numbers. On the Auto scale every row is drawn with Y min 15
+  // and Y max 100, as core does; on the Linear scale the rows sit at their bounds and the bounds apply.
+  it('le rows on the Auto scale ignore Y min and Y max', async () => {
+    const { cells, context } = await renderCells([leRowsFrame], { yAxis: { min: '15', max: '100' } });
+    expect(cells).toMatchCanvasSnapshot(context, { width, height });
+  });
+
+  it('cells in the space of a hidden Y axis', async () => {
+    const { cells, context } = await renderCells([leRowsFrame], { yAxis: { axisPlacement: AxisPlacement.Hidden } });
+    expect(cells).toMatchCanvasSnapshot(context, { width, height });
+  });
+
   it('cell gap with hidden empty cells', async () => {
     const { cells, context } = await renderCells([leRowsFrame], { cellGap: 3, filterValues: { le: 1e-9 } });
     expect(cells).toMatchCanvasSnapshot(context, { width, height });
@@ -105,6 +120,18 @@ describe('heatmap core parity canvas', () => {
       color: { steps: 3, reverse: true },
     });
     expect(cells).toMatchCanvasSnapshot(context, { width, height });
+  });
+
+  it.each(['right', 'bottom'] as const)('color scale of a core scheme with few steps: %s', async (placement) => {
+    const { seriesEvents, defaultEvents, axisEvents } = await renderHeatmap([leRowsFrame], {
+      heatmapColorScheme: 'Oranges',
+      color: { steps: 3, reverse: true },
+      heatmapColorScale: { placement },
+    });
+    expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([...seriesEvents, ...axisEvents], {
+      width,
+      height,
+    });
   });
 
   // The axis layer: the Y labels, ticks and split lines. The cell baselines above do not cover it.
@@ -176,6 +203,39 @@ describe('heatmap core parity canvas', () => {
     expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width, height });
   });
 
+  // The first two points are 5 min (about 10 px) from each other: one bar joins them, with a line at each edge
+  // and no band. The third point keeps its triangle.
+  it('annotations: clustering joins the two points that are near each other', async () => {
+    const { defaultEvents } = await renderHeatmap(
+      [leRowsFrame],
+      { zLevel: undefined, annotations: { clustering: 24, lines: { width: 2 }, regions: { opacity: 0.1 } } },
+      [
+        toDataFrame({
+          meta: { dataTopic: DataTopic.Annotations },
+          fields: [
+            { name: 'time', type: FieldType.time, values: [1783139000000, 1783139300000, 1783145500000] },
+            { name: 'color', type: FieldType.string, values: ['red', 'blue', 'green'] },
+          ],
+        }),
+      ]
+    );
+    expect(normalizeCanvasEvents(defaultEvents)).toMatchCanvasSnapshot([], { width, height });
+  });
+
+  // A square of 6 px at the center of the bucket of each `le` label, over the cells, in the color of
+  // `exemplars.color`. The label 5 has no bucket, so it has no marker.
+  it('exemplars: markers at the bucket centers, in the exemplar color', async () => {
+    const { seriesEvents, defaultEvents, axisEvents } = await renderHeatmap(
+      [leRowsFrame],
+      { exemplars: { color: 'blue' } },
+      [leExemplarFrame]
+    );
+    expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot([...defaultEvents, ...axisEvents], {
+      width,
+      height,
+    });
+  });
+
   // The bucket (Y) axis: the labels and ticks. The cells and grid are viewer-only context.
   describe('bucket axis', () => {
     const renderAxis = async (frames: Parameters<typeof renderHeatmap>[0], options: Partial<PanelOptions>) => {
@@ -195,6 +255,35 @@ describe('heatmap core parity canvas', () => {
 
     it('labels at the bucket centers (named rows)', async () => {
       const { axis, context } = await renderAxis([namedRowsFrame], {});
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('labels at the lower bounds, with no label at the top edge (le rows, Bottom)', async () => {
+      const { axis, context } = await renderAxis([leRowsFrame], { rowsFrame: { layout: HeatmapCellLayout.ge } });
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('labels at the upper bounds, with no label at the bottom edge (ge rows, Top)', async () => {
+      const { axis, context } = await renderAxis([geRowsFrame], { rowsFrame: { layout: HeatmapCellLayout.le } });
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('tick labels on the right, with an axis label', async () => {
+      const { axis, context } = await renderAxis([leRowsFrame], {
+        yAxis: { axisPlacement: AxisPlacement.Right, axisLabel: 'Requests' },
+      });
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('an axis label at the outer edge of a fixed width', async () => {
+      const { axis, context } = await renderAxis([leRowsFrame], { yAxis: { axisWidth: 60, axisLabel: 'Requests' } });
+      expect(axis).toMatchCanvasSnapshot(context, { width, height });
+    });
+
+    it('tick labels cut at a fixed width', async () => {
+      const { axis, context } = await renderAxis([leRowsFrame], {
+        yAxis: { unit: 'kwatt', decimals: 1, axisWidth: 40 },
+      });
       expect(axis).toMatchCanvasSnapshot(context, { width, height });
     });
   });

@@ -73,7 +73,7 @@ export interface TouchTime {
 export function useTouchGestures(
   chart: EChartsType | null,
   containerRef: RefObject<HTMLElement | null>,
-  tooltip: Pick<EChartsTooltipController, 'state' | 'pinAt' | 'dismiss'>,
+  tooltip: Pick<EChartsTooltipController, 'state' | 'pinAt' | 'dismiss' | 'openOneClickLink'>,
   time: TouchTime | null,
   theme: GrafanaTheme2,
   /** The points that the series draw (`ChartModule.getNavPoints`). A function, so a chart with no touch pays nothing. */
@@ -82,12 +82,14 @@ export function useTouchGestures(
    * True for a chart with the pin navigation and the y range select: a cartesian chart with one value for each
    * point. With `false`, a drag on a pinned chart is the drag of a chart with no pin.
    */
-  nav: boolean
+  nav: boolean,
+  /** The px under the grid that hold the x-axis labels: `X_AXIS_LABEL_BAND` plus the lane offset. */
+  labelBand: number = X_AXIS_LABEL_BAND
 ): void {
-  const latest = useRef({ tooltip, time, theme, getPoints, nav });
+  const latest = useRef({ tooltip, time, theme, getPoints, nav, labelBand });
   useEffect(() => {
-    latest.current = { tooltip, time, theme, getPoints, nav };
-  }, [tooltip, time, theme, getPoints, nav]);
+    latest.current = { tooltip, time, theme, getPoints, nav, labelBand };
+  }, [tooltip, time, theme, getPoints, nav, labelBand]);
   // True when the x axis shows a range that a host with no bounds has to answer. `time` is null until the host has
   // its answer. If the host drew no new range, the x axis goes back (see `useTimeAxisPan`).
   const awaitsHost = useRef(false);
@@ -143,7 +145,7 @@ export function useTouchGestures(
     // A ZRender mouse move at a canvas pixel. It runs the hover handlers of ECharts and the tooltip. A tap pins with
     // `pinAt`, not a ZRender click: the click needs a `mousedown`, which starts the brush and the axis pan.
     // https://ecomfe.github.io/zrender-doc/public/api.html#zrenderhandler
-    const dispatch = (name: 'mousemove', [x, y]: Px) => {
+    const dispatch = (name: 'mousemove' | 'mouseout', [x, y]: Px) => {
       const noop = () => {};
       zr.handler.dispatch(name, {
         zrX: x,
@@ -172,7 +174,7 @@ export function useTouchGestures(
     // A pan and a pinch show the range on a picture of the chart, so the chart does not draw again on each move.
     let preview: RangePreview | null | undefined;
     const showPreview = (t: TouchTime, range: AbsoluteTimeRange) => {
-      preview ??= startRangePreview(chart, t.range, t.timeZone, t.plotWidth);
+      preview ??= startRangePreview(chart, t.range, t.timeZone, t.plotWidth, latest.current.labelBand);
       preview?.show(range);
     };
     const endPreview = () => {
@@ -229,8 +231,8 @@ export function useTouchGestures(
       const t = latest.current.time;
       let rect: Rect | null = null;
       let region: 'xband' | 'plot' = 'plot';
-      if (t && isOnXAxisLabels(chart, x, y)) {
-        rect = { x: grid.x, y: grid.y + grid.height, width: grid.width, height: X_AXIS_LABEL_BAND };
+      if (t && isOnXAxisLabels(chart, x, y, latest.current.labelBand)) {
+        rect = { x: grid.x, y: grid.y + grid.height, width: grid.width, height: latest.current.labelBand };
         region = 'xband';
       } else if (isInPlotArea(chart, x, y)) {
         rect = grid;
@@ -443,7 +445,7 @@ export function useTouchGestures(
         set.push({ min, max });
       }
       if (set.length > 0) {
-        // A local view of the y axes: the next option rebuild (a refresh) draws its own y range again. A second
+        // A local view of the y axes: a refresh or a resize draws its own y range again. A second
         // select on this view keeps the limits from before the first select.
         yZoom = { before: yZoom && sameLimits(now, yZoom.set) ? yZoom.before : now, set };
         chart.setOption({ yAxis: set });
@@ -457,7 +459,7 @@ export function useTouchGestures(
       latest.current.tooltip.dismiss();
       const zoom = yZoom;
       yZoom = undefined;
-      // After an option rebuild (a refresh), the y axes have their own limits again. The limits from before the
+      // After a refresh or a resize, the y axes have their own limits again. The limits from before the
       // select are for the old data, so the double tap does not restore them.
       if (zoom && sameLimits(yLimits(), zoom.set)) {
         chart.setOption({ yAxis: zoom.before });
@@ -540,6 +542,10 @@ export function useTouchGestures(
           latest.current.tooltip.dismiss();
         }
         dispatch('mousemove', g.start);
+        if (latest.current.tooltip.openOneClickLink()) {
+          dispatch('mouseout', g.start);
+          return;
+        }
         pinAt(null, g.start);
       } else if (g.kind === 'scrub') {
         // Both crosshair lines again, at the finger, as after a tap.

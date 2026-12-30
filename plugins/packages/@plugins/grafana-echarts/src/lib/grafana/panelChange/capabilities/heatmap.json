@@ -18,32 +18,19 @@
       "status": "supported"
     },
     "yAxis.axisPlacement": {
-      "status": "cosmetic",
-      "values": {
-        "left": "supported"
-      },
-      "note": "The Y axis is on the left."
+      "status": "supported"
     },
     "yAxis.axisWidth": {
-      "status": "cosmetic",
-      "note": "The chart sets the width of the Y axis."
+      "status": "supported"
     },
     "yAxis.axisLabel": {
-      "status": "cosmetic",
-      "values": {
-        "": "supported"
-      },
-      "note": "The Y axis has no label."
+      "status": "supported"
     },
     "rowsFrame": {
       "status": "supported"
     },
     "rowsFrame.layout": {
-      "status": "cosmetic",
-      "values": {
-        "auto": "supported"
-      },
-      "note": "The chart sets the tick alignment."
+      "status": "supported"
     },
     "rowsFrame.value": {
       "status": "supported"
@@ -73,39 +60,31 @@
     },
     "legend": {
       "status": "supported",
-      "note": "The legend of core Heatmap is the color scale. `show` and `placement` go to `heatmapColorScale.placement`."
+      "note": "The legend of core Heatmap is the color scale. `show` and `placement` go to `heatmapColorScale.placement`, and `width` goes to `heatmapColorScale.width`."
     },
     "tooltip": {
       "status": "supported"
     },
     "tooltip.yHistogram": {
-      "status": "cosmetic",
-      "values": {
-        "false": "supported"
-      },
-      "note": "The tooltip has no histogram."
+      "status": "supported"
     },
     "tooltip.showColorScale": {
-      "status": "cosmetic",
-      "values": {
-        "false": "supported"
-      },
-      "note": "The tooltip has no color scale."
+      "status": "supported"
     },
     "annotations": {
       "status": "supported"
     },
     "annotations.clustering": {
-      "status": "cosmetic",
-      "values": {
-        "0": "supported",
-        "-1": "supported"
-      },
-      "note": "The chart draws each annotation marker."
+      "status": "supported"
+    },
+    "exemplars": {
+      "status": "supported"
     },
     "exemplars.color": {
-      "status": "cosmetic",
-      "note": "The chart does not read the exemplar color."
+      "status": "supported"
+    },
+    "selectionMode": {
+      "status": "supported"
     }
   },
   "fieldConfig": {}

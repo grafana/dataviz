@@ -5,13 +5,24 @@ import { heatmapLayoutDefault } from 'lib/echarts/options/constants';
 import { DEFAULT_CHART_LEGEND } from 'lib/echarts/options/legend';
 import { getFieldValueFormatters } from 'lib/echarts/style';
 import { indexedFormatterResolver } from 'lib/echarts/tooltip/model';
-import { buildBinnedHeatmapLegendItems, buildBinnedHeatmapOption, getOverlayFrames } from './binnedHeatmap';
-import { buildMatrixHeatmapOption } from './matrixHeatmap';
+import { type SyncedTooltip } from 'lib/echarts/tooltip/types';
+import { rebuildAnnotationsOnResize } from './annotations';
+import {
+  buildBinnedHeatmapLegendItems,
+  buildBinnedHeatmapOption,
+  getBinnedHeatmapResizeOption,
+  getBinnedHeatmapSelection,
+  getBinnedHeatmapSyncedTooltip,
+  getOutsideHeatmapRange,
+  getOverlayFrames,
+} from './binnedHeatmap';
+import { buildMatrixHeatmapOption, getMatrixHeatmapResizeOption } from './matrixHeatmap';
 import {
   type ChartContext,
   type ChartModule,
   type EChartBinnedHeatmapOption,
   type EChartMatrixHeatmapOption,
+  type ResizeOption,
 } from './types';
 
 /**
@@ -25,10 +36,18 @@ import {
  */
 export const heatmapChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
+  rebuildOnResize: rebuildAnnotationsOnResize,
+  updateAxesOnResize: (ctx) => (ctx.options.heatmapLayout ?? heatmapLayoutDefault) !== 'matrix',
 
   getDataIssue(ctx) {
     return getHeatmapIssue(ctx.frames, ctx.options.heatmapLayout ?? heatmapLayoutDefault);
   },
+
+  getOutsideDataRange(ctx: ChartContext<HeatmapSeriesType>) {
+    const layout = ctx.options.heatmapLayout ?? heatmapLayoutDefault;
+    return layout === 'matrix' ? undefined : getOutsideHeatmapRange(ctx);
+  },
+
   buildLegendItems(ctx, calcs) {
     return buildBinnedHeatmapLegendItems(ctx, calcs);
   },
@@ -49,6 +68,29 @@ export const heatmapChartModule: ChartModule = {
   // as core Heatmap), which needs the item trigger. With an overlay, the axis trigger stays: it lists each
   // overlay series at the hovered time.
   singleTooltipOnly: (ctx) => getOverlayFrames(ctx).length === 0,
+
+  getBrushSelection: getBinnedHeatmapSelection,
+
+  getSyncedTooltip(ctx: ChartContext<HeatmapSeriesType>) {
+    if ((ctx.options.heatmapLayout ?? heatmapLayoutDefault) === 'matrix') {
+      return undefined;
+    }
+    // Made at the first synced hover, not at each render.
+    let tooltip: SyncedTooltip | undefined;
+    return (time, timeToX) => (tooltip ??= getBinnedHeatmapSyncedTooltip(ctx))(time, timeToX);
+  },
+
+  getResizeOption(ctx: ChartContext<HeatmapSeriesType>) {
+    if (ctx.options.heatmapColorScale?.placement === 'none') {
+      return undefined;
+    }
+    const getOption =
+      (ctx.options.heatmapLayout ?? heatmapLayoutDefault) === 'matrix'
+        ? getMatrixHeatmapResizeOption
+        : getBinnedHeatmapResizeOption;
+    let resize: ResizeOption | undefined;
+    return (plot) => (resize ??= getOption(ctx))(plot);
+  },
 
   buildOption(
     ctx: ChartContext<HeatmapSeriesType>,

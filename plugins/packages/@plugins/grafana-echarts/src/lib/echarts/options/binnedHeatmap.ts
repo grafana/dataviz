@@ -1,9 +1,10 @@
-import { type DisplayProcessor, formattedValueToString, getValueFormat, type GrafanaTheme2 } from '@grafana/data';
+import { formattedValueToString, getValueFormat, type GrafanaTheme2 } from '@grafana/data';
+import { AxisPlacement } from '@grafana/schema';
 import { type CustomSeriesOption, type CustomSeriesRenderItem } from 'echarts';
-import { type VisualMapComponentOption } from 'echarts/types/dist/shared';
 import type { TimeAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
 import type { CartesianAxisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { type ZRRectLike } from 'echarts/types/src/util/types';
+import { AXIS_NAME_SPACE, AXIS_OFFSET_STEP } from 'lib/echarts/axes/yAxes';
 import {
   type BinnedHeatmapCell,
   type BinnedHeatmapData,
@@ -11,13 +12,18 @@ import {
   logCeilExponent,
   logFloorExponent,
 } from 'lib/echarts/converters/binnedHeatmap';
+import { DEFAULT_GRID_PADDING, LEFT_GRID_PADDING } from 'lib/echarts/grid/grid';
+import { AXIS_FONT_SIZE } from 'lib/echarts/options/base';
 import { HEATMAP_VALUE_DIM } from 'lib/echarts/options/constants';
-import { getHeatmapVisualMap } from 'lib/echarts/options/heatmapVisualMap';
+import {
+  getHeatmapColorScaleLegend,
+  type HeatmapColorScaleLegend,
+  type HeatmapVisualMapParams,
+} from 'lib/echarts/options/heatmapVisualMap';
 import { isRect } from 'lib/echarts/options/narrowing';
-import { type HeatmapColorScalePlacement, type HeatmapColorScheme } from 'lib/echarts/options/types';
 import { buildBinnedHeatmapTooltipModel } from 'lib/echarts/tooltip/binnedHeatmap';
 import { seriesTooltip } from 'lib/echarts/tooltip/option';
-import { type BinnedHeatmapTooltipContext } from 'lib/echarts/tooltip/types';
+import { type BinnedHeatmapTooltipContext, type TooltipSource } from 'lib/echarts/tooltip/types';
 import { type CoreHeatmapOptions } from 'types';
 
 /**
@@ -27,8 +33,8 @@ import { type CoreHeatmapOptions } from 'types';
  * ECharts auto-picks "nice" numeric ticks on a value axis (e.g. 0, 5, 10, ...),
  * which land between bucket bounds. Instead we pin:
  * - split lines to every bucket boundary (so each row is fenced off), and
- * - labels to each bucket's upper edge (`le`/numeric bounds) or midpoint
- *   (ordinal rows labelled by name), formatted from the bucket's own label.
+ * - labels to each bucket's upper edge (`le`/numeric bounds), lower edge (`ge`
+ *   rows) or midpoint (ordinal rows labelled by name), formatted from the bucket's own label.
  *   A label that overlaps another label is not drawn.
  *
  * Uses ECharts `customValues` (value-axis support added in 5.5), so it requires
@@ -44,14 +50,22 @@ export function getBinnedHeatmapBucketAxis(
   }
 
   const labelByValue = new Map<number, string>();
+  const [first] = rawBuckets;
   if (data.yLabelPlacement === 'center') {
     for (const bucket of rawBuckets) {
       labelByValue.set((bucket.start + bucket.end) / 2, bucket.label);
     }
+  } else if (data.yLabelPlacement === 'lowerBound') {
+    for (const bucket of rawBuckets) {
+      labelByValue.set(bucket.start, bucket.label);
+    }
   } else {
     // Label the bottom edge of the first bucket too, so the axis isn't missing
     // its lower bound (e.g. the leading "0" of a Prometheus histogram).
-    labelByValue.set(rawBuckets[0].start, formatBucketBound(rawBuckets[0].start));
+    const lowest = Number(first.boundLabels?.[0] ?? first.start);
+    if (!first.isName && !Number.isNaN(lowest)) {
+      labelByValue.set(first.start, formatBucketBound(lowest));
+    }
     for (const bucket of rawBuckets) {
       labelByValue.set(bucket.end, bucket.label);
     }
@@ -60,13 +74,16 @@ export function getBinnedHeatmapBucketAxis(
   const labelValues = Array.from(labelByValue.keys()).sort((a, b) => a - b);
   const labels = labelValues.map((value) => formatLabel(labelByValue.get(value) ?? ''));
   const widest = labels.reduce((a, b) => (b.length > a.length ? b : a), '');
+  const tickValues =
+    data.yLabelPlacement === 'center' ? labelValues : [first.start, ...rawBuckets.map((bucket) => bucket.end)];
 
   return {
     axisLabel: {
       customValues: labelValues,
       // An axis can have more bucket bounds than the labels that fit. ECharts
       // does not draw a label that overlaps another label. The first and the
-      // last label always show, so the axis keeps its bounds. The ticks stay.
+      // last label show if both fit (`registerAxisEndLabels`), so the axis
+      // keeps its bounds. The grid lines stay.
       // https://echarts.apache.org/en/option.html#yAxis.axisLabel.hideOverlap
       // https://echarts.apache.org/en/option.html#yAxis.axisLabel.showMinLabel
       hideOverlap: true,
@@ -80,7 +97,7 @@ export function getBinnedHeatmapBucketAxis(
         return label == null ? widest : formatLabel(label);
       },
     },
-    axisTick: { customValues: labelValues },
+    axisTick: { customValues: tickValues },
     // Do not set `breaks` from the buckets. An axis break collapses its range, and the
     // buckets fill the full axis, so the cells shrink to one line.
     // https://echarts.apache.org/en/option.html#yAxis.breaks
@@ -123,7 +140,11 @@ function parseBound(value: number | string | undefined): number | undefined {
  * options (unit, decimals, min, max, reverse).
  *
  * - `buckets`: one label per bucket bound (see {@link getBinnedHeatmapBucketAxis}).
- *   Numeric labels take the unit.
+ *   Numeric labels take the unit. On ordinal rows (`data.ordinalRows`) `yAxis.min` and
+ *   `yAxis.max` are ignored, as core's Heatmap ignores them there: the converter puts
+ *   row r at r to r + 1, so a bound names a row rather than a value, and a bound cut the
+ *   lowest buckets or squeezed the rows into part of the plot. Rows that sit at real
+ *   numbers, on a linear or log bucket scale, keep the bounds.
  * - `linear`: a plain value axis with auto ticks, as for the many uniform
  *   buckets of a calculated heatmap.
  * - `log`: a log axis with ticks at an equal distance. `plotHeight` sets how
@@ -193,7 +214,72 @@ export function getBinnedHeatmapYAxis(
           return label !== '' && Number.isFinite(num) ? formatNumber(num) : label;
         }
       : undefined;
-  return { ...getBinnedHeatmapBucketAxis(data, formatLabel), inverse, ...explicit };
+  return { ...getBinnedHeatmapBucketAxis(data, formatLabel), inverse, ...(data.ordinalRows ? {} : explicit) };
+}
+
+const AXIS_LABEL_MARGIN = 8;
+const AXIS_NAME_GAP = 8;
+
+export interface BinnedHeatmapYAxisLayout {
+  side: 'left' | 'right' | 'hidden';
+  axis: CartesianAxisOption;
+  space: { left: number; right: number };
+  /** Space (px) of the axis and its label. An overlay axis on the same side starts after it. */
+  size: number;
+}
+
+export function getBinnedHeatmapYAxisLayout(
+  yAxis: CoreHeatmapOptions['yAxis'],
+  theme: GrafanaTheme2
+): BinnedHeatmapYAxisLayout {
+  if (yAxis?.axisPlacement === AxisPlacement.Hidden) {
+    return {
+      side: 'hidden',
+      axis: { axisLabel: { show: false }, axisTick: { show: false }, splitLine: { show: false } },
+      space: { left: DEFAULT_GRID_PADDING, right: 0 },
+      size: 0,
+    };
+  }
+  const side = yAxis?.axisPlacement === AxisPlacement.Right ? 'right' : 'left';
+  const width = yAxis?.axisWidth != null && yAxis.axisWidth > 0 ? yAxis.axisWidth : undefined;
+  const name = yAxis?.axisLabel || undefined;
+  const nameSpace = name ? AXIS_NAME_SPACE + (width != null ? 0 : AXIS_NAME_GAP) : 0;
+  const space = (width != null || side === 'right' ? 0 : LEFT_GRID_PADDING) + nameSpace;
+  const axis: CartesianAxisOption = {
+    ...(side === 'right' ? { position: 'right' } : {}),
+    ...(width != null
+      ? {
+          axisLabel: {
+            margin: Math.min(AXIS_LABEL_MARGIN, width - 1),
+            width: Math.max(1, width - AXIS_LABEL_MARGIN),
+            overflow: 'truncate',
+            lineHeight: AXIS_FONT_SIZE,
+          },
+        }
+      : {}),
+    ...(name
+      ? {
+          name,
+          nameLocation: 'middle',
+          nameGap: width != null ? width + AXIS_NAME_GAP : AXIS_LABEL_MARGIN,
+          nameMoveOverlap: width == null,
+          nameRotate: side === 'left' ? 90 : -90,
+          nameTextStyle: {
+            color: theme.colors.text.primary,
+            fontFamily: theme.typography.fontFamily,
+            fontSize: AXIS_FONT_SIZE,
+            textMargin: AXIS_NAME_GAP,
+          },
+        }
+      : {}),
+  };
+  return {
+    side,
+    axis,
+    space: side === 'left' ? { left: space, right: 0 } : { left: DEFAULT_GRID_PADDING, right: space },
+    // The size of an Auto width is not known here, so the axis takes one slot.
+    size: (width ?? AXIS_OFFSET_STEP) + nameSpace,
+  };
 }
 
 /**
@@ -302,6 +388,7 @@ export function getBinnedHeatmapCellEmphasisShadow(theme: GrafanaTheme2): Binned
  * See https://echarts.apache.org/en/option.html#series-custom.renderItem
  */
 export function makeBinnedHeatmapRenderItem(
+  cells: BinnedHeatmapCell[],
   emphasisShadow: BinnedHeatmapCellShadow,
   cellGap = 0
 ): CustomSeriesRenderItem {
@@ -320,6 +407,7 @@ export function makeBinnedHeatmapRenderItem(
       return;
     }
 
+    const { field, rowIndex } = cells[params.dataIndex];
     return {
       type: 'rect',
       shape,
@@ -327,6 +415,7 @@ export function makeBinnedHeatmapRenderItem(
       // (`api.style()` is deprecated for custom series; set the style directly.)
       style: { fill: api.visual('color') },
       emphasis: { style: emphasisShadow },
+      info: { field, rowIndex } satisfies TooltipSource,
     };
   };
 }
@@ -350,7 +439,7 @@ export function getBinnedHeatmapSeries(
     coordinateSystem: 'cartesian2d',
     yAxisIndex,
     zlevel,
-    renderItem: makeBinnedHeatmapRenderItem(getBinnedHeatmapCellEmphasisShadow(tooltipCtx.theme), cellGap),
+    renderItem: makeBinnedHeatmapRenderItem(data.cells, getBinnedHeatmapCellEmphasisShadow(tooltipCtx.theme), cellGap),
     // Map tuple dims to axes: x spans dims [0, 2] (xStart..xEnd), y spans [1, 3]
     // (yStart..yEnd), and the tooltip reads the value dim.
     // See https://echarts.apache.org/en/option.html#series-custom.encode
@@ -368,36 +457,20 @@ export function getBinnedHeatmapSeries(
  * Continuous visualMap that colors only the binned heatmap series (by
  * `seriesIndex`), mapping the cell value dim ({@link HEATMAP_VALUE_DIM}) to a
  * color. Shares its placement/sizing with the matrix layout via
- * {@link getHeatmapVisualMap}; `hoverLink` highlights the cells in a hovered
+ * {@link getHeatmapColorScaleLegend}; `hoverLink` highlights the cells in a hovered
  * value range (the highlight shadow lives on the series emphasis state, see
  * {@link makeBinnedHeatmapRenderItem}).
  */
-export function getBinnedHeatmapVisualMap({
+export function getBinnedHeatmapColorScaleLegend({
   data,
-  theme,
-  seriesIndex,
-  placement = 'right',
-  scheme,
-  color,
-  formatDisplayValue,
-}: {
+  ...params
+}: Omit<HeatmapVisualMapParams, 'valueMin' | 'valueMax' | 'dimension'> & {
   data: BinnedHeatmapData;
-  theme: GrafanaTheme2;
-  seriesIndex: number;
-  scheme?: HeatmapColorScheme;
-  color?: CoreHeatmapOptions['color'];
-  placement: HeatmapColorScalePlacement;
-  formatDisplayValue: DisplayProcessor;
-}): VisualMapComponentOption {
-  return getHeatmapVisualMap({
+}): HeatmapColorScaleLegend {
+  return getHeatmapColorScaleLegend({
+    ...params,
     valueMin: data.valueMin,
     valueMax: data.valueMax,
     dimension: HEATMAP_VALUE_DIM,
-    theme,
-    seriesIndex,
-    scheme,
-    placement,
-    color,
-    formatDisplayValue,
   });
 }

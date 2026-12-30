@@ -110,14 +110,16 @@ for (const { id, title, order, times, onTimestampOfB } of cases) {
         const text = (await tooltip.count()) > 0 ? await tooltip.first().innerText() : '';
         // The last two lines of the tooltip are the series label and the value.
         const [name, value] = text.split('\n').slice(-2);
-        if (name in FIELD_VALUES && seen.at(-1) !== name) {
+        if (name in FIELD_VALUES) {
           // The tooltip shows the field value, not the drawn value.
           expect(FIELD_VALUES[name]).toContain(Number(value));
           if (times) {
             // The tooltip shows the point of the field that is nearest to the cursor.
             expect(text).toContain(times[name as keyof typeof times]);
           }
-          seen.push(name);
+          if (seen.at(-1) !== name) {
+            seen.push(name);
+          }
         }
       }
       expect(onTimestampOfB ? seen.slice(-1) : seen).toEqual(order);

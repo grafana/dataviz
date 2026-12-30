@@ -3,7 +3,7 @@ import { SortOrder } from '@grafana/schema';
 import { type HierarchyData, type HierarchyNode } from 'lib/echarts/converters/hierarchy';
 import { type HierarchyTreeItem } from 'lib/echarts/tooltip/types';
 import { type PanelOptions } from 'types';
-import { type FlameGraphView, getFlameGraphSeries, getFlameGraphViewport } from './flameGraph';
+import { getFlameGraphSeries, getFlameGraphViewport } from './flameGraph';
 import { getPackageColor } from './flameGraphColors';
 import { type HierarchySeriesContext, makeHierarchyColorResolver } from './hierarchy';
 
@@ -24,6 +24,8 @@ const profile: HierarchyData = {
   roots: [node('total', 100, [node('render', 60, [node('draw', 40)]), node('io', 30), node('idle', 0)])],
 };
 
+const rootAtBottom = { options: { flameGraphDirection: 'rootAtBottom' } as PanelOptions };
+
 interface DrawnRect {
   shape: { x: number; y: number; width: number };
   style: { fill: string; opacity: number };
@@ -33,7 +35,7 @@ function draw(
   { roots }: HierarchyData,
   overrides: Partial<HierarchySeriesContext> = {},
   viewRoot?: string,
-  height?: number
+  plot: { height?: number; top?: number } = {}
 ) {
   const ctx = {
     theme,
@@ -42,20 +44,20 @@ function draw(
     fieldConfig: { defaults: {}, overrides: [] },
     ...overrides,
   } as HierarchySeriesContext;
-  const series = getFlameGraphSeries({ roots }, ctx, { width: 1000, height, viewRoot });
+  const series = getFlameGraphSeries({ roots }, ctx, { width: 1000, viewRoot, ...plot });
   return (series.data as HierarchyTreeItem[]).map(({ id, name }, dataIndex) => {
     const element = series.renderItem?.({ dataIndex } as never, {} as never) as unknown as DrawnRect & {
-      children?: [DrawnRect, { style: { text: string; fill: string } }];
+      children?: [DrawnRect, { style: { text: string; fill: string; x: number; align?: string } }];
     };
     const [{ shape, style }, label] = element.children ?? [element];
     const box = [shape.x, shape.y, shape.width].map((px) => Number(px.toFixed(3)));
-    return { id, name, box, ...style, text: label?.style.text, textFill: label?.style.fill };
+    const { text, fill: textFill, x: textX, align } = label?.style ?? {};
+    return { id, name, box, ...style, text, textFill, textX, align };
   });
 }
 
 const boxes = (...args: Parameters<typeof draw>) => draw(...args).map(({ name, box }) => [name, ...box]);
 const idOf = (data: HierarchyData, name: string, nth = 0) => draw(data).filter((frame) => frame.name === name)[nth].id;
-const view = (overrides: Partial<FlameGraphView> = {}) => ({ width: 1000, pixelRatio: 1, ...overrides });
 
 describe('flame graph layout', () => {
   it('gives each frame the place and the width that core gives it', () => {
@@ -101,28 +103,58 @@ describe('flame graph layout', () => {
   });
 
   it('makes no data item for a row below the plot, and one for a row that the plot cuts', () => {
-    expect(draw({ roots: [chain(100)] }, {}, undefined, 10 * 22)).toHaveLength(10);
-    expect(draw({ roots: [chain(100)] }, {}, undefined, 10 * 22 + 1)).toHaveLength(11);
+    expect(draw({ roots: [chain(100)] }, {}, undefined, { height: 10 * 22 })).toHaveLength(10);
+    expect(draw({ roots: [chain(100)] }, {}, undefined, { height: 10 * 22 + 1 })).toHaveLength(11);
+  });
+
+  it('draws only the rows of the window of the chart that the plot shows, at their place in the window', () => {
+    const tops = boxes({ roots: [chain(100)] }, {}, undefined, { top: 50 * 22 + 11, height: 220 }).map(([, , y]) => y);
+    expect(tops).toEqual(Array.from({ length: 11 }, (_, row) => row * 22 - 11));
+  });
+
+  it.each([
+    ['a plot of 260 px', 260, [239, 217, 195, 217]],
+    ['a plot with no height, as high as its levels', undefined, [45, 23, 1, 23]],
+  ])('stacks the levels up from the lower edge of %s, with the root at the bottom', (_, height, tops) => {
+    expect(boxes(profile, rootAtBottom, undefined, { height }).map(([, , y]) => y)).toEqual(tops);
+  });
+
+  it('draws the same rows of a window from its lower edge up, with the root at the bottom', () => {
+    const plot = { top: 50 * 22 + 11, height: 220 };
+    const tops = boxes({ roots: [chain(100)] }, rootAtBottom, undefined, plot).map(([, , y]) => y);
+    expect(tops).toEqual(Array.from({ length: 11 }, (_, row) => 210 - row * 22));
   });
 });
 
 describe('flame graph height', () => {
-  it('is 22 px high for each level', () => {
-    expect(getFlameGraphViewport(profile, view())).toEqual({ minHeight: 66, isZoomed: false, notices: [] });
+  it('is 22 px high for each level, also with more levels than a browser can draw on one canvas', () => {
+    expect(getFlameGraphViewport(profile)).toEqual({ minHeight: 66, isZoomed: false });
+    expect(getFlameGraphViewport({ roots: [chain(2500)] }).minHeight).toBe(2500 * 22);
+  });
+
+  it('has only the rows of the zoomed branch, so a deeper sibling adds no empty rows', () => {
+    // A root, a frame with no children, and a sibling of 2,500 levels.
+    const data = { roots: [node('total', 2, [node('io', 1), chain(2500)])] };
+    expect(getFlameGraphViewport(data, undefined, idOf(data, 'io'))).toEqual({ minHeight: 2 * 22, isZoomed: true });
+    expect(getFlameGraphViewport(data)).toEqual({ minHeight: 2501 * 22, isZoomed: false });
   });
 
   it.each([
-    ['pixel ratio 1', 1000, 1, 1489],
-    ['pixel ratio 2', 1000, 2, 744],
-    ['pixel ratio 3, a panel 1,900 px wide', 1900, 3, 496],
-    ['pixel ratio 3, a panel 3,000 px wide', 3000, 3, 451],
-  ])('stops at the levels that a canvas can draw, at %s, and tells the user', (_, width, pixelRatio, shown) => {
-    const { minHeight, notices } = getFlameGraphViewport({ roots: [chain(2500)] }, view({ width, pixelRatio }));
-    expect(minHeight).toBe(shown * 22);
-    expect(Math.ceil(width * pixelRatio) * minHeight * pixelRatio).toBeLessThanOrEqual(16_384 * 16_384);
-    expect(minHeight * pixelRatio).toBeLessThanOrEqual(32_767);
-    const text = `The chart shows ${shown} of 2500 levels. A browser cannot draw a higher chart.`;
-    expect(notices).toEqual([{ severity: 'warning', text }]);
+    ['a frame with children', 'render', 4],
+    ['a frame below it', 'draw', 4],
+    ['a frame with no children', 'io', 3],
+    ['the deeper sibling', 'call', 11],
+  ])('has a row for each frame above %s and for each level from it down', (_, name, rows) => {
+    const render = node('render', 2, [node('draw', 1, [node('paint', 1)]), node('io', 1)]);
+    const data = { roots: [node('total', 3, [render, chain(10)])] };
+    expect(getFlameGraphViewport(data, undefined, idOf(data, name)).minHeight).toBe(rows * 22);
+  });
+
+  it('has only the rows of the zoomed root when there are several roots', () => {
+    const data = { roots: [node('shallow', 1, [node('leaf', 1)]), node('deep', 1, [chain(10)])] };
+    expect(getFlameGraphViewport(data).minHeight).toBe(11 * 22);
+    const zoomed = getFlameGraphViewport(data, undefined, idOf(data, 'shallow'));
+    expect(zoomed).toEqual({ minHeight: 2 * 22, isZoomed: true });
   });
 });
 
@@ -135,7 +167,7 @@ describe('flame graph zoom', () => {
       ['draw', 0.5, 44, 665.667],
     ]);
     expect(draw(profile, {}, id).map(({ opacity }) => opacity)).toEqual([0.6, 1, 1]);
-    expect(getFlameGraphViewport(profile, view({ viewRoot: id })).isZoomed).toBe(true);
+    expect(getFlameGraphViewport(profile, undefined, id).isZoomed).toBe(true);
   });
 
   it('tells two frames with one name and one parent apart', () => {
@@ -150,7 +182,7 @@ describe('flame graph zoom', () => {
     ['has the value 0', '["total",0]["idle",0]'],
   ])('shows the full graph when the focused frame %s', (_, id) => {
     expect(boxes(profile, {}, id)).toEqual(boxes(profile));
-    expect(getFlameGraphViewport(profile, view({ viewRoot: id })).isZoomed).toBe(false);
+    expect(getFlameGraphViewport(profile, undefined, id)).toEqual(getFlameGraphViewport(profile));
   });
 
   it('gives the label of a dimmed frame the contrast of the color that the panel shows', () => {
@@ -173,6 +205,47 @@ describe('flame graph labels and colors', () => {
     expect(texts(profile, ['percent', 'name', 'value'])[1]).toBe('render 60 60%');
     expect(texts(profile, [])).toEqual([undefined, undefined, undefined, undefined]);
     expect(texts({ roots: [node('a', 959), node('b', 21), node('c', 20)] })).toEqual(['a', 'b', undefined]);
+  });
+
+  it.each([
+    ['github.com/grafana/mimir/pkg/storegateway.(*BucketStore).Series', 'storegateway.(*BucketStore).Series'],
+    ['encoding/json.(*structEncoder).(encoding/json.encode)-fm', 'json.(*structEncoder).(encoding/json.encode)-fm'],
+    ['java/util/concurrent/ThreadPoolExecutor$Worker.run', 'ThreadPoolExecutor$Worker.run'],
+    ['(*conn).serve', '(*conn).serve'],
+    ['var/log/', 'log/'],
+  ])('writes %s as %s with the Symbol label Name, and keeps the name of the frame', (symbol, label) => {
+    const [frame] = draw({ roots: [node(symbol, 1)] }, { options: { flameGraphSymbolLabel: 'name' } as PanelOptions });
+    expect([frame.name, frame.text]).toEqual([symbol, label]);
+  });
+
+  const labelAlignedRight = (width: number, name: string, displayLabels?: PanelOptions['displayLabels']) => {
+    const options = { flameGraphTextAlign: 'right', displayLabels } as PanelOptions;
+    const roots = [node(name, width), node('rest', 1000 - width)];
+    const [{ text, textX, align = 'left' }] = draw({ roots }, { options, formatValue: () => ({ text: '1.23 GiB' }) });
+    return [text, align, textX];
+  };
+
+  it.each([
+    [21, 'runtime.mcall', 'll'],
+    [60, 'runtime.mcall', 'me.mcall'],
+    [81, 'runtime.mcall', 'untime.mcall'],
+    [70, 'net/http.serve\nconn', 'serve conn'],
+  ])('writes in a frame of %i px the longest end of %j that fits, with the Text align Right', (width, name, end) => {
+    expect(labelAlignedRight(width, name)).toEqual([end, 'right', width - 4.5]);
+  });
+
+  it('does not cut an emoji in two with the Text align Right', () => {
+    const monospace = createTheme({ typography: { fontFamily: 'monospace' } });
+    const options = { flameGraphTextAlign: 'right' } as PanelOptions;
+    const [{ text }] = draw({ roots: [node('🔥🔥🔥🔥', 50), node('rest', 950)] }, { options, theme: monospace });
+    expect(text).toBe('🔥');
+  });
+
+  it('writes a name that fits from the left with the Text align Right, and only then its value', () => {
+    expect(labelAlignedRight(82, 'runtime.mcall')).toEqual(['runtime.mcall', 'left', 4.5]);
+    expect(labelAlignedRight(82, 'runtime.mcall', ['name', 'value'])).toEqual(['runtime.mcall 1.23 GiB', 'left', 4.5]);
+    expect(labelAlignedRight(81, 'runtime.mcall', ['name', 'value'])).toEqual(['untime.mcall', 'right', 76.5]);
+    expect(labelAlignedRight(21, 'runtime.mcall', ['value'])).toEqual(['1.23 GiB', 'left', 4.5]);
   });
 
   it('gives the functions of one package one color, and one color to the frames up to 10 px', () => {
