@@ -1,7 +1,5 @@
-// Webpack config of the test App of the Renderer sandbox test (`scripts/renderer-harness/app.mjs`). Not shipped.
-// It stands in for the App build of mcp-grafana, which uses Vite and `vite-plugin-singlefile`, not webpack, and does not
-// bundle the Renderer yet. It bundles the contract peers with the built Renderer, as `delivery.1` says. The minified
-// output of the real App build can differ: escaping, CSS injection, and the `eval` check of `@grafana/data`.
+// The test harness and the standalone npm entry share this configuration. The harness bundles
+// the Renderer with its peers for the sandbox tests. The npm build replaces the entry and output.
 import fs from 'fs';
 import path from 'path';
 import webpack, { type Configuration } from 'webpack';
@@ -83,11 +81,16 @@ const config = (): Configuration => ({
   performance: { hints: false },
   resolve: {
     extensions: ['.js', '.mjs', '.ts'],
-    // The App fills the icon cache of the `react-inlinesvg` that its `@grafana/ui` imports (`renderer.15`). This
-    // package has no dependency on it. The alias pins that copy for `react-inlinesvg` only, so the harness cannot fill
-    // the cache of a second copy. A folder alias reads `module` of its package.json, the file that `exports` gives to
-    // the `import` of `@grafana/ui`. https://webpack.js.org/configuration/resolve/#resolvealias
-    alias: { 'react-inlinesvg$': uiInlineSvgDir() },
+    alias: {
+      // The App fills the icon cache of the copy that Grafana UI imports (renderer.15).
+      // A folder alias selects the same module entry as the import from Grafana UI.
+      // https://webpack.js.org/configuration/resolve/#resolvealias
+      'react-inlinesvg$': uiInlineSvgDir(),
+      // The standalone bundle includes Grafana dependencies that consumers cannot override.
+      dompurify$: require.resolve('dompurify'),
+      // Grafana UI uses Link. The renderer has no Grafana v5 router to bridge.
+      'react-router-dom-v5-compat$': require.resolve('react-router-dom'),
+    },
   },
 });
 
