@@ -44,13 +44,12 @@ Each line is an assertion of the test, but the `@grafana/runtime` line and the M
 ## What the App must do
 
 1. **Fill the icon cache with the icons of the table.** With no icon, a button that has only an icon has no size, so a person cannot click it. These icons are not in `src/renderer/iconList.json` today:
-   - `unicons/arrow-down` and `unicons/arrow-up`: the sort direction.
    - `unicons/ellipsis-v`: the page list.
    - `unicons/eye`: the Inspect value button of a cell.
    - `unicons/filter`: the filter button of a header.
    - `unicons/text-fields`: the Match case button of the filter popup. `@grafana/ui` does not ship this SVG, so `src/renderer/icons/` needs a copy ([renderer.md](renderer.md#icons)).
 
-   The table also uses `angle-down`, `angle-left`, `angle-right`, `copy`, `search` and `times`, which are in the list. The test found the icons of its states only. The header menu, the columns sidebar and the cell types that it does not draw can need more.
+   The table also uses `arrow-down`, `arrow-up`, `angle-down`, `angle-left`, `angle-right`, `copy`, `search` and `times`, which are in the list. The test found the icons of its states only. The header menu, the columns sidebar and the cell types that it does not draw can need more.
 
 2. **Bundle `@grafana/ui/unstable` and its lazy imports into the one file.** The App build must resolve `ol/format/WKT` and `prismjs/components/prism-json`, which the `.mjs` files of `@grafana/ui` import with no file extension. webpack needs `resolve.fullySpecified: false` for `.mjs` files (`webpack.renderer-harness.config.ts`). The App of mcp-grafana uses Vite: this check did not build with Vite.
 3. **Replace the Monaco code editor in the build.** `TableNG` imports the cell inspector, and the cell inspector imports `components/Monaco/CodeEditor` of `@grafana/ui`. In the sandbox, Monaco asks for its icon font (a `.ttf` file), which `default-src 'none'` blocks, and it throws two `Unexpected usage` errors, because it cannot start its worker. In a build with one file, Monaco is also 3.5 MB. `webpack.renderer-harness.config.ts` shows the workaround ([issue 831](https://github.com/grafana/dataviz/issues/831)):
