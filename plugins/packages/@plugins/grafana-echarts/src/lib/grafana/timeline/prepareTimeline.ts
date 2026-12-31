@@ -181,12 +181,29 @@ function sortIfNeeded(frame: DataFrame, fieldIdx: number): DataFrame {
 }
 
 /**
+ * The time from the start to the end row of a state with no duration, in milliseconds. The join puts equal times on
+ * one row, so the end row needs its own time. Data has whole milliseconds, so no other state has this duration.
+ * Core uses the same value (`ZERO_DURATION_END_OFFSET`): https://github.com/grafana/grafana/pull/134842
+ */
+const NO_DURATION_OFFSET = 0.5;
+
+/** The end times, where a state with an end at or before its start ends just after its start. */
+function moveEndsAfterStarts(starts: unknown[], ends: unknown[]): unknown[] {
+  return ends.map((end, row) => {
+    const start = starts[row];
+    return typeof start === 'number' && typeof end === 'number' && end <= start ? start + NO_DURATION_OFFSET : end;
+  });
+}
+
+/**
  * A frame with a second time field holds state end times. Join the end times into the
  * start times as rows of `null`, so each state stops at its end time.
  */
-function joinEndTimes(frame: DataFrame, endFieldIdx: number): DataFrame {
+function joinEndTimes(frame: DataFrame, startFieldIdx: number, endFieldIdx: number): DataFrame {
+  const endField = frame.fields[endFieldIdx];
+  const ends = moveEndsAfterStarts(frame.fields[startFieldIdx].values, endField.values);
   const startFrame: DataFrame = { ...frame, fields: frame.fields.filter((_, i) => i !== endFieldIdx) };
-  const endFrame: DataFrame = { length: frame.length, fields: [frame.fields[endFieldIdx]] };
+  const endFrame: DataFrame = { length: frame.length, fields: [{ ...endField, values: ends }] };
   const joined = outerJoinDataFrames({
     frames: [startFrame, endFrame],
     keepDisplayNames: true,
@@ -276,7 +293,7 @@ function prepareFrames(
     hasTimeField = true;
     frame = sortIfNeeded(frame, timeIdx[0]);
     if (timeIdx.length > 1) {
-      frame = joinEndTimes(frame, timeIdx[1]);
+      frame = joinEndTimes(frame, timeIdx[0], timeIdx[1]);
     }
     // Reads `custom.insertNulls` ("Disconnect values") of each field.
     frame = nullToValue(
@@ -373,9 +390,11 @@ function buildSegments(
     const color = display?.color ?? FALLBACK_COLOR;
     const fillColor = getFillColor(color, customNumber(field, 'fillOpacity'));
     const start = times[ix];
+    const stateEnd = next === values.length ? Math.max(rangeEnd, start) : times[next];
+    const hasNoDuration = stateEnd - start === NO_DURATION_OFFSET;
     segments.push({
       start,
-      end: mode === 'samples' ? start : next === values.length ? Math.max(rangeEnd, start) : times[next],
+      end: mode === 'samples' || hasNoDuration ? start : stateEnd,
       text: display ? formattedValueToString(display) : String(value),
       color,
       fillColor,

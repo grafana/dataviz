@@ -241,6 +241,46 @@ describe('prepareTimeline segments', () => {
     ]);
   });
 
+  it.each([
+    [
+      'equal to its start',
+      [20, 20, 40],
+      [
+        [10, 20, 'a'],
+        [20, 20, 'b'],
+        [30, 40, 'c'],
+      ],
+    ],
+    [
+      'before its start',
+      [15, 18, 40],
+      [
+        [10, 15, 'a'],
+        [20, 20, 'b'],
+        [30, 40, 'c'],
+      ],
+    ],
+    [
+      'before its start, for the last state',
+      [15, 25, 5],
+      [
+        [10, 15, 'a'],
+        [20, 25, 'b'],
+        [30, 30, 'c'],
+      ],
+    ],
+  ])('ends a state at its start when its end is %s', (_, ends, expected) => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'start', type: FieldType.time, values: [10, 20, 30] },
+        { name: 'end', type: FieldType.time, values: [...ends] },
+        { name: 'state', type: FieldType.string, values: ['a', 'b', 'c'] },
+      ],
+    });
+    expect(spans([frame], opts(range(0, 100)))).toEqual([expected]);
+    expect(frame.fields[1].values).toEqual(ends);
+  });
+
   it('merges numbers in threshold colour mode by threshold step', () => {
     const config: FieldConfig = {
       color: { mode: FieldColorModeId.Thresholds },

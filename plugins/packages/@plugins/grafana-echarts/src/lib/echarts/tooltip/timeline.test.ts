@@ -41,6 +41,14 @@ describe('buildTimelineTooltipModel', () => {
     expect(model.source).toEqual({ field, rowIndex: 3 });
   });
 
+  it('shows a duration of 0 and equal times for a state that ends at its start', () => {
+    const [{ segment, ...item }] = items;
+    const state = { ...item, segment: { ...segment, end: segment.start } };
+    const model = buildTimelineTooltipModel([state], { timeZone: 'utc' })({ dataIndex: 0 } as TopLevelFormatterParams);
+    expect(model.header.value).toBe('2026-01-01 10:00:00 - \n2026-01-01 10:00:00');
+    expect(model.rows[1]).toEqual({ label: 'Duration', value: '0' });
+  });
+
   it('shows the sample time and the lane value only in samples mode', () => {
     const model = buildTimelineTooltipModel(items, { timeZone: 'utc', mode: 'samples' })({
       dataIndex: 0,

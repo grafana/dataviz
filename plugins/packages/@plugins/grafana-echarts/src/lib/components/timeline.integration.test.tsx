@@ -69,6 +69,15 @@ describe('state timeline bars', () => {
     const right = (list: typeof rects) => Math.max(...list.map((rect) => rect.x + rect.width));
     expect(right(rects)).toBeLessThan(right(one));
   });
+
+  it('draws a state that ends at its start as a 1 px bar', async () => {
+    const frame = startEndFrame();
+    const [start, end] = frame.fields;
+    end.values = [end.values[0], start.values[1], end.values[2]];
+    const rects = (await bars([frame])).sort((a, b) => a.x - b.x);
+    expect(rects).toHaveLength(3);
+    expect(rects[1].width).toBe(1);
+  });
 });
 
 describe('state timeline dense lanes', () => {
