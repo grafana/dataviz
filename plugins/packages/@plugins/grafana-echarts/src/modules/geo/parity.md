@@ -21,6 +21,25 @@ location, style and tooltip options of each markers layer, and the options of ea
 | Tooltip mode: Details                            | A hover shows the tooltip of the marker, the heatmap point or the GeoJSON feature, and a click pins it ([tooltip.ts](../../lib/echarts/geo/tooltip.ts)). | Supported     |
 | Tooltip mode: None                               | Only a click shows the tooltip, as core. The ECharts `tooltip.triggerOn` is `click`.                                                                     | Supported     |
 
+## Map interactions
+
+Core has the default interactions of OpenLayers
+([defaults.js](https://github.com/openlayers/openlayers/blob/main/src/ol/interaction/defaults.js)).
+[useGeoKeyboard.ts](../../lib/components/hooks/useGeoKeyboard.ts) reads the keys. Test: `keyboard.integration.test.tsx`.
+
+| OpenLayers default             | ECharts equivalent                                                                                                                                                                          | Status        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Focus                          | Tab or a click gives the map the focus. The map has the name "Navigable map", as core. A focus ring shows above the canvas.                                                                 | Supported     |
+| `KeyboardPan`: the arrow keys  | A press moves the map by 128 px, as core. A held key moves it by 128 px in 100 ms, the speed of core. The move has no animation.                                                            | Supported     |
+| `KeyboardZoom`: plus and minus | A press zooms by one level about the center, between the min and the max zoom, as core. With Alt, Ctrl or Meta, the browser keeps the key. In core, Alt with one of these keys still zooms. | Supported     |
+| Keys while a tooltip is open   | The key closes the tooltip and moves the map. In core, the tooltip takes the focus, so the keys do nothing.                                                                                 | Different     |
+| `DragPan`                      | `geo.roam`. The map stops with the pointer. In core, the map moves on for a moment after a fast drag.                                                                                       | Different     |
+| `MouseWheelZoom`               | `geo.roam`, when mouse wheel zoom is on, as core. One step of the wheel zooms 1.1 times. In core, it zooms 1.32 times.                                                                      | Different     |
+| `PinchZoom`                    | `geo.roam`, only when mouse wheel zoom is on. Core always zooms.                                                                                                                            | Different     |
+| `DoubleClickZoom`              | none. In core, a double click zooms in, and Shift with a double click zooms out.                                                                                                            | Not supported |
+| `DragZoom`: Shift with a drag  | none: the drag moves the map. Core zooms to the box of the drag.                                                                                                                            | Not supported |
+| `DragRotate`, `PinchRotate`    | none. Core turns the map with Alt, Shift and a drag, or with two fingers.                                                                                                                   | Not supported |
+
 ## Markers layer
 
 | Core option                             | ECharts equivalent                                                                                                                                                                                                                                                                                       | Status        |
