@@ -1,4 +1,12 @@
-import { createTheme, dateTime, FieldType, type TimeRange, toDataFrame, type ValueFormatter } from '@grafana/data';
+import {
+  createTheme,
+  dateTime,
+  FieldType,
+  type TimeRange,
+  toDataFrame,
+  type ValueFormatter,
+  VizOrientation,
+} from '@grafana/data';
 import { type GaugeSeriesOption } from 'echarts';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { gaugeFieldConfig, gaugeFrame } from 'test/gaugeCanvas';
@@ -97,6 +105,7 @@ describe('gaugeChartModule', () => {
 
     // A viz spec, or panel JSON that a person edits, can have a value that the editor cannot give.
     it.each([
+      ['orientation', { orientation: 'diagonal' }],
       ['shape', { shape: 'arc' }],
       ['shape', { shape: 7 }],
       ['barWidthFactor', { barWidthFactor: 'wide' }],
@@ -113,6 +122,29 @@ describe('gaugeChartModule', () => {
       for (const one of series) {
         expect([one.radius, ...(one.center as number[])].every(Number.isFinite)).toBe(true);
       }
+    });
+
+    describe('orientation', () => {
+      const frames = () => [gaugeFrame({ cpu: [72], memory: [35], disk: [91], network: [58] })];
+      /** The number of different columns and rows of the gauge centers. */
+      const gridOf = (options: Partial<PanelOptions>) => {
+        const centers = buildSeries(makeContext(frames(), options)).map((series) => series.center as [number, number]);
+        const countOf = (axis: 0 | 1) => new Set(centers.map((center) => Math.round(center[axis]))).size;
+        return { columns: countOf(0), rows: countOf(1) };
+      };
+
+      it('puts the gauges in a grid with the default', () => {
+        expect(gridOf({})).toEqual({ columns: 2, rows: 2 });
+        expect(gridOf({ orientation: VizOrientation.Auto })).toEqual({ columns: 2, rows: 2 });
+      });
+
+      it('puts the gauges one below the other with Horizontal', () => {
+        expect(gridOf({ orientation: VizOrientation.Horizontal })).toEqual({ columns: 1, rows: 4 });
+      });
+
+      it('puts the gauges side by side with Vertical', () => {
+        expect(gridOf({ orientation: VizOrientation.Vertical })).toEqual({ columns: 4, rows: 1 });
+      });
     });
 
     it('gives all gauges of a panel the same font sizes', () => {

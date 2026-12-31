@@ -133,7 +133,6 @@ describe('saved options', () => {
     ['cartesian', 'the editor mode for JSON only', { editorMode: 'api' }],
     ['cartesian', 'a label spacing that the picker does not have', { xTickLabelSpacing: 10 }],
     ['cartesian', 'an empty bucket count', { bucketCount: 0 }],
-    ['gauge', 'the orientation of the previous panel', { orientation: 'horizontal' }],
     ['geo', 'a layer with no type', { layers: [{ config: { showLegend: true } }] }],
     ['heatmap', 'a text as an axis bound', { yAxis: { min: '20', max: 50 } }],
     [

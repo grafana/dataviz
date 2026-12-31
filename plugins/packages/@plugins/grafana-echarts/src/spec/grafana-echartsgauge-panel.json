@@ -9,12 +9,12 @@
     "options": {
       "type": "object",
       "properties": {
+        "orientation": { "enum": ["auto", "horizontal", "vertical"], "default": "auto" },
         "shape": { "enum": ["circle", "gauge"], "default": "gauge" },
         "barWidthFactor": { "type": "number", "minimum": 0.1, "maximum": 1, "default": 0.5 },
         "textMode": { "enum": ["auto", "value_and_name", "value", "name", "none"], "default": "auto" },
         "showThresholdMarkers": { "type": "boolean", "default": true },
         "seriesType": { "const": "gauge" },
-        "orientation": { "enum": ["auto", "horizontal", "vertical"] },
         "reduceOptions": {
           "type": "object",
           "properties": {
