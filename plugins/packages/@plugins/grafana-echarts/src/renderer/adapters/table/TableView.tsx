@@ -1,8 +1,8 @@
-import { type DataFrame, getFrameDisplayName } from '@grafana/data';
+import { type DataFrame, type Field, getFrameDisplayName } from '@grafana/data';
 import { t } from '@grafana/i18n';
 import { TableNG } from '@grafana/table';
 import { Combobox, useTheme2 } from '@grafana/ui';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { type AdapterProps } from '../../adapter';
 
 /**
@@ -36,8 +36,19 @@ export const TableView = ({ data, width, height, onReady }: AdapterProps) => {
   const keys = frameKeys(frames);
   // A new viz spec can have the frames in another order. If it does not have the selected frame, the first one shows.
   const index = Math.max(0, keys.indexOf(selected));
+  const frame = frames[index];
+  const tableData = useMemo(
+    () => ({
+      ...frame,
+      fields: frame.fields.map((field: Field<unknown, Record<string, unknown>>) => ({
+        ...field,
+        config: { ...field.config, custom: { ...field.config.custom, filterable: true } },
+      })),
+    }),
+    [frame]
+  );
   if (frames.length < 2) {
-    return <TableNG data={frames[index]} width={width} height={height} />;
+    return <TableNG data={tableData} tableRefreshEnabled width={width} height={height} />;
   }
   // The height of the picker and the space around it, as the Table panel of Grafana has them.
   const tableHeight = Math.max(0, height - theme.spacing.gridSize * (theme.components.height.md + 2));
@@ -45,7 +56,7 @@ export const TableView = ({ data, width, height, onReady }: AdapterProps) => {
     <>
       {/* The grid of `TableNG` fills the height of its parent, not its `height` prop, so the parent has the height. */}
       <div style={{ height: tableHeight }}>
-        <TableNG data={frames[index]} width={width} height={tableHeight} />
+        <TableNG data={tableData} tableRefreshEnabled width={width} height={tableHeight} />
       </div>
       <div style={{ padding: theme.spacing(1) }}>
         <Combobox

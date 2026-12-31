@@ -33,6 +33,13 @@ test('the Table view button shows the frames as a table, and then the chart agai
 
   // The set has one frame for each series: the frame picker shows the second one. Its list is in a portal.
   await expect(app.getByRole('columnheader')).toHaveText(['Time', 'api-0']);
+  await app.getByRole('button', { name: 'Column options for api-0' }).click();
+  await app.getByRole('menuitem', { name: 'Filter values' }).click();
+  await app.getByRole('textbox', { name: 'Minimum' }).fill('49');
+  await app.getByRole('button', { name: 'Apply' }).click();
+  await expect(app.getByRole('gridcell', { name: '40', exact: true })).toHaveCount(0);
+  await expect(app.getByRole('gridcell', { name: '49.7' })).toBeVisible();
+
   await app.getByRole('combobox', { name: 'Frame' }).click();
   await app.getByRole('option').nth(1).click();
   await expect(app.getByRole('columnheader')).toHaveText(['Time', 'api-1']);

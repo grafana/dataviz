@@ -26,7 +26,7 @@ The source code has two parts.
 - The frame picker starts at the first frame again after a toggle to the chart and back.
 - The shared npm entry loads `TableNG` in its own chunk at the first Table view, so a chart does not load it. The one-file bundle and the standalone npm entry have no chunks, so an App with one file always has `TableNG` and is larger. [renderer-table.md](renderer-table.md) gives the details.
 - The sandbox tests cover startup with blocked `localStorage` and no App shim on Grafana 13.4.1. The renderer peer ranges exclude 13.4.0 because that release cannot build `TableNG`.
-- The table has the standard field options only (unit, decimals, value mappings, thresholds). It has no filter, no cell inspector and no pagination.
+- The table has the standard field options only (unit, decimals, value mappings, thresholds). The refreshed table supports column filters. It has no column reordering, cell inspector or pagination.
 
 ## The module
 
