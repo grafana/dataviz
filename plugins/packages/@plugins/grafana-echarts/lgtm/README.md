@@ -100,6 +100,10 @@ To open the code of a function, click its frame, then click it again to pin the 
 file on the selected branch on GitHub, so push the branch first. The line comes from the recording, so it can be wrong
 if the file changed after that.
 
+The Chart profiles workflow records the CPU profiles of the `refresh` phase on `main` each day, and
+[the playground](https://grafana.github.io/dataviz/playground/) shows them. It sets `PROFILE_DIR`: then the command
+writes one JSON file for each chart to that directory, and does not record memory or use Pyroscope.
+
 Read the results with these limits:
 
 - The profile covers the full page: Grafana, React and Playwright also use CPU time and memory. To see only the chart,

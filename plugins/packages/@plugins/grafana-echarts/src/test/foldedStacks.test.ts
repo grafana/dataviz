@@ -1,5 +1,5 @@
 import { SourceMap } from 'node:module';
-import { cpuStacks, foldedStacks } from './foldedStacks';
+import { cpuStacks, flameGraphColumns, foldedStacks } from './foldedStacks';
 
 const frame = (functionName: string, url = '', columnNumber = 0) => ({
   functionName,
@@ -37,4 +37,13 @@ test('foldedStacks gives the self time of each stack, with original names and wi
     async (url) => (url.endsWith('/a.js') ? map : undefined)
   );
   expect(folded).toBe('react-dom 200\nreact-dom;draw lib/a.ts:3 34');
+});
+
+test('flameGraphColumns puts each frame after its parent and adds equal stacks together', () => {
+  expect(flameGraphColumns('a 1\na;draw lib/a.ts:3 20\nb 300\na;draw lib/a.ts:3 4000')).toEqual({
+    level: [0, 1, 2, 1],
+    label: ['total', 'a', 'draw lib/a.ts:3', 'b'],
+    value: [4321, 4021, 4020, 300],
+    self: [0, 1, 4020, 300],
+  });
 });

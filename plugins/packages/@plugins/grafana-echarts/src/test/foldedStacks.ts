@@ -80,3 +80,37 @@ export async function foldedStacks(root: StackNode, loadMap: LoadMap) {
   await visit(root, []);
   return lines.join('\n');
 }
+
+/**
+ * The columns of a flame graph frame. It adds the stacks that have the same frames together.
+ * https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/flame-graph/#data-api
+ */
+export function flameGraphColumns(folded: string) {
+  type Node = { value: number; self: number; children: Map<string, Node> };
+  const newNode = (): Node => ({ value: 0, self: 0, children: new Map() });
+  const root = newNode();
+  for (const line of folded.split('\n')) {
+    const end = line.lastIndexOf(' ');
+    const selfSize = Number(line.slice(end + 1));
+    let node = root;
+    node.value += selfSize;
+    for (const name of line.slice(0, end).split(';')) {
+      const child = node.children.get(name) ?? newNode();
+      node.children.set(name, child);
+      child.value += selfSize;
+      node = child;
+    }
+    node.self += selfSize;
+  }
+
+  const columns = { level: [] as number[], label: [] as string[], value: [] as number[], self: [] as number[] };
+  const visit = (label: string, { value, self, children }: Node, level: number) => {
+    columns.level.push(level);
+    columns.label.push(label);
+    columns.value.push(value);
+    columns.self.push(self);
+    children.forEach((child, name) => visit(name, child, level + 1));
+  };
+  visit('total', root, 0);
+  return columns;
+}

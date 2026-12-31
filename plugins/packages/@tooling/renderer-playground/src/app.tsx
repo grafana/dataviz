@@ -4,6 +4,7 @@ import { cacheStore } from 'react-inlinesvg';
 import icons from '@grafana/viz-renderer/artifacts/icons.json';
 
 import { Playground } from './components/Playground.tsx';
+import { cases } from './examples/catalog.ts';
 import { readView } from './utils/links.ts';
 
 declare const CONTROL_ICONS: Record<string, string>;
@@ -21,6 +22,7 @@ async function openView() {
   const id = ++navigation;
   try {
     const initial = await readView(new URL(location.href));
+    await cases[initial.idx].load?.();
     if (id !== navigation) {
       return;
     }

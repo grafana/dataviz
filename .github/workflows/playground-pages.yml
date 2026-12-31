@@ -13,6 +13,8 @@ on:
       - 'plugins/pnpm-*.yaml'
       - 'plugins/package.json'
   workflow_dispatch:
+  # chart-profiles.yml calls it to publish new profiles.
+  workflow_call:
 
 permissions: {}
 
@@ -25,11 +27,31 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      actions: read # find the latest chart-profiles artifact
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
+      # Without an artifact, the playground has no profiles. An error of the GitHub API stops the deployment, so the site
+      # keeps the profiles that it has.
+      # A fork's PR can upload an artifact with this name from a branch named main, so the repository is checked too.
+      - name: Get the latest chart profiles of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          run_id="$(gh api "/repos/$GH_REPO/actions/artifacts?name=chart-profiles&per_page=100" --jq '
+            [.artifacts[] | select(
+              (.expired | not)
+              and .workflow_run.head_branch == "main"
+              and .workflow_run.head_repository_id == .workflow_run.repository_id
+            ) | .workflow_run.id] | max // empty')"
+          if [ -z "$run_id" ]; then
+            echo "::notice::There is no chart-profiles artifact of main. The playground has no profiles."
+            exit 0
+          fi
+          gh run download "$run_id" --name chart-profiles --dir plugins/packages/@tooling/renderer-playground/profiles
       - name: Build static playground from the renderer tarball
         working-directory: plugins
         run: pnpm --filter @tooling/renderer-playground run build:pages

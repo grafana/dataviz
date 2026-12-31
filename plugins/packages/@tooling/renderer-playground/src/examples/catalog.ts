@@ -1,6 +1,7 @@
 import { flameGraphColumns } from './flamegraph.ts';
 import { indicators } from './indicators.ts';
 import { workloads } from './performance.ts';
+import { profiles, type Recording } from './profiles.ts';
 import { studies } from './studies.ts';
 import { treemaps } from './treemaps.ts';
 
@@ -13,6 +14,9 @@ export interface Example {
   nodes?: Column[];
   startHour?: number;
   columns?: (from: number, to: number) => Column[];
+  /** Gets `recording`. Call it before `snapshot`. */
+  load?: () => Promise<void>;
+  recording?: Recording;
   group: string;
   label: string;
   description: string;
@@ -288,6 +292,7 @@ export const cases: Example[] = [
     description: 'Performance: 2,500 stack levels',
     workload: 'stack',
   },
+  ...profiles,
 ];
 export const panels = {
   line: { type: 'grafana-echartscartesian-panel', options: { seriesType: 'line' } },

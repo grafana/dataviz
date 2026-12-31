@@ -1,3 +1,4 @@
 .renderer/
 test-results/
 dist/
+/profiles/

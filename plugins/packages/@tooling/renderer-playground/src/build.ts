@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +26,14 @@ const controlIcons = Object.fromEntries(
   })
 );
 const harness = require('../../../@plugins/grafana-echarts/webpack.renderer-harness.config.ts').default();
+
+// The CPU profiles that `pnpm run e2e:profile` of grafana-echarts recorded. Without them, the playground has no profiles.
+export const profilesDir = process.env.PROFILES_DIR || 'profiles';
+export const profiles = existsSync(profilesDir)
+  ? readdirSync(profilesDir)
+      .filter((file) => file.endsWith('.json'))
+      .sort()
+  : [];
 
 export async function build(path: string, mode: 'development' | 'production') {
   mkdirSync(path, { recursive: true });
@@ -63,6 +71,7 @@ export async function build(path: string, mode: 'development' | 'production') {
           new webpack.DefinePlugin({
             SCHEMA: JSON.stringify(root),
             CONTROL_ICONS: JSON.stringify(controlIcons),
+            PROFILES: JSON.stringify(profiles),
           }),
         ],
       },

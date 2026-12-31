@@ -18,7 +18,7 @@ export default defineConfig({
   webServer: {
     stdout: 'pipe',
     command: 'node unpack.ts && node --test panel-specs.test.ts && node src/pages.ts && node src/server.ts --pages',
-    env: { PORT: String(port) },
+    env: { PORT: String(port), PROFILES_DIR: 'e2e/profiles' },
     url: baseURL,
     timeout: 120_000,
   },

@@ -135,6 +135,66 @@ test('a damaged share link offers a working route back to the default view', asy
   await expect(page).toHaveURL((url) => url.searchParams.get('scenario') === 'line-service-traffic');
 });
 
+test('a chart profile loads when it is opened and links its functions to the recorded commit', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(request.url()));
+  await page.reload();
+  await ready(page);
+  expect(requests.filter((url) => url.includes('/profiles/'))).toEqual([]);
+
+  await page.route('**/profiles/sankey.json', (route) => route.abort(), { times: 1 });
+  await select(page, 'sankey');
+  await expect(page.getByRole('alert')).toContainText('Could not load sankey');
+  await select(page, 'sankey');
+  await expect(page).toHaveURL((url) => url.searchParams.get('scenario') === 'flamegraph-sankey');
+  await ready(page);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+
+  // The fixture is e2e/profiles/sankey.json.
+  const repository = 'https://github.com/grafana/dataviz';
+  const commit = '18d6f9cae0000000000000000000000000000000';
+  await expect(page.getByText('Recorded 1/11/2026, 5:43:00 AM')).toBeVisible();
+  await expect(page.getByRole('link', { name: '18d6f9cae' })).toHaveAttribute('href', `${repository}/commit/${commit}`);
+  const source = `${repository}/blob/${commit}/plugins/packages/@plugins/grafana-echarts/src`;
+  await expect(page.getByRole('link', { name: 'draw lib/echarts/a.ts:3' })).toHaveAttribute(
+    'href',
+    `${source}/lib/echarts/a.ts#L3`
+  );
+  await expect(page.getByRole('link', { name: 'Panel modules/relations/module.tsx:12' })).toHaveAttribute(
+    'href',
+    `${source}/modules/relations/module.tsx#L12`
+  );
+  await expect(page.getByRole('link', { name: 'setOption' })).toHaveCount(0);
+  // A compiler helper has its time and the time of its callback, but no source.
+  await expect(page.getByRole('row').filter({ hasText: 'hierarchy_object_spread_props' })).toContainText('50 µs');
+  await expect(page.locator('a[href*="b.ts"]')).toHaveCount(0);
+
+  await page.reload();
+  await ready(page);
+  await expect(page.getByRole('link', { name: 'draw lib/echarts/a.ts:3' })).toBeVisible();
+});
+
+test('a slow chart profile does not replace a later selection', async ({ page }) => {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/profiles/sankey.json', async (route) => {
+    await released;
+    await route.continue();
+  });
+  const response = page.waitForResponse('**/profiles/sankey.json');
+  await select(page, 'sankey');
+  await select(page, 'Latency spike');
+  await expect(page).toHaveURL((url) => url.searchParams.get('scenario') === 'line-latency-spike');
+  release();
+  await (await response).finished();
+  // Two frames, so that the page can use the response.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect(page.getByRole('combobox', { name: 'Scenario' })).toHaveValue('Latency spike');
+  await expect(page).toHaveURL((url) => url.searchParams.get('scenario') === 'line-latency-spike');
+});
+
 test('reset discards pasted data after reopening a shared link', async ({ page }) => {
   const original = JSON.parse(await (await openSnapshot(page)).inputValue());
   await page.locator('#data').fill(JSON.stringify(frame(72)));

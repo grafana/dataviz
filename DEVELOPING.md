@@ -362,6 +362,10 @@ the leading `@` after `dataviz/`, unless overridden in
 
 `heatmap-bench.yml` fails when the ECharts Heatmap is over a budget against the core Heatmap. It runs on a PR that changes code that the heatmap loads, and on each release PR of `grafana-echarts-renderer`. It is not a required check, so it has a `paths` filter. The list of the changes that start it is in ["The budget check"](plugins/packages/@plugins/grafana-echarts/scripts/bench/README.md#the-budget-check).
 
+### Chart profiles
+
+`chart-profiles.yml` records a CPU profile of each ECharts chart at 05:43 UTC each day on `main`, and publishes them with the renderer playground. A manual run on another branch uploads the `chart-profiles` artifact but does not publish. It is not a required check. See ["Chart profiles"](plugins/packages/@tooling/renderer-playground/README.md#chart-profiles).
+
 ### Publishing metadata
 
 A build target can opt in to catalog publishing with `publish` in its package's

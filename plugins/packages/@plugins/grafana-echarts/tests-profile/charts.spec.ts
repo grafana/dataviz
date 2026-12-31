@@ -1,12 +1,17 @@
 import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { SourceMap } from 'node:module';
+import { join } from 'node:path';
 import { expect, test } from '@grafana/plugin-e2e';
 import type { CDPSession } from '@playwright/test';
-import { cpuStacks, foldedStacks } from '../src/test/foldedStacks';
+import { cpuStacks, flameGraphColumns, foldedStacks } from '../src/test/foldedStacks';
 
 // Records a CPU profile and a memory profile of each chart type and pushes them to the Pyroscope of the LGTM stack.
 // See lgtm/README.md.
 
+// With this directory, only the CPU profile of the refresh phase is recorded. It goes to one JSON file for each chart
+// there, and nothing goes to Pyroscope. The renderer playground reads the files (src/examples/profiles.ts).
+const PROFILE_DIR = process.env.PROFILE_DIR;
 const PYROSCOPE_URL = process.env.PYROSCOPE_URL || `http://127.0.0.1:${process.env.PYROSCOPE_PORT || 4040}`;
 const BRANCH =
   process.env.PROFILE_BRANCH || execFileSync('git', ['branch', '--show-current']).toString().trim() || 'detached';
@@ -106,8 +111,19 @@ async function push(type: string, folded: string, from: number, until: number, l
   expect(response.ok, `Pyroscope: ${response.status} ${await response.text()}`).toBe(true);
 }
 
+function writeProfile(dir: string, chart: string, folded: string) {
+  const commit = execFileSync('git', ['rev-parse', 'HEAD']).toString().trim();
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    join(dir, `${chart}.json`),
+    JSON.stringify({ commit, date: new Date().toISOString(), ...flameGraphColumns(folded) })
+  );
+}
+
 const passes = charts.flatMap((chart) =>
-  Object.entries(profilers).map(([type, profiler]) => ({ ...chart, type, profiler }))
+  Object.entries(profilers)
+    .filter(([type]) => !PROFILE_DIR || type === 'cpu')
+    .map(([type, profiler]) => ({ ...chart, type, profiler }))
 );
 
 for (const { chart, fileName, id, type, profiler } of passes) {
@@ -115,12 +131,20 @@ for (const { chart, fileName, id, type, profiler } of passes) {
     const cdp = await page.context().newCDPSession(page);
 
     const record = async <T>(phase: string, action: () => Promise<T>): Promise<T> => {
+      if (PROFILE_DIR && phase !== 'refresh') {
+        return action();
+      }
       const from = Date.now();
       await profiler.start(cdp);
       const result = await action();
       const stacks = await profiler.stop(cdp);
       const until = Date.now();
-      await push(type, await foldedStacks(stacks, loadMap), from, until, { chart, phase, branch: BRANCH, run: RUN });
+      const folded = await foldedStacks(stacks, loadMap);
+      if (PROFILE_DIR) {
+        writeProfile(PROFILE_DIR, chart, folded);
+      } else {
+        await push(type, folded, from, until, { chart, phase, branch: BRANCH, run: RUN });
+      }
       return result;
     };
 

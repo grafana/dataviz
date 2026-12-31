@@ -5,7 +5,7 @@ import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { build } from './build.ts';
+import { build, profiles, profilesDir } from './build.ts';
 
 const port = Number(process.env.PORT || 4176);
 const pages = process.argv.includes('--pages');
@@ -25,6 +25,9 @@ try {
     'app.js': 'text/javascript',
   })) {
     assets.set(file === 'index.html' ? prefix : prefix + file, [type, readFileSync(join(path, file))]);
+  }
+  for (const file of profiles) {
+    assets.set(`${prefix}profiles/${file}`, ['application/json', readFileSync(join(profilesDir, file))]);
   }
 } finally {
   if (!pages) {

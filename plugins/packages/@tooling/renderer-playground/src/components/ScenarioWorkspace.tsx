@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 
-import { Box, Button, Combobox, Stack, Text } from '@grafana/ui';
+import { Box, Button, Combobox, Stack, Text, TextLink } from '@grafana/ui';
 
 import { cases, config, snapshot } from '../examples/catalog.ts';
 import { useViewUrl } from '../hooks/useViewUrl.ts';
@@ -37,6 +37,8 @@ export function ScenarioWorkspace({
     data: view.data ?? snapshot(idx, view.to),
     source: view.data ? 'Shared snapshot' : 'Local fixture',
   }));
+  // Pasted data replaces the recording.
+  const recording = source === 'Local fixture' ? cases[idx].recording : undefined;
   const rows = useMemo(() => numericRows(data), [data]);
   const hasTime = Object.values(data.results).some((result) =>
     result.frames?.some((frame) => frame.schema.fields.some((field) => field.type === 'time'))
@@ -75,18 +77,32 @@ export function ScenarioWorkspace({
           <SplitPane direction="column" label="Resize preview" fraction={0.69} minimum={260} secondaryMinimum={170}>
             <PanelPreview scenario={cases[idx]} replaced={source !== 'Local fixture'} doc={doc} data={data} />
             <WorkspacePane>
-              <PaneHeader title="Data frames">
+              <PaneHeader title={recording ? 'Plugin functions' : 'Data frames'}>
                 <Button id="raw" size="sm" variant="secondary" onClick={() => setEditing(true)}>
                   Edit or paste data
                 </Button>
               </PaneHeader>
               <Box paddingX={1}>
                 <Text variant="bodySmall" color="secondary">
-                  {rows.length} numeric fields · {source}
+                  {recording ? (
+                    <>
+                      Recorded {new Date(recording.date).toLocaleString()} at commit{' '}
+                      <TextLink
+                        external
+                        inline
+                        variant="bodySmall"
+                        href={`https://github.com/grafana/dataviz/commit/${recording.commit}`}
+                      >
+                        {recording.commit.slice(0, 9)}
+                      </TextLink>
+                    </>
+                  ) : (
+                    `${rows.length} numeric fields · ${source}`
+                  )}
                   {hasTime && ` / ${time(data.range.from)} – ${time(data.range.to)}`}
                 </Text>
               </Box>
-              <Inspector rows={rows} />
+              <Inspector rows={rows} recording={recording} />
             </WorkspacePane>
           </SplitPane>
         </SplitPane>
