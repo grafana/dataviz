@@ -60,7 +60,7 @@ describe('buildExemplarTooltipModel', () => {
         { name: 'kept', type: FieldType.string, values: [null], config: { noValue: 'N/A' } },
       ],
     });
-    const model = buildExemplarTooltipModel(frame, 0, theme, 'utc', { hideEmpty: true });
+    const model = buildExemplarTooltipModel(frame, 0, theme, 'utc', { cartesian: true });
     expect(model.rows).toEqual([
       { label: 'exemplar', value: '1' },
       { label: 'kept', value: 'N/A' },
@@ -69,7 +69,7 @@ describe('buildExemplarTooltipModel', () => {
   });
 
   // Core Heatmap still shows the empty row. The cartesian panel is the one that matches Time series.
-  it('keeps a field with no value when hideEmpty is not set, as core Heatmap', () => {
+  it('keeps a field with no value when cartesian is not set, as core Heatmap', () => {
     const frame = toDataFrame({
       name: 'exemplar',
       fields: [

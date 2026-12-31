@@ -280,6 +280,8 @@ describe('cartesian exemplar markers', () => {
 });
 
 describe('cartesian exemplar tooltip', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   const hoverFirst = async (chart: EChartsType, dx = 0, dy = 0) => {
     const [{ x, y }] = diamonds(chart);
     await dispatch(chart, 'mousemove', x + dx, y + dy);
@@ -310,6 +312,7 @@ describe('cartesian exemplar tooltip', () => {
       await hoverFirst(chart);
       expect(tooltipText()).toContain('Exemplar');
       await hoverFirst(chart, 0, 28);
+      expect(tooltipText()).toContain('Exemplar');
       // The hide waits HIDE_DELAY_MS. A later move then shows the line again.
       await waitFor(() => expect(tooltipText()).not.toContain('Exemplar'));
       await hoverFirst(chart, 0, 28);
@@ -337,9 +340,30 @@ describe('cartesian exemplar tooltip', () => {
       // A second move on the same marker keeps the tooltip under the marker, not at the cursor.
       await dispatch(chart, 'mousemove', x + 1, y);
       expect(tooltipEl()?.style.transform).toBe(first);
-      jest.restoreAllMocks();
     }
   );
+
+  it('keeps the pinned tooltip under the marker after the pointer returns from the tooltip', async () => {
+    const size = { width: 100, height: 60 };
+    jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(size.width);
+    jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(size.height);
+    const chart = await renderPanel({ mode: TooltipDisplayMode.Single });
+    const [x, y] = await hoverFirst(chart);
+    const rect = diamondRect(chart, 0);
+    const under = `translateX(${rect.x + (rect.width - size.width) / 2}px) translateY(${rect.y + rect.height}px)`;
+    expect(tooltipEl()?.style.transform).toBe(under);
+
+    fireEvent.mouseEnter(tooltipEl()!);
+    // Leaving the canvas onto the tooltip clears the live anchor. A return to the same marker
+    // fires no new mouseover, so a pin must keep the stored anchor.
+    await dispatch(chart, 'mouseout', x, y);
+    await hoverFirst(chart);
+    fireEvent.mouseLeave(tooltipEl()!);
+    await clickAt(chart, x, y);
+    expect(tooltipEl()?.querySelector('[aria-label="Close"]')).not.toBeNull();
+    expect(tooltipEl()?.style.transform).toBe(under);
+    expect(tooltipEl()?.style.transform).not.toBe(`translateX(${x + 10}px) translateY(${y + 10}px)`);
+  });
 
   it.each([TooltipDisplayMode.Single, TooltipDisplayMode.Multi, TooltipDisplayMode.None])(
     'keeps the tooltip open while the pointer is on it, so the link can be reached, in the %s mode',

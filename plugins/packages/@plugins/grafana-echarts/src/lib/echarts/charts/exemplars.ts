@@ -110,8 +110,7 @@ function buildExemplarSeries(
         // With no frame name, the value field has the label `Value`, as core Time series. Core Heatmap shows the frame name.
         const tooltip = () =>
           buildExemplarTooltipModel({ ...frame, name: undefined }, rowIndex, ctx.theme, ctx.timeZone, {
-            hideEmpty: true,
-            enterable: true,
+            cartesian: true,
           });
         markers.push({ ...marker, tooltip });
       }

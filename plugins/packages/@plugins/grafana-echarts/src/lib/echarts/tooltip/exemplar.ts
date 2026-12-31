@@ -5,10 +5,11 @@ import { type TooltipModel } from 'lib/echarts/tooltip/types';
 
 /** Options of a cartesian exemplar tooltip. Core Heatmap leaves them unset. */
 export interface ExemplarTooltipOptions {
-  /** Skip a field with no value, unless it has a No value text, as core Time series `ExemplarMarker`. */
-  hideEmpty?: boolean;
-  /** Put the tooltip under the marker, and let the pointer go onto it, as core Time series. */
-  enterable?: boolean;
+  /**
+   * Match core Time series: skip a field with no value unless it has a No value text, put the tooltip
+   * under the marker, and let the pointer go onto it.
+   */
+  cartesian?: boolean;
 }
 
 /**
@@ -26,7 +27,7 @@ export function buildExemplarTooltipModel(
   options?: ExemplarTooltipOptions
 ): TooltipModel {
   const rows = getMarkerTooltipRows(frame, rowIndex, theme, timeZone).filter((row) => {
-    if (options?.hideEmpty !== true) {
+    if (options?.cartesian !== true) {
       return true;
     }
     // Core Time series skips a field with no value, unless the field has a No value text.
@@ -37,6 +38,6 @@ export function buildExemplarTooltipModel(
   return {
     header: { label: 'Exemplar', value: time?.value ?? '' },
     rows: rows.filter((row) => row !== time).map(({ label, value }) => ({ label, value })),
-    exemplar: { sources: rows.map((row) => row.source), ...(options?.enterable === true ? { enterable: true } : {}) },
+    exemplar: { sources: rows.map((row) => row.source), ...(options?.cartesian === true ? { enterable: true } : {}) },
   };
 }
