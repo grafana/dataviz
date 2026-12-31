@@ -88,6 +88,22 @@ describe('gaugeChartModule', () => {
       expect(buildSeries(makeContext([frame]))).toHaveLength(1);
     });
 
+    it('draws the bar only when constant data gives equal limits', () => {
+      const frame = gaugeFrame({ cpu: [60] }, gaugeFieldConfig({ min: undefined, max: undefined }));
+      const [bar] = buildSeries(makeContext([frame]));
+      expect(buildSeries(makeContext([frame]))).toHaveLength(1);
+      const [withoutBand] = buildSeries(makeContext([frame], { showThresholdMarkers: false }));
+      expect(bar.progress?.width).toBe(withoutBand.progress?.width);
+    });
+
+    it('draws the bar only when field options set equal min and max', () => {
+      const frame = gaugeFrame({ cpu: [50] }, gaugeFieldConfig({ min: 50, max: 50 }));
+      const series = buildSeries(makeContext([frame]));
+      expect(series).toHaveLength(1);
+      const [withoutBand] = buildSeries(makeContext([frame], { showThresholdMarkers: false }));
+      expect(series[0].progress?.width).toBe(withoutBand.progress?.width);
+    });
+
     it('draws one gauge for each value, each in its own cell', () => {
       const frame = gaugeFrame({ cpu: [72], memory: [35], disk: [91], network: [58] });
       const bars = buildSeries(makeContext([frame], { showThresholdMarkers: false }));

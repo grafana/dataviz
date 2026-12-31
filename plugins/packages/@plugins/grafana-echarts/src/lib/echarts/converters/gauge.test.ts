@@ -122,4 +122,25 @@ describe('resolveGaugeValues', () => {
     const values = resolveGaugeValues([display({ title: 'a' }), display({ title: 'b' })], theme);
     expect(values.map((value) => value.name)).toEqual(['a', 'b']);
   });
+
+  it('gives no threshold band when the field limits are equal', () => {
+    const field: FieldConfig = {
+      min: 50,
+      max: 50,
+      thresholds: absolute([-Infinity, 'green'], [60, 'red']),
+    };
+    const [value] = resolveGaugeValues([display({}, field)], theme);
+    expect(value.min).toBe(45);
+    expect(value.max).toBe(55);
+    expect(value.thresholds).toEqual([]);
+  });
+
+  it('gives no threshold band when the field limits default to zero and zero', () => {
+    const field: FieldConfig = {
+      min: undefined,
+      max: 0,
+      thresholds: absolute([-Infinity, 'green'], [50, 'red']),
+    };
+    expect(resolveGaugeValues([display({}, field)], theme)[0].thresholds).toEqual([]);
+  });
 });

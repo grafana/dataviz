@@ -103,6 +103,7 @@ export function resolveGaugeAffixes(display: DisplayValue): GaugeValueAffixes | 
 /** One `GaugeValue` for each `FieldDisplay`, in the same order. */
 export function resolveGaugeValues(displays: FieldDisplay[], theme: GrafanaTheme2): GaugeValue[] {
   return displays.map((display) => {
+    const hasEqualLimits = (display.field.min ?? DEFAULT_MIN) === (display.field.max ?? DEFAULT_MAX);
     const range = resolveGaugeRange(display.field);
     return {
       name: display.display.title ?? '',
@@ -111,7 +112,8 @@ export function resolveGaugeValues(displays: FieldDisplay[], theme: GrafanaTheme
       numeric: display.display.numeric,
       ...range,
       color: display.display.color ?? FALLBACK_COLOR,
-      thresholds: resolveGaugeThresholds(display.field, range, theme),
+      // Core Gauge hides the threshold band when the field limits are equal, before moving them apart.
+      thresholds: hasEqualLimits ? [] : resolveGaugeThresholds(display.field, range, theme),
       hasDisplayName: display.field.displayName != null,
     };
   });
