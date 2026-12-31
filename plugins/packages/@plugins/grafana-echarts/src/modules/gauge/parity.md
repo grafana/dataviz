@@ -32,7 +32,7 @@ their meaning.
   progress arc hides the thresholds below the value.
 - **Text fit.** The font sizes come from `fitFontSize` ([fitFontSize.ts][src-fit]). It measures with the font family
   of the theme, the family that ECharts draws with. All gauges of a panel get the font sizes of the longest value
-  and the longest name.
+  and the longest name. A size from the text size options replaces the fitted size.
 - **Name in small gauges.** The name keeps a font size of 10px or more, as core. It is not hidden.
 - **Angles.** An arc gauge covers 220 degrees with the opening down: ECharts `startAngle: 200`, `endAngle: -20`.
   These are the core constants `ARC_START = 250` and `ARC_END = 110`, changed to the angle convention of ECharts.
@@ -86,7 +86,7 @@ their meaning.
 | Show sparkline (`sparkline`)                                 | —                                                         | Not yet   | —                                                                                                                                                                                                                                                                   | —                                                                          |
 | Show labels (`showThresholdLabels`)                          | —                                                         | Not yet   | —                                                                                                                                                                                                                                                                   | —                                                                          |
 | Effects (`effects.gradient`, `barGlow`, `centerGlow`)        | —                                                         | Not yet   | —                                                                                                                                                                                                                                                                   | —                                                                          |
-| Text size (`text.titleSize`, `text.valueSize`)               | —                                                         | Not yet   | —                                                                                                                                                                                                                                                                   | —                                                                          |
+| Text size (`text.titleSize`, `text.valueSize`)               | `addTextSizeOptions`; `layoutGaugeText`                   | Supported | [canvas: a set size for the name and for the value][canvas], [unit: layoutGaugeText][t-layout]                                                                                                                                                                      | [gauge-basics.json][db-basics] · [#18 live][live-18]                       |
 | Data links and actions menu                                  | `getDataLinks`; `getGaugeHitSeries`                       | Partial   | [integration: opens the link of a value with one link on a click][links], [integration: opens a menu with each link of a value with two links on a click][links], [integration: opens the links of the clicked value when the panel has more than one value][links] | [gauge-basics.json][db-basics] · [#12 live][live-12] · [#14 live][live-14] |
 | Streaming data                                               | `drawsWhileStreaming`                                     | Supported | [integration: draws the last value of each update while the data streams][integration], [unit: drawsWhileStreaming][t-streaming]                                                                                                                                    | [gauge-basics.json][db-basics] · [#16 live][live-16]                       |
 | Text for assistive tools                                     | `getAccessibleText`                                       | Supported | [integration: gives the chart the name and the value of each gauge as its accessible name][integration]                                                                                                                                                             | —                                                                          |
@@ -117,6 +117,7 @@ their meaning.
 [t-conv]: ../../lib/echarts/converters/gauge.test.ts
 [t-options]: ../../lib/echarts/options/gauge.test.ts
 [t-chart]: ../../lib/echarts/charts/gauge.test.ts
+[t-layout]: ../../lib/grafana/gauge/layout.test.ts
 [t-repeater]: ../../lib/grafana/repeater/layout.test.ts
 [t-suggest]: ./suggestions.test.ts
 [links]: ../../lib/components/gauge-data-links.integration.test.tsx
@@ -140,3 +141,4 @@ their meaning.
 [live-12]: http://localhost:3020/d/b7c1d2e3-f4a5-4b60-9c71-d8e9f0a1b2c3?viewPanel=12
 [live-14]: http://localhost:3020/d/b7c1d2e3-f4a5-4b60-9c71-d8e9f0a1b2c3?viewPanel=14
 [live-16]: http://localhost:3020/d/b7c1d2e3-f4a5-4b60-9c71-d8e9f0a1b2c3?viewPanel=16
+[live-18]: http://localhost:3020/d/b7c1d2e3-f4a5-4b60-9c71-d8e9f0a1b2c3?viewPanel=18

@@ -584,6 +584,76 @@
       ],
       "title": "ECharts gauge: streaming data",
       "type": "grafana-echartsgauge-panel"
+    },
+    {
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "description": "Core Gauge, for comparison: a set text size for the name (14px) and for the value (30px).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 34 },
+      "id": 17,
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "shape": "gauge",
+        "barWidthFactor": 0.5,
+        "textMode": "value_and_name",
+        "text": { "titleSize": 14, "valueSize": 30 },
+        "showThresholdMarkers": true,
+        "showThresholdLabels": false,
+        "sparkline": false,
+        "effects": { "gradient": false }
+      },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "refId": "A", "panelId": 1 }],
+      "title": "Core gauge: text size",
+      "type": "gauge"
+    },
+    {
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "description": "ECharts gauge with the data of panel 1 and a set text size: 14px for the name and 30px for the value.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 34 },
+      "id": 18,
+      "options": {
+        "seriesType": "gauge",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "shape": "gauge",
+        "barWidthFactor": 0.5,
+        "textMode": "value_and_name",
+        "text": { "titleSize": 14, "valueSize": 30 },
+        "showThresholdMarkers": true
+      },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "refId": "A", "panelId": 1 }],
+      "title": "ECharts gauge: text size",
+      "type": "grafana-echartsgauge-panel"
     }
   ],
   "refresh": "",

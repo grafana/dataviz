@@ -129,6 +129,35 @@ describe('layoutGaugeText', () => {
     expect(long.value!.fontSize).toBeLessThan(short.value!.fontSize);
   });
 
+  it('uses a set size and not the fitted size', () => {
+    const { value, name } = layoutGaugeText({
+      geometry,
+      shape: 'circle',
+      parts: both,
+      ...texts,
+      valueSize: 30,
+      nameSize: 14,
+    });
+    expect(value!.fontSize).toBe(30);
+    expect(value!.unitFontSize).toBeCloseTo(21);
+    expect(name!.fontSize).toBe(14);
+    // The distance between the two texts comes from the set sizes.
+    expect(name!.offsetY - value!.offsetY).toBeCloseTo(30 * 1.21 * 0.7);
+  });
+
+  it('fits the text that has no set size', () => {
+    const fitted = layoutGaugeText({ geometry, shape: 'circle', parts: both, ...texts });
+    const valueSet = layoutGaugeText({ geometry, shape: 'circle', parts: both, ...texts, valueSize: 30 });
+    const nameSet = layoutGaugeText({ geometry, shape: 'circle', parts: both, ...texts, nameSize: 14 });
+    expect(valueSet.name!.fontSize).toBe(fitted.name!.fontSize);
+    expect(nameSet.value!.fontSize).toBe(fitted.value!.fontSize);
+  });
+
+  it('draws a set name size below 10px at 10px, as core', () => {
+    const layout = layoutGaugeText({ geometry, shape: 'circle', parts: both, ...texts, nameSize: 4 });
+    expect(layout.name!.fontSize).toBe(10);
+  });
+
   it('keeps the name readable in a small gauge', () => {
     const layout = layoutGaugeText({ geometry: { radius: 12, barWidth: 2 }, shape: 'gauge', parts: both, ...texts });
     expect(layout.name!.fontSize).toBe(10);

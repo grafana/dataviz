@@ -1,5 +1,6 @@
 import { PanelPlugin } from '@grafana/data';
 import { initPluginTranslations } from '@grafana/i18n';
+import { commonOptionsBuilder } from '@grafana/ui';
 import { GAUGE_CALC_DEFAULT } from 'editor/gauge';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
 import { loadGauge } from 'lib/echarts/families/loadGauge';
@@ -32,6 +33,9 @@ export const plugin = new PanelPlugin<PanelOptions>(makeLazyPanel('gauge', loadG
     addGaugeBarWidthOptions(builder);
     addGaugeTextModeOptions(builder);
     addGaugeThresholdMarkerOptions(builder);
+    // "Text size": the font size of the name ("Title") and of the value. Unset fits the text to the gauge.
+    // https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/gauge/#text-size
+    commonOptionsBuilder.addTextSizeOptions(builder, { withTitle: true, withValue: true });
     return builder;
   })
   .setSuggestionsSupplier(gaugeSuggestionsSupplier)

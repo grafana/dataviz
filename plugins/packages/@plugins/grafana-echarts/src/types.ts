@@ -324,7 +324,10 @@ export interface PanelOptions
   /** Minimum space between x tick labels, in px (core Bar chart `xTickLabelSpacing`). */
   xTickLabelSpacing?: number;
 
-  /** Text sizes (core `text`). The cartesian panel reads `valueSize` for value labels. */
+  /**
+   * Text sizes (core `text`). The cartesian panel reads `valueSize` for value labels. The gauge and the stat
+   * panels read `titleSize` and `valueSize` for the name and the value.
+   */
   text?: VizTextDisplayOptions;
 
   /**
