@@ -37,20 +37,17 @@ jobs:
         uses: $/.github/actions/discover-plugins
         with:
           changed-only: 'true'
-          # The playground tests exercise the npm package built in this job.
+          # The playground tests exercise the npm package built in this workflow.
           shared-paths: |
             .github/workflows/renderer.yml
             plugins/packages/@tooling/renderer-playground/
 
   renderer:
-    name: Renderer bundle and sandbox
+    name: Renderer bundle and harness
     needs: discover
     if: contains(fromJSON(needs.discover.outputs.targets).*.pkg, '@plugins/grafana-echarts')
-    # Not ubuntu-latest: that label moves to Ubuntu 26.04 (actions/runner-images#14748), and Playwright 1.57.0
-    # cannot install Chromium there ("Playwright does not support chromium on ubuntu26.04-x64").
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # Read-only: this job runs PR code (install scripts, the build, the tests) and writes nothing back.
     permissions:
       contents: read
     defaults:
@@ -82,6 +79,52 @@ jobs:
       - name: Bundle checks
         run: pnpm run check:renderer
 
+      - name: Build sandbox harness
+        run: pnpm run build:renderer-harness
+
+      # Both suites use the exact bundle produced by check:renderer.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: renderer-build
+          path: |
+            plugins/packages/@plugins/grafana-echarts/dist-renderer
+            plugins/packages/@plugins/grafana-echarts/dist-renderer-harness
+          if-no-files-found: error
+          retention-days: 5
+          overwrite: true
+
+  browser:
+    name: Renderer ${{ matrix.suite }} ${{ matrix.shard }}
+    needs: renderer
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [sandbox]
+        shard: [1, 2, 3, 4]
+        include:
+          - suite: playground
+    # Not ubuntu-latest: that label moves to Ubuntu 26.04 (actions/runner-images#14748), and Playwright 1.57.0
+    # cannot install Chromium there ("Playwright does not support chromium on ubuntu26.04-x64").
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: plugins/packages/@plugins/grafana-echarts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up workspace
+        uses: $/.github/actions/setup-workspace
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: renderer-build
+          path: plugins/packages/@plugins/grafana-echarts
+
       # The Chromium download is cached per Playwright version, as in plugin-e2e.yml. No --with-deps: the
       # ubuntu-24.04 image has the libraries that Chromium needs, and a slow apt mirror can use up the job timeout.
       - name: Read Playwright version
@@ -100,20 +143,26 @@ jobs:
         run: pnpm exec playwright install chromium
 
       - name: Install PDF capture tools
+        if: matrix.suite == 'sandbox'
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
 
       - name: Build and smoke test the packed npm entries
+        if: matrix.suite == 'playground'
         run: |
-          pnpm run build:renderer-npm
+          pnpm run build:renderer-npm:from-bundle
           node scripts/smoke-renderer-npm.cjs
 
       # The Renderer in a sandbox iframe with the default CSP of MCP Apps and no network. Needs no Grafana.
       - name: Sandbox test
         id: sandbox
-        run: pnpm run test:renderer-sandbox
+        if: matrix.suite == 'sandbox'
+        env:
+          SHARD: ${{ matrix.shard }}/4
+        run: pnpm exec playwright test -c playwright.renderer.config.ts --shard="$SHARD"
 
       - name: Playground end-to-end tests
         id: playground
+        if: matrix.suite == 'playground'
         working-directory: plugins/packages/@tooling/renderer-playground
         run: pnpm exec playwright test
 
@@ -121,7 +170,7 @@ jobs:
         if: ${{ always() && (steps.sandbox.outcome == 'failure' || steps.playground.outcome == 'failure') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: renderer-sandbox-traces
+          name: renderer-${{ matrix.suite }}${{ matrix.shard }}-traces
           path: |
             plugins/packages/@plugins/grafana-echarts/test-results
             plugins/packages/@tooling/renderer-playground/test-results
@@ -130,7 +179,7 @@ jobs:
   # The one check of this workflow that a branch rule can require, as in plugin-ci.yml.
   result:
     name: Renderer result
-    needs: [discover, renderer]
+    needs: [discover, renderer, browser]
     # always(): a failed need would skip this job, and a skipped job counts as passed.
     if: always()
     runs-on: ubuntu-latest
