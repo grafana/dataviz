@@ -11187,6 +11187,13 @@
         "schema": { "enum": ["auto", "value_and_name", "value", "name", "none"] }
       },
       {
+        "path": "neutral",
+        "description": "Leave empty to use Min as neutral point",
+        "tier": "default",
+        "schema": { "type": "number" },
+        "core": { "root": "options", "path": "neutral" }
+      },
+      {
         "path": "showThresholdMarkers",
         "description": "Gauge: Show thresholds",
         "tier": "default",

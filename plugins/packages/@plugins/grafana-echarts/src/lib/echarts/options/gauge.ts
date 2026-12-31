@@ -43,6 +43,8 @@ export interface GaugeItem {
 export interface GaugeSeriesContext {
   angles: GaugeAngles;
   style: GaugeStyle;
+  /** The value at which the bar of each gauge starts. Unset starts it at the minimum. */
+  neutral?: number;
   /** The canvas layer of the series (`zLevel.series` of the panel options). */
   zlevel?: number;
 }
@@ -121,14 +123,46 @@ export function getGaugeValueText(
   };
 }
 
+type GaugeColorStops = Array<[number, string]>;
+
 /**
- * The value bar: a track for the full range, and a progress arc from the minimum to the value. A value outside
- * the range draws at the nearest limit. A value that is not a number draws the track only.
+ * The value bar between the neutral value and the value, as colors of the axis line: the track, the bar, and the
+ * track again. A progress arc cannot draw it, because it always starts at the minimum. A neutral value outside
+ * the range is at the nearest limit, as core.
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/RadialGauge/utils.ts
+ * https://echarts.apache.org/en/option.html#series-gauge.axisLine.lineStyle.color
+ */
+export function getGaugeNeutralStops(
+  { numeric, min, max, color }: Pick<GaugeValue, 'numeric' | 'min' | 'max' | 'color'>,
+  neutral: number,
+  trackColor: string
+): GaugeColorStops {
+  const toFraction = (number: number) => Math.min(Math.max((number - min) / (max - min), 0), 1);
+  const from = Math.min(toFraction(numeric), toFraction(neutral));
+  const to = Math.max(toFraction(numeric), toFraction(neutral));
+  return [
+    [from, trackColor],
+    [to, color],
+    [1, trackColor],
+  ];
+}
+
+/**
+ * The value bar: a track for the full range, and a progress arc from the minimum to the value. With a neutral
+ * value, the bar is between the neutral value and the value (`getGaugeNeutralStops`). A value outside the range
+ * draws at the nearest limit. A value that is not a number draws the track only.
  * https://echarts.apache.org/en/option.html#series-gauge.progress
  */
-export function getGaugeBarSeries(item: GaugeItem, { angles, style, zlevel }: GaugeSeriesContext): GaugeSeriesOption {
+export function getGaugeBarSeries(
+  item: GaugeItem,
+  { angles, style, neutral, zlevel }: GaugeSeriesContext
+): GaugeSeriesOption {
   const { value, geometry, text } = item;
   const hasNumber = Number.isFinite(value.numeric);
+  const drawsFromNeutral = hasNumber && neutral !== undefined;
+  const barColors: GaugeColorStops = drawsFromNeutral
+    ? getGaugeNeutralStops(value, neutral, style.trackColor)
+    : [[1, style.trackColor]];
 
   return {
     type: 'gauge',
@@ -139,8 +173,8 @@ export function getGaugeBarSeries(item: GaugeItem, { angles, style, zlevel }: Ga
     radius: geometry.outerRadius,
     min: value.min,
     max: value.max,
-    axisLine: { lineStyle: { width: geometry.barWidth, color: [[1, style.trackColor]] } },
-    progress: { show: hasNumber, width: geometry.barWidth, itemStyle: { color: value.color } },
+    axisLine: { lineStyle: { width: geometry.barWidth, color: barColors } },
+    progress: { show: hasNumber && !drawsFromNeutral, width: geometry.barWidth, itemStyle: { color: value.color } },
     detail: text.value
       ? {
           show: true,

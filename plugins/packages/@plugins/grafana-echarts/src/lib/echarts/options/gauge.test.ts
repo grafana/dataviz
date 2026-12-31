@@ -5,6 +5,7 @@ import {
   getGaugeAngles,
   getGaugeBandSeries,
   getGaugeBarSeries,
+  getGaugeNeutralStops,
   getGaugeSeries,
   getGaugeValueText,
 } from './gauge';
@@ -157,10 +158,64 @@ describe('getGaugeBarSeries', () => {
     expect(bar.data).toEqual([{ value: drawn, name: 'cpu' }]);
   });
 
+  it('draws the bar from the neutral value, and no progress arc', () => {
+    const bar = getGaugeBarSeries(item(), { ...context, neutral: 50 });
+    expect(bar.progress).toMatchObject({ show: false });
+    expect(bar.axisLine?.lineStyle?.color).toEqual([
+      [0.5, '#222'],
+      [0.72, '#ff9830'],
+      [1, '#222'],
+    ]);
+  });
+
+  it('takes 0 as a neutral value', () => {
+    const bar = getGaugeBarSeries(item({}, { numeric: -50, min: -100 }), { ...context, neutral: 0 });
+    expect(bar.axisLine?.lineStyle?.color).toEqual([
+      [0.25, '#222'],
+      [0.5, '#ff9830'],
+      [1, '#222'],
+    ]);
+  });
+
+  it('draws the track only for a value that is not a number, also with a neutral value', () => {
+    const bar = getGaugeBarSeries(item({}, { numeric: NaN }), { ...context, neutral: 50 });
+    expect(bar.progress).toMatchObject({ show: false });
+    expect(bar.axisLine?.lineStyle?.color).toEqual([[1, '#222']]);
+  });
+
   it('draws no progress arc for a value that is not a number', () => {
     const bar = getGaugeBarSeries(item({}, { numeric: NaN }), context);
     expect(bar.progress).toMatchObject({ show: false });
     expect(bar.data).toEqual([{ value: 0, name: 'cpu' }]);
+  });
+});
+
+describe('getGaugeNeutralStops', () => {
+  const stops = (numeric: number, neutral: number, range = { min: 0, max: 100 }) =>
+    getGaugeNeutralStops({ numeric, ...range, color: 'red' }, neutral, 'track');
+
+  it.each([
+    ['above the neutral value', 75, 50, 0.5, 0.75],
+    ['below the neutral value', 25, 50, 0.25, 0.5],
+    ['above the maximum', 140, 50, 0.5, 1],
+    ['below the minimum', -20, 50, 0, 0.5],
+    ['with a neutral value below the minimum', 25, -10, 0, 0.25],
+    ['with a neutral value above the maximum', 25, 200, 0.25, 1],
+  ])('draws the bar of a value %s', (_, numeric, neutral, from, to) => {
+    expect(stops(numeric, neutral)).toEqual([
+      [from, 'track'],
+      [to, 'red'],
+      [1, 'track'],
+    ]);
+  });
+
+  it('gives a bar with no length for a value that is equal to the neutral value', () => {
+    const [start, end] = stops(50, 50);
+    expect(start[0]).toBe(end[0]);
+  });
+
+  it('reads the range of a gauge with negative values', () => {
+    expect(stops(-50, 0, { min: -100, max: 100 }).map(([to]) => to)).toEqual([0.25, 0.5, 1]);
   });
 });
 
