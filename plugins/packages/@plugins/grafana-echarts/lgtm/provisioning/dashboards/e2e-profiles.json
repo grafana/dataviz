@@ -1,0 +1,925 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "CPU and memory profiles of each chart in a real browser. `pnpm run e2e:profile` records them. See lgtm/README.md.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "schemaVersion": 39,
+  "tags": ["echarts", "lgtm", "profiles", "flamegraph"],
+  "templating": {
+    "list": [
+      {
+        "name": "chart",
+        "label": "Chart",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-pyroscope-datasource",
+          "uid": "lgtm-pyroscope"
+        },
+        "query": {
+          "refId": "A",
+          "type": "labelValue",
+          "profileTypeId": "process_cpu:cpu:nanoseconds:cpu:nanoseconds",
+          "labelName": "chart"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "phase",
+        "label": "Phase",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-pyroscope-datasource",
+          "uid": "lgtm-pyroscope"
+        },
+        "query": {
+          "refId": "A",
+          "type": "labelValue",
+          "profileTypeId": "process_cpu:cpu:nanoseconds:cpu:nanoseconds",
+          "labelName": "phase"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "branch",
+        "label": "Branch",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-pyroscope-datasource",
+          "uid": "lgtm-pyroscope"
+        },
+        "query": {
+          "refId": "A",
+          "type": "labelValue",
+          "profileTypeId": "process_cpu:cpu:nanoseconds:cpu:nanoseconds",
+          "labelName": "branch"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": false
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "ECharts — CPU and memory profiles of the e2e charts (LGTM)",
+  "uid": "echarts-lgtm-e2e-profiles",
+  "version": 1,
+  "weekStart": "",
+  "panels": [
+    {
+      "id": 1,
+      "type": "grafana-echartscartesian-panel",
+      "title": "CPU time by chart, $phase",
+      "description": "The CPU time of the phase. One bar for each run. The name of a run is its start time, its commit and the last part of its branch. The tooltip lists all the runs of a chart. The values are correct for a time range of less than 45 hours, because the query needs a step of 15 seconds.",
+      "datasource": {
+        "type": "grafana-pyroscope-datasource",
+        "uid": "lgtm-pyroscope"
+      },
+      "interval": "15s",
+      "maxDataPoints": 11000,
+      "gridPos": {
+        "h": 19,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "bar",
+        "orientation": "horizontal",
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-pyroscope-datasource",
+            "uid": "lgtm-pyroscope"
+          },
+          "queryType": "metrics",
+          "profileTypeId": "process_cpu:cpu:nanoseconds:cpu:nanoseconds",
+          "labelSelector": "{service_name=\"echarts-e2e\",phase=\"$phase\",branch=~\"${branch:pipe}\",run!=\"\"}",
+          "groupBy": ["chart", "run"]
+        }
+      ],
+      "transformations": [
+        {
+          "id": "reduce",
+          "options": {
+            "mode": "seriesToRows",
+            "reducers": ["sum"],
+            "labelsToFields": true
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "CPU time",
+            "replaceFields": false,
+            "binary": {
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Total"
+                }
+              },
+              "operator": "*",
+              "right": {
+                "fixed": "15"
+              }
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "CPU time",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "rowField": "chart",
+            "columnField": "run",
+            "valueField": "CPU time",
+            "emptyValue": "null"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "orderByMode": "auto",
+            "orderBy": [
+              {
+                "type": "name",
+                "desc": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "grafana-echartscartesian-panel",
+      "title": "Memory allocated by chart, $phase",
+      "description": "All the memory that the phase allocates, also for the objects that the garbage collector removes. A high value gives the garbage collector more work. One bar for each run. The name of a run is its start time, its commit and the last part of its branch. The tooltip lists all the runs of a chart. The values are correct for a time range of less than 45 hours, because the query needs a step of 15 seconds.",
+      "datasource": {
+        "type": "grafana-pyroscope-datasource",
+        "uid": "lgtm-pyroscope"
+      },
+      "interval": "15s",
+      "maxDataPoints": 11000,
+      "gridPos": {
+        "h": 19,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decbytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "bar",
+        "orientation": "horizontal",
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-pyroscope-datasource",
+            "uid": "lgtm-pyroscope"
+          },
+          "queryType": "metrics",
+          "profileTypeId": "memory:alloc_space:bytes::",
+          "labelSelector": "{service_name=\"echarts-e2e\",phase=\"$phase\",branch=~\"${branch:pipe}\",run!=\"\"}",
+          "groupBy": ["chart", "run"]
+        }
+      ],
+      "transformations": [
+        {
+          "id": "reduce",
+          "options": {
+            "mode": "seriesToRows",
+            "reducers": ["sum"],
+            "labelsToFields": true
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "Memory allocated",
+            "replaceFields": false,
+            "binary": {
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Total"
+                }
+              },
+              "operator": "*",
+              "right": {
+                "fixed": "15"
+              }
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Memory allocated",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "rowField": "chart",
+            "columnField": "run",
+            "valueField": "Memory allocated",
+            "emptyValue": "null"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "orderByMode": "auto",
+            "orderBy": [
+              {
+                "type": "name",
+                "desc": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "grafana-echartscartesian-panel",
+      "title": "Memory in use by chart, $phase",
+      "description": "The memory that the phase allocates and that the page still holds after a garbage collection. One bar for each run. The name of a run is its start time, its commit and the last part of its branch. The tooltip lists all the runs of a chart. The values are correct for a time range of less than 45 hours, because the query needs a step of 15 seconds.",
+      "datasource": {
+        "type": "grafana-pyroscope-datasource",
+        "uid": "lgtm-pyroscope"
+      },
+      "interval": "15s",
+      "maxDataPoints": 11000,
+      "gridPos": {
+        "h": 19,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decbytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "bar",
+        "orientation": "horizontal",
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-pyroscope-datasource",
+            "uid": "lgtm-pyroscope"
+          },
+          "queryType": "metrics",
+          "profileTypeId": "memory:inuse_space:bytes::",
+          "labelSelector": "{service_name=\"echarts-e2e\",phase=\"$phase\",branch=~\"${branch:pipe}\",run!=\"\"}",
+          "groupBy": ["chart", "run"]
+        }
+      ],
+      "transformations": [
+        {
+          "id": "reduce",
+          "options": {
+            "mode": "seriesToRows",
+            "reducers": ["sum"],
+            "labelsToFields": true
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "Memory in use",
+            "replaceFields": false,
+            "binary": {
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Total"
+                }
+              },
+              "operator": "*",
+              "right": {
+                "fixed": "15"
+              }
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Memory in use",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "rowField": "chart",
+            "columnField": "run",
+            "valueField": "Memory in use",
+            "emptyValue": "null"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "orderByMode": "auto",
+            "orderBy": [
+              {
+                "type": "name",
+                "desc": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "grafana-echartscartesian-panel",
+      "title": "CPU time of $chart by run, $phase",
+      "description": "The CPU time of the phase. A higher bar on the right shows that the chart became more expensive. Two runs of the same code are not equal. The values are correct for a time range of less than 45 hours, because the query needs a step of 15 seconds.",
+      "datasource": {
+        "type": "grafana-pyroscope-datasource",
+        "uid": "lgtm-pyroscope"
+      },
+      "interval": "15s",
+      "maxDataPoints": 11000,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 19
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "bar",
+        "tooltip": {
+          "mode": "single"
+        },
+        "xTickLabelMaxLength": 16,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-pyroscope-datasource",
+            "uid": "lgtm-pyroscope"
+          },
+          "queryType": "metrics",
+          "profileTypeId": "process_cpu:cpu:nanoseconds:cpu:nanoseconds",
+          "labelSelector": "{service_name=\"echarts-e2e\",phase=\"$phase\",branch=~\"${branch:pipe}\",run!=\"\",chart=\"$chart\"}",
+          "groupBy": ["chart", "run"]
+        }
+      ],
+      "transformations": [
+        {
+          "id": "reduce",
+          "options": {
+            "mode": "seriesToRows",
+            "reducers": ["sum"],
+            "labelsToFields": true
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "CPU time",
+            "replaceFields": false,
+            "binary": {
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Total"
+                }
+              },
+              "operator": "*",
+              "right": {
+                "fixed": "15"
+              }
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "run"
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Field": true,
+              "Total": true,
+              "chart": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "grafana-echartscartesian-panel",
+      "title": "Memory allocated of $chart by run, $phase",
+      "description": "All the memory that the phase allocates, also for the objects that the garbage collector removes. A high value gives the garbage collector more work. A higher bar on the right shows that the chart became more expensive. Two runs of the same code are not equal. The values are correct for a time range of less than 45 hours, because the query needs a step of 15 seconds.",
+      "datasource": {
+        "type": "grafana-pyroscope-datasource",
+        "uid": "lgtm-pyroscope"
+      },
+      "interval": "15s",
+      "maxDataPoints": 11000,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 19
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decbytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "bar",
+        "tooltip": {
+          "mode": "single"
+        },
+        "xTickLabelMaxLength": 16,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-pyroscope-datasource",
+            "uid": "lgtm-pyroscope"
+          },
+          "queryType": "metrics",
+          "profileTypeId": "memory:alloc_space:bytes::",
+          "labelSelector": "{service_name=\"echarts-e2e\",phase=\"$phase\",branch=~\"${branch:pipe}\",run!=\"\",chart=\"$chart\"}",
+          "groupBy": ["chart", "run"]
+        }
+      ],
+      "transformations": [
+        {
+          "id": "reduce",
+          "options": {
+            "mode": "seriesToRows",
+            "reducers": ["sum"],
+            "labelsToFields": true
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "Memory allocated",
+            "replaceFields": false,
+            "binary": {
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Total"
+                }
+              },
+              "operator": "*",
+              "right": {
+                "fixed": "15"
+              }
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "run"
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Field": true,
+              "Total": true,
+              "chart": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "grafana-echartscartesian-panel",
+      "title": "Memory in use of $chart by run, $phase",
+      "description": "The memory that the phase allocates and that the page still holds after a garbage collection. A higher bar on the right shows that the chart became more expensive. Two runs of the same code are not equal. The values are correct for a time range of less than 45 hours, because the query needs a step of 15 seconds.",
+      "datasource": {
+        "type": "grafana-pyroscope-datasource",
+        "uid": "lgtm-pyroscope"
+      },
+      "interval": "15s",
+      "maxDataPoints": 11000,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 19
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decbytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "bar",
+        "tooltip": {
+          "mode": "single"
+        },
+        "xTickLabelMaxLength": 16,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-pyroscope-datasource",
+            "uid": "lgtm-pyroscope"
+          },
+          "queryType": "metrics",
+          "profileTypeId": "memory:inuse_space:bytes::",
+          "labelSelector": "{service_name=\"echarts-e2e\",phase=\"$phase\",branch=~\"${branch:pipe}\",run!=\"\",chart=\"$chart\"}",
+          "groupBy": ["chart", "run"]
+        }
+      ],
+      "transformations": [
+        {
+          "id": "reduce",
+          "options": {
+            "mode": "seriesToRows",
+            "reducers": ["sum"],
+            "labelsToFields": true
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "Memory in use",
+            "replaceFields": false,
+            "binary": {
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Total"
+                }
+              },
+              "operator": "*",
+              "right": {
+                "fixed": "15"
+              }
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "run"
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Field": true,
+              "Total": true,
+              "chart": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "grafana-echartshierarchy-panel",
+      "title": "CPU time: $chart, $phase — $branch",
+      "description": "The CPU time of the phase. The panel adds all the runs in the time range together. Select two branches to compare them. Click a frame to focus it. Click the focused frame to pin its tooltip, which links to the source on the branch: the file and line for a frame of the plugin, and the `src` directory for all other frames. The SQL expression makes the URL. The branch must be on GitHub, and the line is correct only if the file did not change after the recording.",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "gridPos": {
+        "h": 18,
+        "w": 24,
+        "x": 0,
+        "y": 27
+      },
+      "repeat": "branch",
+      "repeatDirection": "h",
+      "maxPerRow": 2,
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ns",
+          "links": [
+            {
+              "title": "Open the source on ${branch}",
+              "url": "${__data.fields.url}",
+              "targetBlank": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "flamegraph",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-pyroscope-datasource",
+            "uid": "lgtm-pyroscope"
+          },
+          "queryType": "profile",
+          "profileTypeId": "process_cpu:cpu:nanoseconds:cpu:nanoseconds",
+          "labelSelector": "{service_name=\"echarts-e2e\",chart=\"$chart\",phase=\"$phase\",branch=\"$branch\"}",
+          "groupBy": [],
+          "maxNodes": 16384,
+          "hide": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "type": "sql",
+          "expression": "SELECT\n  level,\n  value,\n  self,\n  label,\n  CASE\n    WHEN label LIKE '% lib/%' OR label LIKE '% modules/%' OR label LIKE '% editor/%' THEN CONCAT('https://github.com/grafana/dataviz/blob/$branch/plugins/packages/@plugins/grafana-echarts/src/', REPLACE(SUBSTRING_INDEX(label, ' ', -1), ':', '#L'))\n    ELSE 'https://github.com/grafana/dataviz/tree/$branch/plugins/packages/@plugins/grafana-echarts/src'\n  END AS url\nFROM A\nWHERE value > 0"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "grafana-echartshierarchy-panel",
+      "title": "Memory allocated: $chart, $phase — $branch",
+      "description": "All the memory that the phase allocates, also for the objects that the garbage collector removes. A high value gives the garbage collector more work. The panel adds all the runs in the time range together. Select two branches to compare them. Click a frame to focus it. Click the focused frame to pin its tooltip, which links to the source on the branch: the file and line for a frame of the plugin, and the `src` directory for all other frames. The SQL expression makes the URL. The branch must be on GitHub, and the line is correct only if the file did not change after the recording.",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "gridPos": {
+        "h": 18,
+        "w": 24,
+        "x": 0,
+        "y": 45
+      },
+      "repeat": "branch",
+      "repeatDirection": "h",
+      "maxPerRow": 2,
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decbytes",
+          "links": [
+            {
+              "title": "Open the source on ${branch}",
+              "url": "${__data.fields.url}",
+              "targetBlank": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "flamegraph",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-pyroscope-datasource",
+            "uid": "lgtm-pyroscope"
+          },
+          "queryType": "profile",
+          "profileTypeId": "memory:alloc_space:bytes::",
+          "labelSelector": "{service_name=\"echarts-e2e\",chart=\"$chart\",phase=\"$phase\",branch=\"$branch\"}",
+          "groupBy": [],
+          "maxNodes": 16384,
+          "hide": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "type": "sql",
+          "expression": "SELECT\n  level,\n  value,\n  self,\n  label,\n  CASE\n    WHEN label LIKE '% lib/%' OR label LIKE '% modules/%' OR label LIKE '% editor/%' THEN CONCAT('https://github.com/grafana/dataviz/blob/$branch/plugins/packages/@plugins/grafana-echarts/src/', REPLACE(SUBSTRING_INDEX(label, ' ', -1), ':', '#L'))\n    ELSE 'https://github.com/grafana/dataviz/tree/$branch/plugins/packages/@plugins/grafana-echarts/src'\n  END AS url\nFROM A\nWHERE value > 0"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "grafana-echartshierarchy-panel",
+      "title": "Memory in use: $chart, $phase — $branch",
+      "description": "The memory that the phase allocates and that the page still holds after a garbage collection. The panel adds all the runs in the time range together. Select two branches to compare them. Click a frame to focus it. Click the focused frame to pin its tooltip, which links to the source on the branch: the file and line for a frame of the plugin, and the `src` directory for all other frames. The SQL expression makes the URL. The branch must be on GitHub, and the line is correct only if the file did not change after the recording.",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "gridPos": {
+        "h": 18,
+        "w": 24,
+        "x": 0,
+        "y": 63
+      },
+      "repeat": "branch",
+      "repeatDirection": "h",
+      "maxPerRow": 2,
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decbytes",
+          "links": [
+            {
+              "title": "Open the source on ${branch}",
+              "url": "${__data.fields.url}",
+              "targetBlank": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "seriesType": "flamegraph",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-pyroscope-datasource",
+            "uid": "lgtm-pyroscope"
+          },
+          "queryType": "profile",
+          "profileTypeId": "memory:inuse_space:bytes::",
+          "labelSelector": "{service_name=\"echarts-e2e\",chart=\"$chart\",phase=\"$phase\",branch=\"$branch\"}",
+          "groupBy": [],
+          "maxNodes": 16384,
+          "hide": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "type": "sql",
+          "expression": "SELECT\n  level,\n  value,\n  self,\n  label,\n  CASE\n    WHEN label LIKE '% lib/%' OR label LIKE '% modules/%' OR label LIKE '% editor/%' THEN CONCAT('https://github.com/grafana/dataviz/blob/$branch/plugins/packages/@plugins/grafana-echarts/src/', REPLACE(SUBSTRING_INDEX(label, ' ', -1), ':', '#L'))\n    ELSE 'https://github.com/grafana/dataviz/tree/$branch/plugins/packages/@plugins/grafana-echarts/src'\n  END AS url\nFROM A\nWHERE value > 0"
+        }
+      ]
+    }
+  ]
+}

@@ -67,6 +67,7 @@ Default host ports for every Docker stack in the repo. Commands run from the dir
 | | | | Tempo OTLP gRPC / HTTP | `4317` / `4318` | `TEMPO_OTLP_GRPC_PORT` / `TEMPO_OTLP_HTTP_PORT` |
 | | | | Prometheus | `9090` | `PROMETHEUS_PORT` |
 | | | | Alloy | `12345` | `ALLOY_PORT` |
+| | | | Pyroscope | `4040` | `PYROSCOPE_PORT` |
 
 ## Prerequisites
 

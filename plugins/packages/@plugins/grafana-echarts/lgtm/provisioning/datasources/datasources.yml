@@ -45,6 +45,11 @@ datasources:
           url: '$${__value.raw}'
           datasourceUid: lgtm-tempo
 
+  - name: Pyroscope
+    type: grafana-pyroscope-datasource
+    uid: lgtm-pyroscope
+    url: http://pyroscope:4040
+
   - name: Tempo
     type: tempo
     uid: lgtm-tempo

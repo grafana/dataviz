@@ -71,5 +71,17 @@ export default defineConfig<PluginOptions>({
       },
       dependencies: ['auth'],
     },
+    // Not a test of behavior, and not in CI: `pnpm run e2e:profile` records profiles against `pnpm run server:lgtm`.
+    {
+      name: 'profile',
+      testDir: './tests-profile',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: 'playwright/.auth/admin.json',
+        // A trace adds its own work to the profiles.
+        trace: 'off',
+      },
+      dependencies: ['auth'],
+    },
   ],
 });

@@ -83,6 +83,7 @@ services:
       - loki
       - tempo
       - prometheus
+      - pyroscope
 
   loki:
     image: grafana/loki:${LOKI_VERSION:-3.7.6}
@@ -154,6 +155,21 @@ services:
       - lgtm-prometheus-data:/prometheus
     restart: on-failure
 
+  # Stores the CPU and memory profiles that `pnpm run e2e:profile` pushes, and its own.
+  pyroscope:
+    image: grafana/pyroscope:${PYROSCOPE_VERSION:-2.5.1}
+    labels: *lgtm-labels
+    command:
+      - -config.file=/etc/pyroscope/config.yaml
+      # The default, `auto`, caches "no data" for a query that comes before the first profile,
+      # so new profiles stay hidden for about a minute.
+      - -enable-query-backend-from=2020-01-01T00:00:00Z
+    ports:
+      - '127.0.0.1:${PYROSCOPE_PORT:-4040}:4040'
+    volumes:
+      - lgtm-pyroscope-data:/data
+    restart: on-failure
+
   alloy:
     image: grafana/alloy:${ALLOY_VERSION:-v1.18.1}
     labels: *lgtm-labels
@@ -179,4 +195,5 @@ volumes:
   lgtm-loki-data:
   lgtm-tempo-data:
   lgtm-prometheus-data:
+  lgtm-pyroscope-data:
   lgtm-alloy-data:

@@ -8,6 +8,7 @@ import ForkTsCheckerWebpackPlugin from 'fork-ts-checker-webpack-plugin';
 import fs from 'fs';
 import path from 'path';
 import ReplaceInFileWebpackPlugin from 'replace-in-file-webpack-plugin';
+import TerserPlugin from 'terser-webpack-plugin';
 import webpack, { type ChunkGraph, type Configuration, type Module } from 'webpack';
 import LiveReloadPlugin from 'webpack-livereload-plugin';
 // https://github.com/webpack-contrib/webpack-bundle-analyzer
@@ -289,6 +290,12 @@ const pluginConfig = async (env: Env): Promise<Configuration> => {
       },
     },
   };
+
+  // `pnpm run server:lgtm` passes `--env keepNames`, so the profiles of `pnpm run e2e:profile` show the function
+  // names of the source. https://github.com/terser/terser#minify-options
+  if (env.keepNames) {
+    base.optimization.minimizer = [new TerserPlugin({ terserOptions: { mangle: false } })];
+  }
 
   const configuredPlugins = isStandalone
     ? replaceStandalonePlugins(

@@ -47,3 +47,7 @@ Every committed dashboard is served here too, alongside a `LGTM stack —
 self-instrumented` smoke-test dashboard. Ports, datasource uids, the reset
 commands and the two services that don't trace themselves are in
 [lgtm/README.md](./lgtm/README.md).
+
+The stack also has Pyroscope. `pnpm run e2e:profile` records CPU and memory profiles of each chart, and a dashboard
+shows them in the ECharts flame graph. See
+[CPU and memory profiles of the charts](./lgtm/README.md#cpu-and-memory-profiles-of-the-charts).
