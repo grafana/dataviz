@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.6.0](https://github.com/grafana/dataviz/compare/piechart/v0.5.0...piechart/v0.6.0) (2026-12-31)
+
+
+### 🎉 Features
+
+* **echarts:** attach the panel spec to each panel release ([#1242](https://github.com/grafana/dataviz/issues/1242)) ([d7e4480](https://github.com/grafana/dataviz/commit/d7e44808143be3d5932ad1467fda6ad95804fba1))
+* **echarts:** data outside time range message like core ([#1144](https://github.com/grafana/dataviz/issues/1144)) ([b5de741](https://github.com/grafana/dataviz/commit/b5de741ebd8c7c342d5f740d6b68ed353862ef3e))
+* **echarts:** generate the panel spec of each ECharts panel ([#1202](https://github.com/grafana/dataviz/issues/1202)) ([cb20e6b](https://github.com/grafana/dataviz/commit/cb20e6b097b7e08224445fd86a28c9788dfd7479))
+* **echarts:** generate the panel spec of the stat panel from its options builder ([#1180](https://github.com/grafana/dataviz/issues/1180)) ([3f5c43a](https://github.com/grafana/dataviz/commit/3f5c43a15e1f8f0b75ea5da7daa9078c7343cf81))
+* **echarts:** highlight the hovered series in the other panels ([#1132](https://github.com/grafana/dataviz/issues/1132)) ([b5d4cfb](https://github.com/grafana/dataviz/commit/b5d4cfb743a5720aaac0eaae2b3d764a3d0c406c))
+* **echarts:** one click data links for timelines and heatmap ([#1149](https://github.com/grafana/dataviz/issues/1149)) ([7464ebb](https://github.com/grafana/dataviz/commit/7464ebbc78e76f7783ce3076d449a0c0a842e5cc))
+
+
+### 🐛 Bug Fixes
+
+* **deps:** upgrade Grafana to 13.4.1 and use the upstream time range selector ([#1163](https://github.com/grafana/dataviz/issues/1163)) ([1b43e52](https://github.com/grafana/dataviz/commit/1b43e52413d0c1c34824a34396ee63f41d53c2df))
+* **echarts:** draw threshold lines below the bars, as core ([#1176](https://github.com/grafana/dataviz/issues/1176)) ([de46675](https://github.com/grafana/dataviz/commit/de466751c4fe715ae1606fdc7492702f4054e258))
+* **echarts:** end the crosshair on leave after a late core hover ([41f9cd2](https://github.com/grafana/dataviz/commit/41f9cd2b879a48c0f1758e70f2795838d28b3999))
+* **echarts:** ignore undrawn NaN bar labels when sizing bar value labels ([#1129](https://github.com/grafana/dataviz/issues/1129)) ([37cb9ee](https://github.com/grafana/dataviz/commit/37cb9eebdaedf43a20683061db27194e4885b19c))
+* **echarts:** keep the emphasis of a hovered mark through a refresh ([#1384](https://github.com/grafana/dataviz/issues/1384)) ([9b51f62](https://github.com/grafana/dataviz/commit/9b51f62a5fbc5b5134ae285474d9e531cff4d925))
+* **echarts:** keep the shared crosshair while the pointer is on a core panel ([7cbf967](https://github.com/grafana/dataviz/commit/7cbf96760ae03d2e20c8f3dffb71dbd52025efd7))
+* **echarts:** keep the shared crosshair while the pointer is on a core panel ([499f5fd](https://github.com/grafana/dataviz/commit/499f5fd735a6d3700424f20b51c5c87735752cc8))
+* **echarts:** make the field options of the panel specs exact ([#1397](https://github.com/grafana/dataviz/issues/1397)) ([2a4efd6](https://github.com/grafana/dataviz/commit/2a4efd6b4ebf68308890c46859fea5f92436eef4))
+* **echarts:** patch zrender so labels like __proto__ do not change Object.prototype ([#1167](https://github.com/grafana/dataviz/issues/1167)) ([9bd11d2](https://github.com/grafana/dataviz/commit/9bd11d202e9d93115f475854f2eec1a1ba0b8af8))
+* **echarts:** pick new axis ticks when a panel is resized ([#1252](https://github.com/grafana/dataviz/issues/1252)) ([4c3e8f8](https://github.com/grafana/dataviz/commit/4c3e8f81604b30400d301660dfb4d34dc62709f4))
+* **echarts:** show a dot in the tooltip for a color from the value ([#1388](https://github.com/grafana/dataviz/issues/1388)) ([6923c4b](https://github.com/grafana/dataviz/commit/6923c4b96a048d6c6cc3383b336b6f69a373b2bb))
+* **part-to-whole:** keep hidden funnel labels hidden on hover ([#1302](https://github.com/grafana/dataviz/issues/1302)) ([23fc1da](https://github.com/grafana/dataviz/commit/23fc1daeb62f7b72b2953f3c6c12416d76ae31ba)), refs [#1300](https://github.com/grafana/dataviz/issues/1300)
+* **pie:** give data links the value of the slice ([#1306](https://github.com/grafana/dataviz/issues/1306)) ([84d844e](https://github.com/grafana/dataviz/commit/84d844e5bb2ab62e1b0ed9d3213baa1c35d37c30))
+
 ## [0.5.0](https://github.com/grafana/dataviz/compare/piechart/v0.4.0...piechart/v0.5.0) (2026-12-18)
 
 
