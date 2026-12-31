@@ -300,11 +300,17 @@ byValue + bySeries).
   series, so they are not in the legend or in the All tooltip rows. The panel sets
   `setDataSupport({ annotations: true })`, as core does. Without it, a Scenes dashboard removes
   `data.annotations` (tested on Grafana 13.1.0). Differences from core:
-  - The tooltip does not show the state of an alert (for example `ALERTING`), the alert text
-    (the error or the matched values), or the avatar of the author (#135).
   - The tooltip has no actions (#590).
   - The markers are on the canvas, so the keyboard does not reach them. In core, a marker is a
     button, and keyboard focus on it opens the tooltip.
+
+  The header of the tooltip has the state of an alert, for example `ALERTING`, before the time. An
+  alert is an event with an `alertId` or an `alertUID`. Under the text is the alert text: the error
+  or the matched values. One annotation with an alert text has no title, and an annotation of a
+  cluster has the two, as core. An event with a `login` and an `avatarUrl` has the avatar of the
+  author in the header. Grafana does not give the panel the `avatarUrl` of an annotation that it
+  saved, so this panel and core show no avatar for it (tested on Grafana 13.4.0). The standalone
+  renderer shows no avatar, because it makes no network request.
 
   Tests: [canvas baseline](../../../lib/components/annotation-markers.canvas.test.tsx),
   [integration](../../../lib/components/annotation-markers.integration.test.tsx).
@@ -391,7 +397,7 @@ byValue + bySeries).
   the first start to the latest end, in the color of the first annotation. Its tooltip is as
   core `AnnotationTooltipCluster` in Grafana 13.3. The header has the time range, and the
   number of annotations at its right. Under it, each annotation has its own header (its
-  number, its time, and its "Edit" and "Delete" buttons) and its title, text and tags. The
+  number, avatar, alert state, time, "Edit" and "Delete" buttons), title, text, alert text and tags. The
   first annotation and each second one after it have a zebra background. The list scrolls
   when it is higher than 260 px. The 24 px are pixels of the plot without its axes, as core. The
   chart reads the plot width after each draw, so the first draw uses the chart width, and a

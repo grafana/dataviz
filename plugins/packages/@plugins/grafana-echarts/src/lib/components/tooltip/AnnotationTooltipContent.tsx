@@ -15,7 +15,7 @@ interface Props {
 
 /**
  * The body of the tooltip of an annotation marker, as core's `AnnotationTooltipBody`: the title
- * and the text as sanitized HTML, and the tags as `Tag`, with a color for each tag name. The
+ * and the text as sanitized HTML, the alert text, and the tags as `Tag`, with a color for each tag name. The
  * `AnnotationTooltipHeader` above it shows the time, and the edit and delete buttons (`EChartsTooltip`).
  * A cluster shows each of its annotations with a header (its number, its time and its buttons) and a
  * body, as core's `AnnotationTooltipCluster`, and then the data links of that annotation. Core shows
@@ -26,7 +26,7 @@ interface Props {
  * https://developers.grafana.com/ui/latest/index.html?path=/docs/information-tag--docs
  */
 export const AnnotationTooltipContent: React.FC<Props> = ({
-  annotation: { title, text, tags, cluster },
+  annotation: { title, text, alertText, tags, cluster },
   actions,
   links,
 }) => {
@@ -37,7 +37,12 @@ export const AnnotationTooltipContent: React.FC<Props> = ({
         {cluster.map((member, index) => (
           // The annotations of a cluster are a fixed list, so the index is a stable key.
           <div className={cx(styles.member, index % 2 === 0 && styles.zebra)} key={index}>
-            <AnnotationTooltipHeader time={member.time ?? ''} index={index + 1}>
+            <AnnotationTooltipHeader
+              time={member.time ?? ''}
+              index={index + 1}
+              alertState={member.alertState}
+              avatarUrl={member.avatarUrl}
+            >
               {actions?.(member)}
             </AnnotationTooltipHeader>
             <AnnotationTooltipContent annotation={member} />
@@ -51,6 +56,7 @@ export const AnnotationTooltipContent: React.FC<Props> = ({
     <div className={styles.body}>
       {title && <div dangerouslySetInnerHTML={{ __html: textUtil.sanitize(title) }} />}
       {text && <div className={styles.text} dangerouslySetInnerHTML={{ __html: textUtil.sanitize(text) }} />}
+      {alertText}
       {tags.length > 0 && (
         <Stack gap={0.5} wrap={true}>
           {tags.map((tag, index) => (

@@ -35,6 +35,28 @@ describe('buildAnnotationTooltipModel', () => {
   });
 });
 
+describe('buildAnnotationTooltipModel for an alert, as core', () => {
+  const alert = { time: 0, color: 'red', title: 'High CPU', text: 'A=95', alertState: 'Error', alertText: 'Error: x' };
+  const content = { text: 'A=95', tags: [], alertState: 'Error', alertText: 'Error: x' };
+
+  it('shows the alert text in place of the title', () => {
+    expect(buildAnnotationTooltipModel(alert, 'utc').annotation).toEqual(content);
+  });
+
+  it('keeps the title when the alert has no alert text', () => {
+    const model = buildAnnotationTooltipModel({ ...alert, alertText: undefined }, 'utc');
+    expect(model.annotation?.title).toBe('High CPU');
+  });
+
+  it('shows the title and the alert text of an annotation of a cluster', () => {
+    const model = buildAnnotationTooltipModel({ time: 0, color: 'red', cluster: [alert] }, 'utc');
+    expect(model.annotation).toEqual({
+      tags: [],
+      cluster: [{ ...content, title: 'High CPU', time: '1970-01-01 00:00:00' }],
+    });
+  });
+});
+
 describe('buildAnnotationTooltipModel for a cluster', () => {
   it('has the time range in the header, and each annotation with its time and its own edit and delete data', () => {
     const model = buildAnnotationTooltipModel(

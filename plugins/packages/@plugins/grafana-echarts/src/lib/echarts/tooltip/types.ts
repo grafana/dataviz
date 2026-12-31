@@ -114,14 +114,18 @@ export interface ExemplarTooltipContent {
 }
 
 /**
- * What the tooltip of an annotation marker shows under the time, as core's `AnnotationTooltip`:
- * the title and the text, the tags, and the data links. `title` and `text` are the raw strings of
- * the event; the overlay sanitizes them as HTML.
+ * What the tooltip of an annotation marker shows with the time, as core's `AnnotationTooltip`:
+ * the avatar and the alert state in the header, and the title, the text, the alert text, the tags
+ * and the data links under it. `title` and `text` are the raw strings of the event; the overlay
+ * sanitizes them as HTML.
  */
 export interface AnnotationTooltipContent {
   title?: string;
   text?: string;
   tags: string[];
+  alertState?: string;
+  alertText?: string;
+  avatarUrl?: string;
   /** The fields of the annotation frame with data links, at the row of the event. */
   sources?: TooltipSource[];
   /** Set only for an annotation that Grafana saved: the overlay can then show the edit and delete buttons. */

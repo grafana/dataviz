@@ -1,6 +1,7 @@
 import { type DataFrame, type Field, FieldType, type GrafanaTheme2 } from '@grafana/data';
 import { type VizAnnotations } from '@grafana/schema';
 import { DEFAULT_ANNOTATION_COLOR } from '@grafana/ui';
+import { isObject } from 'lib/grafana/panelChange/objects';
 
 // Reads the annotation frames of `PanelData.annotations` into a chart-agnostic model that the
 // ECharts option builder (lib/echarts/options/annotations.ts) draws. Grafana's dashboard layer
@@ -18,6 +19,9 @@ export interface ResolvedAnnotation {
   title?: string;
   text?: string;
   tags?: string[];
+  alertState?: string;
+  alertText?: string;
+  avatarUrl?: string;
   /**
    * The fields of the frame that have data links, and the row of the event. Set only when a field
    * has links. The tooltip shows a link only when the host gave the field its `getLinks`, as core
@@ -68,6 +72,12 @@ export function readAnnotations(frames: DataFrame[] | undefined, theme: GrafanaT
     const tags = fieldByName(frame, 'tags');
     const id = fieldByName(frame, 'id');
     const dashboardUID = fieldByName(frame, 'dashboardUID');
+    const alertId = fieldByName(frame, 'alertId');
+    const alertUID = fieldByName(frame, 'alertUID');
+    const newState = fieldByName(frame, 'newState');
+    const data = fieldByName(frame, 'data');
+    const login = fieldByName(frame, 'login');
+    const avatarUrl = fieldByName(frame, 'avatarUrl');
     if (!time) {
       return [];
     }
@@ -81,6 +91,7 @@ export function readAnnotations(frames: DataFrame[] | undefined, theme: GrafanaT
       }
       const end: unknown = timeEnd?.values[i];
       const name: unknown = color?.values[i];
+      const isAlert = Boolean(alertUID?.values[i]) || alertId?.values[i] !== undefined;
       // `getColorByName` gives a CSS color for a palette name and keeps a CSS color as it is.
       const resolved = theme.visualization.getColorByName(
         typeof name === 'string' && name !== '' ? name : DEFAULT_ANNOTATION_COLOR
@@ -92,6 +103,9 @@ export function readAnnotations(frames: DataFrame[] | undefined, theme: GrafanaT
         title: asText(title?.values[i]),
         text: asText(text?.values[i]),
         tags: asTags(tags?.values[i]),
+        alertState: isAlert ? asText(newState?.values[i]) : undefined,
+        alertText: asAlertText(data?.values[i]),
+        avatarUrl: login?.values[i] ? asText(avatarUrl?.values[i]) : undefined,
         ...(linkFields.length > 0 ? { links: { fields: linkFields, rowIndex: i } } : {}),
         lane,
         // As core, only an event with a truthy id and a dashboard is a saved annotation. An event of a query can
@@ -148,6 +162,18 @@ function asText(value: unknown): string | undefined {
 /** The string tags of an event (core's `tags` field holds a string array for each event). */
 function asTags(value: unknown): string[] | undefined {
   return Array.isArray(value) ? value.filter((tag): tag is string => typeof tag === 'string') : undefined;
+}
+
+function asAlertText(data: unknown): string | undefined {
+  const matches = Array.isArray(data) ? data : isObject(data) && data.evalMatches;
+  if (Array.isArray(matches)) {
+    return asText(matches.filter(isObject).flatMap(asMatchText).join(', '));
+  }
+  return isObject(data) && data.error ? `Error: ${data.error}` : undefined;
+}
+
+function asMatchText({ metric, value, Metric = metric, Value = value }: Record<string, unknown>): string[] {
+  return Metric !== undefined && Value !== undefined ? [`${Metric}=${Value}`] : [];
 }
 
 function fieldByName(frame: DataFrame, name: string): Field | undefined {

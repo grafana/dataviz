@@ -73,6 +73,22 @@ describe('toSpecData', () => {
     }
   });
 
+  // contract-rule: renderer.7
+  it('removes the avatars of the annotations, which the tooltip loads from the network', () => {
+    const withAvatar = (name: string, dataTopic?: DataTopic): DataFrameJSON => {
+      const json = frame('A', name, dataTopic);
+      json.schema!.fields.push({ name: 'avatarUrl', type: FieldType.string });
+      json.data!.values.push(['https://avatar.example/1']);
+      return json;
+    };
+    const data = toSpecData(
+      spec({ A: { frames: [withAvatar('s'), withAvatar('n', DataTopic.Annotations)] } }, ['A']),
+      cartesian
+    );
+    expect(data.annotations[0].fields.map(({ name }) => name)).toEqual(['v']);
+    expect(data.series[0].fields.map(({ name }) => name)).toEqual(['v', 'avatarUrl']);
+  });
+
   it('keeps the frames of a result that has an error', () => {
     const data = toSpecData(
       spec({ A: { frames: [frame('A', 'a')] }, B: { frames: [frame('B', 'b')], error: 'x' } }, ['A', 'B']),

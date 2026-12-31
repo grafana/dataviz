@@ -500,6 +500,8 @@ export const EChartsTooltip: React.FC<Props> = ({
             <AnnotationTooltipHeader
               time={String(model.header.value)}
               count={annotation.cluster && `${annotation.cluster.length} annotations`}
+              alertState={annotation.alertState}
+              avatarUrl={annotation.avatarUrl}
             >
               {annotationActions(annotation)}
               {pinned && <span className={styles.closeButtonSpace} />}

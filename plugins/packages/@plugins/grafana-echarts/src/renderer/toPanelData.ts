@@ -48,6 +48,11 @@ export function runSystemTransformations(adapter: Adapter, series: DataFrame[]):
   return output;
 }
 
+const withoutAvatars = (frame: DataFrame): DataFrame => ({
+  ...frame,
+  fields: frame.fields.filter(({ name }) => name !== 'avatarUrl'),
+});
+
 /**
  * Reads the frames of all entries of `data.results`, in the order of `panel.targets` (`spec.11`). An entry with an
  * error keeps its frames. The failed queries go to the notices of the Renderer, not to `PanelData.errors`: with
@@ -71,7 +76,7 @@ export function toSpecData(spec: VizSpec, adapter: Adapter): SpecData {
       adapter,
       frames.filter((frame) => !isAnnotation(frame))
     ),
-    annotations: frames.filter(isAnnotation),
+    annotations: frames.filter(isAnnotation).map(withoutAvatars),
     timeRange: toTimeRange(spec.data.range),
   };
 }

@@ -17,18 +17,21 @@ export function buildAnnotationTooltipModel(annotation: ResolvedAnnotation, time
   const format = (value: number) => dateTimeFormat(value, { format: systemDateFormats.fullDate, timeZone });
   const timeOf = ({ time, timeEnd }: ResolvedAnnotation) =>
     timeEnd == null ? format(time) : `${format(time)} - ${format(timeEnd)}`;
+  const { cluster } = annotation;
   const contentOf = (event: ResolvedAnnotation): AnnotationTooltipContent => {
-    const { links, id, dashboardUID } = event;
+    const { links, id, dashboardUID, alertState, alertText, avatarUrl } = event;
     return {
-      title: event.title,
+      title: cluster || !alertText ? event.title : undefined,
       text: event.text,
       tags: event.tags ?? [],
+      alertState,
+      alertText,
+      avatarUrl,
       ...(links && { sources: links.fields.map((field) => ({ field, rowIndex: links.rowIndex })) }),
       ...(id != null &&
         dashboardUID != null && { saved: { id, dashboardUID, from: event.time, to: event.timeEnd ?? event.time } }),
     };
   };
-  const { cluster } = annotation;
   return {
     header: { label: '', value: timeOf(annotation) },
     rows: [],

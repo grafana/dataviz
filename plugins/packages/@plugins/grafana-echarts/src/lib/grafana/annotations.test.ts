@@ -83,6 +83,65 @@ describe('readAnnotations tooltip content', () => {
     ]);
   });
 
+  it('reads the state of an event only when the event is an alert, as core', () => {
+    const annotations = readAnnotations(
+      [
+        frame([
+          { name: 'time', type: FieldType.time, values: [100, 200, 300, 400] },
+          { name: 'alertId', type: FieldType.number, values: [1, undefined, undefined, 2] },
+          { name: 'alertUID', type: FieldType.string, values: [undefined, 'abc', '', undefined] },
+          { name: 'newState', type: FieldType.string, values: ['Alerting', 'Error', 'Alerting', ''] },
+        ]),
+      ],
+      theme
+    );
+    expect(annotations.map(({ alertState }) => alertState)).toEqual(['Alerting', 'Error', undefined, undefined]);
+  });
+
+  it.each([
+    [{ error: 'timeout' }, 'Error: timeout'],
+    [
+      {
+        evalMatches: [
+          { metric: 'cpu', value: 95.5 },
+          { metric: 'mem', value: 0 },
+        ],
+      },
+      'cpu=95.5, mem=0',
+    ],
+    [[{ Metric: 'cpu', Value: 95.5 }], 'cpu=95.5'],
+    [{ evalMatches: [null, { metric: 'cpu' }, { metric: 'mem', value: null }] }, 'mem=null'],
+    [{ evalMatches: [], error: 'timeout' }, undefined],
+    [{ values: { A: 95 } }, undefined],
+    ['timeout', undefined],
+    [null, undefined],
+  ])('reads the alert text of the data %j, as core `getAlertAnnotationText`', (data, alertText) => {
+    const [annotation] = readAnnotations(
+      [
+        frame([
+          { name: 'time', type: FieldType.time, values: [100] },
+          { name: 'data', type: FieldType.other, values: [data] },
+        ]),
+      ],
+      theme
+    );
+    expect(annotation.alertText).toBe(alertText);
+  });
+
+  it('reads the avatar only for an event with a login, as core', () => {
+    const annotations = readAnnotations(
+      [
+        frame([
+          { name: 'time', type: FieldType.time, values: [100, 200, 300] },
+          { name: 'login', type: FieldType.string, values: ['grot', '', 'grot'] },
+          { name: 'avatarUrl', type: FieldType.string, values: ['/avatar/1', '/avatar/2', null] },
+        ]),
+      ],
+      theme
+    );
+    expect(annotations.map(({ avatarUrl }) => avatarUrl)).toEqual(['/avatar/1', undefined, undefined]);
+  });
+
   it('reads the id as a string only for a truthy id with a dashboard, as core', () => {
     const annotations = readAnnotations(
       [
