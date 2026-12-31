@@ -399,12 +399,11 @@ the name in the catalog, which comes from `plugin.json`.
 upstream CD, not the source directory used by the local build and validator.
 `automatic` opts release tags into catalog publishing. `provisioned` allows main
 and release-tag rollout; branch builds remain catalog-only. Each new plugin must
-choose these policies explicitly.
+choose these policies explicitly. Pie catalog publishing is disabled pending approval for its core plugin ID.
 
-The publish workflows do not read these fields yet.
-[#628](https://github.com/grafana/dataviz/pull/628) adds this. Until then,
-`plugin-publish.yml` and `release-please.yml` contain the Relations plugin and its
-`dev` and `ops` catalogs as fixed values.
+Manual publishing resolves these fields from the workflow revision. The selected
+branch or commit supplies the plugin code to build. Run
+`node .github/scripts/sync-publish-inputs.mjs` after changing the list of publishing targets.
 
 ### Standalone commands
 
