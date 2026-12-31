@@ -17,7 +17,7 @@ const ZOOM_PANEL = '2';
 const DATA_LINK_PANEL = '5';
 const US_STATES_PANEL = '40';
 
-const MIN_LAND_SHARE = 0.05;
+const MIN_LAND_SHARE = 0.1;
 const MIN_US_STATES_PIXELS = 5000;
 
 const VIEW_CENTER = { lat: 46, lon: 14 };
