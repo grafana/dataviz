@@ -90,17 +90,10 @@ function getSampleCellWidth(model: TimelineModel, colWidth: number): number {
  */
 function getSampleAxisBounds(model: TimelineModel, timeRange: TimeRange): { min: number; max: number } {
   const bounds = getTimeAxisBounds(timeRange);
-  let first = Infinity;
-  let last = -Infinity;
-  for (const lane of model.lanes) {
-    for (const { start } of lane.segments) {
-      first = Math.min(first, start);
-      last = Math.max(last, start);
-    }
-  }
-  if (model.sampleInterval == null || first > last) {
+  if (model.sampleInterval == null || model.sampleBounds == null) {
     return bounds;
   }
+  const { first, last } = model.sampleBounds;
   const pad = model.sampleInterval / 2;
   return {
     min: bounds.min <= first ? first - pad : bounds.min,

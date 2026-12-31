@@ -417,6 +417,8 @@ export function prepareTimeline(series: DataFrame[], options: PrepareTimelineOpt
   // Core sizes status history cells from the first interval of the joined times. With one
   // sample there is no interval, and core draws no cell.
   const sampleInterval = opts.mode === 'samples' && times.length > 1 ? times[1] - times[0] : undefined;
+  const sampleBounds =
+    opts.mode === 'samples' && times.length > 1 ? { first: times[0], last: times[times.length - 1] } : undefined;
   const drawsSegments = opts.mode !== 'samples' || sampleInterval != null;
 
   const lanes: TimelineLane[] = joined.fields
@@ -432,5 +434,5 @@ export function prepareTimeline(series: DataFrame[], options: PrepareTimelineOpt
 
   const valueFields = frames.flatMap((frame) => frame.fields.filter((field) => field.type !== FieldType.time));
   const legendItems = getTimelineLegendItems(valueFields, opts.theme);
-  return { model: { lanes, legendItems, sampleInterval } };
+  return { model: { lanes, legendItems, sampleInterval, sampleBounds } };
 }

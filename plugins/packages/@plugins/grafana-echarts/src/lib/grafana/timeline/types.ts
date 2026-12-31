@@ -23,6 +23,11 @@ export interface TimelineModel {
    * every cell from it. Unset with fewer than two samples, and then no lane has a cell.
    */
   sampleInterval?: number;
+  /**
+   * `samples` mode: the first and the last joined timestamps, in milliseconds, including
+   * null samples so the X axis does not cut off empty leading or trailing time.
+   */
+  sampleBounds?: { first: number; last: number };
 }
 
 export interface TimelineLane {

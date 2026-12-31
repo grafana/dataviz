@@ -1,4 +1,4 @@
-import { createTheme, getDefaultTimeRange, toDataFrame, FieldType } from '@grafana/data';
+import { createTheme, dateTime, FieldType, getDefaultTimeRange, toDataFrame } from '@grafana/data';
 import { prepareTimeline } from 'lib/grafana/timeline/prepareTimeline';
 import { timelineChartModule } from './timeline';
 import { type ChartContext } from './types';
@@ -57,5 +57,48 @@ describe('timelineChartModule prepare cache', () => {
     timelineChartModule.getDataIssue?.({ ...ctx, timeRange: getDefaultTimeRange() });
 
     expect(prepareTimeline).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('timelineChartModule status history axis bounds', () => {
+  const buildStatusHistoryXAxis = (times: number[], values: Array<string | null>, from: number, to: number) => {
+    const ctx = {
+      frames: [
+        toDataFrame({
+          fields: [
+            { name: 'time', type: FieldType.time, values: times },
+            { name: 'state', type: FieldType.string, values },
+          ],
+        }),
+      ],
+      family: 'status-history',
+      options: {},
+      theme,
+      timeZone: 'utc',
+      timeRange: { from: dateTime(from), to: dateTime(to), raw: { from: 'now-1h', to: 'now' } },
+    } as unknown as ChartContext;
+
+    const option = timelineChartModule.buildOption(ctx, { isGrafanaLegend: true, plotWidth: 400, plotHeight: 200 });
+    return option?.xAxis as { min?: number; max?: number };
+  };
+
+  it('keeps leading and trailing null samples inside the time axis bounds', () => {
+    const step = 10;
+    const times = [10, 20, 30, 40, 50];
+    const values = [null, null, 'ok', null, null];
+    const xAxis = buildStatusHistoryXAxis(times, values, 0, 60);
+
+    expect(xAxis.min).toBe(times[0] - step / 2);
+    expect(xAxis.max).toBe(times[times.length - 1] + step / 2);
+  });
+
+  it('pads the first and last sample by half an interval when all values are present', () => {
+    const step = 10;
+    const times = [10, 20, 30];
+    const values = ['ok', 'warn', 'ok'];
+    const xAxis = buildStatusHistoryXAxis(times, values, 0, 40);
+
+    expect(xAxis.min).toBe(times[0] - step / 2);
+    expect(xAxis.max).toBe(times[times.length - 1] + step / 2);
   });
 });
