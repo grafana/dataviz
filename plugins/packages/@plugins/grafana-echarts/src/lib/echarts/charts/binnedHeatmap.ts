@@ -65,7 +65,6 @@ import {
   type ChartContext,
   type EChartBinnedHeatmapOption,
   type EChartSingleValueCartesianSeries,
-  type ResizeOption,
 } from './types';
 
 const SELECTION_BRUSHES = { x: 'lineX', y: 'lineY', xy: 'rect' } as const;
@@ -236,29 +235,6 @@ export function buildBinnedHeatmapOption(
     yAxis,
     series,
     ...getHeatmapColorScaleOption(colorScaleLegend),
-  };
-}
-
-export function getBinnedHeatmapResizeOption(ctx: ChartContext<HeatmapSeriesType>): ResizeOption {
-  const { overlayFrames, heatmapSourceFrames, heatmap } = splitFrames(ctx);
-  if (heatmap === null) {
-    return heatmapSourceFrames.length === 0
-      ? () => undefined
-      : ({ isGrafanaLegend, plotWidth, plotHeight }) => ({
-          grid: buildEmptyGrid(ctx, isGrafanaLegend, plotWidth, plotHeight),
-        });
-  }
-  const yAxisLayout = getBinnedHeatmapYAxisLayout(ctx.options.yAxis, ctx.theme);
-  const overlayAxes =
-    overlayFrames.length > 0
-      ? buildOverlayAxes(ctx, overlayFrames, getCartesianAxisStyle(ctx.theme), yAxisLayout)
-      : undefined;
-  return ({ isGrafanaLegend, plotWidth, plotHeight }) => {
-    const { colorScaleLegend } = getCellScale(ctx, heatmap, plotWidth, plotHeight);
-    return {
-      grid: buildGridOption(isGrafanaLegend, ctx.options, overlayAxes, colorScaleLegend, yAxisLayout.space),
-      ...getHeatmapColorScaleOption(colorScaleLegend),
-    };
   };
 }
 

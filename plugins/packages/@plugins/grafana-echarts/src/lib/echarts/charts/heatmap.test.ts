@@ -210,6 +210,17 @@ describe('heatmapChartModule.buildOption', () => {
     expect(option).not.toHaveProperty('graphic');
   });
 
+  it('sizes the bar and the labels of the color scale from the plot size', () => {
+    const optionAt = (plotHeight: number) =>
+      buildHeatmapOption(makeContext([heatmapFrame()]), { isGrafanaLegend: true, plotWidth: 762, plotHeight });
+    const [short, tall] = [optionAt(150), optionAt(400)];
+    expect(single(short?.visualMap)?.itemHeight).toBe(130);
+    expect(single(tall?.visualMap)?.itemHeight).toBe(280);
+    expect(single(short?.graphic)).toMatchObject({ type: 'group', height: 130 });
+    expect(labelTexts(short)).toEqual(['5', '7', '8']);
+    expect(labelTexts(tall)).toEqual(['5', '6', '7', '8']);
+  });
+
   it('returns null when there are no heatmap frames (only a cartesian overlay)', () => {
     expect(buildHeatmapOption(makeContext([overlayFrame()]), { isGrafanaLegend: true })).toBeNull();
   });
@@ -365,6 +376,17 @@ describe('heatmapChartModule.buildOption', () => {
     );
     expect(option?.yAxis).toMatchObject({ position: 'right', name: 'Requests', axisLabel: { width: 72 } });
     expect(single(option?.grid)).toMatchObject({ left: 8, right: NO_LABEL_COLUMN + 20 });
+  });
+
+  it('keeps the width of the color scale on the empty plot, when a legend click hides each series', () => {
+    const hidden = toDataFrame({
+      meta: { type: DataFrameType.HeatmapRows },
+      fields: [{ name: 'time', type: FieldType.time, values: [1783137094497, 1783140694497] }],
+    });
+    const ctx = makeContext([hidden]);
+    const options = { ...ctx.options, heatmapColorScale: { placement: 'right' as const, width: '35%' } };
+    const option = buildHeatmapOption({ ...ctx, options }, { isGrafanaLegend: true, plotWidth: 762, plotHeight: 200 });
+    expect(Number(single(option?.grid)?.right)).toBeCloseTo(0.35 * 762, 6);
   });
 
   it('uses a time x-axis when the heatmap X field is time', () => {
@@ -624,89 +646,5 @@ describe('heatmapChartModule.getTooltipValueFormatter', () => {
   it('falls back to the panel formatter for an unknown series index', () => {
     const resolve = resolverFor([heatmapFrame()]);
     expect(resolve({ seriesIndex: 5 })(7)).toEqual(formatValue(7));
-  });
-});
-
-describe('heatmapChartModule.getResizeOption', () => {
-  const plot = { isGrafanaLegend: true, plotWidth: 762, plotHeight: 200 };
-  const matrixContext = (placement?: HeatmapColorScalePlacement): ChartContext => {
-    const ctx = makeContext(
-      [
-        toDataFrame({
-          fields: [
-            { name: 'row', type: FieldType.string, values: ['a', 'b'] },
-            { name: 'c1', type: FieldType.number, values: [1, 2] },
-            { name: 'c2', type: FieldType.number, values: [3, 4] },
-          ],
-        }),
-      ],
-      placement
-    );
-    return { ...ctx, options: { ...ctx.options, heatmapLayout: 'matrix' } };
-  };
-  const withYAxis = (ctx: ChartContext, yAxis: PanelOptions['yAxis']): ChartContext => ({
-    ...ctx,
-    options: { ...ctx.options, yAxis },
-  });
-  const colorScaleOf = (ctx: ChartContext) => {
-    const option = heatmapChartModule.buildOption(ctx, plot) as EChartBinnedHeatmapOption | null;
-    return { grid: option?.grid, visualMap: option?.visualMap, graphic: option?.graphic };
-  };
-
-  it.each([
-    ['right', makeContext([heatmapFrame()])],
-    ['bottom', makeContext([heatmapFrame()], 'bottom')],
-    ['right with stacked overlay axes', makeContext([heatmapFrame(), twoUnitOverlayFrame()])],
-    ['a Y axis with a label', withYAxis(makeContext([heatmapFrame()]), { axisLabel: 'Requests' })],
-    [
-      'the Y axis on the right and stacked overlay axes on the left',
-      withYAxis(makeContext([heatmapFrame(), twoUnitOverlayFrame()]), {
-        axisPlacement: AxisPlacement.Right,
-        axisWidth: 80,
-        axisLabel: 'Requests',
-      }),
-    ],
-    ['matrix right', matrixContext()],
-    ['matrix bottom', matrixContext('bottom')],
-  ])('gives the color scale of a full build at the new size (%s)', (_name, ctx) => {
-    expect(heatmapChartModule.getResizeOption?.(ctx)?.(plot)).toEqual(colorScaleOf(ctx));
-  });
-
-  it('sizes the bar and the labels from the new plot size', () => {
-    const resize = heatmapChartModule.getResizeOption?.(makeContext([heatmapFrame()]));
-    const short = resize?.({ ...plot, plotHeight: 150 }) as EChartBinnedHeatmapOption | undefined;
-    const tall = resize?.({ ...plot, plotHeight: 400 }) as EChartBinnedHeatmapOption | undefined;
-    expect(single(short?.visualMap)?.itemHeight).toBe(130);
-    expect(single(tall?.visualMap)?.itemHeight).toBe(280);
-    expect(single(short?.graphic)).toMatchObject({ type: 'group', height: 130 });
-    expect(labelTexts(short)).toEqual(['5', '7', '8']);
-    expect(labelTexts(tall)).toEqual(['5', '6', '7', '8']);
-  });
-
-  it('gives no resize option when the color scale is hidden', () => {
-    expect(heatmapChartModule.getResizeOption?.(makeContext([heatmapFrame()], 'none'))).toBeUndefined();
-  });
-
-  it('gives the grid of a full build for the empty plot of a panel with each series hidden', () => {
-    const hidden = toDataFrame({
-      meta: { type: DataFrameType.HeatmapRows },
-      fields: [{ name: 'time', type: FieldType.time, values: [1783137094497, 1783140694497] }],
-    });
-    const base = makeContext([hidden]);
-    const ctx = {
-      ...base,
-      options: {
-        ...base.options,
-        heatmapColorScale: { placement: 'right' as const, width: '35%' },
-        yAxis: { axisWidth: 80 },
-      },
-    };
-    const resized = heatmapChartModule.getResizeOption?.(ctx)?.(plot) as EChartBinnedHeatmapOption | undefined;
-    expect(resized).toEqual({ grid: colorScaleOf(ctx).grid });
-    expect(Number(single(resized?.grid)?.right)).toBeCloseTo(0.35 * plot.plotWidth, 6);
-  });
-
-  it('gives no option for a panel with no cells', () => {
-    expect(heatmapChartModule.getResizeOption?.(makeContext([overlayFrame()]))?.(plot)).toBeUndefined();
   });
 });

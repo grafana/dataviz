@@ -436,10 +436,6 @@ export interface SettledResizeDimensions {
   plotHeight: number;
 }
 
-export type ResizeOption = (
-  plot: SettledResizeDimensions & Pick<BaseOptionParts, 'isGrafanaLegend'>
-) => EChartBuildOption | undefined;
-
 /** One cell of the chart as a DOM element: its box in pixels of the chart, and what core gives a DOM cell. */
 export interface ChartCell extends RepeaterCell {
   /** The text of the cell for a screen reader. */
@@ -505,8 +501,8 @@ export interface ChartModule {
   measureGridWidth?(ctx: ChartContext): boolean;
 
   /**
-   * True when `buildOption` picks the axis ticks from the plot size, and the series do not depend on the axes. A
-   * panel resize then replaces only the axes, so ECharts keeps the data of the series.
+   * True when `buildOption` picks the axis ticks, the grid or the color scale from the plot size, and the series do
+   * not depend on them. A panel resize then updates only these components, so ECharts keeps the data of the series.
    */
   updateAxesOnResize?: boolean | ((ctx: ChartContext) => boolean);
 
@@ -646,8 +642,6 @@ export interface ChartModule {
   getSyncedTooltip?(ctx: ChartContext): SyncedTooltip | undefined;
 
   getPointerTooltip?(ctx: ChartContext): PointerTooltip | undefined;
-
-  getResizeOption?(ctx: ChartContext): ResizeOption | undefined;
 
   /**
    * The family has no meaningful "All" tooltip, so a persisted

@@ -254,6 +254,29 @@ describe('useChartOption', () => {
     expect(yAxesRef.current).toEqual([second]);
   });
 
+  it('merges the grid and the color scale, and replaces the labels of the color scale, in the update of the axes', () => {
+    const { chart, setOptionCalls } = createFakeChart();
+    const colorScale = (itemHeight: number) => ({
+      grid: { right: 41 },
+      visualMap: [{ itemHeight }],
+      graphic: { type: 'group', height: itemHeight },
+    });
+    buildOption.mockReturnValueOnce({ series: [], tooltip: {}, xAxis: {}, yAxis: {}, ...colorScale(280) });
+    buildOption.mockReturnValueOnce({ series: [], tooltip: {}, xAxis: {}, yAxis: {}, ...colorScale(220) });
+    const { rerender } = renderHook(
+      ({ plotHeight }) => useChartOption(chart, ctx, { ...options, plotHeight, updateAxesOnResize: true }),
+      { initialProps: { plotHeight: 300 } }
+    );
+
+    rerender({ plotHeight: 240 });
+    expect(setOptionCalls.slice(1)).toEqual([
+      {
+        option: { xAxis: {}, yAxis: {}, ...colorScale(220) },
+        opts: { replaceMerge: ['xAxis', 'yAxis', 'graphic'], lazyUpdate: true },
+      },
+    ]);
+  });
+
   it('rebuilds a changed context with the latest plot size', () => {
     buildOption.mockReturnValue({ series: [] });
     const { chart } = createFakeChart();

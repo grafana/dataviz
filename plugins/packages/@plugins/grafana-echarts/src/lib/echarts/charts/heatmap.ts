@@ -10,19 +10,17 @@ import { rebuildAnnotationsOnResize } from './annotations';
 import {
   buildBinnedHeatmapLegendItems,
   buildBinnedHeatmapOption,
-  getBinnedHeatmapResizeOption,
   getBinnedHeatmapSelection,
   getBinnedHeatmapSyncedTooltip,
   getOutsideHeatmapRange,
   getOverlayFrames,
 } from './binnedHeatmap';
-import { buildMatrixHeatmapOption, getMatrixHeatmapResizeOption } from './matrixHeatmap';
+import { buildMatrixHeatmapOption } from './matrixHeatmap';
 import {
   type ChartContext,
   type ChartModule,
   type EChartBinnedHeatmapOption,
   type EChartMatrixHeatmapOption,
-  type ResizeOption,
 } from './types';
 
 /**
@@ -38,7 +36,7 @@ export const heatmapChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
   rebuildOnResize: rebuildAnnotationsOnResize,
   measureGridWidth: rebuildAnnotationsOnResize,
-  updateAxesOnResize: (ctx) => (ctx.options.heatmapLayout ?? heatmapLayoutDefault) !== 'matrix',
+  updateAxesOnResize: true,
 
   getDataIssue(ctx) {
     return getHeatmapIssue(ctx.frames, ctx.options.heatmapLayout ?? heatmapLayoutDefault);
@@ -79,18 +77,6 @@ export const heatmapChartModule: ChartModule = {
     // Made at the first synced hover, not at each render.
     let tooltip: SyncedTooltip | undefined;
     return (time, timeToX) => (tooltip ??= getBinnedHeatmapSyncedTooltip(ctx))(time, timeToX);
-  },
-
-  getResizeOption(ctx: ChartContext<HeatmapSeriesType>) {
-    if (ctx.options.heatmapColorScale?.placement === 'none') {
-      return undefined;
-    }
-    const getOption =
-      (ctx.options.heatmapLayout ?? heatmapLayoutDefault) === 'matrix'
-        ? getMatrixHeatmapResizeOption
-        : getBinnedHeatmapResizeOption;
-    let resize: ResizeOption | undefined;
-    return (plot) => (resize ??= getOption(ctx))(plot);
   },
 
   buildOption(

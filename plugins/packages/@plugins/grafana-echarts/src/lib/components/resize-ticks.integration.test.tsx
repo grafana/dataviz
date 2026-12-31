@@ -3,7 +3,7 @@ import { render, waitFor } from '@testing-library/react';
 import { type SeriesType } from 'editor/types';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { AXIS_ZLEVEL, getChart, SERIES_ZLEVEL } from 'test/canvas';
-import { leRowsFrame } from 'test/heatmapCanvas';
+import { leRowsFrame, matrixFrame } from 'test/heatmapCanvas';
 import { defaultTimeRange, getAxisCanvasEvents, getCanvasEvents, getComponent } from 'test/panel';
 import { logVolumeFrame } from 'test/streamCanvas';
 import { stringsFrame } from 'test/timelineCanvas';
@@ -35,6 +35,7 @@ type Case = [
 const cases: Case[] = [
   ['line', lineFrame, 'line', 'cartesian'],
   ['log heatmap', leRowsFrame, 'heatmap', 'heatmap', { rowsFrame: { yBucketScale: { type: 'log', log: 2 } } }],
+  ['matrix heatmap', matrixFrame, 'heatmap', 'heatmap', { heatmapLayout: 'matrix' }],
   ['histogram', samplesFrame, 'bar', 'cartesian', { seriesType: 'histogram', bucketSize: 1 }],
   ['stream', logVolumeFrame, 'themeRiver', 'stream'],
   ['stream bubble', logVolumeFrame, 'themeRiver', 'stream', { streamChartType: 'bubble' }],

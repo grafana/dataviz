@@ -6,7 +6,6 @@ import {
   getHeatmapColorGroup,
   getHeatmapColorScale,
   getHeatmapColorScaleLegend,
-  getHeatmapVisualMap,
   type HeatmapVisualMapParams,
 } from './heatmapVisualMap';
 import { type HeatmapColorScheme } from './types';
@@ -16,7 +15,7 @@ const light = createTheme({ colors: { mode: 'light' } });
 const formatDisplayValue: DisplayProcessor = (value) => ({ text: String(value), numeric: Number(value) });
 
 const visualMap = (params: Partial<HeatmapVisualMapParams>) =>
-  getHeatmapVisualMap({
+  getHeatmapColorScaleLegend({
     valueMin: 0,
     valueMax: 8,
     dimension: 2,
@@ -24,7 +23,7 @@ const visualMap = (params: Partial<HeatmapVisualMapParams>) =>
     seriesIndex: 0,
     formatDisplayValue,
     ...params,
-  });
+  }).visualMap;
 
 // The expected colors are the result of `quantizeScheme` of core Heatmap:
 // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/heatmap/palettes.ts
@@ -60,7 +59,7 @@ describe('getCoreHeatmapColors', () => {
   });
 });
 
-describe('getHeatmapVisualMap', () => {
+describe('getHeatmapColorScaleLegend visualMap', () => {
   it('gives one piece of the same width for each step of a core scheme, lowest value first', () => {
     const [cells] = visualMap({ scheme: 'Oranges', color: { steps: 4 } });
     const colors = getCoreHeatmapColors('Oranges', true, 4);

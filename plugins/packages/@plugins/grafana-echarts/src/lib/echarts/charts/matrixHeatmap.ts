@@ -7,7 +7,7 @@ import { cartesianCategoryDefaultOptions, getCartesianAxisStyle, mergeAxisStyle 
 import { getHeatmapColorScaleOption } from 'lib/echarts/options/heatmapVisualMap';
 import { getMatrixHeatmapColorScaleLegend, getMatrixHeatmapSeries } from 'lib/echarts/options/matrixHeatmap';
 import { getDefaultShortValueFieldConfig } from 'lib/grafana/fields/fieldConfig';
-import { type BaseOptionParts, type ChartContext, type EChartMatrixHeatmapOption, type ResizeOption } from './types';
+import { type BaseOptionParts, type ChartContext, type EChartMatrixHeatmapOption } from './types';
 
 /**
  * Matrix heatmap layout: a category x category grid (one tile per ordinal slot),
@@ -57,11 +57,6 @@ export function buildMatrixHeatmapOption(
       ),
     ],
   };
-}
-
-export function getMatrixHeatmapResizeOption(ctx: ChartContext<HeatmapSeriesType>): ResizeOption {
-  const data = frameToMatrixHeatmap(ctx.frames, ctx.theme);
-  return (plot) => (data === null ? undefined : buildMatrixColorScaleOption(ctx, data, plot));
 }
 
 function buildMatrixColorScaleOption(

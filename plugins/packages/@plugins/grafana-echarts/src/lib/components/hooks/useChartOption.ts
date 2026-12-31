@@ -42,7 +42,7 @@ interface Options {
   rebuildOnResize?: boolean;
   /** True to give the build the grid width of the last draw (`BaseOptionParts.gridWidth`). A new width builds the option again. */
   measureGrid?: boolean;
-  /** True for a chart that picks its axis ticks from the plot size (`ChartModule.updateAxesOnResize`). */
+  /** True for a chart that picks its axis ticks or color scale from the size (`ChartModule.updateAxesOnResize`). */
   updateAxesOnResize?: boolean;
   /** The frame that the user zoomed into, for a chart with `ChartModule.getViewport` (`useFlameGraphZoom`). */
   viewRoot?: string;
@@ -118,8 +118,9 @@ function applyRelationsView(option: EChartBuildOption, view: RelationsViewState)
   }
 }
 
-/** The axis components of the charts with `ChartModule.updateAxesOnResize`. */
-const AXIS_KEYS = ['xAxis', 'yAxis', 'singleAxis'];
+/** The components that a new plot size updates in the charts with `ChartModule.updateAxesOnResize`. */
+const REPLACED_ON_RESIZE = ['xAxis', 'yAxis', 'singleAxis', 'graphic'];
+const UPDATED_ON_RESIZE = [...REPLACED_ON_RESIZE, 'grid', 'visualMap'];
 
 /** The y axes of `option`, as a new list. */
 function listYAxes(option: ComposeOption<YAXisOption> | null): YAXisOption[] {
@@ -134,7 +135,8 @@ function listYAxes(option: ComposeOption<YAXisOption> | null): YAXisOption[] {
  * `chartContext` is memoized upstream (Panel.tsx), so this effect — and the
  * option build inside it — skips incidental hover, legend, and size re-renders.
  * With `rebuildOnResize`, a new plot size also builds the option again. With `measureGrid`, so does a
- * new grid width after a draw. With `updateAxesOnResize`, a new plot size replaces only the axes.
+ * new grid width after a draw. With `updateAxesOnResize`, a new plot size updates only the axes, the grid and the
+ * color scale.
  * Building in an effect rather than a `useMemo` keeps the work off the render path.
  */
 export function useChartOption(
@@ -418,9 +420,9 @@ export function useChartOption(
     zoom,
   ]);
 
-  // A new size gets the axes of a new option, and the series stay. The effect above has already set the axes when
-  // it ran for this size.
-  // shortcut: this builds the full option to get its axes, so it converts the data again. Build only the axes if a
+  // A new size gets the axes, the grid and the color scale of a new option, and the series stay. The effect above has
+  // already set them when it ran for this size.
+  // shortcut: this builds the full option to get them, so it converts the data again. Build only these parts if a
   // resize with many points is slow.
   useEffect(() => {
     const { plotWidth: width, plotHeight: height } = axesSize.current;
@@ -435,10 +437,14 @@ export function useChartOption(
     if (yAxesRef) {
       yAxesRef.current = listYAxes(option);
     }
-    const axes = Object.fromEntries(Object.entries(option).filter(([key]) => AXIS_KEYS.includes(key)));
+    const update = Object.fromEntries(Object.entries(option).filter(([key]) => UPDATED_ON_RESIZE.includes(key)));
+    const replaceMerge = REPLACED_ON_RESIZE.filter((key) => key in update);
     // `replaceMerge` removes the keys that the new axes do not have, for example `showMinLabel`. `lazyUpdate` leaves
     // the draw to `useChartResize`, which runs after this effect.
+    // A normal merge keeps the old labels of a `graphic` group. `$action: 'replace'` on the group has an ECharts bug:
+    // it removes only every second child, then updates the others in the old group, and so the labels get lost.
+    // `replaceMerge` removes all the old elements.
     // https://echarts.apache.org/en/api.html#echartsInstance.setOption
-    chart.setOption(axes, { replaceMerge: Object.keys(axes), lazyUpdate: true });
+    chart.setOption(update, { replaceMerge, lazyUpdate: true });
   }, [chart, chartContext, plotWidth, plotHeight, updateAxesOnResize, yAxesRef]);
 }

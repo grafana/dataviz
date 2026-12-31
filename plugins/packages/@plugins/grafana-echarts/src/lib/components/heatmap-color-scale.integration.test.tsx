@@ -104,11 +104,12 @@ describe('heatmap color scale after a panel resize', () => {
   );
 
   it.each([
-    ['a core scheme', oranges],
-    ['a gradient', {}],
-  ] as const)('keeps the range of a dragged handle (%s)', async (_name, options) => {
+    ['a core scheme', leRowsFrame, oranges],
+    ['a gradient', leRowsFrame, {}],
+    ['matrix', matrixFrame, { heatmapLayout: 'matrix' }],
+  ] as const)('keeps the range of a dragged handle (%s)', async (_name, frame, options) => {
     const component = (panelProps?: { height: number }) =>
-      getComponent([leRowsFrame], 'heatmap', heatmapCanvasOptions(options), undefined, panelProps, 'heatmap');
+      getComponent([frame], 'heatmap', heatmapCanvasOptions(options), undefined, panelProps, 'heatmap');
     const start = component();
     const { container, rerender } = render(start);
     const colors = async () =>

@@ -295,10 +295,6 @@ function getSteppedBarStops(colors: string[]): string[] {
   return [...colors.flatMap((color) => Array<string>(stopsPerStep).fill(color)), colors[colors.length - 1]];
 }
 
-export function getHeatmapVisualMap(params: HeatmapVisualMapParams): VisualMapComponentOption[] {
-  return getHeatmapColorScaleLegend(params).visualMap;
-}
-
 export function getHeatmapColorScaleOption({ visualMap, labels }: HeatmapColorScaleLegend): {
   visualMap: VisualMapComponentOption[];
   graphic?: GraphicComponentOption;

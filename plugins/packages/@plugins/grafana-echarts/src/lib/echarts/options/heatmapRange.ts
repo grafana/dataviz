@@ -20,7 +20,7 @@ type ColorScale = ContinuousVisualMapOption & { min: number; max: number };
 const isColorScale = (value: unknown): value is ColorScale =>
   typeof value === 'object' && value !== null && 'min' in value && 'max' in value;
 
-/** The color scale with the handles is the last visualMap (`getHeatmapVisualMap`). */
+/** The color scale with the handles is the last visualMap (`getHeatmapColorScaleLegend`). */
 function getColorScale(option: object | undefined): ColorScale | undefined {
   const maps: unknown = option && 'visualMap' in option ? option.visualMap : undefined;
   const last: unknown = Array.isArray(maps) ? maps[maps.length - 1] : undefined;
