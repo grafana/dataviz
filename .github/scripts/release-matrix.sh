@@ -110,13 +110,8 @@ for file in $CONFIG; do
 			echo "::error file=$(escape_property "$file")::$(escape_message "release-please released '$tag', which is not a tag of component '$id': CONFIG and RELEASE_OUTPUTS must have the same order")"
 			exit 1
 		fi
-		releases="$(jq -c --argjson release "$release" --argjson entry "$entry" '
-			. + [$entry + $release + (
-				if $entry.kind == "plugin"
-				then {files: ("release-assets/*.zip\nrelease-assets/*.zip.sha1"
-					+ (if $entry.pkg == "@plugins/grafana-echarts" and $entry.id != "grafana-echarts-app" then "\nrelease-assets/*.spec.json" else "" end)), notes: ""}
-				else {files: "release-assets/files/*", notes: "release-assets/notes/release-notes.md"}
-				end)]' <<<"$releases")"
+		entry="$(jq -c -f "$(dirname "$0")/release-assets.jq" <<<"$entry")"
+		releases="$(jq -c --argjson release "$release" --argjson entry "$entry" '. + [$entry + $release]' <<<"$releases")"
 	done
 done
 
