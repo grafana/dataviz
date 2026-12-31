@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.34.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.33.0...grafana-echarts-renderer/v0.34.0) (2026-12-31)
+
+
+### 🎉 Features
+
+* **cartesian:** show alert state, alert text and avatar in annotation tooltip ([e357bc7](https://github.com/grafana/dataviz/commit/e357bc7470282184ec6a20b78fc01c57501211df))
+* **cartesian:** show the alert state, alert text and avatar in the annotation tooltip ([#1400](https://github.com/grafana/dataviz/issues/1400)) ([e357bc7](https://github.com/grafana/dataviz/commit/e357bc7470282184ec6a20b78fc01c57501211df))
+* **geo:** add Hide in area for the tooltip fields ([#1394](https://github.com/grafana/dataviz/issues/1394)) ([f84b1d3](https://github.com/grafana/dataviz/commit/f84b1d30b9410e69de64cd48990afc0c4c64a1ad))
+* **geo:** show a tooltip for the GeoJSON layer ([#1393](https://github.com/grafana/dataviz/issues/1393)) ([0c4cc18](https://github.com/grafana/dataviz/commit/0c4cc18a5845c61325530756a441594835ab2e04))
+* **status-history:** put the x-axis labels on the sample times ([#1387](https://github.com/grafana/dataviz/issues/1387)) ([a59b357](https://github.com/grafana/dataviz/commit/a59b35747a120cfed905fd3df7adb89b6ca43818)), refs [#1325](https://github.com/grafana/dataviz/issues/1325)
+* **status-history:** show a message when there are too many points ([#1385](https://github.com/grafana/dataviz/issues/1385)) ([a256197](https://github.com/grafana/dataviz/commit/a2561973d0cdf722491aab0224a2bcd69439f75a))
+
+
+### 🐛 Bug Fixes
+
+* **cartesian:** connect lines over the undefined cells of a joined frame ([#1289](https://github.com/grafana/dataviz/issues/1289)) ([e68863c](https://github.com/grafana/dataviz/commit/e68863c6eb621b58836e503030d94b7241b502c4))
+* **cartesian:** give No data when an override hides every value field ([#1290](https://github.com/grafana/dataviz/issues/1290)) ([c81b4df](https://github.com/grafana/dataviz/commit/c81b4df08c932106c9f3bf1379951c20b28e5bcc))
+* **cartesian:** keep the exemplar tooltip open for its link ([#1352](https://github.com/grafana/dataviz/issues/1352)) ([a98c393](https://github.com/grafana/dataviz/commit/a98c3935cd2b19ddfbf3f9cb72ad00f3636fe6d0))
+* **echarts:** keep the emphasis of a hovered mark through a refresh ([#1384](https://github.com/grafana/dataviz/issues/1384)) ([9b51f62](https://github.com/grafana/dataviz/commit/9b51f62a5fbc5b5134ae285474d9e531cff4d925))
+* **echarts:** make the field options of the panel specs exact ([#1397](https://github.com/grafana/dataviz/issues/1397)) ([2a4efd6](https://github.com/grafana/dataviz/commit/2a4efd6b4ebf68308890c46859fea5f92436eef4))
+* **echarts:** show a dot in the tooltip for a color from the value ([#1388](https://github.com/grafana/dataviz/issues/1388)) ([6923c4b](https://github.com/grafana/dataviz/commit/6923c4b96a048d6c6cc3383b336b6f69a373b2bb))
+* **gauge:** truncate overlapping gauge labels ([#1383](https://github.com/grafana/dataviz/issues/1383)) ([8094ecc](https://github.com/grafana/dataviz/commit/8094ecce2366d889f1a981a16ffc667dd3aebe0d))
+* **geo:** remove panel padding so the map fills the panel ([#1374](https://github.com/grafana/dataviz/issues/1374)) ([31baed4](https://github.com/grafana/dataviz/commit/31baed41acae93b1a2b32ae164f78339e76949e0))
+* **geo:** use the opacity of a layer ([#1386](https://github.com/grafana/dataviz/issues/1386)) ([c3651ef](https://github.com/grafana/dataviz/commit/c3651eff659d5104951cd401d6b64c4750b2d69e)), refs [#1335](https://github.com/grafana/dataviz/issues/1335)
+* **heatmap:** make the choices of Tick alignment readable ([#1367](https://github.com/grafana/dataviz/issues/1367)) ([9c7802f](https://github.com/grafana/dataviz/commit/9c7802fc8cfbc1788e92e9ee2e7551111183b171))
+
 ## [0.33.0](https://github.com/grafana/dataviz/compare/grafana-echarts-renderer/v0.32.0...grafana-echarts-renderer/v0.33.0) (2026-12-30)
 
 
