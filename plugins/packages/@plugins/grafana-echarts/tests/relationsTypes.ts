@@ -10,6 +10,8 @@ export interface OverrideJson {
 /** One panel of a dashboard JSON. Only the keys that the tests read are typed. */
 export interface PanelJson {
   id: number;
+  type?: string;
+  title?: string;
   options?: Record<string, unknown>;
   fieldConfig?: { defaults?: Record<string, unknown>; overrides?: OverrideJson[] };
   targets?: Array<Record<string, unknown>>;

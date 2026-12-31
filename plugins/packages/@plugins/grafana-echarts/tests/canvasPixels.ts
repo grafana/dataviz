@@ -93,3 +93,21 @@ export function inkInRow(canvas: Locator, row: number, rowHeight: number): Promi
     { row, rowHeight }
   );
 }
+
+export function landShare(panel: Locator): Promise<number> {
+  return panel.locator('canvas').evaluateAll((layers: HTMLCanvasElement[]) => {
+    let land = 0;
+    let pixels = 0;
+    for (const layer of layers) {
+      const { data } = layer.getContext('2d')!.getImageData(0, 0, layer.width, layer.height);
+      pixels += data.length / 4;
+      for (let i = 0; i < data.length; i += 4) {
+        const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+        if (data[i + 3] === 255 && Math.max(r, g, b) - Math.min(r, g, b) <= 40) {
+          land++;
+        }
+      }
+    }
+    return pixels && land / pixels;
+  });
+}
