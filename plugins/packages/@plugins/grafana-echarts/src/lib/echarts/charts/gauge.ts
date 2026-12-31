@@ -49,6 +49,8 @@ interface GaugeRenderOptions {
   barWidthFactor: number;
   textMode: GaugeTextMode;
   showThresholdMarkers: boolean;
+  /** The value at which the bar starts. Unset starts it at the minimum. */
+  neutral?: number;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
@@ -63,7 +65,7 @@ function oneOf<T>(value: unknown, choices: Array<SelectableValue<T>>, fallback: 
  * viz spec or panel JSON can have such a value, and the layout arithmetic gives `NaN` for it.
  */
 function resolveRenderOptions(options: PanelOptions): GaugeRenderOptions {
-  const { barWidthFactor, showThresholdMarkers } = options;
+  const { barWidthFactor, neutral, showThresholdMarkers } = options;
   return {
     shape: oneOf(options.shape, gaugeShapeOptions, GAUGE_SHAPE_DEFAULT),
     barWidthFactor: clamp(
@@ -76,6 +78,7 @@ function resolveRenderOptions(options: PanelOptions): GaugeRenderOptions {
     textMode: oneOf(options.textMode, gaugeTextModeOptions, GAUGE_TEXT_MODE_DEFAULT),
     showThresholdMarkers:
       typeof showThresholdMarkers === 'boolean' ? showThresholdMarkers : GAUGE_SHOW_THRESHOLD_MARKERS_DEFAULT,
+    neutral: typeof neutral === 'number' ? neutral : undefined,
   };
 }
 
@@ -177,7 +180,12 @@ export const gaugeChartModule: ChartModule = {
     // The display name of a field changes only whether the name shows, so one answer is correct for all gauges.
     const showValue = resolveGaugeTextParts(render.textMode, values.length, false).showValue;
     const style = resolveGaugeStyle(ctx.theme, showValue);
-    const context = { angles: getGaugeAngles(render.shape), style, zlevel: ctx.options.zLevel?.series };
+    const context = {
+      angles: getGaugeAngles(render.shape),
+      style,
+      neutral: render.neutral,
+      zlevel: ctx.options.zLevel?.series,
+    };
     // The cell of each value with data links. A panel with no link gets no pointer target series.
     const linked = cells.map((cell, index) => (getDisplayLinks(displays[index]).length > 0 ? cell : undefined));
 

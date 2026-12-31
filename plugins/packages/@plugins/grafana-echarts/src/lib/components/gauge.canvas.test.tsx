@@ -73,6 +73,21 @@ describe('gauge canvas renders', () => {
     });
   });
 
+  // The range is -100 to 100, and the bar starts at 0, the top of the arc.
+  describe('neutral value', () => {
+    const config = gaugeFieldConfig({ min: -100, max: 100 });
+
+    it('a value above the neutral value', async () => {
+      const { defaultEvents, seriesEvents } = await renderGauge([gaugeFrame({ delta: [70] }, config)], { neutral: 0 });
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, size);
+    });
+
+    it('a value below the neutral value', async () => {
+      const { defaultEvents, seriesEvents } = await renderGauge([gaugeFrame({ delta: [-40] }, config)], { neutral: 0 });
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, size);
+    });
+  });
+
   describe('bar width', () => {
     it('thin bar', async () => {
       const { defaultEvents, seriesEvents } = await renderGauge(oneValue(), { barWidthFactor: 0.1 });

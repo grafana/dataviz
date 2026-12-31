@@ -30,6 +30,7 @@ import { type HeatmapTooltip } from '@grafana/schema/dist/esm/raw/composable/hea
 import { type editorModePath, type seriesTypePath } from 'editor/constants';
 import {
   type gaugeBarWidthFactorPath,
+  type gaugeNeutralPath,
   type gaugeShapePath,
   type gaugeShowThresholdMarkersPath,
   type gaugeTextModePath,
@@ -371,6 +372,12 @@ export interface PanelOptions
    * `@grafana/schema`. It defaults to `STAT_TEXT_MODE_DEFAULT`. See `resolveStatOptions`.
    */
   [gaugeTextModePath]?: GaugeTextMode | BigValueTextMode;
+
+  /**
+   * The value at which the gauge bar starts, as core Gauge `neutral`. Unset starts it at the minimum.
+   * See `getGaugeNeutralStops`.
+   */
+  [gaugeNeutralPath]?: number;
 
   /** Show the thin threshold band outside the gauge bar, as core Gauge `showThresholdMarkers`. */
   [gaugeShowThresholdMarkersPath]?: boolean;

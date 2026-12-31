@@ -36,5 +36,8 @@ export const gaugeTextModeOptions: Array<SelectableValue<GaugeTextMode>> = [
   { value: 'none', label: 'None' },
 ];
 
+/** The value at which the bar starts. No default: with no value, the bar starts at the minimum. */
+export const gaugeNeutralPath = 'neutral';
+
 export const gaugeShowThresholdMarkersPath = 'showThresholdMarkers';
 export const GAUGE_SHOW_THRESHOLD_MARKERS_DEFAULT = true;
