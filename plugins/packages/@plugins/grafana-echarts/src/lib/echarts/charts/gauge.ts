@@ -1,12 +1,20 @@
-import { colorManipulator, type FieldDisplay, type GrafanaTheme2, type SelectableValue } from '@grafana/data';
+import {
+  colorManipulator,
+  type FieldDisplay,
+  type GrafanaTheme2,
+  type SelectableValue,
+  type VizOrientation,
+} from '@grafana/data';
 import {
   GAUGE_BAR_WIDTH_FACTOR_DEFAULT,
   GAUGE_BAR_WIDTH_FACTOR_MAX,
   GAUGE_BAR_WIDTH_FACTOR_MIN,
   GAUGE_CALC_DEFAULT,
+  GAUGE_ORIENTATION_DEFAULT,
   GAUGE_SHAPE_DEFAULT,
   GAUGE_SHOW_THRESHOLD_MARKERS_DEFAULT,
   GAUGE_TEXT_MODE_DEFAULT,
+  gaugeOrientationOptions,
   gaugeShapeOptions,
   gaugeTextModeOptions,
 } from 'editor/gauge';
@@ -45,6 +53,7 @@ import { type BaseOptionParts, type ChartContext, type ChartModule, type EChartG
 
 /** The gauge options of the panel, with the defaults applied. */
 interface GaugeRenderOptions {
+  orientation: VizOrientation;
   shape: GaugeShape;
   barWidthFactor: number;
   textMode: GaugeTextMode;
@@ -65,6 +74,7 @@ function oneOf<T>(value: unknown, choices: Array<SelectableValue<T>>, fallback: 
 function resolveRenderOptions(options: PanelOptions): GaugeRenderOptions {
   const { barWidthFactor, showThresholdMarkers } = options;
   return {
+    orientation: oneOf(options.orientation, gaugeOrientationOptions, GAUGE_ORIENTATION_DEFAULT),
     shape: oneOf(options.shape, gaugeShapeOptions, GAUGE_SHAPE_DEFAULT),
     barWidthFactor: clamp(
       typeof barWidthFactor === 'number' && Number.isFinite(barWidthFactor)
@@ -162,18 +172,19 @@ export const gaugeChartModule: ChartModule = {
   buildOption(ctx: ChartContext, { plotWidth, plotHeight }: BaseOptionParts): EChartGaugeSeriesOption | null {
     const displays = resolveGaugeDisplays(ctx);
     const values = resolveGaugeValues(displays, ctx.theme);
+    const render = resolveRenderOptions(ctx.options);
     const cells = layoutRepeaterCells({
       width: plotWidth ?? 0,
       height: plotHeight ?? 0,
       count: values.length,
       spacing: GAUGE_CELL_SPACING,
+      orientation: render.orientation,
     });
     // No value, or no space to draw in.
     if (cells.length === 0) {
       return null;
     }
 
-    const render = resolveRenderOptions(ctx.options);
     // The display name of a field changes only whether the name shows, so one answer is correct for all gauges.
     const showValue = resolveGaugeTextParts(render.textMode, values.length, false).showValue;
     const style = resolveGaugeStyle(ctx.theme, showValue);

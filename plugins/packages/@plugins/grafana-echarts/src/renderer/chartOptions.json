@@ -11166,6 +11166,14 @@
         "core": { "root": "options", "path": "reduceOptions.fields" }
       },
       {
+        "path": "orientation",
+        "description": "Layout orientation",
+        "tier": "default",
+        "default": "auto",
+        "schema": { "enum": ["auto", "horizontal", "vertical"] },
+        "core": { "root": "options", "path": "orientation" }
+      },
+      {
         "path": "shape",
         "description": "Gauge: Style",
         "tier": "default",

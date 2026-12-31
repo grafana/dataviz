@@ -341,7 +341,7 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
     options: ['showValue', 'rowHeight', 'colWidth', 'perPage', ...LEGEND, ...TOOLTIP],
     fieldConfig: ['custom.lineWidth', 'custom.fillOpacity'],
   },
-  gauge: { options: [...REDUCE, 'showThresholdMarkers'], fieldConfig: [] },
+  gauge: { options: [...REDUCE, 'orientation', 'showThresholdMarkers'], fieldConfig: [] },
   // The same options as the adapter of core Stat (`lib/grafana/panelChange/stat.ts`).
   stat: {
     options: [

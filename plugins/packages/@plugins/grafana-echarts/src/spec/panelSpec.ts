@@ -12,7 +12,6 @@ import {
   ScaleDistribution,
   type ScaleDistributionConfig,
   TooltipDisplayMode,
-  VizOrientation,
 } from '@grafana/schema';
 import { type RelationsLabelOverflow } from 'editor/relations/types';
 import { type EditorMode } from 'editor/types';
@@ -143,11 +142,8 @@ const SAVED_OPTIONS: Record<string, Record<string, ValueSchema>> = {
     'calculation.yBuckets.mode': { enum: Object.values(HeatmapCalculationMode) },
     selectionMode: oneOf<NonNullable<PanelOptions['selectionMode']>>({ x: true, y: true, xy: true }),
   },
-  // The suggestions of a panel save the series type. A switch from another panel type keeps the orientation.
-  'grafana-echartsgauge-panel': {
-    seriesType: { const: 'gauge' },
-    orientation: { enum: Object.values(VizOrientation) },
-  },
+  // The suggestions of a panel save the series type.
+  'grafana-echartsgauge-panel': { seriesType: { const: 'gauge' } },
   'grafana-echartsgeo-panel': { seriesType: { const: 'map' } },
   'grafana-echartshierarchy-panel': SINGLE_TOOLTIP,
   'grafana-echartsmultivariate-panel': SINGLE_TOOLTIP,

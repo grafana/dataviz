@@ -1,4 +1,4 @@
-import { ReducerID, type SelectableValue } from '@grafana/data';
+import { ReducerID, type SelectableValue, VizOrientation } from '@grafana/data';
 import { type GaugeSeriesType, type GaugeShape, type GaugeTextMode } from 'editor/types';
 
 // Editor constants of the gauge family. The option paths and the defaults are those of the core Gauge panel,
@@ -13,6 +13,18 @@ export const gaugeCategoryName = 'Gauge';
 
 /** The default reducer, as core Stat and Gauge. */
 export const GAUGE_CALC_DEFAULT: string = ReducerID.lastNotNull;
+
+export const gaugeOrientationPath = 'orientation';
+export const GAUGE_ORIENTATION_DEFAULT = VizOrientation.Auto;
+/**
+ * How the gauges are put in the panel. Auto: a grid. Horizontal: one gauge for each row of the panel. Vertical:
+ * one gauge for each column of the panel.
+ */
+export const gaugeOrientationOptions: Array<SelectableValue<VizOrientation>> = [
+  { value: VizOrientation.Auto, label: 'Auto' },
+  { value: VizOrientation.Horizontal, label: 'Horizontal' },
+  { value: VizOrientation.Vertical, label: 'Vertical' },
+];
 
 export const gaugeShapePath = 'shape';
 export const GAUGE_SHAPE_DEFAULT: GaugeShape = 'gauge';

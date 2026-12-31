@@ -1,4 +1,4 @@
-import { createTheme, ThresholdsMode } from '@grafana/data';
+import { createTheme, ThresholdsMode, VizOrientation } from '@grafana/data';
 import { normalizeCanvasEvents } from 'test/canvas';
 import { gaugeFieldConfig, gaugeFrame, renderGauge } from 'test/gaugeCanvas';
 import { height, width } from 'test/panel';
@@ -110,6 +110,22 @@ describe('gauge canvas renders', () => {
 
     it('four circles in a grid', async () => {
       const { defaultEvents, seriesEvents } = await renderGauge(fourValues(), { shape: 'circle' });
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, size);
+    });
+  });
+
+  describe('orientation', () => {
+    it('horizontal: one gauge for each row of the panel', async () => {
+      const { defaultEvents, seriesEvents } = await renderGauge(fourValues(), {
+        orientation: VizOrientation.Horizontal,
+      });
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, size);
+    });
+
+    it('vertical: one gauge for each column of the panel', async () => {
+      const { defaultEvents, seriesEvents } = await renderGauge(fourValues(), {
+        orientation: VizOrientation.Vertical,
+      });
       expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, size);
     });
   });

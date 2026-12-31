@@ -5,6 +5,7 @@ import { makeLazyPanel } from 'lib/components/LazyPanel';
 import { loadGauge } from 'lib/echarts/families/loadGauge';
 import { addStandardDataReduceOptions } from 'lib/grafana/editor/common/standardReducer';
 import { addGaugeBarWidthOptions } from 'lib/grafana/editor/gauge/bar-width';
+import { addGaugeOrientationOptions } from 'lib/grafana/editor/gauge/orientation';
 import { addGaugeShapeOptions } from 'lib/grafana/editor/gauge/shape';
 import { addGaugeTextModeOptions } from 'lib/grafana/editor/gauge/text-mode';
 import { addGaugeThresholdMarkerOptions } from 'lib/grafana/editor/gauge/threshold-markers';
@@ -28,6 +29,7 @@ export const plugin = new PanelPlugin<PanelOptions>(makeLazyPanel('gauge', loadG
   .setPanelOptions((builder) => {
     // Show / Limit / Calculation / Fields. `resolveFieldDisplays` reads them.
     addStandardDataReduceOptions(builder, true, GAUGE_CALC_DEFAULT);
+    addGaugeOrientationOptions(builder);
     addGaugeShapeOptions(builder);
     addGaugeBarWidthOptions(builder);
     addGaugeTextModeOptions(builder);
