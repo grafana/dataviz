@@ -49,6 +49,9 @@ interface GaugeRenderOptions {
   barWidthFactor: number;
   textMode: GaugeTextMode;
   showThresholdMarkers: boolean;
+  /** The font size in pixels of the name and of the value. Unset fits the text to the gauge. */
+  titleSize?: number;
+  valueSize?: number;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
@@ -63,7 +66,7 @@ function oneOf<T>(value: unknown, choices: Array<SelectableValue<T>>, fallback: 
  * viz spec or panel JSON can have such a value, and the layout arithmetic gives `NaN` for it.
  */
 function resolveRenderOptions(options: PanelOptions): GaugeRenderOptions {
-  const { barWidthFactor, showThresholdMarkers } = options;
+  const { barWidthFactor, showThresholdMarkers, text } = options;
   return {
     shape: oneOf(options.shape, gaugeShapeOptions, GAUGE_SHAPE_DEFAULT),
     barWidthFactor: clamp(
@@ -76,6 +79,8 @@ function resolveRenderOptions(options: PanelOptions): GaugeRenderOptions {
     textMode: oneOf(options.textMode, gaugeTextModeOptions, GAUGE_TEXT_MODE_DEFAULT),
     showThresholdMarkers:
       typeof showThresholdMarkers === 'boolean' ? showThresholdMarkers : GAUGE_SHOW_THRESHOLD_MARKERS_DEFAULT,
+    titleSize: text?.titleSize,
+    valueSize: text?.valueSize,
   };
 }
 
@@ -130,7 +135,16 @@ function layoutGaugeItems(
       value,
       center: [cell.x + geometry.centerX, cell.y + geometry.centerY],
       geometry,
-      text: layoutGaugeText({ geometry, shape: render.shape, parts, valueText, nameText, fontFamily }),
+      text: layoutGaugeText({
+        geometry,
+        shape: render.shape,
+        parts,
+        valueText,
+        nameText,
+        fontFamily,
+        valueSize: render.valueSize,
+        nameSize: render.titleSize,
+      }),
     };
   });
 }

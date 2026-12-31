@@ -11193,6 +11193,20 @@
         "default": true,
         "schema": { "type": "boolean" },
         "core": { "root": "options", "path": "showThresholdMarkers" }
+      },
+      {
+        "path": "text.titleSize",
+        "description": "Text size: Title",
+        "tier": "default",
+        "schema": { "type": "number", "minimum": 1, "maximum": 200 },
+        "core": { "root": "options", "path": "text.titleSize" }
+      },
+      {
+        "path": "text.valueSize",
+        "description": "Text size: Value",
+        "tier": "default",
+        "schema": { "type": "number", "minimum": 1, "maximum": 200 },
+        "core": { "root": "options", "path": "text.valueSize" }
       }
     ],
     "fieldConfig": [

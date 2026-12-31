@@ -129,6 +129,9 @@ export interface GaugeTextInput {
   nameText: string;
   /** The family that draws the text: `theme.typography.fontFamily`. */
   fontFamily: string;
+  /** The font size in pixels of the value and of the name. Unset fits the text to the gauge. */
+  valueSize?: number;
+  nameSize?: number;
 }
 
 /**
@@ -136,7 +139,16 @@ export interface GaugeTextInput {
  * the longest name, so gauges with the same radius have the same font sizes. The cell of a last row that is not
  * full is wider, so its gauge can have a larger radius and larger text, as core.
  */
-export function layoutGaugeText({ geometry, shape, parts, valueText, nameText, fontFamily }: GaugeTextInput) {
+export function layoutGaugeText({
+  geometry,
+  shape,
+  parts,
+  valueText,
+  nameText,
+  fontFamily,
+  valueSize,
+  nameSize,
+}: GaugeTextInput) {
   const { radius, barWidth } = geometry;
   const layout: GaugeTextLayout = {};
   if (!parts.showValue && !parts.showName) {
@@ -150,8 +162,9 @@ export function layoutGaugeText({ geometry, shape, parts, valueText, nameText, f
   const fit = (text: string, height: number) =>
     fitFontSize({ text, width, height, lineHeight: LINE_HEIGHT, fontFamily });
 
-  const valueFontSize = Math.max(fit(valueText, VALUE_HEIGHT_TO_RADIUS * scaled), MIN_VALUE_FONT_SIZE);
-  const nameFontSize = Math.max(fit(nameText, maxNameHeight), MIN_NAME_FONT_SIZE);
+  // A set size replaces the fitted size. The smallest sizes also apply to a set size, as core.
+  const valueFontSize = Math.max(valueSize ?? fit(valueText, VALUE_HEIGHT_TO_RADIUS * scaled), MIN_VALUE_FONT_SIZE);
+  const nameFontSize = Math.max(nameSize ?? fit(nameText, maxNameHeight), MIN_NAME_FONT_SIZE);
   const valueHeight = valueFontSize * LINE_HEIGHT;
   const nameHeight = nameFontSize * LINE_HEIGHT;
 

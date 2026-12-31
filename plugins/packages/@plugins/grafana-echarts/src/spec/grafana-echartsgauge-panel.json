@@ -28,6 +28,14 @@
             "fields": { "type": "string", "default": "" }
           },
           "additionalProperties": false
+        },
+        "text": {
+          "type": "object",
+          "properties": {
+            "titleSize": { "type": "number", "minimum": 1, "maximum": 200 },
+            "valueSize": { "type": "number", "minimum": 1, "maximum": 200 }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

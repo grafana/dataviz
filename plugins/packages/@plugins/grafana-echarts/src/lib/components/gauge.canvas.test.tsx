@@ -102,6 +102,16 @@ describe('gauge canvas renders', () => {
     });
   });
 
+  describe('text size', () => {
+    it('a set size for the name and for the value', async () => {
+      const { defaultEvents, seriesEvents } = await renderGauge(oneValue(), {
+        textMode: 'value_and_name',
+        text: { titleSize: 14, valueSize: 30 },
+      });
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, size);
+    });
+  });
+
   describe('many values', () => {
     it('four gauges in a grid, with names', async () => {
       const { defaultEvents, seriesEvents } = await renderGauge(fourValues());
