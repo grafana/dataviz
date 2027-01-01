@@ -6,6 +6,7 @@ import { type SeriesType } from 'editor/types';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { getChart } from 'test/canvas';
 import { defaultTimeRange, getComponent, waitForFinished } from 'test/panel';
+import { seedMathRandom } from 'test/random';
 import {
   crowdedEdgesFrame,
   crowdedNodesFrame,
@@ -185,6 +186,9 @@ const pressEscape = () =>
   });
 
 describe('emphasis through a refresh', () => {
+  beforeEach(() => seedMathRandom());
+  afterEach(() => jest.restoreAllMocks());
+
   it.each(CASES)('keeps the hovered mark of a %s, and dims nothing after the pointer leaves', async (_, panel) => {
     const { chart, refresh } = await renderPanel(panel);
     await findFocusPoint(chart);
