@@ -16,6 +16,7 @@ import { formatPieShare } from 'lib/echarts/converters/pie';
 import { createBaseOptions } from 'lib/echarts/options/base';
 import { resolveContrastLabelColor } from 'lib/echarts/options/labels';
 import { fitSunburstLabels } from 'lib/echarts/options/sunburstLabels';
+import { resolveAnimation } from 'lib/echarts/performance/resolvers';
 import { formatEChartsValue, getPaletteColorByIndex } from 'lib/echarts/style';
 import { buildHierarchyTooltipModel } from 'lib/echarts/tooltip/hierarchy';
 import { seriesTooltip } from 'lib/echarts/tooltip/option';
@@ -238,6 +239,7 @@ export function getTreemapSeries(data: HierarchyData, ctx: HierarchySeriesContex
   return {
     type: 'treemap',
     name: HIERARCHY_ROOT_LABEL,
+    animation: resolveAnimation(ctx.options),
     roam: false,
     // The levels that the chart shows at one time. A click on a parent shows the levels below it.
     // https://echarts.apache.org/en/option.html#series-treemap.leafDepth

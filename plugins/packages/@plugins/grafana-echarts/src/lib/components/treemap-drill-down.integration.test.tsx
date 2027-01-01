@@ -125,7 +125,8 @@ describe('treemap drill down', () => {
 
   // A transition keeps the tiles that it removes for 900 ms.
   it('draws no other tiles while the data refreshes', async () => {
-    const element = (value: number) => getComponent([chainFrame(value)], 'treemap', {}, {}, {}, 'hierarchy');
+    const element = (value: number, enabled = false) =>
+      getComponent([chainFrame(value)], 'treemap', { animation: { enabled } }, {}, {}, 'hierarchy');
     const { container, rerender } = render(element(100));
     const chart = getChart(container).chart!;
     await waitForFinished(chart);
@@ -134,7 +135,8 @@ describe('treemap drill down', () => {
     const labels = tileLabels(chart);
     expect(labels).toContain('▶ n9');
 
-    await act(async () => rerender(element(200)));
+    await act(async () => rerender(element(200, true)));
+    expect(chart.getZr().animation.isFinished()).toBe(false);
 
     expect(chart.getOption()).toMatchObject({ series: [{ data: [{ value: 200 }] }] });
     expect(tileLabels(chart)).toEqual(labels);
