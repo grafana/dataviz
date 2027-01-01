@@ -57,7 +57,12 @@ discovery.docker "stack" {
 	// daemon — including the `pnpm run server` Grafana — is never tailed.
 	filter {
 		name   = "label"
-		values = ["dev.grafana.echarts.lgtm=true"]
+		// Other LGTM stacks on this machine have the same lgtm label, so match
+		// our Compose project too. A container must have both labels.
+		values = [
+			"dev.grafana.echarts.lgtm=true",
+			"com.docker.compose.project=" + sys.env("LGTM_COMPOSE_PROJECT"),
+		]
 	}
 }
 

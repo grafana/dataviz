@@ -155,6 +155,8 @@ services:
     restart: on-failure
 
   alloy:
+    environment:
+      LGTM_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME}
     image: grafana/alloy:${ALLOY_VERSION:-v1.18.1}
     labels: *lgtm-labels
     # Needs to read the Docker socket to tail the other containers' output.
