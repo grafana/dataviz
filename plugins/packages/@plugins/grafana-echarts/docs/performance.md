@@ -154,6 +154,9 @@ cartesian overlay (animating independently of the cells it annotates reads as tw
 layers disagreeing). The binned layout's own cell series is not covered and still
 honors the opt-in — an asymmetry, not a decision.
 
+The treemap sets the flag on its series also. ECharts gives this series a default of
+`animation: true`, which beats the panel-level flag.
+
 The thresholds are chosen so that fixtures below them are visually unchanged —
 which is why the existing canvas snapshots did not move when this landed. The
 symbol threshold has its own canvas regression test

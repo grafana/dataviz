@@ -65,6 +65,23 @@ describe('hierarchy legend hide', () => {
     expect(tileColor(hidden.chart, 'IT')).toBe(shownColor);
   });
 
+  it.each([
+    [{}, true],
+    [{ animation: { enabled: false } }, true],
+    [{ animation: { enabled: true } }, false],
+  ])('with the options %j hides the node in one step: %s', (options, inOneStep) => {
+    const panel = (fieldConfig?: FieldConfigSource) =>
+      getComponent([frame], 'treemap', options, undefined, undefined, 'hierarchy', fieldConfig);
+    const { container, rerender } = render(panel());
+    const chart = getChart(container).chart!;
+    expect(chart.getZr().animation.isFinished()).toBe(inOneStep);
+
+    rerender(panel(hideAdmin));
+
+    expect(chart.getZr().animation.isFinished()).toBe(inOneStep);
+    expect(tileBox(chart, 'Admin') === undefined).toBe(inOneStep);
+  });
+
   // Before #955 the isolate override hid the value field, and the panel drew nothing.
   it('draws only the isolated node after a plain click', async () => {
     const { chart } = await renderTreemap(isolateAdmin);

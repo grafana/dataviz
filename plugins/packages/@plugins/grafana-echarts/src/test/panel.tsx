@@ -134,20 +134,29 @@ export const getComponent = (
   );
 };
 
+type AnimationClip = { _life: number; next?: AnimationClip } | undefined;
+
+const getUnfinishedWork = (chart: EChartsType) => {
+  const { _scheduler } = chart as unknown as { _scheduler?: { unfinished?: boolean } };
+  const { _head } = chart.getZr().animation as unknown as { _head: AnimationClip };
+  const work = _scheduler?.unfinished ? ['scheduler'] : [];
+  for (let clip = _head; clip; clip = clip.next) {
+    work.push(`animation of ${clip._life} ms`);
+  }
+  return work;
+};
+
 /**
  * Waits for the chart 'finished' event after render and animations are complete.
  */
 export const waitForFinished = async (chart: EChartsType | undefined) => {
-  let finished = false;
+  const finished = new Promise<void>((resolve) => chart!.on('finished', () => resolve()));
 
-  chart!.on('finished', () => {
-    finished = true;
-  });
-
-  await waitFor(() => {
-    const schedulerFinished = !(chart as unknown as { _scheduler?: { unfinished?: boolean } })._scheduler?.unfinished;
-    expect(finished || (schedulerFinished && chart!.getZr().animation.isFinished())).toBeTruthy();
-  });
+  try {
+    await waitFor(() => (getUnfinishedWork(chart!).length > 0 ? finished : undefined));
+  } catch {
+    expect(getUnfinishedWork(chart!)).toEqual([]);
+  }
 };
 
 /**
