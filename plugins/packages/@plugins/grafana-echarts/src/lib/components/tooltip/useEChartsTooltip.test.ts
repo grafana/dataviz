@@ -37,6 +37,7 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
     },
   };
   const chart = {
+    getModel: () => ({ getSeries: () => [], getComponent: () => null }),
     getZr: () => zr,
     on: (event: string, handler: (arg: unknown) => void) => void (chartHandlers[event] ??= []).push(handler),
     off: (event: string, handler: (arg: unknown) => void) => {

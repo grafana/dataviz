@@ -1,6 +1,7 @@
 import { type AbsoluteTimeRange } from '@grafana/data';
 import { graphic } from 'echarts/core';
 import { type EChartsType } from 'lib/echarts/echarts';
+import { getSampledData, getSeries } from 'lib/echarts/liveMark';
 import { getPlotRect, type Rect, toWholePixels } from 'lib/echarts/plotArea';
 import { nearestIndex, type SeriesPoints } from 'lib/echarts/tooltip/proximity';
 
@@ -171,6 +172,7 @@ export function drawOverlay(chart: EChartsType, rect: Rect, style: { stroke: str
  */
 export function readNavGrid(chart: EChartsType, points?: NavPoints): NavGrid {
   const series = points?.series ?? [];
+  const liveSeries = getSeries(chart);
   // Horizontal bars put the categories on the y axis.
   const along = points?.horizontal ? 1 : 0;
   const drawn = (i: number, dataIndex: number) => {
@@ -199,10 +201,11 @@ export function readNavGrid(chart: EChartsType, points?: NavPoints): NavGrid {
       }
       const xs = series[seriesIndex].x;
       const i = nearestIndex(xs, x);
+      const sampled = getSampledData(liveSeries[seriesIndex]);
       // The first drawn row from row `i` in one direction, or -1.
       const scan = (step: -1 | 1) => {
         for (let row = i; row >= 0 && row < xs.length; row += step) {
-          if (drawn(seriesIndex, row)) {
+          if (drawn(seriesIndex, row) && (!sampled || sampled.indexOfRawIndex(row) >= 0)) {
             return row;
           }
         }

@@ -6,7 +6,7 @@ import { type EChartsType } from 'lib/echarts/echarts';
 import { isAnnotationGesture } from 'lib/echarts/annotationGestures';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
 import { isExemplarDiamond } from 'lib/echarts/options/exemplarMarkers';
-import { findMark, readMarkId } from 'lib/echarts/liveMark';
+import { findMark, highlightMark, readMarkId } from 'lib/echarts/liveMark';
 import { flameGraphFrameId } from 'lib/echarts/options/flameGraph';
 import { isInPlotArea, plotValueAtPixel } from 'lib/echarts/plotArea';
 import { isEmptyTooltipModel } from 'lib/echarts/tooltip/model';
@@ -446,7 +446,7 @@ export function useEChartsTooltip(
           chart.dispatchAction({ type: 'downplay', ...previous });
         }
         if (next != null) {
-          chart.dispatchAction({ type: 'highlight', ...next });
+          highlightMark(chart, next);
         }
       }
       update({ activeSeriesIndex: next?.seriesIndex ?? null });
@@ -475,7 +475,11 @@ export function useEChartsTooltip(
       const found = findMark(chart, id, dataIndex);
       const next = found && { ...found, dataType };
       if (next) {
-        chart.dispatchAction({ type: 'highlight', ...next });
+        highlightMark(chart, next);
+        lastHitRef.current = next;
+        if (isSameTarget(liveHitRef.current, mark)) {
+          liveHitRef.current = next;
+        }
       }
       revealEdgeLabelsFor(chart.getZr(), next ?? null);
       if (pinned) {
@@ -616,12 +620,7 @@ export function useEChartsTooltip(
         });
       }
       if (next?.seriesIndex != null) {
-        chart.dispatchAction({
-          type: 'highlight',
-          seriesIndex: next.seriesIndex,
-          dataIndex: next.dataIndex,
-          dataType: next.dataType,
-        });
+        highlightMark(chart, next);
       }
     };
 
@@ -772,6 +771,7 @@ export function useEChartsTooltip(
         seriesPoints != null && seriesPoints.length > 0 && !onExemplarRef.current
           ? findHoveredPoint(chart, { x: event.offsetX, y: event.offsetY }, seriesPoints, {
               hoverProximity: proximity,
+              drawnOnly: triggerRef.current !== 'axis',
             })
           : null;
       // Only the index pair: `pinnedItem` is built from this, and the proximity
@@ -833,6 +833,7 @@ export function useEChartsTooltip(
         // and the position update above is all that's needed.
         return;
       }
+      update({ visible: false });
       // Runs `tooltip.formatter` synchronously, so `sink` fires before this
       // returns and shows the tooltip.
       chart.dispatchAction({ type: 'showTip', seriesIndex: hit.seriesIndex, dataIndex: hit.dataIndex });
@@ -1023,12 +1024,7 @@ export function useEChartsTooltip(
         // action rather than ZRender's element hover, which clears as soon as
         // the cursor leaves the symbol.
         focusPoint(target);
-        chart.dispatchAction({
-          type: 'highlight',
-          seriesIndex: target.seriesIndex,
-          dataIndex: target.dataIndex,
-          dataType: target.dataType,
-        });
+        highlightMark(chart, target);
         if (isEdgeTarget(target)) {
           // `showTip` cannot address an edge — it would resolve the node at the
           // same `dataIndex` and pin a tooltip for an unrelated node (see

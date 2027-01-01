@@ -1,4 +1,5 @@
 import { init } from 'lib/echarts/echarts';
+import { getSeries } from 'lib/echarts/liveMark';
 import { registerTestFamily } from 'test/registerTestFamily';
 import { drawDragLine, readGridRect, readNavGrid, type Rect, stepAcross } from './touchNav';
 
@@ -175,6 +176,23 @@ describe('readNavGrid on a drawn chart', () => {
     });
     const middle = chart.convertToPixel({ seriesIndex: 0 }, [t0 + 60_000, 1]) as number[];
     expect(grid.nearest(0, middle[0])?.dataIndex).toBe(1);
+    chart.dispose();
+  });
+
+  it('gives only the drawn rows of a downsampled line', () => {
+    const t0 = 1_700_000_000_000;
+    const xs = Array.from({ length: 3000 }, (_, i) => t0 + i * 1000);
+    const ys = xs.map((_, i) => Math.sin(i / 300));
+    const chart = mount({
+      xAxis: { type: 'time' },
+      yAxis: { type: 'value' },
+      series: [{ type: 'line', sampling: 'lttb', data: xs.map((x, i) => [x, ys[i]]) }],
+    });
+    const grid = readNavGrid(chart, { series: [{ x: xs, y: ys }], horizontal: false });
+    const data = getSeries(chart)[0].getData();
+    for (let px = 50; px < 380; px += 30) {
+      expect(data.indexOfRawIndex(grid.nearest(0, px)!.dataIndex)).toBeGreaterThanOrEqual(0);
+    }
     chart.dispose();
   });
 
