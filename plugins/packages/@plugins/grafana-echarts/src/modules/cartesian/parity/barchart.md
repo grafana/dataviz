@@ -25,10 +25,11 @@ The rendered tests of each option are in
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------ |
 | X Axis field picker                    | `xField`: the field gives the categories. Unset, x is the time field, else the first string field                               | Supported    |
 | Orientation (auto/horizontal/vertical) | `orientation`: category y-axis with `inverse`, value axes on x. Category x-axis and bar panels only                             | Supported    |
+| Tick labels of horizontal bars         | The smallest core tick step with a gap of 18 px between the labels, as core (`labelGap`, `registerAxisLabelGap`)                | Supported    |
 | Rotate x tick labels                   | `xAxis.axisLabel.rotate` (`xTickRotate`)                                                                                        | Supported    |
 | X tick label max length                | `xTickLabelMaxLength`: label formatter cuts rotated labels, as core                                                             | Supported    |
 | X-axis labels minimum spacing          | `xTickLabelSpacing`: `axisLabel.interval` from the category width. Category x-axis only                                         | Supported    |
-| Show values (auto/always/never)        | `series.label` with the field display text. Auto labels bars only, with `labelLayout.hideOverlap`                               | Supported    |
+| Show values (auto/always/never)        | `series.label` with the field display text. Auto labels bars only, with `labelLayout.hideOverlap`. Space beside horizontal bars | Supported    |
 | Stacking (none/normal/percent)         | `stacking`; percent draws each stack as shares of its total. A per-field `stackSeries` override opts out                        | Supported    |
 | Group width                            | `groupWidth` as `barCategoryGap`, for two or more bars. No effect with `barWidth`, a field `barWidthFactor` or a time axis      | Supported    |
 | Bar width                              | core default as `barGap`; `barWidth` sets a width in % of the category, not of the slot in the group                            | Partial      |

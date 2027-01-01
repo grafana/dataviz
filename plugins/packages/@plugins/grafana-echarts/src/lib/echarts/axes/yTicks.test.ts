@@ -2,6 +2,7 @@ import {
   getCoreYAxisTicks,
   getCoreYRange,
   getCoreYTickIncrement,
+  getNextTickIncrement,
   getSeriesExtents,
   getTicksInRange,
   getYTickDecimals,
@@ -55,6 +56,10 @@ describe('getCoreYTickIncrement', () => {
     expect(getCoreYTickIncrement(0, 1, 0)).toBeUndefined();
   });
 
+  it('has no step for a range so small that the tick space of it is 0', () => {
+    expect(getCoreYTickIncrement(0, Number.MIN_VALUE, 400)).toBeUndefined();
+  });
+
   it('gives the decimals of the step', () => {
     expect(getYTickDecimals(0.5)).toBe(1);
     expect(getYTickDecimals(0.25)).toBe(2);
@@ -104,6 +109,34 @@ describe('getTicksInRange', () => {
     expect(getTicksInRange(0, 1, NaN)).toEqual([]);
     expect(getTicksInRange(0, 1, 1e-9)).toEqual([]);
     expect(getTicksInRange(2, 1, 1)).toEqual([]);
+  });
+});
+
+describe('getNextTickIncrement', () => {
+  it('gives the next step of uPlot', () => {
+    expect([1, 2, 2.5, 5, 10].map((step) => getNextTickIncrement(step))).toEqual([2, 2.5, 5, 10, 20]);
+    // ECharts also has steps of 3.
+    expect(getNextTickIncrement(300)).toBe(500);
+    expect(getNextTickIncrement(0.25)).toBe(0.5);
+  });
+
+  it('gives the step itself only when it is a step of uPlot', () => {
+    expect(getNextTickIncrement(200, true)).toBe(200);
+    expect(getNextTickIncrement(300, true)).toBe(500);
+  });
+
+  it('ignores the float error of a step', () => {
+    // 0.20000000000000007 and 0.19999999999999996
+    expect(getNextTickIncrement(0.6000000000000001 - 0.4, true)).toBe(0.2);
+    expect(getNextTickIncrement(1 - 0.8)).toBe(0.25);
+  });
+
+  it('ends for a step near the smallest and the largest number', () => {
+    expect(getNextTickIncrement(Number.MIN_VALUE)).toBeGreaterThan(Number.MIN_VALUE);
+    expect(getNextTickIncrement(1e308)).toBeUndefined();
+    expect(getNextTickIncrement(Infinity)).toBeUndefined();
+    expect(getNextTickIncrement(0)).toBeUndefined();
+    expect(getNextTickIncrement(NaN)).toBeUndefined();
   });
 });
 

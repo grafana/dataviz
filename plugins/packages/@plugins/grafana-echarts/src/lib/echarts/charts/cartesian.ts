@@ -1,6 +1,13 @@
 import { getDuplicateFieldIssue, getFieldShapeIssue, getTextNumberIssue } from './dataShape';
 import { type DataFrame, type Field, getFieldDisplayName, type GrafanaTheme2 } from '@grafana/data';
-import { AxisPlacement, BarAlignment, type GraphFieldConfig, StackingMode, TooltipDisplayMode } from '@grafana/schema';
+import {
+  AxisPlacement,
+  BarAlignment,
+  type GraphFieldConfig,
+  StackingMode,
+  TooltipDisplayMode,
+  VizOrientation,
+} from '@grafana/schema';
 import { type BarSeriesOption, type LineSeriesOption, type MarkLineComponentOption } from 'echarts';
 import {
   type CartesianAxisOption,
@@ -55,7 +62,13 @@ import {
   timeSeriesSyncedSeries,
   timeSeriesToEChartsOption,
 } from 'lib/echarts/converters/timeSeries';
-import { getCartesianGrid, getTimeCartesianGrid, OUTER_BOUNDS_GRID, X_AXIS_SPACE } from 'lib/echarts/grid/grid';
+import {
+  getCartesianGrid,
+  getHorizontalBarGrid,
+  getTimeCartesianGrid,
+  OUTER_BOUNDS_GRID,
+  X_AXIS_SPACE,
+} from 'lib/echarts/grid/grid';
 import { buildAnnotationMarkerSeries } from 'lib/echarts/options/annotationMarkers';
 import {
   buildAnnotationSeries,
@@ -99,7 +112,7 @@ import {
   thresholdDisplayForMode,
 } from 'lib/grafana/fields/thresholds';
 import { isNumberField } from 'lib/grafana/narrowing';
-import { getXTickSpacing } from 'lib/echarts/axes/xTickSpacing';
+import { getXTickSpacing, X_TICK_LABEL_GAP } from 'lib/echarts/axes/xTickSpacing';
 import { getSeriesExtents } from 'lib/echarts/axes/yTicks';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { getTimeAxisLabelFormatter, isUtcTimeZone } from 'lib/grafana/timeAxisFormat';
@@ -120,6 +133,9 @@ import {
 } from './types';
 import { buildCandlestickExemplarSeries, buildTimeExemplarSeries } from './exemplars';
 import { buildHistogramChartOption, buildHistogramLegendItems, getHistogramDataIssue } from './histogram';
+
+/** The height in pixels of the labels of a horizontal value axis, with the gap of 8 px to the axis. */
+const VALUE_LABEL_HEIGHT = AXIS_FONT_SIZE + 8;
 
 // The default emphasis only makes the color a little lighter, which you cannot see on a line with no points. `bolder`
 // adds 1 px. ECharts has one emphasis state, so the line of the tooltip point gets it too.
@@ -410,6 +426,17 @@ function isHorizontalCategory(
   return seriesType === 'bar' && isHorizontalBars(options.orientation, true, plotWidth, plotHeight);
 }
 
+/** A new size can turn Auto bars, and the spacing of the category names of horizontal bars is for one height. */
+function canBeHorizontal(ctx: ChartContext): boolean {
+  return (
+    ctx.seriesType === 'bar' &&
+    ctx.frames.length > 0 &&
+    !isHistogramPanel(ctx) &&
+    !hasXYSeries(ctx) &&
+    ctx.options.orientation !== VizOrientation.Vertical
+  );
+}
+
 /** Category-axis cartesian: plain y-values over a category x-axis, or horizontal bars. */
 function buildCategoryOption(
   ctx: ChartContext<CartesianSingleValueSeriesType>,
@@ -437,6 +464,7 @@ function buildCategoryOption(
     fallbackFormatter: formatValue,
     zlevel: options.zLevel?.axis,
     horizontal,
+    ...(horizontal ? { labelGap: X_TICK_LABEL_GAP } : {}),
     ...getBarFieldSets(fields, ctx),
     colorOf: (field) => getCartesianSeriesColor(field, ctx.frames, theme),
   });
@@ -458,7 +486,13 @@ function buildCategoryOption(
   const categories = categoryData.categories ?? [];
   const categoryAxis: CartesianAxisOption = {
     data: categories,
-    axisLabel: getCategoryTickLabel(options, categories.length, plotLength),
+    axisLabel: {
+      ...getCategoryTickLabel(options, categories.length, plotLength),
+      // ECharts adds 3 px at each side of a label when it keeps the labels in the outer bounds. Beside horizontal bars,
+      // there is no label next to a category name.
+      // https://echarts.apache.org/en/option.html#yAxis.axisLabel.textMargin
+      ...(horizontal ? { textMargin: 0 } : {}),
+    },
     splitLine: { show: false },
     axisTick: { show: false },
     ...(options.fullHighlight && resolvePanelStacking(options) === StackingMode.None
@@ -468,21 +502,21 @@ function buildCategoryOption(
   const spacing = getAxisGridSpacing(axes);
   const labelSpace = getBarLabelSpace(seriesArray, horizontal);
   const hasAxisName = (axes.leftNameCount ?? 0) + (axes.rightNameCount ?? 0) > 0;
-  const extraAxisSpacing = hasAxisName
-    ? horizontal
-      ? { right: labelSpace }
-      : { top: labelSpace }
-    : horizontal
-      ? { bottom: spacing.left, top: spacing.right, right: labelSpace }
-      : { ...spacing, top: labelSpace };
+  const gridLegend = isGrafanaLegend ? undefined : options.legend;
+  const extraAxisSpacing = { ...(hasAxisName ? {} : spacing), top: labelSpace };
 
   return {
     ...cartesianCategoryDefaultOptions,
     legend: resolveEChartsLegend(isGrafanaLegend, options.legend, theme),
-    grid: {
-      ...getCartesianGrid(isGrafanaLegend ? undefined : options.legend, extraAxisSpacing),
-      ...(hasAxisName ? OUTER_BOUNDS_GRID : {}),
-    },
+    grid: horizontal
+      ? getHorizontalBarGrid(gridLegend, labelSpace, {
+          top: spacing.right + (axes.rightAxisCount > 0 ? VALUE_LABEL_HEIGHT : 0),
+          bottom: spacing.left + (axes.leftAxisCount > 0 ? VALUE_LABEL_HEIGHT : 0),
+        })
+      : {
+          ...getCartesianGrid(gridLegend, extraAxisSpacing),
+          ...(hasAxisName ? OUTER_BOUNDS_GRID : {}),
+        },
     ...(horizontal
       ? {
           // The first category at the top, as core horizontal bars.
@@ -523,7 +557,8 @@ function getCategoryTickLabel(options: PanelOptions, categoryCount: number, plot
 /**
  * Grid space (px) for bar value labels outside the bar ends, so the label of the
  * largest bar is not cut at the plot edge: above vertical bars, right of
- * horizontal bars.
+ * horizontal bars. `registerAxisLabelGap` measures the values of horizontal bars, and gives
+ * a wider value more space. This space stays in a narrow panel too.
  */
 function getBarLabelSpace(
   series: Array<{ type?: string; label?: { show?: boolean; fontSize?: unknown } }>,
@@ -852,7 +887,7 @@ export const cartesianChartModule: ChartModule = {
   // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/module.tsx
   singleTooltipOnly: (ctx) =>
     isHistogramPanel(ctx) || isNumberXScatter(ctx.seriesType, framesHaveTimeField(ctx.frames)),
-  rebuildOnResize: (ctx) => rebuildAnnotationsOnResize(ctx) || hasFittedBarLabels(ctx),
+  rebuildOnResize: (ctx) => rebuildAnnotationsOnResize(ctx) || hasFittedBarLabels(ctx) || canBeHorizontal(ctx),
   measureGridWidth: rebuildAnnotationsOnResize,
   // Not for a category axis: a new size can turn its bars, and then the series change too.
   updateAxesOnResize: (ctx) => isHistogramPanel(ctx) || (!isMultiValueSeriesType(ctx.seriesType) && hasXYSeries(ctx)),

@@ -49,6 +49,32 @@ export function getTimeCartesianGrid(legend: VizLegendOptions | undefined, top: 
 }
 
 /**
+ * The grid of horizontal bars. The bar values have at least `labelSpace` at the right of the grid. ECharts makes the grid
+ * smaller only for an axis label or an axis name that goes past the padding of the panel (`outerBounds`), so a label
+ * centered on the end of a value axis can use the space of the bar values.
+ *
+ * `registerAxisLabelGap` lays out this grid. ECharts lays it out one time before, and keeps the spacing of the category
+ * names from that layout. So `axisSpacing` is near the space of the value axes, and no name changes the size (`none`).
+ * https://echarts.apache.org/en/option.html#grid.outerBounds
+ */
+export function getHorizontalBarGrid(
+  legend: VizLegendOptions | undefined,
+  labelSpace: number,
+  axisSpacing: { top: number; bottom: number }
+): GridOption {
+  const { top, left, right, bottom } = getCartesianGrid(legend);
+  return {
+    ...getCartesianGrid(legend, { right: labelSpace, ...axisSpacing }),
+    ...OUTER_BOUNDS_GRID,
+    outerBoundsMode: 'none',
+    outerBounds: { top, left, right, bottom },
+    // By default, ECharts stops at 25% of the width and moves the grid over the space of the bar values. The minimum
+    // width is in `registerAxisLabelGap`.
+    outerBoundsClampWidth: 0,
+  };
+}
+
+/**
  * Reserve space for the visualMap color scale (eCharts native heatmap legend) on whichever side it sits.
  *
  * `extraAxisSpacing` reserves additional px for stacked (offset) overlay y-axes

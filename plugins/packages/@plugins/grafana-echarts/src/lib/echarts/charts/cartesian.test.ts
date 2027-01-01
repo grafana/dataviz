@@ -17,6 +17,7 @@ import {
 } from '@grafana/data';
 import {
   AxisPlacement,
+  type GraphFieldConfig,
   GraphThresholdsStyleMode,
   GraphTransform,
   ScaleDistribution,
@@ -27,6 +28,7 @@ import { SeriesVisibilityChangeMode } from '@grafana/ui';
 import { type CartesianSingleValueSeriesType } from 'editor/types';
 import { type CallbackDataParams } from 'echarts/types/dist/shared';
 import { toSymlog } from 'lib/echarts/axes/symlog';
+import { type AxisLabelGap } from 'lib/echarts/axes/axisLabelGap';
 import { cartesianChartModule } from 'lib/echarts/charts/cartesian';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { getBarBandCount, getNumberSpan, getTimeBandCount } from 'lib/echarts/converters/timeSeries';
@@ -153,6 +155,34 @@ describe('cartesian bars: value labels on a resize', () => {
 });
 
 describe('cartesian bars: orientation', () => {
+  it('builds the option again on a resize only for category bars that can be horizontal (#1363)', () => {
+    const rebuild = cartesianChartModule.rebuildOnResize as (ctx: ChartContext) => boolean;
+    const { Auto, Horizontal, Vertical } = VizOrientation;
+    expect(rebuild(context([categoryFrame()], { orientation: Horizontal }))).toBe(true);
+    expect(rebuild(context([categoryFrame()], { orientation: Auto }))).toBe(true);
+    expect(rebuild(context([categoryFrame()], { orientation: Vertical }))).toBe(false);
+    expect(rebuild(context([categoryFrame()], { orientation: Horizontal }, 'line'))).toBe(false);
+  });
+
+  it('gives a linear value axis a label gap, on horizontal bars only (#1363)', () => {
+    const axisOf = (orientation: VizOrientation, custom: GraphFieldConfig = {}) => {
+      const frame = categoryFrame();
+      frame.fields[1].config = { ...frame.fields[1].config, custom };
+      const option = build(context([frame], { orientation }), 300, 200);
+      const axis = orientation === VizOrientation.Horizontal ? option.xAxis : option.yAxis;
+      return (axis as Array<AxisLabelGap & { axisLabel?: { hideOverlap?: boolean } }>)[0];
+    };
+    const { Horizontal, Vertical } = VizOrientation;
+    expect(axisOf(Horizontal)).toMatchObject({ labelGap: 18, axisLabel: { hideOverlap: true } });
+    expect(axisOf(Vertical)).not.toHaveProperty('labelGap');
+    expect(axisOf(Vertical).axisLabel).not.toHaveProperty('hideOverlap');
+    // A log and a symlog axis have a tick at each power, and a hidden axis has no labels.
+    for (const type of [ScaleDistribution.Log, ScaleDistribution.Symlog]) {
+      expect(axisOf(Horizontal, { scaleDistribution: { type, log: 10 } })).not.toHaveProperty('labelGap');
+    }
+    expect(axisOf(Horizontal, { axisPlacement: AxisPlacement.Hidden })).not.toHaveProperty('labelGap');
+  });
+
   it('puts the categories on y in a tall panel, as core Auto orientation', () => {
     const option = build(context([categoryFrame()], { orientation: VizOrientation.Auto }), 300, 600);
     expect(option.yAxis).toMatchObject({ type: 'category', inverse: true });
@@ -376,10 +406,13 @@ describe('cartesian bars: axis label', () => {
     expect(option.grid).toMatchObject({ containLabel: true });
   });
 
-  it('keeps the outer bounds with no bottom spacing on horizontal bars with an axis label', () => {
+  it('keeps the axis label of horizontal bars out of the outer bounds', () => {
     const option = build(context([labeledFrame(AxisPlacement.Left)], { orientation: VizOrientation.Horizontal }));
-    expect(option.grid).toMatchObject(OUTER_BOUNDS_GRID);
-    expect(option.grid).toMatchObject({ bottom: 0 });
+    // `registerAxisLabelGap` measures the labels in the bounds. The labels and the name are 40 px high.
+    expect(option.grid).toMatchObject({ ...OUTER_BOUNDS_GRID, outerBoundsMode: 'none' });
+    expect(option.grid).toMatchObject({ top: 8, bottom: 40, outerBounds: { top: 8, bottom: 0 } });
+    const top = build(context([labeledFrame(AxisPlacement.Right)], { orientation: VizOrientation.Horizontal }));
+    expect(top.grid).toMatchObject({ top: 48, bottom: 0, outerBounds: { top: 8, bottom: 0 } });
   });
 
   it('does not add extra axis spacing when outerBoundsContain handles named axes', () => {

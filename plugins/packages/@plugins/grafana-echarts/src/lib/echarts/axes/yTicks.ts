@@ -115,11 +115,34 @@ export function getCoreYTickIncrement(min: number, max: number, axisLength: numb
     return undefined;
   }
   const space = getYTickSpace(axisLength);
-  for (let exp = Math.floor(Math.log10((space / axisLength) * delta)) - 1; exp < 32; exp++) {
+  const smallest = (space / axisLength) * delta;
+  if (!(smallest > 0)) {
+    return undefined;
+  }
+  for (let exp = Math.floor(Math.log10(smallest)) - 1; exp < 32; exp++) {
     for (const multiple of INCR_MULTIPLES) {
       // `1e-1` notation, as uPlot, gives an exact step.
       const incr = Number(`${multiple}e${exp}`);
       if ((axisLength * incr) / delta >= space) {
+        return incr;
+      }
+    }
+  }
+  return undefined;
+}
+
+/** The first uPlot tick step above `step`, or `step` itself with `inclusive`. Undefined above the largest number. */
+export function getNextTickIncrement(step: number, inclusive = false): number | undefined {
+  if (!(step > 0) || !Number.isFinite(step)) {
+    return undefined;
+  }
+  // Without the float error, for example 0.20000000000000007.
+  const from = Number(step.toPrecision(12));
+  // From the exponent of the smallest number to the exponent of the largest number.
+  for (let exp = Math.max(-324, Math.floor(Math.log10(from))); exp <= 308; exp++) {
+    for (const multiple of INCR_MULTIPLES) {
+      const incr = Number(`${multiple}e${exp}`);
+      if (Number.isFinite(incr) && (incr > from || (inclusive && incr === from))) {
         return incr;
       }
     }

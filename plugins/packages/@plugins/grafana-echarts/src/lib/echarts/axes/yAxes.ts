@@ -2,6 +2,7 @@ import { type Field, type GrafanaTheme2, type ValueFormatter } from '@grafana/da
 import { AxisColorMode, AxisPlacement, type GraphFieldConfig, ScaleDistribution, StackingMode } from '@grafana/schema';
 import { type TimeAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
 import { type CartesianAxisOption, type YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
+import { type AxisLabelGap } from 'lib/echarts/axes/axisLabelGap';
 import { AXIS_FONT_SIZE } from 'lib/echarts/options/base';
 import { type AxisLimits, type AxisRange, type CartesianYAxes } from 'lib/echarts/axes/types';
 import { mergeAxisStyle } from 'lib/echarts/options/cartesian';
@@ -14,6 +15,12 @@ import {
 } from 'lib/grafana/fields/fieldConfig';
 import { getCoreYAxisTicks } from 'lib/echarts/axes/yTicks';
 import { fromSymlog, getSymlogRange, getSymlogTicks, toSymlog } from 'lib/echarts/axes/symlog';
+
+/**
+ * ECharts rounds a tick to 20 decimals at most, so a smaller step gives an axis with no labels.
+ * https://github.com/apache/echarts/blob/6.1.0/src/util/number.ts
+ */
+const MIN_TICK_STEP = 1e-20;
 
 /** Horizontal gap (px) between stacked axes sharing a side. */
 export const AXIS_OFFSET_STEP = 50;
@@ -194,6 +201,8 @@ export function buildCartesianYAxes(params: {
   symlog?: Array<number | undefined>;
   /** Horizontal bars: the value axes lie along x, `left` draws at the bottom and `right` at the top. */
   horizontal?: boolean;
+  /** The minimum space in pixels between two labels of a linear axis along x (see `registerAxisLabelGap`). */
+  labelGap?: number;
   /** Series color of each field, for "Axis > Color: Series". */
   colorOf?: (field: Field) => string | undefined;
   /**
@@ -220,6 +229,7 @@ export function buildCartesianYAxes(params: {
     percentFields,
     symlog,
     horizontal = false,
+    labelGap,
     colorOf,
     coreTicks,
     zoom,
@@ -308,12 +318,16 @@ export function buildCartesianYAxes(params: {
     if (name) {
       side === 'left' ? leftNameCount++ : rightNameCount++;
     }
-    const extras: CartesianAxisOption = {
+    const extras: CartesianAxisOption & AxisLabelGap = {
       position: horizontal ? (side === 'left' ? 'bottom' : 'top') : side,
       offset,
       zlevel,
       ...range,
       ...(ticks ? { min: ticks.min, max: ticks.max } : {}),
+      // Along x, the width of the labels sets the tick step, as core (`calculateSpace`).
+      ...(labelGap != null && !hidden && threshold == null && range.type !== 'log'
+        ? { labelGap, minInterval: MIN_TICK_STEP }
+        : {}),
       splitLine: { show: custom.axisGridShow ?? showSplitLine },
       // "Show border" draws the axis line, and its ticks, in the axis color (core `UPlotAxisBuilder`).
       // The grid lines follow the custom `axisTick` values of the core ticks.
@@ -353,9 +367,10 @@ export function buildCartesianYAxes(params: {
               // A log axis keeps the labels of its limits, because a range between two powers has no tick.
               // https://echarts.apache.org/en/option.html#yAxis.axisLabel.showMinLabel
               ...(limits && !tickValues && range.type !== 'log' ? { showMinLabel: false, showMaxLabel: false } : {}),
-              // The powers of a symlog axis are near each other at a large range.
+              // The powers of a symlog axis are near each other at a large range. Along x, a label needs more space
+              // than on a vertical axis, and a log axis has no `labelGap`.
               // https://echarts.apache.org/en/option.html#yAxis.axisLabel.hideOverlap
-              ...(threshold != null ? { hideOverlap: true } : {}),
+              ...(threshold != null || horizontal ? { hideOverlap: true } : {}),
               // "Axis > Width": a longer label is cut. On a vertical axis, the invisible background makes each
               // label a box, so the plot starts at the same position with short and long labels, and at the
               // position of core, which gives the axis this size. Without a background, ECharts measures only
