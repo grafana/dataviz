@@ -169,6 +169,9 @@ the treemap. A diff profile shows the change of each frame with each color schem
   the color is in grafana/dataviz#726.
 - **Tooltip percent.** "Of total" is the share of the visible top-level nodes. "Of parent" is the share of the parent
   node. For a flame graph frame, `self` is shown and is not a part of the percent.
+- **A legend click keeps a pinned tooltip open**, with the new "Of total" percent. The tiles of a treemap move for
+  0.9 s, and the tooltip moves with its tile. If the legend hid the tile, the tooltip comes back when the tiles stop. See
+  [timeseries.md](../cartesian/parity/timeseries.md#notes--gaps).
 
 ## ECharts API support
 

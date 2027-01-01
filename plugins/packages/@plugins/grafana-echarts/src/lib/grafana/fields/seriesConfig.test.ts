@@ -17,6 +17,7 @@ import {
   getHiddenSeriesNames,
   getMarkPositionOverride,
   getSeriesColorOverride,
+  getSeriesVisibilityKey,
   isSeriesHiddenByName,
   type LegendOverrides,
   mergeLegendOverrides,
@@ -418,6 +419,21 @@ describe('toggleSeriesVisibilityConfig', () => {
 
     expect(getSeriesColorOverride(result, 'cpu', theme)).toBe('#ff0000');
     expect(getHiddenSeriesNames(result, names)).toEqual(new Set(['mem']));
+  });
+});
+
+describe('getSeriesVisibilityKey', () => {
+  it('changes with the series that the legend hides, and not with a color', () => {
+    const shown = getSeriesVisibilityKey(emptyConfig());
+    const isolated = toggleSeriesVisibilityConfig(
+      emptyConfig(),
+      'cpu',
+      SeriesVisibilityChangeMode.ToggleSelection,
+      names
+    );
+
+    expect(getSeriesVisibilityKey(isolated)).not.toBe(shown);
+    expect(getSeriesVisibilityKey(changeSeriesColorConfig(emptyConfig(), 'cpu', '#ff0000'))).toBe(shown);
   });
 });
 

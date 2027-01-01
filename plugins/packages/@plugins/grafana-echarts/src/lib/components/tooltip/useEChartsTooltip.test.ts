@@ -37,6 +37,7 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
     },
   };
   const chart = {
+    getModel: () => ({ getSeries: () => [], getComponent: () => null }),
     getZr: () => zr,
     on: (event: string, handler: (arg: unknown) => void) => void (chartHandlers[event] ??= []).push(handler),
     off: (event: string, handler: (arg: unknown) => void) => {
@@ -676,6 +677,44 @@ describe('useEChartsTooltip', () => {
       expect(result.current.state.pinned).toBe(true);
       inner.remove();
     });
+  });
+
+  it.each([
+    ['mousedown', 'this panel', true],
+    ['mousedown', 'another panel', false],
+    ['touchstart', 'this panel', true],
+    ['touchstart', 'another panel', false],
+  ])('on a %s in the legend of %s, the tooltip stays pinned: %s', (type, panel, pinned) => {
+    const fake = createFakeChart();
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef, { legendClass: 'this-panel' }));
+    const legend = document.createElement('div');
+    legend.className = `a-style ${panel.replace(' ', '-')}`;
+    document.body.appendChild(legend);
+    act(() => {
+      result.current.sink(model);
+      fake.emitZr('click');
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    act(() => {
+      legend.dispatchEvent(new Event(type, { bubbles: true }));
+    });
+
+    expect(result.current.state.pinned).toBe(pinned);
+    legend.remove();
+  });
+
+  it('closes a pinned tooltip that it cannot find in the new chart', () => {
+    const fake = createFakeChart();
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+    act(() => {
+      result.current.sink(model);
+      fake.emitZr('click');
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    act(() => result.current.restorePin());
+    expect(result.current.state.pinned).toBe(false);
   });
 
   describe('one-click links', () => {

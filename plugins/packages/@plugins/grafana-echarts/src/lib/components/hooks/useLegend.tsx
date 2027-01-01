@@ -24,6 +24,7 @@ import { hasHideSeriesOverride } from 'lib/grafana/fields/seriesConfig';
 import { useSeriesVisibility } from './useSeriesVisibility';
 
 interface Options {
+  legendClass: string;
   chartModule: ChartModule;
   chartContext: ChartContext;
   /** Chart-family defaults merged under the user's `options.legend`. */
@@ -53,6 +54,7 @@ interface Options {
  * to give `VizLayout` a legend at all — an empty legend still reserves layout.
  */
 export function useLegend({
+  legendClass,
   chartModule,
   chartContext,
   resolvedLegend,
@@ -116,6 +118,7 @@ export function useLegend({
       <VizLayout.Legend placement={placement} width={resolvedLegend.width}>
         <PanelContextProvider value={legendContextValue}>
           <VizLegend
+            className={legendClass}
             items={items}
             displayMode={resolvedLegend.displayMode}
             placement={placement}
@@ -128,6 +131,7 @@ export function useLegend({
             filterAction={
               hasFilter ? (
                 <LegendSeriesFilter
+                  legendClass={legendClass}
                   frames={frames}
                   labels={filterLabels}
                   restricted={hasHideSeriesOverride(fieldConfig)}
@@ -139,6 +143,7 @@ export function useLegend({
       </VizLayout.Legend>
     ),
     [
+      legendClass,
       legendContextValue,
       items,
       placement,

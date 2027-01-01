@@ -10,6 +10,8 @@ import { findMark, readMarkId } from 'lib/echarts/liveMark';
 import { flameGraphFrameId } from 'lib/echarts/options/flameGraph';
 import { isInPlotArea, plotValueAtPixel } from 'lib/echarts/plotArea';
 import { isEmptyTooltipModel } from 'lib/echarts/tooltip/model';
+import { emitPinnedTooltip, findPin, type FoundPin, readPin, type TooltipPin } from 'lib/echarts/tooltip/pin';
+import { getMarkSource, isAnimating, isMoving } from 'lib/echarts/tooltip/pinnedMark';
 import { findHoveredPoint } from 'lib/echarts/tooltip/proximity';
 import { treemapDrillDownNodeId } from 'lib/echarts/treemapDrillDown';
 import {
@@ -100,6 +102,8 @@ const HIDDEN: EChartsTooltipState = {
   pinnedItem: null,
   activeSeriesIndex: null,
 };
+
+const modelParams = new WeakMap<TooltipModel, Parameters<TooltipSink>[1]>();
 
 /**
  * Replay a point into ECharts as a `showTip`, so the (silent) tooltip formatter
@@ -197,12 +201,29 @@ function useRafState<T>(initial: T) {
   return { state, latestRef, update };
 }
 
+const isSamePoint = (a: EChartsTooltipState['position'], b: EChartsTooltipState['position']): boolean =>
+  a?.x === b?.x && a?.y === b?.y;
+
+function isInLegend(target: EventTarget | null, chartElement: HTMLElement | null, legendClass: string): boolean {
+  const legend = `[class~="${legendClass}"]`;
+  let element = target instanceof Element ? target : null;
+  while (element != null && !element.matches(legend) && element.querySelector(legend) == null) {
+    element = element.parentElement;
+  }
+  return element != null && !element.contains(chartElement);
+}
+
 /**
- * While pinned, dismiss on a click outside the tooltip, on Escape, or when the
+ * While pinned, dismiss on a click outside the tooltip and the legend, on Escape, or when the
  * chart scrolls away underneath it. Clicks inside the tooltip (data links,
  * ad-hoc filter buttons) are ignored so the pinned tooltip stays interactive.
  */
-function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: RefObject<HTMLElement | null>) {
+function usePinnedDismiss(
+  pinned: boolean,
+  dismiss: () => void,
+  containerRef: RefObject<HTMLElement | null>,
+  legendClass = ''
+) {
   useEffect(() => {
     if (!pinned) {
       return;
@@ -210,6 +231,9 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
     const onDocMouseDown = (event: MouseEvent) => {
       const target = event.target;
       if (target instanceof Element && target.closest(`[${TOOLTIP_MARKER_ATTR}]`)) {
+        return;
+      }
+      if (isInLegend(target, containerRef.current, legendClass)) {
         return;
       }
       dismiss();
@@ -222,6 +246,9 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
         return;
       }
       if (target instanceof Element && target.closest(`[${TOOLTIP_MARKER_ATTR}]`)) {
+        return;
+      }
+      if (isInLegend(target, containerRef.current, legendClass)) {
         return;
       }
       dismiss();
@@ -255,7 +282,7 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
       document.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('scroll', onScroll, true);
     };
-  }, [pinned, dismiss, containerRef]);
+  }, [pinned, dismiss, containerRef, legendClass]);
 }
 
 /**
@@ -290,7 +317,7 @@ function usePinnedDismiss(pinned: boolean, dismiss: () => void, containerRef: Re
 export function useEChartsTooltip(
   chart: EChartsType | null,
   containerRef: RefObject<HTMLElement | null>,
-  { series, hoverProximity, noPinAt, pointerTooltip }: EChartsTooltipOptions = {}
+  { series, hoverProximity, noPinAt, pointerTooltip, legendClass }: EChartsTooltipOptions = {}
 ): EChartsTooltipController {
   const { state, latestRef, update: patchState } = useRafState<EChartsTooltipState>(HIDDEN);
 
@@ -319,6 +346,7 @@ export function useEChartsTooltip(
   // while pinned. Re-pinning onto an item that `showTip` cannot address — an edge
   // of a graph-like series — restores content from here instead. See `pinWith`.
   const liveModelRef = useRef<TooltipModel | null>(null);
+  const pinRef = useRef<TooltipPin | null>(null);
 
   // New data invalidates the cached indices — the same `dataIndex` now points at
   // a different point, so the dedupe above must not suppress the next dispatch.
@@ -499,12 +527,13 @@ export function useEChartsTooltip(
    * Ignored while pinned, so a hover elsewhere cannot overwrite frozen content.
    */
   const sink = useCallback<TooltipSink>(
-    (model) => {
+    (model, params) => {
       // Recorded before the pinned check: ECharts keeps hit-testing and running
       // its formatter while the React tooltip is frozen, so this stays the
       // last-hovered item's content — which is what `pinWith` re-pins from when
       // the click lands on an item `showTip` cannot replay.
       liveModelRef.current = model;
+      modelParams.set(model, params);
       if (latestRef.current.pinned) {
         return;
       }
@@ -543,9 +572,7 @@ export function useEChartsTooltip(
     }
   }, []);
 
-  const dismiss = useCallback(() => {
-    cancelHide();
-    hoverActiveRef.current = false;
+  const clearEmphasis = useCallback(() => {
     // Read before `focusPoint` clears it, so the pin's own downplay below can tell whether
     // this already covered it.
     const focused = lastHitRef.current;
@@ -576,15 +603,170 @@ export function useEChartsTooltip(
       // outside click) with no chart event behind it.
       revealEdgeLabelsFor(chart.getZr(), null);
     }
-    update({
-      pinned: false,
-      pinnedItem: null,
-      visible: false,
-      model: null,
-      anchor: null,
-      itemSource: liveSourceRef.current,
+  }, [chart, focusPoint, latestRef]);
+
+  const close = useCallback(
+    (patch: Partial<EChartsTooltipState>) =>
+      update({
+        pinned: false,
+        pinnedItem: null,
+        visible: false,
+        model: null,
+        anchor: null,
+        itemSource: liveSourceRef.current,
+        ...patch,
+      }),
+    [update]
+  );
+
+  const dismiss = useCallback(() => {
+    cancelHide();
+    hoverActiveRef.current = false;
+    pinRef.current = null;
+    clearEmphasis();
+    close({ pinHidden: false });
+  }, [cancelHide, clearEmphasis, close]);
+
+  const dropPin = useCallback(() => {
+    if (latestRef.current.pinned) {
+      dismiss();
+      return;
+    }
+    pinRef.current = null;
+    patchState({ pinHidden: false });
+  }, [dismiss, latestRef, patchState]);
+
+  const rememberPin = useCallback(() => {
+    const { model, position, anchor, pinnedItem } = latestRef.current;
+    const origin = containerRef.current?.getBoundingClientRect();
+    if (chart == null || model == null || position == null || origin == null) {
+      return;
+    }
+    const toCanvas = <T extends { x: number; y: number }>(at: T): T => ({
+      ...at,
+      x: at.x - origin.left,
+      y: at.y - origin.top,
     });
-  }, [cancelHide, chart, focusPoint, latestRef, update]);
+    const place = { offset: toCanvas(position), anchor: anchor && toCanvas(anchor) };
+    pinRef.current = readPin(chart, place, modelParams.get(model), pinnedItem);
+  }, [chart, containerRef, latestRef]);
+
+  const toWindow = useCallback(
+    ({ offset, anchor }: FoundPin): Pick<EChartsTooltipState, 'position' | 'anchor'> => {
+      const { left, top } = containerRef.current?.getBoundingClientRect() ?? { left: 0, top: 0 };
+      return {
+        position: { x: left + offset.x, y: top + offset.y },
+        anchor: anchor && { ...anchor, x: left + anchor.x, y: top + anchor.y },
+      };
+    },
+    [containerRef]
+  );
+
+  const movePin = useCallback((): FoundPin | undefined => {
+    if (chart == null || chart.isDisposed() || !latestRef.current.pinned || pinRef.current == null) {
+      return undefined;
+    }
+    const found = findPin(chart, pinRef.current);
+    if (found) {
+      const { position, anchor } = latestRef.current;
+      const place = toWindow(found);
+      if (!isSamePoint(place.position, position) || !isSamePoint(place.anchor, anchor)) {
+        patchState(place);
+      }
+    }
+    return found;
+  }, [chart, latestRef, patchState, toWindow]);
+
+  const followPin = useCallback(
+    function follow() {
+      const found = movePin();
+      if (chart && !(found?.mark && isMoving(chart))) {
+        chart.off('rendered', follow);
+      }
+    },
+    [chart, movePin]
+  );
+
+  const placePin = useCallback(() => {
+    const found = movePin();
+    if (chart && found) {
+      const { pinnedItem: previous } = latestRef.current;
+      const pinnedItem = found.mark?.target ?? null;
+      if (previous) {
+        chart.dispatchAction({ type: 'downplay', ...previous });
+      }
+      if (pinnedItem) {
+        chart.dispatchAction({ type: 'highlight', ...pinnedItem });
+      }
+      patchState({ pinnedItem });
+      chart.on('rendered', followPin);
+    }
+  }, [chart, followPin, latestRef, movePin, patchState]);
+
+  const restorePin = useCallback(
+    function restore() {
+      if (chart == null || chart.isDisposed()) {
+        return;
+      }
+      chart.off('rendered', restore);
+      const { pinned, pinHidden } = latestRef.current;
+      if (!(pinned || pinHidden)) {
+        return;
+      }
+      const pin = pinRef.current;
+      if (pin == null) {
+        dismiss();
+        return;
+      }
+      const readModel = (found: FoundPin): TooltipModel | null => {
+        if (pin.kind === 'pointer') {
+          const xToPixel = (x: number) => Number(chart.convertToPixel({ xAxisIndex: 0 }, x));
+          return pointerTooltipRef.current?.(...pin.value, xToPixel) ?? null;
+        }
+        const liveOffset = liveOffsetRef.current;
+        liveOffsetRef.current = found.offset;
+        liveModelRef.current = null;
+        emitPinnedTooltip(chart, pin, found);
+        if (pin.kind === 'axis' && liveOffset == null) {
+          chart.dispatchAction({ type: 'updateAxisPointer', currTrigger: 'leave' });
+        }
+        liveOffsetRef.current = liveOffset;
+        return liveModelRef.current;
+      };
+      const found = findPin(chart, pin);
+      if (!pinned && pin.kind === 'item' && found && isAnimating(chart)) {
+        chart.on('rendered', restore);
+        return;
+      }
+      if (pinned) {
+        clearEmphasis();
+      }
+      const model = found && readModel(found);
+      if (found == null || model == null) {
+        if (pinned) {
+          close({ pinHidden: true, activeSeriesIndex: null });
+        }
+        return;
+      }
+      const pinnedItem = found.mark?.target ?? null;
+      cancelHide();
+      focusPoint(pinnedItem);
+      revealEdgeLabelsFor(chart.getZr(), pinnedItem);
+      update({
+        ...toWindow(found),
+        model,
+        visible: true,
+        synced: false,
+        pinned: true,
+        pinHidden: false,
+        pinnedItem,
+        activeSeriesIndex: pinnedItem?.seriesIndex ?? null,
+        itemSource: found.mark && getMarkSource(found.mark),
+      });
+      chart.on('rendered', followPin);
+    },
+    [cancelHide, chart, clearEmphasis, close, dismiss, focusPoint, followPin, latestRef, toWindow, update]
+  );
 
   useEffect(() => {
     if (!chart) {
@@ -999,6 +1181,7 @@ export function useEChartsTooltip(
       // point all have to be rebuilt for the newly clicked item rather than
       // reused. Clearing `pinned` first lets `sink` accept the replayed content.
       latestRef.current = { ...latestRef.current, pinned: false };
+      pinRef.current = null;
 
       // The frozen position belongs to the old pin; the cursor is what the new
       // one should sit beside.
@@ -1054,6 +1237,7 @@ export function useEChartsTooltip(
       }
       cancelHide();
       update({ pinned: true, pinnedItem: target });
+      rememberPin();
       // The pin is the focused mark now, and asserting it re-applies element states — which
       // is what would otherwise drop a hidden edge value the hover had revealed, with no
       // event left to put it back until the cursor moves. See `settleFocus`.
@@ -1087,6 +1271,7 @@ export function useEChartsTooltip(
           update({
             pinnedItem: { seriesIndex: params.seriesIndex, dataIndex: params.dataIndex, dataType: params.dataType },
           });
+          rememberPin();
         }
         return;
       }
@@ -1177,13 +1362,14 @@ export function useEChartsTooltip(
     focusPoint,
     getHoveredLink,
     latestRef,
+    rememberPin,
     scheduleHide,
     showsEnterableMarker,
     keepsCartesianExemplarTooltip,
     update,
   ]);
 
-  usePinnedDismiss(state.pinned, dismiss, containerRef);
+  usePinnedDismiss(state.pinned || state.pinHidden === true, dropPin, containerRef, legendClass);
 
   // The same path as a click at `offset`. With no `target`, the click pins the hovered item, as `onChartClick`.
   const pinAt = useCallback<EChartsTooltipController['pinAt']>(
@@ -1227,5 +1413,7 @@ export function useEChartsTooltip(
     openOneClickLink,
     showSynced,
     hideSynced,
+    restorePin,
+    placePin,
   };
 }

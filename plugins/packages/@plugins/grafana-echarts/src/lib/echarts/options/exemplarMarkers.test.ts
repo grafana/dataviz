@@ -85,6 +85,6 @@ describe('buildExemplarMarkerSeries', () => {
     // The formatter only reads `dataIndex` of the hovered item.
     formatter({ dataIndex: 1 } as Parameters<typeof formatter>[0], '', () => undefined);
     expect(tooltip).toHaveBeenCalledWith(1);
-    expect(sink).toHaveBeenCalledWith({ header: { label: 'Exemplar', value: '1' }, rows: [] });
+    expect(sink).toHaveBeenCalledWith({ header: { label: 'Exemplar', value: '1' }, rows: [] }, { dataIndex: 1 });
   });
 });

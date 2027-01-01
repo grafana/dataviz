@@ -1,6 +1,6 @@
 import { type Field, type FieldConfigSource, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
 import { type VizTooltipOptions } from '@grafana/schema';
-import { type TooltipOption } from 'echarts/types/dist/shared';
+import { type TooltipOption, type TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import { type HeatmapColumn } from 'lib/echarts/converters/heatmapColumn';
 import { type HeatmapColorScale } from 'lib/echarts/options/heatmapVisualMap';
 import { type TimelineMode } from 'lib/grafana/timeline/types';
@@ -270,7 +270,7 @@ export type TooltipValueFormatterResolver = (item: {
  * (`useEChartsTooltip`) and threaded into the option builders so the ECharts
  * `formatter` can push content to React instead of rendering DOM itself.
  */
-export type TooltipSink = (model: TooltipModel) => void;
+export type TooltipSink = (model: TooltipModel, params?: TopLevelFormatterParams) => void;
 
 /**
  * The tooltip of the panel at the time of another panel, or `null` when it has no row at that time. `timeToX` gives the

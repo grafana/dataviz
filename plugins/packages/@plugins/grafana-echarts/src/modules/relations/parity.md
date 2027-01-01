@@ -183,6 +183,7 @@ Graph and chord do not use this pass.
 - Sankey and chord ignore edge line width and line type. Their ribbons use weight.
 - Sankey and chord ignore node radius and fixed graph coordinates.
 - Sankey and chord keep node stats in tooltips. Flow controls their geometry.
+- A legend click keeps a pinned tooltip open. The force layout runs again, so the tooltip moves with its node or edge. See [timeseries.md](../cartesian/parity/timeseries.md#notes--gaps).
 - Relations does not render `arc__*` sections or Grafana icons.
 - Relations has no node or edge context menu for `detail__*` fields.
 - Proximity hover does not apply because relations charts have no Cartesian grid.
