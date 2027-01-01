@@ -368,9 +368,9 @@ byValue + bySeries).
   them. Each chart type with this tooltip does the same. Tests:
   [integration](../../../lib/components/refresh-links.integration.test.tsx).
 - **Add an annotation** from the chart, as core. The pinned tooltip has an "Add annotation"
-  button, which adds a point at the cursor time of the pin, also after a refresh. Ctrl or cmd + click adds a point, and
-  ctrl or cmd + drag adds a region. A ctrl or cmd click does not pin the tooltip, and a
-  ctrl or cmd drag does not zoom. The editor has a required description and tags. Save
+  button, which adds a point at the cursor time. The tooltip keeps this time with its values, so a refresh does not
+  change it. Ctrl or cmd + click adds a point, and ctrl or cmd + drag adds a region. A ctrl or cmd click does not pin
+  the tooltip, and a ctrl or cmd drag does not zoom. The editor has a required description and tags. Save
   sends the event to `PanelContext.onAnnotationCreate`. All of this is only on a time
   x-axis (the tests and the browser check use a line chart), and only when
   `PanelContext.canAddAnnotations()` is true. The standalone renderer shows the button when the App can save

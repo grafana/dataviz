@@ -352,7 +352,8 @@ export function useEChartsTooltip(
   const update = useCallback(
     (patch: Partial<EChartsTooltipState>) => {
       const next = { ...latestRef.current, ...patch };
-      patchState({ ...patch, footers: drillDownHoverRef.current ? undefined : resolveFooters(next) });
+      const drillsDown = drillDownHoverRef.current && !next.pinned;
+      patchState({ ...patch, footers: drillsDown ? undefined : resolveFooters(next) });
     },
     [latestRef, patchState]
   );
@@ -360,6 +361,8 @@ export function useEChartsTooltip(
   // The pin function of the bound listeners, for `pinAt`.
   const pinWithRef = useRef<((item: EChartsTooltipState['pinnedItem']) => void) | null>(null);
   const showPointerTooltipRef = useRef<(() => void) | null>(null);
+  const readHoverTimeRef = useRef<(() => void) | null>(null);
+  const hoverTimeRef = useRef<number | null>(null);
 
   // The mark the cursor is on right now (`null` for none), written by the hover handlers
   // and read once the whole event has been dispatched — see `settleFocus`.
@@ -509,6 +512,9 @@ export function useEChartsTooltip(
         return;
       }
       cancelHide();
+      if (model.header.value !== latestRef.current.model?.header.value) {
+        readHoverTimeRef.current?.();
+      }
       update({ model, visible: true, synced: false });
     },
     [cancelHide, latestRef, update]
@@ -696,6 +702,11 @@ export function useEChartsTooltip(
       applyFocus(pinned ? pinnedItem : focused, hovered);
     };
 
+    const readHoverTime = () => {
+      const offset = liveOffsetRef.current;
+      hoverTimeRef.current = offset && timeAtPixel(chart, offset.x, offset.y);
+    };
+
     const showPointerTooltip = () => {
       const resolve = pointerTooltipRef.current;
       const offset = liveOffsetRef.current;
@@ -721,7 +732,7 @@ export function useEChartsTooltip(
         update({ visible: false });
         return;
       }
-      update({ model, visible: true, synced: false });
+      sink(model);
     };
 
     // The mark under the pointer in the last move. The chart `mousemove` comes after the ZRender `mousemove`.
@@ -784,6 +795,7 @@ export function useEChartsTooltip(
         return;
       }
 
+      readHoverTime();
       update({ position });
 
       showPointerTooltip();
@@ -1058,7 +1070,7 @@ export function useEChartsTooltip(
         return;
       }
       cancelHide();
-      update({ pinned: true, pinnedItem: target, pinnedTime: offset && timeAtPixel(chart, offset.x, offset.y) });
+      update({ pinned: true, pinnedItem: target, pinnedTime: hoverTimeRef.current });
       // The pin is the focused mark now, and asserting it re-applies element states — which
       // is what would otherwise drop a hidden edge value the hover had revealed, with no
       // event left to put it back until the cursor moves. See `settleFocus`.
@@ -1144,6 +1156,7 @@ export function useEChartsTooltip(
 
     pinWithRef.current = pinWith;
     showPointerTooltipRef.current = showPointerTooltip;
+    readHoverTimeRef.current = readHoverTime;
     zr.on('mousemove', onMove);
     zr.on('globalout', onGlobalOut);
     zr.on('mousedown', onZrMouseDown);
@@ -1158,6 +1171,7 @@ export function useEChartsTooltip(
     return () => {
       pinWithRef.current = null;
       showPointerTooltipRef.current = null;
+      readHoverTimeRef.current = null;
       // On unmount EChart disposes the instance in its layout-effect cleanup,
       // which drops zr/instance listeners; guard against a disposed instance.
       // https://echarts.apache.org/en/api.html#echartsInstance.isDisposed
@@ -1185,6 +1199,7 @@ export function useEChartsTooltip(
     scheduleHide,
     showsEnterableMarker,
     keepsCartesianExemplarTooltip,
+    sink,
     update,
   ]);
 
@@ -1199,6 +1214,7 @@ export function useEChartsTooltip(
       }
       livePositionRef.current = { x: rect.left + x, y: rect.top + y };
       liveOffsetRef.current = { x, y };
+      readHoverTimeRef.current?.();
       hoverActiveRef.current = false;
       if (target != null) {
         liveAnchorRef.current = null;

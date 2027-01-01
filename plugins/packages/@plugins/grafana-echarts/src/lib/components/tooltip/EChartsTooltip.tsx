@@ -117,8 +117,7 @@ function getSourceLinks({ field, rowIndex, getLinks }: TooltipSource): Array<Lin
 }
 
 /** The footer's data links across every source field, deduped like core's own. */
-function collectDataLinks(sources: TooltipSource[]): Array<LinkModel<Field>> {
-  const links = sources.flatMap(getSourceLinks).filter(({ origin }) => origin.values.length > 0);
+function collectDataLinks(links: Array<LinkModel<Field>> = []): Array<LinkModel<Field>> {
   return dedupeBy(links, (link) => `${link.title}/${link.href}`);
 }
 
@@ -127,7 +126,8 @@ function collectDataLinks(sources: TooltipSource[]): Array<LinkModel<Field>> {
  * cluster has its own footer, with the links of its own row of the annotation frame.
  */
 function annotationLinks(footer?: TooltipFooter): React.ReactNode {
-  return footer && footer.links.length > 0 ? <VizTooltipFooter dataLinks={footer.links} /> : null;
+  const dataLinks = collectDataLinks(footer?.links);
+  return dataLinks.length > 0 ? <VizTooltipFooter dataLinks={dataLinks} /> : null;
 }
 
 /** The footer's "filter for" buttons: one per label/value pair, deduped. */
@@ -225,7 +225,11 @@ export function resolveOneClickLink({ model, pinned, footers }: EChartsTooltipSt
 }
 
 const isSameSources = (a: TooltipSource[], b: TooltipSource[]): boolean =>
-  a.length === b.length && a.every(({ field, rowIndex }, i) => field === b[i].field && rowIndex === b[i].rowIndex);
+  a.length === b.length &&
+  a.every(
+    ({ field, rowIndex, getLinks }, i) =>
+      field === b[i].field && rowIndex === b[i].rowIndex && getLinks === b[i].getLinks
+  );
 
 export function resolveFooters(state: EChartsTooltipState): TooltipFooter[] | undefined {
   const { model, visible, pinned, synced, footers } = state;
@@ -238,7 +242,10 @@ export function resolveFooters(state: EChartsTooltipState): TooltipFooter[] | un
     : [exemplar?.sources ?? resolveActiveSources(state)];
   return lists.map((sources, index) => {
     const kept = footers?.[index];
-    return kept && isSameSources(kept.sources, sources) ? kept : { sources, links: collectDataLinks(sources) };
+    if (kept && isSameSources(kept.sources, sources)) {
+      return kept;
+    }
+    return { sources, links: sources.flatMap(getSourceLinks).filter(({ origin }) => origin.values.length > 0) };
   });
 }
 
@@ -409,7 +416,7 @@ export const EChartsTooltip: React.FC<Props> = ({
     }
   } else {
     const { sources, links } = footers?.[0] ?? { sources: [], links: [] };
-    const dataLinks = links.map((link) => ({ ...link, oneClick: false }));
+    const dataLinks = collectDataLinks(links).map((link) => ({ ...link, oneClick: false }));
     const [source] = sources;
     // The action gets the rows that the tooltip shows, which can be `pinnedRows`.
     const onPointAction = action && source ? action.resolve({ ...model, rows }, source) : undefined;

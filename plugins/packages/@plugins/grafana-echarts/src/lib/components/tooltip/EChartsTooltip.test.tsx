@@ -650,7 +650,7 @@ describe('EChartsTooltip', () => {
     });
 
     // Core shows only the links of the first row of the frame for a cluster. Each annotation has its own row.
-    it('shows the data links of each annotation under its content, from its own row of the frame', () => {
+    it('shows the data links of each annotation one time under its content, from its own row of the frame', () => {
       const field = toDataFrame({
         fields: [
           {
@@ -670,7 +670,15 @@ describe('EChartsTooltip', () => {
         } as LinkModel,
       ];
       const linked = [
-        { time: '04:23:20', title: 'Deploy', tags: [], sources: [{ field, rowIndex: 0 }] },
+        {
+          time: '04:23:20',
+          title: 'Deploy',
+          tags: [],
+          sources: [
+            { field, rowIndex: 0 },
+            { field, rowIndex: 0 },
+          ],
+        },
         { time: '04:28:20', title: 'Restart', tags: [], sources: [{ field, rowIndex: 1 }] },
       ];
       renderTooltip(
@@ -891,6 +899,19 @@ describe('resolveOneClickLink', () => {
     expect(titleOf(state({ model: model({ source }) }))).toBe('MyLink');
   });
 
+  it('gives the one-click link of an item when another field has the same link, and a pin shows it one time', () => {
+    const rows = [fieldWithLinks(), fieldWithLinks({ oneClick: true })].map((field) => ({
+      label: '',
+      value: '',
+      seriesIndex: 0,
+      source: { field, rowIndex: 0 },
+    }));
+    expect(titleOf(state({ model: model({ rows }) }))).toBe('MyLink');
+
+    renderTooltip(state({ model: model({ rows }), pinned: true }));
+    expect(screen.getAllByRole('menuitem')).toHaveLength(1);
+  });
+
   it('reads the row of the hovered series in an All tooltip, and no row when no series is hovered', () => {
     const rows = [
       { label: 'A', value: '1', seriesIndex: 0, source: { field: fieldWithLinks(), rowIndex: 0 } },
@@ -919,7 +940,7 @@ describe('resolveFooters', () => {
     expect(titles(state({ ...hovered, footers: undefined }))).toEqual([]);
   });
 
-  it('makes the links again for another field, another row and one more row of the series', () => {
+  it('makes the links again for another field, another row, other links and one more row of the series', () => {
     const [a, b] = [fieldWithLinks(), fieldWithLinks()];
     const tooltip = (...sources: TooltipSource[]) =>
       model({ rows: sources.map((source) => ({ label: '', value: '', seriesIndex: 0, source })) });
@@ -930,6 +951,7 @@ describe('resolveFooters', () => {
     for (const sources of [
       [{ field: b, rowIndex: 0 }],
       [{ field: a, rowIndex: 1 }],
+      [{ field: a, rowIndex: 0, getLinks: () => [] }],
       [
         { field: a, rowIndex: 0 },
         { field: b, rowIndex: 0 },

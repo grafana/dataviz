@@ -1,4 +1,5 @@
-import { dateTime, FieldType, toDataFrame } from '@grafana/data';
+import { dateTime, dateTimeFormat, FieldType, toDataFrame } from '@grafana/data';
+import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import { type PanelContext, PanelContextProvider } from '@grafana/ui';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
@@ -24,12 +25,15 @@ const to = defaultTimeRange.to.valueOf();
 const step = (to - from) / 4;
 const times = [from + step, from + 2 * step, from + 3 * step];
 
-const frame = toDataFrame({
-  fields: [
-    { name: 'time', type: FieldType.time, values: times },
-    { name: 'cpu', type: FieldType.number, values: [10, 20, 30] },
-  ],
-});
+const frameAt = (values: number[]) =>
+  toDataFrame({
+    fields: [
+      { name: 'time', type: FieldType.time, values },
+      { name: 'cpu', type: FieldType.number, values: [10, 20, 30] },
+    ],
+  });
+const frame = frameAt(times);
+const laterRange = { ...defaultTimeRange, from: dateTime(from + step), to: dateTime(to + step) };
 
 const renderPanel = (panelContext?: Partial<PanelContext>, onChangeTimeRange = jest.fn()) =>
   renderTooltipPanel({
@@ -106,6 +110,7 @@ describe('add an annotation from the chart', () => {
       const onAnnotationCreate = jest.fn();
       const chart = await renderPanel(canAdd(onAnnotationCreate));
       const [x, y] = pointPixel(chart);
+      await dispatch(chart, 'mousemove', x - 4, y);
       await dispatch(chart, 'mousemove', x, y);
       await clickAt(chart, x, y);
       await act(async () => {
@@ -124,11 +129,23 @@ describe('add an annotation from the chart', () => {
       expect(editorEl()).toBeNull();
     });
 
+    it('opens the editor at the cursor time of the last pin, also on the same point', async () => {
+      const onAnnotationCreate = jest.fn();
+      const chart = await renderPanel(canAdd(onAnnotationCreate));
+      const [x, y] = pointPixel(chart);
+      for (const pinX of [x - 4, x]) {
+        await dispatch(chart, 'mousemove', pinX, y);
+        await clickAt(chart, pinX, y);
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Add annotation' }));
+      await save('Deploy');
+
+      const time = Math.round(timeAt(chart, x));
+      expect(onAnnotationCreate).toHaveBeenCalledWith({ from: time, to: time, description: 'Deploy', tags: [] });
+    });
+
     it.each([
-      [
-        'a refresh moves the time range',
-        { timeRange: { ...defaultTimeRange, from: dateTime(from + step), to: dateTime(to + step) } },
-      ],
+      ['a refresh moves the time range', { timeRange: laterRange }],
       ['the panel gets another width', { width: 300 }],
     ])('opens the editor at the time of the pin after %s', async (_, panelProps) => {
       const onAnnotationCreate = jest.fn();
@@ -153,6 +170,38 @@ describe('add an annotation from the chart', () => {
 
       expect(onAnnotationCreate).toHaveBeenCalledWith({ from: time, to: time, description: 'Deploy', tags: [] });
     });
+
+    it.each([
+      ['bar', TooltipDisplayMode.Single, 'the same points', times, times[1]],
+      ['line', TooltipDisplayMode.Single, 'the same points', times, times[1]],
+      ['line', TooltipDisplayMode.Single, 'later points', times.map((time) => time + step), times[2]],
+      ['line', TooltipDisplayMode.Multi, 'the same points', times, times[2]],
+    ] as const)(
+      'opens the editor at the time in the tooltip after a hover, a refresh and a click: %s, %s, %s',
+      async (seriesType, mode, _, values, time) => {
+        const onAnnotationCreate = jest.fn();
+        const options = { animation: { enabled: false }, tooltip: { mode, sort: SortOrder.None } };
+        const getPanel = (refreshed = frame, props = {}) => (
+          <PanelContextProvider value={canAdd(onAnnotationCreate) as unknown as PanelContext}>
+            {getComponent([refreshed], seriesType, options, {}, props)}
+          </PanelContextProvider>
+        );
+        const { container, rerender } = render(getPanel());
+        const chart = getChart(container).chart!;
+        await waitForFinished(chart);
+        const [x, y] = pointPixel(chart);
+        await dispatch(chart, 'mousemove', x, y + 2);
+
+        rerender(getPanel(frameAt([...values]), { timeRange: laterRange }));
+        await act(() => new Promise((resolve) => setTimeout(resolve, DISPATCH_SETTLE_MS)));
+        await clickAt(chart, x, y + 2);
+        expect(tooltipText()).toContain(dateTimeFormat(time, { timeZone: 'utc' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add annotation' }));
+        await save('Deploy');
+
+        expect(onAnnotationCreate).toHaveBeenCalledWith({ from: time, to: time, description: 'Deploy', tags: [] });
+      }
+    );
   });
 
   describe('ctrl/cmd + click', () => {
