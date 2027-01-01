@@ -1,5 +1,6 @@
-import { type DataFrame, FieldType, outerJoinDataFrames, toDataFrame } from '@grafana/data';
+import { type DataFrame, type FieldConfigSource, FieldType, outerJoinDataFrames, toDataFrame } from '@grafana/data';
 import { SortOrder, StackingMode, TooltipDisplayMode } from '@grafana/schema';
+import { fireEvent, waitFor } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
 import { type SeriesType } from 'editor/types';
 import { defaultTimeRange } from 'test/panel';
@@ -21,6 +22,13 @@ const frame = (name: string, minutes: number[], values: Array<number | null>): D
 
 const dense = frame('dense', [0, 10, 20, 30, 40, 50, 60], [20, 21, 23, 27, 31, 36, 42]);
 const sparse = frame('sparse', [0, 60], [50, 60]);
+const hidden = frame('hidden', [0, 60], [90, 90]);
+const fieldConfig: FieldConfigSource = {
+  defaults: {},
+  overrides: [
+    { matcher: { id: 'byName', options: 'hidden' }, properties: [{ id: 'custom.hideFrom', value: { viz: true } }] },
+  ],
+};
 
 const renderPanel = (
   frames: DataFrame[],
@@ -33,6 +41,7 @@ const renderPanel = (
     seriesType,
     family: 'cartesian',
     options: { animation: { enabled: false }, stacking, tooltip: { mode, sort: SortOrder.None } },
+    fieldConfig,
   });
 
 const pointAt = (chart: EChartsType, minute: number, value: number): [number, number] => {
@@ -103,6 +112,26 @@ describe('All tooltip', () => {
     expect(tooltipText()).not.toContain('sparse');
   });
 
+  it('shows the series next to the pointer when an earlier one is hidden', async () => {
+    const chart = await renderPanel([hidden, dense, sparse], 'line', TooltipDisplayMode.Single);
+
+    expect(await hover(chart, 14, 21)).toContain('dense21');
+    expect(await hover(chart, 56, 60)).toContain('sparse60');
+  });
+
+  it('moves a touch pin to the next drawn series when an earlier one is hidden', async () => {
+    const chart = await renderPanel([hidden, dense, sparse], 'line', TooltipDisplayMode.Single);
+    const [clientX, clientY] = pointAt(chart, 60, 42);
+    const finger = (dy: number) => ({ touches: [{ clientX, clientY: clientY + dy }] });
+
+    fireEvent.touchStart(chart.getDom(), finger(0));
+    fireEvent.touchEnd(chart.getDom(), { touches: [] });
+    await waitFor(() => expect(tooltipText()).toContain('dense42'));
+    fireEvent.touchStart(chart.getDom(), finger(0));
+    fireEvent.touchMove(chart.getDom(), finger(-30));
+    await waitFor(() => expect(tooltipText()).toContain('sparse60'));
+  });
+
   it('follows the pointer from one side of a null to the other', async () => {
     const chart = await renderPanel([frame('gap', [0, 5, 10], [10, null, 20])]);
 
@@ -116,14 +145,17 @@ describe('All tooltip', () => {
     expect(await hover(chart, 50, 15)).toBe('');
   });
 
-  it('emphasizes the row of the series next to the pointer', async () => {
-    const chart = await renderPanel([dense, sparse]);
+  it.each([
+    ['each series is drawn', [dense, sparse]],
+    ['an earlier one is hidden', [hidden, dense, sparse]],
+  ])('emphasizes the row of the series next to the pointer when %s', async (_, frames) => {
+    const chart = await renderPanel(frames);
     const boldRows = () =>
       Array.from(tooltipEl()?.querySelectorAll<HTMLElement>('*') ?? [])
         .filter((element) => element.children.length === 0 && Number(getComputedStyle(element).fontWeight) >= 500)
         .map((element) => element.textContent);
 
-    await hover(chart, 10, 21);
+    await hover(chart, 14, 21);
     expect(boldRows()).toContain('dense');
     expect(boldRows()).not.toContain('sparse');
   });

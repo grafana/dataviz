@@ -12,6 +12,7 @@ import {
   buildPanelSyncedTooltip,
   hasTimeAxis,
   hasTimeBrush,
+  resolvePanelContext,
 } from 'lib/echarts/options/panelOption';
 import { shouldUseProximity } from 'lib/echarts/tooltip/proximity';
 import { type AnnotationTooltipContent } from 'lib/echarts/tooltip/types';
@@ -165,7 +166,7 @@ export const EChart: React.FC<Props> = ({
     () =>
       isPreview || !shouldUseProximity(chartContext.seriesType, tooltipMode)
         ? undefined
-        : chartModule.getHoverPoints?.(chartContext),
+        : chartModule.getHoverPoints?.(resolvePanelContext(chartContext)),
     [chartContext, chartModule, isPreview, tooltipMode]
   );
 
@@ -491,7 +492,8 @@ export const EChart: React.FC<Props> = ({
   // The points of the touch navigation, made on the first touch after the data changes.
   const getTouchPoints = useMemo(() => {
     let points: NavPoints | undefined;
-    return () => (points ??= chartModule.getNavPoints?.(chartContext, { plotWidth: width, plotHeight: height }));
+    const plot = { plotWidth: width, plotHeight: height };
+    return () => (points ??= chartModule.getNavPoints?.(resolvePanelContext(chartContext), plot));
   }, [chartContext, chartModule, width, height]);
   useTouchGestures(
     touch ? chart : null,
