@@ -83,6 +83,19 @@ describe('gaugeChartModule', () => {
       expect(buildSeries(makeContext(undefined, { showThresholdMarkers: false }))).toHaveLength(1);
     });
 
+    it('draws the segments of a bar with more than one segment', () => {
+      const [bar] = buildSeries(makeContext(undefined, { showThresholdMarkers: false, segmentCount: 10 }));
+      expect(bar.progress?.show).toBe(false);
+      expect(bar.axisLine?.lineStyle?.color).toHaveLength(20);
+    });
+
+    it('draws the bar with no segments when no segment fits in a small gauge', () => {
+      const options = { showThresholdMarkers: false, segmentCount: 100, segmentSpacing: 1 };
+      const [bar] = buildSeries(makeContext(undefined, options), { ...base, plotWidth: 6, plotHeight: 6 });
+      expect(bar.progress?.show).toBe(true);
+      expect(bar.axisLine?.lineStyle?.color).toHaveLength(1);
+    });
+
     it('draws the bar only for a field with no threshold step', () => {
       const frame = gaugeFrame({ cpu: [72] }, gaugeFieldConfig({ thresholds: undefined }));
       expect(buildSeries(makeContext([frame]))).toHaveLength(1);

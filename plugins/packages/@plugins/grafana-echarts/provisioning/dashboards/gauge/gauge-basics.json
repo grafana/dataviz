@@ -584,6 +584,88 @@
       ],
       "title": "ECharts gauge: streaming data",
       "type": "grafana-echartsgauge-panel"
+    },
+    {
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+      "description": "Core gauge with the data of panel 1 and ten segments, to compare with panel 18.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 42 },
+      "id": 17,
+      "options": {
+        "segmentCount": 10,
+        "segmentSpacing": 0.3,
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "shape": "gauge",
+        "barWidthFactor": 0.5,
+        "textMode": "auto",
+        "showThresholdMarkers": true,
+        "showThresholdLabels": false,
+        "sparkline": false,
+        "effects": { "gradient": false }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "trlxrdZVk" },
+          "refId": "A",
+          "scenarioId": "random_walk",
+          "seriesCount": 1,
+          "startValue": 65,
+          "min": 0,
+          "max": 100
+        }
+      ],
+      "title": "Core gauge: ten segments",
+      "type": "gauge"
+    },
+    {
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "description": "ECharts gauge with the data of panel 1 and ten segments, to compare with panel 17.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 6, "y": 42 },
+      "id": 18,
+      "options": {
+        "segmentCount": 10,
+        "segmentSpacing": 0.3,
+        "seriesType": "gauge",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "shape": "gauge",
+        "barWidthFactor": 0.5,
+        "textMode": "auto",
+        "showThresholdMarkers": true
+      },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "refId": "A", "panelId": 1 }],
+      "title": "ECharts gauge: ten segments",
+      "type": "grafana-echartsgauge-panel"
     }
   ],
   "refresh": "",

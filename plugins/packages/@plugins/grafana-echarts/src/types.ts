@@ -30,6 +30,8 @@ import { type HeatmapTooltip } from '@grafana/schema/dist/esm/raw/composable/hea
 import { type editorModePath, type seriesTypePath } from 'editor/constants';
 import {
   type gaugeBarWidthFactorPath,
+  type gaugeSegmentCountPath,
+  type gaugeSegmentSpacingPath,
   type gaugeShapePath,
   type gaugeShowThresholdMarkersPath,
   type gaugeTextModePath,
@@ -374,6 +376,18 @@ export interface PanelOptions
 
   /** Show the thin threshold band outside the gauge bar, as core Gauge `showThresholdMarkers`. */
   [gaugeShowThresholdMarkersPath]?: boolean;
+
+  /**
+   * Number of gauge bar segments, as core Gauge `segmentCount` (1 to 100). 1 draws one bar.
+   * Defaults to `GAUGE_SEGMENT_COUNT_DEFAULT`. See `getGaugeSegmentStops`.
+   */
+  [gaugeSegmentCountPath]?: number;
+
+  /**
+   * Space between gauge bar segments, as core Gauge `segmentSpacing` (0 to 1).
+   * Defaults to `GAUGE_SEGMENT_SPACING_DEFAULT`. See `getGaugeSegmentStops`.
+   */
+  [gaugeSegmentSpacingPath]?: number;
 
   /**
    * Pie (part-to-whole) rose (Nightingale) rendering (ECharts-only, Advanced):

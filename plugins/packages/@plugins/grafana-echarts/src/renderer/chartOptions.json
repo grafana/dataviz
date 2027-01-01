@@ -11196,6 +11196,13 @@
         "schema": { "type": "number", "minimum": 0.1, "maximum": 1 }
       },
       {
+        "path": "segmentCount",
+        "description": "Gauge: Segments",
+        "tier": "default",
+        "default": 1,
+        "schema": { "type": "integer", "minimum": 1, "maximum": 100 }
+      },
+      {
         "path": "textMode",
         "description": "Gauge: Text mode",
         "tier": "default",

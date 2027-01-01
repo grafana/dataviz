@@ -38,3 +38,13 @@ export const gaugeTextModeOptions: Array<SelectableValue<GaugeTextMode>> = [
 
 export const gaugeShowThresholdMarkersPath = 'showThresholdMarkers';
 export const GAUGE_SHOW_THRESHOLD_MARKERS_DEFAULT = true;
+
+export const gaugeSegmentCountPath = 'segmentCount';
+export const GAUGE_SEGMENT_COUNT_DEFAULT = 1;
+export const GAUGE_SEGMENT_COUNT_MIN = 1;
+export const GAUGE_SEGMENT_COUNT_MAX = 100;
+
+export const gaugeSegmentSpacingPath = 'segmentSpacing';
+export const GAUGE_SEGMENT_SPACING_DEFAULT = 0.3;
+export const GAUGE_SEGMENT_SPACING_MIN = 0;
+export const GAUGE_SEGMENT_SPACING_MAX = 1;

@@ -25,9 +25,18 @@ export function getGaugeAngles(shape: GaugeShape): GaugeAngles {
 export interface GaugeStyle {
   /** The part of the bar that the value does not fill. */
   trackColor: string;
+  /** A segment that the value does not fill. Core Gauge has a different color for it than for the track. */
+  segmentTrackColor: string;
   valueTextColor: string;
   nameTextColor: string;
   fontFamily: string;
+}
+
+/** One segment of a segmented bar, as parts of the arc (0 is the start, 1 is the end), with its color. */
+export interface GaugeSegment {
+  from: number;
+  to: number;
+  color: string;
 }
 
 /** One gauge, ready to draw. */
@@ -37,6 +46,8 @@ export interface GaugeItem {
   center: [number, number];
   geometry: GaugeGeometry;
   text: GaugeTextLayout;
+  /** The segments of the bar. Unset for a bar with one segment. */
+  segments?: GaugeSegment[];
 }
 
 /** What all gauges of a panel share. */
@@ -121,14 +132,31 @@ export function getGaugeValueText(
   };
 }
 
+/** The part of the arc after a segment, to the start of the next segment, has no color. */
+const SEGMENT_GAP_COLOR = 'transparent';
+
+/**
+ * The color stops of a segmented bar: each segment has its color, and the gap after it has none.
+ * https://echarts.apache.org/en/option.html#series-gauge.axisLine.lineStyle.color
+ */
+export function getGaugeSegmentStops(segments: GaugeSegment[]): Array<[number, string]> {
+  return segments.flatMap((segment, index): Array<[number, string]> => [
+    [segment.to, segment.color],
+    [segments[index + 1]?.from ?? 1, SEGMENT_GAP_COLOR],
+  ]);
+}
+
 /**
  * The value bar: a track for the full range, and a progress arc from the minimum to the value. A value outside
- * the range draws at the nearest limit. A value that is not a number draws the track only.
+ * the range draws at the nearest limit. A value that is not a number draws the track only. A segmented bar has no
+ * progress arc: the color stops of the axis line draw each segment (`getGaugeSegmentStops`).
  * https://echarts.apache.org/en/option.html#series-gauge.progress
  */
 export function getGaugeBarSeries(item: GaugeItem, { angles, style, zlevel }: GaugeSeriesContext): GaugeSeriesOption {
   const { value, geometry, text } = item;
   const hasNumber = Number.isFinite(value.numeric);
+  // An empty list has no segment to draw, so the gauge draws the bar with no segments.
+  const segments = item.segments?.length ? item.segments : undefined;
 
   return {
     type: 'gauge',
@@ -139,8 +167,13 @@ export function getGaugeBarSeries(item: GaugeItem, { angles, style, zlevel }: Ga
     radius: geometry.outerRadius,
     min: value.min,
     max: value.max,
-    axisLine: { lineStyle: { width: geometry.barWidth, color: [[1, style.trackColor]] } },
-    progress: { show: hasNumber, width: geometry.barWidth, itemStyle: { color: value.color } },
+    axisLine: {
+      lineStyle: {
+        width: geometry.barWidth,
+        color: segments ? getGaugeSegmentStops(segments) : [[1, style.trackColor]],
+      },
+    },
+    progress: { show: hasNumber && !segments, width: geometry.barWidth, itemStyle: { color: value.color } },
     detail: text.value
       ? {
           show: true,

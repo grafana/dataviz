@@ -85,6 +85,18 @@ describe('gauge canvas renders', () => {
     });
   });
 
+  describe('segments', () => {
+    it('ten segments with a small spacing', async () => {
+      const { defaultEvents, seriesEvents } = await renderGauge(oneValue(), { segmentCount: 10, segmentSpacing: 0.1 });
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, size);
+    });
+
+    it('ten segments with a large spacing', async () => {
+      const { defaultEvents, seriesEvents } = await renderGauge(oneValue(), { segmentCount: 10, segmentSpacing: 1 });
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, size);
+    });
+  });
+
   describe('text mode', () => {
     it('value and name', async () => {
       const { defaultEvents, seriesEvents } = await renderGauge(oneValue(), { textMode: 'value_and_name' });

@@ -5,6 +5,7 @@ import {
   getGaugeAngles,
   getGaugeBandSeries,
   getGaugeBarSeries,
+  getGaugeSegmentStops,
   getGaugeSeries,
   getGaugeValueText,
 } from './gauge';
@@ -41,7 +42,13 @@ const item = (extra: Partial<GaugeItem> = {}, valueExtra: Partial<GaugeValue> = 
 
 const context: GaugeSeriesContext = {
   angles: getGaugeAngles('gauge'),
-  style: { trackColor: '#222', valueTextColor: '#eee', nameTextColor: '#999', fontFamily: 'Inter' },
+  style: {
+    trackColor: '#222',
+    segmentTrackColor: '#444',
+    valueTextColor: '#eee',
+    nameTextColor: '#999',
+    fontFamily: 'Inter',
+  },
   zlevel: 3,
 };
 
@@ -169,6 +176,44 @@ describe('getGaugeBarSeries', () => {
     const bar = getGaugeBarSeries(item({}, { numeric: NaN }), context);
     expect(bar.progress).toMatchObject({ show: false });
     expect(bar.data).toEqual([{ value: 0, name: 'cpu' }]);
+  });
+});
+
+const segments = [
+  { from: 0, to: 0.3, color: 'green' },
+  { from: 1 / 3, to: 0.63, color: 'red' },
+  { from: 2 / 3, to: 0.97, color: '#444' },
+];
+
+describe('getGaugeSegmentStops', () => {
+  it('gives each segment its color and the gap after it no color', () => {
+    expect(getGaugeSegmentStops(segments)).toEqual([
+      [0.3, 'green'],
+      [1 / 3, 'transparent'],
+      [0.63, 'red'],
+      [2 / 3, 'transparent'],
+      [0.97, '#444'],
+      [1, 'transparent'],
+    ]);
+  });
+});
+
+describe('getGaugeBarSeries with segments', () => {
+  it('draws the segments as the axis line, with no progress arc', () => {
+    const series = getGaugeBarSeries(item({ segments }), context);
+    expect(series.axisLine?.lineStyle?.color).toEqual(getGaugeSegmentStops(segments));
+    expect(series.axisLine?.lineStyle?.width).toBe(30);
+    expect(series.progress?.show).toBe(false);
+  });
+
+  it('keeps the value text of the gauge', () => {
+    expect(getGaugeBarSeries(item({ segments }), context).detail?.show).toBe(true);
+  });
+
+  it('draws the track and the progress arc when the list has no segment', () => {
+    const series = getGaugeBarSeries(item({ segments: [] }), context);
+    expect(series.axisLine?.lineStyle?.color).toEqual([[1, '#222']]);
+    expect(series.progress?.show).toBe(true);
   });
 });
 

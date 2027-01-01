@@ -5,6 +5,7 @@ import { makeLazyPanel } from 'lib/components/LazyPanel';
 import { loadGauge } from 'lib/echarts/families/loadGauge';
 import { addStandardDataReduceOptions } from 'lib/grafana/editor/common/standardReducer';
 import { addGaugeBarWidthOptions } from 'lib/grafana/editor/gauge/bar-width';
+import { addGaugeSegmentOptions } from 'lib/grafana/editor/gauge/segments';
 import { addGaugeShapeOptions } from 'lib/grafana/editor/gauge/shape';
 import { addGaugeTextModeOptions } from 'lib/grafana/editor/gauge/text-mode';
 import { addGaugeThresholdMarkerOptions } from 'lib/grafana/editor/gauge/threshold-markers';
@@ -30,6 +31,7 @@ export const plugin = new PanelPlugin<PanelOptions>(makeLazyPanel('gauge', loadG
     addStandardDataReduceOptions(builder, true, GAUGE_CALC_DEFAULT);
     addGaugeShapeOptions(builder);
     addGaugeBarWidthOptions(builder);
+    addGaugeSegmentOptions(builder);
     addGaugeTextModeOptions(builder);
     addGaugeThresholdMarkerOptions(builder);
     return builder;
