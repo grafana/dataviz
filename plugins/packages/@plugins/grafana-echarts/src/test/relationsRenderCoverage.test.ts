@@ -15,10 +15,7 @@ const COVERAGE_DOC = path.join(__dirname, '../../docs/relations-canvas-coverage.
 const RENDER_SECTIONS = new Set(['Value', 'Labels', 'Layout', 'Interaction', 'Edges', 'Sankey', 'Chord']);
 
 /** Options without a changed render, and the reason. Remove an entry when its test is added. */
-const KNOWN_GAPS: Record<string, string> = {
-  relationsLayoutAnimation: 'Needs a canvas snapshot at one frame of the animation.',
-  relationsChordLinkOpacity: 'Needs a canvas snapshot in the chord suite.',
-};
+const KNOWN_GAPS: Record<string, string> = {};
 
 /** The "Changed render" cell of each option row, by option name. A row can name more than one option. */
 function readChangedCells(): Map<string, string> {
@@ -59,7 +56,7 @@ describe('relations render coverage', () => {
     expect(cells.get(option)).toMatch(/^(■|▫|n\/a)/);
   });
 
-  it.each(Object.keys(KNOWN_GAPS))('%s is still a gap (remove it from KNOWN_GAPS)', (option) => {
-    expect(cells.get(option)).toMatch(/^·/);
+  it('lists only options that are still a gap in KNOWN_GAPS', () => {
+    expect(Object.keys(KNOWN_GAPS).filter((option) => !cells.get(option)?.startsWith('·'))).toEqual([]);
   });
 });

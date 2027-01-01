@@ -104,6 +104,17 @@ describe('relations chord', () => {
     });
   });
 
+  describe('link opacity', () => {
+    it('opacity 0.7 (chords more solid than the default 0.2)', async () => {
+      const { defaultEvents, seriesEvents } = await renderChord({
+        frames: [nodesFrame, edgesFrame],
+        options: { relationsChordLinkOpacity: 0.7 },
+      });
+
+      expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+    });
+  });
+
   describe('labels', () => {
     it('node labels off (arcs and chords, no text)', async () => {
       const { defaultEvents, seriesEvents } = await renderChord({

@@ -58,12 +58,12 @@ Canvas tests set these values for stable output:
 | `relationsChordClockwise`         | `true`        | ■ chord base       | ■ false          |
 | `relationsChordPadAngle`          | `3`           | ■ chord base       | ■ 12             |
 | `relationsChordMinAngle`          | `0`           | ■ chord base       | ■ 30             |
-| `relationsChordLinkOpacity`       | `0.2`         | ■ chord base       | · unit test only |
+| `relationsChordLinkOpacity`       | `0.2`         | ■ chord base       | ■ 0.7            |
 | `relationsDraggable`              | `false`       | ■ all base renders | n/a              |
 | `relationsRepulsion`              | Automatic     | ■ force suite      | ■ 900            |
 | `relationsEdgeLength`             | Automatic     | ■ force suite      | ■ 200            |
 | `relationsGravity`                | Automatic     | ■ force suite      | ■ 1              |
-| `relationsLayoutAnimation`        | `false`       | ·                  | ·                |
+| `relationsLayoutAnimation`        | `false`       | ■ force suite      | ■ mid-simulation |
 | `animation.enabled`               | `false`       | n/a                | n/a              |
 
 ECharts ignores `animation.enabled` for graph. Graph uses `relationsLayoutAnimation` for force layout steps. Sankey and chord use `animation.enabled`.
