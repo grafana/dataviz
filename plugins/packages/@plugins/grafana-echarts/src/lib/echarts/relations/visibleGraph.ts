@@ -74,13 +74,18 @@ function isRenderable(data: NodeGraphData, seriesType: RelationsChartContext['se
   return seriesType === 'chord' ? data.links.length > 0 : data.nodes.length > 0;
 }
 
+function withWholeHideFrom({ id, value }: { id: string; value?: object }) {
+  return { id, value: { viz: false, ...value } };
+}
+
 function canLegendShowMarks(data: NodeGraphData, { frames, fieldConfig, seriesType }: RelationsChartContext): boolean {
-  const getHideFrom = getConfiguredHideFrom(fieldConfig);
+  const overrides = fieldConfig.overrides.filter((rule) => !isSystemOverride(rule));
+  const wholeValues = overrides.map((rule) => ({ ...rule, properties: rule.properties.map(withWholeHideFrom) }));
+  const getHideFrom = getConfiguredHideFrom({ ...fieldConfig, overrides: wholeValues });
   const hidden = new Set<Field | undefined>(
     frames.flatMap((frame) => frame.fields.filter((field) => getHideFrom(field, frame, frames).viz))
   );
   const nodes = data.nodes.map((node) => ({ ...node, hidden: hidden.has(node.field) }));
-  const overrides = fieldConfig.overrides.filter((rule) => !isSystemOverride(rule));
   return isRenderable(withoutHiddenMarks({ ...data, nodes }, { ...fieldConfig, overrides }), seriesType);
 }
 

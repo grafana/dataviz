@@ -514,6 +514,16 @@ describe('relationsChartModule', () => {
       expect(relationsChartModule.getDataIssue?.(context)?.reason).toBe('hidden-marks');
     });
 
+    it('gives no message when a later override shows the nodes again', () => {
+      const shown = {
+        matcher: { id: 'byType', options: 'number' },
+        properties: [{ id: 'custom.hideFrom', value: {} }],
+      };
+      const config = { defaults: { custom: { hideFrom } }, overrides: [shown, ...hidingAllBut([]).overrides] };
+
+      expect(relationsChartModule.getDataIssue?.(ctx([nodesFrame, edgesFrame], config))).toBeUndefined();
+    });
+
     const nodesOf = (fieldConfig: FieldConfigSource) => {
       const series = relationsChartModule.buildOption(ctx([nodesFrame, edgesFrame], fieldConfig), base)!
         .series as Array<Record<string, unknown>>;
