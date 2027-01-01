@@ -451,8 +451,8 @@ importers:
         specifier: 14.0.9
         version: 14.0.9
       i18next-cli:
-        specifier: 1.100.0
-        version: 1.100.0(@swc/helpers@0.5.24)(@types/node@24.19.4)(@types/react@18.3.33)(react@18.3.1)(typescript@5.9.3)
+        specifier: 1.100.1
+        version: 1.100.1(@swc/helpers@0.5.24)(@types/node@24.19.4)(@types/react@18.3.33)(react@18.3.1)(typescript@5.9.3)
       identity-obj-proxy:
         specifier: 3.0.0
         version: 3.0.0
@@ -5461,8 +5461,8 @@ packages:
   i18next-browser-languagedetector@8.2.1:
     resolution: {integrity: sha512-bZg8+4bdmaOiApD7N7BPT9W8MLZG+nPTOFlLiJiT8uzKXFjhxw4v2ierCXOwB5sFDMtuA5G4kgYZ0AznZxQ/cw==}
 
-  i18next-cli@1.100.0:
-    resolution: {integrity: sha512-57maZRZUS6VTVvEl66S0hHQlJOGymnaHyToFlz6HM6e/wbED3TgajcpcryUcXujrOoFxqNw6mZ5wAnVH9sTnHQ==}
+  i18next-cli@1.100.1:
+    resolution: {integrity: sha512-Vyd9Q6IjgNEs0HXy3Z+hQC1jmM8xptLGHJQEO1UB6TvoiNuchSLN1LTWORMSbRoO8ixhTUq4WSnjzSAKkQsrOw==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -14084,7 +14084,7 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.7
 
-  i18next-cli@1.100.0(@swc/helpers@0.5.24)(@types/node@24.19.4)(@types/react@18.3.33)(react@18.3.1)(typescript@5.9.3):
+  i18next-cli@1.100.1(@swc/helpers@0.5.24)(@types/node@24.19.4)(@types/react@18.3.33)(react@18.3.1)(typescript@5.9.3):
     dependencies:
       '@croct/json5-parser': 0.2.2
       '@formatjs/icu-messageformat-parser': 3.5.23
