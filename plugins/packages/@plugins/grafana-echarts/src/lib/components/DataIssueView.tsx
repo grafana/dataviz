@@ -12,9 +12,11 @@ export const DataIssueView = (props: PanelDataErrorViewProps & { message: string
   const signal = useContext(PanelErrorContext);
   const renderErrorView = useContext(PanelDataErrorViewContext);
   const { message } = props;
-  // A new message gives only the new message. A new signal or the unmount gives `null` first.
+  // A new signal or the unmount gives `null` first.
   useEffect(() => () => signal(null), [signal]);
-  useEffect(() => signal(message), [signal, message]);
+  // Each commit gives the message again, not only a new message: `update` of the Renderer starts its signals
+  // again, and this view can stay on screen.
+  useEffect(() => signal(message));
   // The view shows the message that the signal gives (#252).
   // Each error view sets `data-viz-state` to `error` (AGENTS.md).
   return (

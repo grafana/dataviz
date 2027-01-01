@@ -260,8 +260,8 @@ class Renderer {
 
   /**
    * `PrepareInput.redraw`: draws the same viz spec with the new interaction state of the adapter, as after a legend
-   * action (`renderer.34`). The state and the notices do not change, so there is no new signal, and the reporter
-   * gives `onState` no call.
+   * action (`renderer.34`). The state and the notices do not change, so the reporter gives `onState` no call, also
+   * when a view gives its signal again.
    */
   private readonly redraw = () => {
     if (this.destroyed || this.spec === undefined) {
@@ -288,6 +288,11 @@ class Renderer {
   };
 
   private readonly onPanelError = (message: string | null) => {
+    // As in `onReady`: a message before React commits the view of the current spec is from the view of an earlier
+    // spec. `null` always counts: a view that goes gives it before the `onCommit` of the next view.
+    if (message !== null && this.committed !== this.prepared) {
+      return;
+    }
     this.signals.panelError = message;
     this.report();
   };
