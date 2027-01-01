@@ -25,6 +25,7 @@ import { resolveRelationsTimeSlider } from 'lib/echarts/relations/options/timeSl
 import { resolveRelationsZoom } from 'lib/echarts/relations/options/view';
 import { getRelationsTooltipMarks } from 'lib/echarts/relations/tooltip/marks';
 import { getHiddenNodeIds, getVisibleRelationsGraph } from 'lib/echarts/relations/visibleGraph';
+import { getLegendHiddenFields } from 'lib/grafana/fields/seriesConfig';
 
 const ISSUE_MESSAGES = {
   'unsupported-frame-shape': 'Graph data is missing edges. Add source and target labels to each numeric edge field.',
@@ -203,8 +204,10 @@ export const relationsChartModule: ChartModule = {
       return [];
     }
     const { data } = result;
+    const hiddenByLegend = getLegendHiddenFields(ctx.frames, ctx.fieldConfig, ctx.options.legendListsHiddenFields);
+    const links = data.links.filter((link) => !hiddenByLegend.has(link.field));
     // Overrides match node display names and edge field names.
-    return [...data.nodes.map((node) => node.name), ...data.links.map((link) => link.field?.name ?? link.id)];
+    return [...data.nodes.map((node) => node.name), ...links.map((link) => link.field?.name ?? link.id)];
   },
 
   buildLegendItems(ctx): VizLegendItem[] {

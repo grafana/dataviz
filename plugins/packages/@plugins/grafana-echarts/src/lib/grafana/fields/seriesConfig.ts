@@ -9,6 +9,7 @@ import {
   type FieldConfigSource,
   type FieldMatcher,
   FieldMatcherID,
+  fieldMatchers,
   FieldType,
   getFieldDisplayName,
   getFieldMatcher,
@@ -232,7 +233,7 @@ function getOverrideMatcher({ id, options }: MatcherConfig<unknown>): FieldMatch
     ];
     return (...args) => matchers.some((matches) => matches(...args));
   }
-  return getFieldMatcher({ id, options });
+  return fieldMatchers.getIfExists(id)?.get(options) ?? (() => false);
 }
 
 export function getFilterableOverrideLookup(fieldConfig: FieldConfigSource): (name: string) => boolean | undefined {
@@ -487,6 +488,26 @@ export function getConfiguredHideFrom(
     }
     return hideFrom;
   };
+}
+
+export function getLegendHiddenFields(
+  frames: DataFrame[],
+  fieldConfig: FieldConfigSource,
+  legendListsHiddenFields = false
+): Set<Field | undefined> {
+  const getDefaultHideFrom = getConfiguredHideFrom({ ...fieldConfig, overrides: [] });
+  const lastRuleFirst = fieldConfig.overrides
+    .filter(({ properties }) => properties.some(({ id }) => id === HIDE_FROM_PROP_ID))
+    .map((rule) => ({ rule, matches: getOverrideMatcher(rule.matcher) }))
+    .reverse();
+  const isHiddenByLegend: FieldMatcher = (...args) => {
+    const [last, previous] = lastRuleFirst.filter(({ matches }) => matches(...args)).map(({ rule }) => rule);
+    if (!last || !isHideSeriesOverride(last)) {
+      return false;
+    }
+    return previous ? !legendListsHiddenFields && !overrideHidesViz(previous) : !getDefaultHideFrom(...args).viz;
+  };
+  return new Set(frames.flatMap((frame) => frame.fields.filter((field) => isHiddenByLegend(field, frame, frames))));
 }
 
 /**

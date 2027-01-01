@@ -301,6 +301,35 @@ describe('the legend overrides and the overrides of the viz spec', () => {
     await waitFor(() => expect(seriesNames(el)).toEqual(['y']));
   });
 
+  it('draws an edge that is newer than a legend click, and keeps an edge hidden that the viz spec hides', async () => {
+    const graph = (...edges: string[][]) => {
+      const input: any = fixtureSpec('smoke-nodeGraph');
+      const hideFrom = { id: 'custom.hideFrom', value: { viz: true, legend: false, tooltip: false } };
+      const hideE2 = { matcher: { id: 'byName', options: 'e2' }, properties: [hideFrom] };
+      input.panel.fieldConfig = { defaults: {}, overrides: [hideE2] };
+      input.data.results.A.frames[1].data.values = [0, 1, 2].map((column) => edges.map((edge) => edge[column]));
+      return input;
+    };
+    const old = [
+      ['e1', 'api', 'db'],
+      ['e2', 'api', 'cache'],
+    ];
+    const { el, handle } = draw(graph(...old));
+    await waitForState(el, 'ready');
+    const expectEdges = (...drawn: string[]) =>
+      waitFor(() => {
+        const [{ links }] = chartOf(el).getOption().series as Array<{ links: Array<{ markId: string }> }>;
+        expect(links.map(({ markId }) => markId)).toEqual(drawn);
+      });
+    await expectEdges('e1');
+    await userEvent.click(within(el).getByText('api'));
+    await expectEdges();
+    act(() => handle.update(graph(...old, ['e3', 'db', 'cache'])));
+    await expectEdges('e3');
+    await userEvent.click(within(el).getByText('api'));
+    await expectEdges('e1', 'e3');
+  });
+
   // contract-rule: renderer.70
   it('shows no legend when an option hides it, and keeps the legend overrides', async () => {
     const { el, handle } = draw(spec());

@@ -3,7 +3,7 @@ import { type FieldConfigSource } from '@grafana/data';
 import { frameToRelationsGraph } from 'lib/echarts/relations/converters/nodeGraph';
 import { type NodeGraphData } from 'lib/echarts/relations/converters/model';
 import { type RelationsChartContext } from 'lib/echarts/charts/types';
-import { getHiddenSeriesNames, getMarkPositionOverride } from 'lib/grafana/fields/seriesConfig';
+import { getHiddenSeriesNames, getLegendHiddenFields, getMarkPositionOverride } from 'lib/grafana/fields/seriesConfig';
 import { getRelationsMarkLimitIssue } from 'lib/echarts/relations/markLimits';
 import { type VisibleRelationsGraphResult } from 'lib/echarts/relations/types';
 
@@ -29,10 +29,14 @@ export function getHiddenNodeIds(data: NodeGraphData, fieldConfig: FieldConfigSo
 }
 
 /** Remove the marks that the field configuration hides. */
-function withoutHiddenMarks(data: NodeGraphData, fieldConfig: FieldConfigSource): NodeGraphData {
+function withoutHiddenMarks(
+  data: NodeGraphData,
+  { frames, fieldConfig, options }: RelationsChartContext
+): NodeGraphData {
   const hidden = getHiddenNodeIds(data, fieldConfig);
+  const hiddenByLegend = getLegendHiddenFields(frames, fieldConfig, options.legendListsHiddenFields);
   const links = data.links.filter(
-    (link) => link.hidden !== true && !hidden.has(link.source) && !hidden.has(link.target)
+    (link) => (!link.hidden || hiddenByLegend.has(link.field)) && !hidden.has(link.source) && !hidden.has(link.target)
   );
   if (hidden.size === 0 && links.length === data.links.length) {
     return data;
@@ -89,7 +93,7 @@ function computeVisibleRelationsGraph(ctx: RelationsChartContext): VisibleRelati
     return result;
   }
 
-  const data = withOverriddenPositions(withoutHiddenMarks(result.data, ctx.fieldConfig), ctx.fieldConfig);
+  const data = withOverriddenPositions(withoutHiddenMarks(result.data, ctx), ctx.fieldConfig);
   if (!isRenderable(data, ctx.seriesType)) {
     return { kind: 'issue', reason: 'hidden-marks' };
   }
