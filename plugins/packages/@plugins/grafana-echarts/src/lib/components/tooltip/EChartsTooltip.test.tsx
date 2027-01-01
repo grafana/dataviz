@@ -2,10 +2,10 @@ import { createTheme, type Field, FieldType, type LinkModel, toDataFrame } from 
 import { TooltipDisplayMode } from '@grafana/schema';
 import { type PanelContext, PanelContextProvider } from '@grafana/ui';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { type AnnotationTooltipContent, type TooltipModel } from 'lib/echarts/tooltip/types';
+import { type AnnotationTooltipContent, type TooltipModel, type TooltipSource } from 'lib/echarts/tooltip/types';
 import React from 'react';
 import { TOOLTIP_MARKER_ATTR } from './constants';
-import { EChartsTooltip, resolveOneClickLink } from './EChartsTooltip';
+import { EChartsTooltip, resolveFooters, resolveOneClickLink } from './EChartsTooltip';
 import { type EChartsTooltipState } from './types';
 
 const model = (over: Partial<TooltipModel> = {}): TooltipModel => ({
@@ -14,16 +14,19 @@ const model = (over: Partial<TooltipModel> = {}): TooltipModel => ({
   ...over,
 });
 
-const state = (over: Partial<EChartsTooltipState> = {}): EChartsTooltipState => ({
-  model: model(),
-  position: { x: 10, y: 10 },
-  anchor: null,
-  visible: true,
-  pinned: false,
-  pinnedItem: null,
-  activeSeriesIndex: null,
-  ...over,
-});
+const state = (over: Partial<EChartsTooltipState> = {}): EChartsTooltipState => {
+  const next: EChartsTooltipState = {
+    model: model(),
+    position: { x: 10, y: 10 },
+    anchor: null,
+    visible: true,
+    pinned: false,
+    pinnedItem: null,
+    activeSeriesIndex: null,
+    ...over,
+  };
+  return { ...next, footers: resolveFooters(next) };
+};
 
 const renderTooltip = (
   tooltipState: EChartsTooltipState,
@@ -133,9 +136,8 @@ describe('EChartsTooltip', () => {
 
   it('shows a one-click link as text on hover, and as an ordinary link when pinned', () => {
     const source = { field: fieldWithLinks({ oneClick: true }), rowIndex: 0 };
-    const [link] = source.field.getLinks!({ valueRowIndex: 0 });
 
-    const { unmount } = renderTooltip(state({ model: model({ source }), oneClick: { source, link } }));
+    const { unmount } = renderTooltip(state({ model: model({ source }) }));
     expect(screen.getByText('Click to open MyLink')).toBeInTheDocument();
     expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
     unmount();
@@ -648,7 +650,7 @@ describe('EChartsTooltip', () => {
     });
 
     // Core shows only the links of the first row of the frame for a cluster. Each annotation has its own row.
-    it('shows the data links of each annotation under its content, from its own row of the frame', () => {
+    it('shows the data links of each annotation one time under its content, from its own row of the frame', () => {
       const field = toDataFrame({
         fields: [
           {
@@ -668,7 +670,15 @@ describe('EChartsTooltip', () => {
         } as LinkModel,
       ];
       const linked = [
-        { time: '04:23:20', title: 'Deploy', tags: [], sources: [{ field, rowIndex: 0 }] },
+        {
+          time: '04:23:20',
+          title: 'Deploy',
+          tags: [],
+          sources: [
+            { field, rowIndex: 0 },
+            { field, rowIndex: 0 },
+          ],
+        },
         { time: '04:28:20', title: 'Restart', tags: [], sources: [{ field, rowIndex: 1 }] },
       ];
       renderTooltip(
@@ -864,25 +874,22 @@ describe('EChartsTooltip', () => {
 
 describe('resolveOneClickLink', () => {
   const oneClickSource = () => ({ field: fieldWithLinks({ oneClick: true }), rowIndex: 0 });
-  const titleOf = (tooltipState: EChartsTooltipState) => resolveOneClickLink(tooltipState)?.link.title;
+  const titleOf = (tooltipState: EChartsTooltipState) => resolveOneClickLink(tooltipState)?.title;
 
   it.each<[string, Partial<EChartsTooltipState>, Partial<TooltipModel>]>([
     ['hidden', { visible: false }, {}],
     ['pinned', { pinned: true }, {}],
     ['of another panel', { synced: true }, {}],
-    ['of an annotation', {}, { annotation: { title: 'Deploy', tags: [], sources: [] } }],
-    ['of an exemplar', {}, { exemplar: { sources: [] } }],
+    ['of an annotation', {}, { annotation: { title: 'Deploy', tags: [], sources: [oneClickSource()] } }],
+    ['of an exemplar', {}, { exemplar: { sources: [oneClickSource()] } }],
   ])('gives no link for a tooltip that is %s', (_, over, modelOver) => {
     const source = oneClickSource();
     expect(titleOf(state({ model: model({ source }) }))).toBe('MyLink');
     expect(titleOf(state({ ...over, model: model({ source, ...modelOver }) }))).toBeUndefined();
   });
 
-  it('gives no link for a field with only ordinary links, and does not make them', () => {
-    const field = fieldWithLinks();
-    const getLinks = jest.spyOn(field, 'getLinks');
-    expect(titleOf(state({ model: model({ source: { field, rowIndex: 0 } }) }))).toBeUndefined();
-    expect(getLinks).not.toHaveBeenCalled();
+  it('gives no link for a field with only ordinary links', () => {
+    expect(titleOf(state({ model: model({ source: { field: fieldWithLinks(), rowIndex: 0 } }) }))).toBeUndefined();
   });
 
   it('gives the one-click link of a field that has an ordinary link before it', () => {
@@ -890,6 +897,19 @@ describe('resolveOneClickLink', () => {
     const [link] = source.field.getLinks!({ valueRowIndex: 0 });
     source.field.getLinks = () => [{ ...link, title: 'Ordinary', oneClick: false }, link];
     expect(titleOf(state({ model: model({ source }) }))).toBe('MyLink');
+  });
+
+  it('gives the one-click link of an item when another field has the same link, and a pin shows it one time', () => {
+    const rows = [fieldWithLinks(), fieldWithLinks({ oneClick: true })].map((field) => ({
+      label: '',
+      value: '',
+      seriesIndex: 0,
+      source: { field, rowIndex: 0 },
+    }));
+    expect(titleOf(state({ model: model({ rows }) }))).toBe('MyLink');
+
+    renderTooltip(state({ model: model({ rows }), pinned: true }));
+    expect(screen.getAllByRole('menuitem')).toHaveLength(1);
   });
 
   it('reads the row of the hovered series in an All tooltip, and no row when no series is hovered', () => {
@@ -901,19 +921,49 @@ describe('resolveOneClickLink', () => {
     expect(titleOf(state({ model: model({ rows }), activeSeriesIndex: 0 }))).toBeUndefined();
     expect(titleOf(state({ model: model({ rows }), activeSeriesIndex: null }))).toBeUndefined();
   });
+});
+
+describe('resolveFooters', () => {
+  const titles = (tooltipState: EChartsTooltipState) => tooltipState.footers?.[0].links.map(({ title }) => title);
 
   it.each<[string, (field: Field) => Field]>([
     ['the field of a frame', (field) => field],
     ['the field of a joined frame', (field) => ({ ...field, values: [...field.values] })],
-  ])('keeps the link of %s when Grafana empties the frame, and makes none from an empty frame', (_, getHovered) => {
-    const { field } = oneClickSource();
+  ])('keeps the links of %s when Grafana empties the frame, and makes none from an empty frame', (_, getHovered) => {
+    const field = fieldWithLinks();
     const source = { field: getHovered(field), rowIndex: 0 };
     const hovered = state({ model: model({ source }) });
-    const oneClick = resolveOneClickLink(hovered);
     field.values.length = 0;
 
-    expect(oneClick?.link.title).toBe('MyLink');
-    expect(resolveOneClickLink({ ...hovered, model: model({ source: { ...source } }), oneClick })).toBe(oneClick);
-    expect(resolveOneClickLink(hovered)).toBeUndefined();
+    expect(titles(hovered)).toEqual(['MyLink']);
+    expect(titles(state({ ...hovered, model: model({ source: { ...source } }) }))).toEqual(['MyLink']);
+    expect(titles(state({ ...hovered, footers: undefined }))).toEqual([]);
+  });
+
+  it('makes the links again for another field, another row, other links and one more row of the series', () => {
+    const [a, b] = [fieldWithLinks(), fieldWithLinks()];
+    const tooltip = (...sources: TooltipSource[]) =>
+      model({ rows: sources.map((source) => ({ label: '', value: '', seriesIndex: 0, source })) });
+    const hovered = state({ model: tooltip({ field: a, rowIndex: 0 }) });
+    const next = (...sources: TooltipSource[]) => state({ ...hovered, model: tooltip(...sources) }).footers;
+
+    expect(next({ field: a, rowIndex: 0 })?.[0]).toBe(hovered.footers?.[0]);
+    for (const sources of [
+      [{ field: b, rowIndex: 0 }],
+      [{ field: a, rowIndex: 1 }],
+      [{ field: a, rowIndex: 0, getLinks: () => [] }],
+      [
+        { field: a, rowIndex: 0 },
+        { field: b, rowIndex: 0 },
+      ],
+    ]) {
+      expect(next(...sources)).toEqual([expect.objectContaining({ sources })]);
+    }
+  });
+
+  it('makes the links for the time of another panel only when the tooltip is pinned', () => {
+    const over = { model: model({ source: { field: fieldWithLinks(), rowIndex: 0 } }), synced: true };
+    expect(state(over).footers).toBeUndefined();
+    expect(titles(state({ ...over, pinned: true }))).toEqual(['MyLink']);
   });
 });

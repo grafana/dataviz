@@ -3,6 +3,7 @@ import { act, fireEvent, renderHook } from '@testing-library/react';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { type PointerTooltip, type TooltipModel } from 'lib/echarts/tooltip/types';
 import { type RefObject } from 'react';
+import { resolveOneClickLink } from './EChartsTooltip';
 import { useEChartsTooltip } from './useEChartsTooltip';
 
 const model: TooltipModel = { header: { label: '', value: 'x' }, rows: [{ label: 'A', value: '1' }] };
@@ -741,10 +742,10 @@ describe('useEChartsTooltip', () => {
         result.current.sink(model);
         fake.emit('mousemove', { info: source });
       });
-      expect(result.current.state.oneClick?.link.title).toBe('a');
+      expect(resolveOneClickLink(result.current.state)?.title).toBe('a');
       act(() => fake.emit('mouseout'));
       expect(result.current.state.visible).toBe(true);
-      expect(result.current.state.oneClick).toBeUndefined();
+      expect(resolveOneClickLink(result.current.state)).toBeUndefined();
     });
 
     it('keeps the item of a pin when the pointer moves on, and takes the item under the pointer after the pin', () => {
@@ -762,12 +763,12 @@ describe('useEChartsTooltip', () => {
         result.current.dismiss();
         result.current.sink(model);
       });
-      expect(result.current.state.oneClick?.link.title).toBe('a');
+      expect(resolveOneClickLink(result.current.state)?.title).toBe('a');
       act(() => fake.emit('mousedown', { info: { field: oneClickField('b'), rowIndex: 0 } }));
-      expect(result.current.state.oneClick?.link.title).toBe('b');
+      expect(resolveOneClickLink(result.current.state)?.title).toBe('b');
     });
 
-    it('shows no link on a treemap parent, where a click drills down', () => {
+    it('shows no link on a treemap parent, where a click drills down, and keeps the links of a pin on it', () => {
       const fake = createFakeChart();
       const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
       const leaf = { seriesType: 'treemap', seriesIndex: 0, data: { id: 'leaf' } };
@@ -775,9 +776,11 @@ describe('useEChartsTooltip', () => {
         result.current.sink({ ...model, source });
         fake.emit('mouseover', leaf);
       });
-      expect(result.current.state.oneClick?.link.title).toBe('a');
+      expect(resolveOneClickLink(result.current.state)?.title).toBe('a');
       act(() => fake.emit('mouseover', { ...leaf, data: { id: 'parent', children: [leaf.data] } }));
-      expect(result.current.state.oneClick).toBeUndefined();
+      expect(resolveOneClickLink(result.current.state)).toBeUndefined();
+      act(() => result.current.pinAt(null, [5, 5]));
+      expect(result.current.state.footers?.[0].links).toHaveLength(1);
     });
 
     it('opens the link for a tap, and pins an item of a touch as before', () => {
@@ -1085,6 +1088,15 @@ describe('useEChartsTooltip', () => {
         model: modelAt(30, 40),
         position: { x: 130, y: 90 },
       });
+    });
+
+    it('reads the time of each touch pin, also when the text has the same time', () => {
+      const { result } = renderPointer(createFakeChart(), () => model);
+
+      for (const x of [30, 50]) {
+        act(() => result.current.pinAt(null, [x, 40]));
+        expect(result.current.state.pinnedTime).toBe(x);
+      }
     });
 
     it('builds the content again at the pointer when a new option is applied', () => {
