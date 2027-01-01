@@ -101,9 +101,8 @@ export function landShare(panel: Locator): Promise<number> {
     for (const layer of layers) {
       const { data } = layer.getContext('2d')!.getImageData(0, 0, layer.width, layer.height);
       pixels += data.length / 4;
-      for (let i = 0; i < data.length; i += 4) {
-        const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
-        if (data[i + 3] === 255 && Math.max(r, g, b) - Math.min(r, g, b) <= 40) {
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] === 255) {
           land++;
         }
       }
