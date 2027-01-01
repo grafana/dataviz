@@ -435,6 +435,10 @@ export function hasHideSeriesOverride(fieldConfig: FieldConfigSource): boolean {
   return fieldConfig.overrides.some((rule) => isHideSeriesOverride(rule) && overrideHidesViz(rule));
 }
 
+export function getSeriesVisibilityKey(fieldConfig: FieldConfigSource): string {
+  return JSON.stringify(fieldConfig.overrides.filter(isHideSeriesOverride));
+}
+
 /**
  * Whether a manual per-series `byName` `custom.hideFrom.viz` override targets
  * `name`. Exposed so row/series families can also match a slice by its underlying

@@ -187,6 +187,8 @@ here rather than papered over by removing the control:
   element as the magnitude, printing the layer name where the value belongs.
   Single mode goes through `buildStreamTooltipModel` and is correct. Restoring All
   needs an axis-mode row model for the family.
+- **A legend click keeps a pinned tooltip open**, at the same layer and time. See
+  [timeseries.md](../cartesian/parity/timeseries.md#notes--gaps).
 - **Shared crosshair.** With the dashboard setting Shared crosshair or Shared tooltip, the
   panel publishes the time under the pointer and draws a vertical line at the time of another
   panel. On the bubble variant, each row has its own axis, and the line goes through all

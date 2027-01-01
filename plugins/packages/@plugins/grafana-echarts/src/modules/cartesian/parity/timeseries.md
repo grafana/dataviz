@@ -260,6 +260,17 @@ byValue + bySeries).
   - ECharts draws no emphasis on a bar or scatter series in large mode (2,000 points or more), because it has no element
     for each mark. On a scatter chart with more than 3,000 points, the emphasis changes only the color
     (`hoverLayerThreshold`).
+- ECharts-only: **a legend click keeps a pinned tooltip open**, on each chart type with a legend that hides items. Core
+  closes it. The tooltip stays at its point, or at its time or category in All mode, and shows the values of the visible
+  series. When the legend hides the pinned point, the tooltip hides too, so it never shows a value that is not on the
+  chart. It comes back when the legend shows the point again. Escape, a click outside the tooltip and its legend, and a
+  scroll of the page close it. Tests: [integration](../../../lib/components/pinned-tooltip-legend.integration.test.tsx),
+  [unit](../../../lib/echarts/tooltip/pin.test.ts). Notes:
+  - A legend click makes a new ECharts option, and the index of a series or a row can change. Thus the pin finds its
+    point by the name of the series and by the time or the name of the row, not by the index.
+  - A refresh alone does not change the values of a pinned tooltip. The next legend click shows the new values at the
+    same time. If that time has no value now, the tooltip goes to the nearest point with a value. If the time is not in
+    the range of the data, or the category is not on the axis, the tooltip hides.
 - **Hide in area** has three toggles, as core. `viz` removes the series from the
   chart, and the series stays grey in the legend (not on a number x axis, see
   [xychart.md](./xychart.md)). `legend` removes the legend
@@ -433,7 +444,7 @@ the registered runtime surface.
 | `tooltip`                                                                                      | Supported       | Rendered by a React `@grafana/ui` `VizTooltip` overlay; the (invisible) ECharts tooltip only drives hover + category "All" tooltip. Mode maps to `trigger` (item / axis / none). Supports pin, data links, ad-hoc filters, max width/height. |
 | Tooltip: hover sort, hide zeros                                                                | Supported       | `tooltip.sort` / `tooltip.hideZeros` (Multi only)                                                                                                                                                                                            |
 | Tooltip: max width / height + scroll                                                           | Supported       | `tooltip.maxWidth` / `maxHeight` (React `VizTooltip`)                                                                                                                                                                                        |
-| Tooltip: click-to-pin, data links, ad-hoc filters                                              | Supported       | React `VizTooltip` footer (with "Add annotation")                                                                                                                                                                                            |
+| Tooltip: click-to-pin, data links, ad-hoc filters                                              | Supported       | React `VizTooltip` footer (with "Add annotation"). A legend click keeps the pin. See "Notes / gaps"                                                                                                                                          |
 | `axisPointer`                                                                                  | Partial         | Crosshair via `tooltip.axisPointer`; shared on the time axis, per-item on category axes.                                                                                                                                                     |
 | `brush`                                                                                        | Partial         | `lineX` drag maps to the dashboard time range; time axis only.                                                                                                                                                                               |
 | `markLine` / `markArea`                                                                        | Supported       | Threshold lines / regions on the shared value axis. Annotation lines / bands on the time axis, in one series with no data.                                                                                                                   |

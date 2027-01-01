@@ -20,7 +20,12 @@ function setup(restricted = false) {
   render(
     // The filter reads only the visibility handler of the context.
     <PanelContextProvider value={{ onToggleSeriesVisibility } as unknown as PanelContext}>
-      <LegendSeriesFilter frames={frames} labels={extractFacetedLabels(frames)} restricted={restricted} />
+      <LegendSeriesFilter
+        legendClass="legend"
+        frames={frames}
+        labels={extractFacetedLabels(frames)}
+        restricted={restricted}
+      />
     </PanelContextProvider>
   );
   return onToggleSeriesVisibility;

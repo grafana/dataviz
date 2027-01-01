@@ -189,6 +189,8 @@ options are not in the editor, each for the reason given.
   same name, and the legend hover gives only the name. A pinned tooltip
   keeps its row highlighted while the cursor moves to other rows. There is no
   editor option.
+- **A legend click keeps a pinned tooltip open** while its row is visible. See
+  [timeseries.md](../cartesian/parity/timeseries.md#notes--gaps).
 - **A legend hover on a row outside a parallel axis selection shows no row.** A drag
   on a parallel axis selects a value range, and ECharts does not draw the rows
   outside the range. A hover on the legend row of such a row dims the drawn rows,

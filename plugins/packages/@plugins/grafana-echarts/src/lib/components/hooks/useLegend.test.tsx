@@ -34,6 +34,7 @@ const chartModule = {
 const defaultSeriesType: SeriesType = 'line';
 
 const options = (overrides: Partial<Parameters<typeof useLegend>[0]> = {}) => ({
+  legendClass: 'legend',
   chartModule,
   chartContext: ctx,
   resolvedLegend,

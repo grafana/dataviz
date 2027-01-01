@@ -100,6 +100,8 @@ As core `XYChartTooltip`
   hidden, the header and the other rows stay.
 - The pinned footer has the data links of the Y field only. A one-click link of
   the Y field shows "Click to open" on hover, and a click on the point opens it.
+- A legend click keeps the pinned tooltip open. See
+  [timeseries.md](./timeseries.md#notes--gaps).
 - The All mode draws as Single. Core offers Single and Hidden only.
 
 Differences:

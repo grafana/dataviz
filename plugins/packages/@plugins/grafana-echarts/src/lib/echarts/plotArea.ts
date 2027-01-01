@@ -1,9 +1,13 @@
+import type TooltipModel from 'echarts/types/src/component/tooltip/TooltipModel';
+import type { AxisBaseModel } from 'echarts/types/src/coord/AxisBaseModel';
 import type GridModel from 'echarts/types/src/coord/cartesian/GridModel';
 import type SingleAxisModel from 'echarts/types/src/coord/single/AxisModel';
 import { type EChartsType } from 'lib/echarts/echarts';
 
 interface PlotModelHost {
   getModel(): {
+    getComponent(main: 'tooltip'): TooltipModel | null;
+    getComponent(main: 'xAxis' | 'yAxis'): AxisBaseModel | null;
     getComponent(main: string): GridModel | SingleAxisModel | null;
     queryComponents(condition: { mainType: 'singleAxis' }): SingleAxisModel[];
   };
@@ -17,7 +21,7 @@ export interface Rect {
   height: number;
 }
 
-function getModel(chart: EChartsType) {
+export function getModel(chart: EChartsType) {
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the model of ECharts has no public type
   return (chart as unknown as PlotModelHost).getModel();
 }

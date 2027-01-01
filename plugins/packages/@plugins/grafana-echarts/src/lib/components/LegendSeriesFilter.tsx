@@ -1,4 +1,4 @@
-import { css } from '@emotion/css';
+import { css, cx } from '@emotion/css';
 import {
   type DataFrame,
   FIELD_NAME_FACET_KEY,
@@ -19,6 +19,7 @@ import {
 import React, { useState } from 'react';
 
 interface Props {
+  legendClass: string;
   /** The frames that the legend items come from. */
   frames: DataFrame[];
   /** The label keys and their values, from `extractFacetedLabels` of `@grafana/data`. */
@@ -36,7 +37,7 @@ interface Props {
  * shortcut: no pin to sidebar, no collapsed label groups and no "Select all" link in a group, replace this file
  * when `@grafana/ui` exports `FacetedLabelsFilter`.
  */
-export function LegendSeriesFilter({ frames, labels, restricted }: Props) {
+export function LegendSeriesFilter({ legendClass, frames, labels, restricted }: Props) {
   const styles = useStyles2(getStyles);
   const { onToggleSeriesVisibility } = usePanelContext();
   // The selection is not saved. The hidden series are saved, as the `hideSeriesFrom` override, so the active
@@ -59,7 +60,7 @@ export function LegendSeriesFilter({ frames, labels, restricted }: Props) {
   };
 
   const content = (
-    <div className={styles.content} data-testid="legend-series-filter">
+    <div className={cx(styles.content, legendClass)} data-testid="legend-series-filter">
       {Object.entries(labels).map(([key, values]) => (
         <fieldset key={key} className={styles.group}>
           <legend className={styles.groupName}>

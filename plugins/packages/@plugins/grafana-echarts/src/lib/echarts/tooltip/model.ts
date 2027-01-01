@@ -341,7 +341,7 @@ export function toEmittingFormatter(
   sink: TooltipSink
 ): (params: TopLevelFormatterParams) => string {
   return (params) => {
-    sink(produce(params));
+    sink(produce(params), params);
     return '';
   };
 }

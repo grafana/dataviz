@@ -64,6 +64,7 @@ export interface EChartsTooltipState {
   itemSource?: TooltipModel['source'];
   /** The link that a click opens. Made on hover and kept, because Grafana empties the arrays of the replaced data. */
   oneClick?: OneClickLink;
+  pinHidden?: boolean;
 }
 
 export interface EChartsTooltipOptions {
@@ -79,6 +80,7 @@ export interface EChartsTooltipOptions {
   /** True for a canvas point where a click pins no tooltip, for example the y-axis labels (`useValueAxisPan`). */
   noPinAt?: (x: number, y: number) => boolean;
   pointerTooltip?: PointerTooltip;
+  legendClass?: string;
 }
 
 export interface EChartsTooltipController {
@@ -113,4 +115,6 @@ export interface EChartsTooltipController {
   showSynced: (model: TooltipModel, position: { x: number; y: number }) => void;
   /** Hides the tooltip of `showSynced`. A tooltip of a hover of this panel stays. */
   hideSynced: () => void;
+  restorePin: () => void;
+  placePin: () => void;
 }

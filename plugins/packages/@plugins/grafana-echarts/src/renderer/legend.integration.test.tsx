@@ -1,8 +1,10 @@
 import { type RenderHandle, type RenderOptions, type RenderState } from '@grafana/viz-contract/renderer-api';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type EChartsType } from 'echarts';
 import { getInstanceByDom } from 'lib/echarts/echarts';
 import { fixturePickedSpec, fixtureSpec } from 'test/rendererFixtures';
+import { hoverAndPin, tooltipText } from 'test/tooltipPointer';
 import { render } from './index';
 import { themeOf } from './toPanelProps';
 
@@ -164,6 +166,24 @@ describe('the legend changes of the user', () => {
     act(() => handle.update(next));
     await waitForState(el, 'ready');
     expect(seriesNames(el)).toEqual([KEPT]);
+  });
+
+  it('keeps a pinned tooltip open, with a row for each series that the user shows', async () => {
+    const input: any = spec();
+    input.panel.options = { ...input.panel.options, tooltip: { mode: 'multi', sort: 'none' } };
+    const { el } = draw(input);
+    await waitForState(el, 'ready');
+    await hoverAndPin(chartOf(el) as unknown as EChartsType, [[300, 80]]);
+    const pinned = tooltipText();
+    expect(pinned).toContain(KEPT);
+    expect(pinned).toContain(OTHER);
+
+    await showOnlyKept(el);
+    await waitFor(() => expect(tooltipText()).not.toContain(OTHER));
+    expect(tooltipText()).toContain(KEPT);
+
+    await userEvent.click(within(el).getByText(KEPT));
+    await waitFor(() => expect(tooltipText()).toBe(pinned));
   });
 
   // contract-rule: renderer.36

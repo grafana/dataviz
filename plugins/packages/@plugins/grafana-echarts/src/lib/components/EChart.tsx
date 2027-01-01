@@ -16,6 +16,7 @@ import {
 import { shouldUseProximity } from 'lib/echarts/tooltip/proximity';
 import { type AnnotationTooltipContent } from 'lib/echarts/tooltip/types';
 import { type NavPoints } from 'lib/echarts/touchNav';
+import { getSeriesVisibilityKey } from 'lib/grafana/fields/seriesConfig';
 import React, {
   type RefObject,
   useCallback,
@@ -87,6 +88,7 @@ interface Props {
    * emphasis has to dispatch onto this chart (see `useLegendHighlight`).
    */
   instanceRef?: RefObject<EChartsType | null>;
+  legendClass?: string;
   /** Keeps an interacted Relations view while empty states replace this chart. */
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
   /** Keeps the picked range of the heatmap color scale while empty states replace this chart. */
@@ -122,6 +124,7 @@ export const EChart: React.FC<Props> = ({
   height,
   panelWidth,
   instanceRef,
+  legendClass,
   relationsViewRef,
   heatmapRangeRef,
 }) => {
@@ -199,10 +202,13 @@ export const EChart: React.FC<Props> = ({
     pinAt: pinTooltipAt,
     showSynced,
     hideSynced,
+    restorePin,
+    placePin,
   } = useEChartsTooltip(isPreview ? null : chart, panelDOMRef, {
     series: proximitySeries,
     noPinAt: onYAxisLabels,
     pointerTooltip,
+    legendClass,
   });
   // A theme river hovers a whole layer, so the item params cannot say which point
   // is under the cursor. Give its formatter the pointer's time instead.
@@ -342,6 +348,9 @@ export const EChart: React.FC<Props> = ({
     strategy: resizeStrategy,
     getSettledOption: getSettledResizeOption,
   });
+  const visibilityKey = useMemo(() => getSeriesVisibilityKey(chartContext.fieldConfig), [chartContext.fieldConfig]);
+  useEffect(restorePin, [visibilityKey, restorePin]);
+  useEffect(placePin, [placePin, gutter, plotWidth, plotHeight]);
   const syncedTooltip = useMemo(
     () => (isTimeChart ? buildPanelSyncedTooltip(chartContext) : undefined),
     [chartContext, isTimeChart]

@@ -1,7 +1,7 @@
 import type SeriesModel from 'echarts/types/src/model/Series';
 import { type EChartsType } from 'lib/echarts/echarts';
 
-type LiveSeries = SeriesModel & { getLayerSeries?: () => Array<{ name: string }> };
+export type LiveSeries = SeriesModel & { getLayerSeries?: () => Array<{ name: string }> };
 
 interface SeriesModelHost {
   getModel(): { getSeries(): LiveSeries[] } | undefined;
@@ -22,7 +22,7 @@ export interface MarkId {
 }
 
 /** The series of the live chart. The ids are only in the model of ECharts, which has no public API. */
-function getSeries(chart: EChartsType): LiveSeries[] {
+export function getSeries(chart: EChartsType): LiveSeries[] {
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the model of ECharts has no public type
   return (chart as unknown as SeriesModelHost).getModel()?.getSeries() ?? [];
 }

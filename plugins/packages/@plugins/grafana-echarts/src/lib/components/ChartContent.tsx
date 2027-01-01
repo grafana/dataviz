@@ -1,7 +1,7 @@
 import { VizLayout } from '@grafana/ui';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { getPanelOutsideDataRange } from 'lib/echarts/options/panelOption';
-import React, { useContext, useEffect, useMemo, useRef } from 'react';
+import React, { useContext, useEffect, useId, useMemo, useRef } from 'react';
 import { ChartReportContext } from './chartReportContext';
 import { ChartNotices } from './ChartNotices';
 import { ChartTimeSlider, TIME_SLIDER_HEIGHT } from './ChartTimeSlider';
@@ -68,7 +68,9 @@ export const ChartContent: React.FC<ChartContentProps> = ({
   useLegendHighlight(chartInstanceRef, chartModule, chartContext, eventBus, !isPreview);
   useGeoInstanceState(chartInstanceRef, isPreview ? undefined : chartContext.family);
 
+  const legendClass = `echarts-legend-${useId()}`;
   const { items: legendItems, renderLegend } = useLegend({
+    legendClass,
     chartModule,
     chartContext,
     resolvedLegend,
@@ -111,6 +113,7 @@ export const ChartContent: React.FC<ChartContentProps> = ({
                 height={chartHeight}
                 panelWidth={width}
                 instanceRef={chartInstanceRef}
+                legendClass={legendClass}
                 relationsViewRef={relationsViewRef}
                 heatmapRangeRef={heatmapRangeRef}
               />
