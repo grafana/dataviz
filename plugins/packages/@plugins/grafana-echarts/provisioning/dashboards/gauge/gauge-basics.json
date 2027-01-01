@@ -584,6 +584,150 @@
       ],
       "title": "ECharts gauge: streaming data",
       "type": "grafana-echartsgauge-panel"
+    },
+    {
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "description": "Core Gauge, for comparison: 20 segments with a small spacing, with the data of panel 1.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 42 },
+      "id": 17,
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "shape": "gauge",
+        "barWidthFactor": 0.5,
+        "segmentCount": 20,
+        "segmentSpacing": 0.1,
+        "textMode": "auto",
+        "showThresholdMarkers": true,
+        "showThresholdLabels": false,
+        "sparkline": false,
+        "effects": { "gradient": false }
+      },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "refId": "A", "panelId": 1 }],
+      "title": "Core gauge: segments, a small spacing",
+      "type": "gauge"
+    },
+    {
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "description": "ECharts gauge: 20 segments with a small spacing, with the data of panel 1.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 6, "y": 42 },
+      "id": 18,
+      "options": {
+        "seriesType": "gauge",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "shape": "gauge",
+        "barWidthFactor": 0.5,
+        "segmentCount": 20,
+        "segmentSpacing": 0.1,
+        "textMode": "auto",
+        "showThresholdMarkers": true
+      },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "refId": "A", "panelId": 1 }],
+      "title": "ECharts gauge: segments, a small spacing",
+      "type": "grafana-echartsgauge-panel"
+    },
+    {
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "description": "Core Gauge, for comparison: 20 segments with a large spacing, with the data of panel 1.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 42 },
+      "id": 19,
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "shape": "gauge",
+        "barWidthFactor": 0.5,
+        "segmentCount": 20,
+        "segmentSpacing": 0.9,
+        "textMode": "auto",
+        "showThresholdMarkers": true,
+        "showThresholdLabels": false,
+        "sparkline": false,
+        "effects": { "gradient": false }
+      },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "refId": "A", "panelId": 1 }],
+      "title": "Core gauge: segments, a large spacing",
+      "type": "gauge"
+    },
+    {
+      "datasource": { "type": "datasource", "uid": "-- Dashboard --" },
+      "description": "ECharts gauge: 20 segments with a large spacing, with the data of panel 1.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 60 },
+              { "color": "red", "value": 80 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 42 },
+      "id": 20,
+      "options": {
+        "seriesType": "gauge",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "shape": "gauge",
+        "barWidthFactor": 0.5,
+        "segmentCount": 20,
+        "segmentSpacing": 0.9,
+        "textMode": "auto",
+        "showThresholdMarkers": true
+      },
+      "targets": [{ "datasource": { "type": "datasource", "uid": "-- Dashboard --" }, "refId": "A", "panelId": 1 }],
+      "title": "ECharts gauge: segments, a large spacing",
+      "type": "grafana-echartsgauge-panel"
     }
   ],
   "refresh": "",

@@ -5,6 +5,7 @@ import {
   getGaugeAngles,
   getGaugeBandSeries,
   getGaugeBarSeries,
+  getGaugeSegmentStops,
   getGaugeSeries,
   getGaugeValueText,
 } from './gauge';
@@ -16,6 +17,7 @@ const value: GaugeValue = {
   min: 0,
   max: 100,
   color: '#ff9830',
+  colorAt: (fraction) => (fraction < 0.6 ? 'green' : 'red'),
   thresholds: [
     { to: 0.6, color: 'green' },
     { to: 1, color: 'red' },
@@ -42,6 +44,8 @@ const item = (extra: Partial<GaugeItem> = {}, valueExtra: Partial<GaugeValue> = 
 const context: GaugeSeriesContext = {
   angles: getGaugeAngles('gauge'),
   style: { trackColor: '#222', valueTextColor: '#eee', nameTextColor: '#999', fontFamily: 'Inter' },
+  segmentCount: 1,
+  segmentSpacing: 0.3,
   zlevel: 3,
 };
 
@@ -169,6 +173,46 @@ describe('getGaugeBarSeries', () => {
     const bar = getGaugeBarSeries(item({}, { numeric: NaN }), context);
     expect(bar.progress).toMatchObject({ show: false });
     expect(bar.data).toEqual([{ value: 0, name: 'cpu' }]);
+  });
+});
+
+describe('getGaugeSegmentStops', () => {
+  const segmented = (segmentCount: number, segmentSpacing: number) => ({ ...context, segmentCount, segmentSpacing });
+
+  it('colors each segment by its start value, and the segments after the value with the track color', () => {
+    const stops = getGaugeSegmentStops(item(), segmented(10, 0));
+    expect(stops).toHaveLength(20);
+    // The value is 72, so the segments that start at 0 to 0.7 are filled. Green ends at 0.6.
+    expect(stops.filter((_, index) => index % 2 === 0).map((stop) => stop[1])).toEqual([
+      'green',
+      'green',
+      'green',
+      'green',
+      'green',
+      'green',
+      'red',
+      'red',
+      '#222',
+      '#222',
+    ]);
+    expect(stops.filter((_, index) => index % 2 === 1).map((stop) => stop[1])).toEqual(Array(10).fill('transparent'));
+  });
+
+  it('makes the segments shorter when the spacing is larger', () => {
+    const segmentEnd = (spacing: number) => getGaugeSegmentStops(item(), segmented(10, spacing))[0][0];
+    expect(segmentEnd(0.1)).toBeGreaterThan(segmentEnd(0.9));
+    expect(segmentEnd(0.9)).toBeLessThan(0.05);
+  });
+
+  it('gives a small gauge fewer segments than the option, so that they fit', () => {
+    const small = item({ geometry: { ...item().geometry, radius: 20, barWidth: 10 } });
+    expect(getGaugeSegmentStops(small, segmented(100, 1))).toHaveLength(22);
+  });
+
+  it('draws the segments in the axis line, with no progress arc', () => {
+    const bar = getGaugeBarSeries(item(), segmented(10, 0.3));
+    expect(bar.progress).toMatchObject({ show: false });
+    expect(bar.axisLine?.lineStyle?.color).toHaveLength(20);
   });
 });
 

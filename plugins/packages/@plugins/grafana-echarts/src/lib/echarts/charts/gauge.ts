@@ -4,6 +4,12 @@ import {
   GAUGE_BAR_WIDTH_FACTOR_MAX,
   GAUGE_BAR_WIDTH_FACTOR_MIN,
   GAUGE_CALC_DEFAULT,
+  GAUGE_SEGMENT_COUNT_DEFAULT,
+  GAUGE_SEGMENT_COUNT_MAX,
+  GAUGE_SEGMENT_COUNT_MIN,
+  GAUGE_SEGMENT_SPACING_DEFAULT,
+  GAUGE_SEGMENT_SPACING_MAX,
+  GAUGE_SEGMENT_SPACING_MIN,
   GAUGE_SHAPE_DEFAULT,
   GAUGE_SHOW_THRESHOLD_MARKERS_DEFAULT,
   GAUGE_TEXT_MODE_DEFAULT,
@@ -47,6 +53,8 @@ import { type BaseOptionParts, type ChartContext, type ChartModule, type EChartG
 interface GaugeRenderOptions {
   shape: GaugeShape;
   barWidthFactor: number;
+  segmentCount: number;
+  segmentSpacing: number;
   textMode: GaugeTextMode;
   showThresholdMarkers: boolean;
 }
@@ -63,7 +71,7 @@ function oneOf<T>(value: unknown, choices: Array<SelectableValue<T>>, fallback: 
  * viz spec or panel JSON can have such a value, and the layout arithmetic gives `NaN` for it.
  */
 function resolveRenderOptions(options: PanelOptions): GaugeRenderOptions {
-  const { barWidthFactor, showThresholdMarkers } = options;
+  const { barWidthFactor, segmentCount, segmentSpacing, showThresholdMarkers } = options;
   return {
     shape: oneOf(options.shape, gaugeShapeOptions, GAUGE_SHAPE_DEFAULT),
     barWidthFactor: clamp(
@@ -72,6 +80,20 @@ function resolveRenderOptions(options: PanelOptions): GaugeRenderOptions {
         : GAUGE_BAR_WIDTH_FACTOR_DEFAULT,
       GAUGE_BAR_WIDTH_FACTOR_MIN,
       GAUGE_BAR_WIDTH_FACTOR_MAX
+    ),
+    segmentCount: Math.round(
+      clamp(
+        typeof segmentCount === 'number' && Number.isFinite(segmentCount) ? segmentCount : GAUGE_SEGMENT_COUNT_DEFAULT,
+        GAUGE_SEGMENT_COUNT_MIN,
+        GAUGE_SEGMENT_COUNT_MAX
+      )
+    ),
+    segmentSpacing: clamp(
+      typeof segmentSpacing === 'number' && Number.isFinite(segmentSpacing)
+        ? segmentSpacing
+        : GAUGE_SEGMENT_SPACING_DEFAULT,
+      GAUGE_SEGMENT_SPACING_MIN,
+      GAUGE_SEGMENT_SPACING_MAX
     ),
     textMode: oneOf(options.textMode, gaugeTextModeOptions, GAUGE_TEXT_MODE_DEFAULT),
     showThresholdMarkers:
@@ -177,7 +199,13 @@ export const gaugeChartModule: ChartModule = {
     // The display name of a field changes only whether the name shows, so one answer is correct for all gauges.
     const showValue = resolveGaugeTextParts(render.textMode, values.length, false).showValue;
     const style = resolveGaugeStyle(ctx.theme, showValue);
-    const context = { angles: getGaugeAngles(render.shape), style, zlevel: ctx.options.zLevel?.series };
+    const context = {
+      angles: getGaugeAngles(render.shape),
+      style,
+      segmentCount: render.segmentCount,
+      segmentSpacing: render.segmentSpacing,
+      zlevel: ctx.options.zLevel?.series,
+    };
     // The cell of each value with data links. A panel with no link gets no pointer target series.
     const linked = cells.map((cell, index) => (getDisplayLinks(displays[index]).length > 0 ? cell : undefined));
 

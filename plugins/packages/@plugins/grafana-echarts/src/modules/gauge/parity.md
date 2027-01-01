@@ -30,6 +30,10 @@ their meaning.
   threshold step and no data. The second series is the value bar: a grey track and a progress arc in the value
   color. One series cannot do the two jobs, because the threshold colors then replace the grey track and the
   progress arc hides the thresholds below the value.
+- **Segments.** A segmented bar has no progress arc: the axis line has one color stop for each segment and a
+  transparent stop for each space between the segments (`getGaugeSegmentStops`). A segment that starts before
+  the value has the color of its start value, from the display processor of the field, as core. A small gauge
+  gets fewer segments than `segmentCount`, with the arithmetic of core `getOptimalSegmentCount`.
 - **Text fit.** The font sizes come from `fitFontSize` ([fitFontSize.ts][src-fit]). It measures with the font family
   of the theme, the family that ECharts draws with. All gauges of a panel get the font sizes of the longest value
   and the longest name. The gauge uses normal letter spacing so the dashboard's letter spacing does not make
@@ -83,7 +87,7 @@ their meaning.
 | Suggestions (Gauge, Circular gauge)                          | `gaugeSuggestionsSupplier`                                | Supported | [unit: gaugeSuggestionsSupplier][t-suggest]; the cards need e2e                                                                                                                                                                                                     | —                                                                          |
 | Orientation (`orientation`)                                  | —                                                         | Not yet   | —                                                                                                                                                                                                                                                                   | —                                                                          |
 | Gauge size (`sizing`, `minVizWidth`, `minVizHeight`)         | —                                                         | Not yet   | —                                                                                                                                                                                                                                                                   | —                                                                          |
-| Segments (`segmentCount`, `segmentSpacing`)                  | —                                                         | Not yet   | —                                                                                                                                                                                                                                                                   | —                                                                          |
+| Segments (`segmentCount`, `segmentSpacing`)                  | `segmentCount`, `segmentSpacing`; `getGaugeSegmentStops`  | Supported | [canvas: segments with a small spacing][canvas], [canvas: segments with a large spacing][canvas], [unit: getGaugeSegmentStops][t-options]                                                                                                                           | [gauge-basics.json][db-basics] · [#18 live][live-18] · [#20 live][live-20] |
 | Bar style (`barShape`)                                       | —                                                         | Not yet   | —                                                                                                                                                                                                                                                                   | —                                                                          |
 | Endpoint marker (`endpointMarker`)                           | —                                                         | Not yet   | —                                                                                                                                                                                                                                                                   | —                                                                          |
 | Neutral value (`neutral`)                                    | —                                                         | Not yet   | —                                                                                                                                                                                                                                                                   | —                                                                          |
@@ -107,7 +111,7 @@ their meaning.
   or its menu with Enter or Space. Field actions are not in the menu
   ([#541](https://github.com/grafana/dataViz/issues/541)).
 - A change from core Gauge keeps the reduction of the data and the standard field options, and not the gauge
-  options (`shape`, `barWidthFactor`, `textMode`, `showThresholdMarkers`): Grafana does not keep the options in a
+  options (`shape`, `barWidthFactor`, `segmentCount`, `segmentSpacing`, `textMode`, `showThresholdMarkers`): Grafana does not keep the options in a
   change of panel type ([#544](https://github.com/grafana/dataViz/issues/544)).
 - A value text with the rich text syntax of ECharts (`{name|text}`), or a prefix or a suffix with `}`, draws at one
   font size.
@@ -146,3 +150,5 @@ their meaning.
 [live-12]: http://localhost:3020/d/b7c1d2e3-f4a5-4b60-9c71-d8e9f0a1b2c3?viewPanel=12
 [live-14]: http://localhost:3020/d/b7c1d2e3-f4a5-4b60-9c71-d8e9f0a1b2c3?viewPanel=14
 [live-16]: http://localhost:3020/d/b7c1d2e3-f4a5-4b60-9c71-d8e9f0a1b2c3?viewPanel=16
+[live-18]: http://localhost:3020/d/b7c1d2e3-f4a5-4b60-9c71-d8e9f0a1b2c3?viewPanel=18
+[live-20]: http://localhost:3020/d/b7c1d2e3-f4a5-4b60-9c71-d8e9f0a1b2c3?viewPanel=20

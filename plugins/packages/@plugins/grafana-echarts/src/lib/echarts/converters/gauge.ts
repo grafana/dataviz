@@ -38,6 +38,8 @@ export interface GaugeValue {
   max: number;
   /** The color of the value arc, as a CSS color. */
   color: string;
+  /** The color of a segment that starts at `fraction` of the range, as core Gauge colors each segment. */
+  colorAt: (fraction: number) => string;
   /** The threshold band from the minimum to the maximum. The last stop ends at 1. */
   thresholds: GaugeThresholdStop[];
   /** The field has a display name of its own. Text mode `auto` reads it. */
@@ -100,6 +102,24 @@ export function resolveGaugeAffixes(display: DisplayValue): GaugeValueAffixes | 
   return prefix || suffix ? { prefix, body: text, suffix } : undefined;
 }
 
+/** The display processor of a value, as core Gauge reads it for the color of each segment. */
+function segmentColor(display: FieldDisplay, range: { min: number; max: number }): (fraction: number) => string {
+  const fallback = display.display.color ?? FALLBACK_COLOR;
+  let processor: ReturnType<NonNullable<FieldDisplay['view']>['getFieldDisplayProcessor']> | undefined;
+  let read = false;
+  return (fraction) => {
+    if (!read) {
+      read = true;
+      processor =
+        display.view && display.colIndex != null ? display.view.getFieldDisplayProcessor(display.colIndex) : undefined;
+    }
+    if (!processor) {
+      return fallback;
+    }
+    return processor(range.min + fraction * (range.max - range.min)).color ?? fallback;
+  };
+}
+
 /** One `GaugeValue` for each `FieldDisplay`, in the same order. */
 export function resolveGaugeValues(displays: FieldDisplay[], theme: GrafanaTheme2): GaugeValue[] {
   return displays.map((display) => {
@@ -111,6 +131,7 @@ export function resolveGaugeValues(displays: FieldDisplay[], theme: GrafanaTheme
       numeric: display.display.numeric,
       ...range,
       color: display.display.color ?? FALLBACK_COLOR,
+      colorAt: segmentColor(display, range),
       thresholds: resolveGaugeThresholds(display.field, range, theme),
       hasDisplayName: display.field.displayName != null,
     };

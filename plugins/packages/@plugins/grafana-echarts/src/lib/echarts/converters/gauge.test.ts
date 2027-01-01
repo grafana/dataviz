@@ -84,7 +84,7 @@ describe('resolveGaugeValues', () => {
     }) as FieldDisplay;
 
   it('maps the name, the number, the range and the color', () => {
-    expect(resolveGaugeValues([display({})], theme)[0]).toEqual({
+    expect(resolveGaugeValues([display({})], theme)[0]).toMatchObject({
       name: 'cpu',
       text: '72',
       numeric: 72,
@@ -116,6 +116,24 @@ describe('resolveGaugeValues', () => {
 
   it('reports a display name of the field', () => {
     expect(resolveGaugeValues([display({}, { displayName: 'CPU' })], theme)[0].hasDisplayName).toBe(true);
+  });
+
+  it('colors a segment from the display processor of the field', () => {
+    const withView = {
+      ...display({}),
+      view: {
+        getFieldDisplayProcessor: () => (value: number) => ({
+          text: String(value),
+          color: value < 60 ? 'green' : 'red',
+        }),
+      },
+      colIndex: 1,
+    } as unknown as FieldDisplay;
+    const [value] = resolveGaugeValues([withView], theme);
+    expect(value.colorAt(0)).toBe('green');
+    expect(value.colorAt(0.7)).toBe('red');
+    // A value with no view keeps its own color for each segment.
+    expect(resolveGaugeValues([display({})], theme)[0].colorAt(0)).toBe('#f00');
   });
 
   it('keeps the order of the values', () => {

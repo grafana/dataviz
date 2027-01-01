@@ -11,6 +11,8 @@
       "properties": {
         "shape": { "enum": ["circle", "gauge"], "default": "gauge" },
         "barWidthFactor": { "type": "number", "minimum": 0.1, "maximum": 1, "default": 0.5 },
+        "segmentCount": { "type": "integer", "minimum": 1, "maximum": 100, "default": 1 },
+        "segmentSpacing": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.3 },
         "textMode": { "enum": ["auto", "value_and_name", "value", "name", "none"], "default": "auto" },
         "showThresholdMarkers": { "type": "boolean", "default": true },
         "seriesType": { "const": "gauge" },

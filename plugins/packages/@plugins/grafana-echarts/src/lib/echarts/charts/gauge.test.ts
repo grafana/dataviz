@@ -103,6 +103,8 @@ describe('gaugeChartModule', () => {
       ['barWidthFactor', { barWidthFactor: NaN }],
       ['textMode', { textMode: 'both' }],
       ['showThresholdMarkers', { showThresholdMarkers: 0 }],
+      ['segmentCount', { segmentCount: 'many' }],
+      ['segmentSpacing', { segmentSpacing: NaN }],
     ])('draws %s with its default for the value %j', (_name, options) => {
       // Without the functions: each build makes a new value formatter.
       const plain = (series: GaugeSeriesOption[]) => JSON.parse(JSON.stringify(series));
@@ -131,6 +133,14 @@ describe('gaugeChartModule', () => {
       const widest = buildSeries(makeContext(undefined, { barWidthFactor: 1, showThresholdMarkers: false }))[0];
       const tooWide = buildSeries(makeContext(undefined, { barWidthFactor: 9, showThresholdMarkers: false }))[0];
       expect(tooWide.progress?.width).toBe(widest.progress?.width);
+    });
+
+    it('limits the segment count and spacing to the range of the editor', () => {
+      const stops = (options: Partial<PanelOptions>) =>
+        buildSeries(makeContext(undefined, { showThresholdMarkers: false, ...options }))[0].axisLine?.lineStyle
+          ?.color as Array<[number, string]>;
+      expect(stops({ segmentCount: 1000, segmentSpacing: 9 })).toEqual(stops({ segmentCount: 100, segmentSpacing: 1 }));
+      expect(stops({ segmentCount: 10, segmentSpacing: 0.3 })).toHaveLength(20);
     });
 
     it('shows the name in the secondary text color below a value, and in the primary color alone', () => {

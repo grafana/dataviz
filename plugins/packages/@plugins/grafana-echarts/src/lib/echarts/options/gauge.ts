@@ -43,6 +43,10 @@ export interface GaugeItem {
 export interface GaugeSeriesContext {
   angles: GaugeAngles;
   style: GaugeStyle;
+  /** The number of segments of the bar, as core Gauge `segmentCount`. 1 draws a bar with no segments. */
+  segmentCount: number;
+  /** The space between the segments, as core Gauge `segmentSpacing`. */
+  segmentSpacing: number;
   /** The canvas layer of the series (`zLevel.series` of the panel options). */
   zlevel?: number;
 }
@@ -122,11 +126,47 @@ export function getGaugeValueText(
 }
 
 /**
+ * The axis line stops of a segmented bar: one stop for each segment, and a transparent stop for each space
+ * between the segments. A segment that starts before the value has the color of its start value, and a
+ * segment that starts at or after the value has the track color, as core Gauge. A small gauge gets fewer
+ * segments than `segmentCount`, so that a segment and its space fit the bar.
+ * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/RadialGauge/RadialBarSegmented.tsx
+ * https://echarts.apache.org/en/option.html#series-gauge.axisLine.lineStyle.color
+ */
+export function getGaugeSegmentStops(
+  item: GaugeItem,
+  { angles, style, segmentCount, segmentSpacing }: GaugeSeriesContext
+): Array<[number, string]> {
+  const { value, geometry } = item;
+  const range = Math.abs(angles.startAngle - angles.endAngle);
+  // The space between two segments, in degrees. Core limits it to a part of a segment, and to 2 degrees.
+  const angleBetween = segmentSpacing * Math.max(range / 1.5 / segmentCount, 2);
+  const innerRadius = geometry.radius - geometry.barWidth / 2;
+  const circumference = Math.PI * innerRadius * 2 * (range / 360);
+  const count = Math.min(Math.floor(circumference / (angleBetween + 3)), segmentCount);
+  if (count < 1) {
+    return [[1, 'transparent']];
+  }
+  const valueFraction = (value.numeric - value.min) / (value.max - value.min);
+  // Core starts each segment 0.01 degrees after the start of its part of the bar.
+  const startOffset = 0.01 / range;
+  const segmentLength = Math.max(1 / count - angleBetween / range, 0);
+  const stops: Array<[number, string]> = [];
+  for (let i = 0; i < count; i++) {
+    const start = i / count + startOffset;
+    const color = i / count < valueFraction ? value.colorAt(i / count) : style.trackColor;
+    stops.push([Math.min(start + segmentLength, (i + 1) / count), color], [(i + 1) / count, 'transparent']);
+  }
+  return stops;
+}
+
+/**
  * The value bar: a track for the full range, and a progress arc from the minimum to the value. A value outside
  * the range draws at the nearest limit. A value that is not a number draws the track only.
  * https://echarts.apache.org/en/option.html#series-gauge.progress
  */
-export function getGaugeBarSeries(item: GaugeItem, { angles, style, zlevel }: GaugeSeriesContext): GaugeSeriesOption {
+export function getGaugeBarSeries(item: GaugeItem, context: GaugeSeriesContext): GaugeSeriesOption {
+  const { angles, style, segmentCount, zlevel } = context;
   const { value, geometry, text } = item;
   const hasNumber = Number.isFinite(value.numeric);
 
@@ -139,8 +179,14 @@ export function getGaugeBarSeries(item: GaugeItem, { angles, style, zlevel }: Ga
     radius: geometry.outerRadius,
     min: value.min,
     max: value.max,
-    axisLine: { lineStyle: { width: geometry.barWidth, color: [[1, style.trackColor]] } },
-    progress: { show: hasNumber, width: geometry.barWidth, itemStyle: { color: value.color } },
+    axisLine: {
+      lineStyle: {
+        width: geometry.barWidth,
+        color: segmentCount > 1 ? getGaugeSegmentStops(item, context) : [[1, style.trackColor]],
+      },
+    },
+    // A segmented bar has its colors in the axis line, so it has no progress arc.
+    progress: { show: hasNumber && segmentCount <= 1, width: geometry.barWidth, itemStyle: { color: value.color } },
     detail: text.value
       ? {
           show: true,

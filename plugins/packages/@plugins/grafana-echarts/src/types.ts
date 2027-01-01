@@ -30,6 +30,8 @@ import { type HeatmapTooltip } from '@grafana/schema/dist/esm/raw/composable/hea
 import { type editorModePath, type seriesTypePath } from 'editor/constants';
 import {
   type gaugeBarWidthFactorPath,
+  type gaugeSegmentCountPath,
+  type gaugeSegmentSpacingPath,
   type gaugeShapePath,
   type gaugeShowThresholdMarkersPath,
   type gaugeTextModePath,
@@ -371,6 +373,18 @@ export interface PanelOptions
    * `@grafana/schema`. It defaults to `STAT_TEXT_MODE_DEFAULT`. See `resolveStatOptions`.
    */
   [gaugeTextModePath]?: GaugeTextMode | BigValueTextMode;
+
+  /**
+   * The number of segments of the gauge bar, as core Gauge `segmentCount` (1 to 100).
+   * Defaults to `GAUGE_SEGMENT_COUNT_DEFAULT`. See `getGaugeBarSeries`.
+   */
+  [gaugeSegmentCountPath]?: number;
+
+  /**
+   * The space between the segments of the gauge bar, as core Gauge `segmentSpacing` (0 to 1).
+   * Defaults to `GAUGE_SEGMENT_SPACING_DEFAULT`. See `getGaugeBarSeries`.
+   */
+  [gaugeSegmentSpacingPath]?: number;
 
   /** Show the thin threshold band outside the gauge bar, as core Gauge `showThresholdMarkers`. */
   [gaugeShowThresholdMarkersPath]?: boolean;
