@@ -10,7 +10,6 @@ import { type EChartGeoOption } from 'lib/echarts/charts/types';
 import { type LonLat } from 'lib/grafana/geo/gazetteer';
 import { type GeoJsonLayerShapes } from 'lib/grafana/geo/geojson';
 import { type GeoHeatmap } from 'lib/grafana/geo/heatmap';
-import { type SymbolAlign } from 'lib/grafana/geo/dimensions';
 import { type GeoMarker, type GeoMarkers } from 'lib/grafana/geo/markers';
 import { type GeoRoute } from 'lib/grafana/geo/route';
 import { type BasemapStyle } from 'lib/grafana/geo/style';
@@ -21,7 +20,7 @@ import { buildHeatmapHoverSeries, buildHeatmapLayer } from './heatmap';
 import { buildTextLabel } from './label';
 import { buildRouteSeries, buildRouteTextSeries } from './route';
 import { WORLD_BOUNDING_COORDS, webMercator } from './projection';
-import { getMarkerSymbol } from './symbols';
+import { getMarkerSymbol, getSymbolOffset } from './symbols';
 import { geoMarkerTooltip, type GeoTooltipContext } from './tooltip';
 import { toGeoView, toGeoZoom, type ViewSize } from './view';
 
@@ -71,17 +70,6 @@ export function buildGeoComponent(input: GeoMarkersInput): GeoComponentOption {
     scaleLimit: { min: toGeoZoom(view.minZoom, size), max: toGeoZoom(view.maxZoom, size) },
     itemStyle: { areaColor: basemapStyle.area, borderColor: basemapStyle.border, borderWidth: 0.5 },
   };
-}
-
-/**
- * The px offset of a symbol, as core `getDisplacement`: `size` px to the side of the alignment. OpenLayers turns
- * the offset with the symbol, so the offset turns by `rotation` degrees clockwise.
- */
-function getSymbolOffset(align: SymbolAlign, size: number, rotation: number): [number, number] {
-  const x = align.horizontal === 'left' ? -size : align.horizontal === 'right' ? size : 0;
-  const y = align.vertical === 'top' ? -size : align.vertical === 'bottom' ? size : 0;
-  const angle = (rotation * Math.PI) / 180;
-  return [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
 }
 
 // The shared options of the marker series.

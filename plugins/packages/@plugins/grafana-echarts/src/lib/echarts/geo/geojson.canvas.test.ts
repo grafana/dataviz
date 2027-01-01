@@ -76,6 +76,33 @@ describe('Geo GeoJSON canvas renders', () => {
     expect(normalizeCanvasEvents(events)).toMatchCanvasSnapshot([], { width, height });
   });
 
+  it('a GeoJSON point with a rotated symbol and a text', () => {
+    const geojson = {
+      type: 'geojson',
+      name: 'G',
+      config: {
+        src: 'canvas-shapes.geojson',
+        style: {
+          size: { fixed: 12 },
+          symbol: { mode: 'fixed', fixed: 'img/icons/marker/triangle.svg' },
+          rotation: { fixed: 45 },
+          text: { mode: 'field', field: 'name' },
+          textConfig: { offsetY: 20 },
+        },
+      },
+    };
+    const ctx = geoContext([], {
+      view: { id: 'coords', lat: 5, lon: 5, zoom: 3 },
+      layers: [geojson],
+    } as Partial<ChartContext['options']>);
+    const option = geoChartModule.buildOption(ctx, { isGrafanaLegend: true, plotWidth: width, plotHeight: height });
+    const { dom, dispose } = renderGeo(option ?? {}, width, height);
+    const events = readCanvasLayer(dom, DEFAULT_LAYER_SELECTOR);
+    dispose();
+
+    expect(normalizeCanvasEvents(events)).toMatchCanvasSnapshot([], { width, height });
+  });
+
   it('a GeoJSON layer at the layer opacity', () => {
     const geojson = { type: 'geojson', name: 'G', opacity: 0.4, config: { src: 'canvas-shapes.geojson' } };
     const ctx = geoContext([], {

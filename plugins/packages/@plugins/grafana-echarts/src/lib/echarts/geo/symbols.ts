@@ -3,6 +3,8 @@
 // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/geomap/style/markers.ts
 // ECharts `path://` symbols: https://echarts.apache.org/en/option.html#series-scatter.symbol
 
+import { type SymbolAlign } from 'lib/grafana/geo/dimensions';
+
 /** The kind of symbol: how core draws it. */
 export type MarkerSymbolKind = 'circle' | 'shape' | 'icon';
 
@@ -48,4 +50,15 @@ export function getMarkerSymbol(path?: string): MarkerSymbol {
     return { symbol: `path://${ICON_BOX}${ICONS[path]}`, kind: 'icon' };
   }
   return { symbol: 'circle', kind: 'circle' };
+}
+
+/**
+ * The px offset of a symbol, as core `getDisplacement`: `size` px to the side of the alignment. OpenLayers turns
+ * the offset with the symbol, so the offset turns by `rotation` degrees clockwise.
+ */
+export function getSymbolOffset(align: SymbolAlign, size: number, rotation: number): [number, number] {
+  const x = align.horizontal === 'left' ? -size : align.horizontal === 'right' ? size : 0;
+  const y = align.vertical === 'top' ? -size : align.vertical === 'bottom' ? size : 0;
+  const angle = (rotation * Math.PI) / 180;
+  return [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
 }

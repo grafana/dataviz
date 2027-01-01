@@ -3,12 +3,22 @@
 // and `getStyleConfigState` in https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/geomap/style/utils.ts
 import { type GrafanaTheme2 } from '@grafana/data';
 import { ComparisonOperation, type MapLayerOptions } from '@grafana/schema';
-import { DEFAULT_MARKER_STYLE } from './dimensions';
+import {
+  DEFAULT_MARKER_STYLE,
+  getMarkerLayerStyle,
+  styleUsesText,
+  type MarkerLayerStyle,
+  type MarkerStyleConfig,
+  type SymbolAlign,
+} from './dimensions';
 import { COUNTRIES_GEOJSON_SRC, type GeoJsonGeometry, getGeoJsonSource } from './geojsonSource';
 import { GEOJSON_LAYER_TYPE, getLayerOpacity, resolveLayers } from './layers';
 
 /** The fixed style values that the GeoJSON layer reads (core `StyleEditor` with `simpleFixedValues`). */
-export interface GeoJsonStyleConfig {
+export interface GeoJsonStyleConfig extends Pick<
+  MarkerStyleConfig,
+  'symbol' | 'symbolAlign' | 'rotation' | 'text' | 'textConfig'
+> {
   color?: { fixed?: string };
   opacity?: number;
   lineWidth?: number;
@@ -41,6 +51,17 @@ export const DEFAULT_GEOJSON_RULE: GeoJsonStyleRule = {
   check: { property: '', operation: ComparisonOperation.EQ, value: '' },
 };
 
+/** What a point needs when it is more than a plain circle. */
+export interface GeoPointStyle {
+  symbol?: string;
+  /** False for a text with no symbol. */
+  showSymbol: boolean;
+  symbolAlign: SymbolAlign;
+  /** Degrees, clockwise. */
+  rotation: number;
+  text?: NonNullable<MarkerLayerStyle['text']> & { value: string };
+}
+
 /** The drawn style of one feature, as CSS colors. */
 export interface GeoFeatureStyle {
   /** The CSS color of the fill and the stroke. */
@@ -50,6 +71,8 @@ export interface GeoFeatureStyle {
   lineWidth: number;
   /** The circle radius of a point, in px. */
   radius: number;
+  /** Unset for a plain circle. */
+  point?: GeoPointStyle;
 }
 
 /** One feature to draw. */
@@ -83,6 +106,7 @@ interface StyleValues {
   opacity: number;
   lineWidth: number;
   size: number;
+  config?: GeoJsonStyleConfig;
 }
 
 /** Core `getStyleConfigState` `base`: the style values, with the core defaults for each unset value. */
@@ -91,6 +115,7 @@ const baseValues = (cfg: GeoJsonStyleConfig | undefined, theme: GrafanaTheme2): 
   opacity: cfg?.opacity ?? DEFAULT_MARKER_STYLE.opacity,
   lineWidth: cfg?.lineWidth ?? 1,
   size: cfg?.size?.fixed ?? DEFAULT_MARKER_STYLE.size.fixed,
+  config: cfg,
 });
 
 /**
@@ -134,6 +159,34 @@ const toStyle = (v: StyleValues): GeoFeatureStyle => ({
   radius: v.size,
 });
 
+/** The symbol and text of a point. Returns nothing when a plain circle is enough. */
+function getPointStyle(
+  cfg: GeoJsonStyleConfig | undefined,
+  props: Record<string, unknown>,
+  theme: GrafanaTheme2
+): GeoPointStyle | undefined {
+  // The markers layer reads only these parts of the style in the same way.
+  const { symbol, showSymbol, symbolAlign, text } = getMarkerLayerStyle(
+    { symbol: cfg?.symbol, symbolAlign: cfg?.symbolAlign, text: cfg?.text, textConfig: cfg?.textConfig },
+    theme
+  );
+  // In field mode the text is read from the feature's own property.
+  const raw = cfg?.text?.mode === 'field' ? props[cfg.text.field ?? ''] : cfg?.text?.fixed;
+  const value = text && raw != null ? `${raw}` : '';
+  const isCircle = !symbol || symbol === DEFAULT_MARKER_STYLE.symbol.fixed;
+  const isCentered = symbolAlign.horizontal === 'center' && symbolAlign.vertical === 'center';
+  if (showSymbol && isCircle && isCentered && !value) {
+    return undefined;
+  }
+  return {
+    symbol,
+    showSymbol,
+    symbolAlign,
+    rotation: cfg?.rotation?.fixed ?? 0,
+    text: text && value ? { ...text, value } : undefined,
+  };
+}
+
 const geometryKind = (type: GeoJsonGeometry['type']) =>
   type === 'Point' || type === 'MultiPoint'
     ? 'point'
@@ -150,7 +203,8 @@ const geometryKind = (type: GeoJsonGeometry['type']) =>
 function getFeatureStyle(
   geometry: GeoJsonGeometry,
   props: Record<string, unknown>,
-  checks: Array<{ values: StyleValues; rule?: GeoJsonStyleRule['check'] }>
+  checks: Array<{ values: StyleValues; rule?: GeoJsonStyleRule['check'] }>,
+  theme: GrafanaTheme2
 ): GeoFeatureStyle {
   const kind = geometryKind(geometry.type);
   const has = (names: string[]) => names.some((n) => n in props);
@@ -171,7 +225,10 @@ function getFeatureStyle(
   if (kind === 'line' && has(LINE_PROPS)) {
     return toStyle({ ...values, color: str('stroke', values.color), lineWidth: num('stroke-width', values.lineWidth) });
   }
-  if (kind === 'point' && has(POINT_PROPS)) {
+  // A text from a feature property makes the style dynamic. Core applies that style and skips the `marker-*`
+  // properties of the point.
+  const hasFieldText = styleUsesText(values.config?.text) && Boolean(values.config?.text?.field);
+  if (kind === 'point' && has(POINT_PROPS) && !hasFieldText) {
     // Core gives only the color and the size here, so the fill has the `getFillColor` default alpha 0.8 and the
     // line width is 1.
     return toStyle({
@@ -182,7 +239,10 @@ function getFeatureStyle(
       lineWidth: 1,
     });
   }
-  return toStyle(values);
+  const style = toStyle(values);
+  // A geometry collection ('other') can hold points too.
+  const point = kind === 'point' || kind === 'other' ? getPointStyle(values.config, props, theme) : undefined;
+  return point ? { ...style, point } : style;
 }
 
 /** The features of one GeoJSON layer. A file that is not loaded gives no features. */
@@ -201,7 +261,11 @@ function getGeoJsonShapes(
   for (const f of data?.features ?? []) {
     if (f.geometry) {
       const properties = f.properties ?? {};
-      features.push({ geometry: f.geometry, properties, style: getFeatureStyle(f.geometry, properties, checks) });
+      features.push({
+        geometry: f.geometry,
+        properties,
+        style: getFeatureStyle(f.geometry, properties, checks, theme),
+      });
     }
   }
   return {
