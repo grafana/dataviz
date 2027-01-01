@@ -15,6 +15,7 @@ import {
   getConfiguredHideFrom,
   getFilterableOverrideLookup,
   getHiddenSeriesNames,
+  getLegendHiddenFields,
   getMarkPositionOverride,
   getSeriesColorOverride,
   isSeriesHiddenByName,
@@ -590,5 +591,43 @@ describe('getConfiguredHideFrom', () => {
     );
     expect(legend.overrides).toHaveLength(1);
     expect(read(legend)).toEqual([off, off, off]);
+  });
+});
+
+describe('getLegendHiddenFields', () => {
+  const frame = toDataFrame({ fields: names.map((name) => ({ name, type: FieldType.number, values: [1] })) });
+  const { overrides: click } = toggleSeriesVisibilityConfig(
+    emptyConfig(),
+    'cpu',
+    SeriesVisibilityChangeMode.ToggleSelection,
+    names
+  );
+  const mem = (value: object, id: string = FieldMatcherID.byName): ConfigOverrideRule => ({
+    matcher: { id, options: 'mem' },
+    properties: [{ id: 'custom.hideFrom', value }],
+  });
+  const read = (fieldConfig: Partial<FieldConfigSource>, legendListsHiddenFields?: boolean) =>
+    [...getLegendHiddenFields([frame], { ...emptyConfig(), ...fieldConfig }, legendListsHiddenFields)].map(
+      (field) => field?.name
+    );
+
+  it.each([
+    ['no override of its own', click, ['mem', 'disk']],
+    ['no legend click', [mem({ viz: true })], []],
+    ['an override that hides it', [mem({ viz: true }), ...click], ['disk']],
+    ['an override after the click that hides it', [...click, mem({ viz: true })], ['disk']],
+    ['an override that hides only its tooltip', [mem({ viz: false, tooltip: true }), ...click], ['mem', 'disk']],
+    ['a last override with no viz', [mem({ viz: true }), mem({ tooltip: true }), ...click], ['mem', 'disk']],
+    ['a matcher that Grafana does not know', [mem({ viz: true }, 'unknown'), ...click], ['mem', 'disk']],
+  ])('reads a field with %s', (_, overrides, expected) => {
+    expect(read({ overrides })).toEqual(expected);
+  });
+
+  it('leaves out a field that the defaults hide', () => {
+    expect(read({ defaults: { custom: { hideFrom: { viz: true } } }, overrides: click })).toEqual([]);
+  });
+
+  it('leaves out a field with an override of its own in the Renderer, which sets viz to false after a click', () => {
+    expect(read({ overrides: [mem({ viz: false }), ...click] }, true)).toEqual(['disk']);
   });
 });

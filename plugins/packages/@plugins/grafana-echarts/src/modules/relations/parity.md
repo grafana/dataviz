@@ -135,6 +135,8 @@ The first calculation controls mark color and sankey or chord size. Later calcul
 
 Legend hiding removes a node and each link that touches it. It removes one edge when the override targets that edge.
 
+A legend click does not hide an edge that is newer than the click.
+
 ## Live option examples
 
 These links need Grafana on `http://localhost:3020`. Each link opens one panel in the provisioned all-options dashboard.

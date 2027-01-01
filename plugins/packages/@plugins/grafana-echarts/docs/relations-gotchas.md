@@ -67,6 +67,18 @@ option has a registered default of `force`, so a panel from the editor always ha
 
 If a panel JSON sets `fixedX` and `fixedY` on each node, set `"relationsLayout": "none"` in the same JSON.
 
+### The override of a legend click does not know a newer edge
+
+A legend click saves the names that stay visible: the nodes, and the edges at that time. Grafana hides all other fields.
+Thus, it also hides an edge that is newer than the click. The legend does not list edges, so the user cannot show that
+edge again.
+
+The plugin corrects this. `getLegendHiddenFields` in `src/lib/grafana/fields/seriesConfig.ts` finds the fields that only
+the legend override hides. The panel draws such an edge when its two nodes are visible.
+
+After a legend click, the Renderer sets `viz` to `false` in all other `custom.hideFrom` overrides, and the configured
+value is lost. Thus, in the Renderer, the legend override continues to control an edge that has such an override.
+
 ### Read the system transformations toggle with its full name
 
 The toggle name is `grafana.panelPluginTransformations`. `config.featureToggles.panelPluginTransformations` is always

@@ -694,7 +694,46 @@ describe('relationsChartModule', () => {
       expect((withEdges.links as Array<{ source: string }>).map((link) => link.source)).toEqual(['b']);
 
       const nodesOnly = render(hideA(['a', 'b', 'c']));
-      expect(nodesOnly.links).toEqual([]);
+      expect(nodesOnly.links).toEqual(withEdges.links);
+    });
+  });
+
+  describe('an edge that is newer than a legend click', () => {
+    const edges = (...ids: string[]) =>
+      toDataFrame({
+        name: 'edges',
+        fields: [
+          { name: 'id', type: FieldType.string, values: ids },
+          { name: 'source', type: FieldType.string, values: ids.map((id) => id[0]) },
+          { name: 'target', type: FieldType.string, values: ids.map((id) => id[1]) },
+          { name: 'mainstat', type: FieldType.number, values: ids.map(() => 1) },
+        ],
+      });
+    const before = edges('ab', 'bc', 'cd');
+    const after = edges('ab', 'bc', 'cd', 'bd');
+
+    const clickA = (frame: DataFrame, fieldConfig: FieldConfigSource) =>
+      toggleSeriesVisibilityConfig(
+        fieldConfig,
+        'a',
+        SeriesVisibilityChangeMode.AppendToSelection,
+        relationsChartModule.getOverrideTargetNames!(ctx([frame], fieldConfig))
+      );
+    const drawn = (fieldConfig: FieldConfigSource, seriesType: RelationsChartContext['seriesType'] = 'graph') => {
+      const option = relationsChartModule.buildOption(ctx([after], fieldConfig, seriesType), base)!;
+      const [{ links }] = option.series as Array<{ links: Array<{ source: string; target: string }> }>;
+      return links.map(({ source, target }) => source + target);
+    };
+
+    it.each(['graph', 'sankey', 'chord'] as const)('is drawn in a %s, and does not hold the override', (seriesType) => {
+      const clicked = clickA(before, emptyFieldConfig);
+
+      expect(drawn(clicked, seriesType)).toEqual(['bc', 'cd', 'bd']);
+      expect(clickA(after, clicked)).toEqual(emptyFieldConfig);
+    });
+
+    it('stays hidden when an override of its own hides it', () => {
+      expect(drawn(clickA(before, hiding('bd')))).toEqual(['bc', 'cd']);
     });
   });
 
