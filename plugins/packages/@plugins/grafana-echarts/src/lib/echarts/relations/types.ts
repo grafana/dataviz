@@ -23,5 +23,5 @@ export interface RelationsMarkLimitIssue {
 /** A graph or a data problem that prevents the selected series from drawing the graph. */
 export type VisibleRelationsGraphResult =
   | RelationsGraphReadResult
-  | { kind: 'issue'; reason: 'hidden-marks' }
+  | { kind: 'issue'; reason: 'hidden-marks'; byLegend: boolean }
   | { kind: 'issue'; reason: 'mark-limit'; details: RelationsMarkLimitIssue };

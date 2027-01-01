@@ -133,7 +133,7 @@ One node or edge is one field. A `byName` override can target one mark.
 
 The first calculation controls mark color and sankey or chord size. Later calculations add tooltip rows. It does not size graph nodes or edges.
 
-Legend hiding removes a node and each link that touches it. It removes one edge when the override targets that edge.
+Legend hiding removes a node and each link that touches it. It removes one edge when the override targets that edge. When the legend hides every mark, the chart is empty and the legend stays.
 
 ## Live option examples
 

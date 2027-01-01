@@ -1,9 +1,14 @@
-import { type FieldConfigSource } from '@grafana/data';
+import { type Field, type FieldConfigSource, isSystemOverride } from '@grafana/data';
 
 import { frameToRelationsGraph } from 'lib/echarts/relations/converters/nodeGraph';
 import { type NodeGraphData } from 'lib/echarts/relations/converters/model';
 import { type RelationsChartContext } from 'lib/echarts/charts/types';
-import { getHiddenSeriesNames, getMarkPositionOverride } from 'lib/grafana/fields/seriesConfig';
+import {
+  getConfiguredHideFrom,
+  getHiddenSeriesNames,
+  getMarkPositionOverride,
+  hasHideSeriesOverride,
+} from 'lib/grafana/fields/seriesConfig';
 import { getRelationsMarkLimitIssue } from 'lib/echarts/relations/markLimits';
 import { type VisibleRelationsGraphResult } from 'lib/echarts/relations/types';
 
@@ -69,6 +74,16 @@ function isRenderable(data: NodeGraphData, seriesType: RelationsChartContext['se
   return seriesType === 'chord' ? data.links.length > 0 : data.nodes.length > 0;
 }
 
+function canLegendShowMarks(data: NodeGraphData, { frames, fieldConfig, seriesType }: RelationsChartContext): boolean {
+  const getHideFrom = getConfiguredHideFrom(fieldConfig);
+  const hidden = new Set<Field | undefined>(
+    frames.flatMap((frame) => frame.fields.filter((field) => getHideFrom(field, frame, frames).viz))
+  );
+  const nodes = data.nodes.map((node) => ({ ...node, hidden: hidden.has(node.field) }));
+  const overrides = fieldConfig.overrides.filter((rule) => !isSystemOverride(rule));
+  return isRenderable(withoutHiddenMarks({ ...data, nodes }, { ...fieldConfig, overrides }), seriesType);
+}
+
 /** Read the graph and apply the visibility rules that the renderer uses. */
 export function getVisibleRelationsGraph(ctx: RelationsChartContext): VisibleRelationsGraphResult {
   const cached = visibleGraphCache.get(ctx);
@@ -91,7 +106,8 @@ function computeVisibleRelationsGraph(ctx: RelationsChartContext): VisibleRelati
 
   const data = withOverriddenPositions(withoutHiddenMarks(result.data, ctx.fieldConfig), ctx.fieldConfig);
   if (!isRenderable(data, ctx.seriesType)) {
-    return { kind: 'issue', reason: 'hidden-marks' };
+    const byLegend = hasHideSeriesOverride(ctx.fieldConfig) && canLegendShowMarks(result.data, ctx);
+    return { kind: 'issue', reason: 'hidden-marks', byLegend };
   }
   const details = getRelationsMarkLimitIssue(data, ctx);
   return details == null ? { kind: 'data', data } : { kind: 'issue', reason: 'mark-limit', details };
