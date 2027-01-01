@@ -36,6 +36,7 @@ import { useDataLinkClicks } from './hooks/useDataLinkClicks';
 import { type PlacedAnnotationDraft, useAnnotationGestures } from './hooks/useAnnotationGestures';
 import { useTreemapDrillDown } from './hooks/useTreemapDrillDown';
 import { useFlameGraphZoom } from './hooks/useFlameGraphZoom';
+import { useGeoKeyboard } from './hooks/useGeoKeyboard';
 import { useBrushTimeZoom } from './hooks/useBrushTimeZoom';
 import { useXYZoom } from './hooks/useXYZoom';
 import { useTimeAxisPan } from './hooks/useTimeAxisPan';
@@ -504,6 +505,7 @@ export const EChart: React.FC<Props> = ({
     xAxisLabelBand
   );
   useRelationsPersistence(isPreview ? null : chart, { chartContext, onFieldConfigChange, onOptionsChange });
+  const geoMapProps = useGeoKeyboard(chart, !isPreview && chartContext.family === 'geo', dismissTooltip);
   // Data links on a click of a value, for a family with no tooltip (gauge).
   const dataLinks = useMemo(() => chartModule.getDataLinks?.(chartContext), [chartModule, chartContext]);
   const { menu: dataLinksMenu, closeMenu: closeDataLinksMenu } = useDataLinkClicks(isPreview ? null : chart, dataLinks);
@@ -555,6 +557,7 @@ export const EChart: React.FC<Props> = ({
           }}
           role={accessibleText === undefined ? undefined : 'img'}
           aria-label={accessibleText}
+          {...geoMapProps}
         />
       </div>
       {cells && <ChartCells cells={cells} />}

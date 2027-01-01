@@ -19,7 +19,7 @@
       "id": 1,
       "options": {
         "mode": "markdown",
-        "content": "Each panel sets the zoom and map controls.\n\nCheck that the zoom buttons show only where the title says so. Scroll on each map: only the panels with mouse wheel zoom change the zoom."
+        "content": "Each panel sets the zoom and map controls.\n\nCheck that the zoom buttons show only where the title says so. Scroll on each map: only the panels with mouse wheel zoom change the zoom.\n\nPress Tab until a map shows a focus ring. Check that the arrow keys move that map, and that plus and minus zoom it, on each panel."
       }
     },
     {

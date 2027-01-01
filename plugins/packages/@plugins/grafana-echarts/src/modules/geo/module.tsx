@@ -1,4 +1,5 @@
 import { FieldConfigProperty, PanelPlugin } from '@grafana/data';
+import { initPluginTranslations } from '@grafana/i18n';
 import { commonOptionsBuilder } from '@grafana/ui';
 import { type EChartsFieldConfig } from 'editor/types';
 import { makeLazyPanel } from 'lib/components/LazyPanel';
@@ -11,6 +12,10 @@ import { type PanelOptions } from 'types';
 import { makeGeoPanel } from './GeoPanel';
 import { geoPanelChangeHandler } from './panelChange';
 import { geoSuggestionsSupplier } from './suggestions';
+
+declare const __PLUGIN_ID__: string;
+
+initPluginTranslations(__PLUGIN_ID__);
 
 // Loads and registers the basemap and the marker option builder before the first render. The async chunk keeps
 // the basemap data out of this entry and out of the other panels. A failed load draws nothing, and it does not
