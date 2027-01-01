@@ -3,7 +3,7 @@ import { debug, LOG_LEVELS } from 'development';
 import { type ECElementEvent } from 'echarts/core';
 import { type EChartsType } from 'lib/echarts/echarts';
 
-import { isAnnotationGesture } from 'lib/echarts/annotationGestures';
+import { isAnnotationGesture, timeAtPixel } from 'lib/echarts/annotationGestures';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
 import { isExemplarDiamond } from 'lib/echarts/options/exemplarMarkers';
 import { findMark, readMarkId } from 'lib/echarts/liveMark';
@@ -21,7 +21,7 @@ import {
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { openDataLink } from 'lib/grafana/dataLinks';
 import { TOOLTIP_MARKER_ATTR } from './constants';
-import { resolveOneClickLink } from './EChartsTooltip';
+import { resolveFooters, resolveOneClickLink } from './EChartsTooltip';
 import {
   type EChartsTooltipController,
   type EChartsTooltipOptions,
@@ -352,7 +352,7 @@ export function useEChartsTooltip(
   const update = useCallback(
     (patch: Partial<EChartsTooltipState>) => {
       const next = { ...latestRef.current, ...patch };
-      patchState({ ...patch, oneClick: drillDownHoverRef.current ? undefined : resolveOneClickLink(next) });
+      patchState({ ...patch, footers: drillDownHoverRef.current ? undefined : resolveFooters(next) });
     },
     [latestRef, patchState]
   );
@@ -412,7 +412,7 @@ export function useEChartsTooltip(
   );
 
   const getHoveredLink = useCallback(
-    () => (hideTimerRef.current == null ? latestRef.current.oneClick?.link : undefined),
+    () => (hideTimerRef.current == null ? resolveOneClickLink(latestRef.current) : undefined),
     [latestRef]
   );
 
@@ -481,7 +481,7 @@ export function useEChartsTooltip(
       if (pinned) {
         // A pin whose mark is gone has no item. Its old index can belong to another mark after the next refresh.
         if (!isSameTarget(next ?? null, mark)) {
-          update({ pinnedItem: next ?? null });
+          patchState({ pinnedItem: next ?? null });
         }
         return;
       }
@@ -491,7 +491,7 @@ export function useEChartsTooltip(
         hoveredRef.current = next ?? null;
       }
     };
-  }, [chart, latestRef, update]);
+  }, [chart, latestRef, patchState]);
 
   /**
    * The entry point ECharts' invisible `tooltip.formatter` calls with the hovered
@@ -1049,11 +1049,16 @@ export function useEChartsTooltip(
       // An empty model (a mark with `hideFrom.tooltip`) also stays unpinned: the pin
       // draws nothing, and it stops each hover tooltip until a click in another place.
       const cur = latestRef.current;
-      if (!cur.visible || cur.model == null || isEmptyTooltipModel(cur.model) || (byMouse && cur.oneClick)) {
+      if (
+        !cur.visible ||
+        cur.model == null ||
+        isEmptyTooltipModel(cur.model) ||
+        (byMouse && resolveOneClickLink(cur))
+      ) {
         return;
       }
       cancelHide();
-      update({ pinned: true, pinnedItem: target });
+      update({ pinned: true, pinnedItem: target, pinnedTime: offset && timeAtPixel(chart, offset.x, offset.y) });
       // The pin is the focused mark now, and asserting it re-applies element states — which
       // is what would otherwise drop a hidden edge value the hover had revealed, with no
       // event left to put it back until the cursor moves. See `settleFocus`.

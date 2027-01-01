@@ -3,6 +3,7 @@ import { act, fireEvent, renderHook } from '@testing-library/react';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { type PointerTooltip, type TooltipModel } from 'lib/echarts/tooltip/types';
 import { type RefObject } from 'react';
+import { resolveOneClickLink } from './EChartsTooltip';
 import { useEChartsTooltip } from './useEChartsTooltip';
 
 const model: TooltipModel = { header: { label: '', value: 'x' }, rows: [{ label: 'A', value: '1' }] };
@@ -741,10 +742,10 @@ describe('useEChartsTooltip', () => {
         result.current.sink(model);
         fake.emit('mousemove', { info: source });
       });
-      expect(result.current.state.oneClick?.link.title).toBe('a');
+      expect(resolveOneClickLink(result.current.state)?.title).toBe('a');
       act(() => fake.emit('mouseout'));
       expect(result.current.state.visible).toBe(true);
-      expect(result.current.state.oneClick).toBeUndefined();
+      expect(resolveOneClickLink(result.current.state)).toBeUndefined();
     });
 
     it('keeps the item of a pin when the pointer moves on, and takes the item under the pointer after the pin', () => {
@@ -762,9 +763,9 @@ describe('useEChartsTooltip', () => {
         result.current.dismiss();
         result.current.sink(model);
       });
-      expect(result.current.state.oneClick?.link.title).toBe('a');
+      expect(resolveOneClickLink(result.current.state)?.title).toBe('a');
       act(() => fake.emit('mousedown', { info: { field: oneClickField('b'), rowIndex: 0 } }));
-      expect(result.current.state.oneClick?.link.title).toBe('b');
+      expect(resolveOneClickLink(result.current.state)?.title).toBe('b');
     });
 
     it('shows no link on a treemap parent, where a click drills down', () => {
@@ -775,9 +776,9 @@ describe('useEChartsTooltip', () => {
         result.current.sink({ ...model, source });
         fake.emit('mouseover', leaf);
       });
-      expect(result.current.state.oneClick?.link.title).toBe('a');
+      expect(resolveOneClickLink(result.current.state)?.title).toBe('a');
       act(() => fake.emit('mouseover', { ...leaf, data: { id: 'parent', children: [leaf.data] } }));
-      expect(result.current.state.oneClick).toBeUndefined();
+      expect(resolveOneClickLink(result.current.state)).toBeUndefined();
     });
 
     it('opens the link for a tap, and pins an item of a touch as before', () => {

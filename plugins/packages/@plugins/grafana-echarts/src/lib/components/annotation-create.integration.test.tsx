@@ -1,10 +1,19 @@
-import { FieldType, toDataFrame } from '@grafana/data';
-import { type PanelContext } from '@grafana/ui';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { dateTime, FieldType, toDataFrame } from '@grafana/data';
+import { type PanelContext, PanelContextProvider } from '@grafana/ui';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { type EChartsType } from 'echarts';
 import { ANNOTATION_EDITOR_ATTR } from 'lib/components/annotations/AnnotationEditor';
-import { defaultTimeRange } from 'test/panel';
-import { clickAt, dispatch, type Modifiers, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
+import React from 'react';
+import { getChart } from 'test/canvas';
+import { defaultTimeRange, getComponent, waitForFinished } from 'test/panel';
+import {
+  clickAt,
+  dispatch,
+  DISPATCH_SETTLE_MS,
+  type Modifiers,
+  renderTooltipPanel,
+  tooltipText,
+} from 'test/tooltipPointer';
 
 // Add an annotation from the chart, as core Time series (#278): the tooltip's "Add annotation"
 // button, ctrl/cmd + click for a point and ctrl/cmd + drag for a region. The pointer goes through
@@ -113,6 +122,36 @@ describe('add an annotation from the chart', () => {
       const time = Math.round(timeAt(chart, x));
       expect(onAnnotationCreate).toHaveBeenCalledWith({ from: time, to: time, description: 'Deploy', tags: [] });
       expect(editorEl()).toBeNull();
+    });
+
+    it.each([
+      [
+        'a refresh moves the time range',
+        { timeRange: { ...defaultTimeRange, from: dateTime(from + step), to: dateTime(to + step) } },
+      ],
+      ['the panel gets another width', { width: 300 }],
+    ])('opens the editor at the time of the pin after %s', async (_, panelProps) => {
+      const onAnnotationCreate = jest.fn();
+      const getPanel = (props = {}) => (
+        <PanelContextProvider value={canAdd(onAnnotationCreate) as unknown as PanelContext}>
+          {getComponent([frame], 'line', { animation: { enabled: false } }, {}, props)}
+        </PanelContextProvider>
+      );
+      const { container, rerender } = render(getPanel());
+      const chart = getChart(container).chart!;
+      await waitForFinished(chart);
+      const [x, y] = pointPixel(chart);
+      const time = Math.round(timeAt(chart, x));
+      await dispatch(chart, 'mousemove', x, y);
+      await clickAt(chart, x, y);
+
+      rerender(getPanel(panelProps));
+      await act(() => new Promise((resolve) => setTimeout(resolve, DISPATCH_SETTLE_MS)));
+      expect(Math.round(timeAt(chart, x))).not.toBe(time);
+      fireEvent.click(screen.getByRole('button', { name: 'Add annotation' }));
+      await save('Deploy');
+
+      expect(onAnnotationCreate).toHaveBeenCalledWith({ from: time, to: time, description: 'Deploy', tags: [] });
     });
   });
 

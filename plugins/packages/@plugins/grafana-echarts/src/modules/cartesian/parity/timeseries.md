@@ -363,8 +363,12 @@ byValue + bySeries).
   (ECharts and core pairs). Tests: [rules](../../../lib/echarts/options/panelOutsideDataRange.test.ts),
   [integration](../../../lib/components/outside-data-message.integration.test.tsx).
 
+- **A pinned tooltip** stays open over a refresh and keeps its values, data links and filters. Core Time series closes
+  it on new data. Grafana empties the arrays of the replaced data, so the tooltip makes its links on hover and keeps
+  them. Each chart type with this tooltip does the same. Tests:
+  [integration](../../../lib/components/refresh-links.integration.test.tsx).
 - **Add an annotation** from the chart, as core. The pinned tooltip has an "Add annotation"
-  button, which adds a point at the cursor time. Ctrl or cmd + click adds a point, and
+  button, which adds a point at the cursor time of the pin, also after a refresh. Ctrl or cmd + click adds a point, and
   ctrl or cmd + drag adds a region. A ctrl or cmd click does not pin the tooltip, and a
   ctrl or cmd drag does not zoom. The editor has a required description and tags. Save
   sends the event to `PanelContext.onAnnotationCreate`. All of this is only on a time

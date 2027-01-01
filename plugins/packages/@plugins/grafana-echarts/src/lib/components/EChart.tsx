@@ -1,7 +1,7 @@
 import { type AbsoluteTimeRange, type FieldConfigSource } from '@grafana/data';
 import { TooltipDisplayMode } from '@grafana/schema';
 import { usePanelContext } from '@grafana/ui';
-import { timeAtPixel, timeAtSingleAxisPixel } from 'lib/echarts/annotationGestures';
+import { timeAtSingleAxisPixel } from 'lib/echarts/annotationGestures';
 import { isMultiValueSeriesType, isNumberXScatter } from 'lib/echarts/charts/narrowing';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { framesHaveTimeField } from 'lib/echarts/converters/frames';
@@ -401,17 +401,13 @@ export const EChart: React.FC<Props> = ({
   useEffect(() => {
     tooltipPositionRef.current = tooltipState.position;
   }, [tooltipState.position]);
+  const { pinnedTime } = tooltipState;
   const annotateFromTooltip = useCallback(() => {
     const position = tooltipPositionRef.current;
-    const rect = panelDOMRef.current?.getBoundingClientRect();
-    if (chart == null || position == null || rect == null) {
-      return;
+    if (pinnedTime != null && position != null) {
+      openAnnotationEditor({ from: pinnedTime, to: pinnedTime, position });
     }
-    const time = timeAtPixel(chart, position.x - rect.left, position.y - rect.top);
-    if (time != null) {
-      openAnnotationEditor({ from: time, to: time, position });
-    }
-  }, [chart, openAnnotationEditor]);
+  }, [openAnnotationEditor, pinnedTime]);
   // The "Edit" button of an annotation tooltip opens the editor with the text and the tags of the annotation, as core.
   const editAnnotationFromTooltip = useCallback(
     ({ saved, text, tags }: AnnotationTooltipContent) => {

@@ -32,7 +32,7 @@ import { AnnotationTooltipHeader } from './AnnotationTooltipHeader';
 import { TOOLTIP_MARKER_ATTR } from './constants';
 import { anchorTransform, cursorTransform } from './placement';
 import { TooltipRows } from './TooltipRows';
-import { type EChartsTooltipState, type OneClickLink } from './types';
+import { type EChartsTooltipState, type TooltipFooter } from './types';
 
 /**
  * `mode`/`maxWidth`/`maxHeight` are the panel's own Grafana tooltip options:
@@ -118,7 +118,7 @@ function getSourceLinks({ field, rowIndex, getLinks }: TooltipSource): Array<Lin
 
 /** The footer's data links across every source field, deduped like core's own. */
 function collectDataLinks(sources: TooltipSource[]): Array<LinkModel<Field>> {
-  const links = sources.flatMap(getSourceLinks);
+  const links = sources.flatMap(getSourceLinks).filter(({ origin }) => origin.values.length > 0);
   return dedupeBy(links, (link) => `${link.title}/${link.href}`);
 }
 
@@ -126,9 +126,8 @@ function collectDataLinks(sources: TooltipSource[]): Array<LinkModel<Field>> {
  * The footer with the data links of an annotation, or nothing when it has no link. An annotation of a
  * cluster has its own footer, with the links of its own row of the annotation frame.
  */
-function annotationLinks(annotation: Pick<AnnotationContent, 'sources'>): React.ReactNode {
-  const dataLinks = collectDataLinks(annotation.sources ?? []);
-  return dataLinks.length > 0 ? <VizTooltipFooter dataLinks={dataLinks} /> : null;
+function annotationLinks(footer?: TooltipFooter): React.ReactNode {
+  return footer && footer.links.length > 0 ? <VizTooltipFooter dataLinks={footer.links} /> : null;
 }
 
 /** The footer's "filter for" buttons: one per label/value pair, deduped. */
@@ -218,21 +217,29 @@ function resolveActiveSources(state: EChartsTooltipState): TooltipSource[] {
  * series, as core takes the closest series. Annotations and exemplars have none: their footer has their links on hover.
  * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/plugins/TooltipPlugin2.tsx
  */
-export function resolveOneClickLink(state: EChartsTooltipState): OneClickLink | undefined {
-  const { model, visible, pinned, synced, oneClick } = state;
-  if (!visible || pinned || synced || model?.annotation != null || model?.exemplar != null) {
+export function resolveOneClickLink({ model, pinned, footers }: EChartsTooltipState): LinkModel<Field> | undefined {
+  if (pinned || model?.annotation != null || model?.exemplar != null) {
     return undefined;
   }
-  const source = resolveActiveSources(state).find(({ field }) => field.config.links?.some((link) => link.oneClick));
-  if (source == null) {
+  return footers?.[0]?.links.find((link) => link.oneClick);
+}
+
+const isSameSources = (a: TooltipSource[], b: TooltipSource[]): boolean =>
+  a.length === b.length && a.every(({ field, rowIndex }, i) => field === b[i].field && rowIndex === b[i].rowIndex);
+
+export function resolveFooters(state: EChartsTooltipState): TooltipFooter[] | undefined {
+  const { model, visible, pinned, synced, footers } = state;
+  if (!visible || model == null || (synced && !pinned)) {
     return undefined;
   }
-  const { field, rowIndex } = source;
-  if (oneClick?.source.field === field && oneClick.source.rowIndex === rowIndex) {
-    return oneClick;
-  }
-  const link = getSourceLinks(source).find((link) => link.oneClick && link.origin.values.length > 0);
-  return link && { source, link };
+  const { annotation, exemplar } = model;
+  const lists = annotation
+    ? (annotation.cluster ?? [annotation]).map(({ sources = [] }) => sources)
+    : [exemplar?.sources ?? resolveActiveSources(state)];
+  return lists.map((sources, index) => {
+    const kept = footers?.[index];
+    return kept && isSameSources(kept.sources, sources) ? kept : { sources, links: collectDataLinks(sources) };
+  });
 }
 
 function singleRowSeriesIndex(rows: TooltipRow[]): number | undefined {
@@ -328,7 +335,7 @@ export const EChartsTooltip: React.FC<Props> = ({
   // current cursor without being torn down on every mouse move.
   const placeRef = useRef<() => void>(() => undefined);
 
-  const { model, position, anchor, visible, pinned, oneClick } = state;
+  const { model, position, anchor, visible, pinned, footers } = state;
   const active = visible && model != null && position != null;
   // The tooltip of an annotation marker, and of a cartesian exemplar, is under the marker, as core.
   const markerAnchor = model?.annotation != null || model?.exemplar?.enterable === true ? anchor : null;
@@ -390,18 +397,19 @@ export const EChartsTooltip: React.FC<Props> = ({
   if (model.annotation != null) {
     // The data links of the annotation frame, also on hover, as core `AnnotationTooltip`. No
     // filters and no "Add annotation" button.
-    footer = annotationLinks(model.annotation);
+    footer = model.annotation.cluster ? null : annotationLinks(footers?.[0]);
   } else if (model.exemplar != null) {
     // The data links of the exemplar, also on hover, as core `ExemplarTooltip`.
-    footer = annotationLinks(model.exemplar);
+    footer = annotationLinks(footers?.[0]);
   } else if (!pinned) {
     // "Click to open": the only part of the footer that core shows on hover.
+    const oneClick = resolveOneClickLink(state);
     if (oneClick) {
-      footer = <VizTooltipFooter dataLinks={[oneClick.link]} />;
+      footer = <VizTooltipFooter dataLinks={[oneClick]} />;
     }
   } else {
-    const sources = resolveActiveSources(state);
-    const dataLinks = collectDataLinks(sources).map((link) => ({ ...link, oneClick: false }));
+    const { sources, links } = footers?.[0] ?? { sources: [], links: [] };
+    const dataLinks = links.map((link) => ({ ...link, oneClick: false }));
     const [source] = sources;
     // The action gets the rows that the tooltip shows, which can be `pinnedRows`.
     const onPointAction = action && source ? action.resolve({ ...model, rows }, source) : undefined;
@@ -516,7 +524,11 @@ export const EChartsTooltip: React.FC<Props> = ({
             />
           )}
           {annotation != null ? (
-            <AnnotationTooltipContent annotation={annotation} actions={annotationActions} links={annotationLinks} />
+            <AnnotationTooltipContent
+              annotation={annotation}
+              actions={annotationActions}
+              links={(index) => annotationLinks(footers?.[index])}
+            />
           ) : (
             <TooltipRows
               rows={rows}

@@ -10,7 +10,7 @@ interface Props {
   /** The edit and delete buttons of an annotation of a cluster, for its header. */
   actions?: (annotation: Content) => React.ReactNode;
   /** The data links of an annotation of a cluster, under its content. */
-  links?: (annotation: Content) => React.ReactNode;
+  links?: (index: number) => React.ReactNode;
 }
 
 /**
@@ -46,7 +46,7 @@ export const AnnotationTooltipContent: React.FC<Props> = ({
               {actions?.(member)}
             </AnnotationTooltipHeader>
             <AnnotationTooltipContent annotation={member} />
-            {links?.(member)}
+            {links?.(index)}
           </div>
         ))}
       </div>

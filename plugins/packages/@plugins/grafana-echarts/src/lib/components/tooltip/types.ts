@@ -6,6 +6,7 @@ import {
   type PointerTooltip,
   type TooltipModel,
   type TooltipSink,
+  type TooltipSource,
 } from 'lib/echarts/tooltip/types';
 
 /** A box in window coordinates. */
@@ -16,9 +17,9 @@ export interface TooltipAnchor {
   height: number;
 }
 
-export interface OneClickLink {
-  source: NonNullable<TooltipModel['source']>;
-  link: LinkModel<Field>;
+export interface TooltipFooter {
+  sources: TooltipSource[];
+  links: Array<LinkModel<Field>>;
 }
 
 export interface EChartsTooltipState {
@@ -62,8 +63,12 @@ export interface EChartsTooltipState {
   synced?: boolean;
   /** The heatmap cell under the pointer, from the `info` of its element. With an overlay, the "All" model has none. */
   itemSource?: TooltipModel['source'];
-  /** The link that a click opens. Made on hover and kept, because Grafana empties the arrays of the replaced data. */
-  oneClick?: OneClickLink;
+  /**
+   * The links of the footer, one footer for each annotation of a cluster. Made on hover and kept, because Grafana
+   * empties the arrays of the replaced data.
+   */
+  footers?: TooltipFooter[];
+  pinnedTime?: number | null;
 }
 
 export interface EChartsTooltipOptions {
