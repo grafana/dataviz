@@ -143,7 +143,7 @@ export function buildPanelPointerTooltip(rawCtx: ChartContext): PointerTooltip |
   return chartModule.getPointerTooltip(resolvePanelContext(rawCtx, NOOP_TOOLTIP_SINK));
 }
 
-function resolvePanelContext(rawCtx: ChartContext, sink: TooltipSink): ChartContext {
+export function resolvePanelContext(rawCtx: ChartContext, sink: TooltipSink = NOOP_TOOLTIP_SINK): ChartContext {
   // Normalize options by editor mode for every family (before both the series
   // build and the `animation` read of `buildPanelChartOption`) so Default mode renders the plain
   // chart regardless of any stored Advanced values. The dispatch is identity for
