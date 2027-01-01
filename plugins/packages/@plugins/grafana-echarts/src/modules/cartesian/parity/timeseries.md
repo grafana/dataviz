@@ -201,6 +201,10 @@ byValue + bySeries).
 - ECharts-only: with the dashboard setting Shared crosshair or Shared tooltip, the plots of the ECharts panels of
   one dashboard column start and end at the same positions. See
   [docs/plot-alignment.md](../../../../docs/plot-alignment.md).
+- Single tooltip on a downsampled line: the tooltip and the marker show a point that the chart draws. Of the points at
+  1.5 px or less from the pointer, it is the one nearest in height. Core draws each row, and shows the row nearest in
+  time. The All tooltip shows the row nearest in time, as core. Tests: `downsampled-line.integration.test.tsx`,
+  `proximity.test.ts`.
 - ECharts-only: a single panel can mix cartesian render types per field (e.g. one
   field as `bar` over others as `line`) via the `seriesType` override.
 - Bar width factor: a field with its own bar width is on a hidden x axis, as a bar of Before or After, so the bar

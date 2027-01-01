@@ -45,9 +45,11 @@
  * since a global index would be meaningless for the other frames.
  */
 import { TooltipDisplayMode } from '@grafana/schema';
+import type SeriesData from 'echarts/types/src/data/SeriesData';
 import { type SeriesType } from 'editor/types';
 import { isCartesianSingleValueSeriesType } from 'lib/echarts/charts/narrowing';
 import { type EChartsType } from 'lib/echarts/echarts';
+import { getSampledData, getSeries } from 'lib/echarts/liveMark';
 
 /**
  * Vertical band (px) within which a series counts as hovered. Core's
@@ -61,6 +63,8 @@ export const FOCUS_PROXIMITY_PX = 30;
  * gap. Core's `DEFAULT_HOVER_NULL_PROXIMITY`.
  */
 export const NULL_SCAN_PROXIMITY_PX = 15;
+
+const SAME_COLUMN_PX = 1.5;
 
 /**
  * The points that one series draws, in the order `timeSeriesToEChartsOption`
@@ -118,6 +122,7 @@ export interface ProximityOptions {
    * limit. When omitted, x is unbounded and y is {@link FOCUS_PROXIMITY_PX}.
    */
   hoverProximity?: number;
+  drawnOnly?: boolean;
 }
 
 /**
@@ -126,8 +131,8 @@ export interface ProximityOptions {
  * Binary search, so a 10k-point series costs ~14 comparisons per mouse move
  * rather than a full scan. Returns -1 for an empty series.
  */
-export function nearestIndex(x: ArrayLike<number>, target: number): number {
-  const len = x.length;
+export function nearestIndex(x: ArrayLike<number>, target: number, stride = 1): number {
+  const len = x.length / stride;
   if (len === 0) {
     return -1;
   }
@@ -137,14 +142,14 @@ export function nearestIndex(x: ArrayLike<number>, target: number): number {
   // Narrow to the bracketing pair [lo, hi] with x[lo] <= target <= x[hi].
   while (hi - lo > 1) {
     const mid = (lo + hi) >>> 1;
-    if (x[mid] <= target) {
+    if (x[mid * stride] <= target) {
       lo = mid;
     } else {
       hi = mid;
     }
   }
 
-  return target - x[lo] <= x[hi] - target ? lo : hi;
+  return target - x[lo * stride] <= x[hi * stride] - target ? lo : hi;
 }
 
 /** First index at or beyond `from` (walking by `step`) whose value is real. */
@@ -209,6 +214,39 @@ function refineByX(
   return rightDelta <= limit ? right : null;
 }
 
+function findSampledPoint(
+  data: SeriesData,
+  { y }: SeriesPoints,
+  cursor: { x: number; y: number },
+  hoverProximity: number | undefined
+): Omit<ProximityHit, 'seriesIndex'> | null {
+  const points: unknown = data.getLayout('points');
+  if (!(points instanceof Float32Array)) {
+    return null;
+  }
+  const start = nearestIndex(points, cursor.x, 2);
+  let best = { index: -1, offset: Infinity, distance: Infinity };
+  let gapOffset = Infinity;
+  for (const step of [-1, 1]) {
+    for (let index = start; index >= 0 && index < data.count(); index += step) {
+      const offset = Math.max(SAME_COLUMN_PX, Math.abs(points[index * 2] - cursor.x));
+      const distance = Math.abs(points[index * 2 + 1] - cursor.y);
+      if (offset > best.offset) {
+        break;
+      }
+      if (y[data.getRawIndex(index)] == null || !Number.isFinite(distance)) {
+        gapOffset = Math.min(gapOffset, offset);
+      } else if (offset < best.offset || distance < best.distance) {
+        best = { index, offset, distance };
+      }
+    }
+  }
+  const limit = hoverProximity ?? (gapOffset < best.offset ? NULL_SCAN_PROXIMITY_PX : Infinity);
+  return best.offset > Math.max(SAME_COLUMN_PX, limit)
+    ? null
+    : { dataIndex: data.getRawIndex(best.index), distance: best.distance };
+}
+
 /**
  * The hovered datapoint for `cursor` (in chart/zrender pixel coordinates), or
  * `null` when no series is close enough — which in Single mode means no tooltip,
@@ -221,7 +259,7 @@ export function findHoveredPoint(
   chart: EChartsType,
   cursor: { x: number; y: number },
   series: readonly SeriesPoints[],
-  { hoverProximity }: ProximityOptions = {}
+  { hoverProximity, drawnOnly }: ProximityOptions = {}
 ): ProximityHit | null {
   // Outside the grid (over an axis, the legend gutter, or panel padding) there
   // is nothing to hover, and `convertFromPixel` would extrapolate past the axis
@@ -237,9 +275,19 @@ export function findHoveredPoint(
   const cursorX = cursorData[0];
   const focusLimit = hoverProximity ?? FOCUS_PROXIMITY_PX;
 
+  const drawnSeries = drawnOnly ? getSeries(chart) : [];
+
   let best: ProximityHit | null = null;
 
   for (let seriesIndex = 0; seriesIndex < series.length; seriesIndex++) {
+    const sampled = getSampledData(drawnSeries[seriesIndex]);
+    if (sampled) {
+      const point = findSampledPoint(sampled, series[seriesIndex], cursor, hoverProximity);
+      if (point != null && point.distance < (best?.distance ?? Infinity)) {
+        best = { seriesIndex, ...point };
+      }
+      continue;
+    }
     const points = series[seriesIndex];
     const snapped = nearestIndex(points.x, cursorX);
     if (snapped < 0) {

@@ -24,6 +24,7 @@ import { seriesTypePath } from 'editor/constants';
 import { cartesianChartModule } from 'lib/echarts/charts/cartesian';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
+import { getSeries } from 'lib/echarts/liveMark';
 import { registerTestFamily } from 'test/registerTestFamily';
 import { buildPanelChartOption } from 'lib/echarts/options/panelOption';
 import { type PanelOptions } from 'types';
@@ -45,10 +46,10 @@ const legend: VizLegendOptions = {
 /** Five evenly spaced timestamps across the panel range. */
 const TIMES = [0, 1, 2, 3, 4].map((i) => FROM + ((TO - FROM) * i) / 4);
 
-const frameOf = (values: Record<string, Array<number | null>>): DataFrame =>
+const frameOf = (values: Record<string, Array<number | null>>, times = TIMES): DataFrame =>
   toDataFrame({
     fields: [
-      { name: 'time', type: FieldType.time, values: TIMES },
+      { name: 'time', type: FieldType.time, values: times },
       ...Object.entries(values).map(([name, vals]) => ({ name, type: FieldType.number, values: vals })),
     ],
   });
@@ -137,6 +138,10 @@ describe('nearestIndex', () => {
 
   it('breaks an exact midpoint tie toward the lower index', () => {
     expect(nearestIndex([0, 10], 5)).toBe(0);
+  });
+
+  it('reads the x values of a list of [x, y] pairs', () => {
+    expect(nearestIndex([0, 90, 10, 0, 20, 90], 12, 2)).toBe(1);
   });
 });
 
@@ -410,6 +415,57 @@ describe('findHoveredPoint', () => {
       expect(findHoveredPoint(chart, drawnPixelOf(chart, 1, 2), mounted.series)).toMatchObject({
         seriesIndex: 1,
         dataIndex: 2,
+      });
+    });
+
+    describe('of a downsampled line', () => {
+      const rows = Array.from({ length: 3000 }, (_, row) => row);
+      const times = rows.map((row) => FROM + ((TO - FROM) * row) / 2999);
+      const gap = rows.map((row) => (row > 1000 && row < 2000 ? null : 10));
+      const mountDense = (values: Record<string, Array<number | null>>, stacking = StackingMode.None) => {
+        const mounted = mount([frameOf(values, times)], TooltipDisplayMode.Single, undefined, stacked(stacking));
+        chart = mounted.chart;
+        const hit = (x: number, y: number, hoverProximity?: number) =>
+          findHoveredPoint(mounted.chart, { x, y }, mounted.series, { drawnOnly: true, hoverProximity });
+        return { ...mounted, data: getSeries(chart)[0].getData(), hit };
+      };
+
+      it('gives a drawn row next to a row that is not drawn', () => {
+        const { chart, series, data, hit } = mountDense({ a: rows.map((row) => 50 + 20 * Math.sin(row / 300)) });
+        const dropped = rows.filter((row) => row % 100 === 50 && data.indexOfRawIndex(row) < 0);
+        expect(dropped.length).toBeGreaterThan(20);
+
+        for (const row of dropped) {
+          const { x, y } = pixelOf(chart, series, 0, row);
+          const { dataIndex } = hit(x, y)!;
+          expect(data.indexOfRawIndex(dataIndex)).toBeGreaterThanOrEqual(0);
+          expect(Math.abs(pixelOf(chart, series, 0, dataIndex).x - x)).toBeLessThanOrEqual(1.5);
+        }
+      });
+
+      it('finds a spike between closer points of the line', () => {
+        const { chart, series, hit } = mountDense({ a: rows.map((row) => (row === 1500 ? 90 : 10)) });
+        const { x, y } = pixelOf(chart, series, 0, 1500);
+
+        expect(hit(x - 1.4, y)?.dataIndex).toBe(1500);
+        expect(hit(x + 1.4, y)?.dataIndex).toBe(1500);
+        expect(hit(x, y, 1)?.dataIndex).toBe(1500);
+        expect(hit(x + 3, y)).toBeNull();
+      });
+
+      it('looks over a gap for 15 px', () => {
+        const { chart, series, hit } = mountDense({ a: gap });
+        const { x, y } = pixelOf(chart, series, 0, 1000);
+
+        expect(hit(x + 13, y)?.dataIndex).toBe(1000);
+        expect(hit(x + 17, y)).toBeNull();
+      });
+
+      it('finds no null row, which a stack draws at the line below it', () => {
+        const { chart, hit } = mountDense({ a: gap, b: rows.map(() => 50) }, StackingMode.Normal);
+        const [x, y] = chart.convertToPixel({ seriesIndex: 0 }, [times[1500], 0]) as number[];
+
+        expect(hit(x, y - 1)).toBeNull();
       });
     });
   });

@@ -1,3 +1,4 @@
+import type SeriesData from 'echarts/types/src/data/SeriesData';
 import type SeriesModel from 'echarts/types/src/model/Series';
 import { type EChartsType } from 'lib/echarts/echarts';
 
@@ -22,9 +23,27 @@ export interface MarkId {
 }
 
 /** The series of the live chart. The ids are only in the model of ECharts, which has no public API. */
-function getSeries(chart: EChartsType): LiveSeries[] {
+export function getSeries(chart: EChartsType): LiveSeries[] {
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the model of ECharts has no public type
   return (chart as unknown as SeriesModelHost).getModel()?.getSeries() ?? [];
+}
+
+export function getSampledData(series?: LiveSeries): SeriesData | undefined {
+  if (series?.subType !== 'line') {
+    return undefined;
+  }
+  const data = series.getData();
+  return data.count() < series.getRawData().count() ? data : undefined;
+}
+
+function findSampledRow(series: LiveSeries, id: string, row: number): number {
+  const data = getSampledData(series);
+  const raw = series.getRawData();
+  if (data == null || raw.getId(raw.indexOfRawIndex(row)) !== id) {
+    return -1;
+  }
+  const rows = Array.from({ length: data.count() }, (_, index) => data.getRawIndex(index));
+  return rows.reduce((nearest, drawn) => (Math.abs(drawn - row) < Math.abs(nearest - row) ? drawn : nearest), -1);
 }
 
 /**
@@ -57,6 +76,17 @@ function getMarks(series: LiveSeries, dataType: string | undefined) {
   };
 }
 
+export function highlightMark(chart: EChartsType, { seriesIndex, dataIndex, dataType }: MarkTarget): void {
+  chart.dispatchAction({ type: 'highlight', seriesIndex, dataIndex, dataType });
+  const data = getSeries(chart)
+    .find((series) => series.seriesIndex === seriesIndex)
+    ?.getData();
+  const marker = data?.getItemGraphicEl(data.indexOfRawIndex(dataIndex ?? -1));
+  if (marker && '__temp' in marker) {
+    marker.silent = true;
+  }
+}
+
 export function readMarkId(chart: EChartsType, { seriesIndex, dataIndex, dataType }: MarkTarget): MarkId | undefined {
   const series = getSeries(chart).find((model) => model.seriesIndex === seriesIndex);
   const dataId = series == null || dataIndex == null ? undefined : getMarks(series, dataType).idOf(dataIndex);
@@ -70,6 +100,7 @@ export function findMark(chart: EChartsType, { seriesId, dataId, dataType }: Mar
     return undefined;
   }
   const marks = getMarks(series, dataType);
-  const dataIndex = marks.idOf(lastIndex) === dataId ? lastIndex : marks.find(dataId);
+  const found = marks.idOf(lastIndex) === dataId ? lastIndex : marks.find(dataId);
+  const dataIndex = found < 0 ? findSampledRow(series, dataId, lastIndex) : found;
   return dataIndex < 0 ? undefined : { seriesIndex: series.seriesIndex, dataIndex };
 }
