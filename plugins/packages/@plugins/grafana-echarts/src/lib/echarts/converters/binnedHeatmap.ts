@@ -211,8 +211,8 @@ export function isBinnedHeatmapFrame(frame: DataFrame): boolean {
   return type != null && heatmapFrameTypes.includes(type);
 }
 
-/** Smallest positive gap between consecutive sorted values, for cell sizing. */
-function minPositiveStep(values: number[]): number {
+/** Sorted unique finite values, shared by the bucket-size helpers. */
+function sortedFiniteValues(values: number[]): number[] {
   const unique = new Set<number>();
   for (let i = 0; i < values.length; i++) {
     const value = values[i];
@@ -220,7 +220,12 @@ function minPositiveStep(values: number[]): number {
       unique.add(value);
     }
   }
-  const sorted = Array.from(unique).sort((a, b) => a - b);
+  return Array.from(unique).sort((a, b) => a - b);
+}
+
+/** Smallest positive gap between consecutive sorted values, for cell sizing. */
+function minPositiveStep(values: number[]): number {
+  const sorted = sortedFiniteValues(values);
   let step = Infinity;
   for (let i = 1; i < sorted.length; i++) {
     const gap = sorted[i] - sorted[i - 1];
@@ -434,37 +439,37 @@ function fieldLogBase(field: Field | undefined): number | undefined {
 }
 
 /**
- * Bounds for the buckets of a dense frame, which has only one Y bound per cell
- * (`yMin` or `yMax`). The missing bound is the adjacent bucket's bound. The
- * outermost bucket reuses the last step: a ratio on a log scale, a difference
- * on a linear scale. This matches core Grafana, which sizes dense cells from
- * the bucket increment.
+ * Buckets of a dense frame, which has only one Y bound per cell (`yMin` or
+ * `yMax`), keyed by that bound. The missing bound is the adjacent bucket's
+ * bound. The outermost bucket reuses the last step: a ratio on a log scale, a
+ * difference on a linear scale. This matches core Grafana, which sizes dense
+ * cells from the bucket increment.
  */
-function denseBucketBounds(values: number[], edge: 'min' | 'max', logBase?: number): Map<number, [number, number]> {
-  const unique = new Set<number>();
-  for (let i = 0; i < values.length; i++) {
-    const value = values[i];
-    if (Number.isFinite(value)) {
-      unique.add(value);
-    }
-  }
-  const sorted = Array.from(unique).sort((a, b) => a - b);
-  const bounds = new Map<number, [number, number]>();
+function denseBucketsByBound(
+  values: number[],
+  edge: 'min' | 'max',
+  logBase?: number
+): Map<number, BinnedHeatmapBucket> {
+  const sorted = sortedFiniteValues(values);
+  const buckets = new Map<number, BinnedHeatmapBucket>();
   if (sorted.length === 0) {
-    return bounds;
+    return buckets;
   }
   const n = sorted.length;
   const step = (a: number, b: number) => (logBase ? b / a : b - a);
   const apply = (value: number, by: number, dir: 1 | -1) => (logBase ? value * by ** dir : value + by * dir);
+  const add = (bound: number, start: number, end: number) => {
+    buckets.set(bound, { start, end, label: formatBucketBound(end) });
+  };
 
   if (edge === 'min') {
     const lastStep = n > 1 ? step(sorted[n - 2], sorted[n - 1]) : (logBase ?? 1);
-    sorted.forEach((value, i) => bounds.set(value, [value, i < n - 1 ? sorted[i + 1] : apply(value, lastStep, 1)]));
+    sorted.forEach((value, i) => add(value, value, i < n - 1 ? sorted[i + 1] : apply(value, lastStep, 1)));
   } else {
     const firstStep = n > 1 ? step(sorted[0], sorted[1]) : (logBase ?? 1);
-    sorted.forEach((value, i) => bounds.set(value, [i > 0 ? sorted[i - 1] : apply(value, firstStep, -1), value]));
+    sorted.forEach((value, i) => add(value, i > 0 ? sorted[i - 1] : apply(value, firstStep, -1), value));
   }
-  return bounds;
+  return buckets;
 }
 
 /** The Y bound field of a dense frame: `yMin` or `yMax`, when the frame has only one. */
@@ -540,8 +545,8 @@ function cellsToCells(
       : rowsScale.type === 'log' && denseLogFits
         ? rowsScale.log
         : fieldLogBase(yEdgeField);
-  const denseY = yEdgeField
-    ? denseBucketBounds(yEdgeField.values, yEdgeField === yMin ? 'min' : 'max', yLog)
+  const denseBuckets = yEdgeField
+    ? denseBucketsByBound(yEdgeField.values, yEdgeField === yMin ? 'min' : 'max', yLog)
     : undefined;
 
   // The log scale is one for all sparse frames. A dense frame does not use it.
@@ -550,15 +555,7 @@ function cellsToCells(
   const cells: BinnedHeatmapCell[] = [];
   // Distinct Y bucket bounds (cells repeat the same row across X), keyed to
   // dedupe so the bucket axis gets one label per row.
-  const buckets: BinnedHeatmapBucket[] = [];
-  const denseBuckets = new Map<number, BinnedHeatmapBucket>();
-  if (denseY) {
-    for (const [bound, [start, end]] of denseY) {
-      const bucket = { start, end, label: formatBucketBound(end) };
-      denseBuckets.set(bound, bucket);
-      buckets.push(bucket);
-    }
-  }
+  const buckets = denseBuckets ? Array.from(denseBuckets.values()) : [];
   // A sparse frame can revisit a bucket, so it still looks the bucket up by its bounds. A dense
   // frame has one bucket for each Y bound, and reusing it skips a string key for every cell.
   const bucketByKey = new Map<string, BinnedHeatmapBucket>();
@@ -569,7 +566,6 @@ function cellsToCells(
   const yMaxValues = yMax?.values;
   const yCenterValues = yCenter?.values;
   const yValues = yEdgeField?.values;
-  const isDenseY = denseY !== undefined;
   for (let i = 0; i < rowCount; i++) {
     let xs: number;
     let xe: number;
@@ -593,7 +589,7 @@ function cellsToCells(
     let ys: number;
     let ye: number;
     let bucket: BinnedHeatmapBucket | undefined;
-    if (isDenseY && yValues) {
+    if (denseBuckets && yValues) {
       const denseBucket = denseBuckets.get(Number(yValues[i]));
       if (denseBucket) {
         bucket = denseBucket;
@@ -638,7 +634,7 @@ function cellsToCells(
   const columnXs = (xMin ?? xMax ?? xCenter)?.values;
   const columnYs = (yEdgeField ?? (yMin ? undefined : yCenter))?.values;
   let yScale: BinnedHeatmapYScale | undefined;
-  if (denseY) {
+  if (denseBuckets) {
     yScale = yLog ? { type: 'log', log: yLog } : { type: 'linear' };
   } else if (sparseLog) {
     yScale = { type: 'log', log: sparseLog.base };
