@@ -817,7 +817,7 @@
     {
       "type": "grafana-echartsgeo-panel",
       "title": "Default style",
-      "description": "The markers layer with no style changes: size 5, dark green, opacity 0.4.",
+      "description": "The markers layer with no style changes: size 5, dark green, opacity 0.95.",
       "datasource": {
         "type": "grafana-testdata-datasource",
         "uid": "trlxrdZVk"
@@ -845,39 +845,7 @@
             "type": "markers",
             "name": "Layer 1",
             "config": {
-              "showLegend": false,
-              "style": {
-                "size": {
-                  "fixed": 5,
-                  "min": 2,
-                  "max": 15
-                },
-                "color": {
-                  "fixed": "dark-green"
-                },
-                "opacity": 0.4,
-                "symbol": {
-                  "mode": "fixed",
-                  "fixed": "img/icons/marker/circle.svg"
-                },
-                "symbolAlign": {
-                  "horizontal": "center",
-                  "vertical": "center"
-                },
-                "textConfig": {
-                  "fontSize": 12,
-                  "textAlign": "center",
-                  "textBaseline": "middle",
-                  "offsetX": 0,
-                  "offsetY": 0
-                },
-                "rotation": {
-                  "fixed": 0,
-                  "mode": "mod",
-                  "min": -360,
-                  "max": 360
-                }
-              }
+              "showLegend": false
             },
             "location": {
               "mode": "auto"

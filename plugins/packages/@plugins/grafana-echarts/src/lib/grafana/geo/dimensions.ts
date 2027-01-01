@@ -63,6 +63,12 @@ export const DEFAULT_MARKER_STYLE = {
   rotation: { fixed: 0, mode: ScalarDimensionMode.Mod, min: -360, max: 360 },
 } satisfies MarkerStyleConfig;
 
+/**
+ * The style of a markers layer that sets none. Unlike core, the opacity is nearly 1: the fill applies it twice,
+ * so the core 0.4 leaves a marker hard to find on the basemap. GeoJSON and route layers keep the core value.
+ */
+export const DEFAULT_MARKERS_LAYER_STYLE = { ...DEFAULT_MARKER_STYLE, opacity: 0.95 } satisfies MarkerStyleConfig;
+
 /** The style of all markers of a layer. */
 export interface MarkerLayerStyle {
   /** The core symbol path (`symbol.fixed`), for example `img/icons/marker/star.svg`. */
@@ -224,7 +230,7 @@ function getSymbolRgba(color: string): [number, number, number, number] {
  */
 export function getMarkerValues(
   frame: DataFrame,
-  cfg: MarkerStyleConfig = DEFAULT_MARKER_STYLE,
+  cfg: MarkerStyleConfig = DEFAULT_MARKERS_LAYER_STYLE,
   theme: GrafanaTheme2
 ): Supplier<MarkerValues> {
   const color = cfg.color?.field?.length ? getColorSupplier(frame, cfg.color, theme) : undefined;
@@ -233,7 +239,7 @@ export function getMarkerValues(
   const hasText = styleUsesText(cfg.text);
   const text = hasText && cfg.text?.field?.length ? getTextSupplier(frame, cfg.text, theme) : undefined;
   const baseColor = theme.visualization.getColorByName(cfg.color?.fixed ?? DEFAULT_MARKER_STYLE.color.fixed);
-  const opacity = cfg.opacity ?? DEFAULT_MARKER_STYLE.opacity;
+  const opacity = cfg.opacity ?? DEFAULT_MARKERS_LAYER_STYLE.opacity;
   const baseSize = cfg.size?.fixed ?? DEFAULT_MARKER_STYLE.size.fixed;
   const baseRotation = cfg.rotation?.fixed ?? DEFAULT_MARKER_STYLE.rotation.fixed;
 

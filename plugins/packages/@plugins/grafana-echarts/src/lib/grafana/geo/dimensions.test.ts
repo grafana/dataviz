@@ -31,13 +31,17 @@ const frame = createDataFrame({
 });
 
 describe('getMarkerValues', () => {
-  it('gives the core default style: dark-green, size 5, alpha 0.4 * 0.4', () => {
+  it('keeps an opacity that the user sets', () => {
+    expect(getMarkerValues(frame, { opacity: 0.4 }, theme)(0).fill).toBe('rgba(55, 135, 45, 0.16)');
+  });
+
+  it('gives an unset style dark-green, size 5 and a nearly solid fill', () => {
     const values = getMarkerValues(frame, undefined, theme)(0);
     // `#37872D` is `dark-green`. WebGL applies the opacity to the color and to the layer.
     expect(values).toEqual({
       color: '#37872D',
-      fill: 'rgba(55, 135, 45, 0.16)',
-      iconBackground: 'rgba(55, 135, 45, 0.04)',
+      fill: 'rgba(55, 135, 45, 0.9025)',
+      iconBackground: 'rgba(55, 135, 45, 0.095)',
       size: 5,
       rotation: 0,
       text: undefined,

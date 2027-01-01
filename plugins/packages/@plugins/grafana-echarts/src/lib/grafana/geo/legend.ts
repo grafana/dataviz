@@ -13,7 +13,7 @@ import {
   ThresholdsMode,
 } from '@grafana/data';
 import { type MapLayerOptions } from '@grafana/schema';
-import { DEFAULT_MARKER_STYLE, findField, type MarkerStyleConfig } from './dimensions';
+import { DEFAULT_MARKERS_LAYER_STYLE, findField, type MarkerStyleConfig } from './dimensions';
 import { getLayerFrames, MARKERS_LAYER_TYPE, resolveLayers } from './layers';
 
 /** One color of a thresholds legend. */
@@ -61,14 +61,16 @@ function getThresholdItems(field: Field, theme: GrafanaTheme2): MarkerLegendItem
 /** The legend body of one layer, or `undefined` when core shows no legend for it. */
 function getLegendBody(
   frame: DataFrame | undefined,
-  cfg: MarkerStyleConfig = DEFAULT_MARKER_STYLE,
+  cfg: MarkerStyleConfig = DEFAULT_MARKERS_LAYER_STYLE,
   theme: GrafanaTheme2
 ): MarkerLegendBody | undefined {
   const colorField = frame && cfg.color?.field ? findField(frame, cfg.color.field) : undefined;
   if (!colorField) {
     const symbol = cfg.symbol?.fixed;
-    const color = theme.visualization.getColorByName(cfg.color?.fixed ?? DEFAULT_MARKER_STYLE.color.fixed);
-    return symbol ? { kind: 'symbol', symbol, color, opacity: cfg.opacity ?? DEFAULT_MARKER_STYLE.opacity } : undefined;
+    const color = theme.visualization.getColorByName(cfg.color?.fixed ?? DEFAULT_MARKERS_LAYER_STYLE.color.fixed);
+    return symbol
+      ? { kind: 'symbol', symbol, color, opacity: cfg.opacity ?? DEFAULT_MARKERS_LAYER_STYLE.opacity }
+      : undefined;
   }
   const mode = getFieldColorModeForField(colorField);
   if (mode.isContinuous && mode.getColors) {

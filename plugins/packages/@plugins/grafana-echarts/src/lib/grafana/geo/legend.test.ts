@@ -32,7 +32,7 @@ describe('getMarkerLegends', () => {
           kind: 'symbol',
           symbol: 'img/icons/marker/circle.svg',
           color: theme.visualization.getColorByName('dark-green'),
-          opacity: 0.4,
+          opacity: 0.95,
         },
       },
     ]);

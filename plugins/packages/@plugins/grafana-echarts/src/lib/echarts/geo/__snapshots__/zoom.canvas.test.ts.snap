@@ -27,7 +27,7 @@ exports[`Geo zoom canvas renders zoomed in one level 1`] = `
 {"type":"stroke","props":{"path":[{"type":"beginPath","props":{}},{"type":"moveTo","props":{"x":64,"y":64}},{"type":"lineTo","props":{"x":67.555557,"y":64}},{"type":"lineTo","props":{"x":67.555557,"y":60.426254}},{"type":"lineTo","props":{"x":64,"y":60.426254}},{"type":"lineTo","props":{"x":64,"y":64}},{"type":"closePath","props":{}}]}},
 {"type":"setTransform","props":{"a":5,"b":0,"c":0,"d":5,"e":64,"f":64}},
 {"type":"globalCompositeOperation","props":{"value":"source-over"}},
-{"type":"fillStyle","props":{"value":"rgba(55, 135, 45, 0.16)"}},
+{"type":"fillStyle","props":{"value":"rgba(55, 135, 45, 0.9025)"}},
 {"type":"beginPath","props":{}},
 {"type":"moveTo","props":{"x":1,"y":0}},
 {"type":"arc","props":{"x":0,"y":0,"radius":1,"startAngle":0,"endAngle":6.283185,"anticlockwise":false}},

@@ -1,6 +1,6 @@
 import { type NestedValueAccess, type PanelOptionsEditorBuilder, type StandardEditorContext } from '@grafana/data';
 import { FrameGeometrySourceMode, type MapLayerOptions } from '@grafana/schema';
-import { DEFAULT_MARKER_STYLE } from 'lib/grafana/geo/dimensions';
+import { DEFAULT_MARKER_STYLE, DEFAULT_MARKERS_LAYER_STYLE } from 'lib/grafana/geo/dimensions';
 import { COUNTRIES_GAZETTEER_PATH } from 'lib/grafana/geo/gazetteer';
 import { getLayerStyleConfig } from 'lib/grafana/geo/markers';
 import { DEFAULT_GEOJSON_CONFIG } from 'lib/grafana/geo/geojson';
@@ -53,7 +53,7 @@ function setOption(object: OptionObject, [key, ...rest]: string[], value: unknow
 const UNSET_LAYER_VALUES: OptionObject = {
   location: { mode: FrameGeometrySourceMode.Auto, gazetteer: COUNTRIES_GAZETTEER_PATH },
   tooltip: true,
-  config: { style: DEFAULT_MARKER_STYLE, showLegend: true },
+  config: { style: DEFAULT_MARKERS_LAYER_STYLE, showLegend: true },
 };
 
 /** The unset values of a heatmap layer: the core `defaultOptions` of the heatmap layer. */
