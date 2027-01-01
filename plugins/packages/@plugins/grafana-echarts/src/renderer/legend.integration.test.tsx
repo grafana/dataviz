@@ -111,6 +111,18 @@ describe('the legend changes of the user', () => {
     expect(JSON.stringify(input)).toBe(before);
   });
 
+  it('gives the App no new state when the user hides every node of a graph', async () => {
+    const { el, states } = draw(fixtureSpec('smoke-nodeGraph'));
+    await waitForState(el, 'ready');
+    for (const name of ['api', 'db', 'cache']) {
+      await userEvent.click(within(el).getByText(name));
+    }
+    await waitFor(() => expect(chartOf(el).getOption().series).toEqual([]));
+    await userEvent.click(within(el).getByText('api'));
+    await waitFor(() => expect(chartOf(el).getOption().series).toMatchObject([{ data: [{ name: 'api' }] }]));
+    expect(states.map((state) => state.state)).toEqual(['ready']);
+  });
+
   // contract-rule: renderer.35
   it.each([
     ['a new viz spec with the same data', (next: Record<string, unknown>) => next],

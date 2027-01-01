@@ -10,7 +10,7 @@ import {
   type LegendHighlightTarget,
   type RelationsChartContext,
 } from 'lib/echarts/charts/types';
-import { DEFAULT_CHART_LEGEND } from 'lib/echarts/options/legend';
+import { DEFAULT_CHART_LEGEND, isLegendVisible, resolveLegendOptions } from 'lib/echarts/options/legend';
 import { type RelationsSeriesContext } from 'lib/echarts/relations/context';
 import { toSankeyLinks } from 'lib/echarts/relations/converters/dag';
 
@@ -81,7 +81,8 @@ export const relationsChartModule: ChartModule = {
   /** Explain why the selected variant cannot draw the response. */
   getDataIssue(ctx: RelationsChartContext) {
     const result = getVisibleRelationsGraph(ctx);
-    if (result.kind !== 'issue') {
+    const hasLegend = isLegendVisible(resolveLegendOptions(this, ctx.options));
+    if (result.kind !== 'issue' || (result.reason === 'hidden-marks' && result.byLegend && hasLegend)) {
       return undefined;
     }
 

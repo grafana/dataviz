@@ -478,6 +478,52 @@ describe('relationsChartModule', () => {
       ],
     });
 
+    const allHidden = hidingAllBut(['b', 'e1']);
+    const hideFrom = { viz: true, legend: false, tooltip: false };
+    const withoutLegend = (context: RelationsChartContext): RelationsChartContext => ({
+      ...context,
+      options: { ...context.options, legend: { ...context.options.legend, showLegend: false } },
+    });
+
+    it.each([
+      ['the legend is off', withoutLegend(ctx([edgesFrame], allHidden))],
+      [
+        'the configuration hides the nodes too',
+        ctx([nodesFrame, edgesFrame], { ...allHidden, defaults: { custom: { hideFrom } } }),
+      ],
+      [
+        'the configuration hides the edges too',
+        ctx([edgesFrame], { ...allHidden, overrides: [...allHidden.overrides, ...hiding('e1').overrides] }),
+      ],
+      ['the edges are newer than the click', ctx([edgesFrame], hidingAllBut(['b']))],
+      ['the edges of a chord are newer than the click', ctx([nodesFrame, edgesFrame], hidingAllBut([]), 'chord')],
+      [
+        'the configuration hides and renames the nodes',
+        ctx([nodesFrame, edgesFrame], {
+          defaults: {},
+          overrides: ['Gateway', 'API'].map((name) => ({
+            matcher: { id: 'byName', options: name },
+            properties: [
+              { id: 'custom.hideFrom', value: hideFrom },
+              { id: 'displayName', value: `Old ${name}` },
+            ],
+          })),
+        }),
+      ],
+    ])('keeps the message when %s', (_, context) => {
+      expect(relationsChartModule.getDataIssue?.(context)?.reason).toBe('hidden-marks');
+    });
+
+    it('gives no message when a later override shows the nodes again', () => {
+      const shown = {
+        matcher: { id: 'byType', options: 'number' },
+        properties: [{ id: 'custom.hideFrom', value: {} }],
+      };
+      const config = { defaults: { custom: { hideFrom } }, overrides: [shown, ...hidingAllBut([]).overrides] };
+
+      expect(relationsChartModule.getDataIssue?.(ctx([nodesFrame, edgesFrame], config))).toBeUndefined();
+    });
+
     const nodesOf = (fieldConfig: FieldConfigSource) => {
       const series = relationsChartModule.buildOption(ctx([nodesFrame, edgesFrame], fieldConfig), base)!
         .series as Array<Record<string, unknown>>;
