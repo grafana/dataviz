@@ -964,10 +964,13 @@ export function useEChartsTooltip(
 
     const onItemMove = (params: ECElementEvent & { info?: TooltipSource }) => {
       movedItem = params;
+      drillDownHoverRef.current = false;
       onItemPointer(params);
     };
 
-    const onItemPointer = ({ info: itemSource }: ECElementEvent & { info?: TooltipSource }) => {
+    const onItemPointer = (params: ECElementEvent & { info?: TooltipSource }) => {
+      const itemSource = params.info;
+      drillDownHoverRef.current ||= isDrillDown(params);
       liveSourceRef.current = itemSource;
       if (!latestRef.current.pinned) {
         update({ itemSource });

@@ -81,6 +81,15 @@ const rateLine = toDataFrame({
 
 const memoryFrame = toDataFrame({ fields: [{ name: 'mem', type: FieldType.number, values: [25, 40, 41] }] });
 
+const profileFrame = toDataFrame({
+  fields: [
+    { name: 'level', type: FieldType.number, values: [0, 1] },
+    { name: 'value', type: FieldType.number, values: [100, 60] },
+    { name: 'self', type: FieldType.number, values: [40, 60] },
+    { name: 'label', type: FieldType.string, values: ['total', 'render'] },
+  ],
+});
+
 describe('one-click links', () => {
   let opened: string[];
   const recordLink = (event: MouseEvent) => {
@@ -101,6 +110,7 @@ describe('one-click links', () => {
   const history: Panel = { family: 'status-history', seriesType: 'custom', frames: [statusGridFrame()] };
   const heatmap: Panel = { family: 'heatmap', seriesType: 'heatmap', frames: [leRowsFrame] };
   const lines: Panel = { family: 'cartesian', seriesType: 'line', frames: [linesFrame] };
+  const flameGraph: Panel = { family: 'hierarchy', seriesType: 'flamegraph', frames: [profileFrame] };
   const pie: Panel = {
     family: 'part-to-whole',
     seriesType: 'pie',
@@ -188,6 +198,23 @@ describe('one-click links', () => {
     expect(opened).toEqual([]);
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'server B OK' })).toHaveAttribute('href', '/server%20B/OK');
+  });
+
+  it('offers no link on a flame graph frame that zooms when the pointer comes back to it', async () => {
+    const { chart } = await renderPanel({ ...flameGraph, mode: Single });
+    await dispatch(chart, 'mousemove', 30, 32);
+    await dispatch(chart, 'mouseout', 30, 32);
+    await dispatch(chart, 'mousemove', 30, 32);
+    expect(tooltipText()).toMatch(/^render/);
+    expect(tooltipText()).not.toContain('Click to open');
+
+    await clickAt(chart, 30, 32);
+    expect(screen.getByRole('button', { name: 'Reset zoom' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    expect(opened).toEqual([]);
+
+    await dispatch(chart, 'mousemove', 31, 32);
+    expect(tooltipText()).toContain('Click to open value 60');
   });
 
   const bars: Panel = { ...lines, seriesType: 'bar', ordinaryLinks: ['low'] };

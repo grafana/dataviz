@@ -6,7 +6,7 @@ import { toggleSeriesVisibilityConfig } from 'lib/grafana/fields/seriesConfig';
 import { getChart } from 'test/canvas';
 import { getComponent, waitForFinished } from 'test/panel';
 import { tileBox } from 'test/treemap';
-import { clickAt, dispatch, renderTooltipPanel } from 'test/tooltipPointer';
+import { clickAt, dispatch, renderTooltipPanel, tooltipText } from 'test/tooltipPointer';
 
 // Treemap drill down (#813): a click on a parent header makes that node the view root, and a leaf click pins
 // the tooltip and does not zoom. Each test compares the render before and after the click.
@@ -97,6 +97,47 @@ describe('treemap drill down', () => {
 
     expect(tileBox(chart, 'io')).toEqual(before);
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+  });
+
+  it('does not pin the tooltip when the pointer leaves the chart and comes back before the click', async () => {
+    const chart = await renderTreemap();
+    const { x, y, width } = tileBox(chart, 'render')!;
+    await dispatch(chart, 'mousemove', x + width / 2, y + 5);
+    await dispatch(chart, 'mouseout', x + width / 2, y + 5);
+
+    await hoverAndClick(chart, x + width / 2, y + 5);
+
+    expect(tileBox(chart, 'io')).toBeUndefined();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+  });
+
+  it('pins the leaf that a drill down puts under the pointer on a click with no move', async () => {
+    const chart = await renderTreemap();
+    const { x, y, width } = tileBox(chart, 'render')!;
+    await hoverAndClick(chart, x + width / 2, y + 5);
+
+    await clickAt(chart, x + width / 2, y + 5);
+
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    expect(tooltipText()).toMatch(/^draw/);
+  });
+
+  it('does not pin a tile that gets children under the pointer', async () => {
+    const element = (levels?: number[]) =>
+      getComponent([chainFrame(100, levels)], 'treemap', { hierarchyLeafDepth: 1 }, {}, {}, 'hierarchy');
+    const { container, rerender } = render(element([0]));
+    const chart = getChart(container).chart!;
+    await waitForFinished(chart);
+    const { x, y, width, height } = tileBox(chart, 'n0')!;
+    await dispatch(chart, 'mousemove', x + width / 2, y + height / 2);
+    await act(async () => rerender(element()));
+    await waitForFinished(chart);
+
+    await clickAt(chart, x + width / 2, y + height / 2);
+    await waitForFinished(chart);
+
+    expect(tileLabels(chart)).toContain('▶ n1');
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   });
 
   // #843: the panel sets each option with `notMerge`, which resets the view root. The drilled-down root stays.
