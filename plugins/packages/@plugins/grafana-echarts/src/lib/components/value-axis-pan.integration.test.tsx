@@ -12,7 +12,9 @@ import { axisLabelYs } from 'test/heatmapCanvas';
 import { defaultTimeRange, getComponent, height } from 'test/panel';
 import { type SeriesType } from 'editor/types';
 import { type PanelOptions } from 'types';
+import { dragXAxis } from 'test/xAxisDrag';
 import { dragYAxis, yAxisLabelsPoint } from 'test/yAxisDrag';
+import { showAxisRange } from './hooks/useTimeAxisPan';
 
 // Issue #559: a drag of the y-axis labels moves the limits of that axis. Core has no y-axis pan.
 
@@ -26,6 +28,9 @@ const frameOf = (cpu: FieldConfig = {}, extra: Array<{ name: string; config: Fie
       ...extra.map((field) => ({ ...field, type: FieldType.number, values: [100, 400, 200, 500] })),
     ],
   });
+
+const previewSelector = 'canvas[_echarts_instance_]';
+const manySeries = Array.from({ length: 199 }, (_, i) => ({ name: `series ${i}`, config: {} }));
 
 type Axis = { min: number; max: number; axisLabel: { customValues?: number[] } };
 const yAxes = (chart: EChartsType) => chart.getOption().yAxis as Axis[];
@@ -98,6 +103,118 @@ describe('value axis pan in the Grafana panel', () => {
     expect(ticks.length).toBeGreaterThan(1);
     expect(ticks.every((tick) => tick >= after.min && tick <= after.max)).toBe(true);
     expect(onChangeTimeRange).not.toHaveBeenCalled();
+  });
+
+  it('moves the labels during a drag of 200 series and draws the series once on release', () => {
+    const { chart, onChangeTimeRange, unmount } = renderPanel(frameOf({}, manySeries));
+    const { zrX, zrY } = yAxisLabelsPoint(chart);
+    const [before] = yAxes(chart);
+    const perPixel = (before.max - before.min) / readGridRect(chart)!.height;
+    const dom = chart.getDom();
+    const original = Array.from(dom.querySelectorAll('canvas'));
+    const draw = jest.spyOn(chart, 'setOption');
+    const move = (dy: number) => {
+      act(() => {
+        document.dispatchEvent(new MouseEvent('mousemove', { clientY: zrY + dy }));
+      });
+      return axisLabelYs(readCanvasLayer(dom, previewSelector)).filter(({ text }) => /^\d+$/.test(text));
+    };
+
+    act(() => chart.getZr().handler.dispatch('mousedown', { zrX, zrY }));
+    const first = move(20);
+    const second = move(60);
+    expect(draw).not.toHaveBeenCalled();
+    expect(first.length).toBeGreaterThan(1);
+    expect(second).not.toEqual(first);
+    act(() => {
+      document.dispatchEvent(new MouseEvent('mouseup', { clientY: zrY + 60 }));
+    });
+
+    expect(draw).toHaveBeenCalledTimes(1);
+    const [after] = yAxes(chart);
+    expect(Math.abs(after.min - (before.min + 60 * perPixel))).toBeLessThan(perPixel);
+    expect(after.max - after.min).toBeCloseTo(before.max - before.min, 6);
+    const released = axisLabelYs(readCanvasLayer(dom, DEFAULT_LAYER_SELECTOR)).filter(({ text }) => /^\d+$/.test(text));
+    expect(second).toEqual(released);
+    expect(onChangeTimeRange).not.toHaveBeenCalled();
+    expect(Array.from(dom.querySelectorAll('canvas'))).toEqual(original);
+    expect(original.every((canvas) => !canvas.style.opacity)).toBe(true);
+    draw.mockRestore();
+    unmount();
+  });
+
+  it('keeps newly visible points and brings back clipped points on a reverse drag', () => {
+    const { chart, unmount } = renderPanel(frameOf({ min: 0, max: 480 }, manySeries));
+    const [before] = yAxes(chart);
+    const picture = jest.spyOn(chart, 'renderToCanvas');
+    const y = (value: number) => Number(chart.convertToPixel({ yAxisIndex: 0 }, value));
+    const low = y(100);
+    dragYAxis(chart, 120);
+    const high = y(500);
+    // The first pan reveals 500 and puts 100 below the plot.
+    const [panned] = yAxes(chart);
+    expect(before.max).toBeLessThan(500);
+    expect(panned.max).toBeGreaterThan(500);
+    expect(panned.min).toBeGreaterThan(100);
+    const { zrX, zrY } = yAxisLabelsPoint(chart);
+    act(() => {
+      chart.getZr().handler.dispatch('mousedown', { zrX, zrY });
+      document.dispatchEvent(new MouseEvent('mousemove', { clientY: zrY - 100 }));
+    });
+    const images = readCanvasLayer(chart.getDom(), previewSelector).filter((e) => e.type === 'drawImage');
+    act(() => {
+      document.dispatchEvent(new MouseEvent('mouseup', { clientY: zrY - 100 }));
+    });
+    // Each point is in only one of the two pictures. Both must match the chart on release.
+    expect(images).toHaveLength(2);
+    const previewY = (index: number, pixel: number) => {
+      const image = images.find((event) => event.props?.img === picture.mock.results[index].value)!;
+      return image.transform[5] + image.transform[3] * (Number(image.props?.dy) + pixel);
+    };
+    expect(previewY(0, low)).toBeCloseTo(y(100));
+    expect(previewY(1, high)).toBeCloseTo(y(500));
+    act(() => chart.getZr().handler.dispatch('dblclick', yAxisLabelsPoint(chart)));
+    expect(view(yAxes(chart)[0])).toEqual(view(before));
+    picture.mockRestore();
+    unmount();
+  });
+
+  it('keeps a short y drag live when a pending x pan is restored during the drag', () => {
+    const { chart, onChangeTimeRange, unmount } = renderPanel(frameOf({}, manySeries));
+    const [before] = yAxes(chart);
+    dragXAxis(chart, 60, height);
+    const [time] = chart.getOption().xAxis as Axis[];
+    expect(time.min).not.toBe(from);
+
+    const { zrX, zrY } = yAxisLabelsPoint(chart);
+    act(() => {
+      chart.getZr().handler.dispatch('mousedown', { zrX, zrY });
+      document.dispatchEvent(new MouseEvent('mousemove', { clientY: zrY + 2 }));
+    });
+    expect(chart.getDom().querySelector(previewSelector)).toBeNull();
+    expect(chart.getOption().xAxis).toMatchObject([{ min: time.min, max: time.max }]);
+
+    // A host that returns no data restores the previous time range before the release.
+    act(() => {
+      showAxisRange(chart, { from, to }, 'utc', chart.getWidth());
+      document.dispatchEvent(new MouseEvent('mouseup', { clientY: zrY + 4 }));
+    });
+    expect(view(yAxes(chart)[0])).toEqual(view(before));
+    expect(onChangeTimeRange).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
+  it.each([false, true])('leaves a 4 px drag unchanged with many series (second axis: %s)', (second) => {
+    const right = { name: 'bytes', config: { unit: 'bytes', custom: { axisPlacement: 'right' } } };
+    const { chart, unmount } = renderPanel(frameOf({}, second ? [...manySeries, right] : manySeries));
+    const before = yAxes(chart).map(view);
+    const draw = jest.spyOn(chart, 'setOption');
+    dragYAxis(chart, 4);
+    expect(yAxes(chart).map(view)).toEqual(before);
+    // With two axes the series of the other axis stay in place, so the chart draws each move.
+    expect(draw.mock.calls.length > 0).toBe(second);
+    draw.mockRestore();
+    unmount();
   });
 
   it('does not change the y axis for a drag of less than 5 px', () => {
@@ -299,14 +416,14 @@ describe('value axis pan in the Grafana panel', () => {
   });
 
   // Finding 8: the limits of the drag are for the old data.
-  it('stops the drag when new data comes, and shows the range of the new data', () => {
+  it.each([frameOf(), frameOf({}, manySeries)])('stops the drag on refresh (case %#)', (frame) => {
     const newData = toDataFrame({
       fields: [frameOf().fields[0], { name: 'cpu', type: FieldType.number, values: [1000, 4000, 2000, 5000] }],
     });
     const fresh = renderPanel(newData);
     const expected = view(yAxes(fresh.chart)[0]);
     fresh.unmount();
-    const { chart, unmount, rerender } = renderPanel();
+    const { chart, unmount, rerender } = renderPanel(frame);
     const { zrX, zrY } = yAxisLabelsPoint(chart);
 
     act(() => {
@@ -314,6 +431,7 @@ describe('value axis pan in the Grafana panel', () => {
       document.dispatchEvent(new MouseEvent('mousemove', { clientY: zrY + 30 }));
     });
     rerender(newData);
+    expect(chart.getDom().querySelector(previewSelector)).toBeNull();
     act(() => {
       document.dispatchEvent(new MouseEvent('mousemove', { clientY: zrY + 60 }));
       document.dispatchEvent(new MouseEvent('mouseup', { clientY: zrY + 60 }));

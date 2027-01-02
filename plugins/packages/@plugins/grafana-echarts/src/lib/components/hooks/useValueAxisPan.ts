@@ -4,6 +4,7 @@ import { type EChartsType } from 'lib/echarts/echarts';
 import { MIN_PAN_DISTANCE, panValueLimits, yAxisAt } from 'lib/echarts/timePan';
 import { readGridRect } from 'lib/echarts/touchNav';
 import { type RefObject, useEffect, useRef } from 'react';
+import type { StartValueAxisPreview, ValueAxisPreview } from './valueAxisPreview';
 
 type Limits = { min: number; max: number };
 /** The keys of a y axis that a pan changes, as the option has them. */
@@ -72,14 +73,14 @@ function viewOf(start: AxisView, limits: Limits): AxisView {
  * (`useChartOption`). The hook reads the axes from it, because `getOption` makes a copy of all the data.
  * A new list also tells the hook that the chart shows no pan.
  *
- * shortcut: each mouse move of a drag draws the chart again (`setOption`), which is slow with many series.
- * Use a picture of the plot during the drag, as `startRangePreview`, to make the drag fast.
+ * A dense chart with one axis moves a picture during the drag and sets the new range once on release.
  * https://echarts.apache.org/en/api.html#echartsInstance.getZr
  */
 export function useValueAxisPan(
   chart: EChartsType | null,
   yAxesRef: RefObject<YAXisOption[]>,
-  dismissTooltip: () => void
+  dismissTooltip: () => void,
+  valuePreviewRef: RefObject<StartValueAxisPreview | undefined>
 ): void {
   const latest = useRef(dismissTooltip);
   useEffect(() => {
@@ -140,22 +141,40 @@ export function useValueAxisPan(
       const downClientY = event.event instanceof MouseEvent ? event.event.clientY : event.offsetY;
       let shownDrag = 0;
       let moved = false;
+      let preview: ValueAxisPreview | undefined;
       zr.setCursorStyle('grabbing');
 
-      // The axis shows the last move, so each move is a pan of the shown limits by the px since that move.
-      const onMove = (e: MouseEvent) => {
+      const stopOnRefresh = () => {
         // A new option during the drag (a refresh) draws its own range. The limits of the drag are for the old
         // data, so the drag stops.
         if (yAxesRef.current !== axes) {
           endDrag?.();
+        }
+      };
+      // Each move pans the previous limits by the px since that move.
+      const onMove = (e: MouseEvent) => {
+        stopOnRefresh();
+        if (!endDrag) {
           return;
         }
         const dragPixels = e.clientY - downClientY;
         // A move along x only draws nothing.
-        const next = dragPixels === shownDrag ? null : panValueLimits(chart, index, shown, dragPixels - shownDrag);
+        const next =
+          dragPixels === shownDrag
+            ? null
+            : panValueLimits(preview?.chart ?? chart, index, shown, dragPixels - shownDrag);
         if (next) {
+          // Stay with the first move's choice: only a live drag must undo its moves on a short release.
+          if (!moved) {
+            preview = valuePreviewRef.current?.(chart);
+          }
           [shown, shownDrag, moved] = [next, dragPixels, true];
-          showAxis(chart, index, viewOf(before, next));
+          const view = viewOf(before, next);
+          if (preview) {
+            preview.show(view);
+          } else {
+            showAxis(chart, index, view);
+          }
         }
       };
       const onUp = (e: MouseEvent) => {
@@ -166,21 +185,28 @@ export function useValueAxisPan(
         endDrag();
         if (Math.abs(shownDrag) < MIN_PAN_DISTANCE) {
           // A click did not move the axis, so it draws nothing.
-          if (moved) {
+          if (moved && !preview) {
             showAxis(chart, index, start);
           }
           return;
         }
         // A second pan keeps the view from before the first pan.
-        panned.set(index, { axes, before, shown: viewOf(before, shown) });
+        const view = viewOf(before, shown);
+        if (preview) {
+          showAxis(chart, index, view);
+        }
+        panned.set(index, { axes, before, shown: view });
       };
+      chart.on('rendered', stopOnRefresh);
       document.addEventListener('mousemove', onMove);
       document.addEventListener('mouseup', onUp);
       endDrag = () => {
+        preview?.clear();
         document.removeEventListener('mousemove', onMove);
         document.removeEventListener('mouseup', onUp);
         endDrag = undefined;
         if (!chart.isDisposed()) {
+          chart.off('rendered', stopOnRefresh);
           zr.setCursorStyle('grab');
         }
       };
@@ -207,5 +233,5 @@ export function useValueAxisPan(
         zr.off('dblclick', onDoubleClick);
       }
     };
-  }, [chart, yAxesRef]);
+  }, [chart, yAxesRef, valuePreviewRef]);
 }
