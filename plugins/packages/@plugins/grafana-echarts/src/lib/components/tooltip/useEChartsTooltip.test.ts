@@ -3,9 +3,13 @@ import { act, fireEvent, renderHook } from '@testing-library/react';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { type PointerTooltip, type TooltipModel } from 'lib/echarts/tooltip/types';
 import { type RefObject } from 'react';
+import { LEGEND_MARKER_ATTR } from './constants';
 import { useEChartsTooltip } from './useEChartsTooltip';
 
 const model: TooltipModel = { header: { label: '', value: 'x' }, rows: [{ label: 'A', value: '1' }] };
+
+/** The id of a series in the live model, which ECharts keeps even when the option carries none. */
+const fakeSeriesId = (name: string) => (name.startsWith('__') ? name : `s-${name}`);
 
 /** Recorded `dispatchAction` payload, narrowed to the fields these tests assert. */
 interface Dispatched {
@@ -29,6 +33,12 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
   const zrHandlers: Record<string, Array<(arg: unknown) => void>> = {};
   const chartHandlers: Record<string, Array<(arg: unknown) => void>> = {};
   const dispatched: Dispatched[] = [];
+  // Stands in for `tooltip.formatter`, which ECharts runs inside `showTip`: a test sets it to push the model the
+  // formatter would produce through `sink`.
+  const formatter = { onShowTip: undefined as (() => void) | undefined };
+  // What `getOption().series` reports: the series the chart draws now. A panel legend click rebuilds the option
+  // without the hidden series, which is how the tooltip notices the rows it holds are out of date.
+  const seriesNames: string[] = ['A'];
   let inPlot = true;
   const zr = {
     on: (event: string, handler: (arg: unknown) => void) => void (zrHandlers[event] ??= []).push(handler),
@@ -50,7 +60,25 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
         throw new TypeError("Cannot read properties of undefined (reading 'dataToCoord')");
       }
       dispatched.push(payload);
+      if (payload.type === 'showTip') {
+        formatter.onShowTip?.();
+      }
     },
+    // As ECharts and this plugin actually leave it: a cartesian data series carries no id in the option, and only
+    // the plugin's own series are given one. A fake that gave every series an id hid a real hole once.
+    getOption: () => ({
+      series: seriesNames.map((name) => (name.startsWith('__') ? { id: name, name } : { name })),
+    }),
+    // The emphasis remap (`findMark`) reads the live series models, whose ids are only in the ECharts model.
+    getModel: () => ({
+      getSeries: () =>
+        seriesNames.map((name, index) => ({
+          seriesIndex: index,
+          id: fakeSeriesId(name),
+          name,
+          getData: () => ({ indexOfRawIndex: (i: number) => i, getId: (i: number) => String(i), count: () => 3 }),
+        })),
+    }),
     containPixel: () => inPlot,
     convertFromPixel: (_finder: unknown, point: number[]) => point,
     convertToPixel: (finder: { seriesIndex: number }, value: number[]) => [
@@ -61,10 +89,14 @@ function createFakeChart({ throwOnIndexedShowTip = false }: { throwOnIndexedShow
   return {
     chart: chart as unknown as EChartsType,
     dispatched,
+    formatter,
     emitZr: (event: string, arg?: unknown) => (zrHandlers[event] ?? []).forEach((h) => h(arg)),
     emit: (event: string, arg?: unknown) => (chartHandlers[event] ?? []).forEach((h) => h(arg)),
     setInPlot: (value: boolean) => {
       inPlot = value;
+    },
+    setSeries: (names: string[]) => {
+      seriesNames.splice(0, seriesNames.length, ...names);
     },
   };
 }
@@ -315,6 +347,245 @@ describe('useEChartsTooltip', () => {
     expect(result.current.state.pinned).toBe(false);
     expect(result.current.state.pinnedItem).toBeNull();
     expect(result.current.state.visible).toBe(false);
+  });
+
+  it('keeps the pin when a panel legend item is clicked', () => {
+    const fake = createFakeChart();
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('item');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    // The panel legend is `VizLegend` in the DOM, so its press never reaches the chart. The marker on its wrapper is
+    // what tells the outside-press dismissal that this click changes series visibility rather than the pin.
+    const legend = document.createElement('div');
+    legend.setAttribute(LEGEND_MARKER_ATTR, '');
+    const item = document.createElement('button');
+    legend.appendChild(item);
+    document.body.appendChild(legend);
+    act(() => void fireEvent.mouseDown(item));
+    legend.remove();
+
+    expect(result.current.state.pinned).toBe(true);
+    expect(result.current.state.pinnedItem).toEqual({ seriesIndex: 2, dataIndex: 5 });
+  });
+
+  it('updates the pinned rows after a legend change, and closes when nothing is left', () => {
+    const fake = createFakeChart();
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('item');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    const visibleOnly = { header: { label: '', value: 'x' }, rows: [{ label: 'B', value: '2' }] };
+    fake.formatter.onShowTip = () => result.current.sink(visibleOnly);
+    act(() => fake.emit('legendselectchanged', { name: 'A', selected: { A: false } }));
+
+    expect(fake.dispatched).toContainEqual({ type: 'showTip', seriesIndex: 2, dataIndex: 5 });
+    expect(result.current.state.pinned).toBe(true);
+    expect(result.current.state.model).toEqual(visibleOnly);
+
+    // A legend change that leaves nothing to show closes the pin rather than freezing rows the chart no longer draws.
+    fake.formatter.onShowTip = undefined;
+    act(() => fake.emit('legendselectchanged', { name: 'B', selected: { B: false } }));
+    expect(result.current.state.pinned).toBe(false);
+  });
+
+  it('reads the pinned series by id when a plugin series shifts the indices', () => {
+    const fake = createFakeChart();
+    // The option carries a plugin series first, so a pin on option index 2 is the data series `y`, not the third of
+    // the filtered names.
+    fake.setSeries(['__annotations', 'x', 'y', 'A']);
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('item');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    let resume: () => void = () => {};
+    act(() => {
+      resume = result.current.suspendEmphasis();
+    });
+    act(() => {
+      // `A` goes, `y` stays. Reading the pin by index would take `A` for its series and close it.
+      fake.setSeries(['__annotations', 'x', 'y']);
+      resume();
+    });
+
+    expect(result.current.state.pinned).toBe(true);
+  });
+
+  it('keeps an All tooltip on its point when the series it names is hidden', () => {
+    const fake = createFakeChart();
+    fake.setSeries(['x', 'y', 'A']);
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('axis');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    let resume: () => void = () => {};
+    act(() => {
+      resume = result.current.suspendEmphasis();
+    });
+    act(() => {
+      fake.setSeries(['x', 'y']);
+      resume();
+    });
+
+    // An All tooltip shows every visible series at that point, so one hidden series leaves it open.
+    expect(result.current.state.pinned).toBe(true);
+  });
+
+  it('leaves the frozen rows of an All tooltip alone when a series is hidden', () => {
+    const fake = createFakeChart();
+    fake.setSeries(['x', 'y', 'A']);
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('axis');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    const withoutA = { header: { label: '', value: 'x' }, rows: [{ label: 'x', value: '1' }] };
+    fake.formatter.onShowTip = () => result.current.sink(withoutA);
+    let resume: () => void = () => {};
+    act(() => {
+      resume = result.current.suspendEmphasis();
+    });
+    const before = fake.dispatched.length;
+    act(() => {
+      fake.setSeries(['x', 'y']);
+      resume();
+    });
+
+    // Re-listing an All tooltip needs the row's time value, which a per-series replay index does not carry, so the
+    // rows it froze stay as they are rather than being replayed onto a row that may be another time.
+    expect(fake.dispatched.slice(before).filter((action) => action.type === 'showTip')).toEqual([]);
+    expect(result.current.state.pinned).toBe(true);
+    expect(result.current.state.model).toEqual(model);
+  });
+
+  it("keeps the pin only for a press in this panel's own legend", () => {
+    const fake = createFakeChart();
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef, { legendMarkerId: 'panel-1' }));
+
+    act(() => {
+      result.current.reportTrigger('item');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    // Another panel's legend does not change this chart, so that press dismisses like any other outside click.
+    const other = document.createElement('div');
+    other.setAttribute(LEGEND_MARKER_ATTR, 'panel-2');
+    const otherItem = document.createElement('button');
+    other.appendChild(otherItem);
+    document.body.appendChild(other);
+    act(() => void fireEvent.mouseDown(otherItem));
+    other.remove();
+
+    expect(result.current.state.pinned).toBe(false);
+  });
+
+  it('closes the pin when a redraw drops the series it shows', () => {
+    const fake = createFakeChart();
+    fake.setSeries(['x', 'y', 'A']);
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('item');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    // The panel legend rebuilds the chart without the hidden series and emits no `legendselectchanged`.
+    let resume: () => void = () => {};
+    act(() => {
+      resume = result.current.suspendEmphasis();
+    });
+    const before = fake.dispatched.length;
+    act(() => {
+      fake.setSeries(['x', 'y']);
+      resume();
+    });
+
+    expect(result.current.state.pinned).toBe(false);
+    void before;
+  });
+
+  it('refreshes the pinned rows after a redraw that keeps the series it shows', () => {
+    const fake = createFakeChart();
+    fake.setSeries(['x', 'y', 'A']);
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('item');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    const visibleOnly = { header: { label: '', value: 'x' }, rows: [{ label: 'B', value: '2' }] };
+    fake.formatter.onShowTip = () => result.current.sink(visibleOnly);
+    let resume: () => void = () => {};
+    act(() => {
+      resume = result.current.suspendEmphasis();
+    });
+    const before = fake.dispatched.length;
+    act(() => {
+      fake.setSeries(['y', 'A']);
+      resume();
+    });
+
+    // The row refresh happens after the emphasis remap, so it addresses the series where it is now.
+    expect(fake.dispatched.slice(before)).toContainEqual({ type: 'showTip', seriesIndex: 1, dataIndex: 5 });
+    expect(result.current.state.pinned).toBe(true);
+    expect(result.current.state.model).toEqual(visibleOnly);
+  });
+
+  it('leaves the pinned rows frozen when a redraw draws the same series', () => {
+    const fake = createFakeChart();
+    fake.setSeries(['x', 'y', 'A']);
+    const { result } = renderHook(() => useEChartsTooltip(fake.chart, containerRef));
+
+    act(() => {
+      result.current.reportTrigger('item');
+      result.current.sink(model);
+      fake.emit('click', { seriesIndex: 2, dataIndex: 5 });
+    });
+    expect(result.current.state.pinned).toBe(true);
+
+    // New data, same series: the pin keeps the values it froze rather than churning under a streaming refresh.
+    const newer = { header: { label: '', value: 'x' }, rows: [{ label: 'A', value: '9' }] };
+    fake.formatter.onShowTip = () => result.current.sink(newer);
+    let resume: () => void = () => {};
+    act(() => {
+      resume = result.current.suspendEmphasis();
+    });
+    const before = fake.dispatched.length;
+    act(() => resume());
+
+    expect(fake.dispatched.slice(before).filter((action) => action.type === 'showTip')).toEqual([]);
+    expect(result.current.state.model).toEqual(model);
   });
 
   it('pins from an empty-grid (canvas) click with no recorded item', () => {
