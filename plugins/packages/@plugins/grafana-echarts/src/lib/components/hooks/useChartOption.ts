@@ -25,6 +25,7 @@ import { type TooltipSink } from 'lib/echarts/tooltip/types';
 import { type ComposeOption } from 'echarts';
 import type { YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
 import { type RefObject, useEffect, useRef, useState } from 'react';
+import { prepareValueAxisPreview, type StartValueAxisPreview } from './valueAxisPreview';
 import { type EChartsTooltipController } from '../tooltip/types';
 
 interface Options {
@@ -166,7 +167,8 @@ export function useChartOption(
     replacedStateRef,
     yAxesRef,
   }: Options
-): void {
+) {
+  const valuePreviewRef = useRef<StartValueAxisPreview>(undefined);
   // ECharts calculates the grid in its layout, so the width is known only after a draw. Whole pixels, so a
   // build that moves the grid by a part of a pixel does not start one more build.
   const [measuredGridWidth, setGridWidth] = useState<number>();
@@ -335,6 +337,7 @@ export function useChartOption(
     axesSize.current = current;
     if (yAxesRef) {
       yAxesRef.current = listYAxes(option);
+      valuePreviewRef.current = prepareValueAxisPreview(option);
     }
 
     // Nothing to draw from this data: clear the canvas and leave the panel empty
@@ -442,6 +445,7 @@ export function useChartOption(
     }
     if (yAxesRef) {
       yAxesRef.current = listYAxes(option);
+      valuePreviewRef.current = prepareValueAxisPreview(option);
     }
     const update = Object.fromEntries(Object.entries(option).filter(([key]) => UPDATED_ON_RESIZE.includes(key)));
     const replaceMerge = REPLACED_ON_RESIZE.filter((key) => key in update);
@@ -453,4 +457,5 @@ export function useChartOption(
     // https://echarts.apache.org/en/api.html#echartsInstance.setOption
     chart.setOption(update, { replaceMerge, lazyUpdate: true });
   }, [chart, chartContext, plotWidth, plotHeight, updateAxesOnResize, yAxesRef]);
+  return valuePreviewRef;
 }

@@ -312,7 +312,7 @@ export const EChart: React.FC<Props> = ({
     [chartContext]
   );
   const zoom = useXYZoom(!isPreview && numberX && pan !== null ? chart : null, chartContext, yAxesRef);
-  useChartOption(chart, chartContext, {
+  const valuePreviewRef = useChartOption(chart, chartContext, {
     // With no pan (a busy host), the brush stays for the ctrl/cmd drag of an annotation.
     brushEnabled: pan !== null || canAnnotate,
     brushType: numberX ? 'rect' : selection?.brushType,
@@ -452,7 +452,7 @@ export const EChart: React.FC<Props> = ({
     tickTimes
   );
   // Pan of a y axis with a drag of its labels (issue #559). The pan does not change the time range.
-  useValueAxisPan(valuePanChart, yAxesRef, dismissTooltip);
+  useValueAxisPan(valuePanChart, yAxesRef, dismissTooltip, valuePreviewRef);
   // A double click zooms the time range out, as core.
   const zoomOut = useContext(TimeZoomOutContext);
   useDoubleClickZoomOut(
