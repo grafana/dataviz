@@ -98,7 +98,7 @@ Color), matching core Candlestick which uses the timeseries graph field config.
 
 ## Notes / gaps
 
-- The candle mode and style, and the up and down colors, are not exposed.
+- The panel does not expose candle mode, color strategy, or separate up and down colors.
 - Show points and Advanced **Downsampling** do not show for candlestick (they are
   line-only). `converters/multiValueCartesian.ts` never calls `getSeriesPerfOptions`.
   ECharts supports `large`/`largeThreshold` on candlestick, so wiring that converter
