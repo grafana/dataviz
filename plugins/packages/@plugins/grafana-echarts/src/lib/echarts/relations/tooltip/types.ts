@@ -46,6 +46,7 @@ export interface RelationsLinkItem {
     type?: 'solid' | 'dashed' | 'dotted';
     curveness?: number;
   };
+  sideCurveness?: number;
 }
 
 /** One formatted edge in a statless node tooltip. */

@@ -6870,7 +6870,7 @@
       },
       {
         "path": "relationsCurveness",
-        "description": "Advanced. Curve links (0-1). Separates the two directions of a bidirectional pair",
+        "description": "Advanced. Curve links (0-1). Links between the same two nodes stay apart at any value",
         "tier": "advanced",
         "schema": { "type": "number", "minimum": 0, "maximum": 1 }
       },
