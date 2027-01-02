@@ -5,11 +5,16 @@ import {
   FieldType,
   formatLabels,
   getFieldDisplayName,
-  type GrafanaTheme2,
   outerJoinDataFrames,
   type TimeRange,
 } from '@grafana/data';
-import { type BoxplotSeriesOption, type CandlestickSeriesOption, type ScatterSeriesOption } from 'echarts';
+import {
+  type BoxplotSeriesOption,
+  type CandlestickSeriesOption,
+  type CustomSeriesOption,
+  type CustomSeriesRenderItem,
+  type ScatterSeriesOption,
+} from 'echarts';
 import { candlestickDefaultNames } from 'editor/cartesian';
 import { type EChartsFieldConfig, type MultiValueSeriesType } from 'editor/types';
 import { type ChartContext, type ChartDataIssue, type MultiValueCartesianOption } from 'lib/echarts/charts/types';
@@ -623,6 +628,13 @@ export function getCandlestickDataIssue(ctx: ChartContext): ChartDataIssue | und
   if (ctx.seriesType !== 'candlestick') {
     return undefined;
   }
+  const { candleStyle } = ctx.options;
+  if (candleStyle !== undefined && candleStyle !== 'candles' && candleStyle !== 'ohlcbars') {
+    return {
+      reason: 'invalid-candle-style',
+      message: `options.candleStyle is ${JSON.stringify(candleStyle)}. Use "candles" or "ohlcbars".`,
+    };
+  }
   if (!framesHaveTimeField(ctx.frames)) {
     return { reason: 'candlestick-time-missing', message: CANDLESTICK_ISSUE_MESSAGES['candlestick-time-missing'] };
   }
@@ -701,6 +713,37 @@ function seriesName(frame: DataFrame, fallback: string): string {
 }
 
 /**
+ * One OHLC bar. Use the current category width on each draw, also after a resize.
+ * https://echarts.apache.org/en/option.html#series-custom.renderItem
+ */
+const renderOhlcBar: CustomSeriesRenderItem = (_, api) => {
+  const index = api.value(0);
+  const open = api.value(1);
+  const close = api.value(2);
+  const low = api.value(3);
+  const high = api.value(4);
+  if (![open, close, low, high].every(Number.isFinite)) {
+    return;
+  }
+
+  const [x, bottom] = api.coord([index, low]);
+  const top = api.coord([index, high])[1];
+  const openY = api.coord([index, open])[1];
+  const closeY = api.coord([index, close])[1];
+  const size = api.size?.([1, 0]);
+  const tick = Array.isArray(size) ? size[0] / 4 : 0;
+  const style = { stroke: api.visual('color'), lineWidth: 2 };
+  return {
+    type: 'group',
+    children: [
+      { type: 'line', shape: { x1: x, y1: bottom, x2: x, y2: top }, style },
+      { type: 'line', shape: { x1: x - tick, y1: openY, x2: x, y2: openY }, style },
+      { type: 'line', shape: { x1: x, y1: closeY, x2: x + tick, y2: closeY }, style },
+    ],
+  };
+};
+
+/**
  * Candlestick series from the OHLC fields of `resolveCandlestick`. Extra fields (volume, moving
  * averages) are ignored here. Returns `null` when any OHLC field is missing.
  *
@@ -709,24 +752,39 @@ function seriesName(frame: DataFrame, fallback: string): string {
 function buildCandlestick(
   frame: DataFrame,
   candle: CandlestickFields,
-  theme: GrafanaTheme2,
+  ctx: ChartContext<MultiValueSeriesType>,
   rows: number[],
   zlevel: number | undefined
-): CandlestickSeriesOption | null {
+): CandlestickSeriesOption | CustomSeriesOption | null {
   const fields = packCandlestickFields(candle);
   if (!fields) {
     return null;
   }
 
-  return {
-    name: seriesName(frame, 'OHLC'),
+  // A legend override is keyed by the series name, not by an individual price field.
+  const name = seriesName(frame, 'OHLC');
+  const color = getSeriesColorOverride(ctx.fieldConfig, name, ctx.theme) ?? getSeriesColor(fields[1], ctx.theme);
+  if (ctx.options.candleStyle === 'ohlcbars') {
+    return {
+      name,
+      type: 'custom',
+      zlevel,
+      color,
+      // A native candle adds the category index before the four values. Keep this order for the tooltip.
+      data: rows.map((row, index) => [index, ...rowValues(fields, row)]),
+      encode: { x: 0, y: [1, 2, 3, 4], itemName: 0 },
+      renderItem: renderOhlcBar,
+      clip: true,
+    };
+  }
+  const series: CandlestickSeriesOption = {
+    name,
     type: 'candlestick',
     zlevel,
     data: rows.map((row) => rowValues(fields, row)),
-    // Bullish/bearish (`color`/`color0`) styling is a render-step concern; this
-    // single color is a fallback derived from the close field.
-    itemStyle: { color: getSeriesColor(fields[1], theme) },
+    itemStyle: { color },
   };
+  return series;
 }
 
 /**
@@ -827,7 +885,7 @@ function buildBoxplots(
 export function multiValueCartesianToEChartsOption(
   ctx: ChartContext<MultiValueSeriesType>
 ): (CategoryCartesianData<MultiValueCartesianOption['series']> & { markers?: ScatterSeriesOption[] }) | null {
-  const { frames: unfilteredFrames, theme, seriesType, timeRange, options } = ctx;
+  const { frames: unfilteredFrames, seriesType, timeRange, options } = ctx;
   const frames = filterUnsupportedFields(unfilteredFrames);
   const zlevel = options.zLevel?.series;
 
@@ -846,18 +904,9 @@ export function multiValueCartesianToEChartsOption(
   // keep every row (see resolveRowIndices).
   const rows = resolveRowIndices(frame, timeRange);
 
-  const built = buildCandlestick(frame, fields, theme, rows, zlevel);
+  const built = buildCandlestick(frame, fields, ctx, rows, zlevel);
   if (!built) {
     return null;
-  }
-
-  // The single series maps to one legend item by name (not to a Grafana field),
-  // so honor a fixed-color override read by name here. This colors both the
-  // chart and the legend (which reads `itemStyle.color`). Visibility is applied
-  // in `buildMultiValueOption` so the legend keeps the item to toggle it back.
-  const colorOverride = getSeriesColorOverride(ctx.fieldConfig, String(built.name ?? ''), theme);
-  if (colorOverride) {
-    built.itemStyle = { ...built.itemStyle, color: colorOverride };
   }
 
   return { categories: resolveMultiValueCategories(frame, rows), series: [built] };

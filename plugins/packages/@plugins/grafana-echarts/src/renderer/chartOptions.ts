@@ -297,7 +297,16 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
     ],
   },
   candlestick: {
-    options: ['fields.open', 'fields.high', 'fields.low', 'fields.close', ...LEGEND, 'legend.calcs', ...TOOLTIP],
+    options: [
+      'candleStyle',
+      'fields.open',
+      'fields.high',
+      'fields.low',
+      'fields.close',
+      ...LEGEND,
+      'legend.calcs',
+      ...TOOLTIP,
+    ],
     fieldConfig: AXIS,
   },
   // `reduceOptions.values` has no item: the preset of the core row sets it.

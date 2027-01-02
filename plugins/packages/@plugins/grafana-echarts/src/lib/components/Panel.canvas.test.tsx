@@ -215,6 +215,30 @@ describe('Panel canvas renders', () => {
         });
       });
 
+      it('draws OHLC bars with the open tick on the left and the close tick on the right', async () => {
+        // A rise, a missing close, a fall and an unchanged price.
+        const bars = toDataFrame({
+          fields: [
+            frame.fields[0],
+            { name: 'open', type: FieldType.number, values: [10, 18, 22, 15] },
+            { name: 'high', type: FieldType.number, values: [20, 25, 28, 24] },
+            { name: 'low', type: FieldType.number, values: [5, 12, 12, 11] },
+            { name: 'close', type: FieldType.number, values: [18, null, 15, 15] },
+          ],
+        });
+        const { container } = render(
+          getComponent([bars], 'candlestick', {
+            candleStyle: 'ohlcbars',
+            zLevel: { series: SERIES_ZLEVEL },
+            animation: { enabled: false },
+            editorMode: 'advanced',
+          })
+        );
+
+        const { defaultEvents, seriesEvents } = await getCanvasEvents(container);
+        expect(normalizeCanvasEvents(seriesEvents)).toMatchCanvasSnapshot(defaultEvents, { width, height });
+      });
+
       it('draws the fields of the field pickers', async () => {
         // The field order and the names give no candle value, so only the options find the fields.
         const [time, open, high, low, close] = frame.fields;

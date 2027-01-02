@@ -13,6 +13,7 @@ import { seriesTypePath } from 'editor/constants';
 import { type MultiValueSeriesType } from 'editor/types';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { cartesianChartModule } from 'lib/echarts/charts/cartesian';
+import { buildMultiValueCartesianLegendItems } from 'lib/echarts/options/legendItems';
 import {
   framesLookMultiValue,
   CANDLESTICK_ISSUE_MESSAGES,
@@ -103,6 +104,16 @@ describe('multiValueCartesianToEChartsOption', () => {
       });
     });
 
+    it('keeps the OHLC dimensions and renumbers the categories after a time range cut', () => {
+      const ctx = makeContext([ohlcFrame()], 'candlestick', timeRange(30_000, 60_000));
+      ctx.options.candleStyle = 'ohlcbars';
+
+      expect(multiValueCartesianToEChartsOption(ctx)).toMatchObject({
+        categories: [new Date(60_000).toISOString()],
+        series: [{ type: 'custom', data: [[0, 15, 22, 12, 25]] }],
+      });
+    });
+
     it('labels each item by its timestamp (ISO), one per row', () => {
       const result = run([ohlcFrame()], 'candlestick');
 
@@ -121,7 +132,21 @@ describe('multiValueCartesianToEChartsOption', () => {
     it('resolves a color for the series', () => {
       const result = run([ohlcFrame()], 'candlestick');
 
-      expect(result!.series[0].itemStyle?.color).toEqual(expect.any(String));
+      expect(result!.series[0]).toMatchObject({ type: 'candlestick', itemStyle: { color: expect.any(String) } });
+    });
+
+    it('applies a series color override to the OHLC bars and their legend swatch', () => {
+      const ctx = makeContext([ohlcFrame()], 'candlestick');
+      ctx.options.candleStyle = 'ohlcbars';
+      ctx.fieldConfig.overrides = [
+        {
+          matcher: { id: 'byName', options: 'BTC' },
+          properties: [{ id: 'color', value: { mode: 'fixed', fixedColor: '#123456' } }],
+        },
+      ];
+
+      expect(multiValueCartesianToEChartsOption(ctx)?.series).toMatchObject([{ type: 'custom', color: '#123456' }]);
+      expect(buildMultiValueCartesianLegendItems(ctx)).toMatchObject([{ label: 'BTC', color: '#123456' }]);
     });
 
     it('preserves zero but maps null/undefined to gaps', () => {
@@ -860,6 +885,12 @@ describe('getCandlestickDataIssue', () => {
 
   it('gives no issue for OHLC fields with a time field', () => {
     expect(getCandlestickDataIssue(makeContext([ohlcFrame()], 'candlestick'))).toBeUndefined();
+  });
+
+  it('names an invalid saved candle style and the two valid choices', () => {
+    const ctx = makeContext([ohlcFrame()], 'candlestick');
+    ctx.options.candleStyle = 'bars' as PanelOptions['candleStyle'];
+    expect(getCandlestickDataIssue(ctx)?.message).toBe('options.candleStyle is "bars". Use "candles" or "ohlcbars".');
   });
 
   it.each([

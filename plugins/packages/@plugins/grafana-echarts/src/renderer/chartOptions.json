@@ -2451,6 +2451,14 @@
         "schema": { "type": "string" }
       },
       {
+        "path": "candleStyle",
+        "description": "Candlestick: Candle style",
+        "tier": "default",
+        "default": "candles",
+        "schema": { "enum": ["candles", "ohlcbars"] },
+        "core": { "root": "options", "path": "candleStyle" }
+      },
+      {
         "path": "fields.open",
         "description": "Value at the start of the period",
         "tier": "default",

@@ -659,6 +659,7 @@
       "id": 11,
       "options": {
         "seriesType": "candlestick",
+        "candleStyle": "ohlcbars",
         "legend": {
           "showLegend": true,
           "displayMode": "list",
@@ -716,7 +717,7 @@
           }
         }
       ],
-      "title": "ECharts Candlestick — selected fields",
+      "title": "ECharts Candlestick — OHLC bars with selected fields",
       "type": "grafana-echartscartesian-panel"
     },
     {
@@ -738,7 +739,7 @@
       "id": 12,
       "options": {
         "mode": "candles",
-        "candleStyle": "candles",
+        "candleStyle": "ohlcbars",
         "colorStrategy": "open-close",
         "includeAllFields": false,
         "colors": {
@@ -803,7 +804,7 @@
           }
         }
       ],
-      "title": "uPlot Candlestick — selected fields (native)",
+      "title": "uPlot Candlestick — OHLC bars with selected fields (native)",
       "type": "candlestick"
     },
     {

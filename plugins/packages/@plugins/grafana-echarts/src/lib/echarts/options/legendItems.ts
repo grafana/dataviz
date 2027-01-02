@@ -171,10 +171,14 @@ export function buildMultiValueCartesianLegendItems(ctx: ChartContext<MultiValue
   const hidden = getHiddenSeriesNames(ctx.fieldConfig, seriesNames);
   return series.map((chartSeries, index) => {
     const label = chartSeries.name?.toString() ?? '';
+    const color =
+      chartSeries.type === 'candlestick' || chartSeries.type === 'boxplot'
+        ? (chartSeries.itemStyle?.borderColor ?? chartSeries.itemStyle?.color)
+        : chartSeries.color;
     return {
       label,
       fieldName: label,
-      color: (chartSeries.itemStyle?.borderColor ?? chartSeries.itemStyle?.color)?.toString(),
+      color: color?.toString(),
       yAxis: 1,
       disabled: hidden.has(label),
       getItemKey: () => `multiValue-${index}`,

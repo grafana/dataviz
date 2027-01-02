@@ -258,7 +258,7 @@ export const plugin = new PanelPlugin<PanelOptions, EChartsGraphFieldConfig>(mak
     // Core Histogram options: the bucket options of the `histogram` series type.
     addCartesianHistogramOptions(builder);
     addCartesianBoxplotOptions(builder); // mean marker (boxplot)
-    addCartesianCandlestickOptions(builder); // field pickers (candlestick)
+    addCartesianCandlestickOptions(builder);
 
     // Value labels — Default-tier "Show values" (Bar-chart parity) + Advanced
     // placement. Rendered by `getCartesianValueLabel`.

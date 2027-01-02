@@ -14,8 +14,13 @@ fed by
 
 The panel-level Series type option selects it. When the frames have the OHLC shape,
 the option offers only candlestick and boxplot (`framesLookMultiValue`). The per-field
-`seriesType` override does not offer it. The mode, candle style and color options of
-core have no equivalent.
+`seriesType` override does not offer it. The mode and color options of core have no equivalent.
+
+## Candle style
+
+The **Candle style** option selects **Candles** (`candles`, the default) or **OHLC bars** (`ohlcbars`).
+Each bar goes from low to high. The left tick shows the open value and the right tick shows the close
+value. The two styles use the same fields, timestamps and tooltip rows.
 
 ## Field mapping
 
@@ -69,7 +74,7 @@ name, the field of the first frame is used. The panel draws one candle series.
 | Core Grafana option                       | ECharts equivalent                                                 | Status        |
 | ----------------------------------------- | ------------------------------------------------------------------ | ------------- |
 | Mode (Candles / Volume / Both)            | none                                                               | Not supported |
-| Candle style (Candles / OHLC bars)        | none                                                               | Not supported |
+| Candle style (Candles / OHLC bars)        | `candleStyle`                                                      | Supported     |
 | Color strategy (since open / prior close) | none                                                               | Not supported |
 | Up color / down color                     | none                                                               | Not supported |
 | Open/High/Low/Close field pickers         | `fields.open`, `fields.high`, `fields.low`, `fields.close`         | Supported     |
@@ -93,7 +98,7 @@ Color), matching core Candlestick which uses the timeseries graph field config.
 
 ## Notes / gaps
 
-- The candle mode and style, and the up and down colors, are not exposed.
+- The panel does not expose candle mode, color strategy, or separate up and down colors.
 - Show points and Advanced **Downsampling** do not show for candlestick (they are
   line-only). `converters/multiValueCartesian.ts` never calls `getSeriesPerfOptions`.
   ECharts supports `large`/`largeThreshold` on candlestick, so wiring that converter

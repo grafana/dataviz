@@ -25,6 +25,7 @@
         "bucketOffset": { "type": "number", "minimum": 0 },
         "combine": { "type": "boolean" },
         "boxplotShowMean": { "type": "boolean", "default": false },
+        "candleStyle": { "enum": ["candles", "ohlcbars"], "default": "candles" },
         "showValues": { "enum": ["auto", "always", "never"], "default": "auto" },
         "valueLabelPosition": { "enum": ["top", "inside", "bottom", "left", "right"], "default": "top" },
         "barWidth": { "type": "integer", "minimum": 1, "maximum": 100 },

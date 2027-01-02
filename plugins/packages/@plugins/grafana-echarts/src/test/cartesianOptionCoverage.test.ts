@@ -70,6 +70,10 @@ const BASELINES: Record<string, string[]> = {
   lineWidth: [PANEL[0], `${PANEL[1]} advanced options thickens the line (line width)`],
   fillOpacity: [PANEL[0], `${PANEL[1]} advanced options fills the area under the line (fill opacity)`],
   pointSize: [PANEL[0], `${PANEL[1]} advanced options enlarges the points (point size)`],
+  candleStyle: [
+    PANEL[0],
+    `${PANEL[1]} candlestick draws OHLC bars with the open tick on the left and the close tick on the right`,
+  ],
   'fields.open': CANDLE_FIELDS,
   'fields.high': CANDLE_FIELDS,
   'fields.low': CANDLE_FIELDS,
