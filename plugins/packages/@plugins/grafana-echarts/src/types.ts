@@ -648,6 +648,9 @@ export interface PanelOptions
    */
   xTickRotate?: number;
 
+  /** The candle style of core Candlestick. Saved panels without this option draw candles. */
+  candleStyle?: 'candles' | 'ohlcbars';
+
   /**
    * Candlestick: the name of the field for each value, with the paths of core `CandlestickFieldMap`. An unset value
    * uses the default names. The panel saves `volume` and does not draw it. See `findCandlestickFields`.

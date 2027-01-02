@@ -711,4 +711,6 @@ export type CartesianOption = ComposeOption<
  * dimensions per x position rather than a single value, and don't share the
  * single-value options (e.g. `stack`).
  */
-export type MultiValueCartesianOption = ComposeOption<CandlestickSeriesOption | BoxplotSeriesOption>;
+export type MultiValueCartesianOption = ComposeOption<
+  CandlestickSeriesOption | CustomSeriesOption | BoxplotSeriesOption
+>;

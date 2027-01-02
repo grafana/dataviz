@@ -274,26 +274,28 @@ describe('tooltip emission through a real ECharts instance', () => {
     expect(hovered[3]).toEqual([['20', 3]]);
   });
 
-  it('candlestick: lists every packed dimension and a real time header', () => {
-    const { emitted, chart } = emitViaShowTip(
-      makeContext([candlestickFrame()], 'candlestick', TooltipDisplayMode.Single),
-      { seriesIndex: 0, dataIndex: 1 }
-    );
+  it.each(['candles', 'ohlcbars'] as const)(
+    'candlestick (%s): lists every packed dimension and a real time header',
+    (style) => {
+      const ctx = makeContext([candlestickFrame()], 'candlestick', TooltipDisplayMode.Single);
+      ctx.options.candleStyle = style;
+      const { emitted, chart } = emitViaShowTip(ctx, { seriesIndex: 0, dataIndex: 1 });
 
-    expect(emitted).toHaveLength(1);
-    const [model] = emitted;
-    // A multi-value item's `value` starts with its data index, so a naive
-    // `value[0]` header would render index 1 as 1970-01-01.
-    expect(model.header?.value).toMatch(/^2026-07-04 04:51:34$/);
-    // Rows follow ECharts' candlestick data order, `[open, close, low, high]`.
-    expect(model.rows.map((row) => [row.label, row.value])).toEqual([
-      ['Open', '20'],
-      ['Close', '22'],
-      ['Low', '15'],
-      ['High', '25'],
-    ]);
-    chart.dispose();
-  });
+      expect(emitted).toHaveLength(1);
+      const [model] = emitted;
+      // A multi-value item's `value` starts with its data index, so a naive
+      // `value[0]` header would render index 1 as 1970-01-01.
+      expect(model.header?.value).toMatch(/^2026-07-04 04:51:34$/);
+      // Rows follow ECharts' candlestick data order, `[open, close, low, high]`.
+      expect(model.rows.map((row) => [row.label, row.value])).toEqual([
+        ['Open', '20'],
+        ['Close', '22'],
+        ['Low', '15'],
+        ['High', '25'],
+      ]);
+      chart.dispose();
+    }
+  );
 
   it('boxplot: lists the five-number summary rather than only the last dimension', () => {
     const { emitted, chart } = emitViaShowTip(makeContext([boxplotFrame()], 'boxplot', TooltipDisplayMode.Single), {

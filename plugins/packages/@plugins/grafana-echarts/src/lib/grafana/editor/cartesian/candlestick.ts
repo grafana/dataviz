@@ -13,11 +13,25 @@ const pickers = [
 ] as const;
 
 /**
- * Register the field pickers of a candlestick, with the paths of core Candlestick (`fields.open` and so on). Read
- * by `findCandlestickFields`. Candlestick is a panel series type only, so the `showIf` reads the panel option.
+ * Register the style and field pickers with the paths of core Candlestick.
  * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/candlestick/module.tsx
  */
 export function addCartesianCandlestickOptions(builder: PanelOptionsEditorBuilder<PanelOptions>) {
+  const showIf = (options: PanelOptions) => options[seriesTypePath] === 'candlestick';
+  builder.addRadio({
+    path: 'candleStyle',
+    name: 'Candle style',
+    category: ['Candlestick'],
+    defaultValue: 'candles',
+    settings: {
+      options: [
+        { label: 'Candles', value: 'candles' },
+        { label: 'OHLC bars', value: 'ohlcbars' },
+      ],
+    },
+    showIf,
+  });
+
   for (const { key, name, description } of pickers) {
     builder.addFieldNamePicker({
       path: `fields.${key}`,
@@ -28,7 +42,7 @@ export function addCartesianCandlestickOptions(builder: PanelOptionsEditorBuilde
         filter: (field) => field.type === FieldType.number,
         placeholderText: `Auto (${candlestickDefaultNames[key].join(', ')})`,
       },
-      showIf: (options) => options[seriesTypePath] === 'candlestick',
+      showIf,
     });
   }
 }
