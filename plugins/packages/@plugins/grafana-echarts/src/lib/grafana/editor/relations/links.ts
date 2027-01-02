@@ -42,7 +42,7 @@ export function addRelationsLinkOptions(builder: PanelOptionsEditorBuilder<Panel
   addAdvancedNumberInput(builder, {
     path: 'relationsCurveness',
     name: 'Link curveness',
-    description: 'Curve links (0-1). Separates the two directions of a bidirectional pair',
+    description: 'Curve links (0-1). Links between the same two nodes stay apart at any value',
     category: edgesCategory,
     showIf: isGraphVariant,
     settings: { min: 0, max: 1, step: 0.05 },

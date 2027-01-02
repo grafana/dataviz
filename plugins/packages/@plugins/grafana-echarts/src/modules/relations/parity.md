@@ -218,6 +218,8 @@ The module uses these [ECharts options](https://echarts.apache.org/en/option.htm
 
 Per-edge curveness works on all three ECharts series. The panel exposes it only where the result has a clear use.
 
+The core Node graph draws the edges between the same two nodes on one line. A Relations graph gives each edge its own curve, except an edge with a Curveness override. [The integration test pins this][int-parallel].
+
 Sankey node width and gap are series options. They cannot vary by node. Graph node size can vary through `symbolSize`.
 
 [canvas-graph]: ../../lib/components/canvas-tests/relations/graph.canvas.test.tsx
@@ -228,6 +230,7 @@ Sankey node width and gap are series options. They cannot vary by node. Graph no
 [int-layout]: ../../lib/components/integration-tests/relations/layout.integration.test.tsx
 [int-chord-color]: ../../lib/components/integration-tests/relations/chord-color.integration.test.tsx
 [int-interaction]: ../../lib/components/integration-tests/relations/interaction.integration.test.tsx
+[int-parallel]: ../../lib/components/integration-tests/relations/parallel-edges.integration.test.tsx
 [int-derived]: ../../lib/components/integration-tests/relations/derived-nodes.integration.test.tsx
 [int-timeline]: ../../lib/components/integration-tests/relations/timeline.integration.test.tsx
 [canvas-timeline]: ../../lib/components/canvas-tests/relations/timeline.canvas.test.tsx

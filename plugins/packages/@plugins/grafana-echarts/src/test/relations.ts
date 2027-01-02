@@ -1,6 +1,7 @@
 import { createTheme, type DataFrame, dateTime, type FieldConfigSource, FieldType, toDataFrame } from '@grafana/data';
 import { LegendDisplayMode, SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import { type RelationsChartContext } from 'lib/echarts/charts/types';
+import { GRAPH_EDGES_WIDE } from 'lib/echarts/relations/converters/contract';
 import { type NodeGraphData } from 'lib/echarts/relations/converters/model';
 
 import { type EChartsFrame } from 'lib/grafana/types';
@@ -175,13 +176,14 @@ export const overlappingNodesFrame = toDataFrame({
   ],
 });
 
+const straight = { custom: { curveness: 0 } };
 export const overlappingEdgesFrame = toDataFrame({
   name: 'edges',
+  meta: { type: GRAPH_EDGES_WIDE },
   fields: [
-    { name: 'id', type: FieldType.string, values: ['one', 'two', 'three'] },
-    { name: 'source', type: FieldType.string, values: ['a', 'a', 'b'] },
-    { name: 'target', type: FieldType.string, values: ['b', 'b', 'c'] },
-    { name: 'mainstat', type: FieldType.number, values: [11, 22, 33] },
+    { name: 'one', type: FieldType.number, labels: { source: 'a', target: 'b' }, values: [11], config: straight },
+    { name: 'two', type: FieldType.number, labels: { source: 'a', target: 'b' }, values: [22] },
+    { name: 'three', type: FieldType.number, labels: { source: 'b', target: 'c' }, values: [33] },
   ],
 });
 

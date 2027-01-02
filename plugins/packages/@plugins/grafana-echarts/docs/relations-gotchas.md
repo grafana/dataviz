@@ -40,6 +40,17 @@ the correction stops the fill animation, leaves the states of the ribbon, moves 
 
 Source: `node_modules/echarts/lib/chart/chord/ChordEdge.js`.
 
+### A ring ignores `curveness` between opposite nodes
+
+In ECharts 6.1.0, the circular layout bends each edge to the center of the ring. The line between two opposite nodes
+goes through the center, so `curveness` and `autoCurveness` do not bend it. A ring with two nodes has only such a line.
+
+For edges between the same two nodes, `separateParallelEdges` sets `sideCurveness`, and `registerGraphSideCurveness`
+moves them to the side after the circular layout. Keep `overallReset` in this extension. The circular layout uses it
+too, so the two steps always run together. If not, an edge can lose its curve or get it two times.
+
+Source: `node_modules/echarts/lib/chart/graph/circularLayoutHelper.js`.
+
 ### Do not delay the hover focus
 
 Do not add a throttle, a debounce, or a timer to the adjacency fade of the relations family.

@@ -306,6 +306,52 @@ describe('getGraphSeries — edge colours', () => {
   });
 });
 
+describe('getGraphSeries — parallel edges', () => {
+  const edge = (id: string, source: string, target: string) => ({ id, source, target, value: 1 });
+  const between = (forward: number, backward: number) => [
+    ...Array.from({ length: forward }, (_, index) => edge(`forward ${index}`, 'a', 'b')),
+    ...Array.from({ length: backward }, (_, index) => edge(`backward ${index}`, 'b', 'a')),
+  ];
+  const linksOf = (links: NodeGraphData['links'], options: Partial<PanelOptions> = {}) =>
+    getGraphSeries(data({ links }), ctx(baseOptions({ relationsLayout: 'force', ...options }))).links;
+  const curved = (...curves: number[]) =>
+    curves.map((curve) => ({ lineStyle: { color: expect.any(String), curveness: expect.closeTo(curve) } }));
+
+  it.each([
+    { forward: 2, backward: 0, curves: [-0.15, 0.15] },
+    { forward: 1, backward: 1, curves: [0.15, 0.15] },
+    { forward: 3, backward: 2, curves: [0, 0.3, 0.6, 0.3, 0.6] },
+    { forward: 7, backward: 0, curves: [-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6] },
+    { forward: 2, backward: 0, curveness: 0.2, curves: [0.05, 0.35] },
+    { forward: 1, backward: 1, curveness: 0.2, curves: [0.2, 0.2] },
+    { forward: 1, backward: 1, curveness: 0.05, curves: [0.15, 0.15] },
+  ])('spreads $forward + $backward edges at Link curveness $curveness', ({ forward, backward, curveness, curves }) => {
+    expect(linksOf(between(forward, backward), { relationsCurveness: curveness })).toMatchObject(curved(...curves));
+  });
+
+  it('curves them to the side in a ring, at any Link curveness', () => {
+    expect(linksOf(between(1, 1), { relationsLayout: 'circular', relationsCurveness: 0.4 })).toMatchObject([
+      { sideCurveness: 0.15 },
+      { sideCurveness: 0.15 },
+    ]);
+  });
+
+  it('places them by name, in any order of the data', () => {
+    const links = ['cable 10', 'cable 2', 'cable 1'].map((id) => edge(id, 'a', 'b'));
+
+    expect(linksOf(links)).toMatchObject(curved(0.3, 0, -0.3));
+    expect(linksOf([...links].reverse())).toMatchObject(curved(-0.3, 0, 0.3));
+  });
+
+  it('leaves single edges, self-loops and overrides alone', () => {
+    const override = { ...edge('override', 'a', 'b'), curveness: 0.3 };
+    const links = [edge('single', 'a', 'b'), override, edge('loop 1', 'a', 'a'), edge('loop 2', 'a', 'a')];
+
+    const curves = linksOf(links, { relationsCurveness: 0.2 })?.map(({ lineStyle }) => lineStyle?.curveness);
+    expect(curves).toEqual([undefined, 0.3, undefined, undefined]);
+  });
+});
+
 describe('graph hover animation', () => {
   it('is applied to the series', () => {
     expect(getGraphSeries(data(), ctx())).toMatchObject(getRelationsHoverAnimation(baseOptions()) ?? {});

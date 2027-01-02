@@ -18,6 +18,7 @@ import {
   resolveGraphDraggable,
 } from 'lib/echarts/relations/options/layout';
 import { getGraphLinkStyle, makeEdgeGradientResolver, nodeColorsById } from 'lib/echarts/relations/options/linkColor';
+import { separateParallelEdges } from 'lib/echarts/relations/options/parallelEdges';
 import {
   getAutomaticGraphCenter,
   getRelationsViewState,
@@ -76,7 +77,11 @@ export function getGraphSeries(
     lineStyle: getGraphLinkStyle(ctx.options),
     zlevel: ctx.options.zLevel?.series,
     data: toNodeItems(data, ctx, positions),
-    links: toLinkItems(data.links, nodeColors, mode, resolveGradient),
+    links: separateParallelEdges(
+      toLinkItems(data.links, nodeColors, mode, resolveGradient),
+      layout,
+      ctx.options.relationsCurveness
+    ),
     tooltip: seriesTooltip(buildRelationsTooltipModel(ctx.marks, ctx.options), ctx.tooltipSink),
   };
 }
